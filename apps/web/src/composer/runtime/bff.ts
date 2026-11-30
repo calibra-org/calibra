@@ -63,6 +63,7 @@ export const EDITOR_ROUTES: readonly EditorRoute[] = [
         query: ["q"],
     },
     { method: "GET", pattern: /^samples$/, upstream: "/api/v1/composer/samples", body: "none", limit: 0 },
+    { method: "GET", pattern: /^legacy-slides$/, upstream: "/api/v1/composer/legacy-slides", body: "none", limit: 0 },
     {
         method: "GET",
         pattern: /^media$/,

@@ -1,0 +1,9 @@
+{
+    "label": "Shop edit mode",
+    "editing": "You're editing this shop's design",
+    "unpublished": "This page shows the published version; unpublished changes only show in the editor",
+    "resume": "Resume editing",
+    "exit": "Exit edit mode",
+    "exiting": "Exiting…",
+    "exit_failed": "Couldn't exit; try again"
+}

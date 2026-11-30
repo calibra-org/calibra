@@ -1,4 +1,6 @@
 import type { LocalizedText, Slide } from "@calibra/composer";
+import { liveSlides } from "@calibra/composer/bazaar";
+import { getTranslations } from "next-intl/server";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 import type { StorefrontBanner } from "#/lib/data";
@@ -11,17 +13,22 @@ import { PromoBanners } from "../../home/sections";
 import { type Aspect, placementBanners } from "../../lib/banners";
 import { buildPromoBanners } from "../../lib/home";
 import { type HomeContext, type HomeRenderer, homeCategories, homeTop } from "../home/context";
+import { EmptySectionPlaceholder } from "../kit";
 
 /**
- * The bazaar's banner sections as Composer renderers (owned by the banners builder after
- * Foundation). A section whose `source` still names a legacy placement renders the shop's
- * `/storefront/placements` banners exactly as the hand-written home did (with the same generated
- * hero / automatic category-discount fallbacks); once its slides were adopted into the design, it
- * renders them (published media resolved by the API, schedules already applied).
+ * The bazaar's banner sections as Composer renderers (owned by the banners builder). A section whose
+ * `source` still names a legacy placement renders the shop's `/storefront/placements` banners
+ * exactly as the hand-written home did (with the same generated hero / automatic category-discount
+ * fallbacks); once its slides were adopted into the design, it renders them: published media
+ * resolved by the API, and only the slides a shopper would see right now (switched-off and
+ * out-of-window ones are skipped, in the editor's canvas too, so the canvas never shows more than
+ * the shop will). In the canvas an empty banner section draws a drop-an-image placeholder instead of
+ * nothing, so the merchant can still find and fill it.
  */
 
 /** Two wide pair banners side by side; stacked on phones, where they keep their full width. */
 const PAIR_GRID_CLASS = "grid-cols-1 sm:grid-cols-2";
+const SINGLE_GRID_CLASS = "grid-cols-1";
 
 function text(value: LocalizedText | null | undefined, locale: string): string | null {
     if (!value) return null;
@@ -55,18 +62,31 @@ interface BannerSettings {
     fallback?: string;
 }
 
-/** The section's banners: the legacy placement's, else its own slides, else none. */
-function bannersFor(settings: BannerSettings, top: HomeTop, context: HomeContext, aspect: { desktop: Aspect; mobile: Aspect }) {
-    if (settings.source?.legacy_placement) return placementBanners(top.placements, settings.source.legacy_placement);
-    const banners = slidesToBanners(settings.slides ?? [], context.refs, context.locale);
+interface BannerAspect {
+    desktop: Aspect;
+    mobile: Aspect;
+}
+
+/** The section's banners: the legacy placement's, else its own live slides, else none. */
+function bannersFor(settings: BannerSettings, top: HomeTop | null, context: HomeContext, aspect: BannerAspect) {
+    if (settings.source?.legacy_placement) return top ? placementBanners(top.placements, settings.source.legacy_placement) : null;
+    const banners = slidesToBanners(liveSlides(settings.slides ?? [], context.now), context.refs, context.locale);
     if (banners.length === 0) return null;
     const anyMobile = banners.some((banner) => banner.mobile_image !== null);
     return { banners, desktop: aspect.desktop, mobile: anyMobile ? aspect.mobile : aspect.desktop };
 }
 
-const HERO_ASPECT = { desktop: { width: 1800, height: 500 }, mobile: { width: 1200, height: 600 } };
-const TILE_ASPECT = { desktop: { width: 900, height: 450 }, mobile: { width: 900, height: 450 } };
-const PAIR_ASPECT = { desktop: { width: 1200, height: 400 }, mobile: { width: 1200, height: 600 } };
+/** Canvas only: the outline an empty banner section draws ("drop an image here"). */
+async function EmptyBanner({ name, context }: { name: string; context: HomeContext }) {
+    if (!context.edit) return null;
+    const t = await getTranslations("composer.sections");
+    return <EmptySectionPlaceholder label={t(`${name}.label`)} hint={t("banners_empty_hint")} />;
+}
+
+const HERO_ASPECT: BannerAspect = { desktop: { width: 1800, height: 500 }, mobile: { width: 1200, height: 600 } };
+const TILE_ASPECT: BannerAspect = { desktop: { width: 900, height: 450 }, mobile: { width: 900, height: 450 } };
+const PAIR_ASPECT: BannerAspect = { desktop: { width: 1200, height: 400 }, mobile: { width: 1200, height: 600 } };
+const IMAGE_ASPECT: BannerAspect = { desktop: { width: 1800, height: 400 }, mobile: { width: 1200, height: 600 } };
 
 export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.hero": {
@@ -84,7 +104,7 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
                         mobile={hero.mobile}
                     />
                 );
-            if (own.fallback === "none") return null;
+            if (own.fallback === "none") return <EmptyBanner name="hero" context={context} />;
             return <HeroCarousel brand={context.shell.brand} products={top.hero} productCount={top.productCount} />;
         },
     },
@@ -99,7 +119,9 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
                     desktop={promo.desktop}
                     mobile={promo.mobile}
                 />
-            ) : null;
+            ) : (
+                <EmptyBanner name="promo_tiles" context={context} />
+            );
         },
     },
     "bazaar.banner_pair": {
@@ -119,9 +141,25 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
                     />
                 );
             }
-            if (own.fallback === "none") return null;
+            if (own.fallback === "none") return <EmptyBanner name="banner_pair" context={context} />;
             /** The automatic category-discount pair: the 1st pair section takes banners 1–2, the 2nd 3–4, … */
             return <PromoBanners banners={buildPromoBanners(categories.lists).slice(ordinal * 2, ordinal * 2 + 2)} />;
+        },
+    },
+    "bazaar.image_banner": {
+        Component: ({ settings, context }) => {
+            const image = bannersFor(settings as BannerSettings, null, context, IMAGE_ASPECT);
+            return image ? (
+                <PromoTiles
+                    shop={context.shell.brand.name}
+                    banners={image.banners}
+                    desktop={image.desktop}
+                    mobile={image.mobile}
+                    gridClass={SINGLE_GRID_CLASS}
+                />
+            ) : (
+                <EmptyBanner name="image_banner" context={context} />
+            );
         },
     },
 };

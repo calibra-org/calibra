@@ -1,14 +1,105 @@
 {
     "hero": {
         "label": "Hero banner",
-        "description": "The large slider at the top"
+        "description": "The large slider at the top of the page",
+        "hint_empty": "The hero is empty: drop an image in, or show best-selling products instead",
+        "hint_few": "A carousel feels alive with at least {min} banners"
     },
     "promo_tiles": {
         "label": "Promo tiles",
-        "description": "Small banners side by side"
+        "description": "A few small banners side by side",
+        "hint_empty": "This section is empty: add a few images so it shows"
     },
     "banner_pair": {
         "label": "Banner pair",
-        "description": "Two wide banners side by side"
+        "description": "Two wide banners side by side",
+        "hint_empty": "This section is empty: add two images or turn the automatic banners on"
+    },
+    "image_banner": {
+        "label": "Single banner",
+        "description": "One full-width image with a link, for campaigns and brand stories",
+        "hint_empty": "This section is empty: add an image",
+        "field_image": "Image"
+    },
+    "banners_empty_hint": "Drop an image here, or add one from the section's settings",
+    "slides_editor": {
+        "count": "{count} of {max}",
+        "add": "Add image",
+        "add_hint": "Drop an image or click to choose",
+        "list_label": "This section's banners; drag to reorder",
+        "slide_label": "Banner {index}",
+        "drag_handle": "Move banner {index}",
+        "empty": "No banners yet. Drop an image in.",
+        "recommended": "Recommended size {width}×{height} px",
+        "few": "A carousel feels alive with at least {min} banners",
+        "full": "This section takes at most {max} banners",
+        "legacy_loading": "Bringing in the shop's current banners…",
+        "legacy_read_only": "These banners come from the old banner settings. Take over editing to change them.",
+        "adopted": "The shop's current banners moved into this section",
+        "adopt_label": "Bring in current banners",
+        "add_label": "Add banner",
+        "edit_label": "Edit banner",
+        "move_label": "Move banner",
+        "remove_label": "Remove banner",
+        "uploading": "Uploading…",
+        "upload_failed": "Couldn't upload “{name}”",
+        "file_type": "“{name}” isn't an image (JPG, PNG, WebP, AVIF, GIF or SVG)",
+        "file_size": "“{name}” is larger than 10 MB",
+        "file_full": "“{name}” wasn't added: this section is full",
+        "network": "Couldn't connect; try again",
+        "refused": "This change wasn't saved",
+        "desktop_image": "Desktop image",
+        "mobile_image": "Phone image",
+        "mobile_optional": "(optional)",
+        "mobile_hint": "Without one, phones show the desktop image",
+        "replace": "Replace",
+        "remove_image": "Remove image",
+        "library": "Media library",
+        "library_title": "Pick from the library",
+        "library_empty": "No images uploaded yet",
+        "library_more": "More",
+        "library_close": "Close library",
+        "drop_here": "Drop it",
+        "missing_image": "Image not found",
+        "link": "Link",
+        "link_hint": "A shop path like /deals, or a full https address",
+        "link_invalid": "The link must start with “/” or be a full http or https address",
+        "language": "Text language",
+        "alt": "Alt text",
+        "alt_hint": "For screen readers and search engines: describe the image",
+        "title": "Title on the banner",
+        "subtitle": "Subtitle",
+        "cta": "Button text",
+        "optional": "(optional)",
+        "en_falls_back": "Left empty, the Persian text shows",
+        "required": "Required",
+        "too_long": "At most {max} characters",
+        "html": "Plain text only; HTML isn't accepted",
+        "control": "This text has characters that aren't allowed",
+        "schedule": "Schedule",
+        "starts_at": "Show from",
+        "ends_at": "Show until",
+        "clear": "Clear",
+        "window_order": "The end must be after the start",
+        "always": "Always shown",
+        "active": "Show this banner",
+        "active_hint": "Off, the banner stays in the design but shoppers don't see it",
+        "status": {
+            "live": "Showing",
+            "scheduled": "Scheduled",
+            "ended": "Ended",
+            "off": "Off"
+        },
+        "delete": "Delete this banner",
+        "canvas_drop": "Drop to add to “{section}”",
+        "canvas_added": "{count} banner(s) added to “{section}”",
+        "canvas_full": "“{section}” is full",
+        "dnd": {
+            "instructions": "Press Space or Enter to pick a banner up, move it with the arrow keys and press Space or Enter again. Escape cancels.",
+            "picked": "Picked up {item}, position {position} of {count}",
+            "moved": "{item} moved to position {position} of {count}",
+            "dropped": "{item} dropped at position {position} of {count}",
+            "cancelled": "Move cancelled; {item} stays at position {position}"
+        }
     }
 }

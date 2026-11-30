@@ -4,8 +4,11 @@
  * place.
  */
 export { Button, IconButton } from "#/templates/bazaar/ui/button";
+export { Switch } from "#/templates/bazaar/ui/controls";
 export { Dialog } from "#/templates/bazaar/ui/dialog";
+export { Field, Input } from "#/templates/bazaar/ui/field";
 export { Menu } from "#/templates/bazaar/ui/menu";
+export { Notice } from "#/templates/bazaar/ui/notice";
 export { Popover } from "#/templates/bazaar/ui/popover";
 export { ScrollArea } from "#/templates/bazaar/ui/scroll-area";
 export { Select } from "#/templates/bazaar/ui/select";

@@ -10,10 +10,11 @@ import { FrameAgentMount } from "#/composer/editor/mounts/frame-agent-mount";
 import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
-import { getCart, getDraftDesign, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
+import { getCart, getDraftDesign, getEditorSession, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { fontVariables } from "#/lib/fonts";
 import { routing } from "#/lib/i18n/routing";
 import { requireTenant } from "#/lib/tenant/current-tenant";
+import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
 import { bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
 import { BazaarProviders } from "#/templates/bazaar/providers";
 
@@ -71,6 +72,8 @@ export default async function BazaarLayout({ children, params }: { children: Rea
     /** Edit mode: the API accepted the editor session for this canvas-frame render. Shoppers skip it (no header). */
     const edit = await editorContext("bazaar");
     const draft = edit ? await getDraftDesign() : null;
+    /** Outside the canvas, a browser holding a live editor session gets the "you are editing" bar (no cookie: no call). */
+    const editing = edit ? null : await getEditorSession();
 
     return (
         <html
@@ -101,6 +104,7 @@ export default async function BazaarLayout({ children, params }: { children: Rea
                         >
                             {t("skipToContent")}
                         </a>
+                        {editing ? <EditingBar locale={locale} shopName={editing.shop_name} /> : null}
                         {children}
                     </BazaarProviders>
                 </NextIntlClientProvider>

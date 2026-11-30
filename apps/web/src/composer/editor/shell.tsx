@@ -6,8 +6,9 @@ import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, LogOut, Monitor, Redo2, Smar
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { CanvasImageDrop } from "./fields/slides";
 import { EDITOR_SENTINEL } from "./protocol";
-import { registeredPanels } from "./registries";
+import { fieldControl, registeredPanels } from "./registries";
 import { createEditorApi } from "./state/api";
 import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
@@ -153,8 +154,56 @@ function Layout({ shopName, locale }: ShellProps) {
                         )}
                     />
                 </main>
+                <SelectedSettings />
             </div>
+            <CanvasImageDrop />
         </div>
+    );
+}
+
+/**
+ * Skeleton settings dock: the selected section's fields that have a registered control (the
+ * slides editor today). The editor-UX builder's settings popover / sheet replaces it.
+ */
+function SelectedSettings() {
+    const label = useLabel();
+    const store = useEditorStore();
+    const selection = useEditor((s) => s.selection);
+    const page = useEditor((s) => s.page);
+    const doc = useEditor((s) => s.doc);
+    const manifest = useEditor((s) => s.manifest);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const section = selection
+        ? Object.values(doc.pages[page]?.zones ?? {})
+              .flat()
+              .find((entry) => entry.id === selection)
+        : undefined;
+    const definition = section ? manifest.sections[section.type] : undefined;
+    const fields = definition?.settings.filter((field) => !field.hidden && fieldControl(field.kind)) ?? [];
+    if (!section || !definition || fields.length === 0) return null;
+    return (
+        <aside
+            aria-label={label(definition.label)}
+            data-testid="composer-settings"
+            className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto border-s border-border bg-surface p-3"
+        >
+            <h2 className="text-title-sm font-bold">{label(definition.label)}</h2>
+            {fields.map((field) => {
+                const Control = fieldControl(field.kind)!;
+                return (
+                    <Control
+                        key={field.key}
+                        field={field}
+                        value={section.settings[field.key]}
+                        sectionId={section.id}
+                        disabled={!writable}
+                        onChange={(value) =>
+                            store.dispatch({ op: "setting", page, id: section.id, key: field.key, value }, label(field.label))
+                        }
+                    />
+                );
+            })}
+        </aside>
     );
 }
 
