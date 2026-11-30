@@ -21,7 +21,7 @@ import { formatMoneyExact } from "#/lib/format";
 import { type PlanInput, useSavePlan } from "#/lib/queries";
 import type { Plan } from "#/lib/types";
 
-const KNOWN_LIMITS = ["max_products", "max_orders_per_month", "max_staff", "max_storage_bytes"] as const;
+const KNOWN_LIMITS = ["max_products", "max_orders_per_month", "max_storage_bytes"] as const;
 type KnownLimit = (typeof KNOWN_LIMITS)[number];
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
@@ -63,7 +63,6 @@ function draftFrom(plan: Plan | null, duplicate: boolean): Draft {
         caps: {
             max_products: limits.max_products ?? null,
             max_orders_per_month: limits.max_orders_per_month ?? null,
-            max_staff: limits.max_staff ?? null,
             max_storage_bytes: typeof storage === "number" ? storage / (unit === "GB" ? GB : MB) : null,
         },
         storageUnit: unit,

@@ -19,6 +19,7 @@ import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
 import { HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
+import { OwnersPanel } from "#/components/shop/OwnersPanel";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
@@ -204,7 +205,12 @@ export function ShopDetailView({ id }: { id: string }) {
                 {tab === "usage" ? <UsageTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
-                {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
+                {tab === "access" ? (
+                    <div className="flex flex-col gap-6">
+                        <OwnersPanel shop={shop} />
+                        <AccessTab tenantId={shop.id} />
+                    </div>
+                ) : null}
             </div>
 
             <ShopActionDialogs request={action} onClose={() => setAction(null)} />

@@ -18,7 +18,7 @@ type Translate = ReturnType<typeof useTranslations<"Health">>;
 type Inputs = HealthSignal["inputs"];
 
 const SIGNAL_ORDER: HealthSignal["key"][] = ["domains", "activity", "errors", "limits"];
-const LIMIT_KEYS = ["products", "orders_per_month", "staff", "storage_bytes"] as const;
+const LIMIT_KEYS = ["products", "orders_per_month", "storage_bytes"] as const;
 
 export { bandLabel };
 
