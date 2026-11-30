@@ -68,7 +68,7 @@ const SIZE_CLASS: Record<NonNullable<DialogContentProps["size"]>, string> = {
 export const MODAL_BACKDROP_CLASS = cn(
     "fixed inset-0 z-(--z-modal) bg-overlay",
     "transition-opacity duration-(--duration-overlay) ease-overlay data-[ending-style]:duration-(--duration-quick)",
-    "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+    "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
 );
 
 /**
@@ -79,11 +79,14 @@ export const MODAL_BACKDROP_CLASS = cn(
  * - Motion uses the individual `translate` / `scale` properties, never `transform`, so the utilities
  *   compose. Enter rises from `-0.75rem` / 96%; exit is shorter and subtler (`-0.375rem` / 97%) and
  *   faster, which reads as a dismissal instead of a rewind.
+ * - `prefers-reduced-motion` keeps the fade only (no rise, no scale), so the dialog still visibly
+ *   arrives and leaves instead of popping.
  */
 export const MODAL_POPUP_CLASS = cn(
     "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2rem)] flex-col gap-4 overflow-y-auto",
     "group/dialog rounded-lg border border-border bg-dialog p-6 text-dialog-foreground shadow-modal outline-none",
-    "transition-[opacity,translate,scale] duration-(--duration-overlay) ease-overlay motion-reduce:transition-none",
+    "transition-[opacity,translate,scale] duration-(--duration-overlay) ease-overlay",
+    "motion-reduce:transition-opacity motion-reduce:data-[starting-style]:translate-none motion-reduce:data-[starting-style]:scale-none motion-reduce:data-[ending-style]:translate-none motion-reduce:data-[ending-style]:scale-none",
     "data-[starting-style]:-translate-y-3 data-[starting-style]:scale-96 data-[starting-style]:opacity-0",
     "data-[ending-style]:-translate-y-1.5 data-[ending-style]:scale-97 data-[ending-style]:opacity-0 data-[ending-style]:duration-(--duration-quick)",
 );

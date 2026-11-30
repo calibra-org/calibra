@@ -32,3 +32,17 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
     for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
     return out;
 }
+
+/** How far ahead (ms) a mouse fling projects its release velocity, and the speed cap (px/ms). */
+const FLING_PROJECTION_MS = 260;
+const FLING_MAX_SPEED = 4;
+
+/**
+ * Where a mouse drag-fling should glide to: the release position plus the release velocity
+ * (`scrollLeft` px per ms, signed) projected a short way ahead, capped so a wild flick doesn't
+ * jump the whole rail. The scroller's own bounds and snap points clamp the result.
+ */
+export function dragFlingTarget(scrollLeft: number, velocity: number): number {
+    const speed = Math.max(-FLING_MAX_SPEED, Math.min(FLING_MAX_SPEED, Number.isFinite(velocity) ? velocity : 0));
+    return scrollLeft + speed * FLING_PROJECTION_MS;
+}

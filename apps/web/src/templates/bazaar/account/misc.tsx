@@ -10,6 +10,7 @@ import { clearRecentlyViewed } from "#/actions/recently-viewed";
 import type { ProductAlert } from "#/lib/data";
 import { formatDate } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -53,7 +54,7 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
                     FOCUS_RING,
                 )}
             >
-                <ProductImage src={product?.featured_image_url ?? null} alt={name} sizes="64px" />
+                <ProductImage src={productImageSrc(product)} alt={name} sizes="64px" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link

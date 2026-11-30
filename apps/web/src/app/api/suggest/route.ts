@@ -2,6 +2,7 @@ import { isLocale } from "@calibra/shared/i18n";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { apiServer } from "#/lib/api";
+import { productImageSrc } from "#/lib/product-image";
 
 /**
  * `GET /api/suggest?q=…&locale=…` — search-as-you-type for the header. Proxies the catalog's
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
                 id: p.id,
                 name: p.name ?? "",
                 slug: p.slug!,
-                image: p.featured_image_url ?? null,
+                image: productImageSrc(p),
                 price: p.effective_price ?? null,
             }));
         return NextResponse.json({ data: rows }, { headers: { "cache-control": "private, max-age=30" } });

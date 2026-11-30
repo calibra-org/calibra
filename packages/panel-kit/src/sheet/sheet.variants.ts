@@ -27,13 +27,21 @@ export const SHEET_SIZE_WIDTH: Record<SheetSize, string> = {
  * with the fully-off-screen position, so enter / exit are unaffected by the peek. Under RTL the sign of
  * both flips via the `rtl:` variants (compound `rtl:data-*` variants sort after, so they still win).
  *
+ * Timing matches the modal dialog and the backdrop: enter on the overlay spring
+ * (`--duration-overlay`, `ease-overlay`), exit shorter (`--duration-quick`, `ease-out`) so a dismissal
+ * gets out of the way. `prefers-reduced-motion` fades the sheet in place instead of sliding it.
+ *
  * Width comes from `--sheet-width` (set by `SheetContent` from `size` / `width`), so a caller's
  * `className="max-w-xl"` still overrides it through tailwind-merge.
  */
 export const sheetContent = tv({
     base: [
         "group/sheet fixed z-(--z-overlay) flex min-h-0 flex-col bg-dialog text-dialog-foreground shadow-modal outline-none",
-        "transition-[translate] duration-(--duration-regular) ease-out motion-reduce:transition-none",
+        "transition-[translate,opacity] duration-(--duration-overlay) ease-overlay",
+        "data-[ending-style]:duration-(--duration-quick) data-[ending-style]:ease-out",
+        /** `!`: the per-side `rtl:data-*` translates sort after `motion-reduce:` and would otherwise win. */
+        "motion-reduce:transition-opacity motion-reduce:data-[starting-style]:translate-none! motion-reduce:data-[ending-style]:translate-none!",
+        "motion-reduce:data-[starting-style]:opacity-0 motion-reduce:data-[ending-style]:opacity-0",
     ].join(" "),
     variants: {
         side: {

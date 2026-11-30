@@ -101,7 +101,7 @@ export function ReviewCard({
                 <ReviewVotes review={review} viewer={viewer} className="ms-auto" />
             </div>
             {review.reply ? (
-                <div className="rounded-control border-s-2 border-accent bg-accent-soft/50 px-3 py-2 text-body-sm">
+                <div className="rounded-e-control border-s-2 border-accent bg-accent-soft/50 px-3 py-2 text-body-sm">
                     <p className="mb-1 flex items-center gap-1.5 font-bold text-accent-ink">
                         <MessageSquareReply aria-hidden="true" className="size-3.5" />
                         {t("shopReply")}

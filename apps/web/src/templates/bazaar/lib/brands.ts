@@ -1,4 +1,5 @@
 import type { Brand } from "#/lib/data";
+import { taxonomyImageSrc } from "#/lib/product-image";
 
 /** A brand tile's data (home brand row, the brands directory). */
 export interface BrandTileData {
@@ -22,8 +23,7 @@ export function toBrandTiles(brands: readonly Brand[]): BrandTileData[] {
             id: brand.id,
             name: brand.name!.trim(),
             slug: brand.slug ?? null,
-            /** `image_url` is served but not in the OpenAPI `Brand` yet (gap G2). */
-            image: (brand as { image_url?: string | null }).image_url ?? null,
+            image: taxonomyImageSrc(brand),
         }));
 }
 

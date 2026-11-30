@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { canQuickAdd, isSoldOut, productHref } from "../lib/product";
@@ -95,7 +96,7 @@ export function ProductCard({
     );
     const image = (box: string) => (
         <div className={cn("relative shrink-0 overflow-hidden rounded-card bg-surface", box, soldOut && "opacity-55 grayscale")}>
-            <ProductImage src={product.featured_image_url} alt="" sizes={CARD_IMAGE_SIZES[variant]} priority={priority} />
+            <ProductImage src={productImageSrc(product)} alt="" sizes={CARD_IMAGE_SIZES[variant]} priority={priority} />
         </div>
     );
 
