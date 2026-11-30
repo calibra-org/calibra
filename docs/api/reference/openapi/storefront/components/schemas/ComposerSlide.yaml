@@ -1,0 +1,22 @@
+title: ComposerSlide
+type: object
+description: >
+    One banner slide of a banner section (`slides` field): desktop artwork (required), optional
+    phone artwork, link (a shop path or an absolute http(s) URL), alt text and optional overlay copy
+    per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
+required: [id, image, link, alt]
+properties:
+    id: { type: string }
+    image: { $ref: "./ComposerMediaRef.yaml" }
+    mobile_image:
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerMediaRef.yaml"
+    link: { type: [string, "null"] }
+    alt: { $ref: "./ComposerLocalizedText.yaml" }
+    title: { $ref: "./ComposerLocalizedText.yaml" }
+    subtitle: { $ref: "./ComposerLocalizedText.yaml" }
+    cta: { $ref: "./ComposerLocalizedText.yaml" }
+    starts_at: { type: [string, "null"], format: date-time }
+    ends_at: { type: [string, "null"], format: date-time }
+    active: { type: boolean }

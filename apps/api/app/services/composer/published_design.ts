@@ -51,7 +51,7 @@ async function loadUncached(
     };
 }
 
-/** Drops slides outside their schedule window at `now`, or whose desktop artwork is gone. */
+/** Drops slides outside their schedule window at `now`, switched off, or whose desktop artwork is gone. */
 export function applySchedules(payload: PublishedDesignPayload, manifest: TemplateManifest, now: Date): PublishedDesignPayload {
     const time = now.getTime();
     const pages: DesignDocument["pages"] = {};
@@ -67,6 +67,7 @@ export function applySchedules(payload: PublishedDesignPayload, manifest: Templa
                     settings[field.key] = slides.filter((slide) => {
                         const image = (slide.image as { media_id?: number } | undefined)?.media_id;
                         if (image === undefined || !payload.refs.media[String(image)]) return false;
+                        if (slide.active === false) return false;
                         const start = typeof slide.starts_at === "string" ? Date.parse(slide.starts_at) : null;
                         const end = typeof slide.ends_at === "string" ? Date.parse(slide.ends_at) : null;
                         return (start === null || start <= time) && (end === null || end > time);

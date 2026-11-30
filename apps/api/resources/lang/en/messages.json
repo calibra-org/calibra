@@ -210,6 +210,7 @@
         },
         "banners": {
             "not_found": "Banner not found.",
+            "moved_to_composer": "Banners are now edited on the shop itself: open Customize shop.",
             "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
             "invalid_timestamp": "That date and time is not valid.",
             "invalid_window": "The end time must be after the start time.",
