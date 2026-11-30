@@ -165,7 +165,7 @@ Rules:
 
 ## Composer (on-site storefront customizer)
 
-A shop admin opens the live shop in edit mode and arranges it in place: draft → publish → versions, curated sections and theme only. Spec + ownership: [`docs/composer.md`](docs/composer.md). The rules live in [`@calibra/composer`](../../packages/composer) (types, manifests, validator, commands, hints); this app renders compositions and hosts the lazy editor.
+A shop owner (any of the shop's owners; there are no staff or permissions) opens the live shop in edit mode and arranges it in place: draft → publish → versions, curated sections and theme only. Spec + ownership: [`docs/composer.md`](docs/composer.md). The rules live in [`@calibra/composer`](../../packages/composer) (types, manifests, validator, commands, hints); this app renders compositions and hosts the lazy editor.
 
 ```
 src/composer/

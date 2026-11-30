@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Shop owners
+
+A shop's only admin accounts are its owners (there are no shop staff, roles or permissions). The shop page's **Owners & access** tab lists them (`OwnersPanel`, `useShopOwners`) and is the only place an owner is added (email + optional name → one-time password in `OwnerHandoffCard`) or removed (deletes the account; the last owner can't be removed — the button is disabled and the API answers 409 `E_LAST_OWNER`). Plans carry no staff cap. The console's own operator roles (`owner` / `staff` on `platform_users`) are a separate thing and unaffected.
+
 ## Overlays driven by a target
 
 A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@calibra/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.
