@@ -1,8 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import Image from "next/image";
 
-import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -10,19 +10,21 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { heroTagline } from "../lib/home";
 import { productHref, saleDiscount } from "../lib/product";
 import { DiscountBadge, PriceBlock } from "../product/price-block";
-import { ProductImage } from "../product/product-image";
 import type { ShopBrand } from "../shell/brand";
 import { Carousel } from "../ui/carousel";
 import { ChevronForward } from "../ui/layout";
 import { buttonClasses } from "../ui/styles";
 
 import { HERO_SLIDE_CLASS } from "./hero-geometry";
+import type { HeroProduct } from "./load-home";
 
 /**
- * The home hero carousel: a brand slide (shop name, tagline, catalog size, "start shopping", a
- * collage of real product shots on the accent gradient) followed by one slide per featured product
- * (image, name, live discount, price, "view product"). Built from branding + the catalog because the
- * API has no banner management yet (gap G7). Autoplays every 6s with a pause control.
+ * The generated home hero, shown only while the shop has no live `home_hero` banners (the merchant's
+ * own artwork, {@link BannerCarousel}, replaces it). A brand slide (headline, catalog size, "start
+ * shopping", three product shots on white stages over the accent gradient) followed by one slide
+ * per featured product: a large, uncropped product shot on a white stage, name, live discount,
+ * price, "view product". Images are the largest the catalog payload offers, never the thumbnail.
+ * Autoplays every 6s with a pause control.
  */
 export function HeroCarousel({
     brand,
@@ -30,7 +32,7 @@ export function HeroCarousel({
     productCount,
 }: {
     brand: ShopBrand;
-    products: readonly CardProduct[];
+    products: readonly HeroProduct[];
     productCount: number | null;
 }) {
     const t = useTranslations("bazaar.home.hero");
@@ -48,10 +50,41 @@ export function HeroCarousel({
             slideClassName={HERO_SLIDE_CLASS}
         >
             <BrandSlide brand={brand} products={products} productCount={productCount} />
-            {products.map((product, index) => (
-                <ProductSlide key={product.id} product={product} shop={brand.name} priority={index === 0} />
+            {products.map((product) => (
+                <ProductSlide key={product.id} product={product} shop={brand.name} />
             ))}
         </Carousel>
+    );
+}
+
+/** A product shot on a white stage: contained (never cropped), multiplied so white backdrops dissolve. */
+function Stage({
+    src,
+    alt,
+    sizes,
+    priority = false,
+    className,
+}: {
+    src: string | null;
+    alt: string;
+    sizes: string;
+    priority?: boolean;
+    className?: string;
+}) {
+    return (
+        <span className={cn("relative block overflow-hidden rounded-card bg-surface shadow-float", className)}>
+            {src ? (
+                <Image
+                    src={src}
+                    alt={alt}
+                    fill
+                    sizes={sizes}
+                    loading={priority ? "eager" : "lazy"}
+                    fetchPriority={priority ? "high" : undefined}
+                    className="object-contain p-[9%] mix-blend-multiply"
+                />
+            ) : null}
+        </span>
     );
 }
 
@@ -61,21 +94,21 @@ function BrandSlide({
     productCount,
 }: {
     brand: ShopBrand;
-    products: readonly CardProduct[];
+    products: readonly HeroProduct[];
     productCount: number | null;
 }) {
     const t = useTranslations("bazaar.home.hero");
     const locale = useLocale();
-    const collage = products.slice(0, 3);
+    const shots = products.slice(0, 3);
     return (
         <div className="relative flex size-full items-center overflow-hidden bg-linear-to-l from-deal to-deal-strong px-5 text-deal-foreground sm:px-8 lg:px-14 rtl:bg-linear-to-r">
             <span
                 aria-hidden="true"
-                className="absolute -end-16 -top-24 size-72 rounded-full bg-deal-foreground/10 lg:size-[28rem]"
+                className="absolute -end-24 -top-32 size-96 rounded-full bg-deal-foreground/10 lg:size-[34rem]"
             />
-            <span aria-hidden="true" className="absolute -bottom-28 end-1/3 size-56 rounded-full bg-deal-foreground/5" />
-            <div className="relative z-[1] flex max-w-[62%] flex-col items-start gap-2 sm:max-w-[55%] lg:gap-4">
-                <p className="text-title-sm leading-7 font-black text-balance sm:text-headline lg:text-display">
+            <span aria-hidden="true" className="absolute -bottom-40 end-1/4 size-72 rounded-full bg-deal-foreground/5" />
+            <div className="relative z-[1] flex max-w-[52%] flex-col items-start gap-2 sm:max-w-[48%] lg:max-w-[42%] lg:gap-4">
+                <p className="text-title-sm leading-7 font-black text-balance sm:text-headline lg:text-display lg:leading-[2.75rem]">
                     <bdi>{heroTagline(brand.tagline, locale) ?? (locale === "fa" ? brand.name : t("headline"))}</bdi>
                 </p>
                 <p className="line-clamp-2 text-body-sm text-deal-foreground/85 lg:text-body">
@@ -105,66 +138,58 @@ function BrandSlide({
                     </Link>
                 </div>
             </div>
-            {collage.length > 0 ? (
+            {shots.length > 0 ? (
                 <div
                     aria-hidden="true"
-                    className="absolute inset-y-0 end-3 flex w-[38%] items-center justify-center sm:end-8 lg:end-16 lg:w-[34%]"
+                    className="absolute inset-y-[10%] end-4 flex w-[44%] items-center justify-end gap-2 sm:end-8 lg:end-14 lg:w-[48%] lg:gap-4"
                 >
-                    <div className="relative aspect-square w-full max-w-72">
-                        {collage.map((product, index) => (
-                            <span
-                                key={product.id}
-                                className={cn(
-                                    "absolute overflow-hidden rounded-full bg-surface shadow-float",
-                                    COLLAGE_SPOTS[index],
-                                )}
-                            >
-                                <ProductImage
-                                    src={product.featured_image_url}
-                                    alt=""
-                                    sizes="(min-width: 1024px) 200px, 120px"
-                                    priority={index === 0}
-                                />
-                            </span>
-                        ))}
-                    </div>
+                    {shots.map((product, index) => (
+                        <Stage
+                            key={product.id}
+                            src={product.image_url}
+                            alt=""
+                            sizes="(min-width: 1024px) 240px, 120px"
+                            priority={index === 0}
+                            className={cn(
+                                "aspect-square",
+                                index === 0 ? "h-full" : "h-[78%]",
+                                index === 2 && "hidden sm:block",
+                                index === 1 && "max-sm:-ms-6 max-sm:h-[70%] max-sm:self-end",
+                            )}
+                        />
+                    ))}
                 </div>
             ) : null}
         </div>
     );
 }
 
-/** Where the three collage circles sit inside the brand slide's square. */
-const COLLAGE_SPOTS = ["inset-[14%] z-[2]", "start-0 top-0 size-[42%] z-[1]", "end-0 bottom-0 size-[38%] z-[3]"];
-
-function ProductSlide({ product, shop, priority }: { product: CardProduct; shop: string; priority: boolean }) {
+function ProductSlide({ product, shop }: { product: HeroProduct; shop: string }) {
     const t = useTranslations("bazaar.home.hero");
     const name = product.name ?? "";
     const discount = saleDiscount(product);
     return (
-        <div className="relative flex size-full items-center overflow-hidden bg-accent-soft px-5 sm:px-8 lg:px-14">
+        <div className="relative flex size-full items-center overflow-hidden bg-linear-to-l from-accent-soft via-surface to-accent-soft px-5 sm:px-8 lg:px-14 rtl:bg-linear-to-r">
             <span
                 aria-hidden="true"
-                className="absolute -start-20 -bottom-32 size-72 rounded-full bg-surface/60 lg:size-[26rem]"
+                className="absolute -end-28 top-1/2 size-[26rem] -translate-y-1/2 rounded-full bg-accent/10 lg:size-[40rem]"
             />
-            <div className="relative z-[1] flex max-w-[58%] flex-col items-start gap-1.5 sm:max-w-[52%] lg:gap-3">
-                <span className="text-caption font-bold text-accent-ink lg:text-body-sm">
+            <div className="relative z-[1] flex max-w-[54%] flex-col items-start gap-1.5 sm:max-w-[50%] lg:max-w-[46%] lg:gap-3">
+                <span className="rounded-pill bg-surface px-2.5 py-0.5 text-caption font-bold text-accent-ink shadow-xs lg:text-body-sm">
                     {discount ? t("dealEyebrow") : t("productEyebrow", { shop })}
                 </span>
                 <p className="line-clamp-2 text-body leading-6 font-black text-balance text-foreground sm:text-title-sm lg:line-clamp-3 lg:text-headline lg:leading-9">
                     <bdi>{name}</bdi>
                 </p>
-                <div className="flex items-center gap-2">
-                    <PriceBlock
-                        effective={product.effective_price}
-                        regular={product.regular_price}
-                        onSale={product.on_sale}
-                        size="md"
-                        align="start"
-                        layout="inline"
-                        className="max-lg:[&_del]:hidden"
-                    />
-                </div>
+                <PriceBlock
+                    effective={product.effective_price}
+                    regular={product.regular_price}
+                    onSale={product.on_sale}
+                    size="md"
+                    align="start"
+                    layout="inline"
+                    className="max-lg:[&_del]:hidden"
+                />
                 <Link
                     href={productHref(product)}
                     className={cn(buttonClasses({ variant: "primary", size: "sm" }), "mt-1 lg:h-11 lg:px-5 lg:text-body")}
@@ -173,17 +198,18 @@ function ProductSlide({ product, shop, priority }: { product: CardProduct; shop:
                     <ChevronForward className="size-3.5" />
                 </Link>
             </div>
-            <div className="absolute inset-y-[8%] end-3 flex w-[40%] items-center justify-center sm:end-8 lg:end-16 lg:w-[32%]">
-                <div className="relative aspect-square h-full max-h-full overflow-hidden rounded-full bg-surface shadow-float">
-                    <ProductImage
-                        src={product.featured_image_url}
-                        alt={name}
-                        sizes="(min-width: 1024px) 320px, 160px"
-                        priority={priority}
-                    />
-                </div>
+            <div className="absolute inset-y-[7%] end-4 flex w-[42%] items-center justify-center sm:end-8 lg:end-14 lg:w-[40%]">
+                <Stage
+                    src={product.image_url}
+                    alt={name}
+                    sizes="(min-width: 1024px) 420px, 45vw"
+                    className="aspect-square h-full max-w-full"
+                />
                 {discount ? (
-                    <DiscountBadge percent={discount} className="absolute top-[6%] start-[6%] h-6 px-2 text-body-sm" />
+                    <DiscountBadge
+                        percent={discount}
+                        className="absolute top-[6%] start-[4%] h-6 px-2 text-body-sm lg:h-7 lg:text-body"
+                    />
                 ) : null}
             </div>
         </div>

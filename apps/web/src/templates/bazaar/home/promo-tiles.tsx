@@ -1,0 +1,57 @@
+import { useTranslations } from "next-intl";
+
+import type { StorefrontBanner } from "#/lib/data";
+import { cn } from "#/templates/bazaar/lib/cn";
+
+import { type Aspect, bannerLabel, promoGridClass } from "../lib/banners";
+
+import { BANNER_BOX_CLASS, BannerLink, BannerOverlay, BannerPicture, bannerAspectStyle } from "./banner-art";
+
+/**
+ * The merchant's promo tiles (`home_promo` placement): 2–4 rounded banners, two per row on phones
+ * and one row on desktop, each its own link. Lazy-loaded (below the hero), art-directed like the
+ * hero.
+ */
+export function PromoTiles({
+    shop,
+    banners,
+    desktop,
+    mobile,
+}: {
+    shop: string;
+    banners: readonly StorefrontBanner[];
+    desktop: Aspect;
+    mobile: Aspect;
+}) {
+    const t = useTranslations("bazaar.home.hero");
+    if (banners.length === 0) return null;
+    const columns = banners.length >= 4 ? 4 : banners.length;
+    return (
+        <section aria-label={t("promoLabel", { shop })} style={bannerAspectStyle(desktop, mobile)}>
+            <ul className={cn("grid gap-2 lg:gap-4", promoGridClass(banners.length))}>
+                {banners.map((banner) => (
+                    <li key={banner.id} className="min-w-0">
+                        <BannerLink
+                            link={banner.link_url}
+                            label={bannerLabel(banner, t("bannerFallback", { shop }))}
+                            className={cn(
+                                "rounded-tile bg-muted transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-card-hover",
+                                BANNER_BOX_CLASS,
+                            )}
+                        >
+                            <BannerPicture
+                                banner={banner}
+                                desktop={desktop}
+                                mobile={mobile}
+                                alt={banner.alt}
+                                sizes={`(min-width: 1344px) ${Math.round(1296 / columns)}px, ${Math.round(100 / columns)}vw`}
+                                mobileSizes={columns === 1 ? "100vw" : "50vw"}
+                            />
+                            <BannerOverlay banner={banner} size="sm" />
+                        </BannerLink>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}

@@ -43,6 +43,8 @@ export type Wishlist = Schemas["Wishlist"];
 export type WishlistItem = Schemas["WishlistItem"];
 export type RecentlyViewedProduct = Schemas["RecentlyViewedProduct"];
 export type ProductAlert = Schemas["ProductAlert"];
+export type StorefrontPlacement = Schemas["StorefrontPlacement"];
+export type StorefrontBanner = Schemas["StorefrontBanner"];
 export type ProductListQuery = NonNullable<StorefrontOperations["catalogProductsIndex"]["parameters"]["query"]> & {
     attribute?: string;
     attribute_term?: string;
@@ -110,6 +112,21 @@ export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attri
                 return { attribute, terms };
             }),
         );
+    } catch {
+        return [];
+    }
+});
+
+/**
+ * The shop's merchandising placements (home hero carousel, promo tiles, …) with the banners live
+ * right now, in the merchant's order. An outage reads as "no banners", so the home falls back to
+ * its generated hero instead of breaking.
+ */
+export const getPlacements = cache(async (): Promise<StorefrontPlacement[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/placements");
+        return data?.data ?? [];
     } catch {
         return [];
     }

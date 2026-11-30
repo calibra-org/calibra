@@ -2,9 +2,11 @@ import { Sparkles, Star, ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { BannerCarousel } from "../home/banner-carousel";
 import { HeroCarousel } from "../home/hero";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../home/load-home";
+import { PromoTiles } from "../home/promo-tiles";
 import {
     BestSellers,
     BrandRow,
@@ -15,6 +17,7 @@ import {
     Shortcuts,
     TrustStrip,
 } from "../home/sections";
+import { placementBanners } from "../lib/banners";
 import type { CategoryNode } from "../lib/category-tree";
 import { buildPromoBanners, planCategorySections, topRated } from "../lib/home";
 import { DealsRail, ProductRail } from "../product/product-rail";
@@ -41,8 +44,9 @@ function countNodes(nodes: readonly CategoryNode[]): number {
 }
 
 /**
- * The bazaar home, mobile first: hero carousel → deals promo strip → quick-access shortcuts → the
- * time-limited deals band → per-category offer grids → promo banners → shop by category → the
+ * The bazaar home, mobile first: hero carousel (the merchant's `home_hero` banners, or the
+ * generated product hero while the shop has none) → deals promo strip → quick-access shortcuts → the
+ * time-limited deals band → the merchant's `home_promo` tiles → per-category offer grids → promo banners → shop by category → the
  * best-seller ranked list → category rails → more banners → featured picks / top rated → brands →
  * newest → recently viewed → the trust strip. The hero and deals are in the first HTML; the
  * category blocks and lower rails stream in behind skeletons of their final geometry.
@@ -50,13 +54,22 @@ function countNodes(nodes: readonly CategoryNode[]): number {
 export function HomeView({ data }: { data: HomeData }) {
     const t = useTranslations("bazaar.home");
     const { brand, tree, top, now } = data;
+    const hero = placementBanners(top.placements, "home_hero");
+    const promo = placementBanners(top.placements, "home_promo");
     return (
         <Container className="flex flex-col gap-5 py-3 lg:gap-8 lg:py-6">
             <h1 className="sr-only">{brand.name}</h1>
-            <HeroCarousel brand={brand} products={top.hero} productCount={top.productCount} />
+            {hero ? (
+                <BannerCarousel shop={brand.name} banners={hero.banners} desktop={hero.desktop} mobile={hero.mobile} />
+            ) : (
+                <HeroCarousel brand={brand} products={top.hero} productCount={top.productCount} />
+            )}
             <PromoStrip dealCount={top.dealCount} />
             <Shortcuts />
             <DealsRail title={t("deals")} products={top.deals} endsAt={top.dealsEndAt} href="/deals" now={now} />
+            {promo ? (
+                <PromoTiles shop={brand.name} banners={promo.banners} desktop={promo.desktop} mobile={promo.mobile} />
+            ) : null}
             <Suspense fallback={<CategoryBlocksSkeleton />}>
                 <CategoryBlocks data={data.categories} tree={tree} now={now} />
             </Suspense>
