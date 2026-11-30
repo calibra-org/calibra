@@ -246,6 +246,28 @@ describe("use-cache handlers", () => {
         assert.equal(await handler.get("k", []), undefined);
     });
 
+    test("remote: a busted L1 entry falls through to the fresh entry another replica stored", async () => {
+        const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+        await handler.set("k", pendingEntry("old", ["t:electro", "t:electro:design"], Date.now() - 10));
+        const [stored] = fake.kv.keys();
+        await handler.updateTags(["t:electro:design"], { expire: 0 });
+        await new Promise((r) => setTimeout(r, 2));
+        /** Replica A re-rendered after the bust and wrote the fresh value; this replica's L1 still holds "old". */
+        const fresh = {
+            tags: ["t:electro", "t:electro:design"],
+            stale: 300,
+            timestamp: Date.now(),
+            expire: 3600,
+            revalidate: 300,
+        };
+        fake.kv.set(stored, encodeEntry(fresh, new TextEncoder().encode("new")));
+        await handler.refreshTags();
+        assert.equal(await text(await handler.get("k", [])), "new");
+        fake.calls.length = 0;
+        assert.equal(await text(await handler.get("k", [])), "new");
+        assert.equal(fake.calls.includes("get"), false);
+    });
+
     test("a soft tag busted after the entry was stored is a miss", async () => {
         const handler = createUseCacheHandler({ namespace: "uc", shared: true });
         await handler.set("k", pendingEntry("v", ["t:s"], Date.now() - 5));
@@ -307,6 +329,19 @@ describe("route (ISR) handler", () => {
         await a.set("/race", page("t:race,t:race:design"), {});
         switchReplica();
         assert.equal(await new CalibraRouteCache({}).get("/race"), null);
+    });
+
+    test("a busted shell in L1 falls through to the fresh shell another replica stored", async () => {
+        const b = new CalibraRouteCache({});
+        await b.set("/bazaar/electro/fa", page("t:electro,t:electro:design"), {});
+        const [stored] = fake.kv.keys();
+        await new Promise((r) => setTimeout(r, 2));
+        await b.revalidateTag(["t:electro:design"], { expire: 0 });
+        await new Promise((r) => setTimeout(r, 2));
+        /** Replica A re-rendered after the bust; this replica's L1 still holds the pre-bust shell. */
+        const fresh = { ...page("t:electro,t:electro:design"), html: "<p>new</p>" };
+        fake.kv.set(stored, packEnvelope({ value: fresh, lastModified: Date.now(), tags: ["t:electro", "t:electro:design"] }));
+        assert.equal((await b.get("/bazaar/electro/fa")).value.html, "<p>new</p>");
     });
 
     test("without a prior read the stamp is now", () => {

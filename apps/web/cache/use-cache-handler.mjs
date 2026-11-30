@@ -68,7 +68,12 @@ export function createUseCacheHandler({ namespace, shared }) {
             const pending = pendingSets.get(cacheKey);
             if (pending) await pending;
             const local = l1Trusted() ? l1().get(localKey(cacheKey)) : undefined;
-            if (local) return serve(local.meta, local.value, softTags);
+            if (local) {
+                const served = serve(local.meta, local.value, softTags);
+                if (served) return served;
+                /** Busted here, but another replica may already have stored the fresh entry: ask Redis. */
+                l1().delete(localKey(cacheKey));
+            }
             const client = shared ? await readyClient() : null;
             if (!client) {
                 metrics().misses += 1;
@@ -81,8 +86,9 @@ export function createUseCacheHandler({ namespace, shared }) {
                     metrics().misses += 1;
                     return undefined;
                 }
-                l1().set(localKey(cacheKey), entry, entry.value.byteLength + 256);
-                return serve(entry.meta, entry.value, softTags);
+                const served = serve(entry.meta, entry.value, softTags);
+                if (served) l1().set(localKey(cacheKey), entry, entry.value.byteLength + 256);
+                return served;
             } catch (error) {
                 reportError("get", error);
                 return undefined;

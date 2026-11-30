@@ -115,7 +115,12 @@ export default class CalibraRouteCache {
         noteRead(cacheKey, Date.now());
         await refresh();
         const local = l1Trusted() ? l1().get(this.localKey(cacheKey)) : undefined;
-        if (local) return this.serve(local);
+        if (local) {
+            const served = this.serve(local);
+            if (served) return served;
+            /** Busted here, but another replica may already have stored the fresh shell: ask Redis. */
+            l1().delete(this.localKey(cacheKey));
+        }
         const client = await readyClient();
         if (!client) {
             metrics().misses += 1;
@@ -128,8 +133,9 @@ export default class CalibraRouteCache {
                 metrics().misses += 1;
                 return null;
             }
-            l1().set(this.localKey(cacheKey), envelope, raw.byteLength * 4);
-            return this.serve(envelope);
+            const served = this.serve(envelope);
+            if (served) l1().set(this.localKey(cacheKey), envelope, raw.byteLength * 4);
+            return served;
         } catch (error) {
             reportError("route get", error);
             return null;
