@@ -4,11 +4,13 @@ import { DateTime } from "luxon";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 
 import Banner from "#models/banner";
 import BannerTranslation from "#models/banner_translation";
 import Media from "#models/media";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { defaultDemoCacheDir } from "#services/dev_demo_catalog/guard";
 import { type ArtTheme, type BannerCopy, heroArt, parseOklch, promoArt, themeFrom } from "#services/dev_demo_shop/banner_art";
 import { MEDIA_DISK, deleteMediaObjects, ingestFile, keyFromPublicUrl } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
@@ -201,11 +203,129 @@ async function createBanner(spec: BannerSpec, position: number): Promise<void> {
             bannerId: banner.id,
             locale,
             alt: spec.alt[locale],
-            title: copy?.headline ?? null,
-            subtitle: copy?.subline ?? null,
-            ctaLabel: copy?.cta ?? null,
+            title: copy?.headline || null,
+            subtitle: copy?.subline || null,
+            ctaLabel: copy?.cta || null,
         });
     }
+}
+
+/** Display sizes of the placements' artwork (desktop hero, mobile hero, promo tile). */
+const PACK_SIZES = { hero: [1800, 500], heroMobile: [1200, 600], promo: [900, 450] } as const;
+
+/** One banner of an artwork pack: a source image, the category it links to, and its overlay copy. */
+interface PackEntry {
+    /** Image file name inside the pack folder. */
+    file: string;
+    /** Root category it links to, matched by its Persian or English name (case-insensitive). */
+    category?: string;
+    /** Explicit link instead of a category (a shop path such as `/deals`). */
+    link?: string;
+    fa: PackCopy;
+    en: PackCopy;
+}
+
+/** Overlay copy of a pack banner; promo tiles usually have no subline or button. */
+interface PackCopy {
+    headline: string;
+    subline?: string;
+    cta?: string;
+}
+
+/** Pack copy in the shape banners store (missing parts become empty, then `null` on save). */
+function overlayOf(entry: PackEntry): { fa: BannerCopy; en: BannerCopy } {
+    const full = (copy: PackCopy): BannerCopy => ({ headline: copy.headline, subline: copy.subline ?? "", cta: copy.cta ?? "" });
+    return { fa: full(entry.fa), en: full(entry.en) };
+}
+
+/** `pack.json`: hand-made artwork that replaces the generated art for one shop. */
+interface ArtworkPack {
+    hero: PackEntry[];
+    promo: PackEntry[];
+}
+
+/**
+ * The shop's artwork pack, if one exists at `<demo cache>/banners/<slug>/pack.json`: ready-made
+ * images (e.g. generated with an image model from the prompts in the research notes) plus overlay
+ * copy. Lives in the demo cache, outside the repo, like every other piece of demo content.
+ */
+async function readArtworkPack(slug: string): Promise<{ dir: string; pack: ArtworkPack } | null> {
+    const dir = path.join(process.env.DEMO_CACHE_DIR ?? defaultDemoCacheDir(), "banners", slug);
+    try {
+        const pack = JSON.parse(await fs.readFile(path.join(dir, "pack.json"), "utf8")) as ArtworkPack;
+        return { dir, pack };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Fit a pack image to a placement size. Hero art keeps its subject on the physical left (the copy
+ * sits on the right in RTL), so the narrower mobile crop is anchored left; the rest crop centred.
+ */
+async function fitPackImage(file: string, [width, height]: readonly [number, number], anchorLeft = false): Promise<Buffer> {
+    return sharp(file)
+        .resize(width, height, { fit: "cover", position: anchorLeft ? "left" : "centre" })
+        .png()
+        .toBuffer();
+}
+
+async function seedFromPack(
+    tenantId: number,
+    source: { dir: string; pack: ArtworkPack },
+    log: (m: string) => void,
+): Promise<DemoBannerResult> {
+    const roots = await rootCategories();
+    const fold = (text: string) => text.trim().toLowerCase();
+    const linkFor = (entry: PackEntry): string => {
+        if (entry.link) return entry.link;
+        const wanted = fold(entry.category ?? "");
+        const root = roots.find((r) => fold(r.nameFa) === wanted || fold(r.nameEn) === wanted);
+        return root ? `/category/${root.id}` : "/products";
+    };
+    const specs: BannerSpec[] = [];
+    for (const [index, entry] of source.pack.hero.entries()) {
+        const file = path.join(source.dir, entry.file);
+        log(`  hero ${index + 1}: ${entry.fa.headline}`);
+        const desktop = await ingestArtwork(
+            await fitPackImage(file, PACK_SIZES.hero),
+            `demo-hero-${index + 1}`,
+            entry.fa.headline,
+        );
+        const mobile = await ingestArtwork(
+            await fitPackImage(file, PACK_SIZES.heroMobile, true),
+            `demo-hero-${index + 1}-mobile`,
+            entry.fa.headline,
+        );
+        specs.push({
+            placement: "home_hero",
+            desktop,
+            mobile,
+            link: linkFor(entry),
+            alt: { fa: entry.fa.headline, en: entry.en.headline },
+            overlay: overlayOf(entry),
+        });
+    }
+    for (const [index, entry] of source.pack.promo.entries()) {
+        log(`  promo ${index + 1}: ${entry.fa.headline}`);
+        const desktop = await ingestArtwork(
+            await fitPackImage(path.join(source.dir, entry.file), PACK_SIZES.promo),
+            `demo-promo-${index + 1}`,
+            entry.fa.headline,
+        );
+        specs.push({
+            placement: "home_promo",
+            desktop,
+            mobile: null,
+            link: linkFor(entry),
+            alt: { fa: entry.fa.headline, en: entry.en.headline },
+            overlay: overlayOf(entry),
+        });
+    }
+    const positions = { home_hero: 0, home_promo: 0 };
+    for (const spec of specs) await createBanner(spec, positions[spec.placement]++);
+    await CacheInvalidation.bannersChanged(tenantId);
+    return { tenantId, created: specs.length, skipped: false };
 }
 
 async function seedInTenant(
@@ -218,6 +338,11 @@ async function seedInTenant(
     const roots = await rootCategories();
     if (roots.length === 0) return { tenantId, created: 0, skipped: true, reason: "no categories" };
     if (replace) await removeExisting();
+    const pack = await readArtworkPack(slug);
+    if (pack) {
+        log(`  using the artwork pack in ${pack.dir}`);
+        return seedFromPack(tenantId, pack, log);
+    }
 
     const branding = await new SettingsService().all("branding");
     const accent = parseOklch(String(branding.palette_accent ?? "")) ?? { l: 0.6, c: 0.14, h: 250 };
