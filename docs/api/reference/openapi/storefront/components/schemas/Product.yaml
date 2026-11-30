@@ -25,6 +25,11 @@ properties:
     sale_price: { type: [integer, "null"] }
     effective_price: { type: [integer, "null"] }
     on_sale: { type: boolean }
+    deal:
+        oneOf:
+            - $ref: "./ProductDeal.yaml"
+            - type: "null"
+        description: The live deal (product-wide, else the cheapest variation deal); `null` when none.
     sale_starts_at: { type: [string, "null"], format: date-time }
     sale_ends_at: { type: [string, "null"], format: date-time }
     tax_class_id: { type: [integer, "null"] }

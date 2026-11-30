@@ -11,6 +11,7 @@ import {
     Box,
     Boxes,
     ImageIcon,
+    Layers,
     LayoutDashboard,
     ListTree,
     Package,
@@ -20,6 +21,7 @@ import {
     Settings,
     Sparkles,
     Star,
+    Timer,
     Tags as TagsIcon,
     TrendingUp,
     Users,
@@ -35,7 +37,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-    titleKey: "overview" | "catalog" | "sales" | "analytics" | "customersSection" | "configuration";
+    titleKey: "overview" | "catalog" | "sales" | "marketing" | "analytics" | "customersSection" | "configuration";
     items: NavItem[];
 }
 
@@ -63,6 +65,13 @@ export const NAV_GROUPS: NavGroup[] = [
             { href: "/orders", labelKey: "orders", icon: ReceiptText },
             { href: "/returns", labelKey: "returns", icon: RotateCcw },
             { href: "/coupons", labelKey: "coupons", icon: BadgePercent },
+        ],
+    },
+    {
+        titleKey: "marketing",
+        items: [
+            { href: "/marketing/deals", labelKey: "deals", icon: Timer },
+            { href: "/marketing/collections", labelKey: "collections", icon: Layers },
         ],
     },
     {

@@ -1,0 +1,10 @@
+title: DealCategory
+description: A root category holding at least one product of the deals block (the `/deals` category tabs).
+type: object
+properties:
+    id: { type: integer }
+    name: { type: string }
+    slug: { type: [string, "null"] }
+    count: { type: integer, description: Products in this category in the deals block. }
+    max_discount: { type: integer, minimum: 0, maximum: 100, description: Biggest whole-percent discount among them. }
+required: [id, name, slug, count, max_discount]

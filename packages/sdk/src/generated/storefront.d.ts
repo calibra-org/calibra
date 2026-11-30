@@ -468,6 +468,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deals block (public)
+         * @description The home deals rail and the `/deals` header: curated live deals in the shop's order; when none is live and the shop keeps the fallback on, today's on-sale products; else nothing (`source: none`). `categories` feeds the `/deals` category tabs. Cached for a minute; every deal write and every order that moves a deal counter refreshes it.
+         */
+        get: operations["storefrontDealsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/home-collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home collection rails (public)
+         * @description Public collections marked "show on home", in the shop's collection order, each with its first `limit` products. Empty collections are left out.
+         */
+        get: operations["storefrontHomeCollectionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collection header (public)
+         * @description A public collection by its slug: title, description and image for `/collections/<slug>`. Its products are `GET /products?collection=<slug>`. A missing or private collection is a 404.
+         */
+        get: operations["catalogCollectionsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -3016,6 +3130,44 @@ export interface components {
             };
         };
         /**
+         * DealCategory
+         * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
+         */
+        DealCategory: {
+            id: number;
+            name: string;
+            slug: string | null;
+            /** @description Products in this category in the deals block. */
+            count: number;
+            /** @description Biggest whole-percent discount among them. */
+            max_discount: number;
+        };
+        /**
+         * ProductDeal
+         * @description The live curated deal pricing a product or variation («پیشنهاد شگفت‌انگیز»), `null` when none is live. While it is live its `price` is the `effective_price` (it beats the sale price) and `on_sale` is true. A capped deal reports how much of its allocation is sold and how many units remain at the deal price; the deal ends early when they run out. `per_order_limit` caps the quantity one order may hold at the deal price.
+         */
+        ProductDeal: {
+            id: number;
+            /** @description The variation the deal is for; `null` = every variation without its own deal. */
+            variation_id: number | null;
+            /** @description Deal price in Rial minor units. */
+            price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end — the countdown target.
+             */
+            ends_at: string;
+            /** @description Units allocated to the deal; `null` = uncapped. */
+            quantity_cap: number | null;
+            /** @description Whole percent of the cap sold. */
+            sold_percent: number | null;
+            /** @description Units left at the deal price; `null` = uncapped. */
+            remaining: number | null;
+            per_order_limit: number | null;
+        };
+        /**
          * Product
          * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
@@ -3038,6 +3190,8 @@ export interface components {
             sale_price?: number | null;
             effective_price?: number | null;
             on_sale: boolean;
+            /** @description The live deal (product-wide, else the cheapest variation deal); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
             /** Format: date-time */
             sale_starts_at?: string | null;
             /** Format: date-time */
@@ -3069,6 +3223,51 @@ export interface components {
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
+         * StorefrontDeals
+         * @description The deals block behind the home deals rail and the `/deals` page. `source` says where the products come from: `curated` (live deals, in the shop's drag-and-drop order), `automatic` (no deal is live and the shop keeps the fallback on: today's live sale prices, soonest-ending first), or `none` (nothing to show). `ends_at` is the soonest end among them (the countdown).
+         */
+        StorefrontDeals: {
+            /** @enum {string} */
+            source: "curated" | "automatic" | "none";
+            /** Format: date-time */
+            ends_at: string | null;
+            /** @description How many products match (in the `category` when one was asked). */
+            total: number;
+            /** @description The shop's "show on-sale products when no deal is live" switch. */
+            fallback_enabled: boolean;
+            categories: components["schemas"]["DealCategory"][];
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * StorefrontCollection
+         * @description A public collection's header — the page `/collections/<slug>` and any banner or link that points at it. Its products come from `GET /products?collection=<slug>`.
+         */
+        StorefrontCollection: {
+            id: number;
+            slug: string;
+            /** @description Resolved from the active locale. */
+            title: string;
+            description: string | null;
+            image_url: string | null;
+            product_count: number;
+        };
+        /**
+         * HomeCollectionRail
+         * @description One collection shown as a home rail, with its first products in the collection's order.
+         */
+        HomeCollectionRail: {
+            collection: components["schemas"]["StorefrontCollection"];
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * HomeCollections
+         * @description The collections the shop shows as home rails (public, "show on home", non-empty), in the shop's collection order. `fallback_enabled` tells the storefront to keep its automatic picks rail when `rails` is empty.
+         */
+        HomeCollections: {
+            fallback_enabled: boolean;
+            rails: components["schemas"]["HomeCollectionRail"][];
         };
         /**
          * PaginationMeta
@@ -3129,6 +3328,7 @@ export interface components {
                 sku?: string | null;
                 regular_price?: number | null;
                 sale_price?: number | null;
+                deal?: components["schemas"]["ProductDeal"] | null;
                 effective_price?: number | null;
                 on_sale: boolean;
                 manage_stock_mode: string;
@@ -3195,6 +3395,8 @@ export interface components {
             sale_ends_at?: string | null;
             effective_price?: number | null;
             on_sale: boolean;
+            /** @description The live deal pricing this variation (its own, else the product-wide one); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
             weight_grams?: number | null;
             length_mm?: number | null;
             width_mm?: number | null;
@@ -3334,6 +3536,15 @@ export interface components {
             locale: string;
         };
         /**
+         * CartLineDealLimit
+         * @description While a live deal prices the line: the most units one order may hold at the deal price — the deal's per-order limit, or the units left under its cap, whichever is lower (`reason`). A line `quantity` above it must be lowered before checkout.
+         */
+        CartLineDealLimit: {
+            quantity: number;
+            /** @enum {string} */
+            reason: "per_order_limit" | "remaining";
+        };
+        /**
          * CartLine
          * @description One cart line item with its computed totals. Matches `CartTransformer.serializeItems()` exactly: the line carries an integer `id` (the value to pass back as `{line_id}` on PATCH/DELETE), the captured `price` per unit, and the four totals that take applied coupons + tax into account.
          */
@@ -3367,6 +3578,7 @@ export interface components {
             max_quantity: number | null;
             /** @description Today's effective unit price (Rial minor units). Differs from `price` when the product was repriced after the line was added; `null` when it no longer has a price. */
             current_price: number | null;
+            deal_limit?: components["schemas"]["CartLineDealLimit"] | null;
             /** @description False when the product/variation was unpublished or deleted, is out of stock, or lost its price. */
             purchasable: boolean;
         };
@@ -4894,6 +5106,92 @@ export interface operations {
             };
         };
     };
+    storefrontDealsShow: {
+        parameters: {
+            query?: {
+                /** @description Root category id to narrow the products (the counts in `categories` stay shop-wide). */
+                category?: number;
+                /** @description Products to return (default 20, at most 50). */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deals block. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontDeals"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontHomeCollectionsIndex: {
+        parameters: {
+            query?: {
+                /** @description Products per rail (default 12, at most 24). */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The home rails. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomeCollections"];
+                    };
+                };
+            };
+        };
+    };
+    catalogCollectionsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontCollection"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     catalogProductsIndex: {
         parameters: {
             query?: {
@@ -4917,13 +5215,19 @@ export interface operations {
                 featured?: boolean;
                 /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
                 include?: string;
-                /** @description Limit to products currently on sale (a sale price inside its sale window; a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
+                /** @description Limit to products currently on sale — a live deal, or a sale price inside its sale window (a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
                 on_sale?: boolean;
+                /** @description `live` limits to products a curated deal prices right now (product-wide or any variation). With no `sort` they come in the shop's drag-and-drop deal order. */
+                deal?: "live";
+                /** @description Slug of a public collection. Limits to its products; with no `sort` they keep the collection's own order (hand-picked order, or its rule's sort). Unknown or private → empty. */
+                collection?: string;
+                /** @description Minimum whole-percent discount of the current price (deal or sale) against the regular price. */
+                min_discount?: number;
                 /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder";
-                /** @description Minimum current price (sale price when set, else regular) in Rial minor units. */
+                /** @description Minimum current price (live deal, else live sale, else regular) in Rial minor units. */
                 min_price?: number;
-                /** @description Maximum current price (sale price when set, else regular) in Rial minor units. */
+                /** @description Maximum current price (live deal, else live sale, else regular) in Rial minor units. */
                 max_price?: number;
                 /**
                  * @description Sort order. Omitted → the shop's manual order (`menu_order`). Supported values:
@@ -4931,8 +5235,11 @@ export interface operations {
                  *     - `price_asc`, `price_desc`
                  *     - `newest`, `oldest`
                  *     - `popularity` — by review count
+                 *     - `discount` — biggest discount (deal or sale) first
+                 *     - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
+                 *     - `deal_ending` — the live deal ending soonest first
                  */
-                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity";
+                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity" | "discount" | "deal" | "deal_ending";
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */

@@ -2,6 +2,7 @@ import vine from "@vinejs/vine";
 import type { SchemaTypes } from "@vinejs/vine/types";
 
 import type { SettingValueType } from "#models/setting";
+import { MERCHANDISING_DEFAULTS, MERCHANDISING_SETTINGS_GROUP } from "#services/merchandising/merchandising_settings";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
 import { RETURN_POLICY_DEFAULTS, RETURNS_SETTINGS_GROUP } from "#services/return_policy";
@@ -64,6 +65,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`isNotificationEnabled`) plus the SMS quiet-hours window (`readQuietHours`).
  * - `returns.*` → whether shoppers may request returns and the window (days after delivery) they
  *   have to do it (`readReturnPolicy`).
+ * - `merchandising.*` → whether the deals rail / page and the home collection rails fall back to
+ *   automatic products when nothing curated is live (`readMerchandisingSettings`).
  *
  * The shop's SMS account (provider, API key, sender line, OTP template) has its own screen and
  * endpoint (`/admin/settings/sms`) because the API key is a secret.
@@ -148,6 +151,20 @@ export const SETTINGS_GROUPS = {
             type: "number",
             fallback: RETURN_POLICY_DEFAULTS.windowDays,
             schema: vine.number().withoutDecimals().min(0).max(365),
+        },
+    }),
+    merchandising: defineGroup({
+        deals_fallback: {
+            storage: { group: MERCHANDISING_SETTINGS_GROUP, key: "deals_fallback" },
+            type: "boolean",
+            fallback: MERCHANDISING_DEFAULTS.dealsFallback,
+            schema: vine.boolean(),
+        },
+        collections_fallback: {
+            storage: { group: MERCHANDISING_SETTINGS_GROUP, key: "collections_fallback" },
+            type: "boolean",
+            fallback: MERCHANDISING_DEFAULTS.collectionsFallback,
+            schema: vine.boolean(),
         },
     }),
 } satisfies Record<string, SettingsGroupDefinition>;

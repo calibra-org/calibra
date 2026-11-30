@@ -1,0 +1,24 @@
+title: AdminDealBulkRequest
+description: >
+    Several products with one shared window and price rule: a fixed `deal_price` (`mode: fixed`,
+    `value` in Rial minor units) or a whole percent off each regular price (`mode: percent_off`,
+    rounded down to a printable price). `dry_run` only previews.
+type: object
+properties:
+    product_ids:
+        type: array
+        items: { type: integer }
+        minItems: 1
+        maxItems: 100
+    pricing:
+        type: object
+        properties:
+            mode: { type: string, enum: [fixed, percent_off] }
+            value: { type: integer, minimum: 1 }
+        required: [mode, value]
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time }
+    quantity_cap: { type: [integer, "null"], minimum: 1 }
+    per_order_limit: { type: [integer, "null"], minimum: 1 }
+    dry_run: { type: boolean }
+required: [product_ids, pricing, starts_at, ends_at]

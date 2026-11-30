@@ -1,0 +1,23 @@
+operationId: catalogCollectionsShow
+summary: Collection header (public)
+description: >
+    A public collection by its slug: title, description and image for `/collections/<slug>`. Its
+    products are `GET /products?collection=<slug>`. A missing or private collection is a 404.
+tags: [Catalog]
+security: []
+
+parameters:
+    - { name: slug, in: path, required: true, schema: { type: string } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The collection.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontCollection.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

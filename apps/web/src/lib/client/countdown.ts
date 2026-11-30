@@ -41,21 +41,27 @@ export function countdownFields(time: RemainingTime): { days: number; hh: string
     return { days: time.days, hh: pad(time.hours), mm: pad(time.minutes), ss: pad(time.seconds) };
 }
 
+/** What an offer countdown reads: the live deal's end (it prices the product), else the sale end. */
+export function offerEndsAt(product: { sale_ends_at?: string | null; deal?: { ends_at: string } | null }): string | null {
+    return product.deal?.ends_at ?? product.sale_ends_at ?? null;
+}
+
 /**
- * The soonest future sale end among products that are really on sale now — the deadline a deals rail
- * counts down to. Ignores products whose `on_sale` is false (an ended window can keep `sale_price`
- * set) and ends already past. `null` when none qualifies.
+ * The soonest future offer end (live deal, else sale) among products that are really on sale now —
+ * the deadline a deals rail counts down to. Ignores products whose `on_sale` is false (an ended
+ * window can keep `sale_price` set) and ends already past. `null` when none qualifies.
  */
 export function soonestSaleEnd(
-    products: readonly { on_sale: boolean; sale_ends_at?: string | null }[],
+    products: readonly { on_sale: boolean; sale_ends_at?: string | null; deal?: { ends_at: string } | null }[],
     now: number,
 ): string | null {
     let best: { iso: string; ms: number } | null = null;
     for (const product of products) {
         if (!product.on_sale) continue;
-        const ms = toEpochMs(product.sale_ends_at);
+        const iso = offerEndsAt(product);
+        const ms = toEpochMs(iso);
         if (ms === null || ms <= now) continue;
-        if (best === null || ms < best.ms) best = { iso: product.sale_ends_at!, ms };
+        if (best === null || ms < best.ms) best = { iso: iso!, ms };
     }
     return best?.iso ?? null;
 }

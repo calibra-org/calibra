@@ -16,6 +16,7 @@ import { type CartTotalsItem, computeCartTotals } from "#services/cart_totals_se
 import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
 import { deliverySlotClock } from "#services/delivery_slots/delivery_slot_service";
 import { getDiscounter } from "#services/discounter";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
 import { carrierDisplayName, type DeliveryMode, defaultMethodTitle, isDeliveryMode } from "#services/shipping/carriers";
@@ -41,6 +42,8 @@ interface LineSnapshot {
     quantity: number;
     taxClassId: number | null;
     attributesSnapshot: Record<string, unknown>;
+    /** The live deal the price came from (finalize snapshots only); reserved against its cap. */
+    dealId?: number | null;
 }
 
 /**
@@ -191,7 +194,7 @@ export class OrderFactory {
         for (const line of lines) {
             const productId = Number(line.productId);
             if (!productId) continue;
-            const product = await Product.find(productId, { client: trx });
+            const product = await Product.query({ client: trx }).where("id", productId).preload("deals", preloadDeals).first();
             if (!product) {
                 throw new Exception("A product on this order is no longer available", {
                     status: 422,
@@ -205,17 +208,19 @@ export class OrderFactory {
             const fallback = await product.related("translations").query().first();
             const name = translation?.name ?? fallback?.name ?? `#${productId}`;
             const sku = variation?.sku ?? product.sku ?? null;
-            const priceSnapshot = this.resolveLivePrice(product, variation);
+            /** The single price rule (live deal → live sale → regular), never a parallel copy of it. */
+            const live = resolvePrice(product, variation);
 
             current.push({
                 productId,
                 variationId: line.variationId === null ? null : Number(line.variationId),
                 name,
                 sku,
-                priceSnapshot,
+                priceSnapshot: live.effectivePrice === null ? 0 : Number(live.effectivePrice),
                 quantity: line.quantity,
                 taxClassId: this.resolveTaxClassId(product, variation),
                 attributesSnapshot: (line.attributesSnapshot as Record<string, unknown>) ?? {},
+                dealId: live.deal === null ? null : Number(live.deal.id),
             });
         }
         return { previous, current };
@@ -281,7 +286,11 @@ export class OrderFactory {
         const products =
             productIds.length === 0
                 ? ([] as Product[])
-                : await Product.query({ client: trx }).whereIn("id", productIds).preload("categories").preload("tags");
+                : await Product.query({ client: trx })
+                      .whereIn("id", productIds)
+                      .preload("categories")
+                      .preload("tags")
+                      .preload("deals", preloadDeals);
         const productMap = new Map(products.map((p) => [Number(p.id), p]));
         const variationIds = snapshots.map((s) => s.variationId).filter((v): v is number => v !== null);
         const variations =
@@ -442,33 +451,6 @@ export class OrderFactory {
      */
     private async placeholderOrderNumber(trx: TransactionClientContract): Promise<number> {
         return nextNumber("order", { client: trx });
-    }
-
-    private resolveLivePrice(product: Product, variation: ProductVariation | null): number {
-        const now = Date.now();
-        const inWindow = (start: unknown, end: unknown): boolean => {
-            const startMs = start instanceof Date ? start.getTime() : start ? Number(start) : null;
-            const endMs = end instanceof Date ? end.getTime() : end ? Number(end) : null;
-            if (startMs && startMs > now) return false;
-            if (endMs && endMs < now) return false;
-            return true;
-        };
-
-        if (variation) {
-            const salePrice = variation.salePrice === null ? null : Number(variation.salePrice);
-            // oxlint-disable-next-line typescript/no-explicit-any -- variation sale-window columns populated by catalog-writer but not in the static schema yet.
-            if (salePrice !== null && inWindow((variation as any).saleStartsAt, (variation as any).saleEndsAt)) {
-                return salePrice;
-            }
-            return Number(variation.regularPrice);
-        }
-
-        const salePrice = product.salePrice === null ? null : Number(product.salePrice);
-        // oxlint-disable-next-line typescript/no-explicit-any -- product sale-window columns populated by catalog-writer but not in the static schema yet.
-        if (salePrice !== null && inWindow((product as any).saleStartsAt, (product as any).saleEndsAt)) {
-            return salePrice;
-        }
-        return product.regularPrice === null ? 0 : Number(product.regularPrice);
     }
 
     private resolveTaxClassId(product: Product, variation: ProductVariation | null): number | null {

@@ -1,0 +1,5 @@
+title: AdminCollectionPreviewRequest
+type: object
+properties:
+    rules: { $ref: "./CollectionRules.yaml" }
+required: [rules]

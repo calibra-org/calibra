@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
+import { offerEndsAt } from "#/lib/client/countdown";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
@@ -9,6 +10,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { canQuickAdd, isSoldOut, productHref } from "../lib/product";
 import { Countdown } from "../ui/countdown";
 import { ChevronForward } from "../ui/layout";
+import { SoldMeter } from "../ui/meter";
 import { FOCUS_RING } from "../ui/styles";
 
 import { AddToCartButton } from "./add-to-cart-button";
@@ -73,7 +75,10 @@ export function ProductCard({
     const href = productHref(product);
     const soldOut = isSoldOut(product);
     const rating = cardRating(product);
-    const deal = product.on_sale && Boolean(product.sale_ends_at);
+    const endsAt = offerEndsAt(product);
+    const deal = product.on_sale && Boolean(endsAt);
+    /** A capped curated deal shows how much of its allocation is gone ("72% sold"). */
+    const sold = product.deal?.sold_percent ?? null;
     const countdown = (showCountdown ?? (variant === "compact" || variant === "grid")) && deal;
     const heart = showHeart ?? variant === "grid";
 
@@ -138,7 +143,7 @@ export function ProductCard({
                     {title("line-clamp-2")}
                     {rating ? <Rating average={rating.average} count={rating.count} /> : null}
                     <div className="mt-auto flex items-end justify-between gap-2">
-                        {countdown ? <Countdown endsAt={product.sale_ends_at} serverNow={now ?? null} size="sm" /> : <span />}
+                        {countdown ? <Countdown endsAt={endsAt} serverNow={now ?? null} size="sm" /> : <span />}
                         {price("sm")}
                     </div>
                 </div>
@@ -173,9 +178,8 @@ export function ProductCard({
             {title(compact ? "line-clamp-2 h-12" : "line-clamp-2 h-12 lg:line-clamp-3 lg:h-18")}
             {!compact && rating ? <Rating average={rating.average} count={rating.count} /> : null}
             <div className="mt-auto flex flex-col items-stretch gap-1.5">
-                {countdown ? (
-                    <Countdown endsAt={product.sale_ends_at} serverNow={now ?? null} size="sm" className="self-end" />
-                ) : null}
+                {countdown ? <Countdown endsAt={endsAt} serverNow={now ?? null} size="sm" className="self-end" /> : null}
+                {sold !== null && !soldOut ? <SoldMeter percent={sold} /> : null}
                 {price(compact ? "sm" : "md", true)}
             </div>
         </article>

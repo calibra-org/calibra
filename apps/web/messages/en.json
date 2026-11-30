@@ -260,7 +260,10 @@
         "savedUnavailableBody": "This product is no longer sold.",
         "moveCount": "{count, plural, one {Move {formatted} unit} other {Move {formatted} units}}",
         "savedCheaper": "Price dropped",
-        "savedPricier": "Price went up"
+        "savedPricier": "Price went up",
+        "issueDealLimit": "At most {formatted} per order at the deal price",
+        "issueDealRemaining": "Only {formatted} left at the deal price",
+        "issueDealLimitBody": "Lower the quantity to buy at the deal price."
     },
     "checkout": {
         "title": "Checkout",
@@ -562,7 +565,10 @@
         "deliverySlotUnavailable": "The delivery time you chose is no longer available. Pick another one.",
         "shippingRateRequired": "Choose a delivery method first.",
         "addressLimitReached": "You've reached the address limit. Delete one to add a new address.",
-        "addressNotFound": "That address no longer exists. Choose another one."
+        "addressNotFound": "That address no longer exists. Choose another one.",
+        "dealOrderLimit": "At the deal price, at most {limit} of this item fit in one order.",
+        "dealRemaining": "Only {limit} left at the deal price.",
+        "dealSoldOut": "A deal in your cart just sold out. Check your cart."
     },
     "paymentStatus": {
         "paid": "Paid",

@@ -1,0 +1,7 @@
+title: AdminCollectionTranslation
+type: object
+properties:
+    locale: { type: string, enum: [fa, en] }
+    title: { type: string, maxLength: 160 }
+    description: { type: [string, "null"], maxLength: 4000 }
+required: [locale, title]

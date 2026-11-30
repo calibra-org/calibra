@@ -216,6 +216,32 @@
             "media_not_found": "That image is not in this shop's media library.",
             "media_not_image": "Only images can be used for a banner.",
             "placement_full": "This placement holds at most {max} banners. Delete one before adding another."
+        },
+        "deals": {
+            "not_found": "Deal not found.",
+            "order_limit": "At most {limit} of this item per order at the deal price.",
+            "remaining": "Only {limit} left at the deal price.",
+            "invalid_timestamp": "Enter a valid date and time.",
+            "product_not_found": "Product not found.",
+            "variation_not_found": "This variation does not belong to the product.",
+            "price_required": "Enter a deal price.",
+            "no_regular_price": "The product has no regular price to discount.",
+            "price_not_below_regular": "The deal price must be lower than the regular price.",
+            "window_required": "Choose when the deal starts and ends.",
+            "invalid_window": "The deal must end after it starts.",
+            "cap_below_sold": "The cap cannot be lower than the {sold} already sold.",
+            "overlap": "This product already has a deal in that window.",
+            "invalid_percent": "The percentage must be between 1 and 99."
+        },
+        "collections": {
+            "not_found": "Collection not found.",
+            "invalid_slug": "Use lowercase latin letters, digits and dashes for the address.",
+            "slug_taken": "Another collection already uses this address.",
+            "media_not_found": "Image not found.",
+            "media_not_image": "Only images can be used.",
+            "product_not_found": "Some of the products were not found.",
+            "too_many_items": "A collection can hold at most {max} products.",
+            "title_required": "Enter a Persian title."
         }
     },
     "order": {

@@ -1,0 +1,19 @@
+title: StorefrontDeals
+description: >
+    The deals block behind the home deals rail and the `/deals` page. `source` says where the
+    products come from: `curated` (live deals, in the shop's drag-and-drop order), `automatic`
+    (no deal is live and the shop keeps the fallback on: today's live sale prices, soonest-ending
+    first), or `none` (nothing to show). `ends_at` is the soonest end among them (the countdown).
+type: object
+properties:
+    source: { type: string, enum: [curated, automatic, none] }
+    ends_at: { type: [string, "null"], format: date-time }
+    total: { type: integer, description: How many products match (in the `category` when one was asked). }
+    fallback_enabled: { type: boolean, description: The shop's "show on-sale products when no deal is live" switch. }
+    categories:
+        type: array
+        items: { $ref: "./DealCategory.yaml" }
+    products:
+        type: array
+        items: { $ref: "./Product.yaml" }
+required: [source, ends_at, total, fallback_enabled, categories, products]

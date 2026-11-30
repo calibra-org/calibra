@@ -8,7 +8,9 @@ import type Order from "#models/order";
 import OrderLineItem from "#models/order_line_item";
 import OrderStatusHistory from "#models/order_status_history";
 import type User from "#models/user";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import InventoryService, { type InventoryTarget } from "#services/inventory_service";
+import { releaseOrderDeals, reserveOrderDeals } from "#services/merchandising/deal_service";
 import { recordOrderTransition } from "#services/metrics/domain_metrics";
 import { withTenantTransaction } from "#services/tenant_context";
 
@@ -50,11 +52,13 @@ export class OrderStateMachine {
             });
         }
 
+        /** Products whose deal counter moved — their cached payloads (sold %, live price) change. */
+        const dealProducts: number[] = [];
         const run = async (trx: TransactionClientContract): Promise<void> => {
             order.useTransaction(trx);
 
             for (const effect of transition.effects) {
-                await this.applySideEffect(effect, order, trx);
+                dealProducts.push(...(await this.applySideEffect(effect, order, trx)));
             }
 
             order.status = to;
@@ -78,6 +82,7 @@ export class OrderStateMachine {
         }
 
         recordOrderTransition(fromStatus, to, "applied");
+        if (dealProducts.length > 0) await CacheInvalidation.dealsChanged(order.tenantId, dealProducts);
 
         /**
          * Events fire after commit so listeners observe persisted state. No listener is bound
@@ -93,20 +98,28 @@ export class OrderStateMachine {
         }
     }
 
-    private async applySideEffect(effect: OrderTransitionEffect, order: Order, trx: TransactionClientContract): Promise<void> {
+    /**
+     * Runs one effect. Stock effects also move the deal caps the order's lines were priced against
+     * (reserved with the stock, released with it) and return the products whose deal changed.
+     */
+    private async applySideEffect(
+        effect: OrderTransitionEffect,
+        order: Order,
+        trx: TransactionClientContract,
+    ): Promise<number[]> {
         switch (effect) {
             case "reserve_stock":
                 await this.reserveStock(order, trx);
-                return;
+                return reserveOrderDeals(order, trx);
             case "restore_stock":
                 await this.restoreStock(order, trx);
-                return;
+                return releaseOrderDeals(order, trx);
             case "set_paid_at":
                 order.datePaidAt = DateTime.utc();
-                return;
+                return [];
             case "set_completed_at":
                 order.dateCompletedAt = DateTime.utc();
-                return;
+                return [];
             case "grant_downloads":
                 /**
                  * Hook for materialising `customer_downloads` rows for downloadable purchases.
@@ -114,7 +127,7 @@ export class OrderStateMachine {
                  * yet. Wiring is purely additive: enumerate the paid order's downloadable line
                  * items and call `CustomerDownloadService.grant(...)` per match.
                  */
-                return;
+                return [];
         }
     }
 

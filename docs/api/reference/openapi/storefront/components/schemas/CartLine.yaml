@@ -45,6 +45,10 @@ properties:
         description: >
             Today's effective unit price (Rial minor units). Differs from `price` when the product was
             repriced after the line was added; `null` when it no longer has a price.
+    deal_limit:
+        oneOf:
+            - $ref: "./CartLineDealLimit.yaml"
+            - type: "null"
     purchasable:
         type: boolean
         description: False when the product/variation was unpublished or deleted, is out of stock, or lost its price.

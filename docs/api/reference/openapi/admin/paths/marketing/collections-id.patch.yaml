@@ -1,0 +1,31 @@
+operationId: adminCollectionsUpdate
+summary: Update a collection
+description: >
+    Partial update; `product_ids` replaces the hand-picked items in their new order. Repeating the
+    stored values writes nothing and records no audit row.
+tags: [Admin / Marketing]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminCollectionUpdate.yaml" }
+
+responses:
+    "200":
+        description: The collection.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminCollection.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

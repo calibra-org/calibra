@@ -1,0 +1,13 @@
+title: StorefrontCollection
+description: >
+    A public collection's header — the page `/collections/<slug>` and any banner or link that points
+    at it. Its products come from `GET /products?collection=<slug>`.
+type: object
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    title: { type: string, description: Resolved from the active locale. }
+    description: { type: [string, "null"] }
+    image_url: { type: [string, "null"] }
+    product_count: { type: integer }
+required: [id, slug, title, description, image_url, product_count]

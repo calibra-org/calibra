@@ -1,0 +1,19 @@
+operationId: adminDealsIndex
+summary: List deals
+description: >
+    Every deal in its drag-and-drop display order (or only one `status`), with per-status counts.
+tags: [Admin / Marketing]
+
+parameters:
+    - { name: status, in: query, required: false, schema: { type: string, enum: [all, live, scheduled, sold_out, ended, inactive] } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The deals in display order.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/AdminDealList.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

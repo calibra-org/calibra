@@ -98,7 +98,8 @@ export function ProductView({ data }: { data: ProductViewData }) {
         ...(model.specCount > 0 ? [{ id: PDP_SECTIONS.specs, label: tp("specs") }] : []),
         { id: PDP_SECTIONS.reviews, label: tp("reviews"), count: stats.count },
     ];
-    const dealEndsAt = product.on_sale && product.sale_ends_at ? product.sale_ends_at : null;
+    /** A live curated deal counts down to its own end (and shows its allocation); else the sale's end. */
+    const dealEndsAt = product.deal?.ends_at ?? (product.on_sale && product.sale_ends_at ? product.sale_ends_at : null);
 
     return (
         <PurchaseProvider
@@ -143,7 +144,9 @@ export function ProductView({ data }: { data: ProductViewData }) {
                     </div>
 
                     <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
-                        {dealEndsAt ? <DealStrip endsAt={dealEndsAt} now={now} className="lg:order-first" /> : null}
+                        {dealEndsAt ? (
+                            <DealStrip endsAt={dealEndsAt} now={now} deal={product.deal ?? null} className="lg:order-first" />
+                        ) : null}
                         <TitleBlock
                             name={name}
                             brand={brand}

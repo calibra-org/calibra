@@ -47,6 +47,8 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
         { key: "enabled", kind: "switch" },
         { key: "window_days", kind: "number" },
     ],
+    /** Edited where they act — the Deals and Collections screens (Marketing), not here. */
+    merchandising: [],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;

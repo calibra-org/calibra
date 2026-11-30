@@ -299,6 +299,65 @@ export class CartSchema extends BaseModel {
   declare userAgent: string | null
 }
 
+export class CollectionProductSchema extends BaseModel {
+  static $columns = ['collectionId', 'id', 'position', 'productId', 'tenantId'] as const
+  $columns = CollectionProductSchema.$columns
+  @column()
+  declare collectionId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare position: number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class CollectionTranslationSchema extends BaseModel {
+  static $columns = ['collectionId', 'description', 'id', 'locale', 'tenantId', 'title'] as const
+  $columns = CollectionTranslationSchema.$columns
+  @column()
+  declare collectionId: bigint | number
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+}
+
+export class CollectionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'imageMediaId', 'isPublic', 'position', 'rules', 'showOnHome', 'slug', 'tenantId', 'type', 'updatedAt'] as const
+  $columns = CollectionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare imageMediaId: bigint | number | null
+  @column()
+  declare isPublic: boolean
+  @column()
+  declare position: number
+  @column()
+  declare rules: any
+  @column()
+  declare showOnHome: boolean
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CouponBrandConstraintSchema extends BaseModel {
   static $columns = ['brandId', 'couponId', 'createdAt', 'id', 'mode', 'tenantId', 'updatedAt'] as const
   $columns = CouponBrandConstraintSchema.$columns
@@ -820,6 +879,39 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: bigint | number | null
+}
+
+export class DealSchema extends BaseModel {
+  static $columns = ['createdAt', 'dealPrice', 'endsAt', 'id', 'isActive', 'perOrderLimit', 'position', 'productId', 'quantityCap', 'quantitySold', 'startsAt', 'tenantId', 'updatedAt', 'variationId'] as const
+  $columns = DealSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dealPrice: bigint | number
+  @column.dateTime()
+  declare endsAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare perOrderLimit: number | null
+  @column()
+  declare position: number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare quantityCap: number | null
+  @column()
+  declare quantitySold: number
+  @column.dateTime()
+  declare startsAt: DateTime
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare variationId: bigint | number | null
 }
 
 export class DeliverySlotConfigSchema extends BaseModel {
@@ -1399,12 +1491,14 @@ export class OrderLineItemTaxSchema extends BaseModel {
 }
 
 export class OrderLineItemSchema extends BaseModel {
-  static $columns = ['attributesSnapshot', 'createdAt', 'id', 'nameSnapshot', 'orderId', 'priceSnapshot', 'productId', 'quantity', 'skuSnapshot', 'subtotal', 'subtotalTax', 'taxClassIdSnapshot', 'tenantId', 'total', 'totalTax', 'updatedAt', 'variationId'] as const
+  static $columns = ['attributesSnapshot', 'createdAt', 'dealId', 'id', 'nameSnapshot', 'orderId', 'priceSnapshot', 'productId', 'quantity', 'skuSnapshot', 'subtotal', 'subtotalTax', 'taxClassIdSnapshot', 'tenantId', 'total', 'totalTax', 'updatedAt', 'variationId'] as const
   $columns = OrderLineItemSchema.$columns
   @column()
   declare attributesSnapshot: any
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare dealId: bigint | number | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()

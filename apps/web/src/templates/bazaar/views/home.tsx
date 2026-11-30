@@ -161,6 +161,16 @@ function LowerRailsContent({
     const rated = topRated([...rails.featured, ...rails.newest].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i));
     return (
         <>
+            {rails.collections.map((rail) => (
+                <ProductRail
+                    key={rail.href}
+                    title={rail.title}
+                    icon={ThumbsUp}
+                    href={rail.href}
+                    products={rail.products}
+                    now={now}
+                />
+            ))}
             <ProductRail
                 title={t("featured", { shop: brand.name })}
                 icon={ThumbsUp}

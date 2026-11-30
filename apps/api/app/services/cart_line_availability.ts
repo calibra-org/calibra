@@ -1,5 +1,6 @@
 import type Product from "#models/product";
 import type ProductVariation from "#models/product_variation";
+import { dealQuantityLimit, loadDeals } from "#services/merchandising/deal_service";
 import { resolvePrice } from "#services/price_resolver";
 import { currentTrx } from "#services/tenant_context";
 
@@ -24,6 +25,11 @@ export interface LineAvailability {
     currentPrice: number | null;
     /** False when the product/variation was unpublished or deleted, or is out of stock. */
     purchasable: boolean;
+    /**
+     * While a deal prices the item: the most units one order may hold at the deal price — its
+     * per-order limit or the units left under its cap, whichever is lower. `null` otherwise.
+     */
+    dealLimit: { quantity: number; reason: "per_order_limit" | "remaining" } | null;
 }
 
 /**
@@ -87,6 +93,7 @@ async function inventoryRows(
 
 /** Live availability for one product/variation pair (the add/update quantity guard). */
 export async function availabilityFor(product: Product, variation: ProductVariation | null): Promise<LineAvailability> {
+    await loadDeals(product);
     const variationId = variation === null ? null : Number(variation.id);
     const rows = await inventoryRows([{ productId: Number(product.id), variationId }]);
     return describe(product, variation, rows.get(rowKey(product.id, variationId)) ?? []);
@@ -97,9 +104,10 @@ function describe(
     variation: ProductVariation | null | undefined,
     rows: InventoryRowLike[],
 ): LineAvailability {
-    if (!product) return { stockStatus: "out_of_stock", maxQuantity: 0, currentPrice: null, purchasable: false };
+    if (!product) return { stockStatus: "out_of_stock", maxQuantity: 0, currentPrice: null, purchasable: false, dealLimit: null };
     const { stockStatus, maxQuantity } = summarizeInventory(rows, product.soldIndividually);
-    const price = resolvePrice(product, variation ?? null).effectivePrice;
+    const resolved = resolvePrice(product, variation ?? null);
+    const price = resolved.effectivePrice;
     const currentPrice = price === null || price === undefined ? null : Number(price);
     const published = product.status === "publish" && !product.deletedAt && (variation === undefined || !variation?.deletedAt);
     return {
@@ -107,6 +115,7 @@ function describe(
         maxQuantity,
         currentPrice,
         purchasable: published && stockStatus !== "out_of_stock" && currentPrice !== null,
+        dealLimit: dealQuantityLimit(resolved.deal),
     };
 }
 
@@ -120,7 +129,8 @@ export interface AvailabilityLine {
 }
 
 /**
- * Live availability of every line in a cart (lines must have `product` / `variation` preloaded),
+ * Live availability of every line in a cart (lines must have `product` / `variation` preloaded,
+ * and the product's `deals` with `preloadDeals` so a live deal prices the line),
  * keyed by line id. One inventory query for the whole cart. Saved-for-later rows have the same
  * shape and go through the same rules.
  */

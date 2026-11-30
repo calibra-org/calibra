@@ -139,6 +139,22 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
+    /api/v1/storefront/deals:
+        get:
+            $ref: "./storefront/paths/merchandising/deals.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/home-collections:
+        get:
+            $ref: "./storefront/paths/merchandising/home-collections.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/collections/{slug}:
+        get:
+            $ref: "./storefront/paths/catalog/collections-slug.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
     /api/v1/products:
         get:
             $ref: "./storefront/paths/catalog/products.get.yaml"
