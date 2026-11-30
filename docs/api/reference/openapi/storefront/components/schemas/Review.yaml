@@ -22,8 +22,20 @@ properties:
     recommended:
         type: [boolean, "null"]
         description: The reviewer's "I recommend this product" answer; `null` when they didn't say.
-    likes_count: { type: integer, minimum: 0, description: "Shoppers who found the review helpful." }
-    dislikes_count: { type: integer, minimum: 0, description: "Shoppers who found the review unhelpful." }
+    likes_count:
+        type: integer
+        minimum: 0
+        description: Signed-in shoppers who voted the review helpful (always equals its `1` vote rows).
+    dislikes_count:
+        type: integer
+        minimum: 0
+        description: Signed-in shoppers who voted the review not helpful (always equals its `-1` vote rows).
+    my_vote:
+        type: [integer, "null"]
+        enum: [1, -1, null]
+        description: >
+            The viewer's own vote — `1` helpful, `-1` not helpful, `null` none (always `null` for
+            guests). Present on the public list and the vote endpoints, absent from the submit response.
     created_at: { type: [string, "null"], format: date-time }
     reply:
         description: The shop's public reply, or `null` when there is none.

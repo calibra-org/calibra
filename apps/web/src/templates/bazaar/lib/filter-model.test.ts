@@ -5,10 +5,16 @@ import { catalogHref } from "#/lib/catalog-query";
 import {
     activeFilterChips,
     activeFilterCount,
+    amountInputText,
     amountLabel,
+    caretAfterDigits,
+    collapsedOptions,
+    countDigits,
     currentSort,
     draftChanges,
     draftFromParams,
+    fitHeight,
+    openWithNewlyActive,
     isSwatchFacet,
     listingQuery,
     matchBrands,
@@ -171,5 +177,92 @@ describe("filter model: facets and search helpers", () => {
             ["شیائومی"],
         );
         assert.deepEqual(matchBrands(facets.brands, "s"), []);
+    });
+});
+
+describe("filter model: amount fields", () => {
+    it("groups typed digits in the locale's script, whatever script was typed", () => {
+        assert.equal(amountInputText("1250000", "fa"), "۱٬۲۵۰٬۰۰۰");
+        assert.equal(amountInputText("۱۲۵۰۰۰۰", "en"), "1,250,000");
+        assert.equal(amountInputText("٣٤٥", "fa"), "۳۴۵");
+    });
+
+    it("drops separators, stray characters and leading zeros", () => {
+        assert.equal(amountInputText("۱٬۲۵۰,۰ab0", "en"), "125,000");
+        assert.equal(amountInputText("000420", "en"), "420");
+        assert.equal(amountInputText("0", "fa"), "۰");
+        assert.equal(amountInputText("abc", "fa"), "");
+        assert.equal(amountInputText("", "en"), "");
+    });
+
+    it("caps runaway input at the maximum digit count", () => {
+        assert.equal(countDigits(amountInputText("9".repeat(30), "en")), 13);
+    });
+
+    it("counts digits in any script, ignoring separators", () => {
+        assert.equal(countDigits("۱٬۲۵۰,000 x"), 7);
+        assert.equal(countDigits(""), 0);
+    });
+
+    it("places the caret right after the n-th digit, skipping separators", () => {
+        assert.equal(caretAfterDigits("1,250,000", 1), 1);
+        assert.equal(caretAfterDigits("1,250,000", 2), 3);
+        assert.equal(caretAfterDigits("۱٬۲۵۰٬۰۰۰", 4), 5);
+        assert.equal(caretAfterDigits("1,250", 0), 0);
+        assert.equal(caretAfterDigits("1,250", 9), 5);
+    });
+});
+
+describe("filter model: collapsed facet lists", () => {
+    const options = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const none = () => false;
+
+    it("shows the first `limit` options and counts the rest", () => {
+        assert.deepEqual(collapsedOptions(options, 5, false, none), { shown: ["a", "b", "c", "d", "e"], hidden: 3 });
+    });
+
+    it("keeps a selected option past the cut visible", () => {
+        assert.deepEqual(
+            collapsedOptions(options, 5, false, (o) => o === "g"),
+            {
+                shown: ["a", "b", "c", "d", "e", "g"],
+                hidden: 2,
+            },
+        );
+        assert.deepEqual(collapsedOptions(options, 5, false, (o) => o === "b").hidden, 3);
+    });
+
+    it("shows everything when expanded or only one past the limit", () => {
+        assert.deepEqual(collapsedOptions(options, 5, true, none), { shown: options, hidden: 0 });
+        assert.deepEqual(collapsedOptions(options, 7, false, none), { shown: options, hidden: 0 });
+        assert.deepEqual(collapsedOptions(options, 8, false, none).hidden, 0);
+    });
+});
+
+describe("filter model: sidebar open sections", () => {
+    it("opens a section whose filter just became active, keeping the shopper's choices", () => {
+        assert.deepEqual(openWithNewlyActive(["price", "attr:color"], [], ["brand"]), ["price", "attr:color", "brand"]);
+    });
+
+    it("never reopens a section the shopper closed while its filter stayed active", () => {
+        assert.deepEqual(openWithNewlyActive([], ["brand"], ["brand"]), []);
+    });
+
+    it("keeps sections open when their filter is removed, and does not duplicate open ones", () => {
+        assert.deepEqual(openWithNewlyActive(["brand"], ["brand"], []), ["brand"]);
+        assert.deepEqual(openWithNewlyActive(["brand"], [], ["brand"]), ["brand"]);
+    });
+});
+
+describe("filter model: sticky panel height", () => {
+    it("fills the viewport below the panel's top, less the gap", () => {
+        assert.equal(fitHeight(900, 120, 16), 764);
+        assert.equal(fitHeight(900, 120.6, 16), 763);
+    });
+
+    it("never counts space above the viewport and floors at the minimum", () => {
+        assert.equal(fitHeight(900, -300, 16), 884);
+        assert.equal(fitHeight(900, 800, 16), 240);
+        assert.equal(fitHeight(900, 800, 16, 100), 100);
     });
 });

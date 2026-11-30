@@ -24,6 +24,10 @@ properties:
     sale_price: { type: [integer, "null"] }
     effective_price: { type: [integer, "null"] }
     on_sale: { type: boolean }
+    deal:
+        oneOf:
+            - $ref: "../../../storefront/components/schemas/ProductDeal.yaml"
+            - type: "null"
     sale_starts_at: { type: [string, "null"], format: date-time }
     sale_ends_at: { type: [string, "null"], format: date-time }
     tax_class_id: { type: [integer, "null"] }
@@ -42,6 +46,9 @@ properties:
     short_description: { type: [string, "null"] }
     locale: { type: string }
     featured_image_url: { type: [string, "null"] }
+    featured_image:
+        description: The featured image's full-size original, for clients that resize it themselves.
+        oneOf: [{ $ref: "./SourceImage.yaml" }, { type: "null" }]
     is_favorite:
         type: boolean
         description: Whether the requesting admin has starred this product (per-user favourite).

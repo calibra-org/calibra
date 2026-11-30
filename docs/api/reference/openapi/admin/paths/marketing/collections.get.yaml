@@ -1,0 +1,23 @@
+operationId: adminCollectionsIndex
+summary: List collections
+description: >
+    Every collection in its drag-and-drop display order, with how many products each holds now.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The collections.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminCollection.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

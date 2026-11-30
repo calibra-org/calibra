@@ -1,14 +1,21 @@
 operationId: catalogProductsReviewsIndex
 summary: List approved reviews for a product
 description: >
-    Public listing — only `status: approved` reviews are returned, newest first. Pending and
-    rejected reviews are filtered server-side. Returns 404 if the product does not exist; the
+    Public listing — only `status: approved` reviews are returned, newest first (`sort=newest`,
+    the default) or most "helpful" votes first (`sort=helpful`: `likes_count` desc, then
+    `dislikes_count` asc, then newest). Pending and rejected reviews are filtered server-side.
+    With a shopper bearer token each review carries that shopper's `my_vote`; for guests it is
+    `null`. Returns 404 if the product does not exist; the
     `reviews_allowed: false` setting on a product only blocks `POST /reviews`, not the listing.
 tags: [Catalog]
 security: []
 
 parameters:
     - { name: id, in: path, required: true, schema: { type: integer } }
+    - name: sort
+      in: query
+      required: false
+      schema: { type: string, enum: [newest, helpful], default: newest }
 
 responses:
     "200":
@@ -22,5 +29,7 @@ responses:
                         data:
                             type: array
                             items: { $ref: "../../components/schemas/Review.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"

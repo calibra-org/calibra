@@ -209,6 +209,69 @@ export function useSaveDeliverySlots(methodId: number) {
             apiMutate<{ data: AdminDeliverySlotConfig }>("PUT", `shipping-methods/${methodId}/delivery-slots`, { locale, body }),
         onSuccess: (res) => {
             qc.setQueryData(deliverySlotsKey(locale, methodId), res);
+            void qc.invalidateQueries({ queryKey: [...ROOT, "methods"] });
         },
+    });
+}
+
+export type AdminShippingCarrier = AdminSchemas["schemas"]["AdminShippingCarrier"];
+export type AdminShippingCalendar = AdminSchemas["schemas"]["AdminShippingCalendar"];
+export type AdminShippingEstimatePreview = AdminSchemas["schemas"]["AdminShippingEstimatePreview"];
+export type AdminShippingEstimatePreviewInput = AdminSchemas["schemas"]["AdminShippingEstimatePreviewInput"];
+export type DeliveryMode = AdminShippingMethod["delivery_mode"];
+
+/** The carrier registry the method editor picks from (brand names, default titles, typical transit). */
+export function useShippingCarriers() {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: [...ROOT, "carriers", { locale }],
+        queryFn: ({ signal }) => apiGet<ListEnvelope<AdminShippingCarrier>>("shipping-carriers", { locale, signal }),
+        select: (res) => res.data ?? [],
+        staleTime: 60 * 60 * 1000,
+    });
+}
+
+const calendarKey = (locale: string) => [...ROOT, "calendar", { locale }] as const;
+
+/** The shop's dispatch calendar (working weekdays + holidays) behind every delivery estimate. */
+export function useShippingCalendar() {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: calendarKey(locale),
+        queryFn: ({ signal }) => apiGet<{ data: AdminShippingCalendar }>("shipping-calendar", { locale, signal }),
+        select: (res) => res.data,
+    });
+}
+
+/** Saves the whole calendar; the API treats a same-value save as a no-op. */
+export function useSaveShippingCalendar() {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (body: AdminShippingCalendar) =>
+            apiMutate<{ data: AdminShippingCalendar }>("PUT", "shipping-calendar", { locale, body }),
+        onSuccess: (res) => {
+            qc.setQueryData(calendarKey(locale), res);
+            void qc.invalidateQueries({ queryKey: [...ROOT, "estimate-preview"] });
+        },
+    });
+}
+
+/**
+ * What a shopper ordering now would be told for these (unsaved) method settings — the API computes
+ * it against the saved shop calendar. `null` input (nothing to preview) disables the query.
+ */
+export function useEstimatePreview(input: AdminShippingEstimatePreviewInput | null) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: [...ROOT, "estimate-preview", input, { locale }],
+        enabled: input !== null,
+        queryFn: () =>
+            apiMutate<{ data: AdminShippingEstimatePreview }>("POST", "shipping-methods/estimate-preview", {
+                locale,
+                body: input,
+            }),
+        select: (res) => res.data,
+        placeholderData: (previous) => previous,
     });
 }

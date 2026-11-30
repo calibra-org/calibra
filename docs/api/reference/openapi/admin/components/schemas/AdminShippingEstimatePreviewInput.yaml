@@ -1,0 +1,10 @@
+title: AdminShippingEstimatePreviewInput
+description: Unsaved delivery rules of a method to preview.
+type: object
+required: [delivery_mode, handling_days]
+properties:
+    delivery_mode: { $ref: "../../../common/components/schemas/DeliveryMode.yaml" }
+    handling_days: { type: integer, minimum: 0, maximum: 60 }
+    dispatch_cutoff: { type: [string, "null"], pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+    transit_min_days: { type: [integer, "null"], minimum: 0, maximum: 60 }
+    transit_max_days: { type: [integer, "null"], minimum: 0, maximum: 60 }

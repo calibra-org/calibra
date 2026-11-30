@@ -17,6 +17,9 @@
     "allOf": "همه کالاهای {name}",
     "browseCategory": "دیدن کالاهای {name}",
     "bestSellersIn": "پرفروش‌ترین‌های {name}",
+    "rootCategories": "دسته‌بندی‌های اصلی",
+    "moreCount": "{count, plural, other {# دسته دیگر}}",
+    "browseHint": "همه کالاهای «{name}» را در صفحه این دسته ببینید.",
     "deals": "پیشنهادهای ویژه",
     "mainNav": "منوی اصلی فروشگاه",
     "bottomNav": "پیمایش سریع",
@@ -53,5 +56,10 @@
         "allCategories": "همه دسته‌بندی‌ها",
         "backToTop": "بازگشت به بالا",
         "rights": "تمامی حقوق برای {name} محفوظ است."
-    }
+    },
+    "hubCount": "{formatted} دسته اصلی",
+    "subcategoryCount": "{formatted} زیردسته",
+    "noSubcategories": "بدون زیردسته",
+    "moreCount": "{formatted} زیردسته دیگر",
+    "showLess": "نمایش کمتر"
 }

@@ -21,7 +21,9 @@
         "newest": "Newest",
         "price_asc": "Lowest price",
         "price_desc": "Highest price",
-        "featured": "Featured"
+        "featured": "Featured",
+        "discount": "Biggest discount",
+        "deal_ending": "Ending soonest"
     },
     "filters": "Filters",
     "filter": "Filter",
@@ -48,6 +50,8 @@
     "brand": "Brand",
     "brandSearch": "Search brands",
     "brandNone": "No brand matches",
+    "optionsMore": "Show {formatted} more",
+    "optionsLess": "Show less",
     "any": "Any",
     "showResults": "Show {count, plural, one {# product} other {{formatted} products}}",
     "showResultsPending": "Show results",
@@ -90,5 +94,12 @@
     "brandsCount": "{count, plural, one {# brand} other {{formatted} brands}}",
     "brandsIndex": "Letter index",
     "brandsNoMatch": "No brand matches that name",
-    "brandsEmpty": "No brands yet"
+    "brandsEmpty": "No brands yet",
+    "dealsCurated": "Today's special offers — at the deal price until time or stock runs out",
+    "dealsAll": "All",
+    "dealsTabs": "Deal categories",
+    "dealsUpTo": "up to {percent}%",
+    "collectionEmptyTitle": "This collection has no products yet",
+    "collectionEmptyBody": "New products are added to this collection soon.",
+    "collectionCount": "{count} products"
 }

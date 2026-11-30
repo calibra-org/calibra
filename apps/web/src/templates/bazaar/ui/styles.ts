@@ -30,13 +30,29 @@ const BUTTON_SIZE: Record<ButtonSize, string> = {
 export const FOCUS_RING =
     "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface";
 
+/**
+ * Press feedback for anything a finger taps (styles.css): `control` scales a button-sized control
+ * and keeps a long press from selecting its label; `card` is a gentler scale for a whole card or
+ * tile (the link callout stays); `row` tints a full-width list row. Instant on press-in, quick on
+ * release. Every recipe below already includes the right one; hand-built pressables use this.
+ */
+export const PRESSABLE = { control: "pressable", card: "pressable-card", row: "pressable-row" } as const;
+
+export type PressableKind = keyof typeof PRESSABLE;
+
+/** The press-feedback class for a hand-built pressable (`pressable("row")`). */
+export function pressable(kind: PressableKind = "control"): string {
+    return PRESSABLE[kind];
+}
+
 /** Classes for a button-looking element (`<button>`, `<Link>`, Base UI triggers). */
 export function buttonClasses(
     options: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean; className?: string } = {},
 ): string {
     const { variant = "primary", size = "md", block = false, className } = options;
     return cn(
-        "inline-flex shrink-0 items-center justify-center rounded-control font-bold whitespace-nowrap transition-colors select-none",
+        "inline-flex shrink-0 items-center justify-center rounded-control font-bold whitespace-nowrap",
+        PRESSABLE.control,
         "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
         FOCUS_RING,
         BUTTON_VARIANT[variant],
@@ -62,7 +78,8 @@ export function iconButtonClasses(
 ): string {
     const { size = "md", variant = "ghost", className } = options;
     return cn(
-        "relative inline-grid shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50",
+        "relative inline-grid shrink-0 place-items-center rounded-full disabled:opacity-50",
+        PRESSABLE.control,
         FOCUS_RING,
         ICON_BUTTON_SIZE[size],
         ICON_BUTTON_VARIANT[variant],
@@ -100,7 +117,8 @@ export function badgeClasses(
 /** Classes for a filter / sort / suggestion chip (32px tall). */
 export function chipClasses(options: { active?: boolean; className?: string } = {}): string {
     return cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border px-3 text-body-sm font-medium whitespace-nowrap transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border px-3 text-body-sm font-medium whitespace-nowrap",
+        PRESSABLE.control,
         FOCUS_RING,
         options.active
             ? "border-accent-ink/40 bg-chip-active text-accent-ink"
@@ -109,10 +127,13 @@ export function chipClasses(options: { active?: boolean; className?: string } = 
     );
 }
 
-/** Classes for text inputs, textareas and select triggers (44px tall). */
+/**
+ * Classes for text inputs, textareas and select triggers (44px tall). Their text is `text-field`:
+ * 16px under a finger so iOS never zooms into the field, 14px under a mouse.
+ */
 export function fieldClasses(options: { invalid?: boolean; className?: string } = {}): string {
     return cn(
-        "w-full rounded-control border bg-field px-3 text-body text-foreground transition-colors placeholder:text-muted-foreground",
+        "w-full rounded-control border bg-field px-3 text-field text-foreground transition-colors placeholder:text-muted-foreground",
         "focus-visible:border-accent-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70",
         options.invalid ? "border-danger" : "border-border-strong",
@@ -132,3 +153,48 @@ export function localizedCountLabel(count: number | null | undefined, locale: st
     if (text === null) return null;
     return text.endsWith("+") ? `${formatNumber(Number(text.slice(0, -1)), locale)}+` : formatNumber(Number(text), locale);
 }
+
+export type ScrollAreaOrientation = "vertical" | "horizontal";
+export type ScrollbarSize = "sm" | "md";
+
+/** Edge fades (`scroll-fade-*` in `styles.css`): content dissolves toward an edge only while more lies that way. */
+const SCROLL_FADE: Record<ScrollAreaOrientation, string> = {
+    vertical: "scroll-fade-y",
+    horizontal: "scroll-fade-x",
+};
+
+/** Classes for a `ScrollArea` viewport: the element that scrolls (Base UI hides its native bar). */
+export function scrollViewportClasses(
+    options: { orientation?: ScrollAreaOrientation; fade?: boolean; className?: string } = {},
+): string {
+    const { orientation = "vertical", fade = false, className } = options;
+    return cn(
+        "size-full overscroll-contain rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        orientation === "vertical" ? "overflow-x-hidden!" : "overflow-y-hidden!",
+        fade && SCROLL_FADE[orientation],
+        className,
+    );
+}
+
+const SCROLLBAR_SIZE: Record<ScrollbarSize, Record<ScrollAreaOrientation, string>> = {
+    sm: { vertical: "w-2 py-1", horizontal: "h-2 px-1" },
+    md: { vertical: "w-2.5 py-1.5", horizontal: "h-2.5 px-1.5" },
+};
+
+/**
+ * Classes for a `ScrollArea` scrollbar track: an overlay that takes no layout width, invisible until
+ * the pointer is over the area or it scrolls, then fading out again after a beat.
+ */
+export function scrollbarClasses(options: { orientation?: ScrollAreaOrientation; size?: ScrollbarSize } = {}): string {
+    const { orientation = "vertical", size = "sm" } = options;
+    return cn(
+        "z-[1] flex touch-none p-0.5 opacity-0 transition-opacity delay-500 duration-200 select-none",
+        "data-hovering:opacity-100 data-hovering:delay-0 data-scrolling:opacity-100 data-scrolling:delay-0 data-scrolling:duration-75",
+        orientation === "vertical" ? "justify-center" : "flex-col justify-center",
+        SCROLLBAR_SIZE[size][orientation],
+    );
+}
+
+/** The scrollbar thumb: a token-coloured pill that darkens while hovered or dragged. */
+export const SCROLL_THUMB_CLASS =
+    "rounded-pill bg-border-strong transition-colors duration-150 hover:bg-control-border active:bg-control-border data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full";

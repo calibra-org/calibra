@@ -1,0 +1,25 @@
+operationId: adminShippingCarriersIndex
+summary: Carriers a shipping method can name
+description: >
+    The carrier registry (Tipax, Iran Post Pishtaz / Sefareshi, Chapar, Amadast, Mahex, Alopeyk,
+    Snapp Box, Miare) with brand names, default checkout titles and typical transit. A method may
+    also use `other` with a free-text name.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Carriers.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminShippingCarrier.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

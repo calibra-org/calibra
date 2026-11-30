@@ -175,6 +175,60 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class BannerTranslationSchema extends BaseModel {
+  static $columns = ['alt', 'bannerId', 'createdAt', 'ctaLabel', 'id', 'locale', 'subtitle', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = BannerTranslationSchema.$columns
+  @column()
+  declare alt: string
+  @column()
+  declare bannerId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare ctaLabel: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare subtitle: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class BannerSchema extends BaseModel {
+  static $columns = ['createdAt', 'desktopMediaId', 'endsAt', 'id', 'isActive', 'linkUrl', 'mobileMediaId', 'placement', 'position', 'startsAt', 'tenantId', 'updatedAt'] as const
+  $columns = BannerSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare desktopMediaId: bigint | number | null
+  @column.dateTime()
+  declare endsAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare linkUrl: string | null
+  @column()
+  declare mobileMediaId: bigint | number | null
+  @column()
+  declare placement: string
+  @column()
+  declare position: number
+  @column.dateTime()
+  declare startsAt: DateTime | null
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class BillingSettingSchema extends BaseModel {
   static $columns = ['bankAccountHolder', 'bankCardNumber', 'bankIban', 'bankName', 'displayCurrency', 'graceDays', 'id', 'invoiceDueDays', 'invoicePrefix', 'nextInvoiceSeq', 'reminderOffsets', 'remindersEnabled', 'renewalLeadDays', 'replyToEmail', 'sellerAddress', 'sellerEconomicCode', 'sellerLegalName', 'sellerNationalId', 'sellerPhone', 'suspensionThresholdDays', 'taxRateBp', 'timezone', 'updatedAt'] as const
   $columns = BillingSettingSchema.$columns
@@ -334,6 +388,65 @@ export class CartSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userAgent: string | null
+}
+
+export class CollectionProductSchema extends BaseModel {
+  static $columns = ['collectionId', 'id', 'position', 'productId', 'tenantId'] as const
+  $columns = CollectionProductSchema.$columns
+  @column()
+  declare collectionId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare position: number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class CollectionTranslationSchema extends BaseModel {
+  static $columns = ['collectionId', 'description', 'id', 'locale', 'tenantId', 'title'] as const
+  $columns = CollectionTranslationSchema.$columns
+  @column()
+  declare collectionId: bigint | number
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+}
+
+export class CollectionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'imageMediaId', 'isPublic', 'position', 'rules', 'showOnHome', 'slug', 'tenantId', 'type', 'updatedAt'] as const
+  $columns = CollectionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare imageMediaId: bigint | number | null
+  @column()
+  declare isPublic: boolean
+  @column()
+  declare position: number
+  @column()
+  declare rules: any
+  @column()
+  declare showOnHome: boolean
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class CouponBrandConstraintSchema extends BaseModel {
@@ -857,6 +970,39 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: bigint | number | null
+}
+
+export class DealSchema extends BaseModel {
+  static $columns = ['createdAt', 'dealPrice', 'endsAt', 'id', 'isActive', 'perOrderLimit', 'position', 'productId', 'quantityCap', 'quantitySold', 'startsAt', 'tenantId', 'updatedAt', 'variationId'] as const
+  $columns = DealSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dealPrice: bigint | number
+  @column.dateTime()
+  declare endsAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare perOrderLimit: number | null
+  @column()
+  declare position: number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare quantityCap: number | null
+  @column()
+  declare quantitySold: number
+  @column.dateTime()
+  declare startsAt: DateTime
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare variationId: bigint | number | null
 }
 
 export class DeliverySlotConfigSchema extends BaseModel {
@@ -1436,12 +1582,14 @@ export class OrderLineItemTaxSchema extends BaseModel {
 }
 
 export class OrderLineItemSchema extends BaseModel {
-  static $columns = ['attributesSnapshot', 'createdAt', 'id', 'nameSnapshot', 'orderId', 'priceSnapshot', 'productId', 'quantity', 'skuSnapshot', 'subtotal', 'subtotalTax', 'taxClassIdSnapshot', 'tenantId', 'total', 'totalTax', 'updatedAt', 'variationId'] as const
+  static $columns = ['attributesSnapshot', 'createdAt', 'dealId', 'id', 'nameSnapshot', 'orderId', 'priceSnapshot', 'productId', 'quantity', 'skuSnapshot', 'subtotal', 'subtotalTax', 'taxClassIdSnapshot', 'tenantId', 'total', 'totalTax', 'updatedAt', 'variationId'] as const
   $columns = OrderLineItemSchema.$columns
   @column()
   declare attributesSnapshot: any
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare dealId: bigint | number | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -2294,7 +2442,7 @@ export class ProductBrandSchema extends BaseModel {
 }
 
 export class ProductCategorySchema extends BaseModel {
-  static $columns = ['attributes', 'createdAt', 'display', 'id', 'imageMediaId', 'menuOrder', 'parentId', 'tenantId', 'updatedAt'] as const
+  static $columns = ['attributes', 'createdAt', 'display', 'icon', 'id', 'imageMediaId', 'menuOrder', 'parentId', 'tenantId', 'updatedAt'] as const
   $columns = ProductCategorySchema.$columns
   @column()
   declare attributes: any
@@ -2302,6 +2450,8 @@ export class ProductCategorySchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare display: string
+  @column()
+  declare icon: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -2702,6 +2852,25 @@ export class ProductImportSchema extends BaseModel {
   declare updatedCount: number
   @column()
   declare userId: bigint | number
+}
+
+export class ProductReviewVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'customerId', 'id', 'reviewId', 'tenantId', 'updatedAt', 'value'] as const
+  $columns = ProductReviewVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare reviewId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare value: number
 }
 
 export class ProductReviewSchema extends BaseModel {
@@ -3244,15 +3413,46 @@ export class SettingSchema extends BaseModel {
   declare value: any
 }
 
+export class ShippingMethodTranslationSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'locale', 'shippingMethodId', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = ShippingMethodTranslationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare shippingMethodId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ShippingMethodSchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'descriptionDefault', 'id', 'settingsSchema', 'tenantId', 'titleDefault', 'updatedAt'] as const
+  static $columns = ['carrierCode', 'carrierName', 'code', 'createdAt', 'deliveryMode', 'descriptionDefault', 'dispatchCutoff', 'handlingDays', 'id', 'settingsSchema', 'tenantId', 'titleDefault', 'transitMaxDays', 'transitMinDays', 'updatedAt'] as const
   $columns = ShippingMethodSchema.$columns
+  @column()
+  declare carrierCode: string | null
+  @column()
+  declare carrierName: string | null
   @column()
   declare code: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
+  declare deliveryMode: string
+  @column()
   declare descriptionDefault: string | null
+  @column()
+  declare dispatchCutoff: string | null
+  @column()
+  declare handlingDays: number
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -3261,6 +3461,10 @@ export class ShippingMethodSchema extends BaseModel {
   declare tenantId: bigint | number
   @column()
   declare titleDefault: string
+  @column()
+  declare transitMaxDays: number | null
+  @column()
+  declare transitMinDays: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -3285,7 +3489,7 @@ export class ShippingZoneLocationSchema extends BaseModel {
 }
 
 export class ShippingZoneMethodSchema extends BaseModel {
-  static $columns = ['createdAt', 'enabled', 'id', 'methodId', 'ordering', 'settings', 'tenantId', 'titleOverride', 'updatedAt', 'zoneId'] as const
+  static $columns = ['createdAt', 'enabled', 'id', 'methodId', 'ordering', 'settings', 'tenantId', 'titleOverride', 'transitMaxDays', 'transitMinDays', 'updatedAt', 'zoneId'] as const
   $columns = ShippingZoneMethodSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3303,6 +3507,10 @@ export class ShippingZoneMethodSchema extends BaseModel {
   declare tenantId: bigint | number
   @column()
   declare titleOverride: string | null
+  @column()
+  declare transitMaxDays: number | null
+  @column()
+  declare transitMinDays: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()

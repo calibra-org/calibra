@@ -1,0 +1,31 @@
+operationId: adminDealsBulk
+summary: Add deals in bulk
+description: >
+    One product-wide deal per product with a shared window and price rule. Products that cannot
+    take it are `skipped` with their rule code; `dry_run` previews the computed prices only.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminDealBulkRequest.yaml" }
+
+responses:
+    "200":
+        description: One row per product.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminDealBulkRow.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

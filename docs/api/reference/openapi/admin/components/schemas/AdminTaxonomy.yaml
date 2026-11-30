@@ -18,6 +18,14 @@ properties:
     image_url:
         type: [string, "null"]
         description: Convenience read-only URL resolved from the linked media row; `null` when no asset is attached.
+    image:
+        description: The linked image's full-size original, for clients that resize it themselves.
+        oneOf: [{ $ref: "./SourceImage.yaml" }, { type: "null" }]
+    icon:
+        type: [string, "null"]
+        description: >
+            Categories only: the lucide icon name (kebab-case, e.g. `gamepad-2`) the storefront shows
+            for the category, or `null` for none. Absent on tags, brands and attribute terms.
     menu_order: { type: integer }
     used_count:
         type: [integer, "null"]

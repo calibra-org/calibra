@@ -8,6 +8,8 @@ import { shopDomainSuffix } from "#services/platform/domain_suffixes";
 import { InvoiceService } from "#services/platform/invoice_service";
 import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
 import { SubscriptionService } from "#services/platform/subscription_service";
+import { CARRIERS } from "#services/shipping/carriers";
+import { DEFAULT_WORKING_DAYS } from "#services/shipping/delivery_estimate";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { runWithTenant } from "#services/tenant_context";
 
@@ -95,7 +97,8 @@ export interface ProvisionResult {
 
 /**
  * Creates a tenant end-to-end: the `tenants` row, its primary subdomain, per-tenant defaults (Iran
- * tax class + 9% VAT rate, a fallback shipping zone + flat-rate method, the core `settings` groups,
+ * tax class + 9% VAT rate, a fallback shipping zone + an Iran Post (Pishtaz) carrier method with
+ * fa/en titles, the core `settings` groups (incl. the Saturday–Thursday dispatch calendar),
  * a cash-on-delivery payment gateway), and the owner shop-admin user — all in one `postgres_admin`
  * transaction. Used by the seeder and (Phase 5) the control-plane API. Also creates the shop's
  * subscription (trial / cycle / custom price from `billing`) so every new tenant is billable.
@@ -235,16 +238,39 @@ export class TenantProvisioningService {
             .table("shipping_zones")
             .insert({ tenant_id: tenantId, name: "Iran", is_fallback: true, created_at: now, updated_at: now })
             .returning(["id"]);
+        /**
+         * A new shop starts with Iran Post's Pishtaz service — the carrier every Iranian shop can use
+         * on day one — titled per locale (never a raw method type such as "Flat rate") with its typical
+         * 2–5 business-day transit, so checkout shows a real carrier and an estimated delivery range.
+         * The merchant sets the price and adds Tipax, a courier, pickup… from the admin.
+         */
+        const pishtaz = CARRIERS.post_pishtaz;
         const methodRows = await trx
             .table("shipping_methods")
             .insert({
                 tenant_id: tenantId,
-                code: "flat_rate",
-                title_default: "Flat rate",
+                code: "post_pishtaz",
+                title_default: pishtaz.title.fa,
+                delivery_mode: "carrier",
+                carrier_code: "post_pishtaz",
+                handling_days: 1,
+                dispatch_cutoff: "14:00",
+                transit_min_days: pishtaz.transit.min,
+                transit_max_days: pishtaz.transit.max,
                 created_at: now,
                 updated_at: now,
             })
             .returning(["id"]);
+        for (const locale of ["fa", "en"] as const) {
+            await trx.table("shipping_method_translations").insert({
+                tenant_id: tenantId,
+                shipping_method_id: Number(methodRows[0].id),
+                locale,
+                title: pishtaz.title[locale],
+                created_at: now,
+                updated_at: now,
+            });
+        }
         await trx.table("shipping_zone_methods").insert({
             tenant_id: tenantId,
             zone_id: Number(zoneRows[0].id),
@@ -267,6 +293,9 @@ export class TenantProvisioningService {
             /** Per-tenant SMS sender identity; empty defaults fall back to the `SMS_FROM` env. */
             { group_key: "sms", key: "from_number", value: JSON.stringify(""), type: "string" },
             { group_key: "sms", key: "from_name", value: JSON.stringify(""), type: "string" },
+            /** Dispatch calendar for delivery estimates: Saturday–Thursday, Friday off, no holidays yet. */
+            { group_key: "shipping", key: "working_days", value: JSON.stringify([...DEFAULT_WORKING_DAYS]), type: "json" },
+            { group_key: "shipping", key: "holidays", value: JSON.stringify([]), type: "json" },
             /**
              * Storefront branding (RULE B). The storefront reads this through
              * `GET /api/v1/storefront/tenant` and injects the palette as CSS custom properties.

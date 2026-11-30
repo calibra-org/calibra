@@ -15,7 +15,9 @@
         "headline": "Everything you need, in one place",
         "productEyebrow": "Picked by {shop}",
         "dealEyebrow": "Special price",
-        "productCta": "View product"
+        "productCta": "View product",
+        "bannerFallback": "{shop} promotion",
+        "promoLabel": "{shop} promotions"
     },
     "promo": {
         "deals": "{formatted} products on sale right now",

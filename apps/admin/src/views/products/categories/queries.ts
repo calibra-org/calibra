@@ -51,6 +51,7 @@ function toAdminCategory(c: SdkAdminTaxonomy): AdminCategory {
         productCount: c.used_count ?? 0,
         imageMediaId: c.image_media_id ?? null,
         imageUrl: c.image_url ?? null,
+        icon: c.icon ?? null,
         description: descriptionByLocale(c),
         menuOrder: c.menu_order ?? 0,
     };
@@ -91,6 +92,7 @@ export interface CreateCategoryInput {
     description: string | null;
     parentId: number | null;
     imageMediaId?: number | null;
+    icon?: string | null;
 }
 
 /** Create a category. Optional parent nesting; locale-resolved name + slug ship as one translation row. */
@@ -106,6 +108,7 @@ export function useCreateCategory() {
                     ...(input.imageMediaId !== undefined && input.imageMediaId !== null
                         ? { image_media_id: input.imageMediaId }
                         : {}),
+                    ...(input.icon !== undefined && input.icon !== null ? { icon: input.icon } : {}),
                     translations: [
                         {
                             locale,
@@ -132,6 +135,8 @@ export interface UpdateCategoryInput {
     parentId: number | null;
     /** Pass `undefined` to leave the linked media untouched, `null` to clear it. */
     imageMediaId?: number | null;
+    /** Pass `undefined` to leave the icon untouched, `null` to clear it. */
+    icon?: string | null;
 }
 
 /** Partial-update a category. */
@@ -139,12 +144,13 @@ export function useUpdateCategory() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<CategoryResourceEnvelope, Error, UpdateCategoryInput>({
-        mutationFn: ({ id, name, slug, description, parentId, imageMediaId }) =>
+        mutationFn: ({ id, name, slug, description, parentId, imageMediaId, icon }) =>
             apiMutate<CategoryResourceEnvelope>("PATCH", `categories/${id}`, {
                 locale,
                 body: {
                     parent_id: parentId,
                     ...(imageMediaId !== undefined ? { image_media_id: imageMediaId } : {}),
+                    ...(icon !== undefined ? { icon } : {}),
                     translations: [
                         {
                             locale,

@@ -8,6 +8,8 @@ properties:
     title_override: { type: [string, "null"], maxLength: 200 }
     enabled: { type: boolean }
     ordering: { type: integer, minimum: 0 }
+    transit_min_days: { type: [integer, "null"], minimum: 0, maximum: 60, description: PATCH only; null = the method default. }
+    transit_max_days: { type: [integer, "null"], minimum: 0, maximum: 60 }
     settings:
         type: object
         properties:

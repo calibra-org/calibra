@@ -1,5 +1,6 @@
 import vine from "@vinejs/vine";
 
+import { CARRIER_CODES, DELIVERY_MODES } from "#services/shipping/carriers";
 import { adminShippingMethodsView } from "#table_views/admin/shipping_methods";
 import { adminShippingZonesView } from "#table_views/admin/shipping_zones";
 
@@ -19,12 +20,43 @@ const methodCode = vine
     .maxLength(64)
     .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*$/);
 
-/** `POST /api/v1/admin/shipping-methods`. */
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const businessDays = () => vine.number().withoutDecimals().min(0).max(60);
+
+/** Checkout title + short description per locale; an empty description clears it. */
+const methodTranslation = vine.object({
+    locale: vine.enum(["fa", "en"] as const),
+    title: vine.string().trim().minLength(1).maxLength(200),
+    description: vine.string().trim().maxLength(500).nullable().optional(),
+});
+
+/**
+ * Delivery fields shared by create + update: the mode (`scheduled` / `carrier` / `pickup`), who
+ * delivers (`carrier_code`, `carrier_name` for `other`), handling time + dispatch cutoff, the default
+ * transit range in business days, and the localized titles.
+ */
+const deliveryFields = {
+    delivery_mode: vine.enum(DELIVERY_MODES).optional(),
+    carrier_code: vine.enum(CARRIER_CODES).nullable().optional(),
+    carrier_name: vine.string().trim().maxLength(100).nullable().optional(),
+    handling_days: businessDays().optional(),
+    dispatch_cutoff: vine.string().trim().regex(HH_MM).nullable().optional(),
+    transit_min_days: businessDays().nullable().optional(),
+    transit_max_days: businessDays().nullable().optional(),
+    translations: vine.array(methodTranslation).maxLength(2).optional(),
+};
+
+/**
+ * `POST /api/v1/admin/shipping-methods`. `code` and `title_default` are optional: the code is
+ * derived from the carrier / mode (`tipax`, `courier`, `pickup`, …) and the default title from the
+ * fa translation or the registry default.
+ */
 export const adminShippingMethodCreateValidator = vine.compile(
     vine.object({
-        code: methodCode,
-        title_default: vine.string().trim().minLength(1).maxLength(200),
+        code: methodCode.clone().optional(),
+        title_default: vine.string().trim().minLength(1).maxLength(200).optional(),
         description_default: vine.string().trim().maxLength(500).nullable().optional(),
+        ...deliveryFields,
     }),
 );
 
@@ -33,6 +65,36 @@ export const adminShippingMethodUpdateValidator = vine.compile(
     vine.object({
         title_default: vine.string().trim().minLength(1).maxLength(200).optional(),
         description_default: vine.string().trim().maxLength(500).nullable().optional(),
+        ...deliveryFields,
+    }),
+);
+
+/** `POST /api/v1/admin/shipping-methods/estimate-preview` — an unsaved method's delivery rules. */
+export const adminShippingEstimatePreviewValidator = vine.compile(
+    vine.object({
+        delivery_mode: vine.enum(DELIVERY_MODES),
+        handling_days: businessDays(),
+        dispatch_cutoff: vine.string().trim().regex(HH_MM).nullable().optional(),
+        transit_min_days: businessDays().nullable().optional(),
+        transit_max_days: businessDays().nullable().optional(),
+    }),
+);
+
+/** `PUT /api/v1/admin/shipping-calendar` — the shop's dispatch weekdays and holidays. */
+export const adminShippingCalendarValidator = vine.compile(
+    vine.object({
+        working_days: vine
+            .array(vine.number().withoutDecimals().range([1, 7]))
+            .minLength(1)
+            .maxLength(7),
+        holidays: vine
+            .array(
+                vine
+                    .string()
+                    .trim()
+                    .regex(/^\d{4}-\d{2}-\d{2}$/),
+            )
+            .maxLength(366),
     }),
 );
 
@@ -85,10 +147,12 @@ export const adminShippingZoneMethodCreateValidator = vine.compile(
     }),
 );
 
-/** `PATCH /api/v1/admin/shipping-zones/:zone_id/methods/:id`. */
+/** `PATCH /api/v1/admin/shipping-zones/:zone_id/methods/:id`. `transit_*` null = use the method's default. */
 export const adminShippingZoneMethodUpdateValidator = vine.compile(
     vine.object({
         title_override: vine.string().trim().maxLength(200).nullable().optional(),
+        transit_min_days: businessDays().nullable().optional(),
+        transit_max_days: businessDays().nullable().optional(),
         enabled: vine.boolean().optional(),
         ordering: vine.number().withoutDecimals().min(0).optional(),
         settings: zoneMethodSettings.optional(),

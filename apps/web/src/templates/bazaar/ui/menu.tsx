@@ -13,7 +13,7 @@ export type MenuEntry =
     | { kind: "separator" };
 
 const ITEM =
-    "flex h-11 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted";
+    "flex h-11 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted pressable-row";
 
 /**
  * A dropdown menu on Base UI Menu (roving focus, typeahead, Esc). Entries are links (client-side
@@ -30,7 +30,7 @@ export function Menu({
 }: {
     trigger: ReactElement;
     entries: MenuEntry[];
-    /** Content above the items (e.g. the shopper's name). */
+    /** Content above the items (e.g. the shopper's name); the menu draws a straight divider under it. */
     header?: ReactNode;
     align?: "start" | "center" | "end";
     openOnHover?: boolean;
@@ -43,12 +43,16 @@ export function Menu({
                 <BaseMenu.Positioner side="bottom" align={align} sideOffset={8} className="z-overlay">
                     <BaseMenu.Popup
                         className={cn(
-                            "min-w-56 origin-(--transform-origin) rounded-tile border border-divider bg-surface p-1.5 text-foreground shadow-popover outline-none",
-                            "transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
+                            "min-w-56 rounded-tile border border-divider bg-surface p-1.5 text-foreground shadow-popover outline-none motion-popover",
                             className,
                         )}
                     >
-                        {header}
+                        {header ? (
+                            <>
+                                {header}
+                                <BaseMenu.Separator className="my-1 h-px bg-divider" />
+                            </>
+                        ) : null}
                         {entries.map((entry, index) => {
                             if (entry.kind === "separator")
                                 return <BaseMenu.Separator key={index} className="my-1 h-px bg-divider" />;

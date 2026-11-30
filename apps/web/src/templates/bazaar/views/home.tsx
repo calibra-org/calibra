@@ -2,9 +2,11 @@ import { Sparkles, Star, ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { BannerCarousel } from "../home/banner-carousel";
 import { HeroCarousel } from "../home/hero";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../home/load-home";
+import { PromoTiles } from "../home/promo-tiles";
 import {
     BestSellers,
     BrandRow,
@@ -15,6 +17,7 @@ import {
     Shortcuts,
     TrustStrip,
 } from "../home/sections";
+import { placementBanners } from "../lib/banners";
 import type { CategoryNode } from "../lib/category-tree";
 import { buildPromoBanners, planCategorySections, topRated } from "../lib/home";
 import { DealsRail, ProductRail } from "../product/product-rail";
@@ -41,24 +44,38 @@ function countNodes(nodes: readonly CategoryNode[]): number {
 }
 
 /**
- * The bazaar home, mobile first: hero carousel → deals promo strip → quick-access shortcuts → the
- * time-limited deals band → per-category offer grids → promo banners → shop by category → the
- * best-seller ranked list → category rails → more banners → featured picks / top rated → brands →
+ * The bazaar home, mobile first: hero carousel (the merchant's `home_hero` banners, or the
+ * generated product hero while the shop has none) → deals promo strip → quick-access shortcuts → the
+ * time-limited deals band → the merchant's `home_promo` tiles → per-category offer grids → the upper banner pair (`home_duo_1`, else automatic category-discount banners) → shop by category → the
+ * best-seller ranked list → category rails → the lower banner pair (`home_duo_2`, else automatic) → featured picks / top rated → brands →
  * newest → recently viewed → the trust strip. The hero and deals are in the first HTML; the
  * category blocks and lower rails stream in behind skeletons of their final geometry.
  */
 export function HomeView({ data }: { data: HomeData }) {
     const t = useTranslations("bazaar.home");
     const { brand, tree, top, now } = data;
+    const hero = placementBanners(top.placements, "home_hero");
+    const promo = placementBanners(top.placements, "home_promo");
+    const pairs = {
+        upper: placementBanners(top.placements, "home_duo_1"),
+        lower: placementBanners(top.placements, "home_duo_2"),
+    };
     return (
         <Container className="flex flex-col gap-5 py-3 lg:gap-8 lg:py-6">
             <h1 className="sr-only">{brand.name}</h1>
-            <HeroCarousel brand={brand} products={top.hero} productCount={top.productCount} />
+            {hero ? (
+                <BannerCarousel shop={brand.name} banners={hero.banners} desktop={hero.desktop} mobile={hero.mobile} />
+            ) : (
+                <HeroCarousel brand={brand} products={top.hero} productCount={top.productCount} />
+            )}
             <PromoStrip dealCount={top.dealCount} />
             <Shortcuts />
             <DealsRail title={t("deals")} products={top.deals} endsAt={top.dealsEndAt} href="/deals" now={now} />
+            {promo ? (
+                <PromoTiles shop={brand.name} banners={promo.banners} desktop={promo.desktop} mobile={promo.mobile} />
+            ) : null}
             <Suspense fallback={<CategoryBlocksSkeleton />}>
-                <CategoryBlocks data={data.categories} tree={tree} now={now} />
+                <CategoryBlocks data={data.categories} tree={tree} now={now} shop={brand.name} pairs={pairs} />
             </Suspense>
             <Suspense fallback={<RailsSkeleton />}>
                 <LowerRails
@@ -74,14 +91,45 @@ export function HomeView({ data }: { data: HomeData }) {
     );
 }
 
-async function CategoryBlocks({ data, tree, now }: { data: Promise<HomeCategories>; tree: CategoryNode[]; now: number }) {
+/** A merchant banner pair (`home_duo_*` placement), or `null` while the shop has none there. */
+type BannerPair = ReturnType<typeof placementBanners>;
+
+/** Two wide pair banners side by side; stacked on phones, where they keep their full width. */
+const PAIR_GRID_CLASS = "grid-cols-1 sm:grid-cols-2";
+
+async function CategoryBlocks({
+    data,
+    tree,
+    now,
+    shop,
+    pairs,
+}: {
+    data: Promise<HomeCategories>;
+    tree: CategoryNode[];
+    now: number;
+    shop: string;
+    pairs: { upper: BannerPair; lower: BannerPair };
+}) {
     const { lists, bestSellers } = await data;
     const { grids, rails } = planCategorySections(lists);
     const banners = buildPromoBanners(lists);
+    /** The merchant's pair when it has one there, else the automatic category-discount pair. */
+    const pair = (merchant: BannerPair, fallback: ReturnType<typeof buildPromoBanners>) =>
+        merchant ? (
+            <PromoTiles
+                shop={shop}
+                banners={merchant.banners}
+                desktop={merchant.desktop}
+                mobile={merchant.mobile}
+                gridClass={PAIR_GRID_CLASS}
+            />
+        ) : (
+            <PromoBanners banners={fallback} />
+        );
     return (
         <>
             <OfferGrids grids={grids} />
-            <PromoBanners banners={banners.slice(0, 2)} />
+            {pair(pairs.upper, banners.slice(0, 2))}
             <Separator variant="band" className="my-0" />
             <CategoryTiles lists={lists} tree={tree} />
             <Separator variant="band" className="my-0" />
@@ -89,7 +137,7 @@ async function CategoryBlocks({ data, tree, now }: { data: Promise<HomeCategorie
             {rails.map(({ node, products }) => (
                 <ProductRail key={node.id} title={node.name} href={node.href} products={products} now={now} variant="boxed" />
             ))}
-            <PromoBanners banners={banners.slice(2, 4)} />
+            {pair(pairs.lower, banners.slice(2, 4))}
         </>
     );
 }
@@ -113,6 +161,16 @@ function LowerRailsContent({
     const rated = topRated([...rails.featured, ...rails.newest].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i));
     return (
         <>
+            {rails.collections.map((rail) => (
+                <ProductRail
+                    key={rail.href}
+                    title={rail.title}
+                    icon={ThumbsUp}
+                    href={rail.href}
+                    products={rail.products}
+                    now={now}
+                />
+            ))}
             <ProductRail
                 title={t("featured", { shop: brand.name })}
                 icon={ThumbsUp}

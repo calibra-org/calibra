@@ -1,3 +1,8 @@
+import { defaultCategoryIcon } from "@calibra/shared/category-icons";
+import type { LucideIconNode } from "lucide-react";
+
+import { taxonomyImageSrc } from "#/lib/product-image";
+
 /**
  * The shop's category tree, built once on the server from the flat `GET /categories` list (linked
  * by `parent_id`) and passed to the mega menu, the category browser and the search panel as plain
@@ -11,9 +16,16 @@ export interface FlatCategory {
     name?: string | null;
     slug?: string | null;
     menu_order: number;
-    /** Present once the API serves category images (gap G2); `null`/absent → an icon tile. */
+    /** Thumbnail URL; `null`/absent → an icon tile. */
     image_url?: string | null;
+    /** Full-size original, preferred so `next/image` resizes from a sharp source. */
+    image?: { url: string } | null;
+    /** The merchant-picked lucide icon (kebab-case), `null`/absent when none was picked. */
+    icon?: string | null;
 }
+
+/** A lucide icon's SVG geometry, resolved on the server (`withCategoryIconNodes`). */
+export type CategoryIconNode = LucideIconNode[];
 
 /** One node of the menu tree: only what menus render. */
 export interface CategoryNode {
@@ -22,12 +34,25 @@ export interface CategoryNode {
     /** The category page path (`/category/<slug>`, or the id, which redirects). */
     href: string;
     image: string | null;
+    /** The lucide icon to show: the merchant's pick, else a name-based default; `null` → the generic glyph. */
+    icon: string | null;
+    /**
+     * `icon`'s SVG geometry, attached on the server by `withCategoryIconNodes()` so `CategoryIcon`
+     * renders it synchronously (no client icon catalogue, no flash). Absent → the generic glyph.
+     */
+    iconNode?: CategoryIconNode | null;
     children: CategoryNode[];
 }
 
 /** The image a category carries, when the API sends one. */
-export function categoryImage(category: Pick<FlatCategory, "image_url">): string | null {
-    return typeof category.image_url === "string" && category.image_url !== "" ? category.image_url : null;
+export function categoryImage(category: Pick<FlatCategory, "image_url" | "image">): string | null {
+    return taxonomyImageSrc(category);
+}
+
+/** The icon a category shows: the merchant's pick, else the default for its name, else `null`. */
+export function categoryIcon(category: Pick<FlatCategory, "icon" | "name">): string | null {
+    const picked = typeof category.icon === "string" ? category.icon.trim() : "";
+    return picked !== "" ? picked : defaultCategoryIcon(category.name);
 }
 
 /** A category page path: the localized slug, else the id. */
@@ -65,6 +90,7 @@ export function buildCategoryTree(categories: readonly FlatCategory[], maxDepth 
                     name: c.name!.trim(),
                     href: categoryHref(c),
                     image: categoryImage(c),
+                    icon: categoryIcon(c),
                     children: build(c.id, depth + 1, nextSeen),
                 };
             });

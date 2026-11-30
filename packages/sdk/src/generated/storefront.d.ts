@@ -278,6 +278,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchandising placements with their live banners (public)
+         * @description Every merchandising placement of the resolved shop with the banners live right now — active, desktop artwork present, inside their schedule window — in the merchant's order. A placement with nothing live returns an empty `banners` list. Cached per shop and locale, invalidated by every admin banner write; the schedule window is applied on each request.
+         */
+        get: operations["storefrontPlacementsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/regions": {
         parameters: {
             query?: never;
@@ -450,6 +488,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deals block (public)
+         * @description The home deals rail and the `/deals` header: curated live deals in the shop's order; when none is live and the shop keeps the fallback on, today's on-sale products; else nothing (`source: none`). `categories` feeds the `/deals` category tabs. Cached for a minute; every deal write and every order that moves a deal counter refreshes it.
+         */
+        get: operations["storefrontDealsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/home-collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home collection rails (public)
+         * @description Public collections marked "show on home", in the shop's collection order, each with its first `limit` products. Empty collections are left out.
+         */
+        get: operations["storefrontHomeCollectionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collection header (public)
+         * @description A public collection by its slug: title, description and image for `/collections/<slug>`. Its products are `GET /products?collection=<slug>`. A missing or private collection is a 404.
+         */
+        get: operations["catalogCollectionsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -573,7 +725,7 @@ export interface paths {
         };
         /**
          * List approved reviews for a product
-         * @description Public listing — only `status: approved` reviews are returned, newest first. Pending and rejected reviews are filtered server-side. Returns 404 if the product does not exist; the `reviews_allowed: false` setting on a product only blocks `POST /reviews`, not the listing.
+         * @description Public listing — only `status: approved` reviews are returned, newest first (`sort=newest`, the default) or most "helpful" votes first (`sort=helpful`: `likes_count` desc, then `dislikes_count` asc, then newest). Pending and rejected reviews are filtered server-side. With a shopper bearer token each review carries that shopper's `my_vote`; for guests it is `null`. Returns 404 if the product does not exist; the `reviews_allowed: false` setting on a product only blocks `POST /reviews`, not the listing.
          */
         get: operations["catalogProductsReviewsIndex"];
         put?: never;
@@ -603,6 +755,30 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/reviews/{review_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Vote a review helpful or not helpful
+         * @description Members only — a guest gets 401. Sets the signed-in shopper's vote on an approved review of this product (`1` helpful, `-1` not helpful), or switches it. One vote per shopper per review; the review's `likes_count` / `dislikes_count` move in the same transaction. Asking for the vote the shopper already has is a no-op (nothing is written) and returns the same state. 404 `E_REVIEW_NOT_FOUND` for a review that is not approved or not on this product, 403 `E_REVIEW_VOTE_OWN` for the shopper's own review. Rate limited per shopper (429).
+         */
+        put: operations["catalogProductsReviewsVote"];
+        post?: never;
+        /**
+         * Take back a review vote
+         * @description Members only — a guest gets 401. Clears the signed-in shopper's vote on the review and moves its counters back. Without a vote this is a no-op that returns the current state. Same 404 / 403 rules as the vote endpoint.
+         */
+        delete: operations["catalogProductsReviewsUnvote"];
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -2809,6 +2985,52 @@ export interface components {
             branding: components["schemas"]["TenantBranding"];
         };
         /**
+         * PlacementAspect
+         * @description The placement's artwork ratio (width:height, as a recommended pixel size).
+         */
+        PlacementAspect: {
+            width: number;
+            height: number;
+        };
+        /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
+         * StorefrontBanner
+         * @description One live banner, its copy resolved for the request locale.
+         */
+        StorefrontBanner: {
+            id: number;
+            /** @description A shop path (`/category/phones`) or an absolute http(s) URL; null when the banner is not a link. */
+            link_url: string | null;
+            /** @description Image alt text; empty when the merchant left it blank. */
+            alt: string;
+            title: string | null;
+            subtitle: string | null;
+            cta_label: string | null;
+            image: components["schemas"]["SourceImage"];
+            mobile_image: components["schemas"]["SourceImage"] | null;
+        };
+        /**
+         * StorefrontPlacement
+         * @description A merchandising placement and its live banners in the merchant's order. `carousel` rotates the banners, `grid` shows them as tiles. Below the mobile breakpoint a banner shows `mobile_image` (at `mobile_aspect`) when it has one.
+         */
+        StorefrontPlacement: {
+            /** @enum {string} */
+            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            /** @enum {string} */
+            layout: "carousel" | "grid";
+            desktop_aspect: components["schemas"]["PlacementAspect"];
+            mobile_aspect: components["schemas"]["PlacementAspect"];
+            banners: components["schemas"]["StorefrontBanner"][];
+        };
+        /**
          * Region
          * @description Country-scoped region (state, province, ostan). Names are resolved server-side from the active locale; Iran's 31 ostans are seeded with both Persian and English names.
          */
@@ -2834,6 +3056,32 @@ export interface components {
             name: string;
         };
         /**
+         * DeliveryMode
+         * @description How a shipping method reaches the shopper: `scheduled` — the shop's own fleet or courier, the shopper books a delivery day + time window; `carrier` — handed to a carrier (Tipax, Iran Post, …), the shopper sees an estimated delivery range; `pickup` — collected at the shop.
+         * @enum {string}
+         */
+        DeliveryMode: "scheduled" | "carrier" | "pickup";
+        /**
+         * ShippingCarrier
+         * @description Who delivers a shipping rate. `code` is the stable carrier key (`tipax`, `post_pishtaz`, `post_sefareshi`, `chapar`, `amadast`, `mahex`, `alopeyk`, `snappbox`, `miare`, or `other` for a merchant-named carrier) — clients map it to the carrier's official logo; `name` is the display name in the request locale.
+         */
+        ShippingCarrier: {
+            /** @example tipax */
+            code: string;
+            /** @example تیپاکس */
+            name: string;
+        };
+        /**
+         * DeliveryEstimateRange
+         * @description Estimated delivery range as Tehran calendar days (`YYYY-MM-DD`), computed by the API from the method's handling time, dispatch cutoff and transit days against the shop's working days and holidays. Clients only format it (Jalali in Persian).
+         */
+        DeliveryEstimateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /**
          * ShippingEstimate
          * @description What delivery to a province costs (`GET /storefront/shipping-estimate`), for the deliver-to picker and the product page. Costs are Rial minor units for an order of the asked `amount`.
          */
@@ -2846,7 +3094,18 @@ export interface components {
                 /** @description `shipping_zone_methods.id`. */
                 id: number;
                 method_code: string;
+                /** @description Checkout title in the request locale — merchant-edited, never the raw method type. */
                 title: string;
+                /** @description Optional short line under the title. */
+                description: string | null;
+                delivery_mode: components["schemas"]["DeliveryMode"];
+                carrier: components["schemas"]["ShippingCarrier"] | null;
+                /**
+                 * Format: date
+                 * @description Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods.
+                 */
+                dispatch_date: string | null;
+                estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
                 cost: number;
                 has_delivery_slots: boolean;
                 earliest_slot: {
@@ -2917,6 +3176,44 @@ export interface components {
             user_agent?: string;
         };
         /**
+         * DealCategory
+         * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
+         */
+        DealCategory: {
+            id: number;
+            name: string;
+            slug: string | null;
+            /** @description Products in this category in the deals block. */
+            count: number;
+            /** @description Biggest whole-percent discount among them. */
+            max_discount: number;
+        };
+        /**
+         * ProductDeal
+         * @description The live curated deal pricing a product or variation («پیشنهاد شگفت‌انگیز»), `null` when none is live. While it is live its `price` is the `effective_price` (it beats the sale price) and `on_sale` is true. A capped deal reports how much of its allocation is sold and how many units remain at the deal price; the deal ends early when they run out. `per_order_limit` caps the quantity one order may hold at the deal price.
+         */
+        ProductDeal: {
+            id: number;
+            /** @description The variation the deal is for; `null` = every variation without its own deal. */
+            variation_id: number | null;
+            /** @description Deal price in Rial minor units. */
+            price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end — the countdown target.
+             */
+            ends_at: string;
+            /** @description Units allocated to the deal; `null` = uncapped. */
+            quantity_cap: number | null;
+            /** @description Whole percent of the cap sold. */
+            sold_percent: number | null;
+            /** @description Units left at the deal price; `null` = uncapped. */
+            remaining: number | null;
+            per_order_limit: number | null;
+        };
+        /**
          * Product
          * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
@@ -2939,6 +3236,8 @@ export interface components {
             sale_price?: number | null;
             effective_price?: number | null;
             on_sale: boolean;
+            /** @description The live deal (product-wide, else the cheapest variation deal); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
             /** Format: date-time */
             sale_starts_at?: string | null;
             /** Format: date-time */
@@ -2961,6 +3260,8 @@ export interface components {
             short_description?: string | null;
             locale: string;
             featured_image_url?: string | null;
+            /** @description The featured image's full-size original, for clients that resize it themselves. */
+            featured_image?: components["schemas"]["SourceImage"] | null;
             /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
             gallery_image_urls?: string[];
             /**
@@ -2968,6 +3269,51 @@ export interface components {
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
+         * StorefrontDeals
+         * @description The deals block behind the home deals rail and the `/deals` page. `source` says where the products come from: `curated` (live deals, in the shop's drag-and-drop order), `automatic` (no deal is live and the shop keeps the fallback on: today's live sale prices, soonest-ending first), or `none` (nothing to show). `ends_at` is the soonest end among them (the countdown).
+         */
+        StorefrontDeals: {
+            /** @enum {string} */
+            source: "curated" | "automatic" | "none";
+            /** Format: date-time */
+            ends_at: string | null;
+            /** @description How many products match (in the `category` when one was asked). */
+            total: number;
+            /** @description The shop's "show on-sale products when no deal is live" switch. */
+            fallback_enabled: boolean;
+            categories: components["schemas"]["DealCategory"][];
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * StorefrontCollection
+         * @description A public collection's header — the page `/collections/<slug>` and any banner or link that points at it. Its products come from `GET /products?collection=<slug>`.
+         */
+        StorefrontCollection: {
+            id: number;
+            slug: string;
+            /** @description Resolved from the active locale. */
+            title: string;
+            description: string | null;
+            image_url: string | null;
+            product_count: number;
+        };
+        /**
+         * HomeCollectionRail
+         * @description One collection shown as a home rail, with its first products in the collection's order.
+         */
+        HomeCollectionRail: {
+            collection: components["schemas"]["StorefrontCollection"];
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * HomeCollections
+         * @description The collections the shop shows as home rails (public, "show on home", non-empty), in the shop's collection order. `fallback_enabled` tells the storefront to keep its automatic picks rail when `rails` is empty.
+         */
+        HomeCollections: {
+            fallback_enabled: boolean;
+            rails: components["schemas"]["HomeCollectionRail"][];
         };
         /**
          * PaginationMeta
@@ -3028,6 +3374,7 @@ export interface components {
                 sku?: string | null;
                 regular_price?: number | null;
                 sale_price?: number | null;
+                deal?: components["schemas"]["ProductDeal"] | null;
                 effective_price?: number | null;
                 on_sale: boolean;
                 manage_stock_mode: string;
@@ -3094,6 +3441,8 @@ export interface components {
             sale_ends_at?: string | null;
             effective_price?: number | null;
             on_sale: boolean;
+            /** @description The live deal pricing this variation (its own, else the product-wide one); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
             weight_grams?: number | null;
             length_mm?: number | null;
             width_mm?: number | null;
@@ -3141,10 +3490,15 @@ export interface components {
             cons?: string[];
             /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
             recommended?: boolean | null;
-            /** @description Shoppers who found the review helpful. */
+            /** @description Signed-in shoppers who voted the review helpful (always equals its `1` vote rows). */
             likes_count?: number;
-            /** @description Shoppers who found the review unhelpful. */
+            /** @description Signed-in shoppers who voted the review not helpful (always equals its `-1` vote rows). */
             dislikes_count?: number;
+            /**
+             * @description The viewer's own vote — `1` helpful, `-1` not helpful, `null` none (always `null` for guests). Present on the public list and the vote endpoints, absent from the submit response.
+             * @enum {integer|null}
+             */
+            my_vote?: 1 | -1 | null;
             /** Format: date-time */
             created_at?: string | null;
             /** @description The shop's public reply, or `null` when there is none. */
@@ -3159,6 +3513,12 @@ export interface components {
             parent_id?: number | null;
             display?: string | null;
             image_media_id?: number | null;
+            /** @description Small (thumbnail) rendition of the linked image, for fixed-size cells. */
+            image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
+            /** @description Merchant-picked lucide icon name in kebab-case (e.g. `smartphone`, `gamepad-2`), shown by the storefront menus and category tiles. `null` when none was picked — the storefront then falls back to a name-based default. */
+            icon?: string | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;
@@ -3199,6 +3559,10 @@ export interface components {
         Brand: {
             id: number;
             image_media_id?: number | null;
+            /** @description Small (thumbnail) rendition of the linked image, for fixed-size cells. */
+            image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;
@@ -3216,6 +3580,15 @@ export interface components {
             slug?: string | null;
             description?: string | null;
             locale: string;
+        };
+        /**
+         * CartLineDealLimit
+         * @description While a live deal prices the line: the most units one order may hold at the deal price — the deal's per-order limit, or the units left under its cap, whichever is lower (`reason`). A line `quantity` above it must be lowered before checkout.
+         */
+        CartLineDealLimit: {
+            quantity: number;
+            /** @enum {string} */
+            reason: "per_order_limit" | "remaining";
         };
         /**
          * CartLine
@@ -3251,6 +3624,7 @@ export interface components {
             max_quantity: number | null;
             /** @description Today's effective unit price (Rial minor units). Differs from `price` when the product was repriced after the line was added; `null` when it no longer has a price. */
             current_price: number | null;
+            deal_limit?: components["schemas"]["CartLineDealLimit"] | null;
             /** @description False when the product/variation was unpublished or deleted, is out of stock, or lost its price. */
             purchasable: boolean;
         };
@@ -3314,7 +3688,18 @@ export interface components {
             shipping_rates: {
                 id: number;
                 method_code: string;
+                /** @description Checkout title in the request locale — merchant-edited, never the raw method type. */
                 title: string;
+                /** @description Optional short line under the title. */
+                description: string | null;
+                delivery_mode: components["schemas"]["DeliveryMode"];
+                carrier: components["schemas"]["ShippingCarrier"] | null;
+                /**
+                 * Format: date
+                 * @description Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods.
+                 */
+                dispatch_date: string | null;
+                estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
                 /** @description Shipping cost in Rial minor units. */
                 total: number;
                 /** @description Tax on shipping in Rial minor units (currently always 0). */
@@ -4631,6 +5016,31 @@ export interface operations {
             };
         };
     };
+    storefrontPlacementsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every placement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPlacement"][];
+                    };
+                };
+            };
+        };
+    };
     storefrontRegionsIndex: {
         parameters: {
             query?: {
@@ -4765,6 +5175,92 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    storefrontDealsShow: {
+        parameters: {
+            query?: {
+                /** @description Root category id to narrow the products (the counts in `categories` stay shop-wide). */
+                category?: number;
+                /** @description Products to return (default 20, at most 50). */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deals block. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontDeals"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontHomeCollectionsIndex: {
+        parameters: {
+            query?: {
+                /** @description Products per rail (default 12, at most 24). */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The home rails. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomeCollections"];
+                    };
+                };
+            };
+        };
+    };
+    catalogCollectionsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontCollection"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     catalogProductsIndex: {
         parameters: {
             query?: {
@@ -4788,13 +5284,19 @@ export interface operations {
                 featured?: boolean;
                 /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
                 include?: string;
-                /** @description Limit to products currently on sale (a sale price inside its sale window; a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
+                /** @description Limit to products currently on sale — a live deal, or a sale price inside its sale window (a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
                 on_sale?: boolean;
+                /** @description `live` limits to products a curated deal prices right now (product-wide or any variation). With no `sort` they come in the shop's drag-and-drop deal order. */
+                deal?: "live";
+                /** @description Slug of a public collection. Limits to its products; with no `sort` they keep the collection's own order (hand-picked order, or its rule's sort). Unknown or private → empty. */
+                collection?: string;
+                /** @description Minimum whole-percent discount of the current price (deal or sale) against the regular price. */
+                min_discount?: number;
                 /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder";
-                /** @description Minimum current price (sale price when set, else regular) in Rial minor units. */
+                /** @description Minimum current price (live deal, else live sale, else regular) in Rial minor units. */
                 min_price?: number;
-                /** @description Maximum current price (sale price when set, else regular) in Rial minor units. */
+                /** @description Maximum current price (live deal, else live sale, else regular) in Rial minor units. */
                 max_price?: number;
                 /**
                  * @description Sort order. Omitted → the shop's manual order (`menu_order`). Supported values:
@@ -4802,8 +5304,11 @@ export interface operations {
                  *     - `price_asc`, `price_desc`
                  *     - `newest`, `oldest`
                  *     - `popularity` — by review count
+                 *     - `discount` — biggest discount (deal or sale) first
+                 *     - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
+                 *     - `deal_ending` — the live deal ending soonest first
                  */
-                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity";
+                sort?: "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity" | "discount" | "deal" | "deal_ending";
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
@@ -4887,7 +5392,9 @@ export interface operations {
     };
     catalogProductsReviewsIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                sort?: "newest" | "helpful";
+            };
             header?: never;
             path: {
                 id: number;
@@ -4908,6 +5415,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     catalogProductsReviewsStore: {
@@ -4945,6 +5453,81 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    catalogProductsReviewsVote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description `1` helpful, `-1` not helpful.
+                     * @enum {integer}
+                     */
+                    value: 1 | -1;
+                };
+            };
+        };
+        responses: {
+            /** @description The review with its updated counts and `my_vote`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Review"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    catalogProductsReviewsUnvote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review with its updated counts and `my_vote: null`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Review"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     catalogCategoriesIndex: {

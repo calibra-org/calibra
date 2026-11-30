@@ -10,13 +10,15 @@ import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { MoneyInput } from "#/components/ui/money-input";
+import { NumberField } from "#/components/ui/number-field";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { SortableHandle, type SortableHandleProps, SortableItem, SortableList } from "#/components/ui/sortable-list";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Trash2 } from "#/icons";
-import { formatMoney } from "#/lib/format";
+import { formatMoney, formatNumber } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type AdminShippingZone,
@@ -32,6 +34,8 @@ import {
 } from "#/lib/queries/shipping";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+
+import { methodLogoCode } from "./method-delivery";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_ROWS: AdminShippingZoneMethod[] = [];
@@ -112,6 +116,7 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                         disabled={order.isSaving}
                         renderOverlay={(row) => (
                             <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3">
+                                <ProviderLogo code={methodLogoCode(row)} name={row.title} size="md" />
                                 <span className="truncate font-medium text-sm">{row.title}</span>
                                 <span className="font-mono text-muted-foreground text-xs">{row.method_code}</span>
                             </div>
@@ -145,7 +150,7 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                             <SelectValue>
                                 {(value) =>
                                     value
-                                        ? (available.find((m) => m.id === Number(value))?.title_default ?? "")
+                                        ? (available.find((m) => m.id === Number(value))?.title ?? "")
                                         : available.length === 0
                                           ? t("allAdded")
                                           : t("addPlaceholder")
@@ -155,7 +160,10 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                         <SelectContent>
                             {available.map((method) => (
                                 <SelectItem key={method.id} value={String(method.id)}>
-                                    {method.title_default}
+                                    <span className="inline-flex items-center gap-2">
+                                        <ProviderLogo code={methodLogoCode(method)} name={method.title} size="sm" />
+                                        {method.title}
+                                    </span>
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -200,16 +208,28 @@ function ZoneMethodRow({
           ? t("noCost")
           : formatMoney(row.settings.cost ?? 0, locale);
 
+    const transit =
+        row.delivery_mode === "carrier" && row.transit_min_days !== null && row.transit_max_days !== null
+            ? t("transitOverride", {
+                  min: formatNumber(row.transit_min_days, locale),
+                  max: formatNumber(row.transit_max_days, locale),
+              })
+            : null;
+
     return (
         <div className="flex flex-wrap items-center gap-3">
             <SortableHandle {...handle} />
+            <ProviderLogo code={methodLogoCode(row)} name={row.title} size="lg" />
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-center gap-2">
                     <span className="truncate font-medium text-sm">{row.title}</span>
                     <span className="font-mono text-muted-foreground text-xs">{row.method_code}</span>
                     {!row.settings.taxable ? <StatusBadge tone="neutral">{t("untaxed")}</StatusBadge> : null}
                 </div>
-                <span className="text-muted-foreground text-xs">{price}</span>
+                <span className="text-muted-foreground text-xs">
+                    {price}
+                    {transit ? ` · ${transit}` : ""}
+                </span>
             </div>
             <Switch
                 checked={enabled.pending}
@@ -265,22 +285,32 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
     const locale = useLocale() as Locale;
     const t = useTranslations("Shipping.zoneMethods");
     const commonT = useTranslations("Common");
+    const tEditor = useTranslations("Shipping.editor");
     const update = useUpdateZoneMethod(zoneId);
     const isFree = row.method_code === FREE_SHIPPING_CODE;
 
     const [title, setTitle] = useState(row.title_override ?? "");
     const [amount, setAmount] = useState<number>((isFree ? row.settings.min_amount : row.settings.cost) ?? 0);
     const [taxable, setTaxable] = useState(row.settings.taxable);
+    const [transitMin, setTransitMin] = useState<number | null>(row.transit_min_days);
+    const [transitMax, setTransitMax] = useState<number | null>(row.transit_max_days);
     const stepError = isFree && amount % FREE_SHIPPING_STEP_MINOR !== 0;
+    const transitError = transitMin !== null && transitMax !== null && transitMin > transitMax;
+    const isCarrier = row.delivery_mode === "carrier";
+    const defaultRange =
+        row.method_transit_min_days !== null && row.method_transit_max_days !== null
+            ? `${formatNumber(row.method_transit_min_days, locale)}–${formatNumber(row.method_transit_max_days, locale)}`
+            : "—";
 
     const save = () => {
-        if (stepError) return;
+        if (stepError || transitError) return;
         update.mutate(
             {
                 id: row.id,
                 body: {
                     title_override: title.trim().length > 0 ? title.trim() : null,
                     settings: isFree ? { min_amount: amount, taxable } : { cost: amount, taxable },
+                    ...(isCarrier ? { transit_min_days: transitMin, transit_max_days: transitMax } : {}),
                 },
             },
             {
@@ -321,6 +351,39 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                     <p className="text-muted-foreground text-xs">{isFree ? t("minAmountHelp") : t("costHelp")}</p>
                 )}
             </div>
+            {isCarrier ? (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <span className="font-medium text-sm">{t("transit")}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="w-32">
+                            <NumberField
+                                value={transitMin}
+                                onValueChange={setTransitMin}
+                                nullable
+                                min={0}
+                                max={60}
+                                placeholder={row.method_transit_min_days === null ? "" : String(row.method_transit_min_days)}
+                                aria-invalid={transitError}
+                            />
+                        </div>
+                        <span className="text-muted-foreground text-sm">–</span>
+                        <div className="w-32">
+                            <NumberField
+                                value={transitMax}
+                                onValueChange={setTransitMax}
+                                nullable
+                                min={0}
+                                max={60}
+                                placeholder={row.method_transit_max_days === null ? "" : String(row.method_transit_max_days)}
+                                aria-invalid={transitError}
+                            />
+                        </div>
+                    </div>
+                    <p className={transitError ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
+                        {transitError ? tEditor("transitRange") : t("transitHelp", { range: defaultRange })}
+                    </p>
+                </div>
+            ) : null}
             <div className="flex items-center justify-between gap-4 sm:col-span-2">
                 <div className="flex flex-col gap-0.5">
                     <span className="font-medium text-sm">{t("taxable")}</span>
@@ -332,7 +395,7 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                 <Button type="button" variant="ghost" size="sm" onClick={onDone} disabled={update.isPending}>
                     {commonT("cancel")}
                 </Button>
-                <Button type="button" size="sm" onClick={save} isLoading={update.isPending} disabled={stepError}>
+                <Button type="button" size="sm" onClick={save} isLoading={update.isPending} disabled={stepError || transitError}>
                     {commonT("save")}
                 </Button>
             </div>

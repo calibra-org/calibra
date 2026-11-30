@@ -1,4 +1,4 @@
-import { type CatalogParams, FILTER_KEYS, type FilterKey, SORTS } from "#/lib/catalog-query";
+import { CATALOG_SORTS, type CatalogParams, type CatalogSort, FILTER_KEYS, type FilterKey } from "#/lib/catalog-query";
 import { formatNumber } from "#/lib/format";
 
 import { foldText } from "./category-tree";
@@ -41,7 +41,7 @@ export interface Facets {
 }
 
 /** Params a page pins (a category page's category, the deals page's `on_sale`): never shown as removable. */
-export type FixedParams = Partial<Pick<CatalogParams, "category" | "on_sale" | "featured" | "brand">>;
+export type FixedParams = Partial<Pick<CatalogParams, "category" | "on_sale" | "featured" | "brand" | "deal" | "collection">>;
 
 /** The narrowing filters the shopper edits (the mobile sheet's draft). */
 export type FilterDraft = Partial<Record<FilterKey, string>>;
@@ -54,11 +54,18 @@ export type ToggleKey = (typeof TOGGLE_KEYS)[number];
 export const TOGGLE_ON = "1";
 
 /** The sort options in display order; `null` is the shop's own order (no `sort` param). */
-export const SORT_OPTIONS: readonly (null | (typeof SORTS)[number])[] = [null, "popularity", "newest", "price_asc", "price_desc"];
+export const SORT_OPTIONS: readonly (null | CatalogSort)[] = [
+    null,
+    "popularity",
+    "newest",
+    "price_asc",
+    "price_desc",
+    "discount",
+];
 
 /** The sort the URL asks for, or `null` (shop order) when absent or unknown. */
-export function currentSort(params: CatalogParams): (typeof SORTS)[number] | null {
-    return SORTS.includes(params.sort as (typeof SORTS)[number]) ? (params.sort as (typeof SORTS)[number]) : null;
+export function currentSort(params: CatalogParams): CatalogSort | null {
+    return CATALOG_SORTS.includes(params.sort as CatalogSort) ? (params.sort as CatalogSort) : null;
 }
 
 /** The draft the filter sheet starts from: the URL's narrowing filters, minus the page's fixed ones. */
@@ -214,6 +221,88 @@ export function isSwatchFacet(attribute: Pick<FacetAttribute, "terms">): boolean
 /** A major-unit amount in the locale's digits with the currency label (`۱۲٬۵۰۰٬۰۰۰ تومان`). */
 export function amountLabel(value: number, locale: string, currency: string): string {
     return `${formatNumber(Math.round(value), locale)} ${currency}`;
+}
+
+/** Persian, Arabic-Indic or Latin digits (one character). */
+const DIGIT = /[0-9۰-۹٠-٩]/;
+
+/** The most digits an amount field keeps (well past any real price; stops runaway pastes). */
+export const AMOUNT_MAX_DIGITS = 13;
+
+/**
+ * What an amount field shows for whatever was typed or pasted: its digits (any script; separators
+ * and stray characters dropped, leading zeros trimmed) in the locale's digits with thousands
+ * separators (`1250000` → `۱٬۲۵۰٬۰۰۰`). No digits → `""`.
+ */
+export function amountInputText(raw: string, locale: string): string {
+    const digits = [...raw]
+        .filter((char) => DIGIT.test(char))
+        .map((char) => String(parsePrice(char)))
+        .join("")
+        .replace(/^0+(?=\d)/, "")
+        .slice(0, AMOUNT_MAX_DIGITS);
+    return digits === "" ? "" : formatNumber(Number(digits), locale);
+}
+
+/**
+ * The caret index right after the `digits`-th digit of `text` — so reformatting a field (separators
+ * added or removed) keeps the caret beside the digit the shopper just typed.
+ */
+export function caretAfterDigits(text: string, digits: number): number {
+    if (digits <= 0) return 0;
+    let seen = 0;
+    for (let index = 0; index < text.length; index += 1) {
+        if (DIGIT.test(text.charAt(index))) seen += 1;
+        if (seen === digits) return index + 1;
+    }
+    return text.length;
+}
+
+/** How many digits (any script) a string holds. */
+export function countDigits(text: string): number {
+    let count = 0;
+    for (const char of text) if (DIGIT.test(char)) count += 1;
+    return count;
+}
+
+/**
+ * The options a collapsed facet list shows: the first `limit`, plus the selected one when it sits
+ * past the cut (a chosen value never hides). `hidden` is how many "show more" reveals. Expanded
+ * lists, and lists only one past the limit (a "show 1 more" row is no saving), show everything.
+ */
+export function collapsedOptions<T>(
+    options: readonly T[],
+    limit: number,
+    expanded: boolean,
+    isSelected: (option: T) => boolean,
+): { shown: T[]; hidden: number } {
+    if (expanded || options.length <= limit + 1) return { shown: [...options], hidden: 0 };
+    const head = options.slice(0, limit);
+    const selected = options.slice(limit).find(isSelected);
+    const shown = selected === undefined ? head : [...head, selected];
+    return { shown, hidden: options.length - shown.length };
+}
+
+/**
+ * The sidebar's open sections after the applied filters change: whatever is open stays open (the
+ * shopper's own choices are never reset), and a section whose filter just became active opens too.
+ */
+export function openWithNewlyActive(
+    open: readonly string[],
+    previousActive: readonly string[],
+    active: readonly string[],
+): string[] {
+    const added = active.filter((section) => !previousActive.includes(section) && !open.includes(section));
+    return added.length === 0 ? [...open] : [...open, ...added];
+}
+
+/**
+ * The height a sticky panel may take so its bottom stays on screen: the viewport below its current
+ * top (never above the viewport's own top), less a bottom gap, floored at `min` so a panel parked
+ * far down the page still renders something usable.
+ */
+export function fitHeight(viewportHeight: number, top: number, gap: number, min = 240): number {
+    return Math.max(min, Math.floor(viewportHeight - Math.max(0, top) - gap));
 }
 
 /** Brands whose name contains the query (folded like category matching), at most `limit`. */

@@ -96,7 +96,9 @@
             "min_amount_step": "The free-shipping minimum must be a multiple of {step} units.",
             "fallback_required": "Make another zone the fallback first.",
             "fallback_delete": "The fallback zone can't be deleted; make another zone the fallback first.",
-            "location_invalid": "Location “{code}” is not valid."
+            "location_invalid": "Location “{code}” is not valid.",
+            "carrier_name_required": "Name the carrier.",
+            "transit_range": "The fastest transit time cannot exceed the slowest."
         },
         "settings": {
             "unknown_group": "Unknown settings group."
@@ -164,7 +166,9 @@
             "invoice_unavailable": "This order has no invoice.",
             "review_not_editable": "Only reviews that haven't been moderated yet can be edited or deleted.",
             "review_duplicate": "You have already reviewed this product.",
-            "reviews_disabled": "Reviews are closed for this product."
+            "reviews_disabled": "Reviews are closed for this product.",
+            "review_not_found": "This review is not available.",
+            "review_vote_own": "You can't vote on your own review."
         },
         "returns": {
             "disabled": "This shop doesn't accept return requests.",
@@ -203,6 +207,41 @@
             "windows_required": "Add at least one delivery window to turn on delivery times.",
             "days_required": "Pick at least one delivery day.",
             "closed_date_invalid": "One of the closed dates is not a valid date."
+        },
+        "banners": {
+            "not_found": "Banner not found.",
+            "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
+            "invalid_timestamp": "That date and time is not valid.",
+            "invalid_window": "The end time must be after the start time.",
+            "media_not_found": "That image is not in this shop's media library.",
+            "media_not_image": "Only images can be used for a banner.",
+            "placement_full": "This placement holds at most {max} banners. Delete one before adding another."
+        },
+        "deals": {
+            "not_found": "Deal not found.",
+            "order_limit": "At most {limit} of this item per order at the deal price.",
+            "remaining": "Only {limit} left at the deal price.",
+            "invalid_timestamp": "Enter a valid date and time.",
+            "product_not_found": "Product not found.",
+            "variation_not_found": "This variation does not belong to the product.",
+            "price_required": "Enter a deal price.",
+            "no_regular_price": "The product has no regular price to discount.",
+            "price_not_below_regular": "The deal price must be lower than the regular price.",
+            "window_required": "Choose when the deal starts and ends.",
+            "invalid_window": "The deal must end after it starts.",
+            "cap_below_sold": "The cap cannot be lower than the {sold} already sold.",
+            "overlap": "This product already has a deal in that window.",
+            "invalid_percent": "The percentage must be between 1 and 99."
+        },
+        "collections": {
+            "not_found": "Collection not found.",
+            "invalid_slug": "Use lowercase latin letters, digits and dashes for the address.",
+            "slug_taken": "Another collection already uses this address.",
+            "media_not_found": "Image not found.",
+            "media_not_image": "Only images can be used.",
+            "product_not_found": "Some of the products were not found.",
+            "too_many_items": "A collection can hold at most {max} products.",
+            "title_required": "Enter a Persian title."
         }
     },
     "order": {
@@ -275,6 +314,9 @@
     },
     "validator": {
         "messages": {
+            "icon": {
+                "lucide_icon": "The selected icon is not a known lucide icon."
+            },
             "limit": {
                 "max": "The page size cannot be more than {max} items. Load the next page instead."
             }

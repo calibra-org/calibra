@@ -1,5 +1,7 @@
 "use client";
 
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
@@ -8,9 +10,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { Children, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
+import { edgeSafeWatchDrag } from "#/templates/bazaar/lib/touch";
 
 import { ChevronBack, ChevronForward } from "./layout";
 import { FOCUS_RING, iconButtonClasses } from "./styles";
+
+/** Swipes start anywhere but the screen's edge strips, which belong to the system back gesture. */
+const EDGE_SAFE_DRAG = edgeSafeWatchDrag();
 
 /** A dot's fill: light dots over a slide, accent dots under it. */
 function dotTone(controls: "overlay" | "below", active: boolean): string {
@@ -27,10 +33,13 @@ export interface CarouselLabels {
 }
 
 /**
- * A paged carousel (embla underneath): one slide per view by default, RTL-aware, swipeable, with
- * dots, desktop arrows, and an optional autoplay that holds on hover/focus, stops for good once the
+ * A paged carousel (embla underneath): one slide per view by default, RTL-aware, swipeable (never
+ * from the screen's edge strips, so the platform's back swipe always wins there), with dots (a Base
+ * UI toggle group: one pressed dot, arrow keys move between them), desktop arrows, and
+ * an optional autoplay that holds on hover/focus, stops for good once the
  * shopper swipes, never runs under `prefers-reduced-motion`, and has a visible pause/play
- * control (WCAG 2.2.2). Slides are server-rendered children — the first one is visible in the server
+ * control (a Base UI toggle, pressed while paused — WCAG 2.2.2). Embla drives the slide track itself
+ * (Base UI has no carousel); the arrows are plain buttons because they are one-shot actions. Slides are server-rendered children — the first one is visible in the server
  * HTML with no layout shift; the parent sets the height (e.g. an aspect ratio on `slideClassName`).
  *
  * ```tsx
@@ -81,7 +90,7 @@ export function Carousel({
             : [],
     );
     const [viewportRef, api] = useEmblaCarousel(
-        { loop: loop && count > 1, direction: rtl ? "rtl" : "ltr", align: "start" },
+        { loop: loop && count > 1, direction: rtl ? "rtl" : "ltr", align: "start", watchDrag: EDGE_SAFE_DRAG },
         plugins,
     );
     const subscribe = (onChange: () => void) => {
@@ -143,7 +152,7 @@ export function Carousel({
     if (count === 0) return null;
     const arrow = cn(
         iconButtonClasses({ variant: "surface", size: "md" }),
-        "absolute top-1/2 z-10 hidden -translate-y-1/2 opacity-0 shadow-float transition-opacity group-hover/carousel:opacity-100 focus-visible:opacity-100 lg:inline-grid",
+        "absolute top-1/2 z-10 hidden -translate-y-1/2 shadow-float transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/carousel:opacity-100 focus-visible:opacity-100 lg:inline-grid",
     );
     return (
         <section aria-roledescription="carousel" aria-label={label} className={cn("group/carousel relative", className)}>
@@ -196,12 +205,13 @@ export function Carousel({
                         )}
                     >
                         {autoplay ? (
-                            <button
-                                type="button"
-                                onClick={togglePlay}
-                                aria-label={running ? labels.pause : labels.play}
+                            <Toggle
+                                pressed={!running}
+                                onPressedChange={togglePlay}
+                                aria-label={labels.pause}
+                                title={running ? labels.pause : labels.play}
                                 className={cn(
-                                    "grid size-6 place-items-center rounded-full",
+                                    "pressable -m-2.5 grid size-11 place-items-center rounded-full bg-clip-content p-2.5",
                                     controls === "overlay" ? "bg-scrim text-surface" : "text-muted-foreground hover:bg-muted",
                                     FOCUS_RING,
                                 )}
@@ -211,17 +221,26 @@ export function Carousel({
                                 ) : (
                                     <Play aria-hidden="true" className="size-3" />
                                 )}
-                            </button>
+                            </Toggle>
                         ) : null}
-                        <div className={cn("flex items-center rounded-pill px-1 py-1.5", controls === "overlay" && "bg-scrim")}>
+                        <ToggleGroup
+                            value={[String(selected)]}
+                            onValueChange={(value) => {
+                                const next = value[0];
+                                if (next !== undefined) api?.scrollTo(Number(next));
+                            }}
+                            aria-label={label}
+                            className={cn("flex items-center rounded-pill px-1 py-1.5", controls === "overlay" && "bg-scrim")}
+                        >
                             {slides.map((_, index) => (
-                                <button
+                                <Toggle
                                     key={index}
-                                    type="button"
-                                    onClick={() => api?.scrollTo(index)}
+                                    value={String(index)}
                                     aria-label={labels.slide(index + 1, count)}
-                                    aria-current={index === selected ? "true" : undefined}
-                                    className={cn("-my-2 grid h-6 min-w-6 place-items-center rounded-pill", FOCUS_RING)}
+                                    className={cn(
+                                        "pressable -my-4.5 grid h-11 min-w-6 place-items-center rounded-pill",
+                                        FOCUS_RING,
+                                    )}
                                 >
                                     <span
                                         aria-hidden="true"
@@ -231,9 +250,9 @@ export function Carousel({
                                             dotTone(controls, index === selected),
                                         )}
                                     />
-                                </button>
+                                </Toggle>
                             ))}
-                        </div>
+                        </ToggleGroup>
                     </div>
                 </>
             ) : null}

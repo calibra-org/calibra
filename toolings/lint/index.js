@@ -1,8 +1,10 @@
+import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
+import overlayOpenState from "./rules/overlay-open-state.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 
 /**
@@ -22,6 +24,10 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   the active locale to the backend.
  * - `no-raw-spinner-icon` — loading states render the `<Spinner>` component, never a raw
  *   `Loader2` / `LoaderCircle` icon that ignores the size scale and does not spin.
+ * - `overlay-open-state` — an overlay's `open` is a real open flag (never always-on, never derived
+ *   from a nullable payload), so its exit animation plays with its content.
+ * - `field-font-size` — storefront form fields render at 16px or more on touch screens, so iOS
+ *   never zooms the page into a focused field.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -32,6 +38,8 @@ const plugin = {
         "no-panel-kit-in-web": noPanelKitInWeb,
         "no-direct-sdk-imports": noDirectSdkImports,
         "no-raw-spinner-icon": noRawSpinnerIcon,
+        "overlay-open-state": overlayOpenState,
+        "field-font-size": fieldFontSize,
     },
 };
 

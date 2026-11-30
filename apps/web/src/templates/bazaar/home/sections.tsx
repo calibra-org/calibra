@@ -4,7 +4,6 @@ import {
     Flame,
     Heart,
     LayoutGrid,
-    Layers,
     Package,
     PackageSearch,
     Sparkles,
@@ -17,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { BrandTileData } from "../lib/brands";
@@ -28,6 +28,7 @@ import { BrandTile } from "../product/brand-tile";
 import { DiscountBadge } from "../product/price-block";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
+import { CategoryIcon } from "../ui/category-icon";
 import { ChevronForward, SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
 import { FOCUS_RING, buttonClasses } from "../ui/styles";
@@ -140,7 +141,7 @@ export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
                                 <li key={product.id} className="bg-surface">
                                     <Link href={productHref(product)} className={cn("relative block aspect-square", FOCUS_RING)}>
                                         <ProductImage
-                                            src={product.featured_image_url}
+                                            src={productImageSrc(product)}
                                             alt={product.name ?? ""}
                                             sizes="(min-width: 1024px) 150px, 135px"
                                         />
@@ -246,7 +247,7 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
 
 /**
  * "Shop by category": round tiles for the top categories — the category image when the API sends
- * one, else a real product shot from that category, else an icon. 4 per row on phones, 8 on desktop.
+ * one, else a real product shot from that category, else its `CategoryIcon`. 4 per row on phones, 8 on desktop.
  */
 export function CategoryTiles({ lists, tree }: { lists: readonly CategoryProducts[]; tree: readonly CategoryNode[] }) {
     const t = useTranslations("bazaar.home");
@@ -274,7 +275,7 @@ export function CategoryTiles({ lists, tree }: { lists: readonly CategoryProduct
                                             className="p-[14%]"
                                         />
                                     ) : (
-                                        <Layers aria-hidden="true" strokeWidth={1.5} className="size-8 text-muted-foreground" />
+                                        <CategoryIcon node={node} strokeWidth={1.5} className="size-8 text-muted-foreground" />
                                     )}
                                 </span>
                                 <span className="line-clamp-2 text-caption leading-5 font-medium text-foreground lg:text-body-sm">

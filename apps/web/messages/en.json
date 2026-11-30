@@ -178,7 +178,14 @@
         "cons": "Cons",
         "recommended": "I recommend it",
         "notRecommended": "I don't recommend it",
-        "helpful": "{count, plural, =0 {} one {# person found this helpful} other {# people found this helpful}}"
+        "voteQuestion": "Was this review helpful?",
+        "voteHelpful": "Helpful",
+        "voteUnhelpful": "Not helpful",
+        "voteHelpfulLabel": "Helpful ({formatted})",
+        "voteUnhelpfulLabel": "Not helpful ({formatted})",
+        "voteOwn": "This is your review, so you can't vote on it.",
+        "voteOwnShort": "Your review",
+        "voteSignIn": "Sign in to vote"
     },
     "cart": {
         "title": "Your cart",
@@ -253,7 +260,10 @@
         "savedUnavailableBody": "This product is no longer sold.",
         "moveCount": "{count, plural, one {Move {formatted} unit} other {Move {formatted} units}}",
         "savedCheaper": "Price dropped",
-        "savedPricier": "Price went up"
+        "savedPricier": "Price went up",
+        "issueDealLimit": "At most {formatted} per order at the deal price",
+        "issueDealRemaining": "Only {formatted} left at the deal price",
+        "issueDealLimitBody": "Lower the quantity to buy at the deal price."
     },
     "checkout": {
         "title": "Checkout",
@@ -531,6 +541,8 @@
         "reviewNotEditable": "Only reviews awaiting approval can be edited or deleted.",
         "reviewDuplicate": "You've already reviewed this product.",
         "reviewsDisabled": "Reviews are closed for this product.",
+        "reviewNotFound": "This review is no longer available.",
+        "reviewVoteOwn": "You can't vote on your own review.",
         "returnsDisabled": "This shop doesn't accept returns.",
         "returnNotDelivered": "Only delivered orders can be returned.",
         "returnWindowExpired": "The return window for this order has ended.",
@@ -553,7 +565,10 @@
         "deliverySlotUnavailable": "The delivery time you chose is no longer available. Pick another one.",
         "shippingRateRequired": "Choose a delivery method first.",
         "addressLimitReached": "You've reached the address limit. Delete one to add a new address.",
-        "addressNotFound": "That address no longer exists. Choose another one."
+        "addressNotFound": "That address no longer exists. Choose another one.",
+        "dealOrderLimit": "At the deal price, at most {limit} of this item fit in one order.",
+        "dealRemaining": "Only {limit} left at the deal price.",
+        "dealSoldOut": "A deal in your cart just sold out. Check your cart."
     },
     "paymentStatus": {
         "paid": "Paid",
@@ -1026,6 +1041,22 @@
         "pdpFree": "Free delivery to {place}",
         "pdpUnavailable": "Delivery to {place} isn't available right now.",
         "pdpEarliest": "Earliest delivery: {day}, {window}",
-        "orderSlot": "Delivery: {day}, {window}"
+        "orderSlot": "Delivery: {day}, {window}",
+        "promise": {
+            "range": "Ships {dispatch} · Delivered {range}",
+            "dispatch": "Ships {dispatch}",
+            "ready": "Ready for pickup {dispatch}",
+            "scheduled": "Delivered on the day and time you choose",
+            "rangeShort": "Delivered {range}"
+        },
+        "deliveredBy": "by {carrier}",
+        "ownCourier": "Shop courier",
+        "pickup": "In-store pickup",
+        "slotSurchargeNote": "The chosen window's extra cost is added to shipping.",
+        "pdpRates": "Delivery options",
+        "estimateHow": "How is this date estimated?",
+        "estimateHowBody": "An estimate: the shop's handling time plus the carrier's transit time, excluding Fridays and public holidays.",
+        "pdpEstimate": "Estimated delivery {range}",
+        "pdpEstimateBy": "Estimated delivery {range} with {carrier}"
     }
 }

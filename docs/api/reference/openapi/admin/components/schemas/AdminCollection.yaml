@@ -1,0 +1,32 @@
+title: AdminCollection
+description: >
+    A collection (Marketing → Collections): hand-picked products in order (`manual`, `product_ids`)
+    or a filter rule (`rule`, `rules`). `product_count` is what it holds right now (published
+    hand-picked items, or the rule's matches up to its limit).
+type: object
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    type: { type: string, enum: [manual, rule] }
+    title: { type: string }
+    description: { type: [string, "null"] }
+    translations:
+        type: array
+        items: { $ref: "./AdminCollectionTranslation.yaml" }
+    image:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            url: { type: [string, "null"] }
+            thumbnail_url: { type: [string, "null"] }
+            medium_url: { type: [string, "null"] }
+        required: [id, url, thumbnail_url, medium_url]
+    is_public: { type: boolean }
+    show_on_home: { type: boolean }
+    position: { type: integer }
+    rules: { $ref: "./CollectionRules.yaml" }
+    product_ids: { type: array, items: { type: integer } }
+    product_count: { type: integer }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+required: [id, slug, type, title, description, translations, image, is_public, show_on_home, position, rules, product_ids, product_count]

@@ -13,6 +13,7 @@ import { useToast } from "#/components/ui/toast";
 import type { ProductAlert } from "#/lib/data";
 import { formatDate } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { useActionRunner } from "#/lib/use-action";
 
 const STATUS_TONE: Record<string, Tone> = { active: "accent", fulfilled: "success", cancelled: "neutral" };
@@ -39,7 +40,7 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
     return (
         <li className="flex flex-wrap items-center gap-4 p-4 sm:p-5" data-testid="alert-row">
             <Link href={`/product/${alert.product_id}`} className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-                <ProductImage src={product?.featured_image_url ?? null} alt={product?.name ?? ""} sizes="64px" />
+                <ProductImage src={productImageSrc(product)} alt={product?.name ?? ""} sizes="64px" />
             </Link>
             <div className="min-w-0 flex-1 space-y-1 text-sm">
                 <Link

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildCategoryTree, categoryPath, foldText, matchCategories } from "#/templates/bazaar/lib/category-tree";
+import { buildCategoryTree, categoryIcon, categoryPath, foldText, matchCategories } from "#/templates/bazaar/lib/category-tree";
 import { canQuickAdd, hasLiveDeal, isSoldOut, onlyLiveDeals, productHref, saleDiscount } from "#/templates/bazaar/lib/product";
-import { chunk, railEdges, railScrollDelta, railStep } from "#/templates/bazaar/lib/rail";
+import { chunk, dragFlingTarget, railEdges, railScrollDelta, railStep } from "#/templates/bazaar/lib/rail";
 import { badgeClasses, buttonClasses, chipClasses, countLabel, iconButtonClasses } from "#/templates/bazaar/ui/styles";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -35,6 +35,20 @@ describe("category tree", () => {
         assert.deepEqual(phones.children[0]!.children[0]!.children, []);
         assert.equal(tree[0]!.image, "https://cdn/l.png");
         assert.equal(phones.image, null);
+    });
+
+    it("gives each node the merchant's icon, else a name-based default, else none", () => {
+        const icons = buildCategoryTree([
+            { id: 1, parent_id: null, name: "گوشی موبایل", menu_order: 0, icon: "rocket" },
+            { id: 2, parent_id: null, name: "کنسول بازی", menu_order: 1, icon: null },
+            { id: 3, parent_id: null, name: "ناشناخته", menu_order: 2 },
+            { id: 4, parent_id: null, name: "لپ تاپ", menu_order: 3, icon: "  " },
+        ]);
+        assert.deepEqual(
+            icons.map((n) => n.icon),
+            ["rocket", "gamepad-2", null, "laptop"],
+        );
+        assert.equal(categoryIcon({ name: "Headphones", icon: undefined }), "headphones");
     });
 
     it("finds a category's path and matches names", () => {
@@ -90,6 +104,15 @@ describe("product helpers", () => {
 });
 
 describe("rail math", () => {
+    it("projects a drag fling along its velocity, capped, and ignores bad input", () => {
+        assert.equal(dragFlingTarget(100, 0), 100);
+        assert.equal(dragFlingTarget(100, 1), 360);
+        assert.equal(dragFlingTarget(-500, -1), -760);
+        assert.equal(dragFlingTarget(0, 50), 4 * 260);
+        assert.equal(dragFlingTarget(0, -50), -4 * 260);
+        assert.equal(dragFlingTarget(10, Number.NaN), 10);
+    });
+
     it("pages most of a viewport, with a floor", () => {
         assert.equal(railStep(1000), 850);
         assert.equal(railStep(50), 120);

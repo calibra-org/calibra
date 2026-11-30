@@ -1,0 +1,6 @@
+title: AdminDealStatus
+description: >
+    Where a deal stands now: `inactive` (switched off), `ended` (window over), `sold_out` (cap
+    reached — the product is back at its normal price), `scheduled` (not started), `live`.
+type: string
+enum: [live, scheduled, sold_out, ended, inactive]

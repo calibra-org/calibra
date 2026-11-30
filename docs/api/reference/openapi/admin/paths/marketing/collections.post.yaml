@@ -1,0 +1,28 @@
+operationId: adminCollectionsStore
+summary: Create a collection
+description: >
+    Adds a collection at the end of the list. Audited as `collections.create`. Rule codes: `collection.invalid_slug`, `collection.slug_taken`, `collection.title_required`, `collection.product_not_found`.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminCollectionCreate.yaml" }
+
+responses:
+    "201":
+        description: The new collection.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminCollection.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

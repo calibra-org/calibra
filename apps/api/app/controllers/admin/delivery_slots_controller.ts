@@ -6,8 +6,9 @@ import DeliverySlotConfig from "#models/delivery_slot_config";
 import DeliverySlotWindow from "#models/delivery_slot_window";
 import ShippingMethod from "#models/shipping_method";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { parseClock } from "#services/delivery_slots/calendar";
-import { withTenantTransaction } from "#services/tenant_context";
+import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import DeliverySlotConfigTransformer from "#transformers/delivery_slot_config_transformer";
 import { type AdminDeliverySlotsPayload, adminDeliverySlotsUpdateValidator } from "#validators/admin/delivery_slots_validator";
 
@@ -114,7 +115,14 @@ export default class AdminDeliverySlotsController {
             await config.save();
             for (const row of removed) await row.delete();
             for (const row of writes) if (row.$isDirty || !row.$isPersisted) await row.save();
+            /** Switching time slots on makes the method a booked (`scheduled`) delivery — only those offer slots. */
+            if (payload.enabled && method.deliveryMode !== "scheduled") {
+                method.useTransaction(trx);
+                method.deliveryMode = "scheduled";
+                await method.save();
+            }
         });
+        await CacheInvalidation.shippingZonesChanged(currentTenantId());
 
         await recordAudit({
             ctx,

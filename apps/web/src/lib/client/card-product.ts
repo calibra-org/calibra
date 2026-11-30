@@ -1,6 +1,10 @@
 import type { StorefrontSchemas } from "@calibra/sdk";
 
 type Product = StorefrontSchemas["schemas"]["Product"];
+type ProductDeal = StorefrontSchemas["schemas"]["ProductDeal"];
+
+/** The deal fields a card shows: the countdown target and the sold bar. */
+export type CardDeal = Pick<ProductDeal, "ends_at" | "quantity_cap" | "sold_percent" | "remaining" | "per_order_limit">;
 
 /**
  * The slice of a catalog product every product card renders. A full `Product` satisfies it, and
@@ -15,12 +19,15 @@ export type CardProduct = Pick<
     | "slug"
     | "featured"
     | "featured_image_url"
+    | "featured_image"
     | "regular_price"
     | "effective_price"
     | "on_sale"
     | "sale_ends_at"
     | "stock_status"
 > & {
+    /** The live deal's countdown + allocation (trimmed `ProductDeal`), `null` when none is live. */
+    deal?: CardDeal | null;
     rating_average?: number | null;
     review_count?: number | null;
 };
@@ -34,11 +41,23 @@ export function toCardProduct(product: Product & { rating_average?: number | nul
         slug: product.slug ?? null,
         featured: product.featured,
         featured_image_url: product.featured_image_url ?? null,
+        featured_image: product.featured_image
+            ? { url: product.featured_image.url, width: product.featured_image.width, height: product.featured_image.height }
+            : null,
         regular_price: product.regular_price ?? null,
         effective_price: product.effective_price ?? null,
         on_sale: product.on_sale,
         sale_ends_at: product.sale_ends_at ?? null,
         stock_status: product.stock_status ?? null,
+        deal: product.deal
+            ? {
+                  ends_at: product.deal.ends_at,
+                  quantity_cap: product.deal.quantity_cap,
+                  sold_percent: product.deal.sold_percent,
+                  remaining: product.deal.remaining,
+                  per_order_limit: product.deal.per_order_limit,
+              }
+            : null,
     };
     if (product.rating_average !== undefined) card.rating_average = product.rating_average;
     if (product.review_count !== undefined) card.review_count = product.review_count;

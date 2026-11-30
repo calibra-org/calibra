@@ -20,6 +20,7 @@ import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugify } from "../_taxonomy-shared/slugify";
 
 import { collectSubtreeIds } from "./build-tree";
+import { CategoryIconField } from "./icon-picker/icon-field";
 import { ParentPicker } from "./parent-picker";
 
 /** Category row as the inspector edits it — kept as an alias so existing imports keep resolving. */
@@ -293,6 +294,13 @@ function InspectorForm({
                     />
                     <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
                 </div>
+
+                <CategoryIconField
+                    value={draft.icon ?? null}
+                    categoryName={draft.name[locale] ?? ""}
+                    locale={locale}
+                    onChange={(icon) => onDraftChange({ ...draft, icon })}
+                />
 
                 <div className="grid gap-2">
                     <Label htmlFor="cat-parent">{t("fields.parent.label")}</Label>

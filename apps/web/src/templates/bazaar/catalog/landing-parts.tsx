@@ -1,4 +1,4 @@
-import { LayoutGrid, Tag, type LucideIcon } from "lucide-react";
+import { Tag, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 
@@ -10,12 +10,13 @@ import type { CategoryNode } from "../lib/category-tree";
 import type { PriceBucket } from "../lib/filter-model";
 import { chunk } from "../lib/rail";
 import { ProductCard } from "../product/product-card";
+import { CategoryIcon } from "../ui/category-icon";
 import { SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
 import { FOCUS_RING } from "../ui/styles";
 
 /**
- * Sub-category tiles: a round image (or an icon tile until the API serves category images) over a
+ * Sub-category tiles: a round image (else the category's `CategoryIcon`) over a
  * two-line label. One scrolling row on phones, a wrapping grid from `lg`.
  */
 export function SubcategoryTiles({ title, nodes, className }: { title: string; nodes: CategoryNode[]; className?: string }) {
@@ -40,7 +41,7 @@ export function SubcategoryTiles({ title, nodes, className }: { title: string; n
                                         className="object-contain p-2 mix-blend-multiply"
                                     />
                                 ) : (
-                                    <LayoutGrid aria-hidden="true" strokeWidth={1.5} className="size-7 lg:size-9" />
+                                    <CategoryIcon node={node} strokeWidth={1.5} className="size-7 lg:size-9" />
                                 )}
                             </span>
                             <span className="line-clamp-2 text-body-sm leading-5 font-medium text-foreground group-hover:text-accent-ink">

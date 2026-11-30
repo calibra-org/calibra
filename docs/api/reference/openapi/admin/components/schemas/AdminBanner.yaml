@@ -1,0 +1,32 @@
+title: AdminBanner
+type: object
+description: >
+    A merchandising banner as the admin edits it. `status` is computed at read time:
+    `missing_image` (the desktop artwork was deleted from the library), `inactive` (switched off),
+    `scheduled` (window not open yet), `expired` (window closed) or `live`.
+required:
+    [id, placement, position, is_active, status, link_url, starts_at, ends_at, desktop_media, mobile_media, translations, created_at, updated_at]
+properties:
+    id: { type: integer }
+    placement: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] }
+    position: { type: integer, minimum: 0, description: Display rank inside the placement (set by drag and drop). }
+    is_active: { type: boolean }
+    status: { type: string, enum: [live, scheduled, expired, inactive, missing_image] }
+    link_url:
+        type: [string, "null"]
+        description: A shop path starting with `/`, an absolute http(s) URL, or null for a banner that is not a link.
+    starts_at: { type: [string, "null"], format: date-time }
+    ends_at: { type: [string, "null"], format: date-time, description: Exclusive end of the schedule window. }
+    desktop_media:
+        oneOf:
+            - $ref: "./AdminBannerMedia.yaml"
+            - type: "null"
+    mobile_media:
+        oneOf:
+            - $ref: "./AdminBannerMedia.yaml"
+            - type: "null"
+    translations:
+        type: array
+        items: { $ref: "./AdminBannerTranslation.yaml" }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

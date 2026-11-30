@@ -1,0 +1,13 @@
+title: AdminShippingCarrier
+description: >
+    A carrier a shipping method can name, with the defaults a new method for it starts from.
+    `kind` `courier` = same-city motorbike couriers (usually booked as `scheduled`).
+type: object
+required: [code, name, default_title, kind, transit_min_days, transit_max_days]
+properties:
+    code: { type: string, examples: ["tipax"] }
+    name: { $ref: "../../../common/components/schemas/LocalizedName.yaml" }
+    default_title: { $ref: "../../../common/components/schemas/LocalizedName.yaml" }
+    kind: { type: string, enum: [carrier, courier] }
+    transit_min_days: { type: integer, minimum: 0 }
+    transit_max_days: { type: integer, minimum: 0 }

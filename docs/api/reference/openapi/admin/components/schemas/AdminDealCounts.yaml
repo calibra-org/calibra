@@ -1,0 +1,11 @@
+title: AdminDealCounts
+description: How many deals are in each status (the filter tabs).
+type: object
+properties:
+    all: { type: integer }
+    live: { type: integer }
+    scheduled: { type: integer }
+    sold_out: { type: integer }
+    ended: { type: integer }
+    inactive: { type: integer }
+required: [all, live, scheduled, sold_out, ended, inactive]

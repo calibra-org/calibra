@@ -13,6 +13,7 @@ import { StarPicker } from "../product/stars";
 import { Button } from "../ui/button";
 import { Field, Input, Textarea } from "../ui/field";
 import { Notice } from "../ui/notice";
+import { useOverlay } from "../ui/overlay";
 import { Sheet } from "../ui/sheet";
 import { iconButtonClasses } from "../ui/styles";
 import { useToast } from "../ui/toast";
@@ -78,6 +79,7 @@ function PointList({
 function ReviewFormSheet({
     open,
     onOpenChange,
+    onOpenChangeComplete,
     title,
     productId,
     reviewId,
@@ -85,6 +87,7 @@ function ReviewFormSheet({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onOpenChangeComplete?: (open: boolean) => void;
     title: string;
     productId?: number;
     reviewId?: number;
@@ -127,6 +130,7 @@ function ReviewFormSheet({
         <Sheet
             open={open}
             onOpenChange={onOpenChange}
+            onOpenChangeComplete={onOpenChangeComplete}
             title={title}
             footer={
                 <Button type="submit" form={`${id}-form`} block size="lg" loading={pending}>
@@ -187,13 +191,15 @@ function ReviewFormSheet({
 /** "Write a review" on a product waiting for the shopper's opinion. */
 export function WriteReviewButton({ productId, productName }: { productId: number; productName: string }) {
     const t = useTranslations("myReviews");
-    const [open, setOpen] = useState(false);
+    const form = useOverlay<number>();
     return (
         <>
-            <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+            <Button size="sm" variant="secondary" onClick={() => form.open(productId)}>
                 {t("writeReview")}
             </Button>
-            {open ? <ReviewFormSheet open onOpenChange={setOpen} title={productName} productId={productId} /> : null}
+            {form.payload !== null ? (
+                <ReviewFormSheet key={form.session} {...form.props} title={productName} productId={form.payload} />
+            ) : null}
         </>
     );
 }
@@ -213,13 +219,14 @@ export function PendingReviewControls({
     const run = useActionRunner();
     const toast = useToast();
     const router = useRouter();
-    const [mode, setMode] = useState<"idle" | "edit" | "delete">("idle");
+    const editor = useOverlay<number>();
+    const [confirming, setConfirming] = useState(false);
     const [pending, startTransition] = useTransition();
     const remove = () =>
         startTransition(async () => {
             const res = await run(() => deleteAccountReview(reviewId));
             if (res.ok) {
-                setMode("idle");
+                setConfirming(false);
                 toast({ tone: "success", title: t("deleted") });
                 router.refresh();
             } else toast({ tone: "error", title: res.error });
@@ -229,7 +236,7 @@ export function PendingReviewControls({
             <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setMode("edit")}
+                onClick={() => editor.open(reviewId)}
                 iconStart={<Pencil aria-hidden="true" className="size-4" />}
             >
                 {tc("edit")}
@@ -237,30 +244,30 @@ export function PendingReviewControls({
             <Button
                 size="sm"
                 variant="danger-ghost"
-                onClick={() => setMode("delete")}
+                onClick={() => setConfirming(true)}
                 iconStart={<Trash2 aria-hidden="true" className="size-4" />}
             >
                 {tc("delete")}
             </Button>
-            {mode === "edit" ? (
+            {editor.payload !== null ? (
                 <ReviewFormSheet
-                    open
-                    onOpenChange={(open) => setMode(open ? "edit" : "idle")}
+                    key={editor.session}
+                    {...editor.props}
                     title={productName}
-                    reviewId={reviewId}
+                    reviewId={editor.payload}
                     initial={initial}
                 />
             ) : null}
             <Sheet
-                open={mode === "delete"}
-                onOpenChange={(open) => setMode(open ? "delete" : "idle")}
+                open={confirming}
+                onOpenChange={setConfirming}
                 title={t("deleteConfirm")}
                 footer={
                     <div className="flex gap-2">
                         <Button variant="danger" block onClick={remove} loading={pending}>
                             {tc("delete")}
                         </Button>
-                        <Button variant="ghost" onClick={() => setMode("idle")} disabled={pending}>
+                        <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
                             {tc("cancel")}
                         </Button>
                     </div>

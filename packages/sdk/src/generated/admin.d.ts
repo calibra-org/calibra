@@ -1616,6 +1616,262 @@ export interface paths {
         patch: operations["adminSettingsGroupUpdate"];
         trace?: never;
     };
+    "/api/v1/admin/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List deals
+         * @description Every deal in its drag-and-drop display order (or only one `status`), with per-status counts.
+         */
+        get: operations["adminDealsIndex"];
+        put?: never;
+        /**
+         * Create a deal
+         * @description Adds a deal at the end of the list. Audited as `deals.create`. Rule codes: `deal.price_not_below_regular`, `deal.invalid_window`, `deal.overlap`, `deal.product_not_found`, `deal.variation_not_found`.
+         */
+        post: operations["adminDealsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add deals in bulk
+         * @description One product-wide deal per product with a shared window and price rule. Products that cannot take it are `skipped` with their rule code; `dry_run` previews the computed prices only.
+         */
+        post: operations["adminDealsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder deals
+         * @description Sets the display order by drag and drop. `ids` must list every deal exactly once (422 `reorder.mismatch` otherwise). An unchanged order writes nothing.
+         */
+        post: operations["adminDealsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a deal
+         * @description One deal.
+         */
+        get: operations["adminDealsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a deal
+         * @description Removes the deal; placed orders keep their captured price. Audited as `deals.delete`.
+         */
+        delete: operations["adminDealsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a deal
+         * @description Partial update. Repeating the stored values writes nothing and records no audit row (the active switch writes through settle-then-persist). `deal.cap_below_sold` refuses a cap below what is sold.
+         */
+        patch: operations["adminDealsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List collections
+         * @description Every collection in its drag-and-drop display order, with how many products each holds now.
+         */
+        get: operations["adminCollectionsIndex"];
+        put?: never;
+        /**
+         * Create a collection
+         * @description Adds a collection at the end of the list. Audited as `collections.create`. Rule codes: `collection.invalid_slug`, `collection.slug_taken`, `collection.title_required`, `collection.product_not_found`.
+         */
+        post: operations["adminCollectionsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder collections
+         * @description Sets the display order (and the home rail order) by drag and drop. `ids` must list every collection exactly once.
+         */
+        post: operations["adminCollectionsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a rule
+         * @description How many published products a rule set matches right now, and the first 12 in its order.
+         */
+        post: operations["adminCollectionsPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a collection
+         * @description One collection.
+         */
+        get: operations["adminCollectionsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a collection
+         * @description Removes the collection and its item list (the products stay). Audited as `collections.delete`.
+         */
+        delete: operations["adminCollectionsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a collection
+         * @description Partial update; `product_ids` replaces the hand-picked items in their new order. Repeating the stored values writes nothing and records no audit row.
+         */
+        patch: operations["adminCollectionsUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/customers": {
         parameters: {
             query?: never;
@@ -2456,6 +2712,149 @@ export interface paths {
          * @description Patches gateway-level fields: `enabled`, `ordering`, and the free-form `settings` / `supports` objects (merged key-by-key into the stored JSON, so one key can be rotated without resending the rest). A sensitive settings key sent back as the read-side mask (`***`) is ignored, so a client that round-trips the masked GET response never overwrites a stored secret. The adapter `code` is immutable, and enabling a `stub` gateway is refused with 422.
          */
         patch: operations["adminPaymentGatewayPatch"];
+        trace?: never;
+    };
+    "/api/v1/admin/banner-placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List merchandising placements
+         * @description The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo` tile grid, `home_duo_1` / `home_duo_2` banner pairs) with their layout, capacity, recommended artwork sizes and banner counts.
+         */
+        get: operations["adminBannerPlacementsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a placement's banners
+         * @description Every banner of one placement in display order (live or not). A placement holds a small, capped set, so the list is not paginated.
+         */
+        get: operations["adminBannersIndex"];
+        put?: never;
+        /**
+         * Create a banner
+         * @description Adds a banner to the end of its placement. Both images must be this shop's library images (`banner.media_not_found` / `banner.media_not_image`), the link a shop path or absolute http(s) URL (`banner.invalid_link`), the window's end after its start (`banner.invalid_window`), and the placement below its capacity (`banner.placement_full`). Audited as `banners.create`.
+         */
+        post: operations["adminBannersStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder a placement's banners
+         * @description Sets the display order by drag and drop. `ids` must list every banner of the placement exactly once (422 `reorder.mismatch` otherwise — including another shop's id). An unchanged order writes nothing and records no audit row.
+         */
+        post: operations["adminBannersReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a banner */
+        get: operations["adminBannersShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a banner
+         * @description Removes the banner (its library images stay). Audited as `banners.delete`.
+         */
+        delete: operations["adminBannersDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a banner
+         * @description Partial update with the same rules as create. Translations are upserted per locale. A PATCH that repeats the stored values writes nothing and records no audit row (settle-then-persist toggles rely on this).
+         */
+        patch: operations["adminBannersUpdate"];
         trace?: never;
     };
     "/api/v1/admin/payment-attempts": {
@@ -4401,6 +4800,106 @@ export interface paths {
         patch: operations["adminTaxRatePatch"];
         trace?: never;
     };
+    "/api/v1/admin/shipping-carriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carriers a shipping method can name
+         * @description The carrier registry (Tipax, Iran Post Pishtaz / Sefareshi, Chapar, Amadast, Mahex, Alopeyk, Snapp Box, Miare) with brand names, default checkout titles and typical transit. A method may also use `other` with a free-text name.
+         */
+        get: operations["adminShippingCarriersIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's dispatch calendar
+         * @description Working weekdays and holidays used by every carrier / pickup delivery estimate.
+         */
+        get: operations["adminShippingCalendarShow"];
+        /**
+         * Save the shop's dispatch calendar
+         * @description Replaces the working weekdays and holidays. A save that changes nothing writes nothing (no audit row, cached rates kept), so the admin can persist weekday toggles with settle-then-persist.
+         */
+        put: operations["adminShippingCalendarUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-methods/estimate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a method's delivery estimate
+         * @description Computes the dispatch day and estimated delivery range a shopper ordering right now would see for these (unsaved) method settings, against the saved shop calendar. `scheduled` methods return nulls (the shopper books a slot instead).
+         */
+        post: operations["adminShippingMethodsEstimatePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shipping-methods": {
         parameters: {
             query?: never;
@@ -4418,7 +4917,7 @@ export interface paths {
         put?: never;
         /**
          * Create a shipping method
-         * @description Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later. Invalidates cached storefront shipping rates.
+         * @description Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later; when omitted it is derived from the carrier / mode (`tipax`, `courier`, `pickup`, …, suffixed `_2`… when taken). Titles default per mode / carrier, transit per carrier. 422 `shipping_method.carrier_name.required` / `shipping_method.transit.range`. Invalidates cached storefront shipping rates.
          */
         post: operations["adminShippingMethodCreate"];
         delete?: never;
@@ -4722,7 +5221,7 @@ export interface paths {
          *
          *     **TableView filterable fields**: `id`, `product_id`, `customer_id`, `rating`, `status` (`pending`/`approved`/`rejected`), `verified`, `created_at`.
          *
-         *     **TableView orderable fields**: `id`, `rating`, `created_at`.
+         *     **TableView orderable fields**: `id`, `rating`, `likes_count` (shoppers' "helpful" votes), `created_at`.
          *
          *     Response shape moved from un-paginated `{ data }` to `{ data, meta }` — this is the breaking change of the moderation-queue migration. FE consumers were updated to read `meta.total` instead of falling back to `data.length`.
          */
@@ -6394,7 +6893,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `merchandising`: `deals_fallback`, `collections_fallback`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -6459,6 +6958,10 @@ export interface components {
             enabled?: boolean;
             /** @description Days after delivery during which a return can be requested. Default 7. */
             window_days?: number;
+            /** @description With no live curated deal, the deals rail and `/deals` show today's on-sale products. Default on. */
+            deals_fallback?: boolean;
+            /** @description With no live home collection, the home keeps its automatic picks rail. Default on. */
+            collections_fallback?: boolean;
         };
         /**
          * AdminSettingsGroup
@@ -6466,8 +6969,344 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced" | "notifications" | "returns";
+            group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             values: components["schemas"]["AdminSettingsGroupValues"];
+        };
+        /**
+         * AdminDealStatus
+         * @description Where a deal stands now: `inactive` (switched off), `ended` (window over), `sold_out` (cap reached — the product is back at its normal price), `scheduled` (not started), `live`.
+         * @enum {string}
+         */
+        AdminDealStatus: "live" | "scheduled" | "sold_out" | "ended" | "inactive";
+        /**
+         * AdminDeal
+         * @description One curated deal (Marketing → Deals). Money in Rial minor units. `normal_price` is what the item costs without the deal (live sale, else regular); `discount_percent` is against `regular_price`.
+         */
+        AdminDeal: {
+            id: number;
+            product: {
+                id: number;
+                name: string | null;
+                sku: string | null;
+                type: string;
+                image_url: string | null;
+            };
+            variation: {
+                id: number;
+                sku: string | null;
+                /** @description Its attribute terms joined with a middle dot. */
+                label: string | null;
+            } | null;
+            deal_price: number;
+            regular_price: number | null;
+            normal_price: number | null;
+            discount_percent: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap: number | null;
+            quantity_sold: number;
+            sold_percent: number | null;
+            remaining: number | null;
+            per_order_limit: number | null;
+            is_active: boolean;
+            position: number;
+            status: components["schemas"]["AdminDealStatus"];
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminDealCounts
+         * @description How many deals are in each status (the filter tabs).
+         */
+        AdminDealCounts: {
+            all: number;
+            live: number;
+            scheduled: number;
+            sold_out: number;
+            ended: number;
+            inactive: number;
+        };
+        /**
+         * AdminDealList
+         * @description The deals in display order, with the per-status counts.
+         */
+        AdminDealList: {
+            data: components["schemas"]["AdminDeal"][];
+            meta: {
+                counts: components["schemas"]["AdminDealCounts"];
+            };
+        };
+        /**
+         * AdminDealCreate
+         * @description A new deal. `deal_price` (Rial minor units) must be below the target's regular price; the window must not overlap another switched-on deal on the same product + variation.
+         */
+        AdminDealCreate: {
+            product_id: number;
+            /** @description `null` = every variation without its own deal. */
+            variation_id?: number | null;
+            deal_price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            is_active?: boolean;
+        };
+        /**
+         * AdminDealBulkRequest
+         * @description Several products with one shared window and price rule: a fixed `deal_price` (`mode: fixed`, `value` in Rial minor units) or a whole percent off each regular price (`mode: percent_off`, rounded down to a printable price). `dry_run` only previews.
+         */
+        AdminDealBulkRequest: {
+            product_ids: number[];
+            pricing: {
+                /** @enum {string} */
+                mode: "fixed" | "percent_off";
+                value: number;
+            };
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            dry_run?: boolean;
+        };
+        /**
+         * AdminDealBulkRow
+         * @description One product of a bulk add: the computed `deal_price`, and whether a deal was `created`, only previewed (`dry_run`), or `skipped` with its rule code in `reason`.
+         */
+        AdminDealBulkRow: {
+            product_id: number;
+            name: string | null;
+            regular_price: number | null;
+            deal_price: number | null;
+            discount_percent: number;
+            /** @enum {string} */
+            status: "created" | "preview" | "skipped";
+            reason: string | null;
+            deal_id: number | null;
+        };
+        /** AdminDealReorderRequest */
+        AdminDealReorderRequest: {
+            /** @description Every deal id exactly once, in the new display order. */
+            ids: number[];
+        };
+        /**
+         * AdminDealUpdate
+         * @description Partial deal update. The product and variation are fixed. Repeating the stored values is a no-op.
+         */
+        AdminDealUpdate: {
+            deal_price?: number;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** @description Never below `quantity_sold`. */
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            is_active?: boolean;
+        };
+        /** AdminCollectionTranslation */
+        AdminCollectionTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            title: string;
+            description?: string | null;
+        };
+        /**
+         * CollectionRules
+         * @description A rule collection's filters, evaluated by the same SQL as the product listing. Money bounds in Rial minor units; `min_discount` is a whole percent off the regular price (deal or sale).
+         */
+        CollectionRules: {
+            category_ids?: number[];
+            brand_ids?: number[];
+            tag_ids?: number[];
+            attribute_term_ids?: number[];
+            min_price?: number | null;
+            max_price?: number | null;
+            min_discount?: number | null;
+            featured?: boolean;
+            in_stock?: boolean;
+            on_deal?: boolean;
+            on_sale?: boolean;
+            /** @enum {string} */
+            sort?: "featured" | "newest" | "price_asc" | "price_desc" | "popularity" | "discount" | "deal_ending";
+            limit?: number;
+        };
+        /**
+         * AdminCollection
+         * @description A collection (Marketing → Collections): hand-picked products in order (`manual`, `product_ids`) or a filter rule (`rule`, `rules`). `product_count` is what it holds right now (published hand-picked items, or the rule's matches up to its limit).
+         */
+        AdminCollection: {
+            id: number;
+            slug: string;
+            /** @enum {string} */
+            type: "manual" | "rule";
+            title: string;
+            description: string | null;
+            translations: components["schemas"]["AdminCollectionTranslation"][];
+            image: {
+                id: number;
+                url: string | null;
+                thumbnail_url: string | null;
+                medium_url: string | null;
+            } | null;
+            is_public: boolean;
+            show_on_home: boolean;
+            position: number;
+            rules: components["schemas"]["CollectionRules"];
+            product_ids: number[];
+            product_count: number;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminCollectionCreate
+         * @description A new collection; needs a Persian title. The slug is the public address `/collections/<slug>`.
+         */
+        AdminCollectionCreate: {
+            slug: string;
+            /** @enum {string} */
+            type: "manual" | "rule";
+            rules?: components["schemas"]["CollectionRules"];
+            image_media_id?: number | null;
+            is_public?: boolean;
+            show_on_home?: boolean;
+            translations?: components["schemas"]["AdminCollectionTranslation"][];
+            /** @description The hand-picked products in display order (replaces the current items). */
+            product_ids?: number[];
+        };
+        /** AdminCollectionReorderRequest */
+        AdminCollectionReorderRequest: {
+            /** @description Every collection id exactly once, in the new display order. */
+            ids: number[];
+        };
+        /** AdminCollectionPreviewRequest */
+        AdminCollectionPreviewRequest: {
+            rules: components["schemas"]["CollectionRules"];
+        };
+        /**
+         * ProductDeal
+         * @description The live curated deal pricing a product or variation («پیشنهاد شگفت‌انگیز»), `null` when none is live. While it is live its `price` is the `effective_price` (it beats the sale price) and `on_sale` is true. A capped deal reports how much of its allocation is sold and how many units remain at the deal price; the deal ends early when they run out. `per_order_limit` caps the quantity one order may hold at the deal price.
+         */
+        ProductDeal: {
+            id: number;
+            /** @description The variation the deal is for; `null` = every variation without its own deal. */
+            variation_id: number | null;
+            /** @description Deal price in Rial minor units. */
+            price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end — the countdown target.
+             */
+            ends_at: string;
+            /** @description Units allocated to the deal; `null` = uncapped. */
+            quantity_cap: number | null;
+            /** @description Whole percent of the cap sold. */
+            sold_percent: number | null;
+            /** @description Units left at the deal price; `null` = uncapped. */
+            remaining: number | null;
+            per_order_limit: number | null;
+        };
+        /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
+         * Product
+         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
+         */
+        Product: {
+            id: number;
+            /** @enum {string} */
+            type: "simple" | "variable" | "virtual" | "downloadable" | "external";
+            sku?: string | null;
+            /**
+             * @description Lifecycle stage.
+             * @enum {string}
+             */
+            status: "draft" | "publish" | "archived";
+            /** @enum {string} */
+            catalog_visibility: "catalog" | "search" | "hidden" | "both" | "visible";
+            featured: boolean;
+            virtual: boolean;
+            downloadable: boolean;
+            regular_price?: number | null;
+            sale_price?: number | null;
+            effective_price?: number | null;
+            on_sale: boolean;
+            /** @description The live deal (product-wide, else the cheapest variation deal); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
+            /** Format: date-time */
+            sale_starts_at?: string | null;
+            /** Format: date-time */
+            sale_ends_at?: string | null;
+            tax_class_id?: number | null;
+            /** @enum {string} */
+            tax_status: "taxable" | "shipping" | "none";
+            shipping_class_id?: number | null;
+            weight_grams?: number | null;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            sold_individually: boolean;
+            reviews_allowed: boolean;
+            external_url?: string | null;
+            menu_order: number;
+            /** @description Resolved from the active locale. */
+            name?: string | null;
+            slug?: string | null;
+            short_description?: string | null;
+            locale: string;
+            featured_image_url?: string | null;
+            /** @description The featured image's full-size original, for clients that resize it themselves. */
+            featured_image?: components["schemas"]["SourceImage"] | null;
+            /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
+            gallery_image_urls?: string[];
+            /**
+             * @description Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load inventory.
+             * @enum {string|null}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
+         * AdminCollectionPreview
+         * @description What a rule set selects right now — `matched` before its limit, `count` after, and the first products.
+         */
+        AdminCollectionPreview: {
+            matched: number;
+            count: number;
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * AdminCollectionUpdate
+         * @description Partial collection update; repeating the stored values is a no-op.
+         */
+        AdminCollectionUpdate: {
+            slug?: string;
+            /** @enum {string} */
+            type?: "manual" | "rule";
+            rules?: components["schemas"]["CollectionRules"];
+            image_media_id?: number | null;
+            is_public?: boolean;
+            show_on_home?: boolean;
+            translations?: components["schemas"]["AdminCollectionTranslation"][];
+            /** @description The hand-picked products in display order (replaces the current items). */
+            product_ids?: number[];
         };
         /**
          * CustomerBase
@@ -6782,6 +7621,133 @@ export interface components {
         /** @description Drag-and-drop ordering of a flat list — every id of the list, in its new display order. The server writes contiguous `0..n-1` positions; an unchanged order writes nothing. */
         AdminReorderRequest: {
             ids: number[];
+        };
+        /**
+         * ArtworkSize
+         * @description Recommended artwork size in pixels; its ratio is the box the storefront renders.
+         */
+        ArtworkSize: {
+            width: number;
+            height: number;
+        };
+        /**
+         * AdminBannerPlacement
+         * @description A named merchandising slot. `carousel` placements rotate their banners; `grid` placements show them side by side as tiles. Desktop artwork is required, mobile artwork optional.
+         */
+        AdminBannerPlacement: {
+            /** @enum {string} */
+            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            /** @enum {string} */
+            layout: "carousel" | "grid";
+            max_banners: number;
+            desktop: components["schemas"]["ArtworkSize"];
+            mobile: components["schemas"]["ArtworkSize"];
+            banner_count: number;
+            live_count: number;
+        };
+        /**
+         * AdminBannerMedia
+         * @description A banner's artwork in the media library. `url` is the original object; `preview_url` is the ~1024px `large` rendition (or the original when there is none) for the admin's aspect-true previews.
+         */
+        AdminBannerMedia: {
+            id: number;
+            url: string;
+            preview_url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
+         * AdminBannerTranslation
+         * @description One locale's alt text and optional overlay copy. Empty copy means an artwork-only banner.
+         */
+        AdminBannerTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            alt: string;
+            title: string | null;
+            subtitle: string | null;
+            cta_label: string | null;
+        };
+        /**
+         * AdminBanner
+         * @description A merchandising banner as the admin edits it. `status` is computed at read time: `missing_image` (the desktop artwork was deleted from the library), `inactive` (switched off), `scheduled` (window not open yet), `expired` (window closed) or `live`.
+         */
+        AdminBanner: {
+            id: number;
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            /** @description Display rank inside the placement (set by drag and drop). */
+            position: number;
+            is_active: boolean;
+            /** @enum {string} */
+            status: "live" | "scheduled" | "expired" | "inactive" | "missing_image";
+            /** @description A shop path starting with `/`, an absolute http(s) URL, or null for a banner that is not a link. */
+            link_url: string | null;
+            /** Format: date-time */
+            starts_at: string | null;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the schedule window.
+             */
+            ends_at: string | null;
+            desktop_media: components["schemas"]["AdminBannerMedia"] | null;
+            mobile_media: components["schemas"]["AdminBannerMedia"] | null;
+            translations: components["schemas"]["AdminBannerTranslation"][];
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * AdminBannerTranslationInput
+         * @description Upserts one locale's copy. Omitted fields keep their value; an empty string clears title / subtitle / CTA.
+         */
+        AdminBannerTranslationInput: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            alt?: string;
+            title?: string | null;
+            subtitle?: string | null;
+            cta_label?: string | null;
+        };
+        /** AdminBannerCreate */
+        AdminBannerCreate: {
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            desktop_media_id: number;
+            mobile_media_id?: number | null;
+            /** @default true */
+            is_active: boolean;
+            link_url?: string | null;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            translations?: components["schemas"]["AdminBannerTranslationInput"][];
+        };
+        /**
+         * AdminBannerReorderRequest
+         * @description Every banner of one placement, in its new display order.
+         */
+        AdminBannerReorderRequest: {
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            ids: number[];
+        };
+        /**
+         * AdminBannerUpdate
+         * @description Partial update. `null` clears an optional field; the placement is fixed at creation.
+         */
+        AdminBannerUpdate: {
+            desktop_media_id?: number;
+            mobile_media_id?: number | null;
+            is_active?: boolean;
+            link_url?: string | null;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            translations?: components["schemas"]["AdminBannerTranslationInput"][];
         };
         /**
          * AdminPaymentAttempt
@@ -7274,6 +8240,7 @@ export interface components {
             sale_price?: number | null;
             effective_price?: number | null;
             on_sale?: boolean;
+            deal?: components["schemas"]["ProductDeal"] | null;
             /** Format: date-time */
             sale_starts_at?: string | null;
             /** Format: date-time */
@@ -7296,6 +8263,8 @@ export interface components {
             short_description?: string | null;
             locale?: string;
             featured_image_url?: string | null;
+            /** @description The featured image's full-size original, for clients that resize it themselves. */
+            featured_image?: components["schemas"]["SourceImage"] | null;
             /** @description Whether the requesting admin has starred this product (per-user favourite). */
             is_favorite: boolean;
             /** @description Full media URLs of all gallery images, ordered by position. */
@@ -7402,6 +8371,7 @@ export interface components {
                 sale_price?: number | null;
                 effective_price?: number | null;
                 on_sale: boolean;
+                deal?: components["schemas"]["ProductDeal"] | null;
                 manage_stock_mode: string;
                 /** @enum {string} */
                 status: "draft" | "active" | "inactive" | "archived";
@@ -7690,6 +8660,7 @@ export interface components {
             sale_ends_at?: string | null;
             effective_price?: number | null;
             on_sale: boolean;
+            deal?: components["schemas"]["ProductDeal"] | null;
             weight_grams?: number | null;
             length_mm?: number | null;
             width_mm?: number | null;
@@ -7751,6 +8722,10 @@ export interface components {
             image_media_id?: number | null;
             /** @description Convenience read-only URL resolved from the linked media row; `null` when no asset is attached. */
             image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
+            /** @description Categories only: the lucide icon name (kebab-case, e.g. `gamepad-2`) the storefront shows for the category, or `null` for none. Absent on tags, brands and attribute terms. */
+            icon?: string | null;
             menu_order?: number;
             /** @description Number of products linked to this taxonomy row. Always populated on the admin index endpoints (a `withCount` subquery runs alongside the row fetch). `null` on reads that don't carry the count (e.g. `show` or storefront list endpoints). */
             used_count?: number | null;
@@ -7864,16 +8839,99 @@ export interface components {
             ids: number[];
         };
         /**
+         * AdminShippingCarrier
+         * @description A carrier a shipping method can name, with the defaults a new method for it starts from. `kind` `courier` = same-city motorbike couriers (usually booked as `scheduled`).
+         */
+        AdminShippingCarrier: {
+            /** @example tipax */
+            code: string;
+            name: components["schemas"]["LocalizedName"];
+            default_title: components["schemas"]["LocalizedName"];
+            /** @enum {string} */
+            kind: "carrier" | "courier";
+            transit_min_days: number;
+            transit_max_days: number;
+        };
+        /**
+         * AdminShippingCalendar
+         * @description The shop's dispatch calendar, shared by every carrier and pickup method's delivery estimate: weekdays it ships on (1 = Monday … 7 = Sunday; default Saturday–Thursday) and holidays (`YYYY-MM-DD` Tehran days). Carriers' transit days skip Fridays and these holidays.
+         */
+        AdminShippingCalendar: {
+            working_days: number[];
+            holidays: string[];
+        };
+        /**
+         * DeliveryMode
+         * @description How a shipping method reaches the shopper: `scheduled` — the shop's own fleet or courier, the shopper books a delivery day + time window; `carrier` — handed to a carrier (Tipax, Iran Post, …), the shopper sees an estimated delivery range; `pickup` — collected at the shop.
+         * @enum {string}
+         */
+        DeliveryMode: "scheduled" | "carrier" | "pickup";
+        /**
+         * AdminShippingEstimatePreviewInput
+         * @description Unsaved delivery rules of a method to preview.
+         */
+        AdminShippingEstimatePreviewInput: {
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            handling_days: number;
+            dispatch_cutoff?: string | null;
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
+        };
+        /**
+         * DeliveryEstimateRange
+         * @description Estimated delivery range as Tehran calendar days (`YYYY-MM-DD`), computed by the API from the method's handling time, dispatch cutoff and transit days against the shop's working days and holidays. Clients only format it (Jalali in Persian).
+         */
+        DeliveryEstimateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /**
+         * AdminShippingEstimatePreview
+         * @description What a shopper ordering now would be told, for the given method settings.
+         */
+        AdminShippingEstimatePreview: {
+            /** Format: date */
+            dispatch_date: string | null;
+            estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
+        };
+        /**
+         * AdminShippingMethodTranslation
+         * @description A shipping method's checkout title and optional short description in one locale.
+         */
+        AdminShippingMethodTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            title: string;
+            description: string | null;
+        };
+        /**
          * AdminShippingMethod
-         * @description A carrier / delivery option in the tenant's catalog. Where it is offered and at what price is set per zone (`AdminShippingZoneMethod`). The immutable `code` drives pricing at checkout: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
+         * @description One way an order reaches the shopper. `delivery_mode` decides what checkout shows: `scheduled` (own fleet / courier) offers the method's delivery time slots; `carrier` (Tipax, Iran Post, …) and `pickup` show an estimated date computed from `handling_days`, `dispatch_cutoff` and the transit range against the shop calendar. Where it is offered and at what price is set per zone (`AdminShippingZoneMethod`, which may override the transit range). The immutable `code` drives pricing: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
          */
         AdminShippingMethod: {
             id: number;
-            /** @example flat_rate */
+            /** @example tipax */
             code: string;
-            /** @description Checkout title unless a zone overrides it. */
+            /** @description Checkout title in the request locale. */
+            title: string;
+            /** @description Persian title (mirrors the fa translation). */
             title_default: string;
             description_default: string | null;
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            /** @description A `AdminShippingCarrier.code`, `other`, or null (the shop itself). */
+            carrier_code: string | null;
+            /** @description Free-text carrier name when `carrier_code` is `other`. */
+            carrier_name: string | null;
+            carrier_display_name: string | null;
+            /** @description Business days to prepare an order before dispatch. */
+            handling_days: number;
+            /** @description Orders after this Tehran time count from the next business day. */
+            dispatch_cutoff: string | null;
+            transit_min_days: number | null;
+            transit_max_days: number | null;
+            translations: components["schemas"]["AdminShippingMethodTranslation"][];
             /** @description Number of zones offering this method; null on create responses. */
             zone_count: number | null;
             /** Format: date-time */
@@ -7883,12 +8941,26 @@ export interface components {
         };
         /**
          * AdminShippingMethodInput
-         * @description Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on create only; use `free_shipping` for a threshold-based free option.
+         * @description Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on create only and derived from the carrier / mode when omitted; use `free_shipping` for a threshold-based free option. `translations` upsert per locale; missing titles on create fall back to the registry default for the mode / carrier. `carrier_name` is required for `carrier_code: other`.
          */
         AdminShippingMethodInput: {
             code?: string;
             title_default?: string;
             description_default?: string | null;
+            delivery_mode?: components["schemas"]["DeliveryMode"];
+            /** @enum {string|null} */
+            carrier_code?: "tipax" | "post_pishtaz" | "post_sefareshi" | "chapar" | "amadast" | "mahex" | "alopeyk" | "snappbox" | "miare" | "other" | null;
+            carrier_name?: string | null;
+            handling_days?: number;
+            dispatch_cutoff?: string | null;
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
+            translations?: {
+                /** @enum {string} */
+                locale: "fa" | "en";
+                title: string;
+                description?: string | null;
+            }[];
         };
         /**
          * AdminDeliverySlotConfig
@@ -7999,7 +9071,16 @@ export interface components {
             method_code: string;
             /** @description Checkout-visible title. */
             title: string;
+            /** @description Zone-specific title; applies to every locale. */
             title_override: string | null;
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            carrier_code: string | null;
+            /** @description This zone's transit override (business days); null = the method default. */
+            transit_min_days: number | null;
+            transit_max_days: number | null;
+            /** @description The method's default transit range. */
+            method_transit_min_days: number | null;
+            method_transit_max_days: number | null;
             enabled: boolean;
             ordering: number;
             settings: components["schemas"]["AdminShippingZoneMethodSettings"];
@@ -8017,6 +9098,9 @@ export interface components {
             title_override?: string | null;
             enabled?: boolean;
             ordering?: number;
+            /** @description PATCH only; null = the method default. */
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
             settings?: {
                 cost?: number;
                 min_amount?: number;
@@ -8058,9 +9142,9 @@ export interface components {
             cons?: string[];
             /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
             recommended?: boolean | null;
-            /** @description Shoppers who found the review helpful. */
+            /** @description Signed-in shoppers who voted the review helpful (read-only; counts vote rows). */
             likes_count?: number;
-            /** @description Shoppers who found the review unhelpful. */
+            /** @description Signed-in shoppers who voted the review not helpful (read-only; counts vote rows). */
             dislikes_count?: number;
             /** Format: date-time */
             created_at?: string;
@@ -10802,7 +11886,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             };
             cookie?: never;
         };
@@ -10832,7 +11916,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             };
             cookie?: never;
         };
@@ -10852,6 +11936,433 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminSettingsGroup"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsIndex: {
+        parameters: {
+            query?: {
+                status?: "all" | "live" | "scheduled" | "sold_out" | "ended" | "inactive";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deals in display order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDealList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealCreate"];
+            };
+        };
+        responses: {
+            /** @description The new deal. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsBulk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description One row per product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDealBulkRow"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The deals in display order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDealList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDealsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDealsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealUpdate"];
+            };
+        };
+        responses: {
+            /** @description The deal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminCollectionsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionCreate"];
+            };
+        };
+        responses: {
+            /** @description The new collection. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The collections in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsPreview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The preview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollectionPreview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminCollectionsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminCollectionsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
                     };
                 };
             };
@@ -12270,6 +13781,218 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminPaymentGateway"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannerPlacementsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every placement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBannerPlacement"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminBannersIndex: {
+        parameters: {
+            query: {
+                placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The placement's banners. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerCreate"];
+            };
+        };
+        responses: {
+            /** @description The created banner. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The placement's banners in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The banner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminBannersDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminBannersUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated banner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
                     };
                 };
             };
@@ -14266,6 +15989,8 @@ export interface operations {
                 "application/json": {
                     parent_id?: number | null;
                     image_media_id?: number | null;
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
                     /** @default 0 */
                     menu_order?: number;
                     translations: components["schemas"]["AdminTranslationInput"][];
@@ -14363,6 +16088,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
+                } & {
                     [key: string]: unknown;
                 };
             };
@@ -14420,6 +16148,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
+                } & {
                     [key: string]: unknown;
                 };
             };
@@ -15435,6 +17166,124 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminShippingCarriersIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Carriers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCarrier"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingCalendarShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dispatch calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCalendar"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingCalendarUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingCalendar"];
+            };
+        };
+        responses: {
+            /** @description Saved calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCalendar"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingMethodsEstimatePreview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingEstimatePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Estimate preview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingEstimatePreview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminShippingMethodIndex: {
         parameters: {
             query?: {
@@ -15486,7 +17335,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminShippingMethodInput"] & unknown;
+                "application/json": components["schemas"]["AdminShippingMethodInput"];
             };
         };
         responses: {

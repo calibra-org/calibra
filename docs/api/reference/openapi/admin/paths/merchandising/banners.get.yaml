@@ -1,0 +1,26 @@
+operationId: adminBannersIndex
+summary: List a placement's banners
+description: >
+    Every banner of one placement in display order (live or not). A placement holds a small,
+    capped set, so the list is not paginated.
+tags: [Admin / Merchandising]
+
+parameters:
+    - { name: placement, in: query, required: true, schema: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The placement's banners.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminBanner.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

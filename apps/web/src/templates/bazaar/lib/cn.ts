@@ -6,7 +6,7 @@ import { createCn } from "@calibra/shared";
  * Every bazaar component imports `cn` from here, never from `@calibra/shared` directly.
  */
 export const cn = createCn({
-    text: ["caption", "body-sm", "body", "title-sm", "title", "headline", "display", "price-sm", "price", "price-lg"],
+    text: ["caption", "body-sm", "body", "field", "title-sm", "title", "headline", "display", "price-sm", "price", "price-lg"],
     shadow: ["xs", "header", "card-hover", "float", "popover", "bar"],
     radius: ["control", "card", "tile", "banner", "sheet", "pill"],
 });

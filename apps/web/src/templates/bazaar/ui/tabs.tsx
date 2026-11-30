@@ -72,7 +72,7 @@ export function Tabs({
                         value={item.value}
                         disabled={item.disabled}
                         className={cn(
-                            "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors",
+                            "pressable inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap",
                             FOCUS_RING,
                             variant === "underline"
                                 ? "h-12 px-3 text-body font-medium text-muted-foreground hover:text-foreground data-active:font-bold data-active:text-accent-ink"

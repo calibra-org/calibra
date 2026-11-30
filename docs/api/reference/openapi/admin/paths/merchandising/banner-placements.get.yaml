@@ -1,0 +1,24 @@
+operationId: adminBannerPlacementsIndex
+summary: List merchandising placements
+description: >
+    The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo`
+    tile grid, `home_duo_1` / `home_duo_2` banner pairs) with their layout, capacity, recommended artwork sizes and banner counts.
+tags: [Admin / Merchandising]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Every placement.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminBannerPlacement.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

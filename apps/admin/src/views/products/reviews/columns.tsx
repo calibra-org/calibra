@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { BadgeCheck, CornerDownRight, Star } from "lucide-react";
+import { BadgeCheck, CornerDownRight, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,7 @@ type TFunction = ReturnType<typeof useTranslations>;
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
-import { formatDate, formatRelativeTime } from "#/lib/format";
+import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -264,6 +264,36 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 <StatusBadge tone={reviewStatusTone[row.original.status]}>{ctx.statusT(row.original.status)}</StatusBadge>
             ),
             enableSorting: false,
+        },
+        {
+            id: "likes_count",
+            header: sortableHeader("likes_count", ctx.t("columns.votes")),
+            size: 112,
+            minSize: 112,
+            cell: ({ row }) => {
+                const { likesCount, dislikesCount } = row.original;
+                const likes = formatNumber(likesCount, ctx.locale);
+                const dislikes = formatNumber(dislikesCount, ctx.locale);
+                return (
+                    <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-muted-foreground text-xs tabular-nums">
+                        <span className="sr-only">{ctx.t("columns.votesLabel", { likes, dislikes })}</span>
+                        <span
+                            aria-hidden="true"
+                            className={cn("inline-flex items-center gap-1", likesCount > 0 && "text-foreground")}
+                        >
+                            <ThumbsUp className="size-3.5" aria-hidden="true" />
+                            {likes}
+                        </span>
+                        <span
+                            aria-hidden="true"
+                            className={cn("inline-flex items-center gap-1", dislikesCount > 0 && "text-foreground")}
+                        >
+                            <ThumbsDown className="size-3.5" aria-hidden="true" />
+                            {dislikes}
+                        </span>
+                    </span>
+                );
+            },
         },
         {
             id: "date",

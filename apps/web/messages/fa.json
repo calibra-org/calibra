@@ -178,7 +178,14 @@
         "cons": "نقاط ضعف",
         "recommended": "پیشنهاد می‌کنم",
         "notRecommended": "پیشنهاد نمی‌کنم",
-        "helpful": "{count, plural, =0 {} other {# نفر این دیدگاه را مفید دانستند}}"
+        "voteQuestion": "آیا این دیدگاه مفید بود؟",
+        "voteHelpful": "مفید بود",
+        "voteUnhelpful": "مفید نبود",
+        "voteHelpfulLabel": "مفید بود ({formatted} نفر)",
+        "voteUnhelpfulLabel": "مفید نبود ({formatted} نفر)",
+        "voteOwn": "دیدگاه شماست؛ نمی‌توانید به آن رأی بدهید.",
+        "voteOwnShort": "دیدگاه شما",
+        "voteSignIn": "برای رأی دادن وارد حساب کاربری شوید"
     },
     "cart": {
         "title": "سبد خرید",
@@ -253,7 +260,10 @@
         "savedUnavailableBody": "این کالا دیگر فروخته نمی‌شود.",
         "moveCount": "{count, plural, other {انتقال {formatted} عدد}}",
         "savedCheaper": "قیمت کاهش یافته",
-        "savedPricier": "قیمت افزایش یافته"
+        "savedPricier": "قیمت افزایش یافته",
+        "issueDealLimit": "حداکثر {formatted} عدد در هر سفارش با قیمت پیشنهاد",
+        "issueDealRemaining": "فقط {formatted} عدد با قیمت پیشنهاد باقی مانده",
+        "issueDealLimitBody": "برای خرید با قیمت پیشنهاد ویژه، تعداد را کم کنید."
     },
     "checkout": {
         "title": "تسویه حساب",
@@ -531,6 +541,8 @@
         "reviewNotEditable": "فقط دیدگاه‌های در انتظار تأیید قابل ویرایش یا حذف هستند.",
         "reviewDuplicate": "شما پیش‌تر برای این کالا دیدگاه ثبت کرده‌اید.",
         "reviewsDisabled": "ثبت دیدگاه برای این کالا بسته است.",
+        "reviewNotFound": "این دیدگاه دیگر در دسترس نیست.",
+        "reviewVoteOwn": "نمی‌توانید به دیدگاه خودتان رأی بدهید.",
         "returnsDisabled": "این فروشگاه درخواست مرجوعی نمی‌پذیرد.",
         "returnNotDelivered": "فقط سفارش‌های تحویل‌شده قابل مرجوع کردن هستند.",
         "returnWindowExpired": "مهلت ثبت درخواست مرجوعی برای این سفارش تمام شده است.",
@@ -553,7 +565,10 @@
         "deliverySlotUnavailable": "زمان ارسالی که انتخاب کردید دیگر در دسترس نیست. زمان دیگری انتخاب کنید.",
         "shippingRateRequired": "اول روش ارسال را انتخاب کنید.",
         "addressLimitReached": "به سقف تعداد آدرس‌ها رسیده‌اید. برای افزودن آدرس تازه، یکی را حذف کنید.",
-        "addressNotFound": "این آدرس دیگر وجود ندارد. آدرس دیگری انتخاب کنید."
+        "addressNotFound": "این آدرس دیگر وجود ندارد. آدرس دیگری انتخاب کنید.",
+        "dealOrderLimit": "با قیمت پیشنهاد ویژه حداکثر {limit} عدد از این کالا در هر سفارش قابل خرید است.",
+        "dealRemaining": "فقط {limit} عدد با قیمت پیشنهاد ویژه باقی مانده است.",
+        "dealSoldOut": "موجودی پیشنهاد ویژهٔ یکی از کالاها تمام شد. سبد خرید را بررسی کنید."
     },
     "paymentStatus": {
         "paid": "پرداخت‌شده",
@@ -1026,6 +1041,22 @@
         "pdpFree": "ارسال رایگان به {place}",
         "pdpUnavailable": "فعلاً ارسال به {place} ممکن نیست.",
         "pdpEarliest": "زودترین زمان ارسال: {day}، {window}",
-        "orderSlot": "زمان ارسال: {day}، {window}"
+        "orderSlot": "زمان ارسال: {day}، {window}",
+        "promise": {
+            "range": "ارسال از {dispatch} · تحویل {range}",
+            "dispatch": "ارسال از {dispatch}",
+            "ready": "آماده‌ی تحویل از {dispatch}",
+            "scheduled": "تحویل در روز و ساعتی که خودتان انتخاب می‌کنید",
+            "rangeShort": "تحویل {range}"
+        },
+        "deliveredBy": "توسط {carrier}",
+        "ownCourier": "پیک فروشگاه",
+        "pickup": "تحویل حضوری",
+        "slotSurchargeNote": "هزینه‌ی اضافه‌ی بازه‌ی انتخابی به هزینه‌ی ارسال اضافه می‌شود.",
+        "pdpRates": "روش‌های ارسال",
+        "estimateHow": "این تاریخ چطور حساب می‌شود؟",
+        "estimateHowBody": "تخمینی است: زمان آماده‌سازی فروشگاه به‌اضافه‌ی زمان حمل شرکت پستی، بدون جمعه‌ها و تعطیلات رسمی.",
+        "pdpEstimate": "تحویل تقریبی {range}",
+        "pdpEstimateBy": "تحویل تقریبی {range} با {carrier}"
     }
 }

@@ -10,11 +10,13 @@ import { railEdges, railScrollDelta } from "../lib/rail";
 
 import { ChevronBack, ChevronForward } from "./layout";
 import { iconButtonClasses } from "./styles";
+import { useDragScroll } from "./use-drag-scroll";
 
 /**
  * The client half of a {@link Rail}: the native scroll-snap viewport (server-rendered children pass
  * straight through) plus desktop arrow buttons that page it with `scrollBy`. Touch devices simply
- * swipe — the arrows are `hidden` below `lg` and disabled at either end. RTL-aware.
+ * swipe — the arrows are `hidden` below `lg` and disabled at either end. A mouse can also drag the
+ * rail ({@link useDragScroll}). RTL-aware.
  */
 export function RailViewport({
     label,
@@ -31,6 +33,7 @@ export function RailViewport({
     const rtl = directionFor(useLocale() as Locale) === "rtl";
     const ref = useRef<HTMLUListElement>(null);
     const [edges, setEdges] = useState({ atStart: true, atEnd: false });
+    useDragScroll(ref);
 
     const measure = useCallback(() => {
         const el = ref.current;
@@ -70,6 +73,7 @@ export function RailViewport({
                 aria-label={label}
                 className={cn(
                     "flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain scrollbar-none lg:scroll-px-0",
+                    "pointer-fine:cursor-grab data-dragging:cursor-grabbing data-dragging:select-none",
                     className,
                 )}
             >

@@ -44,6 +44,8 @@ tags:
       description: Order notes (internal + customer-facing).
     - name: Admin / Coupons
       description: Coupon CRUD.
+    - name: Admin / Marketing
+      description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
       description: Customer listing and detail.
     - name: Admin / Payments
@@ -70,6 +72,8 @@ tags:
       description: Tax-rate CRUD — the per-class rate stack the checkout tax calculator evaluates.
     - name: Admin / Store Config / Shipping
       description: Shipping method catalog, zones + locations, and the per-zone methods checkout prices from.
+    - name: Admin / Merchandising
+      description: Storefront merchandising — placements (home hero carousel, promo tiles, …) and their ordered banners.
     - name: Admin / Media
       description: Media library — list, upload, edit metadata, delete.
     - name: Admin / Reports
@@ -353,6 +357,51 @@ paths:
         patch:
             $ref: "./admin/paths/settings/group.patch.yaml"
 
+    /api/v1/admin/deals:
+        get:
+            $ref: "./admin/paths/marketing/deals.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/marketing/deals.post.yaml"
+    /api/v1/admin/deals/bulk:
+        post:
+            $ref: "./admin/paths/marketing/deals-bulk.post.yaml"
+    /api/v1/admin/deals/reorder:
+        post:
+            $ref: "./admin/paths/marketing/deals-reorder.post.yaml"
+    /api/v1/admin/deals/{id}:
+        get:
+            $ref: "./admin/paths/marketing/deals-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/marketing/deals-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/marketing/deals-id.delete.yaml"
+    /api/v1/admin/collections:
+        get:
+            $ref: "./admin/paths/marketing/collections.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/marketing/collections.post.yaml"
+    /api/v1/admin/collections/reorder:
+        post:
+            $ref: "./admin/paths/marketing/collections-reorder.post.yaml"
+    /api/v1/admin/collections/preview:
+        post:
+            $ref: "./admin/paths/marketing/collections-preview.post.yaml"
+    /api/v1/admin/collections/{id}:
+        get:
+            $ref: "./admin/paths/marketing/collections-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/marketing/collections-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/marketing/collections-id.delete.yaml"
+
     /api/v1/admin/customers:
         get:
             $ref: "./admin/paths/customers/customers.get.yaml"
@@ -485,6 +534,30 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         patch:
             $ref: "./admin/paths/payments/payment-gateways-id.patch.yaml"
+    /api/v1/admin/banner-placements:
+        get:
+            $ref: "./admin/paths/merchandising/banner-placements.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/banners:
+        get:
+            $ref: "./admin/paths/merchandising/banners.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/merchandising/banners.post.yaml"
+    /api/v1/admin/banners/reorder:
+        post:
+            $ref: "./admin/paths/merchandising/banners-reorder.post.yaml"
+    /api/v1/admin/banners/{id}:
+        get:
+            $ref: "./admin/paths/merchandising/banners-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/merchandising/banners-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/merchandising/banners-id.delete.yaml"
     /api/v1/admin/payment-attempts:
         get:
             $ref: "./admin/paths/payments/payment-attempts.get.yaml"
@@ -804,6 +877,21 @@ paths:
         delete:
             $ref: "./admin/paths/store-config/tax-rates-id.delete.yaml"
 
+    /api/v1/admin/shipping-carriers:
+        get:
+            $ref: "./admin/paths/store-config/shipping-carriers.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/shipping-calendar:
+        get:
+            $ref: "./admin/paths/store-config/shipping-calendar.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        put:
+            $ref: "./admin/paths/store-config/shipping-calendar.put.yaml"
+    /api/v1/admin/shipping-methods/estimate-preview:
+        post:
+            $ref: "./admin/paths/store-config/shipping-methods-estimate-preview.post.yaml"
     /api/v1/admin/shipping-methods:
         get:
             $ref: "./admin/paths/store-config/shipping-methods.get.yaml"

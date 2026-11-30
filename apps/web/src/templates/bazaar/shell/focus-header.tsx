@@ -13,7 +13,7 @@ import { BackButton } from "./header-parts";
 export function FocusHeader({ brand }: { brand: ShopBrand }) {
     const t = useTranslations("bazaar.shell");
     return (
-        <header className="sticky top-0 z-header border-b border-divider bg-surface">
+        <header className="sticky top-0 z-header border-b border-divider bg-surface pt-[env(safe-area-inset-top,0px)]">
             <Container className="grid h-14 grid-cols-[1fr_auto_1fr] items-center lg:h-16">
                 <div className="flex justify-start">
                     <BackButton />

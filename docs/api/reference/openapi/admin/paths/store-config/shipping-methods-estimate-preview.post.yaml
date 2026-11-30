@@ -1,0 +1,30 @@
+operationId: adminShippingMethodsEstimatePreview
+summary: Preview a method's delivery estimate
+description: >
+    Computes the dispatch day and estimated delivery range a shopper ordering right now would see for
+    these (unsaved) method settings, against the saved shop calendar. `scheduled` methods return nulls
+    (the shopper books a slot instead).
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminShippingEstimatePreviewInput.yaml" }
+
+responses:
+    "200":
+        description: Estimate preview.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingEstimatePreview.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -1,8 +1,14 @@
 import cache from "@adonisjs/cache/services/main";
 import type { HttpContext } from "@adonisjs/core/http";
+import { DateTime } from "luxon";
 
 import Product from "#models/product";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { applyStockStatusFilter, applyStorefrontSort, isStorefrontSort } from "#services/catalog/product_listing";
+import { CURRENT_PRICE_SQL, DISCOUNT_PERCENT_SQL, HAS_LIVE_DEAL_SQL, ON_SALE_SQL } from "#services/merchandising/catalog_sql";
+import { collectionProductIds } from "#services/merchandising/collection_rules";
+import { findPublicCollection } from "#services/merchandising/collection_service";
+import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { collection, paginated, resource } from "#transformers/api_envelope";
 import ProductTransformer from "#transformers/product_transformer";
@@ -16,92 +22,8 @@ const SORT_COLUMNS: Record<string, string> = {
     title: "id",
 };
 
-/**
- * The price a shopper pays right now: the sale price when one is set, else the regular price. Used
- * by the price-range filter and the `price_asc` / `price_desc` sorts so they agree with the
- * `effective_price` the cards display.
- */
-/**
- * A product's sale is live: a sale price AND now inside its window (an open end counts as open) —
- * the same rule as `resolvePrice()`, so `on_sale=1`, price filters and price sorts agree with the
- * `on_sale` / `effective_price` the payload reports. A sale price whose window ended is not a sale.
- */
-const SALE_ACTIVE_SQL =
-    "(products.sale_price IS NOT NULL AND (products.sale_starts_at IS NULL OR products.sale_starts_at <= now()) AND (products.sale_ends_at IS NULL OR products.sale_ends_at >= now()))";
-const CURRENT_PRICE_SQL = `(CASE WHEN ${SALE_ACTIVE_SQL} THEN products.sale_price ELSE products.regular_price END)`;
-
-/** The storefront `sort` vocabulary documented in `storefront.v1.yaml`. */
-type StorefrontSort = "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity";
-const STOREFRONT_SORTS: ReadonlySet<string> = new Set<StorefrontSort>([
-    "featured",
-    "price_asc",
-    "price_desc",
-    "newest",
-    "oldest",
-    "popularity",
-]);
-
-/**
- * Wire values of the `stock_status` filter → `inventory_items.stock_status` values. The documented
- * wire form is snake_case (`in_stock`); the raw column values are accepted too.
- */
-const STOCK_STATUS_WIRE: Record<string, string> = {
-    in_stock: "instock",
-    out_of_stock: "outofstock",
-    on_backorder: "onbackorder",
-    instock: "instock",
-    outofstock: "outofstock",
-    onbackorder: "onbackorder",
-};
-
-type ProductQuery = ReturnType<typeof Product.query>;
-
-/**
- * Narrow the listing by stock state. A product with no inventory row is unmanaged and always
- * purchasable (the cart's `assertInStock` semantic), so `in_stock` keeps it alongside products with
- * at least one buyable row (in stock or on backorder); `out_of_stock` keeps managed products none of
- * whose rows can be bought.
- */
-function applyStockStatusFilter(query: ProductQuery, wire: string): void {
-    const status = STOCK_STATUS_WIRE[wire];
-    if (!status) return;
-    if (status === "instock") {
-        query.where((q) => {
-            q.whereNotIn("id", (sub) => sub.select("product_id").from("inventory_items")).orWhereIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").whereIn("stock_status", ["instock", "onbackorder"]),
-            );
-        });
-        return;
-    }
-    if (status === "outofstock") {
-        query
-            .whereIn("id", (sub) => sub.select("product_id").from("inventory_items"))
-            .whereNotIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").whereIn("stock_status", ["instock", "onbackorder"]),
-            );
-        return;
-    }
-    query.whereIn("id", (sub) => sub.select("product_id").from("inventory_items").where("stock_status", status));
-}
-
-/** Apply one of the documented storefront sorts. `featured` puts featured products first, newest next. */
-function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): void {
-    if (sort === "price_asc" || sort === "price_desc") {
-        query.orderByRaw(`${CURRENT_PRICE_SQL} ${sort === "price_asc" ? "asc" : "desc"} nulls last`);
-        return;
-    }
-    if (sort === "newest" || sort === "oldest") {
-        query.orderBy("created_at", sort === "newest" ? "desc" : "asc");
-        return;
-    }
-    if (sort === "popularity") {
-        query.orderByRaw(
-            "(select count(*) from product_reviews where product_reviews.product_id = products.id and product_reviews.status = 'approved') desc",
-        );
-        return;
-    }
-    query.orderBy("featured", "desc").orderBy("created_at", "desc");
-}
+/** Detail payloads expire at the next deal start / end so a cached page never outlives a deal flip. */
+const DETAIL_TTL_MS = 5 * 60 * 1000;
 
 /** `include=1,2,3` (WooCommerce Store API style) → up to 100 distinct positive ids, `null` when absent/empty. */
 function parseIdList(raw: unknown): number[] | null {
@@ -148,6 +70,9 @@ export default class ProductsController {
             featured: request.input("featured") ?? null,
             sort: request.input("sort") ?? null,
             include: parseIdList(request.input("include")),
+            deal: request.input("deal") ?? null,
+            collection: request.input("collection") ?? null,
+            minDiscount: request.input("min_discount") ?? null,
         };
 
         const search = request.input("search");
@@ -156,7 +81,22 @@ export default class ProductsController {
                 .apply((scopes) => scopes.published())
                 .preload("translations")
                 .preload("images", (q) => q.preload("media"))
-                .preload("inventoryItems");
+                .preload("inventoryItems")
+                .preload("deals", preloadDeals);
+
+            /**
+             * `collection=<slug>`: the public collection's products. With no explicit sort they keep
+             * the collection's own order (hand-picked order, or the rule's sort).
+             */
+            let collectionOrder: number[] | null = null;
+            if (filters.collection) {
+                const found = await findPublicCollection(String(filters.collection));
+                collectionOrder = found ? await collectionProductIds(found) : [];
+                if (collectionOrder.length === 0) {
+                    return { data: [], meta: { page, limit, total: 0, lastPage: 0 } };
+                }
+                query.whereIn("id", collectionOrder);
+            }
 
             const categoryFilter = filters.category;
             if (categoryFilter) {
@@ -217,7 +157,14 @@ export default class ProductsController {
             }
 
             if (filters.onSale) {
-                query.whereRaw(SALE_ACTIVE_SQL);
+                query.whereRaw(ON_SALE_SQL);
+            }
+            /** `deal=live`: products a curated deal prices right now (product-wide or any variation). */
+            if (filters.deal === "live") {
+                query.whereRaw(HAS_LIVE_DEAL_SQL);
+            }
+            if (filters.minDiscount !== null && filters.minDiscount !== undefined && Number(filters.minDiscount) > 0) {
+                query.whereRaw(`${DISCOUNT_PERCENT_SQL} >= ?`, [Math.min(99, Math.trunc(Number(filters.minDiscount)))]);
             }
             if (filters.minPrice !== null && filters.minPrice !== undefined) {
                 query.whereRaw(`${CURRENT_PRICE_SQL} >= ?`, [Number(filters.minPrice)]);
@@ -239,8 +186,12 @@ export default class ProductsController {
                 query.whereIn("id", (sub) => sub.select("product_id").from("product_translations").whereILike("name", needle));
             }
 
-            if (filters.sort && STOREFRONT_SORTS.has(String(filters.sort))) {
-                applyStorefrontSort(query, String(filters.sort) as StorefrontSort);
+            if (isStorefrontSort(filters.sort)) {
+                applyStorefrontSort(query, filters.sort);
+            } else if (collectionOrder !== null) {
+                query.orderByRaw("array_position(?::bigint[], products.id::bigint)", [collectionOrder]);
+            } else if (filters.deal === "live") {
+                applyStorefrontSort(query, "deal");
             } else {
                 const sortColumn = SORT_COLUMNS[orderby] ?? "menu_order";
                 query.orderBy(sortColumn, order as "asc" | "desc");
@@ -298,7 +249,7 @@ export default class ProductsController {
             key: CacheKeys.catalog.productDetail(currentTenantId(), productId, locale),
             ttl: "5m",
             tags: [CacheTags.catalogProducts(currentTenantId()), CacheTags.catalogProduct(currentTenantId(), productId)],
-            factory: async () => {
+            factory: async (ctx) => {
                 const product = await Product.query()
                     .where("id", productId)
                     .apply((scopes) => scopes.notTrashed())
@@ -311,12 +262,19 @@ export default class ProductsController {
                     .preload("tags", (q) => q.preload("translations"))
                     .preload("brands", (q) => q.preload("translations"))
                     .preload("inventoryItems")
+                    .preload("deals", preloadDeals)
                     .preload("crossSells", (q) => q.where("status", "publish").whereNull("deleted_at"))
                     .preload("upsells", (q) => q.where("status", "publish").whereNull("deleted_at"))
                     .first();
 
                 if (!product || product.status !== "publish") {
                     return null;
+                }
+
+                const boundary = nextDealBoundary(product.deals ?? []);
+                if (boundary !== null) {
+                    const untilFlip = Math.max(1000, boundary.toMillis() - DateTime.utc().toMillis());
+                    if (untilFlip < DETAIL_TTL_MS) ctx.setOptions({ ttl: untilFlip });
                 }
 
                 return resource(ProductTransformer.transform(product, locale).useVariant("forDetail"));
@@ -343,6 +301,7 @@ export default class ProductsController {
                 const product = await Product.query()
                     .where("id", productId)
                     .apply((scopes) => scopes.notTrashed())
+                    .preload("deals", preloadDeals)
                     .first();
                 if (!product) return null;
                 const variations = await product
@@ -352,7 +311,7 @@ export default class ProductsController {
                     .preload("attributePins")
                     .orderBy("menu_order", "asc")
                     .orderBy("id", "asc");
-                return collection(ProductVariationTransformer.transform(variations, locale));
+                return collection(ProductVariationTransformer.transform(variations, locale, product.deals));
             },
         });
 

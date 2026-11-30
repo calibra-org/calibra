@@ -10,7 +10,8 @@ import { FOCUS_RING } from "./styles";
 /**
  * Long content clamped to `collapsedHeight` with a soft fade and a "show more / show less" toggle
  * (descriptions, long reviews). The toggle only appears when the content actually overflows, and
- * the server HTML is already clamped (no layout shift on hydration).
+ * the server HTML is already clamped (no layout shift on hydration). Hand-rolled: Base UI
+ * `Collapsible` hides its panel entirely when closed, while this keeps a clamped preview visible.
  */
 export function Expandable({
     children,

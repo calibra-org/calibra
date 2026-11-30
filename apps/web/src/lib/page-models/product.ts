@@ -17,6 +17,7 @@ import {
 import { formatNumber } from "#/lib/format";
 import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
+import { productImageSrc } from "#/lib/product-image";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
@@ -42,7 +43,11 @@ export interface PurchaseVariation extends PricedVariation {
     imageMediaId: number | null;
 }
 
-/** A gallery image: `url` for the stage, `full` for the zoom, `thumb` for the strip. */
+/**
+ * A gallery image: `url` for the stage, `full` for the zoom, `thumb` for the strip. All three are
+ * the full-size original because `next/image` resizes per slot; a pre-shrunk API variant would be
+ * upscaled and blur.
+ */
 export interface GalleryImage {
     mediaId: number;
     url: string;
@@ -89,7 +94,7 @@ export interface ProductPageModel {
     related: Product[];
     /** More from the first brand (this product excluded). */
     moreFromBrand: Product[];
-    viewer: { signedIn: boolean; email: string | null; name: string | null };
+    viewer: { signedIn: boolean; email: string | null; name: string | null; customerId: number | null };
     activeAlerts: { type: AlertType; variation_id: number | null }[];
     /** Low-stock count to show as urgency ("only N left"), or `null`. */
     lowStockCount: number | null;
@@ -115,9 +120,9 @@ export function galleryImages(product: ProductDetail): GalleryImage[] {
         .filter((img) => img.url)
         .map((img) => ({
             mediaId: img.media_id,
-            url: img.variants?.large?.url ?? img.url!,
+            url: img.url!,
             full: img.url!,
-            thumb: img.variants?.thumbnail?.url ?? img.variants?.medium?.url ?? img.url!,
+            thumb: img.url!,
             alt: img.alt ?? "",
         }));
 }
@@ -231,7 +236,7 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
     const inventory = (product as ProductDetail & { inventory?: InventorySummary | null }).inventory;
     const lowStockCount =
         product.type !== "variable" && inventory && inventory.low_stock && inventory.total > 0 ? inventory.total : null;
-    const image = product.images?.[0]?.url ?? product.featured_image_url;
+    const image = product.images?.[0]?.url ?? productImageSrc(product);
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -270,6 +275,7 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
         moreFromBrand: brandRail.filter((p) => p.id !== product.id && !relatedIds.includes(p.id)).slice(0, 12),
         viewer: {
             signedIn: me !== null,
+            customerId: me?.customer?.id ? Number(me.customer.id) : null,
             email: me?.user.email ?? null,
             name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,
         },

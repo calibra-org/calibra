@@ -18,6 +18,7 @@
         "lint:oxlint:fix": "oxlint --fix",
         "lint:ws": "pnpm dlx sherif@latest --ignore-rule root-package-dependencies",
         "lint:ws:fix": "pnpm dlx sherif@latest --fix",
+        "icons:sync": "node scripts/sync-lucide-icon-names.mjs",
         "spin": "node scripts/spin.mjs",
         "test": "turbo run test",
         "typecheck": "turbo run typecheck"

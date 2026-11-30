@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 
 import { applyPendingFavorite } from "#/actions/lists";
 import { type ActionResult, fail, invalid, ok } from "#/actions/result";
+import { applyPendingReviewVote } from "#/actions/reviews";
 import { apiServer } from "#/lib/api";
 import { cartItemCount } from "#/lib/cart";
 import { redirect } from "#/lib/i18n/navigation";
@@ -57,6 +58,8 @@ export async function verifyOtp(phone: string, rawCode: string): Promise<ActionR
         }
         /** A heart the shopper tapped as a guest (which sent them here) lands on their list now. */
         await applyPendingFavorite();
+        /** Likewise a review vote they pressed as a guest. */
+        await applyPendingReviewVote();
         refresh();
         return ok({ guestItems });
     } catch (error) {

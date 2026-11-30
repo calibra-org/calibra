@@ -1,0 +1,7 @@
+title: PlacementAspect
+type: object
+description: The placement's artwork ratio (width:height, as a recommended pixel size).
+required: [width, height]
+properties:
+    width: { type: integer }
+    height: { type: integer }

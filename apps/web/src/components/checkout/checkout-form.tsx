@@ -25,6 +25,7 @@ import { AddressPicker } from "#/components/address/address-picker";
 import { OtpForm } from "#/components/auth/otp-form";
 import { Totals } from "#/components/cart/totals";
 import { DeliverySlotPicker } from "#/components/checkout/delivery-slot-picker";
+import { ShippingRateContent } from "#/components/checkout/shipping-rate";
 import { Price, useMoney } from "#/components/money";
 import { ProductImage } from "#/components/product/product-image";
 import { Button, buttonClass, Spinner } from "#/components/ui/button";
@@ -412,14 +413,7 @@ export function CheckoutForm({
                                                 disabled={ratesPending}
                                                 onChange={() => pickRate(rate.id)}
                                             >
-                                                <span className="flex items-center justify-between gap-3">
-                                                    <span className="font-semibold text-foreground">{rate.title}</span>
-                                                    {rate.total === 0 ? (
-                                                        <span className="text-sm font-bold text-success-ink">{t("free")}</span>
-                                                    ) : (
-                                                        <Price value={rate.total} className="text-sm font-bold text-foreground" />
-                                                    )}
-                                                </span>
+                                                <ShippingRateContent rate={rate} />
                                             </RadioCard>
                                         ))}
                                     </fieldset>

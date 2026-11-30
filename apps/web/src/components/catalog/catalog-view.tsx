@@ -44,6 +44,7 @@ export async function CatalogView({
     pathname,
     params,
     fixedCategory,
+    fixedCollection,
     title,
     subtitle,
     above,
@@ -53,6 +54,8 @@ export async function CatalogView({
     params: CatalogParams;
     /** A category the page is scoped to (not removable through the filters). */
     fixedCategory?: string;
+    /** A public collection the page lists (`/collections/<slug>`), kept out of the URL. */
+    fixedCollection?: string;
     title: ReactNode;
     subtitle?: ReactNode;
     above?: ReactNode;
@@ -64,7 +67,14 @@ export async function CatalogView({
         getBrands(),
         getAttributesWithTerms(),
     ]);
-    const query = toProductQuery(fixedCategory ? { ...params, category: fixedCategory } : params, money);
+    const query = toProductQuery(
+        {
+            ...params,
+            ...(fixedCategory ? { category: fixedCategory } : {}),
+            ...(fixedCollection ? { collection: fixedCollection } : {}),
+        },
+        money,
+    );
     const { data: products, meta } = await listProducts(query);
     const active = hasActiveFilters(params);
 

@@ -1,4 +1,5 @@
 import app from "@adonisjs/core/services/app";
+import logger from "@adonisjs/core/services/logger";
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
@@ -103,6 +104,7 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
         const provisioning = new TenantProvisioningService();
         const admin = db.connection("postgres_admin");
 
+        const seeded: number[] = [];
         for (const tenant of DEMO_TENANTS) {
             const existing = await admin.from("tenants").where("slug", tenant.slug).first();
             const tenantId = existing
@@ -111,7 +113,8 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                       await provisioning.provision({
                           slug: tenant.slug,
                           name: tenant.name,
-                          planKey: "starter",
+                          /** Demo shops carry big catalogs and staff lists: on Starter they read as over-limit (unhealthy). */
+                          planKey: "scale",
                           currencyCode: "IRR",
                           ownerEmail: tenant.ownerEmail,
                           ownerPassword: "Passw0rd1!",
@@ -126,9 +129,28 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
              * tops it up to target rather than duplicating.
              */
             await this.ensureAbout(admin, tenantId, tenant.about);
+            seeded.push(tenantId);
             if (await this.hasImportedCatalog(admin, tenantId)) continue;
             await this.seedTenantDataset(tenantId, app.inTest ? (TEST_VOLUMES[tenant.slug] ?? tenant.volumes) : tenant.volumes);
             if (tenant.slug === "kasra") await this.ensureOverdueInvoice(tenantId);
+        }
+        await this.ensureBanners(seeded);
+    }
+
+    /**
+     * Home banners generated from each shop's own catalog (`dev:demo-banners`), so a fresh spin opens
+     * on a curated home. A shop that already has banners keeps them. Skipped under Japa: it renders
+     * artwork for every shop, which the seeder specs neither need nor should wait for.
+     */
+    private async ensureBanners(tenantIds: number[]): Promise<void> {
+        if (app.inTest) return;
+        const { seedDemoBanners } = await import("#services/dev_demo_shop/demo_banners");
+        for (const tenantId of tenantIds) {
+            try {
+                await seedDemoBanners(tenantId);
+            } catch (error) {
+                logger.warn({ err: error, tenantId }, "demo banners could not be generated");
+            }
         }
     }
 

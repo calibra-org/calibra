@@ -89,7 +89,10 @@
         "analyticsTaxes": "Taxes report",
         "analyticsStock": "Stock",
         "returns": "Returns",
-        "analyticsAudience": "Audience"
+        "analyticsAudience": "Audience",
+        "marketing": "Marketing",
+        "deals": "Deals",
+        "collections": "Collections"
     },
     "Topbar": {
         "search": "Search…",
@@ -2029,6 +2032,23 @@
                 "tip1": "Drag the grip handle to move a row.",
                 "tip2": "Drag horizontally while moving to nest under a sibling.",
                 "tip3": "Use \"Add child\" inside the row menu for quick branching."
+            },
+            "icon": {
+                "label": "Icon",
+                "automatic": "Automatic",
+                "automaticHint": "Picked from the category name.",
+                "pickedHint": "Shown in the shop's menus and category tiles.",
+                "choose": "Choose icon",
+                "change": "Change",
+                "clear": "Clear",
+                "searchPlaceholder": "Search icons (e.g. phone)",
+                "suggested": "Suggested for this category",
+                "all": "All icons",
+                "results": "Results",
+                "none": "No icon (automatic)",
+                "noMatches": "No icons found",
+                "showingOf": "{shown} of {total}",
+                "refineHint": "Refine the search to see the rest."
             }
         },
         "dropCaption": {
@@ -2520,6 +2540,8 @@
                 "rating": "Rating",
                 "body": "Review & reply",
                 "prosCons": "Pros and cons",
+                "votes": "Helpful votes",
+                "votesLabel": "{likes} found it helpful, {dislikes} not helpful",
                 "status": "Status",
                 "date": "Submitted",
                 "actions": "Actions"
@@ -4145,12 +4167,13 @@
         },
         "methods": {
             "title": "Shipping methods",
-            "subtitle": "Your shipping methods; each zone sets where a method is offered and what it costs.",
+            "subtitle": "Each method is one way an order reaches the shopper: your own scheduled courier, a carrier such as Tipax or Iran Post, or in-store pickup. Prices are set per zone.",
             "table": {
-                "title": "Name",
+                "title": "Method",
                 "code": "Code",
                 "description": "Description",
-                "zoneCount": "Zones"
+                "zoneCount": "Zones",
+                "delivery": "Delivery time"
             },
             "add": "Add method",
             "addTitle": "New shipping method",
@@ -4170,7 +4193,16 @@
             "deleteTitle": "Delete “{name}”?",
             "deleteBody": "This can't be undone. Placed orders are unaffected.",
             "deleteBlocked": "Remove this method from its zones first.",
-            "deliveryTimes": "Delivery times for {name}"
+            "deliveryTimes": "Delivery times for {name}",
+            "transitSummary": "{min}–{max} business days",
+            "transitSingle": "{days} business days",
+            "sameDay": "Same day",
+            "handlingSummary": "{days}-day handling",
+            "handlingNone": "Ships same day",
+            "cutoffSummary": "until {time}",
+            "slotsSummary": "Shopper picks a day and time window",
+            "pickupSummary": "Ready after {days} days",
+            "noTransit": "No transit time set"
         },
         "zoneMethods": {
             "title": "Shipping methods in “{zone}”",
@@ -4193,7 +4225,11 @@
             "taxable": "Taxable",
             "taxableHelp": "Tax rates marked “applies to shipping” are charged on this cost.",
             "saved": "Zone method saved.",
-            "saveError": "Couldn't save the change."
+            "saveError": "Couldn't save the change.",
+            "transit": "Transit time in this zone",
+            "transitHelp": "Leave empty to use the method default ({range}).",
+            "transitDefault": "Method default",
+            "transitOverride": "{min}–{max} business days here"
         },
         "deliverySlots": {
             "title": "Delivery times for “{name}”",
@@ -4243,6 +4279,83 @@
                 "windowsRequired": "Add at least one time window to turn delivery times on.",
                 "daysRequired": "Pick at least one delivery day."
             }
+        },
+        "modes": {
+            "scheduled": {
+                "label": "Scheduled courier",
+                "short": "Scheduled",
+                "body": "Your own courier or a city courier (Alopeyk, Snapp Box, Miare) delivers on the day and time window the shopper picks.",
+                "fits": "For shops with couriers in their own city."
+            },
+            "carrier": {
+                "label": "Carrier",
+                "short": "Carrier",
+                "body": "You hand orders to Tipax, Iran Post, Chapar… You can't promise an exact day, so the shopper sees an estimated delivery range.",
+                "fits": "For most shops shipping nationwide."
+            },
+            "pickup": {
+                "label": "In-store pickup",
+                "short": "Pickup",
+                "body": "The shopper collects the order at your shop or warehouse and sees the day it is ready.",
+                "fits": "For shops with a store or warehouse customers can visit."
+            }
+        },
+        "editor": {
+            "modeLegend": "How does this method deliver?",
+            "carrierLegend": "Carrier",
+            "courierLegend": "Who delivers?",
+            "ownCourier": "Your own courier",
+            "other": "Other",
+            "otherName": "Carrier name",
+            "otherNameRequired": "Name the carrier.",
+            "titlesLegend": "Title at checkout",
+            "titleFa": "Persian title",
+            "titleEn": "English title",
+            "descriptionFa": "Short description (Persian)",
+            "descriptionEn": "Short description (English)",
+            "descriptionHelp": "Optional; shown under the title, e.g. “Door-to-door with tracking”.",
+            "titleHelp": "This is exactly what shoppers see. Picking a carrier fills in a suggested title.",
+            "estimateLegend": "Delivery time",
+            "handlingDays": "Handling time",
+            "handlingHelp": "Business days to pack an order and hand it to the carrier. 0 means the same day.",
+            "cutoff": "Daily dispatch cutoff",
+            "cutoffHelp": "Orders after this time count from the next business day. Empty means end of day.",
+            "clearCutoff": "Clear cutoff",
+            "transit": "Transit time",
+            "transitMin": "Min",
+            "transitMax": "Max",
+            "transitHelp": "Business days from hand-over to delivery. Fridays and holidays don't count. You can set it per zone (e.g. Tehran 1–2, other provinces 2–5).",
+            "readyDays": "Ready for pickup after",
+            "daysUnit": "days",
+            "transitRange": "Min can't exceed max.",
+            "previewLegend": "What shoppers see",
+            "previewNote": "For an order placed right now, using your working days and holidays.",
+            "previewDispatch": "Ships {date}",
+            "previewDelivery": "Delivered {range}",
+            "previewReady": "Ready for pickup {date}",
+            "previewNoTransit": "Enter a transit time to show a delivery range.",
+            "previewPrice": "Priced per zone",
+            "scheduledNote": "At checkout the shopper picks a delivery day and time window. Set the days, windows, capacity and per-window surcharges under “Delivery times”.",
+            "scheduledSaveFirst": "Save first, then set up the delivery times.",
+            "openSlots": "Set delivery days and windows",
+            "slotsOff": "Delivery times aren't switched on yet, so shoppers won't pick a time.",
+            "advanced": "Advanced",
+            "codeOptional": "Code (optional)",
+            "codeAuto": "Leave empty to derive it from the carrier."
+        },
+        "calendar": {
+            "title": "Working days and holidays",
+            "subtitle": "Dispatch and delivery dates of every non-scheduled method are computed from this calendar.",
+            "workingDays": "Shop working days",
+            "workingDaysHelp": "Days orders are packed and shipped. Changes save automatically.",
+            "holidays": "Holidays",
+            "addHoliday": "Add a holiday",
+            "noHolidays": "No holidays yet.",
+            "removeHoliday": "Remove {date}",
+            "saved": "Shipping calendar saved.",
+            "saveError": "Couldn't save the shipping calendar.",
+            "atLeastOne": "Keep at least one working day.",
+            "saving": "Saving…"
         }
     },
     "Payments": {
@@ -4321,7 +4434,8 @@
             "branding": "Branding",
             "notifications": "Notifications",
             "messages": "Sent messages",
-            "returns": "Returns"
+            "returns": "Returns",
+            "banners": "Banners"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -5410,6 +5524,289 @@
             "received": "Received",
             "refunded": "Refunded",
             "cancelled": "Withdrawn"
+        }
+    },
+    "Banners": {
+        "title": "Banners",
+        "subtitle": "Curate your storefront home: the hero slider at the top, the promo tiles below it and two banner pairs further down.",
+        "placementsLabel": "Banner placements",
+        "placements": {
+            "home_hero": {
+                "name": "Home hero slider",
+                "description": "Large banners at the top of the home page, rotating in your order."
+            },
+            "home_promo": {
+                "name": "Promo tiles",
+                "description": "2 to 4 banners side by side, right below the home slider."
+            },
+            "home_duo_1": {
+                "name": "Banner pair — upper",
+                "description": "Two wide banners side by side, below the category offers."
+            },
+            "home_duo_2": {
+                "name": "Banner pair — lower",
+                "description": "Two wide banners side by side, further down the home page."
+            }
+        },
+        "layouts": {
+            "carousel": "Rotating slider",
+            "grid": "Side-by-side tiles"
+        },
+        "sizes": "Recommended size: desktop {width}×{height} px, mobile {mobileWidth}×{mobileHeight} px",
+        "capacity": "{count} of {max} banners · {live} live",
+        "add": "Add banner",
+        "full": "This placement is full — delete a banner to add another.",
+        "untitled": "Banner #{id}",
+        "noLink": "No link",
+        "editAria": "Edit {name}",
+        "activeAria": "Show {name}",
+        "toggleError": "Couldn't save the banner's status. Try again.",
+        "columns": {
+            "artwork": "Artwork",
+            "details": "Details",
+            "status": "Status",
+            "active": "Active"
+        },
+        "status": {
+            "live": "Live",
+            "scheduled": "Scheduled",
+            "expired": "Ended",
+            "inactive": "Inactive",
+            "missing_image": "Image deleted"
+        },
+        "schedule": {
+            "always": "Always",
+            "from": "From {start}",
+            "until": "Until {end}",
+            "between": "{start} – {end}"
+        },
+        "empty": {
+            "title": "No banners yet",
+            "home_hero": "Until you add one, the home page shows an automatic slider built from your products.",
+            "home_promo": "Add 2 to 4 banners to show promo tiles below the slider.",
+            "home_duo_1": "Until you add two, this spot shows automatic discount banners for your categories.",
+            "home_duo_2": "Until you add two, this spot shows automatic discount banners for your categories."
+        },
+        "delete": {
+            "title": "Delete this banner?",
+            "description": "“{name}” will be removed from the storefront. Its images stay in the media library."
+        },
+        "preview": {
+            "title": "Preview",
+            "desktop": "Desktop",
+            "mobile": "Mobile",
+            "mobileFallback": "Mobile (desktop artwork, cropped)"
+        },
+        "sheet": {
+            "createTitle": "New banner",
+            "editTitle": "Edit banner",
+            "description": "Desktop artwork at {width}×{height} and mobile artwork at {mobileWidth}×{mobileHeight} px look best.",
+            "desktopImage": "Desktop image ({width}×{height})",
+            "mobileImage": "Mobile image ({width}×{height}) — optional",
+            "desktopRequired": "Choose a desktop image to save.",
+            "link": "Link",
+            "linkHint": "A shop path like /category/phones or a full https URL. Leave empty for a banner that isn't clickable.",
+            "linkInvalid": "The link must start with “/” or be a full http or https URL.",
+            "copy": "Text",
+            "locales": {
+                "fa": "فارسی",
+                "en": "English"
+            },
+            "alt": "Image alt text",
+            "altHint": "For shoppers who can't see the image — briefly describe what the banner says.",
+            "copyHint": "Title, subtitle and button are optional — leave them empty when the text is part of the artwork.",
+            "title": "Title",
+            "subtitle": "Subtitle",
+            "cta": "Button label (CTA)",
+            "schedule": "Schedule",
+            "startsAt": "Show from",
+            "endsAt": "Show until",
+            "noBound": "No limit",
+            "time": "{label} time",
+            "scheduleHint": "Empty means no limit. Times are in your device's time zone.",
+            "windowInvalid": "The end must be after the start.",
+            "active": "Active",
+            "activeHint": "An inactive banner is hidden from the storefront.",
+            "cancel": "Cancel",
+            "create": "Add banner",
+            "save": "Save changes",
+            "created": "Banner added.",
+            "saved": "Banner saved.",
+            "saveError": "Couldn't save the banner. Try again."
+        }
+    },
+    "Marketing": {
+        "schedule": {
+            "pickDay": "Pick a day",
+            "time": "{label} time"
+        },
+        "deals": {
+            "title": "Deals",
+            "subtitle": "Products sold at a special price for a set window and allocation. The row order is the storefront order.",
+            "add": "Add deals",
+            "loading": "Loading…",
+            "empty": "No deals yet.",
+            "filtersLabel": "Deal status",
+            "filters": {
+                "all": "All",
+                "live": "Live",
+                "scheduled": "Scheduled",
+                "sold_out": "Sold out",
+                "ended": "Ended",
+                "inactive": "Off"
+            },
+            "status": {
+                "live": "Live",
+                "scheduled": "Scheduled",
+                "sold_out": "Sold out",
+                "ended": "Ended",
+                "inactive": "Off"
+            },
+            "columns": {
+                "product": "Product",
+                "price": "Deal price",
+                "window": "Window",
+                "sold": "Sold / cap",
+                "status": "Status",
+                "active": "On"
+            },
+            "percentOff": "{percent}% off",
+            "soldOfCap": "{sold} of {cap}",
+            "soldUncapped": "{sold} sold · no cap",
+            "soldPercent": "{percent}% sold",
+            "activeLabel": "{name} deal on",
+            "fallbackTitle": "Show on-sale products automatically",
+            "fallbackBody": "When no deal is live, the home deals rail and the deals page show today's on-sale products.",
+            "deleteTitle": "Delete the deal on “{name}”?",
+            "deleteBody": "Placed orders keep their price.",
+            "deleted": "Deal deleted",
+            "deleteError": "Couldn't delete the deal",
+            "saveError": "Couldn't save",
+            "reasons": {
+                "product_not_found": "Product not found",
+                "price_not_below_regular": "Deal price is not below the regular price",
+                "overlap": "Already has a deal in this window"
+            },
+            "sheet": {
+                "editTitle": "Edit deal",
+                "price": "Deal price",
+                "priceTooHigh": "The deal price must be below the regular price.",
+                "discount": "{percent}% off",
+                "startsAt": "Starts",
+                "endsAt": "Ends",
+                "invertedWindow": "The end must be after the start.",
+                "cap": "Quantity cap",
+                "uncapped": "No cap",
+                "perOrderLimit": "Max per order",
+                "noLimit": "No limit",
+                "soldSoFar": "{sold} sold so far.",
+                "cancel": "Cancel",
+                "save": "Save",
+                "saved": "Deal saved",
+                "saveError": "Couldn't save the deal"
+            },
+            "bulk": {
+                "title": "Add deals",
+                "description": "Add one or more products with one window and one price rule.",
+                "products": "Products",
+                "productsPlaceholder": "Search and pick products…",
+                "pricing": "Pricing",
+                "percentOff": "Percent off the regular price",
+                "fixed": "Fixed price",
+                "startsAt": "Starts",
+                "endsAt": "Ends",
+                "invertedWindow": "The end must be after the start.",
+                "cap": "Cap per product",
+                "uncapped": "No cap",
+                "perOrderLimit": "Max per order",
+                "noLimit": "No limit",
+                "previewProduct": "Product",
+                "previewPrice": "Deal price",
+                "discount": "{percent}%",
+                "cancel": "Cancel",
+                "submit": "Add {count, plural, one {# deal} other {# deals}}",
+                "created": "{count, plural, one {# deal added} other {# deals added}}",
+                "saveError": "Couldn't add the deals"
+            }
+        },
+        "collections": {
+            "title": "Collections",
+            "subtitle": "Hand-picked or rule-based product sets with a public page that banners and links can point at. The row order is the home rail order.",
+            "add": "New collection",
+            "loading": "Loading…",
+            "empty": "No collections yet.",
+            "columns": {
+                "title": "Title",
+                "type": "Type",
+                "count": "Products",
+                "public": "Public",
+                "home": "Home"
+            },
+            "types": {
+                "manual": "Hand-picked",
+                "rule": "Rule"
+            },
+            "fallbackTitle": "Show automatic picks",
+            "fallbackBody": "When no home collection is live, the home keeps its automatic “shop picks” rail.",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "The products stay; only this collection and its page go.",
+            "deleted": "Collection deleted",
+            "deleteError": "Couldn't delete the collection",
+            "saveError": "Couldn't save",
+            "editor": {
+                "newTitle": "New collection",
+                "subtitle": "Pick and order products by hand, or fill the collection with a rule.",
+                "save": "Save",
+                "saved": "Collection saved",
+                "saveError": "Couldn't save the collection",
+                "titleFa": "Title (Persian)",
+                "titleEn": "Title (English)",
+                "descriptionFa": "Description (Persian)",
+                "descriptionEn": "Description (English)",
+                "slug": "Address",
+                "slugHint": "Lowercase latin letters, digits and dashes only.",
+                "content": "Content",
+                "manual": "Hand-picked",
+                "rule": "Rule",
+                "public": "Public",
+                "publicHint": "The collection page is open on the storefront.",
+                "home": "On the home page",
+                "homeHint": "Shown as a product rail on the home page.",
+                "image": "Image",
+                "addProducts": "Add products…",
+                "noItems": "No products picked yet.",
+                "categories": "Categories",
+                "brands": "Brands",
+                "any": "Any",
+                "minPrice": "Min price",
+                "maxPrice": "Max price",
+                "minDiscount": "Min discount",
+                "limit": "Max products",
+                "sort": "Sort",
+                "sorts": {
+                    "featured": "Featured",
+                    "newest": "Newest",
+                    "price_asc": "Cheapest",
+                    "price_desc": "Most expensive",
+                    "popularity": "Most popular",
+                    "discount": "Biggest discount",
+                    "deal_ending": "Deal ending soonest"
+                },
+                "flags": {
+                    "featured": "Featured only",
+                    "in_stock": "In stock only",
+                    "on_deal": "Live deals only",
+                    "on_sale": "On sale only"
+                },
+                "flagHints": {
+                    "featured": "Products marked as featured",
+                    "in_stock": "Sold-out products are left out",
+                    "on_deal": "Products with a live deal now",
+                    "on_sale": "A live deal or sale price"
+                },
+                "matches": "{formatted} products in the collection ({matched} match)",
+                "matching": "Counting…"
+            }
         }
     }
 }

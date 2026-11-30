@@ -12,12 +12,19 @@ export interface CatalogParams {
     featured?: string;
     /** `attributeCode:termSlug`, e.g. `color:color-red`. */
     attr?: string;
+    /** `live`: only products a curated deal prices now (the `/deals` page pins it when deals are curated). */
+    deal?: string;
+    /** A public collection's slug (the `/collections/<slug>` page pins it). */
+    collection?: string;
     sort?: string;
     page?: string;
 }
 
+/** The sorts the default template offers in its sort control. */
 export const SORTS = ["featured", "newest", "price_asc", "price_desc", "popularity"] as const;
-export type CatalogSort = (typeof SORTS)[number];
+/** Every sort a catalog URL may carry: the offered ones plus biggest discount and deal ending soonest. */
+export const CATALOG_SORTS = [...SORTS, "discount", "deal_ending"] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
 export const PAGE_SIZE = 24;
 
@@ -38,6 +45,8 @@ export function readCatalogParams(raw: Record<string, string | string[] | undefi
         "on_sale",
         "featured",
         "attr",
+        "deal",
+        "collection",
         "sort",
         "page",
     ];
@@ -56,7 +65,7 @@ export function readCatalogParams(raw: Record<string, string | string[] | undefi
 export function toProductQuery(params: CatalogParams, money: MoneyFormatConfig) {
     const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
     const [attribute, attributeTerm] = params.attr?.includes(":") ? params.attr.split(":", 2) : [undefined, undefined];
-    const sort = SORTS.includes(params.sort as CatalogSort) ? (params.sort as CatalogSort) : undefined;
+    const sort = CATALOG_SORTS.includes(params.sort as CatalogSort) ? (params.sort as CatalogSort) : undefined;
     const min = majorInputToMinor(params.min, money);
     const max = majorInputToMinor(params.max, money);
     return {
@@ -71,6 +80,8 @@ export function toProductQuery(params: CatalogParams, money: MoneyFormatConfig) 
         ...(params.on_sale ? { on_sale: true } : {}),
         ...(params.featured ? { featured: true } : {}),
         ...(attribute && attributeTerm ? { attribute, attribute_term: attributeTerm } : {}),
+        ...(params.deal === "live" ? { deal: "live" as const } : {}),
+        ...(params.collection ? { collection: params.collection.slice(0, 120) } : {}),
         ...(sort ? { sort } : {}),
     };
 }

@@ -9,6 +9,20 @@ export const createReviewValidator = vine.compile(
     }),
 );
 
+/** `GET /products/:id/reviews` query: `sort=newest` (default) or `sort=helpful` (most "helpful" votes first). */
+export const listReviewsValidator = vine.compile(
+    vine.object({
+        sort: vine.enum(["newest", "helpful"]).optional(),
+    }),
+);
+
+/** `PUT /products/:id/reviews/:review_id/vote` body: `1` = helpful, `-1` = not helpful. */
+export const reviewVoteValidator = vine.compile(
+    vine.object({
+        value: vine.enum([1, -1]),
+    }),
+);
+
 export const moderateReviewValidator = vine.compile(
     vine.object({
         status: vine.enum(["pending", "approved", "spam", "trash"]),

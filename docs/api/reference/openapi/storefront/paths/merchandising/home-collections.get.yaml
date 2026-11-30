@@ -1,0 +1,25 @@
+operationId: storefrontHomeCollectionsIndex
+summary: Home collection rails (public)
+description: >
+    Public collections marked "show on home", in the shop's collection order, each with its first
+    `limit` products. Empty collections are left out.
+tags: [Catalog]
+security: []
+
+parameters:
+    - name: limit
+      in: query
+      description: Products per rail (default 12, at most 24).
+      schema: { type: integer, minimum: 1, maximum: 24 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The home rails.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/HomeCollections.yaml" }

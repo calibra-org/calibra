@@ -1,4 +1,5 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
+import { DateTime } from "luxon";
 
 import type Cart from "#models/cart";
 import type CartAppliedCoupon from "#models/cart_applied_coupon";
@@ -7,7 +8,9 @@ import type CartSavedItem from "#models/cart_saved_item";
 import type { LineAvailability } from "#services/cart_line_availability";
 import type { CartTotalsResult } from "#services/cart_totals_service";
 import type { CartSlotResolution } from "#services/delivery_slots/cart_slot";
-import type { ShippingRateOption } from "#services/shipping_rate_service";
+import type { ShopCalendar } from "#services/shipping/delivery_estimate";
+import { presentRate, type ShippingRateOption } from "#services/shipping_rate_service";
+import { serializeRatePresentation } from "#transformers/shipping_rate_presentation";
 
 /**
  * Composite view the {@link CartTransformer} receives. We bundle the cart with its preloaded items,
@@ -29,6 +32,9 @@ export interface CartView {
     shippingOptions: ShippingRateOption[];
     /** Delivery time-slot state for the selected rate (absent on envelopes that skip it). */
     deliverySlot?: CartSlotResolution;
+    /** The shop's dispatch calendar + the instant the delivery estimates are computed for. */
+    shippingCalendar?: ShopCalendar;
+    now?: DateTime;
     locale: string;
 }
 
@@ -59,6 +65,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
             shipping_rates: this.serializeShippingRates(
                 shippingOptions,
                 cart.shippingZoneMethodId === null ? null : Number(cart.shippingZoneMethodId),
+                locale,
             ),
             delivery_slot: serializeDeliverySlot(this.resource.deliverySlot),
             address: {
@@ -115,6 +122,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
                 max_quantity: live ? live.maxQuantity : null,
                 current_price: live ? live.currentPrice : Number(item.priceSnapshot),
                 purchasable: live?.purchasable ?? true,
+                deal_limit: live?.dealLimit ?? null,
             };
         });
     }
@@ -155,11 +163,13 @@ export default class CartTransformer extends BaseTransformer<CartView> {
         }));
     }
 
-    private serializeShippingRates(options: ShippingRateOption[], selectedId: number | null) {
+    private serializeShippingRates(options: ShippingRateOption[], selectedId: number | null, locale: string) {
+        const calendar = this.resource.shippingCalendar ?? { workingDays: [], holidays: [] };
+        const now = this.resource.now ?? DateTime.now();
         return options.map((option) => ({
             id: option.id,
             method_code: option.methodCode,
-            title: option.title,
+            ...serializeRatePresentation(presentRate(option, locale, calendar, now)),
             total: option.cost,
             total_tax: 0,
             selected: selectedId === option.id,

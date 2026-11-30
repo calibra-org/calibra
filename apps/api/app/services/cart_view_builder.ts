@@ -6,9 +6,12 @@ import Customer from "#models/customer";
 import { availabilityForLines } from "#services/cart_line_availability";
 import { type CartTotalsItem, type CartTotalsResult, computeCartTotals } from "#services/cart_totals_service";
 import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
+import { deliverySlotClock } from "#services/delivery_slots/delivery_slot_service";
 import { getDiscounter } from "#services/discounter";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
+import { loadShopCalendar } from "#services/shipping/shop_calendar";
 import { enumerateShippingRates } from "#services/shipping_rate_service";
 import type { CartView } from "#transformers/cart_transformer";
 
@@ -35,6 +38,7 @@ export async function buildCartView(
                     .preload("translations")
                     .preload("categories")
                     .preload("tags")
+                    .preload("deals", preloadDeals)
                     .preload("images", (img) => {
                         img.orderBy("position", "asc").preload("media");
                     });
@@ -46,9 +50,12 @@ export async function buildCartView(
         q.orderBy("updated_at", "desc")
             .orderBy("id", "desc")
             .preload("product", (productQuery) => {
-                productQuery.preload("translations").preload("images", (img) => {
-                    img.orderBy("position", "asc").preload("media");
-                });
+                productQuery
+                    .preload("translations")
+                    .preload("deals", preloadDeals)
+                    .preload("images", (img) => {
+                        img.orderBy("position", "asc").preload("media");
+                    });
             })
             .preload("variation");
     });
@@ -141,6 +148,8 @@ export async function buildCartView(
         totals,
         shippingOptions,
         deliverySlot,
+        shippingCalendar: shippingOptions.length > 0 ? await loadShopCalendar() : undefined,
+        now: deliverySlotClock.now(),
         locale,
     };
 }

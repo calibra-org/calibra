@@ -1,0 +1,48 @@
+operationId: catalogProductsReviewsVote
+summary: Vote a review helpful or not helpful
+description: >
+    Members only — a guest gets 401. Sets the signed-in shopper's vote on an approved review of
+    this product (`1` helpful, `-1` not helpful), or switches it. One vote per shopper per review;
+    the review's `likes_count` / `dislikes_count` move in the same transaction. Asking for the vote
+    the shopper already has is a no-op (nothing is written) and returns the same state. 404
+    `E_REVIEW_NOT_FOUND` for a review that is not approved or not on this product, 403
+    `E_REVIEW_VOTE_OWN` for the shopper's own review. Rate limited per shopper (429).
+tags: [Catalog]
+security:
+    - BearerAuth: []
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - { name: review_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [value]
+                properties:
+                    value: { type: integer, enum: [1, -1], description: "`1` helpful, `-1` not helpful." }
+
+responses:
+    "200":
+        description: The review with its updated counts and `my_vote`.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Review.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

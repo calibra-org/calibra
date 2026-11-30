@@ -50,6 +50,8 @@ export const CacheTags = {
      * tag (branding edits — the Phase-5 admin branding editor must `deleteByTag` this on every save).
      */
     storefrontTenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
+    /** Merchandising banners (`GET /api/v1/storefront/placements`). Busted by every admin banner write. */
+    storefrontBanners: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:banners`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
     /**
      * Audience report reads (`/api/v1/admin/reports/audience*`). Busted by the `audience-rollup`
@@ -61,6 +63,10 @@ export const CacheTags = {
         `${tenantSegment(tenantId)}:admin:customer:${String(customerId)}`,
     regionalProvinces: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:regional:provinces`,
     regionalProvince: (tenantId: TenantId, code: string): string => `${tenantSegment(tenantId)}:regional:province:${code}`,
+    /** Collections (titles, rules, hand-picked items). Busted by every admin collection write. */
+    merchandisingCollections: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:merchandising:collections`,
+    /** The storefront deals rail / page. Busted by every admin deal write (and with the product tags). */
+    merchandisingDeals: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:merchandising:deals`,
 } as const;
 
 /**
@@ -158,7 +164,7 @@ export const CacheKeys = {
             const country = params.country.toUpperCase();
             const region = params.regionId === null ? "-" : String(params.regionId);
             const postcode = params.postcode === null || params.postcode === "" ? "-" : params.postcode;
-            return `${tenantSegment(tenantId)}:shipping:rates:${country}:${region}:${postcode}:${params.itemsTotalBucket}:v2`;
+            return `${tenantSegment(tenantId)}:shipping:rates:${country}:${region}:${postcode}:${params.itemsTotalBucket}:v3`;
         },
     },
     settings: {
@@ -176,6 +182,12 @@ export const CacheKeys = {
     storefront: {
         /** Tenant profile + branding. Locale-independent (palette/logo/name don't translate). */
         tenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
+        /**
+         * Every enabled banner of every placement with its schedule window, per locale (alt text and
+         * copy translate). The response filters the window per request, so a cached entry never
+         * serves a banner past its `ends_at`.
+         */
+        banners: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:storefront:banners:${locale}`,
     },
     admin: {
         topProducts: (tenantId: TenantId, days: number, limit: number, locale: string): string =>
@@ -212,5 +224,14 @@ export const CacheKeys = {
             `${tenantSegment(tenantId)}:admin:insights:regional:provinces:${hashFilters(filters)}:${locale}`,
         regionalProvinceDetail: (tenantId: TenantId, code: string, filters: Record<string, unknown>, locale: string): string =>
             `${tenantSegment(tenantId)}:admin:insights:regional:province:${code}:${hashFilters(filters)}:${locale}`,
+    },
+    merchandising: {
+        /** The storefront deals block; `params` carries category, limit and the fallback flag. */
+        deals: (tenantId: TenantId, params: Record<string, unknown>, locale: string): string =>
+            `${tenantSegment(tenantId)}:merchandising:deals:${hashFilters(params)}:${locale}`,
+        collection: (tenantId: TenantId, slug: string, locale: string): string =>
+            `${tenantSegment(tenantId)}:merchandising:collection:${slug}:${locale}`,
+        homeCollections: (tenantId: TenantId, params: Record<string, unknown>, locale: string): string =>
+            `${tenantSegment(tenantId)}:merchandising:home-collections:${hashFilters(params)}:${locale}`,
     },
 } as const;

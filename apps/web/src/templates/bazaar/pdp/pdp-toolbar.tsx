@@ -13,7 +13,7 @@ export function PdpToolbar({ tree, name }: { tree: CategoryNode[]; name: string 
     return (
         <>
             <ShellHide parts={["mobile-header", "bottom-nav"]} />
-            <div className="sticky top-0 z-header flex h-14 items-center gap-1 border-b border-divider bg-surface px-2 lg:hidden">
+            <div className="sticky top-0 z-header flex h-14 box-content items-center gap-1 border-b border-divider bg-surface px-2 pt-[env(safe-area-inset-top,0px)] lg:hidden">
                 <BackButton />
                 <div className="ms-auto flex items-center">
                     <SearchOverlay tree={tree} variant="icon" />

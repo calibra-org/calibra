@@ -1,0 +1,10 @@
+title: AdminBannerTranslation
+type: object
+description: One locale's alt text and optional overlay copy. Empty copy means an artwork-only banner.
+required: [locale, alt, title, subtitle, cta_label]
+properties:
+    locale: { type: string, enum: [fa, en] }
+    alt: { type: string, maxLength: 200 }
+    title: { type: [string, "null"], maxLength: 120 }
+    subtitle: { type: [string, "null"], maxLength: 200 }
+    cta_label: { type: [string, "null"], maxLength: 40 }

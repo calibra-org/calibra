@@ -76,7 +76,7 @@ export function DeliverySlotsDialog({
                 if (!next) onClose();
             }}
             size="xl"
-            title={t("title", { name: method.title_default })}
+            title={t("title", { name: method.title })}
             description={t("description")}
             footer={
                 <>

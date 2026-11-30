@@ -1,0 +1,14 @@
+title: AdminBannerPlacement
+type: object
+description: >
+    A named merchandising slot. `carousel` placements rotate their banners; `grid` placements show
+    them side by side as tiles. Desktop artwork is required, mobile artwork optional.
+required: [key, layout, max_banners, desktop, mobile, banner_count, live_count]
+properties:
+    key: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] }
+    layout: { type: string, enum: [carousel, grid] }
+    max_banners: { type: integer }
+    desktop: { $ref: "./ArtworkSize.yaml" }
+    mobile: { $ref: "./ArtworkSize.yaml" }
+    banner_count: { type: integer }
+    live_count: { type: integer }

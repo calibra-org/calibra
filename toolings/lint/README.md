@@ -13,6 +13,8 @@ The rules are plain ESLint-compatible modules. oxlint loads them through the `js
 | `calibra/icons-via-proxy` | Icons come from the `#/icons` proxy, never `lucide-react` directly. | `warn` — see below |
 | `calibra/no-panel-kit-in-web` | `apps/web` never imports `@calibra/panel-kit`. | `error` in `apps/web/src` |
 | `calibra/no-direct-sdk-imports` | SDK client factories are called only in an app's `lib/api.ts`. | `warn` |
+| `calibra/overlay-open-state` | An overlay's `open` is never always-on (`open` / `open={true}` on a conditionally mounted root) nor derived from a nullable payload (`open={x !== null}`); use `useOverlay()` (bazaar) or `OverlayTarget` (panel-kit). | `error` in `apps/web/src/templates`, `apps/web/src/app/bazaar`, `apps/{admin,platform}/src` |
+| `calibra/field-font-size` | Storefront form fields (`input` / `textarea` / `select`, `…Input` / `…Select` components) never set text under 16px on touch screens — use `text-field`, or scope a denser size with `pointer-fine:`. | `error` in `apps/web/src/templates`, `apps/web/src/app/bazaar` |
 | `calibra/no-raw-spinner-icon` | Loading states use the `<Spinner>` component, never a raw `Loader` / `Loader2` / `LoaderCircle` icon. | `error` in `apps/{admin,platform}/src` and `packages/panel-kit/src` |
 
 Severities and per-directory scoping live in `.oxlintrc.json` `overrides`, not in the rules — a rule never inspects its own file path, which keeps it portable and keeps every exemption visible in one file.
@@ -26,6 +28,8 @@ Each one fails silently and late:
 - A raw palette utility looks correct until the theme changes under it.
 - A physical utility renders fine in English and mirrors wrongly in Persian — the default locale.
 - A raw `Loader2` handed the Spinner's `size="sm"` falls back to lucide's 24px and never spins — a big static glyph that only shows while something loads.
+- A 14px input looks right on a laptop; on an iPhone, focusing it zooms the whole shop in and leaves it zoomed.
+- A dialog mounted as `{editing ? <Sheet open … /> : null}`, or opened with `open={x !== null}` while its body reads `x`, closes with no exit animation or animates out blank.
 - A hand-built SDK client drops `Accept-Language`, so the API answers in the wrong language while the page around it looks right.
 
 None of those throw. They ship.

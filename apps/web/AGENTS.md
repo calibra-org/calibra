@@ -20,6 +20,7 @@ src/
 │   │   ├── layout.tsx        # <html lang/dir>, theme stylesheet, header/footer/bottom nav, providers
 │   │   ├── page.tsx          # home: branded hero, categories, product rails
 │   │   ├── products/ search/ categories/ category/[slug]/   # catalog (CatalogView)
+│   │   ├── collections/[slug]/   # a public collection as a plain catalog listing (CatalogView + `fixedCollection`)
 │   │   ├── product/[slug]/   # PDP (slug or numeric id → redirects to the localized slug)
 │   │   ├── cart/  checkout/  checkout/success/  checkout/failed/
 │   │   ├── login/            # phone OTP
@@ -75,6 +76,8 @@ Env: `NEXT_PUBLIC_API_BASE_URL` (required), `API_BASE_URL` (optional server-side
 
 Checks: `pnpm --filter @calibra/web typecheck`, `pnpm --filter @calibra/web test` (Node's built-in test runner with a small resolve hook in `tests/register-ts.mjs` — pure helpers only: money/locale formatting + currency labels, cart totals rows + line issues/limits, API error → message mapping, checkout validation, theme contrast derivation, variation matching, catalog URL state, sanitizer, phone, host resolution), `pnpm --filter @calibra/web build`.
 
+Phone feel (bazaar, needs a running shop): `node apps/web/scripts/native-feel.mjs --base <shop url> [--device "Pixel 7" | "iPhone 13"] [--signin] [--only <step>] [--out <dir>]` drives Playwright's phone descriptors with real CDP touch sequences: edge swipe vs carousels, back-navigation scroll + loaded pages, re-tapping the active tab, sheet follow/settle/flick/rubber-band and detents, field font sizes (login, search, filters, OTP, address editor with `--signin` via the mock SMS inbox), press feedback and tap targets. A dev script, not CI: `@playwright/test` resolves from the repo root. Exit code 1 on any failed check.
+
 ## Try a real purchase locally
 
 1. `just spin --with-web`, then open the admin for aurora (`https://aurora.admin.local.calibra.localhost:13143`, `admin@bulk.calibra.dev` / `Passw0rd1!`).
@@ -88,7 +91,7 @@ Checks: `pnpm --filter @calibra/web typecheck`, `pnpm --filter @calibra/web test
 ## Templates (one app, one route tree each)
 
 - Templates are **route trees in this app**, not separate deployments: `app/[locale]` (default) and `app/bazaar/[locale]` (bazaar), each with its own root layout, stylesheet, loading/error/not-found. The proxy rewrites a shop's requests into its tree (see **Template** above). Switch a shop in the console (Edit shop → template key) or `PATCH /api/v1/platform/tenants/{id}` `{ "template_key": "bazaar" }`.
-- **Adding a template:** a new tree `app/<key>/[locale]/**`, one line in `TEMPLATES` (`lib/templates/registry.ts`), its own stylesheet imported only by its root layout, and `@source not` for its folders in the other templates' stylesheets. `lib/templates/route-parity.test.ts` fails until the tree serves every public path the default template serves (emails, gateway return URLs and the language switch point at them).
+- **Adding a template:** a new tree `app/<key>/[locale]/**`, one line in `TEMPLATES` (`lib/templates/registry.ts`), its own stylesheet imported only by its root layout, and `@source not` for its folders in the other templates' stylesheets. `lib/templates/route-parity.test.ts` fails until the tree serves every public path the default template serves (emails, gateway return URLs, the language switch and merchandising links such as banners → `/collections/<slug>` point at them). A template may serve extra paths (bazaar's `/deals`); a new public path the default does not serve yet goes into the default tree first, even as a plain listing.
 - **Keep** (template-agnostic plumbing): `proxy.ts`, `lib/api.ts`, `lib/session.ts`, `lib/data.ts`, `lib/tenant/*`, `lib/i18n/*`, `lib/templates/*`, `lib/client/*`, `lib/page-models/*`, `src/actions/*`, and the pure helpers in `lib/` — they carry the business rules (never recompute money, idempotent submit, cart-cookie mirroring, slug locale switching, sanitizer).
 - **Replace freely** (presentation): a template's components, tokens and page layouts. Pages are thin compositions of loaders + components.
 - Add shop-facing copy to both locales (`messages/*.json` for the default template, `messages/bazaar/<locale>/<area>.json` for bazaar); new API needs go into `docs/api/reference/openapi/storefront/**` + `pnpm --filter @calibra/sdk codegen`, never hand-written fetches.
@@ -103,15 +106,15 @@ src/app/bazaar/[locale]/
 ├── not-found.tsx             # 404 above the route groups (no chrome)
 ├── (shop)/                   # full chrome: header, footer, bottom nav — every browsing + account page
 │   ├── layout.tsx  loading.tsx  error.tsx  not-found.tsx  [...rest]/
-│   ├── page.tsx  products/  search/  categories/  category/[slug]/  product/[slug]/(review/)  deals/  brands/
+│   ├── page.tsx  products/  search/  categories/  category/[slug]/  product/[slug]/(review/)  deals/  brands/  collections/[slug]/
 │   ├── cart/  verify-email/  alerts/unsubscribe/
 │   └── account/              # layout.tsx = auth gate; orders, returns, reviews, addresses, profile, lists, …
 └── (focus)/                  # minimal header (back · logo · secure): checkout, checkout/success|failed, login
 src/templates/bazaar/
 ├── styles.css                # Tailwind entry + tokens (light only); scans only templates/bazaar + app/bazaar
 ├── providers.tsx             # client providers for the tree
-├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail
-├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla): Button, Sheet, Dialog, Tabs/LinkTabs, Select, QuantityStepper, Notice, Amount, Pager, Expandable, Toast, Countdown, Rail, …
+├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail, mega-menu, menu-aim
+├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla): Button, Sheet, Dialog, Tabs/LinkTabs, Select, QuantityStepper, Notice, Amount, Pager, Expandable, Toast, Countdown, Rail, ScrollArea (the template scrollbar for any panel that scrolls on its own), …
 ├── home/                     # home sections (hero, shortcuts, offer grids, banners, ranked list, brands, trust) + their loaders
 ├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, Stars/StarPicker, HeartButton, AddToCartButton, ProductRail, DealsRail, RecentlyViewedRail/RecordView, BrandTile
 ├── address/                  # AddressCard, AddressFields, AddressEditor (sheet on useAddressForm), AddressPicker — shared by checkout and the address book
@@ -126,8 +129,18 @@ Rules:
 - **`cn` from `#/templates/bazaar/lib/cn`**, never `@calibra/shared`: plain `tailwind-merge` reads the custom `text-<size>` names as colours and silently drops `text-accent-foreground` next to `text-body`.
 - **Tokens:** the default template's semantic names (branded per shop by `bazaarThemeStylesheet()`), plus `deal` / `deal-strong` / `deal-foreground` / `deal-ink` (accent-derived, AA on both gradient stops), `fast`, `divider`, `band`, `scrim`, `chip` / `chip-active`, `toast`. Type: `text-caption` 11, `text-body-sm` 12, `text-body` 14, `text-title-sm` 16, `text-title` 18, `text-headline` 20, `text-display` 28, `text-price-sm|price|price-lg`. Radius: `rounded-control|card|tile|banner|sheet|pill`. Shadow: `shadow-xs|header|card-hover|float|popover|bar`. Layers: `z-sticky-bar` 30 < `z-header`/`z-bottom-nav` 40 < `z-overlay` 50 < `z-toast` 60. Sticky offsets: `top-(--sticky-top)` (header + desktop nav row, follows the nav collapse); page ends pad with `pb-bottom-nav`.
 - **Shell control from a page:** `<ShellHide parts={["mobile-header" | "bottom-nav" | "footer"]}/>` — pure CSS (`:has()`), correct in the server HTML. The PDP hides the mobile header (own toolbar) and bottom nav (sticky buy bar); the cart hides the bottom nav.
-- **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()`; countdowns get the server's `now` so they render real time without a placeholder.
+- **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()` / `offerEndsAt()` (a live curated deal's `deal.ends_at` beats `sale_ends_at`); countdowns get the server's `now` so they render real time without a placeholder.
+- **Deals and collections:** the deals band and `/deals` read the API's deals block (`getDeals()` → `GET /storefront/deals`): `source: curated` pins `deal=live` (the shop's drag-and-drop order), `automatic` pins `on_sale` (the fallback), `none` hides the band. A capped deal shows its "X% sold" bar through `ui/meter.tsx` (Base UI `Meter`); the PDP deal strip adds the units left and the per-order limit. The cart's `deal_limit` caps the stepper and raises the `dealLimit` line issue. `/collections/<slug>` is the shared listing with `{ collection }` fixed; home collection rails come from `getHomeCollections()` and replace the automatic picks rail (which returns when none is live, unless the shop turned that fallback off).
 - **One component per job.** Before adding a part, check `ui/`, `product/` and `address/`: one `QuantityStepper` (cart, PDP, returns), one `Notice`, one `Amount` (money that is not a product price), one `AddressCard` / `AddressEditor`, one `Stars` / `StarPicker`. Extend with a prop rather than forking a page-local copy.
+- **Overlays (sheets, dialogs, popovers):** motion comes only from the `motion-*` utilities in `styles.css` (tokens `--motion-*`; enter decelerates, exit is shorter, reduced motion fades). An overlay whose content depends on what opened it (which alert, address, image) is driven by `useOverlay<T>()` (`ui/overlay.ts`): render it while `payload !== null`, spread `props` on the `Sheet` / `Dialog`, read title and body from `payload`, key the form with `session`. The payload survives the exit animation. Never `{x ? <Sheet open … /> : null}` or `open={x !== null}` (lint: `calibra/overlay-open-state`).
+- **Category icons:** every category glyph is `ui/category-icon.tsx` (`<CategoryIcon node={…}/>`): the merchant's lucide pick, else a name-based default (`@calibra/shared/category-icons`), else the grid. Its SVG geometry is resolved on the server (`withCategoryIconNodes()`, already applied to `getBazaarShell().tree`), so a tree you build yourself must go through it too — no icon catalogue ever reaches the browser.
+- **Native feel on phones** (the "built like a website" tests; check with `scripts/native-feel.mjs`):
+  - **Press:** every pressable reacts the moment a finger lands. The recipes in `ui/styles.ts` (`buttonClasses`, `iconButtonClasses`, `chipClasses`) already carry it; a hand-built pressable adds `pressable()` / `PRESSABLE` (`control` scales 0.97, `card` 0.985 for whole cards, `row` tints a list row) and drops `transition-colors` (the utility owns the transition). Anything else dims via the base fallback. Never put `filter` on a link: it shrinks a stretched link's `::after`, and taps miss.
+  - **Fields:** text in an `input` / `textarea` / `select` is `text-field` (16px under a finger, 14px with a mouse; `fieldClasses` uses it), so iOS never zooms (lint: `calibra/field-font-size`). Never `maximum-scale` / `user-scalable=no`. Give every field its `type`, `inputMode`, `autoComplete` and `enterKeyHint`.
+  - **Edges:** the screen's side strips belong to the system back swipe. An embla carousel passes `watchDrag: edgeSafeWatchDrag()` (`lib/touch.ts`); never capture horizontal touches at the edges or set `overscroll-behavior` on the page.
+  - **Sheets:** `Sheet` follows the finger and settles on Base UI Drawer's own swipe (no custom touch handlers); `detent="half" | "full"` adds snap points; bottom sheets get `Drawer.VirtualKeyboardProvider`, full layers pad by `--keyboard-inset`. A horizontal control inside a sheet (a slider) carries `data-base-ui-swipe-ignore`.
+  - **Tabs + back:** the bottom nav re-tapped on a tab's root scrolls to the top, deeper in the tab it returns to the root (`lib/tab-tap.ts`). Back/forward restores the scroll offset per URL (`lib/use-native-feel.ts`); infinite lists come back with their loaded pages from the query cache.
+  - **Safe areas:** fixed bars use `pb-[env(safe-area-inset-bottom)]` + `px-safe`, sticky headers `pt-[env(safe-area-inset-top)]`; heights use `dvh`, never `vh`; hover-only reveals are scoped to `pointer-fine:`.
 - **Copy:** `useTranslations("bazaar.<area>")`; each page builder owns its area file(s) (`common` and `shell` belong to the shared layer). Business vocabulary reuses the shared namespaces (`errors`, `status`, `accountNav`, `delivery`, `wishlist`, …).
 - **Adding a page:** create `views/<page>.tsx` (server by default, `"use client"` islands only where needed), point the route's `page.tsx` at it, add `loading.tsx` where the default has one, and reuse `ui/` + `product/` parts. **Adding a component:** a primitive goes in `ui/` (Base UI underneath for anything interactive: focus, keyboard, ARIA), with variants as lookup maps in `ui/styles.ts` (no cva); a page section goes in that page's own folder (`home/`, `catalog/`, `pdp/`, `cart/`, `checkout/`, `account/`, `auth/`). Put its pure logic in `lib/*.ts` with a `*.test.ts` next to it.
 
@@ -152,7 +165,8 @@ Rules:
 
 ## Known API gaps (not faked in the UI)
 
-- No merchandising endpoints (banners, home sections, shop pages like about/contact) — the hero is built from branding + featured products; the footer has no contact block.
+- Merchandising is banners only: `getPlacements()` (`GET /storefront/placements`) feeds the bazaar hero (`home_hero`, `home/banner-carousel.tsx`) and promo tiles (`home_promo`, `home/promo-tiles.tsx`); a shop without live hero banners gets the generated product hero (`home/hero.tsx`). No home section order or shop pages (about/contact) yet; the footer has no contact block.
+- No home layout composer or shop pages (about/contact) yet — section order is fixed in `views/home.tsx`; the footer has no contact block. Deals (`/storefront/deals`) and collections (`/collections/{slug}`, `/storefront/home-collections`) are served.
 - The product page's related rail uses the payload's `related_product_ids` (published cross-sells then upsells, fetched with `GET /products?include=…`) and falls back to same-category products when a product has none.
 - No guest order lookup by `order_key` — the success page shows order details only to signed-in shoppers; guests see the number.
 - Cart/order lines expose net `subtotal` / `total` (ex-VAT when prices include tax) but no gross line total, so lines show the unit price; the summary shows the API's totals.

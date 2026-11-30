@@ -27,6 +27,7 @@ import { Button } from "../ui/button";
 import { RadioGroup, Switch } from "../ui/controls";
 import { Field, Input } from "../ui/field";
 import { Notice } from "../ui/notice";
+import { useOverlay } from "../ui/overlay";
 import { Select } from "../ui/select";
 import { Sheet } from "../ui/sheet";
 import { iconButtonClasses } from "../ui/styles";
@@ -198,7 +199,9 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
     const run = useActionRunner();
     const toast = useToast();
     const router = useRouter();
-    const [editing, setEditing] = useState<EditKey | null>(null);
+    const editor = useOverlay<EditKey>();
+    /** Which field the sheet edits: kept while it animates out, so its title and form never blank. */
+    const editing = editor.payload;
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
 
@@ -211,14 +214,14 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
 
     const open = (key: EditKey) => {
         setError(null);
-        setEditing(key);
+        editor.open(key);
     };
     const persist = (patch: ProfilePatch) =>
         startTransition(async () => {
             const res = await run(() => updateProfileFields(patch));
             if (res.ok) {
                 toast({ tone: "success", title: t("saved") });
-                setEditing(null);
+                editor.close();
                 router.refresh();
             } else setError(res.error);
         });
@@ -242,7 +245,7 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
                         title: t("linkSent"),
                         description: t("linkSentBody", { email: res.data.pending_email ?? email }),
                     });
-                    setEditing(null);
+                    editor.close();
                     router.refresh();
                 } else setError(res.error);
             });
@@ -348,8 +351,7 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
             </section>
 
             <Sheet
-                open={editing !== null}
-                onOpenChange={(next) => (next ? null : setEditing(null))}
+                {...editor.props}
                 title={editing ? titles[editing] : ""}
                 footer={
                     <Button type="submit" form="pi-form" block size="lg" loading={pending}>
@@ -415,6 +417,7 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 autoComplete="email"
+                                enterKeyHint="done"
                                 className="text-start"
                                 required
                             />

@@ -23,8 +23,8 @@ properties:
     recommended:
         type: [boolean, "null"]
         description: The reviewer's "I recommend this product" answer; `null` when they didn't say.
-    likes_count: { type: integer, minimum: 0, description: "Shoppers who found the review helpful." }
-    dislikes_count: { type: integer, minimum: 0, description: "Shoppers who found the review unhelpful." }
+    likes_count: { type: integer, minimum: 0, description: "Signed-in shoppers who voted the review helpful (read-only; counts vote rows)." }
+    dislikes_count: { type: integer, minimum: 0, description: "Signed-in shoppers who voted the review not helpful (read-only; counts vote rows)." }
     created_at: { type: string, format: date-time }
     updated_at: { type: [string, "null"], format: date-time }
     reply:

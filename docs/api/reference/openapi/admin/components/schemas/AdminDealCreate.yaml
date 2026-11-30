@@ -1,0 +1,15 @@
+title: AdminDealCreate
+description: >
+    A new deal. `deal_price` (Rial minor units) must be below the target's regular price; the window
+    must not overlap another switched-on deal on the same product + variation.
+type: object
+properties:
+    product_id: { type: integer }
+    variation_id: { type: [integer, "null"], description: "`null` = every variation without its own deal." }
+    deal_price: { type: integer, minimum: 1 }
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time }
+    quantity_cap: { type: [integer, "null"], minimum: 1 }
+    per_order_limit: { type: [integer, "null"], minimum: 1 }
+    is_active: { type: boolean }
+required: [product_id, deal_price, starts_at, ends_at]

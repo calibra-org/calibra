@@ -12,7 +12,10 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 - Subpath (`import { … } from "@calibra/shared/i18n"`):
     - `locales`, `Locale`, `isLocale`, `directionFor` — shared locale registry. `defaultLocale` is intentionally **not** exported; each app picks its own.
 - Subpath `@calibra/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
+- Subpath `@calibra/shared/category-icons` — `suggestCategoryIcons`, `defaultCategoryIcon`, `iconsMatchingKeyword`, `CATEGORY_ICON_KEYWORDS`: the fa/en category-name → lucide icon vocabulary behind the admin icon picker's suggestions/search and the storefront's default category icons.
 - Subpath `@calibra/shared/palette-memory` — `createPaletteMemory(namespace)` + `boostOf`: per-device palette recents and frecency, one namespace per panel.
+
+- Subpath `@calibra/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.
 
 That's it. Everything else stays in the consuming app.
 

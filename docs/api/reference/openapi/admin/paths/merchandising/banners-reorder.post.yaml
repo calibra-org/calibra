@@ -1,0 +1,32 @@
+operationId: adminBannersReorder
+summary: Reorder a placement's banners
+description: >
+    Sets the display order by drag and drop. `ids` must list every banner of the placement exactly
+    once (422 `reorder.mismatch` otherwise — including another shop's id). An unchanged order writes
+    nothing and records no audit row.
+tags: [Admin / Merchandising]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminBannerReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The placement's banners in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminBanner.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

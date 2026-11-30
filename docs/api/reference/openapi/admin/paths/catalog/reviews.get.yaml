@@ -10,7 +10,8 @@ description: >
     (`pending`/`approved`/`rejected`), `verified`, `created_at`.
 
 
-    **TableView orderable fields**: `id`, `rating`, `created_at`.
+    **TableView orderable fields**: `id`, `rating`, `likes_count` (shoppers' "helpful" votes),
+    `created_at`.
 
 
     Response shape moved from un-paginated `{ data }` to `{ data, meta }` — this is the breaking

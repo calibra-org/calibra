@@ -13,8 +13,10 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { FOCUS_RING } from "./styles";
 
 /**
- * A toggle switch on Base UI Switch (`role="switch"`). With `label`, the whole row is the hit target
- * (52px filter rows: "only available items", "only discounted").
+ * A toggle switch on Base UI Switch (`role="switch"`). Off: a hairline-outlined pill with a small
+ * grey knob at the start; on: an accent pill with a larger white knob at the end — the knob slides
+ * and grows in one eased motion (reduced motion: instant). With `label`, the whole row is the hit
+ * target (filter rows: "only available items", "only discounted").
  */
 export function Switch({
     checked,
@@ -37,16 +39,23 @@ export function Switch({
             onCheckedChange={(next) => onCheckedChange(next)}
             disabled={disabled}
             className={cn(
-                "relative inline-flex h-6 w-10 shrink-0 items-center rounded-pill bg-surface p-0.5 ring-[1.5px] ring-control-border transition-colors ring-inset data-checked:bg-accent data-checked:ring-accent data-disabled:opacity-50",
+                "group/switch relative inline-block h-6 w-11 shrink-0 rounded-pill bg-surface ring-[1.5px] ring-control-border/55 transition-[background-color,box-shadow] duration-200 ring-inset",
+                "hover:ring-control-border data-checked:bg-accent data-checked:ring-accent data-disabled:opacity-50",
                 FOCUS_RING,
             )}
         >
-            <BaseSwitch.Thumb className="m-0.5 size-4 rounded-full bg-control-border transition-[translate,background-color] duration-150 data-checked:translate-x-4 data-checked:bg-accent-foreground rtl:data-checked:-translate-x-4" />
+            <BaseSwitch.Thumb
+                className={cn(
+                    "absolute inset-y-0 start-[5px] my-auto size-3.5 rounded-full bg-control-border/75 transition-[translate,width,height,background-color] duration-200 ease-(--ease-out-expo)",
+                    "group-hover/switch:bg-control-border",
+                    "data-checked:size-4.5 data-checked:translate-x-[18px] data-checked:bg-accent-foreground data-checked:shadow-xs rtl:data-checked:-translate-x-[18px]",
+                )}
+            />
         </BaseSwitch.Root>
     );
     if (!label) return control;
     return (
-        <label className={cn("flex min-h-13 cursor-pointer items-center gap-3 py-2", className)}>
+        <label className={cn("flex min-h-12 cursor-pointer items-center gap-3 py-2", className)}>
             <span className="min-w-0 flex-1">
                 <span className="block text-body font-medium text-foreground">{label}</span>
                 {description ? <span className="block text-body-sm text-muted-foreground">{description}</span> : null}
@@ -90,19 +99,32 @@ export function Checkbox({
     );
 }
 
+const RADIO_GROUP_LAYOUT = { rows: "divide-y divide-divider", list: "flex flex-col", cards: "grid gap-2" } as const;
+
+const RADIO_ROW = {
+    rows: "pressable-row min-h-13 py-2",
+    list: "pressable-row -mx-2 min-h-10 rounded-control px-2 py-1.5 hover:bg-muted has-data-checked:font-medium",
+    cards: "pressable rounded-tile border border-border p-3 [--press-scale:0.985] has-data-checked:border-accent-ink has-data-checked:bg-accent-soft/50",
+} as const;
+
 export interface RadioOption {
     value: string;
     label: ReactNode;
     description?: ReactNode;
     /** Content at the row end (a price, a swatch, a count). */
     end?: ReactNode;
+    /** Content between the radio and the label (a carrier logo, an icon tile). */
+    leading?: ReactNode;
     disabled?: boolean;
 }
 
 /**
  * A radio list on Base UI RadioGroup (arrow keys move the selection). `rows` lays options out as
- * 52px list rows with dividers (sort sheet, brand filter, shipping methods); `cards` as bordered
- * selectable cards (payment methods, addresses).
+ * 52px list rows with dividers (sort sheet, shipping methods, the phone filter screens); `list` as
+ * compact 40px rows without dividers that tint on hover (the desktop filter sidebar's facets; they
+ * bleed 0.5rem into the container's padding so the tint has room); `cards` as bordered selectable
+ * cards (payment methods, addresses, shipping options). `align="start"` top-aligns the radio and
+ * the slots for multi-line cards.
  */
 export function RadioGroup({
     value,
@@ -111,12 +133,14 @@ export function RadioGroup({
     variant = "rows",
     label,
     name,
+    align = "center",
     className,
 }: {
     value: string | null;
     onValueChange: (value: string) => void;
     options: RadioOption[];
-    variant?: "rows" | "cards";
+    variant?: "rows" | "list" | "cards";
+    align?: "center" | "start";
     /** Accessible group label. */
     label?: string;
     name?: string;
@@ -128,16 +152,16 @@ export function RadioGroup({
             onValueChange={(next) => onValueChange(String(next))}
             aria-label={label}
             name={name}
-            className={cn(variant === "rows" ? "divide-y divide-divider" : "grid gap-2", className)}
+            className={cn(RADIO_GROUP_LAYOUT[variant], className)}
         >
             {options.map((option) => (
                 <label
                     key={option.value}
+                    data-value={option.value}
                     className={cn(
-                        "flex cursor-pointer items-center gap-3",
-                        variant === "rows"
-                            ? "min-h-13 py-2"
-                            : "rounded-tile border border-border p-3 transition-colors has-data-checked:border-accent-ink has-data-checked:bg-accent-soft/50",
+                        "flex cursor-pointer gap-3",
+                        align === "start" ? "items-start" : "items-center",
+                        RADIO_ROW[variant],
                         option.disabled && "cursor-not-allowed opacity-50",
                     )}
                 >
@@ -151,6 +175,7 @@ export function RadioGroup({
                     >
                         <Radio.Indicator className="size-2.5 rounded-full bg-accent" />
                     </Radio.Root>
+                    {option.leading}
                     <span className="min-w-0 flex-1">
                         <span className="block text-body text-foreground">{option.label}</span>
                         {option.description ? (
@@ -167,6 +192,11 @@ export function RadioGroup({
 /**
  * A range slider on Base UI Slider (two thumbs for a `[min, max]` value, arrow keys step). RTL-aware
  * through the layout's `DirectionProvider`. `thumbLabels` names each thumb for screen readers.
+ *
+ * The thumbs are edge-aligned (`thumbAlignment="edge"`): at `min`/`max` a thumb sits inside the
+ * control instead of hanging half past its end, and the root's inline padding leaves room for the
+ * focus ring — so no overflow-clipping parent (an accordion panel, a sheet) can cut them off. The
+ * 44px track is `data-base-ui-swipe-ignore`: dragging a thumb inside a bottom sheet never moves the sheet.
  */
 export function RangeSlider({
     value,
@@ -195,9 +225,13 @@ export function RangeSlider({
             step={step}
             onValueChange={(next) => onValueChange(next as [number, number])}
             onValueCommitted={(next) => onValueCommitted?.(next as [number, number])}
-            className={cn("w-full", className)}
+            thumbAlignment="edge"
+            className={cn("w-full px-1", className)}
         >
-            <BaseSlider.Control className="flex h-8 w-full touch-none items-center select-none">
+            <BaseSlider.Control
+                data-base-ui-swipe-ignore=""
+                className="flex h-11 w-full cursor-pointer touch-none items-center select-none"
+            >
                 <BaseSlider.Track className="h-1 w-full rounded-pill bg-border">
                     <BaseSlider.Indicator className="rounded-pill bg-accent" />
                     {thumbLabels.map((label, index) => (
@@ -205,7 +239,7 @@ export function RangeSlider({
                             key={label}
                             index={index}
                             aria-label={label}
-                            className="size-5 rounded-full border-2 border-accent bg-surface shadow-xs outline-none has-focus-visible:ring-4 has-focus-visible:ring-ring"
+                            className="size-5 cursor-grab rounded-full border-2 border-accent bg-surface shadow-xs transition-[scale,box-shadow] duration-150 outline-none hover:scale-110 active:cursor-grabbing data-dragging:scale-110 has-focus-visible:ring-[3px] has-focus-visible:ring-ring"
                         />
                     ))}
                 </BaseSlider.Track>

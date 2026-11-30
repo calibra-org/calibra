@@ -14,6 +14,11 @@ properties:
     sale_ends_at: { type: [string, "null"], format: date-time }
     effective_price: { type: [integer, "null"] }
     on_sale: { type: boolean }
+    deal:
+        oneOf:
+            - $ref: "./ProductDeal.yaml"
+            - type: "null"
+        description: The live deal pricing this variation (its own, else the product-wide one); `null` when none.
     weight_grams: { type: [integer, "null"] }
     length_mm: { type: [integer, "null"] }
     width_mm: { type: [integer, "null"] }

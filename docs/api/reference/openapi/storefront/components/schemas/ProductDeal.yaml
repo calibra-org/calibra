@@ -1,0 +1,21 @@
+title: ProductDeal
+description: >
+    The live curated deal pricing a product or variation («پیشنهاد شگفت‌انگیز»), `null` when none
+    is live. While it is live its `price` is the `effective_price` (it beats the sale price) and
+    `on_sale` is true. A capped deal reports how much of its allocation is sold and how many units
+    remain at the deal price; the deal ends early when they run out. `per_order_limit` caps the
+    quantity one order may hold at the deal price.
+type: object
+properties:
+    id: { type: integer }
+    variation_id:
+        type: [integer, "null"]
+        description: The variation the deal is for; `null` = every variation without its own deal.
+    price: { type: integer, description: Deal price in Rial minor units. }
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time, description: Exclusive end — the countdown target. }
+    quantity_cap: { type: [integer, "null"], description: Units allocated to the deal; `null` = uncapped. }
+    sold_percent: { type: [integer, "null"], minimum: 0, maximum: 100, description: Whole percent of the cap sold. }
+    remaining: { type: [integer, "null"], minimum: 0, description: Units left at the deal price; `null` = uncapped. }
+    per_order_limit: { type: [integer, "null"], minimum: 1 }
+required: [id, variation_id, price, starts_at, ends_at, quantity_cap, sold_percent, remaining, per_order_limit]

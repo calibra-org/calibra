@@ -1,0 +1,33 @@
+operationId: catalogProductsReviewsUnvote
+summary: Take back a review vote
+description: >
+    Members only — a guest gets 401. Clears the signed-in shopper's vote on the review and moves
+    its counters back. Without a vote this is a no-op that returns the current state. Same 404 /
+    403 rules as the vote endpoint.
+tags: [Catalog]
+security:
+    - BearerAuth: []
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - { name: review_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: "The review with its updated counts and `my_vote: null`."
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Review.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

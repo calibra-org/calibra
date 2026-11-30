@@ -1,8 +1,9 @@
 import type PaymentGateway from "#models/payment_gateway";
 import type Region from "#models/region";
 import type { PaymentAdapter } from "#services/adapters/base_redirect_gateway";
-import type { ShippingRateOption } from "#services/shipping_rate_service";
+import type { RatePresentation, ShippingRateOption } from "#services/shipping_rate_service";
 import { pickTranslation } from "#transformers/i18n_helpers";
+import { serializeRatePresentation } from "#transformers/shipping_rate_presentation";
 
 /** Display names for the offline (non-PSP) methods, which carry no provider metadata of their own. */
 const OFFLINE_METHOD_NAMES: Record<string, { fa: string; en: string }> = {
@@ -71,13 +72,14 @@ export function toStorefrontRegion(region: Region, locale: string) {
  */
 export function toShippingEstimateRate(
     rate: ShippingRateOption,
+    presentation: RatePresentation,
     hasSlots: boolean,
     earliest: { date: string; startsAt: string; endsAt: string } | null,
 ) {
     return {
         id: rate.id,
         method_code: rate.methodCode,
-        title: rate.title,
+        ...serializeRatePresentation(presentation),
         cost: rate.cost,
         has_delivery_slots: hasSlots,
         earliest_slot: earliest === null ? null : { date: earliest.date, starts_at: earliest.startsAt, ends_at: earliest.endsAt },

@@ -1,0 +1,25 @@
+operationId: adminDealsReorder
+summary: Reorder deals
+description: >
+    Sets the display order by drag and drop. `ids` must list every deal exactly once (422
+    `reorder.mismatch` otherwise). An unchanged order writes nothing.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminDealReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The deals in display order.
+        content:
+            application/json:
+                schema: { $ref: "../../components/schemas/AdminDealList.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
