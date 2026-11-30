@@ -17,9 +17,13 @@ import { Button } from "../ui/button";
 import { Field, Input } from "../ui/field";
 import { ChevronForward } from "../ui/layout";
 import { Menu } from "../ui/menu";
+import { useOverlay } from "../ui/overlay";
 import { Sheet } from "../ui/sheet";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 import { useToast } from "../ui/toast";
+
+/** What the list sheet is open for. */
+type ListSheet = { mode: "create" } | { mode: "rename" | "delete"; list: Wishlist };
 
 /**
  * "My lists": favourites (what the heart fills; cannot be renamed or deleted) and the shopper's
@@ -33,35 +37,36 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
     const toast = useToast();
     const router = useRouter();
     const locale = useLocale();
-    const [sheet, setSheet] = useState<{ mode: "create" } | { mode: "rename" | "delete"; list: Wishlist } | null>(null);
+    const sheet = useOverlay<ListSheet>();
+    const target = sheet.payload;
     const [name, setName] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
 
-    const openSheet = (next: NonNullable<typeof sheet>) => {
+    const openSheet = (next: ListSheet) => {
         setError(null);
         setName(next.mode === "rename" ? next.list.name : "");
-        setSheet(next);
+        sheet.open(next);
     };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (!sheet) return;
-        if (sheet.mode !== "delete" && name.trim() === "") return setError(t("nameRequired"));
+        if (!target) return;
+        if (target.mode !== "delete" && name.trim() === "") return setError(t("nameRequired"));
         startTransition(async () => {
-            if (sheet.mode === "create") {
+            if (target.mode === "create") {
                 const result = await run(() => createList(name));
                 if (!result.ok) return setError(result.error);
                 toast({ tone: "success", title: t("listCreated", { name: result.data.name }) });
-            } else if (sheet.mode === "rename") {
-                const result = await run(() => renameList(sheet.list.id, name));
+            } else if (target.mode === "rename") {
+                const result = await run(() => renameList(target.list.id, name));
                 if (!result.ok) return setError(result.error);
             } else {
-                const result = await run(() => deleteList(sheet.list.id));
+                const result = await run(() => deleteList(target.list.id));
                 if (!result.ok) return setError(result.error);
-                toast({ tone: "info", title: t("listDeleted", { name: sheet.list.name }) });
+                toast({ tone: "info", title: t("listDeleted", { name: target.list.name }) });
             }
-            setSheet(null);
+            sheet.close();
             router.refresh();
         });
     };
@@ -69,7 +74,7 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
     const titles = {
         create: t("newList"),
         rename: t("rename"),
-        delete: sheet && sheet.mode !== "create" ? t("deleteList", { name: sheet.list.name }) : "",
+        delete: target && target.mode !== "create" ? t("deleteList", { name: target.list.name }) : "",
     };
 
     return (
@@ -138,45 +143,50 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
             >
                 {t("newList")}
             </Button>
-            <Sheet
-                open={sheet !== null}
-                onOpenChange={(open) => (open ? null : setSheet(null))}
-                title={sheet ? titles[sheet.mode] : ""}
-                footer={
-                    <Button
-                        type="submit"
-                        form="list-form"
-                        block
-                        size="lg"
-                        loading={pending}
-                        variant={sheet?.mode === "delete" ? "danger" : "primary"}
-                    >
-                        {sheet?.mode === "create" ? t("create") : sheet?.mode === "delete" ? tb("listDeleteConfirm") : t("save")}
-                    </Button>
-                }
-            >
-                <form id="list-form" onSubmit={submit} noValidate>
-                    {sheet?.mode === "delete" ? (
-                        <p className="text-body text-muted-foreground">{tb("listDeleteBody")}</p>
-                    ) : (
-                        <Field label={t("rename")} htmlFor="list-name" error={error}>
-                            <Input
-                                id="list-name"
-                                value={name}
-                                maxLength={80}
-                                placeholder={t("newListPlaceholder")}
-                                onChange={(event) => setName(event.target.value)}
-                                invalid={Boolean(error)}
-                            />
-                        </Field>
-                    )}
-                    {sheet?.mode === "delete" && error ? (
-                        <p role="alert" className="mt-2 text-body-sm text-danger-ink">
-                            {error}
-                        </p>
-                    ) : null}
-                </form>
-            </Sheet>
+            {target ? (
+                <Sheet
+                    {...sheet.props}
+                    title={titles[target.mode]}
+                    footer={
+                        <Button
+                            type="submit"
+                            form="list-form"
+                            block
+                            size="lg"
+                            loading={pending}
+                            variant={target.mode === "delete" ? "danger" : "primary"}
+                        >
+                            {target.mode === "create"
+                                ? t("create")
+                                : target.mode === "delete"
+                                  ? tb("listDeleteConfirm")
+                                  : t("save")}
+                        </Button>
+                    }
+                >
+                    <form id="list-form" onSubmit={submit} noValidate>
+                        {target.mode === "delete" ? (
+                            <p className="text-body text-muted-foreground">{tb("listDeleteBody")}</p>
+                        ) : (
+                            <Field label={t("rename")} htmlFor="list-name" error={error}>
+                                <Input
+                                    id="list-name"
+                                    value={name}
+                                    maxLength={80}
+                                    placeholder={t("newListPlaceholder")}
+                                    onChange={(event) => setName(event.target.value)}
+                                    invalid={Boolean(error)}
+                                />
+                            </Field>
+                        )}
+                        {target.mode === "delete" && error ? (
+                            <p role="alert" className="mt-2 text-body-sm text-danger-ink">
+                                {error}
+                            </p>
+                        ) : null}
+                    </form>
+                </Sheet>
+            ) : null}
         </div>
     );
 }
