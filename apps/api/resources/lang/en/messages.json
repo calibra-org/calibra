@@ -210,7 +210,7 @@
         },
         "banners": {
             "not_found": "Banner not found.",
-            "moved_to_composer": "Banners are now edited on the shop itself: open Customize shop.",
+            "moved_to_composer": "Banners are now edited on the shop itself: open “Edit shop design”.",
             "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
             "invalid_timestamp": "That date and time is not valid.",
             "invalid_window": "The end time must be after the start time.",
@@ -245,7 +245,7 @@
             "title_required": "Enter a Persian title."
         },
         "composer": {
-            "branding_moved": "Branding moved to the shop customizer: open “Customize shop” to change it.",
+            "branding_moved": "Branding moved to Shop design: open “Edit shop design” to change it.",
             "session": "Your editing session has ended. Open “Customize shop” from the admin panel again.",
             "forbidden": "You don't have permission to design this shop.",
             "not_composable": "This shop's template can't be customized yet.",

@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { normalizeDesign } from "@calibra/composer";
+import { normalizeDesign, validateDocument } from "@calibra/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
@@ -14,6 +14,7 @@ import {
     writeDraft,
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
+import { resolveRefs } from "#services/composer/ref_resolver";
 import { currentTenantId } from "#services/tenant_context";
 import { composerVersionsView } from "#table_views/composer/design_versions";
 import { toDesignVersion, toVersionSummary } from "#transformers/composer_transformer";
@@ -75,7 +76,10 @@ export default class ComposerVersionsController {
         return version;
     }
 
-    /** `GET /api/v1/composer/versions/:id` — one version with its document (preview). */
+    /**
+     * `GET /api/v1/composer/versions/:id` — one version with its document and its references resolved
+     * for the request locale (the editor's read-only preview renders it like the draft).
+     */
     async show(ctx: HttpContext) {
         const { user } = editorOf(ctx);
         const { template, manifest, shopName } = await composableTemplate(ctx);
@@ -83,8 +87,15 @@ export default class ComposerVersionsController {
         const version = await this.find(ctx, template);
         const publishers = await publishersOf([version]);
         const current = design.publishedVersionId === null ? null : Number(design.publishedVersionId);
+        const document = normalizeDesign(version.document, manifest);
+        const { refs } = validateDocument(document, manifest);
+        const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
+        const resolved = await resolveRefs(
+            { media: unique(refs.media), collections: unique(refs.collections), categories: unique(refs.categories) },
+            ctx.i18n.locale,
+        );
         return {
-            data: { ...toDesignVersion(version, publishers, current), document: normalizeDesign(version.document, manifest) },
+            data: { ...toDesignVersion(version, publishers, current), document, refs: resolved },
         };
     }
 

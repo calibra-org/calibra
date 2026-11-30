@@ -545,7 +545,7 @@ export interface paths {
         };
         /**
          * One published version (preview)
-         * @description The version with its document, for the editor's preview. Another shop's version id is 404.
+         * @description The version with its document and its media / collection / category references resolved for the request locale, for the editor's read-only preview. Another shop's version id is 404.
          */
         get: operations["composerVersionsShow"];
         put?: never;
@@ -3817,6 +3817,7 @@ export interface components {
         /** DesignVersionDetail */
         DesignVersionDetail: components["schemas"]["DesignVersion"] & {
             document: components["schemas"]["DesignDocument"];
+            refs: components["schemas"]["ComposerResolvedRefs"];
         };
         /** ComposerRestoreResult */
         ComposerRestoreResult: {

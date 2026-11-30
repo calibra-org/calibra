@@ -2,6 +2,7 @@ title: DesignVersionDetail
 allOf:
     - $ref: "./DesignVersion.yaml"
     - type: object
-      required: [document]
+      required: [document, refs]
       properties:
           document: { $ref: "./DesignDocument.yaml" }
+          refs: { $ref: "./ComposerResolvedRefs.yaml" }
