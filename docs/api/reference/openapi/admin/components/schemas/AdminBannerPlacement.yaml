@@ -5,7 +5,7 @@ description: >
     them side by side as tiles. Desktop artwork is required, mobile artwork optional.
 required: [key, layout, max_banners, desktop, mobile, banner_count, live_count]
 properties:
-    key: { type: string, enum: [home_hero, home_promo] }
+    key: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] }
     layout: { type: string, enum: [carousel, grid] }
     max_banners: { type: integer }
     desktop: { $ref: "./ArtworkSize.yaml" }

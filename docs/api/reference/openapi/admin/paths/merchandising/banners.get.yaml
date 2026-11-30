@@ -6,7 +6,7 @@ description: >
 tags: [Admin / Merchandising]
 
 parameters:
-    - { name: placement, in: query, required: true, schema: { type: string, enum: [home_hero, home_promo] } }
+    - { name: placement, in: query, required: true, schema: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] } }
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
 responses:

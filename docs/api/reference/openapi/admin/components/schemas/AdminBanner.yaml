@@ -8,7 +8,7 @@ required:
     [id, placement, position, is_active, status, link_url, starts_at, ends_at, desktop_media, mobile_media, translations, created_at, updated_at]
 properties:
     id: { type: integer }
-    placement: { type: string, enum: [home_hero, home_promo] }
+    placement: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] }
     position: { type: integer, minimum: 0, description: Display rank inside the placement (set by drag and drop). }
     is_active: { type: boolean }
     status: { type: string, enum: [live, scheduled, expired, inactive, missing_image] }

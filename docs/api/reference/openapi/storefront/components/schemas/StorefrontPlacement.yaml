@@ -6,7 +6,7 @@ description: >
     (at `mobile_aspect`) when it has one.
 required: [key, layout, desktop_aspect, mobile_aspect, banners]
 properties:
-    key: { type: string, enum: [home_hero, home_promo] }
+    key: { type: string, enum: [home_hero, home_promo, home_duo_1, home_duo_2] }
     layout: { type: string, enum: [carousel, grid] }
     desktop_aspect: { $ref: "./PlacementAspect.yaml" }
     mobile_aspect: { $ref: "./PlacementAspect.yaml" }

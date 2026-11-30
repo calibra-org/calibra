@@ -2865,7 +2865,7 @@ export interface components {
          */
         StorefrontPlacement: {
             /** @enum {string} */
-            key: "home_hero" | "home_promo";
+            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             /** @enum {string} */
             layout: "carousel" | "grid";
             desktop_aspect: components["schemas"]["PlacementAspect"];
