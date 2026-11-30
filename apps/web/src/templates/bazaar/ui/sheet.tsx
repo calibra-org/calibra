@@ -117,7 +117,9 @@ function Footer({ footer, roomy }: { footer?: ReactNode; roomy?: boolean }) {
         <div
             className={cn(
                 "shrink-0 border-t border-divider bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-bar",
-                roomy && "md:rounded-b-sheet md:px-6 md:py-4 md:shadow-none",
+                /** As a centred dialog (md+) the footer follows the popup's rounded corners, with the divider instead of a bar shadow. */
+                "md:rounded-b-sheet md:shadow-none",
+                roomy && "md:px-6 md:py-4",
             )}
         >
             {footer}
