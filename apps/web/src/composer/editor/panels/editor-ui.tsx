@@ -8,10 +8,19 @@ import { type OverlayController, useOverlay } from "../ui";
 /**
  * The editor chrome's own state (which panel or dialog is open), separate from the document store:
  * none of it is undoable or saved. The settings panel is a docked side sheet (a plain region, not a
- * modal: the canvas stays live next to it); the gallery is an overlay carrying the insertion point
- * it was opened for.
+ * modal: the canvas stays live next to it); the gallery carries the insertion point it was opened
+ * for and, like the settings and the top-bar panels, takes the sidebar on a wide editor (a bottom
+ * sheet on a phone-sized one). Opening one of the three closes the others.
  */
-export type SettingsTarget = { kind: "section"; id: string; focusField?: string } | { kind: "page" };
+export type SettingsTarget =
+    | {
+          kind: "section";
+          id: string;
+          focusField?: string;
+          /** Bumped by each "go to the field", so asking twice focuses twice. */
+          focusSeq?: number;
+      }
+    | { kind: "page" };
 
 export interface InsertionPoint {
     zone: string;
@@ -26,7 +35,10 @@ export interface EditorUi {
     panel: string | null;
     togglePanel(key: string): void;
     closePanel(): void;
+    /** "Add a section": `isOpen` + `payload` (the insertion point); open and close it through the two below. */
     gallery: OverlayController<InsertionPoint>;
+    openGallery(point: InsertionPoint): void;
+    closeGallery(): void;
     /** "Delete «…»?" before a section is removed (`confirmRemove.open({ id, opener })`). */
     confirmRemove: OverlayController<RemoveRequest>;
     publishOpen: boolean;
@@ -63,15 +75,24 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             openSettings: (target) => {
                 setSettings(target);
                 setPanel(null);
+                gallery.close();
             },
             closeSettings: () => setSettings(null),
             panel,
             togglePanel: (key) => {
                 setPanel((open) => (open === key ? null : key));
                 setSettings(null);
+                gallery.close();
             },
             closePanel: () => setPanel(null),
             gallery,
+            openGallery: (point) => {
+                setSettings(null);
+                setPanel(null);
+                setOutlineOpen(false);
+                gallery.open(point);
+            },
+            closeGallery: gallery.close,
             confirmRemove,
             publishOpen,
             setPublishOpen,

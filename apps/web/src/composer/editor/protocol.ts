@@ -69,7 +69,11 @@ export type ShellMessage =
     | { kind: "highlight"; hover: string | null; selected: string | null }
     | { kind: "patch"; patch: FramePatch }
     | { kind: "theme"; css: string }
-    | { kind: "scroll-to"; id: string }
+    /**
+     * Bring a section into view: centred, or with `seam` its top (`before`) or bottom (`after`) edge
+     * at 40% of the viewport (where the gallery's insertion marker should sit, clear of a bottom sheet).
+     */
+    | { kind: "scroll-to"; id: string; seam?: "before" | "after" }
     | { kind: "slide"; id: string; index: number }
     | { kind: "refresh" }
     | { kind: "device"; device: "mobile" | "desktop" }
@@ -182,7 +186,9 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
         case "theme":
             return isString(m.css) ? (m as ShellMessage) : null;
         case "scroll-to":
-            return isString(m.id) ? (m as ShellMessage) : null;
+            return isString(m.id) && (m.seam === undefined || m.seam === "before" || m.seam === "after")
+                ? (m as ShellMessage)
+                : null;
         case "slide":
             return isString(m.id) && Number.isInteger(m.index) && (m.index as number) >= 0 ? (m as ShellMessage) : null;
         case "refresh":

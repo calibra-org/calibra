@@ -29,6 +29,16 @@ test("typing in a field keeps its own keys, except save and Escape", () => {
     assert.equal(shortcutFor(key("Escape", { typing: true })), "escape");
 });
 
+test("inside the gallery the section keys stay quiet, the editor's own keys still work", () => {
+    const inGallery = { inGallery: true };
+    assert.equal(shortcutFor(key("Delete", inGallery)), null);
+    assert.equal(shortcutFor(key("s", inGallery)), null);
+    assert.equal(shortcutFor(key("ArrowDown", { altKey: true, ...inGallery })), null);
+    assert.equal(shortcutFor(key("d", { metaKey: true, ...inGallery })), null);
+    assert.equal(shortcutFor(key("z", { ctrlKey: true, ...inGallery })), "undo");
+    assert.equal(shortcutFor(key("Escape", inGallery)), "escape");
+});
+
 test("section keys: Alt+arrows move, Delete removes, S opens settings, ⌘D duplicates, ? helps", () => {
     assert.equal(shortcutFor(key("ArrowUp", { altKey: true })), "move-up");
     assert.equal(shortcutFor(key("ArrowDown", { altKey: true })), "move-down");

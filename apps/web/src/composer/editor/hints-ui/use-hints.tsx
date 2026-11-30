@@ -15,7 +15,7 @@ import {
 import { useEditor } from "../state/context";
 import { same } from "../state/delta";
 
-import { collectHints, dismissKey, type PageHints } from "./collect";
+import { collectHints, dismissKey, type PageHints, sectionHintView, type SectionHintView, type ShownHint } from "./collect";
 
 /**
  * The page's hints for every editor surface (toolbar dot, settings panel, outline badges), with
@@ -47,7 +47,7 @@ function writeDismissed(keys: Set<string>) {
     }
 }
 
-const NO_HINTS: Hint[] = [];
+const NO_HINTS: ShownHint[] = [];
 const EMPTY: PageHints = { bySection: new Map(), page: NO_HINTS, count: 0 };
 
 /** A tiny external store of the current hints; `set` keeps every list that did not change. */
@@ -61,7 +61,7 @@ function createHintsStore() {
             return () => listeners.delete(listener);
         },
         set(next: PageHints) {
-            const bySection = new Map<string, Hint[]>();
+            const bySection = new Map<string, ShownHint[]>();
             let changed = next.bySection.size !== current.bySection.size || next.count !== current.count;
             for (const [id, list] of next.bySection) {
                 const previous = current.bySection.get(id);
@@ -136,10 +136,16 @@ export function useHints(): PageHints {
 }
 
 /** One section's hints (a stable list: re-renders only when that section's hints change). */
-export function useSectionHints(id: string): Hint[] {
+export function useSectionHints(id: string): ShownHint[] {
     const { store } = useHintsContext();
     const pick = () => store.get().bySection.get(id) ?? NO_HINTS;
     return useSyncExternalStore(store.subscribe, pick, pick);
+}
+
+/** One section's hints laid out for a surface: the summary, the per-field lines, the rest (`sectionHintView`). */
+export function useSectionHintView(id: string): SectionHintView {
+    const hints = useSectionHints(id);
+    return useMemo(() => sectionHintView(hints), [hints]);
 }
 
 /** "Don't show again". */

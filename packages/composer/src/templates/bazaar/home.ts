@@ -27,6 +27,11 @@ const kit = (part: string): MessageKey => `composer.sections.kit.${part}`;
 const field = (name: string): MessageKey => kit(`fields.${name}`);
 const option = (group: string, value: string): MessageKey => kit(`options.${group}.${value}`);
 const hint = (name: string): MessageKey => kit(`hints.${name}`);
+/**
+ * "This section shows nothing until …" copy: the editor's hint AND the canvas placeholder of the
+ * empty section read the same key, so the merchant meets one sentence for one problem.
+ */
+const empty = (reason: string): MessageKey => kit(`empty.${reason}`);
 const preset = (section: string, key: string): MessageKey => `composer.sections.${section}.presets.${key}`;
 
 /** Hard caps for the home's titles (a rail title is one line on a phone). */
@@ -138,7 +143,7 @@ export const samePickTwice =
                 (other.settings[key] as { id?: number } | null | undefined)?.id === picked,
         );
         return earlier && sections.indexOf(earlier) < sections.indexOf(section)
-            ? { id: `duplicate_${key}`, level: "warning", message }
+            ? { id: `duplicate_${key}`, level: "warning", message, action: { kind: "open_field", field: key } }
             : null;
     };
 
@@ -171,7 +176,7 @@ const badgesCount: HintRule = ({ section }) => {
         return {
             id: "badges_empty",
             level: "warning",
-            message: hint("badges_empty"),
+            message: empty("badges_empty"),
             action: { kind: "open_field", field: "items" },
         };
     }
@@ -191,9 +196,33 @@ const hasText = (value: unknown): boolean => {
     return Boolean(text && (text.fa?.trim() || text.en?.trim()));
 };
 
-/** A story needs words, and a button needs somewhere to go. */
+/** Nothing in the story yet: the canvas shows its empty outline, and the editor asks for both at once. */
+const storyBlank = (settings: Record<string, unknown>): boolean =>
+    !settings.image && !hasText(settings.title) && !hasText(settings.body);
+
+/**
+ * A story needs an image and words, and a button needs somewhere to go. A blank story is one
+ * problem ("add an image and a few words"), never an image warning and a title warning at once.
+ */
 const storyComplete: HintRule = ({ section }) => {
-    if (!hasText(section.settings.title)) {
+    const settings = section.settings;
+    if (storyBlank(settings)) {
+        return {
+            id: "story_empty",
+            level: "warning",
+            message: empty("story_empty"),
+            action: { kind: "open_field", field: "image" },
+        };
+    }
+    if (!settings.image) {
+        return {
+            id: "empty_image",
+            level: "warning",
+            message: hint("pick_image"),
+            action: { kind: "open_field", field: "image" },
+        };
+    }
+    if (!hasText(settings.title)) {
         return {
             id: "story_title",
             level: "warning",
@@ -201,7 +230,7 @@ const storyComplete: HintRule = ({ section }) => {
             action: { kind: "open_field", field: "title" },
         };
     }
-    if (hasText(section.settings.cta) && !section.settings.link) {
+    if (hasText(settings.cta) && !settings.link) {
         return {
             id: "story_cta_link",
             level: "warning",
@@ -414,7 +443,7 @@ export const COLLECTION_RAIL = defineSection("collection_rail", {
     ],
     presets: presets("collection_rail", { plain: { card: "plain" }, boxed: { card: "boxed" } }),
     hints: [
-        pickerEmpty("collection", hint("pick_collection")),
+        pickerEmpty("collection", empty("pick_collection")),
         collectionHasProducts,
         samePickTwice("collection", hint("same_collection")),
     ],
@@ -449,7 +478,7 @@ export const CATEGORY_RAIL = home("category_rail", {
         newest: { sort: "newest" },
         discount: { sort: "discount" },
     }),
-    hints: [pickerEmpty("category", hint("pick_category")), samePickTwice("category", hint("same_category"))],
+    hints: [pickerEmpty("category", empty("pick_category")), samePickTwice("category", hint("same_category"))],
 });
 
 /** A category stage: its name, its sub-categories as chips, and four of its products. */
@@ -466,7 +495,7 @@ export const CATEGORY_SPOTLIGHT = home("category_spotlight", {
     ],
     presets: presets("category_spotlight", { soft: { tone: "accent_soft" }, muted: { tone: "muted" } }),
     hints: [
-        pickerEmpty("category", hint("pick_category")),
+        pickerEmpty("category", empty("pick_category")),
         samePickTwice("category", hint("same_category")),
         notBackToBack(hint("spotlight_back_to_back")),
     ],
@@ -513,7 +542,7 @@ export const STORY = home("story", {
         ...dividerFields,
     ],
     presets: presets("story", { image_start: { layout: "image_start" }, image_end: { layout: "image_end" } }),
-    hints: [pickerEmpty("image", hint("pick_image")), storyComplete, notBackToBack(hint("story_back_to_back"))],
+    hints: [storyComplete, notBackToBack(hint("story_back_to_back"))],
 });
 
 const badge = (icon: string, fa: string, en: string, bodyFa: string, bodyEn: string): IconItem => ({

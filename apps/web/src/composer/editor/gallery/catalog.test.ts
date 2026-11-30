@@ -3,7 +3,7 @@ import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { filterGallery, firstAvailable, galleryFor, searchable } from "./catalog";
+import { filterGallery, firstAvailable, galleryFor, searchable, splitGallery } from "./catalog";
 
 function design(): DesignDocument {
     const manifest = BAZAAR_MANIFEST;
@@ -66,4 +66,18 @@ test("search matches every word, Arabic letters and ZWNJ included", () => {
         ["bazaar.best_sellers"],
     );
     assert.equal(filterGallery(groups, "   ", () => "").length, groups.length);
+});
+
+test("the sidebar lists what fits here by group, and keeps what does not apart with its reason", () => {
+    const groups = galleryFor(design(), BAZAAR_MANIFEST, "home", "main", 0);
+    const { available, unavailable } = splitGallery(groups);
+    assert.ok(available.length > 0);
+    assert.ok(available.every((group) => group.entries.length > 0 && group.entries.every((entry) => entry.reason === null)));
+    assert.ok(unavailable.length > 0 && unavailable.every((entry) => entry.reason !== null));
+    assert.ok(unavailable.some((entry) => entry.definition.type === "bazaar.hero"));
+    assert.equal(
+        available.reduce((sum, group) => sum + group.entries.length, 0) + unavailable.length,
+        groups.reduce((sum, group) => sum + group.entries.length, 0),
+    );
+    assert.deepEqual(splitGallery([]), { available: [], unavailable: [] });
 });

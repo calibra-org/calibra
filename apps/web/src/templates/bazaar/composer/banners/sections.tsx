@@ -80,7 +80,7 @@ function bannersFor(settings: BannerSettings, top: HomeTop | null, context: Home
 async function EmptyBanner({ name, context }: { name: string; context: HomeContext }) {
     if (!context.edit) return null;
     const t = await getTranslations("composer.sections");
-    return <EmptySectionPlaceholder label={t(`${name}.label`)} hint={t("banners_empty_hint")} />;
+    return <EmptySectionPlaceholder label={t(`${name}.label`)} hint={t(`${name}.hint_empty`)} />;
 }
 
 const HERO_ASPECT: BannerAspect = { desktop: { width: 1800, height: 500 }, mobile: { width: 1200, height: 600 } };

@@ -9,6 +9,7 @@ export { Skeleton } from "#/templates/bazaar/ui/feedback";
 export { Dialog } from "#/templates/bazaar/ui/dialog";
 export { Field, Input } from "#/templates/bazaar/ui/field";
 export { Menu } from "#/templates/bazaar/ui/menu";
+export { Collapsible } from "#/templates/bazaar/ui/collapsible";
 export { Notice } from "#/templates/bazaar/ui/notice";
 export { Popover } from "#/templates/bazaar/ui/popover";
 export { ScrollArea } from "#/templates/bazaar/ui/scroll-area";

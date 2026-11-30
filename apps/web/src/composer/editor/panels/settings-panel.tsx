@@ -8,8 +8,9 @@ import { createElement, memo, type ReactNode, useEffect, useRef, useState } from
 
 import { useLabel, useReasonText, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
-import { HintList } from "../hints-ui/hint-list";
-import { useSectionHints } from "../hints-ui/use-hints";
+import type { HintTone, ShownHint } from "../hints-ui/collect";
+import { FieldHint, HintList, HintSummary } from "../hints-ui/hint-list";
+import { useSectionHintView } from "../hints-ui/use-hints";
 import { fieldControl } from "../registries";
 import { useEditor } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
@@ -124,16 +125,18 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
     );
     const pageSettings = useEditor((s) => s.doc.pages[s.page]?.settings ?? NO_SETTINGS);
     const pageKey = useEditor((s) => s.page);
-    const sectionHints = useSectionHints(target.kind === "section" ? target.id : "");
+    const label = useLabel();
+    const hintView = useSectionHintView(target.kind === "section" ? target.id : "");
     const bodyRef = useRef<HTMLDivElement | null>(null);
     const focusField = target.kind === "section" ? target.focusField : undefined;
+    const focusSeq = target.kind === "section" ? target.focusSeq : undefined;
 
     useEffect(() => {
         if (!focusField) return;
         const row = bodyRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`);
         row?.scrollIntoView({ block: "center" });
         row?.querySelector<HTMLElement>("input, textarea, button, [tabindex]")?.focus();
-    }, [focusField]);
+    }, [focusField, focusSeq]);
 
     if (target.kind === "section" && !section) {
         return null;
@@ -145,7 +148,13 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
     const shown = visibleFields(fields, values);
     const content = shown.filter((field) => (field.group ?? "content") === "content");
     const appearance = shown.filter((field) => field.group === "appearance");
-    const hints = section ? sectionHints : [];
+    const primary = section ? hintView.primary : null;
+    const primaryField = primary?.field ? fields.find((field) => field.key === primary.field) : undefined;
+    /** A field's own line: its hint, unless it is the summary's (said once, at the top). */
+    const rowProps = (field: FieldDefinition) => ({
+        hint: section ? hintView.byField.get(field.key) : undefined,
+        attention: primary?.field === field.key ? primary.tone : undefined,
+    });
 
     return (
         <div ref={bodyRef} className="flex flex-col gap-5 p-3 pb-6" data-testid="composer-settings-body">
@@ -155,7 +164,10 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                     {t("readOnly")}
                 </p>
             ) : null}
-            {hints.length > 0 && section ? <HintList sectionId={section.id} hints={hints} /> : null}
+            {primary && section ? (
+                <HintSummary sectionId={section.id} hint={primary} fieldLabel={primaryField ? label(primaryField.label) : null} />
+            ) : null}
+            {hintView.general.length > 0 && section ? <HintList sectionId={section.id} hints={hintView.general} /> : null}
             {content.length > 0 ? (
                 <Group title={t("content")}>
                     {content.map((field) => (
@@ -166,6 +178,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                             sectionType={section?.type ?? null}
                             value={values[field.key]}
                             disabled={!writable}
+                            {...rowProps(field)}
                         />
                     ))}
                 </Group>
@@ -185,6 +198,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                             sectionType={section?.type ?? null}
                             value={values[field.key]}
                             disabled={!writable}
+                            {...rowProps(field)}
                         />
                     ))}
                     {section && definition?.deviceVisibility ? <Visibility section={section} disabled={!writable} /> : null}
@@ -237,12 +251,18 @@ const FieldRow = memo(function FieldRow({
     sectionType,
     value,
     disabled,
+    hint,
+    attention,
 }: {
     field: FieldDefinition;
     sectionId: string | null;
     sectionType: string | null;
     value: unknown;
     disabled: boolean;
+    /** This field's own hint (a quiet caption under it). */
+    hint?: ShownHint;
+    /** The panel summary is about this field: a quiet bar beside it, no repeated sentence. */
+    attention?: HintTone;
 }) {
     const t = useTranslations("composer.editor");
     const label = useLabel();
@@ -276,13 +296,23 @@ const FieldRow = memo(function FieldRow({
     };
 
     return (
-        <div>
+        <div className="relative" data-attention={attention}>
+            {attention ? (
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        "absolute inset-y-0.5 -start-2 w-0.5 rounded-pill",
+                        attention === "warning" ? "bg-warning/70" : "bg-border-strong",
+                    )}
+                />
+            ) : null}
             {createElement(Control, { field, value, onChange, sectionId, disabled })}
             {error ? (
                 <p role="alert" className="pt-1 text-body-sm text-danger-ink">
                     {error}
                 </p>
             ) : null}
+            {!error && hint && sectionId ? <FieldHint sectionId={sectionId} hint={hint} /> : null}
         </div>
     );
 });

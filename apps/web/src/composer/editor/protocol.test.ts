@@ -28,6 +28,12 @@ test("ignores anything else", () => {
     assert.equal(parseFrameMessage(envelope({ kind: "select", id: 3 })), null);
     assert.equal(parseFrameMessage(envelope({ kind: "eval", code: "alert(1)" })), null);
     assert.equal(parseShellMessage(envelope({ kind: "theme", css: 1 })), null);
+    assert.deepEqual(parseShellMessage(envelope({ kind: "scroll-to", id: "a", seam: "after" })), {
+        kind: "scroll-to",
+        id: "a",
+        seam: "after",
+    });
+    assert.equal(parseShellMessage(envelope({ kind: "scroll-to", id: "a", seam: "middle" })), null);
     assert.equal(
         parseShellMessage(envelope({ kind: "patch", patch: { hidden: [{ id: "a", mobile: "yes", desktop: false }] } })),
         null,

@@ -87,7 +87,6 @@ function PickerControl({
     disabled,
 }: FieldControlProps<EntityRef | null> & { kind: "collection" | "category" }) {
     const t = useTranslations("composer.editor.fields");
-    const issues = useTranslations("composer.editor.issues");
     const id = fieldId(sectionId, field);
     const refs = useEditor((s) => s.refs);
     const [open, setOpen] = useState(false);
@@ -102,20 +101,10 @@ function PickerControl({
     }, [value, kind, refs, known, options]);
 
     const Icon = kind === "collection" ? LayoutList : FolderTree;
-    const empty = field.required && !value;
 
+    /** An empty or missing pick is said once, by the section's hints (the panel summary), not again here. */
     return (
-        <FieldShell
-            id={id}
-            field={field}
-            hint={
-                empty ? (
-                    <span className="text-warning-ink">{issues("picker_empty")}</span>
-                ) : value && !selectedName ? (
-                    t("missing")
-                ) : undefined
-            }
-        >
+        <FieldShell id={id} field={field}>
             <Combobox.Root
                 open={open}
                 onOpenChange={setOpen}
@@ -136,10 +125,7 @@ function PickerControl({
                         id={id}
                         aria-describedby={`${id}-message`}
                         className={fieldClasses({
-                            className: cn(
-                                "flex h-11 min-w-0 flex-1 items-center gap-2 text-start",
-                                empty && "border-warning bg-warning-soft/40",
-                            ),
+                            className: "flex h-11 min-w-0 flex-1 items-center gap-2 text-start",
                         })}
                         data-testid={`composer-picker-${field.key}`}
                     >
