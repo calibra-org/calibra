@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
-import { createReadStream } from "node:fs";
+import { createReadStream, type ReadStream } from "node:fs";
+import { Readable } from "node:stream";
 
 import { cellText, type XlsxCellValue } from "#services/product_import/xlsx_cell_text";
 import { assertSafeXlsx, SpreadsheetRejectedError, xlsxLimits } from "#services/product_import/xlsx_guard";
@@ -28,6 +29,7 @@ export async function readFirstSheetMatrix(filePath: string, dataRowLimit?: numb
     await assertSafeXlsx(filePath);
 
     const input = createReadStream(filePath);
+    holdZipEndUntilDrained(input);
     const reader = new ExcelJS.stream.xlsx.WorkbookReader(input, {
         worksheets: "emit",
         sharedStrings: "cache",
@@ -105,29 +107,47 @@ export async function readFirstSheetMatrix(filePath: string, dataRowLimit?: numb
     });
 }
 
+/**
+ * Stop ExcelJS from ending its walk over the zip entries before it has seen them all.
+ *
+ * `WorkbookReader` pipes `input` into an `unzipper` `Parse` stream and walks the entries with its
+ * own `iterateStream` helper, which stops at the first `'end'` event once its local queue is empty.
+ * But `Parse` emits a synthetic `'end'` as soon as its *writable* side finishes — when it reaches
+ * the end-of-central-directory record — not when its parsed entries have been read. Those can still
+ * sit in its readable buffer while ExcelJS is busy, e.g. spooling a worksheet that precedes
+ * `sharedStrings.xml` to a temp file. When that spool is slower than the parse (busy disk or libuv
+ * pool), the walk stops early: `sharedStrings.xml`, `styles.xml` and `workbook.xml` are silently
+ * skipped, and ExcelJS then dereferences the missing workbook model ("Cannot read properties of
+ * undefined (reading 'sheets')").
+ *
+ * So the `Parse` stream's `'end'` is let through only once the stream has really ended:
+ * `readableEnded` is set by Node just before it emits the genuine `'end'`, after the last entry is
+ * read. Errors (a truncated zip) still surface through `'error'`.
+ */
+function holdZipEndUntilDrained(input: ReadStream): void {
+    const pipe = input.pipe.bind(input);
+    input.pipe = ((destination: NodeJS.WritableStream, options?: { end?: boolean }) => {
+        if (destination instanceof Readable) {
+            const zip: Readable = destination;
+            const emit = zip.emit.bind(zip);
+            zip.emit = ((event: string | symbol, ...args: unknown[]) =>
+                event === "end" && !zip.readableEnded ? false : emit(event, ...args)) as typeof zip.emit;
+        }
+        return pipe(destination, options);
+    }) as typeof input.pipe;
+}
+
 interface WorkbookReaderMeta {
     model?: { sheets?: Array<{ name?: string }> };
 }
 
 /**
- * True when `worksheet` is the first tab. ExcelJS fills in `name` once `workbook.xml` is parsed;
- * without that metadata the first worksheet the zip yields is taken.
+ * True when `worksheet` is the first tab. ExcelJS names each worksheet from `model.sheets` once
+ * `workbook.xml` is parsed; a worksheet emitted before that is taken as the first.
  */
 function isFirstSheet(reader: unknown, worksheet: unknown): boolean {
     const first = (reader as WorkbookReaderMeta).model?.sheets?.[0]?.name;
-    /**
-     * ExcelJS's `WorksheetReader.name` getter dereferences `workbook.model.sheets`. A sheet's stream
-     * can arrive before `workbook.xml` is parsed (zip entry order + load timing), and touching `.name`
-     * then throws "Cannot read properties of undefined (reading 'sheets')". So only read the name once
-     * the workbook model exists; until then the first emitted sheet is the first sheet.
-     */
-    if (first === undefined) return true;
-    let name: string | undefined;
-    try {
-        name = (worksheet as { name?: string }).name;
-    } catch {
-        return true;
-    }
-    if (name === undefined) return true;
+    const name = (worksheet as { name?: string }).name;
+    if (first === undefined || name === undefined) return true;
     return name === first;
 }

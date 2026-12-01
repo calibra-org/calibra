@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { pbkdf2 } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,6 +40,48 @@ export async function writeMatrix(name: string, rows: unknown[][]): Promise<stri
         const sheet = workbook.addWorksheet("Sheet1");
         for (const row of rows) sheet.addRow(row);
     });
+}
+
+/**
+ * Write a single-sheet workbook whose zip entries are STORED (no deflate), in the in-memory
+ * writer's order: the worksheet before `sharedStrings.xml`, `workbook.xml` last. Without inflate
+ * work on the libuv pool, unzipping the rest is pure JavaScript, so it can outrun ExcelJS' spool
+ * of the worksheet to a temp file whenever the pool is busy.
+ */
+export async function writeMatrixStored(name: string, rows: unknown[][]): Promise<string> {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Sheet1");
+    for (const row of rows) sheet.addRow(row);
+    const path = await tempPath(name);
+    await workbook.xlsx.writeFile(path, { zip: { compression: "STORE" } });
+    return path;
+}
+
+/**
+ * Run `body` while every libuv pool thread is kept busy with short CPU jobs, so file-system calls
+ * (temp files, reads) wait in the pool queue while pure-JavaScript work races ahead. Waits for the
+ * in-flight jobs to drain before resolving.
+ */
+export async function withBusyThreadPool<T>(body: () => Promise<T>): Promise<T> {
+    const threads = Number(process.env.UV_THREADPOOL_SIZE) || 4;
+    let stopped = false;
+    const chains = Array.from(
+        { length: threads },
+        () =>
+            new Promise<void>((resolve) => {
+                const next = () => {
+                    if (stopped) return resolve();
+                    pbkdf2("busy", "pool", 20_000, 32, "sha256", next);
+                };
+                next();
+            }),
+    );
+    try {
+        return await body();
+    } finally {
+        stopped = true;
+        await Promise.all(chains);
+    }
 }
 
 /**
