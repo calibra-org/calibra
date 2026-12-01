@@ -35,6 +35,18 @@ export function foldSearchText(input: string | null | undefined): string {
 /** The longest query sent to the search engine (characters, after folding). */
 export const MAX_QUERY_LENGTH = 120;
 
+/**
+ * `ILIKE` needles for the Postgres fallback: the shopper's text as typed and folded, each capped at
+ * {@link MAX_QUERY_LENGTH}, with the pattern characters `%`, `_` and `\` escaped, so a query matches
+ * literally (a bare `%` or `_` is not a wildcard that scans every row) and stays short.
+ */
+export function likeNeedles(raw: unknown): string[] {
+    if (typeof raw !== "string" && typeof raw !== "number") return [];
+    const typed = String(raw).replace(/\s+/g, " ").trim().slice(0, MAX_QUERY_LENGTH).trim();
+    const values = [...new Set([typed, searchQuery(raw)].filter((value) => value !== ""))];
+    return values.map((value) => `%${value.replace(/[\\%_]/g, (char) => `\\${char}`)}%`);
+}
+
 /** A user query ready for the engine: folded and capped; `""` when nothing searchable is left. */
 export function searchQuery(raw: unknown): string {
     if (typeof raw !== "string" && typeof raw !== "number") return "";

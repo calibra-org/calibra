@@ -20,7 +20,7 @@ import { collectionProductIds } from "#services/merchandising/collection_rules";
 import { findPublicCollection } from "#services/merchandising/collection_service";
 import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
 import { searchProductIds } from "#services/search/product_search";
-import { searchQuery } from "#services/search/text";
+import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
 import { collection, paginated, resource } from "#transformers/api_envelope";
 import ProductTransformer from "#transformers/product_transformer";
@@ -185,7 +185,9 @@ async function applyListingFilters(
             relevanceOrder = hits;
             query.whereIn("products.id", hits);
         } else {
-            const needles = [...new Set([search, folded].filter((value) => value.trim() !== ""))].map((value) => `%${value}%`);
+            /** Capped and with `%` / `_` escaped: the shopper's text is matched literally. */
+            const needles = likeNeedles(search);
+            if (needles.length === 0) return null;
             query.where((outer) => {
                 outer
                     .whereIn("products.id", (sub) => {

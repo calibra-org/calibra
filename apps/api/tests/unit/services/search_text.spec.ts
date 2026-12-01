@@ -2,7 +2,7 @@ import { test } from "@japa/runner";
 
 import { productDocument, taxonomyDocument } from "#services/search/indexer";
 import { BREAKER_OPEN_MS, breakerAllows, recordEngineFailure, recordEngineSuccess, resetBreaker } from "#services/search/state";
-import { foldSearchText, searchQuery } from "#services/search/text";
+import { foldSearchText, likeNeedles, MAX_QUERY_LENGTH, searchQuery } from "#services/search/text";
 
 test.group("Search text folding", () => {
     test("folds Arabic letters, diacritics, tatweel, half-spaces and digits", ({ assert }) => {
@@ -85,5 +85,22 @@ test.group("Search circuit breaker", (group) => {
         assert.isTrue(breakerAllows(now + BREAKER_OPEN_MS));
         recordEngineSuccess();
         assert.isTrue(breakerAllows(now + 1));
+    });
+});
+
+test.group("Search text — Postgres fallback needles (security review finding 11)", () => {
+    test("escape LIKE wildcards so the text matches literally", ({ assert }) => {
+        assert.deepEqual(likeNeedles("100%"), ["%100\\%%"]);
+        assert.deepEqual(likeNeedles("a_b"), ["%a\\_b%"]);
+        assert.deepEqual(likeNeedles("x\\y"), ["%x\\\\y%"]);
+        assert.deepEqual(likeNeedles("%"), ["%\\%%"]);
+    });
+
+    test("cap every needle and keep the typed and folded forms", ({ assert }) => {
+        const needles = likeNeedles("ك".repeat(5000));
+        assert.lengthOf(needles, 2);
+        for (const needle of needles) assert.isAtMost(needle.length, MAX_QUERY_LENGTH + 2);
+        assert.deepEqual(likeNeedles("   "), []);
+        assert.deepEqual(likeNeedles(null), []);
     });
 });

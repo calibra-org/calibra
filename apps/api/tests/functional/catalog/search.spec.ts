@@ -260,6 +260,13 @@ test.group("Storefront search — Postgres fallback", (group) => {
         assert.deepEqual(names((await searchNames(client, product.sku!)).body()), ["Tablet"]);
     });
 
+    test("a `%` or `_` query is literal, not a match-everything wildcard", async ({ client, assert }) => {
+        await createProduct({ fa: { name: "تبلت" }, en: { name: "Tablet" } });
+        await createProduct({ fa: { name: "تخفیف ۵۰%" }, en: { name: "Half off 50%" } });
+        assert.deepEqual(names((await searchNames(client, "%")).body()), ["Half off 50%"]);
+        assert.deepEqual(names((await searchNames(client, "_")).body()), []);
+    });
+
     test("GET /search/suggest answers from Postgres with the same shape", async ({ client, assert }) => {
         await createProduct({ fa: { name: "لپ تاپ" }, en: { name: "Laptop" } });
         await createCategory({ fa: { name: "لپ تاپ ها" }, en: { name: "Laptops", slug: "laptops" } });
