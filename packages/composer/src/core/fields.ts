@@ -1,7 +1,10 @@
 import { coerceLink, type LinkRef, type LinkValue, linkRef } from "@calibra/links";
 import { z } from "zod";
 
+import { normalizeEmail, normalizePhone } from "./contact";
 import { isValidId } from "./ids";
+import { isSealProvider, readSeal, type SealProvider, type TrustSeal } from "./seals";
+import { isSocialNetwork, normalizeSocial, type SocialLink, type SocialNetwork } from "./social";
 import { checkPlainText } from "./text";
 import type { Issue, IssueCode, LocalizedText, MessageKey, Tone } from "./types";
 
@@ -34,6 +37,11 @@ export interface TextField extends FieldBase {
 export interface TextareaField extends FieldBase {
     kind: "textarea";
     maxLength: number;
+    /**
+     * A long paragraph (the footer's "about the shop"): the cap rises from `TEXT_LIMITS.textarea`
+     * to `TEXT_LIMITS.paragraph` and from 4 to 8 line breaks.
+     */
+    long?: boolean;
     default?: LocalizedText | null;
 }
 
@@ -125,6 +133,55 @@ export interface LegacySourceField extends FieldBase {
     placements: string[];
 }
 
+/**
+ * Footer link columns: each column has a title and an ordered list of structured links (each link
+ * may carry its own label; without one the target's name shows), or takes the shop's top
+ * categories automatically (`source: "top_categories"`). Columns and links are reordered by drag
+ * and drop; their ids keep the drag keys stable.
+ */
+export interface LinkColumnsField extends FieldBase {
+    kind: "link_columns";
+    maxColumns: number;
+    maxLinks: number;
+}
+
+/** One footer link column. */
+export interface LinkColumn {
+    id: string;
+    title: LocalizedText;
+    /** `links` (the merchant's list) or `top_categories` (the shop's first top-level categories). */
+    source: "links" | "top_categories";
+    links: LinkColumnItem[];
+}
+
+export interface LinkColumnItem {
+    id: string;
+    link: LinkValue;
+}
+
+/** Support phone numbers (dialable digits, see `normalizePhone`). */
+export interface PhonesField extends FieldBase {
+    kind: "phones";
+    max: number;
+}
+
+/** One support email (see `normalizeEmail`), or `null`. */
+export interface EmailField extends FieldBase {
+    kind: "email";
+}
+
+/** Social / messenger profiles, at most one per network. */
+export interface SocialLinksField extends FieldBase {
+    kind: "social_links";
+    networks: SocialNetwork[];
+}
+
+/** Trust seals (eNamad, Samandehi, …), at most one per provider, stored as ids only. */
+export interface TrustSealsField extends FieldBase {
+    kind: "trust_seals";
+    providers: SealProvider[];
+}
+
 export type FieldDefinition =
     | TextField
     | TextareaField
@@ -139,12 +196,26 @@ export type FieldDefinition =
     | ImageField
     | SlidesField
     | IconItemsField
-    | LegacySourceField;
+    | LegacySourceField
+    | LinkColumnsField
+    | PhonesField
+    | EmailField
+    | SocialLinksField
+    | TrustSealsField;
 
 export type FieldKind = FieldDefinition["kind"];
 
 /** Hard caps for text kinds (a definition may only lower them). */
-export const TEXT_LIMITS = { text: 120, textarea: 400, slideTitle: 120, slideSubtitle: 200, slideCta: 40, slideAlt: 200 };
+export const TEXT_LIMITS = {
+    text: 120,
+    textarea: 400,
+    paragraph: 1500,
+    slideTitle: 120,
+    slideSubtitle: 200,
+    slideCta: 40,
+    slideAlt: 200,
+    columnTitle: 40,
+};
 
 /** The default value of a field (what a new section and an invalid stored value get). */
 export function fieldDefault(field: FieldDefinition): unknown {
@@ -162,7 +233,14 @@ export function fieldDefault(field: FieldDefinition): unknown {
             return field.default ?? null;
         case "slides":
         case "icon_items":
+        case "phones":
+        case "social_links":
+        case "trust_seals":
             return [];
+        case "link_columns":
+            return [];
+        case "email":
+            return null;
         case "collection":
         case "category":
         case "image":
@@ -235,13 +313,91 @@ const slideShape = z.object({
     active: z.boolean().optional(),
 });
 const iconItemShape = z.object({ icon: z.string(), title: localizedShape, body: localizedShape.nullable().optional() });
+const socialShape = z.object({ network: z.string(), handle: z.string() });
+const sealShape = z.object({
+    provider: z.string(),
+    id: z.union([z.string(), z.number()]),
+    code: z.union([z.string(), z.number()]).nullable().optional(),
+});
+const columnShape = z.object({
+    id: z.string(),
+    title: localizedShape.nullable(),
+    source: z.enum(["links", "top_categories"]).optional(),
+    links: z.array(z.unknown()),
+});
+const columnItemShape = z.object({ id: z.string(), link: z.unknown() });
+
+/**
+ * Footer link columns: ids valid and unique (columns and links share one id space), a required
+ * title, at most `maxLinks` links per column, each link a valid structured link (its rows recorded
+ * in `refs` for the tenant check). An automatic column keeps its stored links (switching back
+ * restores them) but they are still checked.
+ */
+function checkLinkColumns(
+    field: LinkColumnsField,
+    raw: unknown,
+    path: (string | number)[],
+    refs: CollectedRefs,
+    errors: Issue[],
+): LinkColumn[] {
+    if (!Array.isArray(raw)) {
+        errors.push(issue("setting_invalid", path));
+        return [];
+    }
+    if (raw.length > field.maxColumns) errors.push(issue("items_max", path, { max: field.maxColumns }));
+    const ids = new Set<string>();
+    const unique = (id: string, at: (string | number)[]) => {
+        if (!isValidId(id)) {
+            errors.push(issue("bad_id", at));
+            return false;
+        }
+        if (ids.has(id)) {
+            errors.push(issue("duplicate_id", at));
+            return false;
+        }
+        ids.add(id);
+        return true;
+    };
+    const columns: LinkColumn[] = [];
+    raw.slice(0, field.maxColumns).forEach((item, index) => {
+        const at = [...path, index];
+        const parsed = columnShape.safeParse(item);
+        if (!parsed.success) {
+            errors.push(issue("setting_invalid", at));
+            return;
+        }
+        if (!unique(parsed.data.id, [...at, "id"])) return;
+        const title = checkLocalized(parsed.data.title, [...at, "title"], TEXT_LIMITS.columnTitle, { required: true }, errors);
+        if (parsed.data.links.length > field.maxLinks) errors.push(issue("items_max", [...at, "links"], { max: field.maxLinks }));
+        const links: LinkColumnItem[] = [];
+        parsed.data.links.slice(0, field.maxLinks).forEach((rawItem, linkIndex) => {
+            const linkAt = [...at, "links", linkIndex];
+            const linkItem = columnItemShape.safeParse(rawItem);
+            if (!linkItem.success) {
+                errors.push(issue("setting_invalid", linkAt));
+                return;
+            }
+            if (!unique(linkItem.data.id, [...linkAt, "id"])) return;
+            const link = checkLink(linkItem.data.link, [...linkAt, "link"], refs, errors);
+            if (link === null) {
+                if (linkItem.data.link === null || linkItem.data.link === undefined) {
+                    errors.push(issue("link_invalid", [...linkAt, "link"]));
+                }
+                return;
+            }
+            links.push({ id: linkItem.data.id, link });
+        });
+        if (title) columns.push({ id: parsed.data.id, title, source: parsed.data.source ?? "links", links });
+    });
+    return columns;
+}
 
 /** One localized text: each locale through the plain-text rules; empty `en` is dropped. */
 function checkLocalized(
     raw: unknown,
     path: (string | number)[],
     maxLength: number,
-    options: { multiline?: boolean; required?: boolean },
+    options: { multiline?: boolean; required?: boolean; maxNewlines?: number },
     errors: Issue[],
 ): LocalizedText | null {
     if (raw === null || raw === undefined) {
@@ -257,7 +413,7 @@ function checkLocalized(
     for (const locale of ["fa", "en"] as const) {
         const value = parsed.data[locale] ?? (locale === "fa" ? "" : undefined);
         if (value === undefined) continue;
-        const result = checkPlainText(value, { maxLength, multiline: options.multiline, maxNewlines: 4 });
+        const result = checkPlainText(value, { maxLength, multiline: options.multiline, maxNewlines: options.maxNewlines ?? 4 });
         if (!result.ok) {
             errors.push({ code: result.code, path: [...path, locale], params: result.params });
             continue;
@@ -302,11 +458,97 @@ export function checkField(
 
     switch (field.kind) {
         case "text":
-        case "textarea": {
-            const max = Math.min(field.maxLength, field.kind === "text" ? TEXT_LIMITS.text : TEXT_LIMITS.textarea);
             return done(
-                checkLocalized(raw, path, max, { multiline: field.kind === "textarea", required: field.required }, errors),
+                checkLocalized(raw, path, Math.min(field.maxLength, TEXT_LIMITS.text), { required: field.required }, errors),
             );
+        case "textarea": {
+            const max = Math.min(field.maxLength, field.long ? TEXT_LIMITS.paragraph : TEXT_LIMITS.textarea);
+            return done(
+                checkLocalized(
+                    raw,
+                    path,
+                    max,
+                    { multiline: true, required: field.required, maxNewlines: field.long ? 8 : 4 },
+                    errors,
+                ),
+            );
+        }
+        case "link_columns":
+            return done(checkLinkColumns(field, raw, path, refs, errors));
+        case "phones": {
+            if (!Array.isArray(raw)) {
+                errors.push(issue("setting_invalid", path));
+                return done([]);
+            }
+            if (raw.length > field.max) errors.push(issue("items_max", path, { max: field.max }));
+            const phones: string[] = [];
+            raw.slice(0, field.max).forEach((item, index) => {
+                const phone = normalizePhone(item);
+                if (phone === null) errors.push(issue("phone_invalid", [...path, index]));
+                else if (!phones.includes(phone)) phones.push(phone);
+            });
+            return done(phones);
+        }
+        case "email": {
+            if (raw === null || raw === "") return done(null);
+            const email = normalizeEmail(raw);
+            if (email === null) errors.push(issue("email_invalid", path));
+            return done(email);
+        }
+        case "social_links": {
+            if (!Array.isArray(raw)) {
+                errors.push(issue("setting_invalid", path));
+                return done([]);
+            }
+            if (raw.length > field.networks.length) errors.push(issue("items_max", path, { max: field.networks.length }));
+            const links: SocialLink[] = [];
+            raw.slice(0, field.networks.length).forEach((item, index) => {
+                const at = [...path, index];
+                const parsed = socialShape.safeParse(item);
+                if (!parsed.success || !isSocialNetwork(parsed.data.network) || !field.networks.includes(parsed.data.network)) {
+                    errors.push(issue("setting_invalid", at));
+                    return;
+                }
+                const network = parsed.data.network;
+                const handle = normalizeSocial(network, parsed.data.handle);
+                if (handle === null) {
+                    errors.push(issue("social_invalid", [...at, "handle"], { network }));
+                    return;
+                }
+                if (links.some((link) => link.network === network)) {
+                    errors.push(issue("setting_invalid", [...at, "network"]));
+                    return;
+                }
+                links.push({ network, handle });
+            });
+            return done(links);
+        }
+        case "trust_seals": {
+            if (!Array.isArray(raw)) {
+                errors.push(issue("setting_invalid", path));
+                return done([]);
+            }
+            if (raw.length > field.providers.length) errors.push(issue("items_max", path, { max: field.providers.length }));
+            const seals: TrustSeal[] = [];
+            raw.slice(0, field.providers.length).forEach((item, index) => {
+                const at = [...path, index];
+                const parsed = sealShape.safeParse(item);
+                if (!parsed.success || !isSealProvider(parsed.data.provider) || !field.providers.includes(parsed.data.provider)) {
+                    errors.push(issue("setting_invalid", at));
+                    return;
+                }
+                const seal = readSeal(parsed.data.provider, parsed.data.id, parsed.data.code ?? null);
+                if (seal === null) {
+                    errors.push(issue("seal_invalid", at, { provider: parsed.data.provider }));
+                    return;
+                }
+                if (seals.some((existing) => existing.provider === seal.provider)) {
+                    errors.push(issue("setting_invalid", [...at, "provider"]));
+                    return;
+                }
+                seals.push(seal);
+            });
+            return done(seals);
         }
         case "toggle":
             if (typeof raw !== "boolean") errors.push(issue("setting_invalid", path));
