@@ -40,4 +40,13 @@ export class FrameBridge {
     rects(): SectionRect[] {
         return this.latest;
     }
+
+    /** Whether the page in the frame runs right to left (its `<html dir>`; same origin, so readable). */
+    rtl(): boolean {
+        try {
+            return this.frame?.contentDocument?.documentElement.dir === "rtl";
+        } catch {
+            return false;
+        }
+    }
 }

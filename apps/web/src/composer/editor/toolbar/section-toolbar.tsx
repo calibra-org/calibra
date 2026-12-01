@@ -5,11 +5,25 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { pageView } from "@calibra/composer";
 import { useDraggable } from "@dnd-kit/core";
-import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 } from "lucide-react";
+import {
+    Check,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    ChevronUp,
+    Copy,
+    Eye,
+    EyeOff,
+    GripVertical,
+    type LucideIcon,
+    Settings2,
+    Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, memo, type ReactElement, type ReactNode } from "react";
 
 import { useReasonText, useSectionName } from "../a11y/labels";
+import type { Step } from "../canvas/flow";
 import { HintDot } from "../hints-ui/hint-list";
 import { useSectionHints } from "../hints-ui/use-hints";
 import { useEditorUi } from "../panels/editor-ui";
@@ -17,6 +31,10 @@ import { useEditor } from "../state/context";
 import { cn, FOCUS_RING } from "../ui";
 
 import { type Availability, useSectionAvailability, useSectionCommands } from "./use-section-commands";
+
+/** The arrow (and its label) for each direction a one-step move can go on the page. */
+const STEP_ICONS: Record<Step, LucideIcon> = { up: ChevronUp, down: ChevronDown, left: ChevronLeft, right: ChevronRight };
+const STEP_LABELS = { up: "moveUp", down: "moveDown", left: "moveLeft", right: "moveRight" } as const;
 
 /**
  * The floating toolbar of the selected section (Base UI Toolbar: one tab stop, arrow keys between
@@ -54,6 +72,7 @@ function Action({
     children,
     testId,
     tone,
+    step,
 }: {
     label: string;
     availability: Availability;
@@ -61,6 +80,8 @@ function Action({
     children: ReactNode;
     testId: string;
     tone?: "danger";
+    /** The direction a move button goes (`data-step`, for tests and styling). */
+    step?: Step;
 }) {
     const reasonText = useReasonText();
     const reason = availability.ok ? null : reasonText(availability.reason);
@@ -72,6 +93,7 @@ function Action({
                 focusableWhenDisabled
                 onClick={onClick}
                 data-testid={testId}
+                data-step={step}
                 className={cn(BUTTON, tone === "danger" && "hover:bg-danger-soft hover:text-danger-ink")}
             >
                 {children}
@@ -174,19 +196,26 @@ function VisibilityMenu({ id, availability }: { id: string; availability: Availa
 /**
  * `docked`: a phone-sized editor shows the actions in a bar along the bottom of the screen (44px
  * targets, safe-area aware) instead of floating over the page, where they would cover the "+" slot
- * and the section itself.
+ * and the section itself. `previousStep` / `nextStep`: which way "one step back / forward" goes for this section on
+ * the page (sideways to a neighbour in its row, else up / down), so the arrows point where the
+ * section will actually go; a stacked zone is up / down.
  */
 export const SectionToolbar = memo(function SectionToolbar({
     id,
     style,
     className,
     docked = false,
+    previousStep = "up",
+    nextStep = "down",
 }: {
     id: string;
     style?: CSSProperties;
     className?: string;
     docked?: boolean;
+    previousStep?: Step;
+    nextStep?: Step;
 }) {
+    const steps = { previous: previousStep, next: nextStep };
     const t = useTranslations("composer.editor.toolbar");
     const commands = useSectionCommands();
     const ui = useEditorUi();
@@ -203,6 +232,8 @@ export const SectionToolbar = memo(function SectionToolbar({
     });
     if (!availability || !type) return null;
     const name = nameOf(type);
+    const PreviousIcon = STEP_ICONS[steps.previous];
+    const NextIcon = STEP_ICONS[steps.next];
     const open = { ok: true } as const;
 
     return (
@@ -221,20 +252,22 @@ export const SectionToolbar = memo(function SectionToolbar({
             <DragHandle id={id} enabled={writable && (availability.moveUp.ok || availability.moveDown.ok)} label={t("drag")} />
             <Toolbar.Separator className="mx-0.5 h-5 w-px bg-divider" />
             <Action
-                label={t("moveUp")}
+                label={t(STEP_LABELS[steps.previous])}
                 availability={availability.moveUp}
                 onClick={() => commands.move(id, -1)}
                 testId="composer-toolbar-up"
+                step={steps.previous}
             >
-                <ChevronUp aria-hidden="true" className="size-4" />
+                <PreviousIcon aria-hidden="true" className="size-4" />
             </Action>
             <Action
-                label={t("moveDown")}
+                label={t(STEP_LABELS[steps.next])}
                 availability={availability.moveDown}
                 onClick={() => commands.move(id, 1)}
                 testId="composer-toolbar-down"
+                step={steps.next}
             >
-                <ChevronDown aria-hidden="true" className="size-4" />
+                <NextIcon aria-hidden="true" className="size-4" />
             </Action>
             <VisibilityMenu id={id} availability={availability.hide} />
             <Action
