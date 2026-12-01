@@ -151,29 +151,38 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
     }, [collection?.product_ids, locale]);
 
     const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
-    const canSave = titleFa.trim() !== "" && slugValid && itemsReady && !save.isPending;
+    const body = {
+        slug,
+        type,
+        is_public: isPublic,
+        show_on_home: showOnHome,
+        image_media_id: image?.id ?? null,
+        translations: [
+            { locale: "fa" as const, title: titleFa.trim(), description: descriptionFa.trim() || null },
+            ...(titleEn.trim()
+                ? [{ locale: "en" as const, title: titleEn.trim(), description: descriptionEn.trim() || null }]
+                : []),
+        ],
+        rules,
+        product_ids: items.map((item) => item.id),
+    };
+    const draft = JSON.stringify(body);
+    /**
+     * The form as loaded (once the saved items resolve), so the header Save stays disabled-as-secondary
+     * until something changes (spec §5.1 (9)). Set during render, React's "adjust state on change" pattern.
+     */
+    const [baseline, setBaseline] = useState<string | null>(null);
+    if (itemsReady && baseline === null) setBaseline(draft);
+    const dirty = collection === null || (baseline !== null && draft !== baseline);
+    const canSave = titleFa.trim() !== "" && slugValid && itemsReady && dirty && !save.isPending;
 
     const submit = () => {
         if (!canSave) return;
-        const body = {
-            slug,
-            type,
-            is_public: isPublic,
-            show_on_home: showOnHome,
-            image_media_id: image?.id ?? null,
-            translations: [
-                { locale: "fa" as const, title: titleFa.trim(), description: descriptionFa.trim() || null },
-                ...(titleEn.trim()
-                    ? [{ locale: "en" as const, title: titleEn.trim(), description: descriptionEn.trim() || null }]
-                    : []),
-            ],
-            rules,
-            product_ids: items.map((item) => item.id),
-        };
         save.mutate(
             { id: collection?.id ?? null, body },
             {
                 onSuccess: (res) => {
+                    setBaseline(draft);
                     toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
                     if (collection === null) router.replace(`/marketing/collections/${res.data.id}` as never);
                 },

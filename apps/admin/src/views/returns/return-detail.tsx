@@ -13,7 +13,7 @@ import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type ReturnAction, useReturn, useReturnAction } from "#/lib/queries/returns";
@@ -71,13 +71,13 @@ export function ReturnDetail({ id }: { id: number }) {
             <PageHeader
                 title={
                     <span className="flex flex-wrap items-center gap-3">
-                        {t("number", { number: formatNumber(row.return_number, locale) })}
+                        {t("number", { number: formatOrderNumber(row.return_number, locale) })}
                         <StatusBadge tone={returnStatusTone(row.status)}>{t(`status.${row.status}`)}</StatusBadge>
                     </span>
                 }
                 subtitle={
                     <Link href={`/orders/${row.order_id}`} className="text-link hover:underline">
-                        {t("forOrder", { number: formatNumber(row.order_number ?? row.order_id, locale) })}
+                        {t("forOrder", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}
                     </Link>
                 }
                 actions={

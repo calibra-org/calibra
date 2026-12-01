@@ -12,7 +12,7 @@ import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { RotateCcw } from "#/icons";
-import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type AdminReturnRequest, RETURN_TABS, type ReturnTab, useReturnCounts, useReturnsList } from "#/lib/queries/returns";
 import { returnStatusTone } from "#/lib/returns";
@@ -83,7 +83,7 @@ export function ReturnsList() {
                                 href={`/returns/${row.id}`}
                                 className="font-medium text-foreground underline-offset-4 hover:underline"
                             >
-                                {t("number", { number: formatNumber(row.return_number, locale) })}
+                                {t("number", { number: formatOrderNumber(row.return_number, locale) })}
                             </Link>
                         ),
                     },
@@ -92,7 +92,7 @@ export function ReturnsList() {
                         header: t("columns.order"),
                         cell: (row) => (
                             <Link href={`/orders/${row.order_id}`} className="hover:underline">
-                                #{formatNumber(row.order_number ?? row.order_id, locale)}
+                                #{formatOrderNumber(row.order_number ?? row.order_id, locale)}
                             </Link>
                         ),
                     },

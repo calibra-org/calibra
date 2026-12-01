@@ -98,8 +98,11 @@ export function StatCard({
                             value
                         ) : (
                             <>
-                                {unitMatch[1]}
-                                <span className="ms-1 font-medium text-meta text-muted-foreground">{unitMatch[2]}</span>
+                                {unitMatch[1]}{" "}
+                                {/** The space is the wrap point: a narrow tile drops the whole word, never splits it. */}
+                                <span className="whitespace-nowrap font-medium text-meta text-muted-foreground">
+                                    {unitMatch[2]}
+                                </span>
                             </>
                         )}
                     </span>

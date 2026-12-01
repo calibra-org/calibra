@@ -28,7 +28,8 @@ export function DesignView() {
 
     return (
         <div className="grid max-w-[72rem] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-            <Card title={t("design.title")} description={t("design.subtitle")} data-testid="design-open-card">
+            {/** No card title: the page header already says "Shop design" and its subtitle; the card opens on the intro. */}
+            <Card data-testid="design-open-card">
                 <div className="flex flex-col gap-5">
                     <p className="text-muted-foreground text-body">{t("design.intro")}</p>
                     {!composable ? (

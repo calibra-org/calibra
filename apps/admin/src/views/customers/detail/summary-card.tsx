@@ -93,8 +93,8 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
             >
                 <Pencil className="size-3.5" aria-hidden="true" />
             </IconButton>
-            <InfoRow label={t("summary.firstName")} value={customer.firstName} />
-            <InfoRow label={t("summary.lastName")} value={customer.lastName} />
+            <InfoRow label={t("summary.firstName")} value={customer.firstName || "—"} />
+            <InfoRow label={t("summary.lastName")} value={customer.lastName || "—"} />
             <InfoRow
                 label={t("summary.phone")}
                 value={customer.phone ? <bdi dir="ltr">{formatPhone(customer.phone, locale)}</bdi> : "—"}

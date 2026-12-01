@@ -26,7 +26,7 @@ interface SectionCardProps {
 }
 
 /**
- * One card inside a {@link DraggableSectionGrid}. Tight 40px header with an always-visible grip
+ * One card inside a {@link DraggableSectionGrid}. Tight 44px header with a hover-revealed grip
  * handle (muted by default, brighter on hover/focus); body collapses to zero height when
  * `isOpen` is false. The grip is the ONLY drag-bound area — clicking the header background does
  * not initiate a drag, so the chevron and header actions stay unambiguous.
@@ -122,7 +122,12 @@ export function SectionCard({
                         type="button"
                         size="xs"
                         tooltip={false}
-                        className="text-faint"
+                        className={cn(
+                            "text-faint",
+                            /** Like the grip, an open card's chevron shows on hover or focus only (spec §6.5); a collapsed card keeps it so it can reopen. */
+                            isOpen &&
+                                "opacity-0 transition-opacity duration-150 focus-visible:opacity-100 group-hover/section:opacity-100 pointer-coarse:opacity-100",
+                        )}
                         aria-expanded={isOpen}
                         aria-controls={bodyId}
                         aria-label={isOpen ? collapseLabel : expandLabel}
