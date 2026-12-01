@@ -227,12 +227,16 @@ services:
         environment:
             API_BASE_URL: ${WEB_API_BASE_URL:-http://api:3333}
             STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:-}
-            CACHE_REDIS_URL: redis://cache-redis:6379/0
+            CACHE_REDIS_URL: redis://:${CACHE_REDIS_PASSWORD:?CACHE_REDIS_PASSWORD is required}@cache-redis:6379/0
             CACHE_L1_MB: ${WEB_CACHE_L1_MB:-64}
+            CACHE_SHOP_QUOTA_MB: ${WEB_CACHE_SHOP_QUOTA_MB:-64}
             TEMPLATE_KEYS: ${TEMPLATE_KEYS:-}
         volumes:
             - web_next_cache:/app/apps/web/.next/cache
-        networks: [edge, data]
+        # `edge` reaches the api (http://api:3333) and Caddy; `cache` reaches only cache-redis. Never
+        # `data`: the storefront has no business with Postgres, the api's Redis, Meilisearch or the
+        # docker socket proxy.
+        networks: [edge, cache]
         depends_on:
             api:
                 condition: service_healthy
@@ -300,7 +304,7 @@ services:
         volumes:
             - postgres_data:/var/lib/postgresql/data
             - ./postgres/init:/docker-entrypoint-initdb.d:ro
-        networks: [data]
+        networks: [cache]
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
             interval: 10s
@@ -347,23 +351,32 @@ services:
             - redis-server
             - --maxmemory
             - ${CACHE_REDIS_MAXMEMORY:-512mb}
+            # volatile-lru: only keys with a TTL are evicted. Every cache entry is written with EX, so
+            # memory pressure drops cold entries but never the tag ledger (`next:tags`, `next:taglog`,
+            # no TTL); losing it would let a replica serve busted data (the ledger epoch makes that
+            # fail closed anyway, see apps/web/cache/ledger.mjs).
             - --maxmemory-policy
-            - allkeys-lru
+            - volatile-lru
+            - --requirepass
+            - ${CACHE_REDIS_PASSWORD:?CACHE_REDIS_PASSWORD is required}
             - --save
             - ""
             - --appendonly
             - "no"
         networks: [data]
         healthcheck:
-            test: ["CMD", "redis-cli", "ping"]
+            test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
             interval: 10s
             timeout: 5s
             retries: 10
+        environment:
+            REDIS_PASSWORD: ${CACHE_REDIS_PASSWORD:?CACHE_REDIS_PASSWORD is required}
 
     # Read-only Docker API for the console's Infrastructure → Containers panel. haproxy in front of
     # the socket allows GET /containers/* only (CONTAINERS=1); every other section, and every
     # non-GET method (POST=0 → no start/stop/exec/create), answers 403. It sits on the internal
-    # `data` network only and publishes no port, so only the api/worker containers can reach it.
+    # `data` network only and publishes no port, so only the containers on `data` (api, worker,
+    # scheduler, ops, the data stores) can reach it; the storefront (`web`) is deliberately not on it.
     docker-socket-proxy:
         image: ${DOCKER_SOCKET_PROXY_IMAGE:-tecnativa/docker-socket-proxy:v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459}
         restart: unless-stopped
@@ -464,6 +477,9 @@ networks:
                   # (lower half) is never handed to a container that started first.
                   ip_range: ${EDGE_IP_RANGE:-10.203.0.128/25}
     data:
+        internal: true
+    # The storefront's page/data cache: web + cache-redis only.
+    cache:
         internal: true
 
 volumes:

@@ -129,6 +129,11 @@ api.{$CALIBRA_DOMAIN} {
 	import baseline
 	import block-internal
 
+	# Audience beacons are forwarded by the storefront server over the internal network (signed, see
+	# StorefrontBeaconMiddleware); nobody on the internet calls them directly.
+	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/*
+	respond @beacons 404
+
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
 	request_body {
 		max_size 25MB

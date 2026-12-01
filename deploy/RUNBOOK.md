@@ -58,10 +58,15 @@ directly on the internal network (`http://api:3333`, `WEB_API_BASE_URL`).
 
 Shop pages are prerendered shells cached per shop and URL (see `apps/web/docs/performance.md` §8).
 
-- `web` sits on the `data` network and keeps its page/data cache in a dedicated `cache-redis`
-  (`allkeys-lru`, no persistence, `CACHE_REDIS_MAXMEMORY`). It is never the api's `redis`: page shells
-  are large, and under pressure they must evict each other, not the api's keys. Every `web` replica
-  shares it, so a page one replica rendered is served by all of them.
+- `web` keeps its page/data cache in a dedicated `cache-redis` (`volatile-lru`, no persistence,
+  `CACHE_REDIS_MAXMEMORY`, `requirepass CACHE_REDIS_PASSWORD`). The two share their own internal `cache`
+  network; `web` is NOT on `data` (no Postgres, api Redis, Meilisearch or docker socket proxy). It is
+  never the api's `redis`: page shells are large, and under pressure they must evict each other, not
+  the api's keys. Every entry has a TTL, so eviction never touches the tag ledger (no TTL); if the
+  ledger is lost anyway (flush, misconfigured policy) a new ledger epoch makes every older entry a
+  miss. Not-found renders never reach Redis, and each shop may write at most `CACHE_SHOP_QUOTA_MB`
+  (default 64) of entries an hour. Every `web` replica shares it, so a page one replica rendered is
+  served by all of them.
 - After every write the api busts what it changed: a signed POST to `http://web:3000/internal/revalidate`
   (`STOREFRONT_REVALIDATE_SECRET`, same value on api and web). One tag ledger in `cache-redis` carries the
   bust to every replica. Caddy answers 404 for `/internal*` on every public host. Without the secret
