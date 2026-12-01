@@ -42,6 +42,10 @@
             "types": "./src/palette-memory.ts",
             "import": "./src/palette-memory.ts"
         },
+        "./provider-logos": {
+            "types": "./src/provider-logos/index.ts",
+            "import": "./src/provider-logos/index.ts"
+        },
         "./delivery-estimate": {
             "types": "./src/delivery-estimate.ts",
             "import": "./src/delivery-estimate.ts"

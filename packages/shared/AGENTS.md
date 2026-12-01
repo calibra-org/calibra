@@ -17,6 +17,8 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@calibra/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.
 
+- Subpath `@calibra/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
+
 That's it. Everything else stays in the consuming app.
 
 ## What belongs here
