@@ -110,7 +110,7 @@ export function DateTimeField({
                 disabled={disabled}
                 aria-haspopup="dialog"
                 aria-label={shown ? `${label}: ${shown}` : label}
-                aria-invalid={invalid || undefined}
+                data-invalid={invalid ? "" : undefined}
                 aria-describedby={describedBy}
                 onClick={openSheet}
                 className={fieldClasses({
@@ -122,7 +122,12 @@ export function DateTimeField({
                 <span className={cn("truncate", !shown && "text-muted-foreground")}>{shown || t("placeholder")}</span>
             </button>
             {value && !disabled ? (
-                <IconButton size="sm" label={t("clearValue", { label })} onClick={() => onChange(null)} className="absolute end-1">
+                <IconButton
+                    size="sm"
+                    label={t("clearValue", { label })}
+                    onClick={() => onChange(null)}
+                    className="absolute end-1"
+                >
                     <X aria-hidden="true" className="size-4" />
                 </IconButton>
             ) : null}

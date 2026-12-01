@@ -10,7 +10,7 @@ import { useId, useMemo, useState } from "react";
 
 import { LocalizedInput } from "../../i18n/localized-input";
 import type { LocalizedRule } from "../../i18n/model";
-import { Button, Field, Input, Switch } from "../../ui";
+import { Button, Field, Switch } from "../../ui";
 import { DateTimeField } from "../date-time/date-time-field";
 import { LinkField } from "../link-picker/link-field";
 
