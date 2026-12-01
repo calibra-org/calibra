@@ -12,6 +12,7 @@ import {
     FRAME_VERSION_TARGET_PARAM,
 } from "#/composer/runtime/editor-cookie";
 import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
+import { guestSignInRedirect, SESSION_COOKIE } from "#/lib/account-gate";
 import {
     internalPagePath,
     isPageIndex,
@@ -271,6 +272,22 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     const intl = handleI18n(request);
     /** A locale redirect (e.g. stripping the default-locale prefix) re-enters the proxy — pass it on. */
     if (intl.headers.has("location")) return withPreviewCookie(intl, previewChange);
+
+    /**
+     * An account page for a browser without any session cookie: a 307 to the sign-in before anything
+     * renders. Account pages are cached shells whose personal content streams in a hole, which can
+     * only redirect after the shell has streamed (`lib/account-gate.ts`).
+     */
+    const signIn = guestSignInRedirect(request.nextUrl.pathname, request.nextUrl.search, {
+        hasSession: request.cookies.has(SESSION_COOKIE),
+        locales: routing.locales,
+        defaultLocale: routing.defaultLocale,
+    });
+    if (signIn !== null) {
+        const response = NextResponse.redirect(new URL(signIn, shopOrigin(request)), 307);
+        response.headers.set("Cache-Control", "private, no-store");
+        return withPreviewCookie(response, previewChange);
+    }
 
     const frame = editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame";
     const page = await pageDecision(request, frame, ref, outcome.tenant.slug);

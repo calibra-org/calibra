@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 
 import { editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
+import { SESSION_COOKIE } from "#/lib/account-gate";
 import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo } from "#/lib/deliver-to";
 
 /**
@@ -13,7 +14,7 @@ import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo }
  * - {@link CART_COOKIE} mirrors the API's own anonymous `cart_token` cookie: the API sets it on its
  *   response to this server, and we re-issue it on the shop's domain so the next request carries it.
  */
-export const SESSION_COOKIE = "calibra_session";
+export { SESSION_COOKIE };
 export const CART_COOKIE = "cart_token";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
