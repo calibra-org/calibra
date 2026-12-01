@@ -126,7 +126,12 @@ describe("the rich_text field kind", () => {
 
     it("reads section dividers: doubles collapse, dividers alone are empty", () => {
         const result = check({
-            fa: doc([{ t: "p", runs: [{ text: "a" }] }, { t: "hr" }, { t: "hr", extra: "<b>" }, { t: "p", runs: [{ text: "b" }] }]),
+            fa: doc([
+                { t: "p", runs: [{ text: "a" }] },
+                { t: "hr" },
+                { t: "hr", extra: "<b>" },
+                { t: "p", runs: [{ text: "b" }] },
+            ]),
         });
         expect(result.errors).toEqual([]);
         expect((result.value as { fa: RichDoc }).fa.blocks).toEqual([
@@ -135,7 +140,9 @@ describe("the rich_text field kind", () => {
             { t: "p", runs: [{ text: "b" }] },
         ]);
         expect(check({ fa: doc([{ t: "hr" }, { t: "hr" }]) }).value).toBeNull();
-        expect(richPlainText({ v: 1, blocks: [{ t: "p", runs: [{ text: "a" }] }, { t: "hr" }, { t: "h2", text: "b" }] })).toBe("a\nb");
+        expect(richPlainText({ v: 1, blocks: [{ t: "p", runs: [{ text: "a" }] }, { t: "hr" }, { t: "h2", text: "b" }] })).toBe(
+            "a\nb",
+        );
     });
 
     it("keeps v1 documents written before the divider valid and unchanged", () => {
