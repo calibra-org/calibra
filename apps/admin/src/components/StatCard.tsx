@@ -9,9 +9,8 @@ import { formatSignedDelta, roundDelta } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 /**
- * Visual category for the tile — drives the icon-block background + accent colour. Pick the tone
- * that matches the metric's meaning, not its current direction (`returns` is always `danger`
- * even when it's zero; `net_sales` is always `success`).
+ * The metric's category. Kept for call-site compatibility: tiles no longer colour an icon chip by
+ * it (spec §6.5 — no rainbow icon chips); the icon renders muted at the inline end instead.
  */
 export type StatCardTone = "default" | "success" | "info" | "warning" | "danger" | "neutral";
 
@@ -45,34 +44,21 @@ interface StatCardProps {
     /** Optional one-line caption rendered under the value (or under the delta when both are set). */
     description?: string;
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
-    /** Drives the icon-block colour. Default is the primary brand colour. */
+    /** The metric's category (kept for call sites; no longer colours anything). */
     tone?: StatCardTone;
     className?: string;
 }
 
-/**
- * Pair-of-classes lookup for each tone — applied to the colored icon block on the start edge of
- * the card. Uses the design-system semantic tokens (`--primary` / `--success` / `--info` /
- * `--warning` / `--danger`) so dark mode inherits automatically.
- */
-const ICON_STYLES: Record<StatCardTone, string> = {
-    default: "bg-primary/12 text-link",
-    success: "bg-success/14 text-success",
-    info: "bg-info/14 text-info",
-    warning: "bg-warning/16 text-warning",
-    danger: "bg-danger/14 text-danger",
-    neutral: "bg-muted text-muted-foreground",
-};
+/** A money string's trailing currency word ("۱۲۳٬۰۰۰ تومان" → "تومان"), shown smaller so the figure leads. */
+const TRAILING_UNIT = /^(.*[\d\u0660-\u0669\u06F0-\u06F9])\s+([^\d\u0660-\u0669\u06F0-\u06F9]+)$/u;
 
 /**
- * Universal KPI tile used across the dashboard and the analytics reports. Horizontal layout: a
- * 36×36 tone-coloured icon block on the start edge, then a stacked content column (label, value,
- * delta pill + comparison, optional description). The tile is its own size container: below 13rem
- * the icon stacks above the content, and the value wraps instead of truncating, so a long toman
- * amount always reads in full. Padding is tight (`p-4`) and the value renders
- * with tabular numerals so a row of tiles always aligns. `h-full` lets a grid row of cards
- * equalize on the tallest sibling (a tile with a description doesn't make every other tile
- * shorter).
+ * Universal KPI tile used across the dashboard and the analytics reports (design-system spec §6.5):
+ * a `text-meta` label with an optional 16px muted icon at the inline end, the value in `text-kpi`
+ * tabular numerals (a currency word after it drops to `text-meta`, so the figure leads), then the
+ * delta in the success / danger tone beside its comparison. No coloured icon chip and no pill
+ * behind the delta. `h-full` lets a grid row of tiles equalize on the tallest sibling, and the value
+ * wraps instead of truncating, so a long toman amount always reads in full.
  */
 export function StatCard({
     label,
@@ -82,7 +68,6 @@ export function StatCard({
     reserveDelta = false,
     description,
     icon: Icon,
-    tone = "default",
     className,
 }: StatCardProps) {
     const locale = useLocale() as Locale;
@@ -93,50 +78,52 @@ export function StatCard({
     const TrendIcon = trendingUp ? TrendingUp : TrendingDown;
     const formattedDelta = delta ? formatSignedDelta(shownDelta, locale, unit) : null;
 
+    const unitMatch = TRAILING_UNIT.exec(value);
+
     return (
-        <CardRoot className={cn("@container h-full gap-0 overflow-hidden p-0", className)}>
-            <CardContent className="flex items-start gap-3 p-4 @max-[13rem]:flex-col @max-[13rem]:gap-2">
-                {Icon !== undefined && (
-                    <div className={cn("grid size-9 shrink-0 place-items-center rounded-md", ICON_STYLES[tone])}>
-                        <Icon className="size-4" aria-hidden="true" />
+        <CardRoot className={cn("h-full gap-0 overflow-hidden p-0", className)}>
+            <CardContent className="flex flex-col gap-1 p-4">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="truncate font-medium text-meta text-muted-foreground">{label}</span>
+                    {Icon !== undefined && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                </div>
+                {loading ? (
+                    /** Holds the value's exact line box (`h-lh` of `text-kpi`), so a tile is the same height loading and loaded. */
+                    <span className="flex h-lh items-center text-kpi">
+                        <Skeleton className="h-5 w-24" />
+                    </span>
+                ) : (
+                    <span className="text-pretty font-semibold text-foreground-heading text-kpi tabular-nums">
+                        {unitMatch === null ? (
+                            value
+                        ) : (
+                            <>
+                                {unitMatch[1]}
+                                <span className="ms-1 font-medium text-meta text-muted-foreground">{unitMatch[2]}</span>
+                            </>
+                        )}
+                    </span>
+                )}
+                {delta !== undefined && (
+                    <div className="flex min-w-0 items-center gap-1.5 text-meta">
+                        <span
+                            className={cn(
+                                "inline-flex shrink-0 items-center gap-0.5 font-medium",
+                                trendingUp ? "text-success" : "text-danger",
+                            )}
+                        >
+                            <TrendIcon className="size-3" aria-hidden="true" />
+                            <span className="tabular-nums">{formattedDelta}</span>
+                        </span>
+                        <span className="truncate text-muted-foreground">{delta.comparison}</span>
                     </div>
                 )}
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-medium text-[0.7rem] text-muted-foreground uppercase tracking-wide">{label}</span>
-                    {loading ? (
-                        /** Occupies the value line box exactly (0.1875 + 1 + 0.1875 = 1.375rem = text-base × leading-snug), so a tile is the same height loading and loaded. */
-                        <Skeleton className="my-[0.1875rem] h-4 w-20" />
-                    ) : (
-                        <span className="text-pretty break-words font-semibold text-base text-foreground tabular-nums leading-snug tracking-tight">
-                            {value}
-                        </span>
-                    )}
-                    {delta !== undefined && (
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs">
-                            <span
-                                className={cn(
-                                    "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium",
-                                    trendingUp ? "bg-success/10 text-success" : "bg-danger/10 text-danger",
-                                )}
-                            >
-                                <TrendIcon className="size-3" aria-hidden="true" />
-                                <span className="tabular-nums">{formattedDelta}</span>
-                            </span>
-                            <span className="truncate text-muted-foreground">{delta.comparison}</span>
-                        </div>
-                    )}
-                    {delta === undefined && reserveDelta && (
-                        <div aria-hidden="true" className="invisible mt-0.5 flex items-center text-xs">
-                            <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5">
-                                <span className="size-3" />
-                                {"\u00a0"}
-                            </span>
-                        </div>
-                    )}
-                    {description !== undefined && (
-                        <span className="mt-0.5 text-muted-foreground text-xs leading-snug">{description}</span>
-                    )}
-                </div>
+                {delta === undefined && reserveDelta && (
+                    <div aria-hidden="true" className="invisible text-meta">
+                        {"\u00a0"}
+                    </div>
+                )}
+                {description !== undefined && <span className="text-meta text-muted-foreground">{description}</span>}
             </CardContent>
         </CardRoot>
     );
