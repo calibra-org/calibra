@@ -27,6 +27,13 @@ test.group("summarizeInventory", () => {
                 max: 3,
             },
             {
+                label: "a large tracked stock is never exposed: the cap stops at the public line cap",
+                rows: [row({ stock_quantity: 48 })],
+                individual: false,
+                status: "in_stock",
+                max: 20,
+            },
+            {
                 label: "rows across locations are summed",
                 rows: [row({ stock_quantity: 3 }), row({ stock_quantity: 4 })],
                 individual: false,

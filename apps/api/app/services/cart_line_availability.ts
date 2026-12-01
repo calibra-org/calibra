@@ -1,5 +1,6 @@
 import type Product from "#models/product";
 import type ProductVariation from "#models/product_variation";
+import { PUBLIC_LINE_QUANTITY_CAP } from "#services/catalog/public_stock";
 import { dealQuantityLimit, loadDeals } from "#services/merchandising/deal_service";
 import { resolvePrice } from "#services/price_resolver";
 import { currentTrx } from "#services/tenant_context";
@@ -38,6 +39,7 @@ export interface LineAvailability {
  * then backorder. The cap is the summed quantity of rows that track stock and refuse backorders —
  * a managed row still flagged in stock with a non-positive quantity is treated as uncapped rather
  * than as zero, so a status/quantity mismatch never blocks a sale the shop has marked available.
+ * A tracked cap never exceeds {@link PUBLIC_LINE_QUANTITY_CAP}: the exact stock above it is private.
  * `sold_individually` caps every line at one.
  */
 export function summarizeInventory(
@@ -57,7 +59,7 @@ export function summarizeInventory(
 
     const capped = rows.every((row) => row.manage_stock && row.backorders === "no");
     const quantity = rows.reduce((sum, row) => sum + Math.max(0, Number(row.stock_quantity) || 0), 0);
-    const stockCap = capped && quantity > 0 ? quantity : null;
+    const stockCap = capped && quantity > 0 ? Math.min(quantity, PUBLIC_LINE_QUANTITY_CAP) : null;
     if (stockCap === null) return { stockStatus, maxQuantity: individualCap };
     return { stockStatus, maxQuantity: individualCap === null ? stockCap : Math.min(stockCap, individualCap) };
 }

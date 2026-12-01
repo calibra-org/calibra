@@ -23,6 +23,14 @@ export function lowStockRemaining(rows: readonly StockRow[] | undefined): number
     return total > 0 && total <= LOW_STOCK_PUBLIC_THRESHOLD ? total : null;
 }
 
+/**
+ * The most units of one managed-stock item a cart line may hold. The cart's `max_quantity` and the
+ * add / update guard both stop here, so a shopper (or a script adding N units until it is refused)
+ * learns at most "20 or more", never the exact stock above it. Unmanaged / backorderable items have no
+ * stock to hide and stay uncapped.
+ */
+export const PUBLIC_LINE_QUANTITY_CAP = 20;
+
 /** Whether a quantity is inside the publicly visible band (so moving to or from it changes a payload). */
 export function isPubliclyVisibleQuantity(quantity: number): boolean {
     return quantity > 0 && quantity <= LOW_STOCK_PUBLIC_THRESHOLD;

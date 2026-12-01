@@ -164,6 +164,28 @@ test.group("cart line availability", (group) => {
         assert.equal(over.body().errors[0].available, 3);
     });
 
+    test("a large stock never shows through the cart: max_quantity and the add guard stop at the public cap", async ({
+        client,
+        assert,
+    }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 48 });
+        const added = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
+        added.assertStatus(200);
+        added.assertAgainstApiSpec();
+        assert.equal(added.body().data.items[0].max_quantity, 20);
+        const token = tokenFromResponse(added);
+        const lineId = added.body().data.items[0].id;
+
+        const probe = await client.patch(`/api/v1/cart/items/${lineId}`).cookie("cart_token", token).json({ quantity: 21 });
+        probe.assertStatus(422);
+        assert.equal(probe.body().errors[0].code, "E_INSUFFICIENT_STOCK");
+        assert.equal(probe.body().errors[0].available, 20);
+        const ok = await client.patch(`/api/v1/cart/items/${lineId}`).cookie("cart_token", token).json({ quantity: 20 });
+        ok.assertStatus(200);
+        assert.equal(ok.body().data.items[0].max_quantity, 20);
+    });
+
     test("PATCH above the stock is refused; lowering an over-stock line is allowed", async ({ client, assert }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const added = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 5 });
