@@ -32,6 +32,15 @@ export const FRAME_VERSION_PARAM = "_cmpv";
 export const COMPOSER_VERSION_HEADER = "x-calibra-composer-version";
 
 /**
+ * With `?_cmpv=<id>`, `?_cmpt=page` says the id is a content page's version (`GET
+ * /composer/pages/{id}/versions/{vid}`), not a design version.
+ */
+export const FRAME_VERSION_TARGET_PARAM = "_cmpt";
+
+/** The request header carrying the previewed version's kind: `page` or empty (set by the proxy only, always overwritten). */
+export const COMPOSER_VERSION_TARGET_HEADER = "x-calibra-composer-version-target";
+
+/**
  * Next's Draft Mode cookie. `/__editor/start` turns Draft Mode on for the shop host, which makes every
  * `'use cache'` function re-run and store nothing for that browser: an editor never reads a
  * shopper's cached entry and never writes one. Its value is per build, not per shop, so the proxy

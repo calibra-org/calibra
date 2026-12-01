@@ -23,7 +23,7 @@ import zlib from "node:zlib";
 
 import { l1 } from "./l1.mjs";
 import { currentEpoch, l1Trusted, refresh, verdict, write } from "./ledger.mjs";
-import { admitShared, isErrorRender, localOnlyStore, readLocalOnly, storeLocalOnly } from "./quota.mjs";
+import { admitShared, isLocalRender, localOnlyStore, readLocalOnly, storeLocalOnly } from "./quota.mjs";
 import { key, metrics, readyClient, redis, reportError } from "./redis.mjs";
 
 const G = globalThis;
@@ -170,7 +170,7 @@ export default class CalibraRouteCache {
             };
             const packed = packEnvelope(envelope);
             metrics().sets += 1;
-            if (isErrorRender(data)) {
+            if (isLocalRender(data)) {
                 storeLocalOnly(local, envelope, packed.byteLength * 4);
                 return;
             }

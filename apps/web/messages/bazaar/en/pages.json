@@ -1,0 +1,16 @@
+{
+    "updated": "Last updated {date}",
+    "toc": "On this page",
+    "faq": "Frequently asked questions",
+    "contact": {
+        "title": "Get in touch",
+        "phone": "Phone",
+        "email": "Email",
+        "hours": "Opening hours",
+        "address": "Address",
+        "postcode": "Postcode:",
+        "social": "Social media",
+        "map": "Map of the store's location",
+        "openMap": "Open in maps"
+    }
+}

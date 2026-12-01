@@ -21,6 +21,11 @@ describe("proxy matcher", () => {
         });
     }
 
+    it("runs the proxy for exactly the shop's sitemap and robots file", () => {
+        assert.ok(matcherBlock.includes(`"/sitemap.xml"`));
+        assert.ok(matcherBlock.includes(`"/robots.txt"`));
+    });
+
     it("still lets real static files skip the proxy", () => {
         assert.match(matcherBlock, /png\|jpe\?g/);
     });

@@ -4,16 +4,30 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
     COMPOSER_FRAME_HEADER,
     COMPOSER_VERSION_HEADER,
+    COMPOSER_VERSION_TARGET_HEADER,
     DRAFT_MODE_COOKIE,
     editorTokenFrom,
     FRAME_PARAM,
     FRAME_VERSION_PARAM,
+    FRAME_VERSION_TARGET_PARAM,
 } from "#/composer/runtime/editor-cookie";
 import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
+import {
+    internalPagePath,
+    isPageIndex,
+    loadPageIndex,
+    type PageDecision,
+    type PageIndex,
+    REDIRECT_CACHE_CONTROL,
+    resolvePageRequest,
+    UNAVAILABLE_RETRY_AFTER,
+} from "#/lib/content-page/proxy-pages";
+import { seoRoute } from "#/lib/content-page/seo-paths";
 import { routing } from "#/lib/i18n/routing";
 import {
     allowedTemplates,
     previewRequest,
+    RESERVED_NOT_FOUND_SEGMENT,
     selectTemplate,
     TEMPLATE_HEADER,
     TEMPLATE_PREVIEW_COOKIE,
@@ -71,6 +85,50 @@ async function fetchTenant(ref: string): Promise<Outcome | null> {
     } catch {
         return null;
     }
+}
+
+/**
+ * The shop's content page index (`GET /storefront/pages/index`, live pages only), or `null` on any
+ * failure (never remembered; the proxy then serves a stale copy or answers 503).
+ */
+async function fetchPageIndex(ref: string): Promise<PageIndex | null> {
+    const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
+    if (!base) return null;
+    try {
+        const res = await fetch(`${base}/api/v1/storefront/pages/index`, {
+            headers: { [TENANT_HEADER]: ref, accept: "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(5_000),
+        });
+        if (!res.ok) return null;
+        const body = (await res.json()) as { data?: unknown };
+        return isPageIndex(body.data) ? body.data : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Resolve `/pages/{x}` before any render (docs/pages.md §7.1). The index is read only when the
+ * decision needs it: an id in the editor's frame and a non-canonical segment are decided without it.
+ */
+async function pageDecision(request: NextRequest, frame: boolean, ref: string, slug: string): Promise<PageDecision> {
+    const input = {
+        pathname: request.nextUrl.pathname,
+        locales: routing.locales,
+        defaultLocale: routing.defaultLocale,
+        frame,
+    };
+    const first = resolvePageRequest({ ...input, index: null });
+    if (first.kind !== "unavailable") return first;
+    return resolvePageRequest({ ...input, index: await loadPageIndex(slug, () => fetchPageIndex(ref)) });
+}
+
+/** `url` with another pathname (query string kept). */
+function withPathname(url: string, pathname: string): string {
+    const next = new URL(url);
+    next.pathname = pathname;
+    return next.toString();
 }
 
 /** Internal rewrite to a platform state page; the visitor's URL stays as typed. */
@@ -181,9 +239,41 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     });
     if (template === null) return platformRewrite(request, "misrouted");
 
+    /**
+     * `/sitemap.xml` and `/robots.txt` are answered by route handlers outside the locale routing
+     * (`app/internal/seo/[tenant]/*`), with this shop's tenant headers and the proxy mark.
+     */
+    const seo = seoRoute(request.nextUrl.pathname);
+    if (seo !== null) {
+        const headers = new Headers(request.headers);
+        headers.set(TENANT_HEADER, ref);
+        headers.set(TENANT_DATA_HEADER, encodeURIComponent(JSON.stringify(outcome.tenant)));
+        headers.set(PROXY_MARK_HEADER, proxyMark());
+        return NextResponse.rewrite(new URL(`/internal/seo/${outcome.tenant.slug}/${seo}`, request.url), {
+            request: { headers },
+        });
+    }
+
     const intl = handleI18n(request);
     /** A locale redirect (e.g. stripping the default-locale prefix) re-enters the proxy — pass it on. */
     if (intl.headers.has("location")) return withPreviewCookie(intl, previewChange);
+
+    const frame = editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame";
+    const page = await pageDecision(request, frame, ref, outcome.tenant.slug);
+    if (page.kind === "redirect") {
+        const response = NextResponse.redirect(new URL(page.location, request.url), 301);
+        response.headers.set("Cache-Control", REDIRECT_CACHE_CONTROL);
+        return withPreviewCookie(response, previewChange);
+    }
+    if (page.kind === "unavailable") {
+        return new NextResponse(null, {
+            status: 503,
+            headers: { "Retry-After": UNAVAILABLE_RETRY_AFTER, "Cache-Control": "no-store" },
+        });
+    }
+    /** A resolved page renders the internal `/{locale}/pages/{id}`; anything else under `/pages/` the 404. */
+    const pagePath = internalPagePath(page, RESERVED_NOT_FOUND_SEGMENT);
+    const pageTarget = pagePath === null ? null : withPathname(request.url, pagePath);
 
     const ours: Record<string, string> = {
         [TENANT_HEADER]: ref,
@@ -196,24 +286,26 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
          * overwritten so a browser can never send its own. The render still validates the session
          * with the API before it shows a draft.
          */
-        [COMPOSER_FRAME_HEADER]: editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame" ? "frame" : "",
+        [COMPOSER_FRAME_HEADER]: frame ? "frame" : "",
         [COMPOSER_VERSION_HEADER]:
-            editor &&
-            request.nextUrl.searchParams.get(FRAME_PARAM) === "frame" &&
-            /^\d{1,18}$/.test(request.nextUrl.searchParams.get(FRAME_VERSION_PARAM) ?? "")
+            frame && /^\d{1,18}$/.test(request.nextUrl.searchParams.get(FRAME_VERSION_PARAM) ?? "")
                 ? request.nextUrl.searchParams.get(FRAME_VERSION_PARAM)!
                 : "",
+        /** Which kind of version `_cmpv` names: `page` (a content page's) or empty (the design's). */
+        [COMPOSER_VERSION_TARGET_HEADER]:
+            frame && request.nextUrl.searchParams.get(FRAME_VERSION_TARGET_PARAM) === "page" ? "page" : "",
     };
 
     /** A prefixed template (or a reserved path) renders from another internal path than next-intl's. */
-    const templateTarget = buildTemplateRewrite({
-        requestUrl: request.url,
-        intlRewrite: intl.headers.get("x-middleware-rewrite"),
-        template,
-        tenantSlug: outcome.tenant.slug,
-        locales: routing.locales,
-        defaultLocale: routing.defaultLocale,
-    });
+    const templateTarget =
+        buildTemplateRewrite({
+            requestUrl: request.url,
+            intlRewrite: pageTarget ?? intl.headers.get("x-middleware-rewrite"),
+            template,
+            tenantSlug: outcome.tenant.slug,
+            locales: routing.locales,
+            defaultLocale: routing.defaultLocale,
+        }) ?? pageTarget;
     if (templateTarget !== null) {
         const response = NextResponse.rewrite(new URL(templateTarget), {
             request: { headers: renderHeaders(request, intl, ours) },
@@ -259,5 +351,8 @@ export const config = {
         "/((?!api|internal/|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
         "/bazaar",
         "/bazaar/:path*",
+        /** The shop's sitemap and robots file (`.xml` / `.txt` are otherwise skipped as static files). */
+        "/sitemap.xml",
+        "/robots.txt",
     ],
 };

@@ -1,0 +1,58 @@
+{
+    "page_heading": {
+        "label": "Page heading",
+        "description": "The page title, a short intro and the last updated date",
+        "fields": {
+            "title": "Title",
+            "title_help": "Leave empty to show the page's own title",
+            "intro": "Intro",
+            "align": "Alignment",
+            "show_updated": "Show \"Last updated\"",
+            "show_updated_help": "The date the page was last published: useful on terms and privacy pages"
+        },
+        "options": { "align": { "start": "Start", "center": "Centre" } },
+        "hints": { "empty": "Write the page title" }
+    },
+    "rich_text": {
+        "label": "Text",
+        "description": "Headings, paragraphs, lists, quotes and links: for policies, guides and stories",
+        "fields": {
+            "body": "Text",
+            "toc": "Table of contents",
+            "toc_help": "An automatic list of the main headings, beside the text on desktop and above it on phones"
+        },
+        "hints": { "empty": "This section is empty: write the text" }
+    },
+    "faq": {
+        "label": "FAQ",
+        "description": "Questions and answers in an expandable list",
+        "fields": { "title": "Title", "items": "Questions", "open_first": "Open the first question" },
+        "hints": { "empty": "Write at least one question and answer" }
+    },
+    "contact_details": {
+        "label": "Contact details",
+        "description": "Phone, email, hours and social profiles from the footer, the address from General settings",
+        "fields": {
+            "title": "Title",
+            "show_phones": "Phone numbers",
+            "show_email": "Email",
+            "show_address": "Address and postcode",
+            "show_hours": "Opening hours",
+            "show_social": "Social media",
+            "note": "Note",
+            "note_help": "For example how to file a complaint, or that the shop never asks for passwords or codes",
+            "map_link": "Map link",
+            "map_image": "Map image"
+        },
+        "edit_contact": "Edit contact details in the footer",
+        "edit_address": "Edit the address in General settings",
+        "hints": { "empty": "Add contact details in the footer's Contact block and the address in General settings" }
+    },
+    "spacer": {
+        "label": "Spacer",
+        "description": "Space between sections, with or without a divider line",
+        "fields": { "size": "Size", "line": "Divider line" },
+        "options": { "size": { "sm": "Small", "md": "Medium", "lg": "Large" } },
+        "hints": { "empty": "" }
+    }
+}
