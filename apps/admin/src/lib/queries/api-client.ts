@@ -105,6 +105,50 @@ export async function apiMutate<T>(method: MutationMethod, path: string, options
     return readResponse<T>(res);
 }
 
+export interface ApiUploadOptions {
+    locale: string;
+    /** Called with 0–100 as the request body uploads. */
+    onProgress?: (percent: number) => void;
+}
+
+/**
+ * Multipart POST through the proxy with upload progress. `fetch` exposes no upload progress, so
+ * this wraps `XMLHttpRequest`; the proxy forwards the raw body upstream. Stamps `X-CSRF-Token` like
+ * {@link apiMutate} and rejects with a {@link ProxyError} carrying the parsed error body, so
+ * {@link proxyErrorMessage} works on upload failures too.
+ */
+export function apiUpload<T>(path: string, body: FormData, options: ApiUploadOptions): Promise<T> {
+    const csrf = getCsrfToken();
+    if (csrf === undefined) return Promise.reject(new ProxyError("missing csrf token cookie", 403));
+    return new Promise<T>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", buildUrl(path));
+        xhr.setRequestHeader("accept-language", options.locale);
+        xhr.setRequestHeader("accept", "application/json");
+        xhr.setRequestHeader("x-csrf-token", csrf);
+        xhr.upload.addEventListener("progress", (event) => {
+            if (!event.lengthComputable || options.onProgress === undefined) return;
+            options.onProgress(Math.round((event.loaded / event.total) * 100));
+        });
+        xhr.addEventListener("load", () => {
+            let parsed: unknown = xhr.responseText;
+            try {
+                parsed = JSON.parse(xhr.responseText);
+            } catch {
+                /** Non-JSON body (a proxy or gateway error page) — keep the raw text. */
+            }
+            if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(parsed as T);
+                return;
+            }
+            reject(new ProxyError(`admin proxy returned ${xhr.status}`, xhr.status, parsed));
+        });
+        xhr.addEventListener("error", () => reject(new ProxyError("network error", 0)));
+        xhr.addEventListener("abort", () => reject(new ProxyError("aborted", 0)));
+        xhr.send(body);
+    });
+}
+
 async function readResponse<T>(res: Response): Promise<T> {
     if (!res.ok) {
         let parsed: unknown;

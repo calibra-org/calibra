@@ -5,7 +5,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { apiGet, apiMutate } from "./api-client";
+import { apiGet, apiMutate, apiUpload } from "./api-client";
 
 export type AdminProfile = AdminSchemas["schemas"]["AdminProfile"];
 
@@ -40,6 +40,46 @@ export function useUpdateProfile() {
         mutationFn: (body) => apiMutate<ProfileEnvelope>("PATCH", "profile", { locale, body }),
         onSuccess: (payload) => {
             queryClient.setQueriesData<ProfileEnvelope>({ queryKey: PROFILE_KEY }, () => payload);
+        },
+    });
+}
+
+export interface UploadAvatarInput {
+    /** The (already cropped) photo. */
+    file: Blob;
+    filename: string;
+    onProgress?: (percent: number) => void;
+}
+
+/**
+ * `POST /admin/profile/avatar` (multipart, with upload progress). Seeds every profile cache entry
+ * with the response, so the top bar and the account menu switch to the new photo at once.
+ */
+export function useUploadAvatar() {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useMutation<ProfileEnvelope, Error, UploadAvatarInput>({
+        mutationFn: ({ file, filename, onProgress }) => {
+            const body = new FormData();
+            body.append("avatar", file, filename);
+            return apiUpload<ProfileEnvelope>("profile/avatar", body, { locale, onProgress });
+        },
+        onSuccess: (payload) => {
+            queryClient.setQueriesData<ProfileEnvelope>({ queryKey: PROFILE_KEY }, () => payload);
+            void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
+        },
+    });
+}
+
+/** `DELETE /admin/profile/avatar` — back to initials everywhere. */
+export function useRemoveAvatar() {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useMutation<ProfileEnvelope, Error, void>({
+        mutationFn: () => apiMutate<ProfileEnvelope>("DELETE", "profile/avatar", { locale }),
+        onSuccess: (payload) => {
+            queryClient.setQueriesData<ProfileEnvelope>({ queryKey: PROFILE_KEY }, () => payload);
+            void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
         },
     });
 }

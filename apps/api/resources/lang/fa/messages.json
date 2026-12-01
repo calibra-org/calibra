@@ -112,7 +112,10 @@
             "phone_taken": "این شماره تلفن قبلاً استفاده شده است.",
             "phone_invalid": "شماره تلفن معتبر نیست.",
             "current_password_invalid": "رمز عبور فعلی نادرست است.",
-            "password_unchanged": "رمز عبور جدید باید با رمز فعلی متفاوت باشد."
+            "password_unchanged": "رمز عبور جدید باید با رمز فعلی متفاوت باشد.",
+            "avatar_required": "یک عکس برای بارگذاری انتخاب کنید.",
+            "avatar_invalid": "عکس باید یک تصویر JPEG، PNG یا WebP باشد.",
+            "avatar_too_large": "حجم عکس باید حداکثر ۵ مگابایت باشد."
         },
         "reviews": {
             "not_found": "دیدگاه پیدا نشد.",
