@@ -1,8 +1,8 @@
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
-import { defaultDesign } from "@calibra/composer";
-import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
 import { test } from "@japa/runner";
+import { defaultDesign } from "@raayti/composer";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import { DateTime } from "luxon";
 
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";

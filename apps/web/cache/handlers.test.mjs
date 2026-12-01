@@ -462,7 +462,7 @@ describe("shared store guards (security review findings 1, 2, 7)", () => {
     });
 
     test("a redirect render (3xx) stays local like a not-found one; a 200 is shared", async () => {
-        const a = new CalibraRouteCache({});
+        const a = new RaaytiRouteCache({});
         await a.set("/bazaar/electro/fa/pages/old", page("t:electro,t:electro:page:4", 301), {});
         await a.set("/bazaar/electro/fa/pages/moved", page("t:electro,t:electro:page:4", 308), {});
         assert.deepEqual(entryKeys(), []);

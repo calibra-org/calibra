@@ -6,8 +6,8 @@ import {
     type RichDoc,
     type RichRun,
     type RichTextField,
-} from "@calibra/composer";
-import { coerceLink } from "@calibra/links";
+} from "@raayti/composer";
+import { coerceLink } from "@raayti/links";
 
 /**
  * The rich text field's block-list model (pure): a document as editable rows (a block type and its

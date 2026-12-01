@@ -1,4 +1,4 @@
-import { coerceLink, type LinkValue, linkKey, stableHref } from "@calibra/links";
+import { coerceLink, type LinkValue, linkKey, stableHref } from "@raayti/links";
 
 import { checkPlainText, checkRichRun } from "./text";
 import type { Issue, LocalizedText, TextLocale } from "./types";

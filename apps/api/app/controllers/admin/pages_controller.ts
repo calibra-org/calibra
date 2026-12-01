@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { manifestFor } from "@calibra/composer/registry";
+import { manifestFor } from "@raayti/composer/registry";
 
 import Media from "#models/media";
 import ShopPage from "#models/shop_page";

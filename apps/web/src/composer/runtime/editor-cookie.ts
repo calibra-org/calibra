@@ -38,7 +38,7 @@ export const COMPOSER_VERSION_HEADER = "x-raayti-composer-version";
 export const FRAME_VERSION_TARGET_PARAM = "_cmpt";
 
 /** The request header carrying the previewed version's kind: `page` or empty (set by the proxy only, always overwritten). */
-export const COMPOSER_VERSION_TARGET_HEADER = "x-calibra-composer-version-target";
+export const COMPOSER_VERSION_TARGET_HEADER = "x-raayti-composer-version-target";
 
 /**
  * Next's Draft Mode cookie. `/__editor/start` turns Draft Mode on for the shop host, which makes every

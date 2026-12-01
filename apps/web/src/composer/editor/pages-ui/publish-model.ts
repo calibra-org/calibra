@@ -1,4 +1,4 @@
-import type { Issue, TextLocale } from "@calibra/composer";
+import type { Issue, TextLocale } from "@raayti/composer";
 
 /** The pure parts of the page publish dialog (`page-publish.tsx`). */
 

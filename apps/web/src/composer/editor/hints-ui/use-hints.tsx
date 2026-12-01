@@ -1,6 +1,6 @@
 "use client";
 
-import type { Hint } from "@calibra/composer";
+import type { Hint } from "@raayti/composer";
 import { useLocale } from "next-intl";
 import {
     createContext,

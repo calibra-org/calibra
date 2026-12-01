@@ -1,5 +1,5 @@
-import type { RichBlock, RichDoc, RichRun } from "@calibra/composer";
-import type { LinkValue } from "@calibra/links";
+import type { RichBlock, RichDoc, RichRun } from "@raayti/composer";
+import type { LinkValue } from "@raayti/links";
 import { createElement, Fragment, type ReactNode } from "react";
 
 import { blockHasText, headingAnchor } from "./rich-model";

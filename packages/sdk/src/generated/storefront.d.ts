@@ -363,7 +363,7 @@ export interface paths {
         };
         /**
          * Content page index (public)
-         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served (`x-calibra-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`, within 300 s); any other request is a 404.
+         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served (`x-raayti-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`, within 300 s); any other request is a 404.
          */
         get: operations["storefrontPagesIndex"];
         put?: never;
@@ -4722,7 +4722,7 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */
@@ -7040,7 +7040,7 @@ export interface operations {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
                 /** @description The proxy's signature (required when the shared secret is configured). */
-                "x-calibra-pages-index"?: string;
+                "x-raayti-pages-index"?: string;
             };
             path?: never;
             cookie?: never;

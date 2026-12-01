@@ -45,7 +45,7 @@ function get(client: ApiClient, url: string, locale = "fa") {
 
 async function cacheState(client: ApiClient, url: string): Promise<string | undefined> {
     const res = await get(client, url);
-    return res.header("x-calibra-cache");
+    return res.header("x-raayti-cache");
 }
 
 /** An owner + editor and a live page made from `preset`. */
@@ -95,11 +95,11 @@ test.group("Storefront content pages", (group) => {
         ]) {
             const cold = await get(client, url);
             cold.assertStatus(200);
-            assert.equal(cold.header("x-calibra-cache"), "miss", url);
+            assert.equal(cold.header("x-raayti-cache"), "miss", url);
             const warm = await get(client, url);
             warm.assertStatus(200);
             warm.assertAgainstApiSpec();
-            assert.equal(warm.header("x-calibra-cache"), "hit", url);
+            assert.equal(warm.header("x-raayti-cache"), "hit", url);
             assert.include(warm.header("server-timing"), "db;desc=none", url);
             assert.deepEqual(warm.body(), cold.body(), url);
         }
@@ -462,18 +462,18 @@ test.group("Storefront content pages", (group) => {
         storefrontConfig.pagesIndex.secret = secret;
         try {
             const index = (headers: Record<string, string>) => {
-                let request = client.get("/api/v1/storefront/pages/index").header("x-calibra-tenant", tenantRef);
+                let request = client.get("/api/v1/storefront/pages/index").header("x-raayti-tenant", tenantRef);
                 for (const [name, value] of Object.entries(headers)) request = request.header(name, value);
                 return request;
             };
             const now = Math.floor(Date.now() / 1000);
             (await index({})).assertStatus(404);
-            (await index({ "x-calibra-pages-index": `t=${now},v1=${"0".repeat(64)}` })).assertStatus(404);
+            (await index({ "x-raayti-pages-index": `t=${now},v1=${"0".repeat(64)}` })).assertStatus(404);
             const otherShop = signRevalidateBody(`pages-index|${OTHER_TENANT_ID}`, secret, now);
-            (await index({ "x-calibra-pages-index": otherShop })).assertStatus(404);
+            (await index({ "x-raayti-pages-index": otherShop })).assertStatus(404);
             const stale = signRevalidateBody(`pages-index|${tenantRef}`, secret, now - 1000);
-            (await index({ "x-calibra-pages-index": stale })).assertStatus(404);
-            const signed = await index({ "x-calibra-pages-index": signRevalidateBody(`pages-index|${tenantRef}`, secret, now) });
+            (await index({ "x-raayti-pages-index": stale })).assertStatus(404);
+            const signed = await index({ "x-raayti-pages-index": signRevalidateBody(`pages-index|${tenantRef}`, secret, now) });
             signed.assertStatus(200);
             assert.lengthOf(signed.body().data.pages, 1);
         } finally {

@@ -10,8 +10,8 @@ import {
     type PagePreset,
     SITE_SCOPE,
     type TemplateManifest,
-} from "@calibra/composer";
-import { escapeLike, isValidPageSlug, nextFreeSlug, normalizePageSlug, pageSlugProblem, refKey } from "@calibra/links";
+} from "@raayti/composer";
+import { escapeLike, isValidPageSlug, nextFreeSlug, normalizePageSlug, pageSlugProblem, refKey } from "@raayti/links";
 import { DateTime } from "luxon";
 
 import { PageFieldException } from "#exceptions/domain_exceptions";
@@ -116,7 +116,7 @@ export async function oldSlugsOf(page: ShopPage): Promise<string[]> {
  * check. Re-entrant inside one transaction (the recommended bundle creates several pages).
  */
 async function lockPageCreation(): Promise<void> {
-    await currentTrx().rawQuery("select pg_advisory_xact_lock(hashtextextended('calibra.shop_pages.create:' || ?::text, 0))", [
+    await currentTrx().rawQuery("select pg_advisory_xact_lock(hashtextextended('raayti.shop_pages.create:' || ?::text, 0))", [
         String(currentTenantId()),
     ]);
 }

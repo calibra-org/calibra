@@ -1,5 +1,5 @@
-import { foldSearchText } from "@calibra/links";
-import { type DesignTarget, formatDesignTarget } from "@calibra/shared/composer-target";
+import { foldSearchText } from "@raayti/links";
+import { type DesignTarget, formatDesignTarget } from "@raayti/shared/composer-target";
 
 import type { PageSummary } from "../state/store";
 

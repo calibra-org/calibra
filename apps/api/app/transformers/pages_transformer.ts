@@ -1,4 +1,4 @@
-import { pageSlugPath } from "@calibra/links";
+import { pageSlugPath } from "@raayti/links";
 
 import type ShopPage from "#models/shop_page";
 import type ShopPageVersion from "#models/shop_page_version";

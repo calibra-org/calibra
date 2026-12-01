@@ -1,4 +1,4 @@
-import type { LocalizedRich, RichBlock, RichDoc, RichRun } from "@calibra/composer";
+import type { LocalizedRich, RichBlock, RichDoc, RichRun } from "@raayti/composer";
 
 /**
  * Pure helpers behind the template-neutral rich-text renderer (`rich-text.tsx`): which locale's

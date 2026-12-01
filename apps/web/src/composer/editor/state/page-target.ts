@@ -7,8 +7,8 @@ import {
     type PageDocument,
     splitPageComposition,
     withPageComposition,
-} from "@calibra/composer";
-import { type DesignTarget, formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
+} from "@raayti/composer";
+import { type DesignTarget, formatDesignTarget, parseDesignTarget } from "@raayti/shared/composer-target";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 

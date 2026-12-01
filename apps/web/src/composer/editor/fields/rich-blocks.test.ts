@@ -1,4 +1,4 @@
-import type { RichDoc } from "@calibra/composer";
+import type { RichDoc } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

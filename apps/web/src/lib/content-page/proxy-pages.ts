@@ -1,4 +1,4 @@
-import { PAGE_ID_PATTERN, pageSlugPath, PAGES_SEGMENT } from "@calibra/links";
+import { PAGE_ID_PATTERN, pageSlugPath, PAGES_SEGMENT } from "@raayti/links";
 
 /**
  * Content page resolution in the proxy (docs/pages.md §7.1). The bazaar shop layout streams a
@@ -40,7 +40,7 @@ export type PageDecision =
  * live page, unlisted (`noindex`) ones and old slugs included, so the API serves it only to the
  * proxy when the secret is configured.
  */
-export const PAGE_INDEX_SIGNATURE_HEADER = "x-calibra-pages-index";
+export const PAGE_INDEX_SIGNATURE_HEADER = "x-raayti-pages-index";
 
 /** What the page index signature covers for a shop (`ref` is the tenant header's value). */
 export function pageIndexSignedBody(ref: string): string {
@@ -172,15 +172,15 @@ interface IndexSlot {
     at: number;
 }
 
-const G = globalThis as { __calibraPageIndex?: Map<string, IndexSlot> };
+const G = globalThis as { __raaytiPageIndex?: Map<string, IndexSlot> };
 
 function slots(): Map<string, IndexSlot> {
-    G.__calibraPageIndex ??= new Map();
-    return G.__calibraPageIndex;
+    G.__raaytiPageIndex ??= new Map();
+    return G.__raaytiPageIndex;
 }
 
 function ledgerExpiredAt(tags: string[]): number {
-    const ledger = (globalThis as { __calibraCacheLedger?: { expiredAt(tags: string[]): number } }).__calibraCacheLedger;
+    const ledger = (globalThis as { __raaytiCacheLedger?: { expiredAt(tags: string[]): number } }).__raaytiCacheLedger;
     return ledger ? ledger.expiredAt(tags) : 0;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { type LocalizedRich, newSectionId, type RichTextField, type TextLocale } from "@calibra/composer";
+import { type LocalizedRich, newSectionId, type RichTextField, type TextLocale } from "@raayti/composer";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

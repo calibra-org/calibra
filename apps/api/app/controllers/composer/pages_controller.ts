@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { linkRefKeys, normalizePageDocument, type PageDocument, validatePageDocument } from "@calibra/composer";
+import { linkRefKeys, normalizePageDocument, type PageDocument, validatePageDocument } from "@raayti/composer";
 import { DateTime } from "luxon";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";

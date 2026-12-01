@@ -1,4 +1,4 @@
-import type { LocalizedText } from "@calibra/composer";
+import type { LocalizedText } from "@raayti/composer";
 
 import type { PageContext, SectionRenderer } from "#/composer/runtime/types";
 

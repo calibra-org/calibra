@@ -1,6 +1,6 @@
-import type { FaqItem, LocalizedText, SectionInstance } from "@calibra/composer";
-import { coerceLink, type LinkEntities, resolveHref } from "@calibra/links";
-import { cn } from "@calibra/shared";
+import type { FaqItem, LocalizedText, SectionInstance } from "@raayti/composer";
+import { coerceLink, type LinkEntities, resolveHref } from "@raayti/links";
+import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import type { ReactNode } from "react";

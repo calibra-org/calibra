@@ -59,8 +59,11 @@ jobs:
                   if [ "${{ matrix.image }}" = "caddy" ] && [ -z "${{ vars.CADDY_DNS_MODULE }}" ]; then
                       echo "::notice::caddy skipped: vars.CADDY_DNS_MODULE is not set"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
-                  elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && { [ -z "$DOMAIN" ] || [ -z "$SHOP_DOMAIN" ]; }; then
-                      echo "::notice::${{ matrix.image }} skipped: vars.RAAYTI_DOMAIN or vars.RAAYTI_SHOP_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
+                  elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
+                      echo "::notice::${{ matrix.image }} skipped: vars.RAAYTI_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
+                      echo "skip=true" >> "$GITHUB_OUTPUT"
+                  elif [ "${{ matrix.image }}" = "web" ] && [ -z "$SHOP_DOMAIN" ]; then
+                      echo "::notice::web skipped: vars.RAAYTI_SHOP_DOMAIN is not set (NEXT_PUBLIC_SHOPS_ROOT would be baked empty)"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   else
                       echo "skip=false" >> "$GITHUB_OUTPUT"

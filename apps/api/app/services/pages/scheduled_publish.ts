@@ -1,6 +1,6 @@
 import logger from "@adonisjs/core/services/logger";
 import db from "@adonisjs/lucid/services/db";
-import { manifestFor } from "@calibra/composer/registry";
+import { manifestFor } from "@raayti/composer/registry";
 import { DateTime } from "luxon";
 
 import { withJobTenantContext } from "#jobs/with_job_tenant_context";

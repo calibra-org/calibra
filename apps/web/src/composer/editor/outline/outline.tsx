@@ -1,7 +1,5 @@
 "use client";
 
-import { pageDefinitionOf, pageView } from "@calibra/composer";
-import type { SectionInstance, ZoneDefinition } from "@calibra/composer";
 import {
     type Announcements,
     closestCenter,
@@ -19,7 +17,7 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { pageView } from "@raayti/composer";
+import { pageDefinitionOf, pageView } from "@raayti/composer";
 import type { SectionInstance, ZoneDefinition } from "@raayti/composer";
 import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";

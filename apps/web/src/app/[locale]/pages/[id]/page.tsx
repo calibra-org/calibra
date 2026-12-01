@@ -1,4 +1,4 @@
-import { faqEntries, pageExcerpt } from "@calibra/composer";
+import { faqEntries, pageExcerpt } from "@raayti/composer";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";

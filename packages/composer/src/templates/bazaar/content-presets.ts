@@ -1,4 +1,4 @@
-import { LINK_VERSION, type LinkValue } from "@calibra/links";
+import { LINK_VERSION, type LinkValue } from "@raayti/links";
 
 import { newSectionId } from "../../core/ids";
 import type { PagePreset, SectionDefinition } from "../../core/manifest";

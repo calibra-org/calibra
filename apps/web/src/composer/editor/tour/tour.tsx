@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
-import { pageDefinitionOf, pageView } from "@calibra/composer";
+import { pageDefinitionOf, pageView } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FIXED_DESIGN_PAGES } from "@calibra/shared/composer-target";
+import { FIXED_DESIGN_PAGES } from "@raayti/shared/composer-target";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
 

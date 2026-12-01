@@ -1,6 +1,6 @@
-import type { FaqItem, SectionInstance } from "@calibra/composer";
-import { sectionWidth } from "@calibra/composer/bazaar";
-import { providerName } from "@calibra/shared/provider-logos";
+import type { FaqItem, SectionInstance } from "@raayti/composer";
+import { sectionWidth } from "@raayti/composer/bazaar";
+import { providerName } from "@raayti/shared/provider-logos";
 import { Clock, ExternalLink, Mail, MapPin, Phone, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
