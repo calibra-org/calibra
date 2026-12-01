@@ -61,6 +61,7 @@ export const PAGE_HEADING = content("page_heading", {
             group: "content",
             maxLength: PAGE_HEADING_TITLE_MAX,
             inline: true,
+            fallbackPageTitle: true,
             default: null,
         },
         {

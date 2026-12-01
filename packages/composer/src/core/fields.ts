@@ -32,6 +32,8 @@ export interface TextField extends FieldBase {
     /** Editable in place on the canvas. */
     inline?: boolean;
     placeholder?: MessageKey;
+    /** Empty, the content page's own title shows (the editor offers that title as the placeholder). */
+    fallbackPageTitle?: boolean;
     default?: LocalizedText | null;
 }
 

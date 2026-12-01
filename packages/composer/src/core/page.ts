@@ -312,7 +312,7 @@ export const LEGAL_PRESETS: readonly string[] = ["terms", "privacy", "returns", 
 
 /**
  * The content page's page-wide hints: an empty page, a legal page to have reviewed, and a missing
- * SEO description (each in `composer.hints.*`). The editor adds `placeholder_left` from
+ * SEO description once the page has been published (each in `composer.hints.*`). The editor adds `placeholder_left` from
  * {@link publishIssues} (it needs the locale switch) and the server's link warnings.
  */
 export const CONTENT_PAGE_HINTS: PageHintRule[] = [
@@ -325,7 +325,8 @@ export const CONTENT_PAGE_HINTS: PageHintRule[] = [
             ? { id: "legal_review", level: "tip", message: "composer.hints.legal_review" }
             : null,
     ({ contentPage }) => {
-        if (!contentPage) return null;
+        /** Not on a page never published: a brand-new page has more pressing things to do first. */
+        if (!contentPage || contentPage.displayStatus === "draft") return null;
         const description = contentPage.seoDescription;
         const missing = !description.fa?.trim() || (contentPage.title.en?.trim() && !description.en?.trim());
         return missing

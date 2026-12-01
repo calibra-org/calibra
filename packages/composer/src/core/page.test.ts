@@ -378,9 +378,16 @@ describe("the merged editor view", () => {
         });
         expect(hero.ok).toBe(false);
         const { page: hints } = runHints(merged, manifest, CONTENT_PAGE, undefined, {
-            contentPage: { title: { fa: "قوانین" }, seoDescription: { fa: "" }, preset: "terms", displayStatus: "draft" },
+            contentPage: { title: { fa: "قوانین" }, seoDescription: { fa: "" }, preset: "terms", displayStatus: "published" },
         });
         expect(hints.map((hint) => hint.id)).toEqual(["legal_review", "missing_seo_description"]);
+        const fresh = runHints(merged, manifest, CONTENT_PAGE, undefined, {
+            contentPage: { title: { fa: "قوانین" }, seoDescription: { fa: "" }, preset: "terms", displayStatus: "draft" },
+        });
+        expect(
+            fresh.page.map((hint) => hint.id),
+            "no SEO nag on a page never published",
+        ).toEqual(["legal_review"]);
         const empty = runHints(withPageComposition(design, { zones: { main: [] }, settings: {} }), manifest, CONTENT_PAGE);
         expect(empty.page.map((hint) => hint.id)).toEqual(["empty_page"]);
     });
