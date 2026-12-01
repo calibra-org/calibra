@@ -124,6 +124,13 @@ async function pageDecision(request: NextRequest, frame: boolean, ref: string, s
     return resolvePageRequest({ ...input, index: await loadPageIndex(slug, () => fetchPageIndex(ref)) });
 }
 
+/** The origin the visitor used: the shop's `Host` and the edge's scheme (`x-forwarded-proto`). */
+function shopOrigin(request: NextRequest): string {
+    const host = request.headers.get("host") ?? request.nextUrl.host;
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || request.nextUrl.protocol.replace(":", "");
+    return `${proto === "https" ? "https" : "http"}://${host}`;
+}
+
 /** `url` with another pathname (query string kept). */
 function withPathname(url: string, pathname: string): string {
     const next = new URL(url);
@@ -261,7 +268,11 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     const frame = editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame";
     const page = await pageDecision(request, frame, ref, outcome.tenant.slug);
     if (page.kind === "redirect") {
-        const response = NextResponse.redirect(new URL(page.location, request.url), 301);
+        /**
+         * On the shop's own host (the `Host` the tenant was resolved from): behind the edge,
+         * `request.url` names the internal one.
+         */
+        const response = NextResponse.redirect(new URL(page.location, shopOrigin(request)), 301);
         response.headers.set("Cache-Control", REDIRECT_CACHE_CONTROL);
         return withPreviewCookie(response, previewChange);
     }

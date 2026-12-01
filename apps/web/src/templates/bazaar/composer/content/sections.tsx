@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { editable } from "#/composer/runtime/render-zone";
 import { richDocFor, richToc } from "#/lib/content/rich-model";
 import { RichText, type RichTextClasses } from "#/lib/content/rich-text";
+import { getRegions } from "#/lib/data";
 import { formatDate, localDigits } from "#/lib/format";
 
 import { cn } from "../../lib/cn";
@@ -233,14 +234,15 @@ function ContactRow({ icon, label, children }: { icon: ReactNode; label: string;
 
 const linkClass = cn("rounded-control hover:text-accent-ink", FOCUS_RING);
 
-function ContactDetails(props: Props) {
-    const { section, settings, context } = props;
+function ContactDetails(props: Props & { regions: { code: string; name: string }[] }) {
+    const { section, settings, context, regions } = props;
     const t = useTranslations("bazaar.pages.contact");
     const { site, businessAddress } = context.shell.page;
     const locale = context.locale;
     const contact = site.contact;
     const show = (key: string) => settings[key] !== false;
-    const address = show("show_address") ? addressLines(businessAddress, locale) : null;
+    const regionName = (code: string) => regions.find((region) => region.code === code)?.name ?? null;
+    const address = show("show_address") ? addressLines(businessAddress, locale, regionName) : null;
     const phones = show("show_phones") ? (contact?.phones ?? []) : [];
     const email = show("show_email") ? (contact?.email ?? null) : null;
     const hours = show("show_hours") ? (contact?.hours ?? null) : null;
@@ -254,7 +256,13 @@ function ContactDetails(props: Props) {
     const title = localText(settings.title, locale) ?? t("title");
     const headingId = `contact-${section.id}`;
     return (
-        <section aria-labelledby={headingId} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
+        <section
+            aria-labelledby={headingId}
+            className={cn(
+                "grid gap-4 lg:gap-6",
+                map || mapHref ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "mx-auto w-full max-w-[46rem]",
+            )}
+        >
             <div className="rounded-card border border-divider bg-surface p-4 lg:p-6">
                 <h2
                     id={headingId}
@@ -390,7 +398,18 @@ export const CONTENT_RENDERERS: Record<string, ContentRenderer> = {
     "bazaar.page_heading": { Component: render(PageHeading) },
     "bazaar.rich_text": { Component: render(RichTextSection) },
     "bazaar.faq": { Component: render(FaqSection) },
-    "bazaar.contact_details": { Component: render(ContactDetails) },
+    "bazaar.contact_details": {
+        /** The provinces (cached per shop), to name the General settings address's province code. */
+        load: async () => (await getRegions()).map((region) => ({ code: region.code, name: region.name })),
+        Component: ({ section, settings, context, data }) => (
+            <ContactDetails
+                section={section}
+                settings={settings}
+                context={context}
+                regions={(data as { code: string; name: string }[] | undefined) ?? []}
+            />
+        ),
+    },
     "bazaar.spacer": { Component: render(Spacer) },
     "bazaar.image_banner": { ...BANNER_RENDERERS["bazaar.image_banner"]! },
     "bazaar.story": { ...HOME_RENDERERS["bazaar.story"]! },

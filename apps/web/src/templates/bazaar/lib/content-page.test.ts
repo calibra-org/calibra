@@ -39,8 +39,18 @@ describe("content page rules", () => {
                 { address_1: "خیابان آزادی", address_2: " ", city: "تهران", state: "تهران", postcode: "1234567890" },
                 "fa",
             ),
-            { lines: ["خیابان آزادی", "تهران، تهران"], postcode: "1234567890" },
+            { lines: ["خیابان آزادی", "تهران"], postcode: "1234567890" },
         );
+        assert.deepEqual(
+            addressLines({ address_1: "خیابان", address_2: null, city: "کرج", state: "IR-30", postcode: null }, "fa", (code) =>
+                code === "IR-30" ? "البرز" : null,
+            ),
+            { lines: ["خیابان", "کرج، البرز"], postcode: null },
+        );
+        assert.deepEqual(addressLines({ address_1: "x", address_2: null, city: null, state: "IR-99", postcode: null }, "en"), {
+            lines: ["x"],
+            postcode: null,
+        });
         assert.equal(addressLines({ address_1: null, address_2: null, city: null, state: null, postcode: null }, "fa"), null);
         assert.equal(addressLines(null, "en"), null);
     });

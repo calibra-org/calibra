@@ -44,11 +44,18 @@ export interface BusinessAddressValue {
 export function addressLines(
     address: BusinessAddressValue | null,
     locale: string,
+    /** The province's name for its stored code (`IR-23` → «تهران»); unknown codes are left out. */
+    regionName: (code: string) => string | null = () => null,
 ): { lines: string[]; postcode: string | null } | null {
     if (!address) return null;
     const clean = (value: string | null) => (value?.trim() ? value.trim() : null);
     const street = [clean(address.address_1), clean(address.address_2)].filter((line): line is string => line !== null);
-    const place = [clean(address.city), clean(address.state)].filter((part): part is string => part !== null);
+    const state = clean(address.state);
+    const province = state && /^[A-Z]{2}-\d+$/.test(state) ? regionName(state) : state;
+    const city = clean(address.city);
+    const place = [city, province !== city ? province : null].filter(
+        (part): part is string => part !== null && part !== undefined,
+    );
     const lines = [...street, ...(place.length > 0 ? [place.join(locale === "fa" ? "، " : ", ")] : [])];
     const postcode = clean(address.postcode);
     if (lines.length === 0 && !postcode) return null;
