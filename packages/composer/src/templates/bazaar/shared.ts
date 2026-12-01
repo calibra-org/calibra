@@ -37,6 +37,35 @@ export const dividerFields: FieldDefinition[] = [
     },
 ];
 
+/** How wide a section is drawn: inside the page container (today's look) or edge to edge. */
+export const SECTION_WIDTHS = ["contained", "full"] as const;
+export type SectionWidth = (typeof SECTION_WIDTHS)[number];
+
+/**
+ * The section width setting, for the sections whose artwork can run edge to edge (the home hero,
+ * the single image banner). `contained` is the default, so a document without it keeps today's
+ * look. Mirrored on the markup (`data-setting-width`), so the canvas previews a flip without a
+ * server render.
+ */
+export const widthField: FieldDefinition = {
+    key: "width",
+    kind: "segmented",
+    label: "composer.fields.width",
+    help: "composer.fields.width_help",
+    group: "appearance",
+    options: [
+        { value: "contained", label: "composer.options.width.contained", icon: "RectangleHorizontal" },
+        { value: "full", label: "composer.options.width.full", icon: "StretchHorizontal" },
+    ],
+    default: "contained",
+    preview: "attribute",
+};
+
+/** A stored width, read leniently: anything but `full` is the contained default. */
+export function sectionWidth(settings: Record<string, unknown>): SectionWidth {
+    return settings.width === "full" ? "full" : "contained";
+}
+
 /** A section definition with the bazaar defaults filled in (unique, hideable, no hints). */
 export function defineSection(
     name: string,

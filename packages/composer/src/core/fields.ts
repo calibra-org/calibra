@@ -45,6 +45,8 @@ export interface ToggleField extends FieldBase {
 export interface Option {
     value: string;
     label: MessageKey;
+    /** A lucide icon name the editor shows beside the label (resolved through its own allowlist). */
+    icon?: string;
 }
 
 export interface SelectField extends FieldBase {
@@ -57,6 +59,12 @@ export interface SegmentedField extends FieldBase {
     kind: "segmented";
     options: Option[];
     default: string;
+    /**
+     * `attribute`: the renderer mirrors the value on its markup as `data-setting-<key>` and the look
+     * follows from CSS alone, so the editor previews a change by rewriting that attribute in the
+     * canvas instead of asking for a server render.
+     */
+    preview?: "attribute";
 }
 
 export interface RangeField extends FieldBase {

@@ -3,7 +3,7 @@ import { type HintRule, preferFirst } from "../../core/hints";
 import type { SectionDefinition } from "../../core/manifest";
 import type { Slide } from "../../core/types";
 
-import { defineSection, dividerFields } from "./shared";
+import { defineSection, dividerFields, widthField } from "./shared";
 
 /**
  * The bazaar's banner-bearing sections (owned by the banners builder after Foundation). Each carries
@@ -114,6 +114,7 @@ export const HERO = defineSection("hero", {
             ],
             default: "products",
         },
+        widthField,
         ...dividerFields,
     ],
     hints: [preferFirst("composer.hints.hero_first"), fewSlides("hero", 3), emptySlides("hero", hasFallback)],
@@ -197,6 +198,7 @@ export const IMAGE_BANNER = defineSection("image_banner", {
             aspect: { desktop: [1800, 400], mobile: [1200, 600] },
             fields: ["title", "subtitle", "cta", "schedule", "mobile_image"],
         },
+        widthField,
         ...dividerFields,
     ],
     hints: [emptySlides("image_banner")],
