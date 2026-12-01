@@ -5502,6 +5502,32 @@
             },
             "phonePlaceholder": "0912…"
         },
+        "avatar": {
+            "title": "Profile photo",
+            "hint": "JPEG, PNG or WebP. Drag a photo here or choose one; you can crop it before saving.",
+            "dropHere": "Drop the photo to crop it",
+            "upload": "Upload photo",
+            "change": "Change photo",
+            "remove": "Remove",
+            "removed": "Profile photo removed",
+            "saved": "Profile photo updated",
+            "cropTitle": "Crop your photo",
+            "cropDescription": "Drag to reposition and zoom with the slider. The circle shows what appears in the panel.",
+            "cropArea": "Photo crop area. Use the arrow keys to move the photo and plus or minus to zoom.",
+            "zoom": "Zoom",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "save": "Save photo",
+            "cancel": "Cancel",
+            "uploading": "Uploading… {percent, number}%",
+            "errors": {
+                "type": "Choose a JPEG, PNG or WebP image.",
+                "size": "This photo is too large. Choose one under 20 MB.",
+                "read": "Couldn't open this image. Try another photo.",
+                "upload": "Couldn't upload the photo. Try again.",
+                "remove": "Couldn't remove the photo. Try again."
+            }
+        },
         "password": {
             "title": "Password",
             "description": "You'll need your current password to set a new one.",
