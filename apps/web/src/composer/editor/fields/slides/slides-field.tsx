@@ -180,6 +180,8 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
                 <SlideForm
                     key={current.id}
                     slide={current}
+                    index={currentIndex}
+                    sectionId={sectionId}
                     field={definition}
                     now={now}
                     disabled={locked}

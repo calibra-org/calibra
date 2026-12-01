@@ -31,6 +31,30 @@ export interface LinkFieldProps {
     disabled?: boolean;
     describedBy?: string;
     invalid?: boolean;
+    /** Open the picker on mount (a link row just added, still pointing nowhere). */
+    autoOpen?: boolean;
+}
+
+/** What a link points at, for a chip or a list row: the target (resolved or described), and its state. */
+export interface LinkSummary {
+    link: LinkValue | null;
+    target: LinkTarget | null;
+    missing: boolean;
+    loading: boolean;
+}
+
+export function useLinkSummary(value: unknown): LinkSummary {
+    const t = useTranslations("composer.links");
+    const coerced = useMemo(() => coerceLink(value), [value]);
+    const link = coerced.ok ? coerced.link : null;
+    const resolved = useLinkTarget(link);
+    const target: LinkTarget | null = useMemo(() => {
+        if (!link) return null;
+        if (resolved && resolved !== "missing") return resolved;
+        return describeLink(link, t);
+    }, [link, resolved, t]);
+    const missing = resolved === "missing";
+    return { link, target, missing, loading: link !== null && target === null && !missing };
 }
 
 function PanelFallback() {
@@ -45,21 +69,20 @@ function PanelFallback() {
     );
 }
 
-export function LinkField({ id, value, onChange, disabled = false, describedBy, invalid = false }: LinkFieldProps) {
+export function LinkField({
+    id,
+    value,
+    onChange,
+    disabled = false,
+    describedBy,
+    invalid = false,
+    autoOpen = false,
+}: LinkFieldProps) {
     const t = useTranslations("composer.links");
     const wide = useMediaQuery(POPOVER_QUERY);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(autoOpen && !disabled);
     const anchor = useRef<HTMLDivElement>(null);
-    const coerced = useMemo(() => coerceLink(value), [value]);
-    const link = coerced.ok ? coerced.link : null;
-    const resolved = useLinkTarget(link);
-    const target: LinkTarget | null = useMemo(() => {
-        if (!link) return null;
-        if (resolved && resolved !== "missing") return resolved;
-        return describeLink(link, t);
-    }, [link, resolved, t]);
-    const missing = resolved === "missing";
-    const loading = link !== null && target === null && !missing;
+    const { link, target, missing, loading } = useLinkSummary(value);
 
     const pick = (next: LinkValue, picked: LinkTarget | null) => {
         if (picked) rememberTargets([picked]);

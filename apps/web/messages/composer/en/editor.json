@@ -20,7 +20,8 @@
         "viewShop": "View shop",
         "previewFa": "Persian preview",
         "previewEn": "English preview",
-        "skipToCanvas": "Skip to the shop preview"
+        "skipToCanvas": "Skip to the shop preview",
+        "translations": "Translations on this page"
     },
     "save": {
         "saved": "Saved",
@@ -137,7 +138,8 @@
         "text": "Edit text of {name}",
         "pageSetting": "Change {field}",
         "discard": "Discard draft",
-        "unsaved": "Unsaved step"
+        "unsaved": "Unsaved step",
+        "translate": "Translate {name}"
     },
     "toast": {
         "removed": "{name} deleted",
@@ -158,9 +160,6 @@
         "back": "Back to the section list"
     },
     "fields": {
-        "fa": "Persian",
-        "en": "English",
-        "enOptional": "English (optional)",
         "chars": "{count, number} of {max, number}",
         "inlineTip": "You can also type on the text in the preview",
         "pick": "Choose",
@@ -192,7 +191,10 @@
         "rangeValue": "{value}",
         "unsupported": "This setting is edited in its own editor",
         "defaultBadge": "Default",
-        "defaultHint": "Left empty, the shop shows this text."
+        "defaultHint": "Left empty, the shop shows this text.",
+        "iconItemMove": "Move “{name}”",
+        "iconItemEdit": "Edit “{name}”",
+        "iconItemRemoved": "Item removed"
     },
     "tones": {
         "default": "Plain",
@@ -231,7 +233,8 @@
         "actions": {
             "move_first": "Move to the top",
             "open_field": "Set it up",
-            "show_on": "Show on phones"
+            "show_on": "Show on phones",
+            "translate": "Translate"
         },
         "setupTitle": "Set up this section",
         "attentionTitle": "One step before it shows",
@@ -362,17 +365,15 @@
         "addColumn": "Add column",
         "removeColumn": "Remove column",
         "columnTitle": "Column title",
-        "columnTitleEn": "English title",
         "columnMax": "Up to {max, number} columns",
         "dragColumn": "Move column “{name}”",
-        "autoCategories": "The shop's main categories, automatically",
-        "autoCategoriesHint": "Shows the shop's first six categories and follows changes to them",
+        "autoCategories": "Main categories, automatically",
+        "autoCategoriesHint": "Lists your first six categories and stays up to date",
         "addLink": "Add link",
-        "links": "Links ({count, number})",
         "removeLink": "Remove link",
         "dragLink": "Move link “{name}”",
         "linkLabel": "Link text",
-        "linkLabelHint": "Left empty, the page's or product's name shows",
+        "linkLabelHint": "Leave empty to show the page's own name",
         "linkMax": "Up to {max, number} links a column",
         "untitled": "Untitled",
         "addPhone": "Add number",
@@ -397,6 +398,49 @@
         "sealAdd": "Add {name}",
         "sealNote": "Seals show the shop's own copy of the artwork and only link to the provider's verification page.",
         "save": "Save",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "linkRemoved": "Link removed",
+        "columnRemoved": "Column “{name}” removed",
+        "columnActions": "Options for column “{name}”",
+        "editLink": "Edit link “{name}”",
+        "linkTarget": "Goes to",
+        "pickTarget": "Choose where it goes"
+    },
+    "i18n": {
+        "title": "Translations",
+        "open": "Translations",
+        "openWaiting": "Translations: {count, plural, one {# text needs} other {# texts need}} translating",
+        "swap": "Translate from {source} into {into}",
+        "progress": "{done, number} of {total, number} translated",
+        "empty": "Nothing to translate yet. Texts you write in this section show up here.",
+        "sourceEmpty": "Empty",
+        "placeholder": "{language} translation",
+        "rowMissing": "not translated yet",
+        "tagLabel": "Not translated to {languages} yet",
+        "missing": "Not written in {language} yet",
+        "missingShows": "Not written in {language} yet · shoppers see “{text}”",
+        "languages": {
+            "fa": "Persian",
+            "en": "English"
+        },
+        "short": {
+            "fa": "فا",
+            "en": "EN"
+        },
+        "parts": {
+            "item": "{parent} · {part}",
+            "slide": "Slide {n}",
+            "promise": "Item {n}",
+            "column": "Column {n}",
+            "columnNamed": "Column “{name}”",
+            "link": "Link {n}",
+            "slide_alt": "Alt text",
+            "slide_title": "Title",
+            "slide_subtitle": "Subtitle",
+            "slide_cta": "Button text",
+            "item_title": "Title",
+            "item_body": "Line",
+            "column_title": "Title"
+        }
     }
 }

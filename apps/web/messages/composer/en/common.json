@@ -81,7 +81,8 @@
     "hints": {
         "hidden_everywhere": "Nobody sees this section",
         "hero_first": "The hero works best at the top",
-        "page_too_long": "A very long page tires shoppers"
+        "page_too_long": "A very long page tires shoppers",
+        "translation_missing": "{count, plural, one {# text here isn't} other {# texts here aren't}} translated yet"
     },
     "shell": {
         "title": "Shop design",

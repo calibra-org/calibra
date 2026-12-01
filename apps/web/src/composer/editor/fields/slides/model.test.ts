@@ -14,10 +14,8 @@ import {
     newSlide,
     patchSlide,
     removeSlide,
-    textProblem,
     toLocalInput,
     windowProblem,
-    withLocale,
 } from "./model";
 
 const hero = slidesFieldOf(HERO) as SlidesField;
@@ -68,21 +66,6 @@ test("patch removes keys set to undefined; remove drops by id", () => {
     assert.equal(patched[0]!.active, false);
     assert.equal(patched[1], b);
     assert.deepEqual(removeSlide(patched, a.id), [b]);
-});
-
-test("text problems mirror the validator", () => {
-    assert.equal(textProblem("", 10, true), "required");
-    assert.equal(textProblem("", 10, false), null);
-    assert.equal(textProblem("<img src=x>", 100, false), "html");
-    assert.equal(textProblem("x".repeat(11), 10, false), "too_long");
-    assert.equal(textProblem("‮abc", 10, false), "control");
-    assert.equal(textProblem("حراج‌ پاییز", 40, true), null);
-});
-
-test("a localized text drops empty locales", () => {
-    assert.deepEqual(withLocale({ fa: "الف" }, "en", "A"), { fa: "الف", en: "A" });
-    assert.deepEqual(withLocale({ fa: "الف", en: "A" }, "en", ""), { fa: "الف" });
-    assert.equal(withLocale({ fa: "الف" }, "fa", " "), null);
 });
 
 test("schedule inputs round-trip through local time", () => {

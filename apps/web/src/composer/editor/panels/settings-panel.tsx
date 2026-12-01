@@ -11,6 +11,7 @@ import { SectionIcon } from "../gallery/section-icon";
 import type { HintTone, ShownHint } from "../hints-ui/collect";
 import { FieldHint, HintList, HintSummary } from "../hints-ui/hint-list";
 import { useSectionHintView } from "../hints-ui/use-hints";
+import { TranslationsButton } from "../i18n/translations-view";
 import { fieldControl } from "../registries";
 import { useEditor } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
@@ -39,6 +40,7 @@ export function SettingsSheet() {
             title={titleText}
             detent="half"
             scrollArea
+            headerEnd={target?.kind === "section" ? <TranslationsButton sectionId={target.id} /> : undefined}
         >
             {target ? <SettingsBody key={targetKey(target)} target={target} /> : null}
         </Sheet>
@@ -65,6 +67,7 @@ export function SettingsDrill({ target }: { target: SettingsTarget }) {
                 </button>
                 <TargetIcon target={target} />
                 <h2 className="min-w-0 flex-1 truncate text-body font-bold">{titleText}</h2>
+                {target.kind === "section" ? <TranslationsButton sectionId={target.id} /> : null}
             </div>
             <ScrollArea className="min-h-0 flex-1" label={titleText}>
                 <SettingsBody key={targetKey(target)} target={target} />

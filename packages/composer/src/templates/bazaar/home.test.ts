@@ -246,7 +246,10 @@ describe("home settings validation (what the API enforces on every write)", () =
 
 describe("home hints", () => {
     const hintIds = (doc: DesignDocument, id: string, refs?: Parameters<typeof runHints>[3]) =>
-        (runHints(doc, manifest, "home", refs).sections.find((s) => s.sectionId === id)?.hints ?? []).map((h) => h.id);
+        /** One served language: the section rules alone (translation tips are tested in `core/i18n.test.ts`). */
+        (runHints(doc, manifest, "home", refs, { locales: ["fa"] }).sections.find((s) => s.sectionId === id)?.hints ?? []).map(
+            (h) => h.id,
+        );
 
     it("the default home raises no section hints", () => {
         expect(runHints(fresh(), manifest, "home").sections).toEqual([]);

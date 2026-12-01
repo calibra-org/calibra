@@ -1,5 +1,7 @@
+import { countMissing, TEXT_LOCALES, translatableTexts } from "./i18n";
 import { type PageDefinition, pageDefinitionOf, sectionDefinitionOf, type TemplateManifest } from "./manifest";
-import type { DesignDocument, MessageKey, SectionInstance, ThemeSettings } from "./types";
+import { pageView } from "./scope";
+import type { DesignDocument, MessageKey, SectionInstance, TextLocale, ThemeSettings } from "./types";
 
 /**
  * Best-practice guidance. Hints run only in the editor (never on the server, never for shoppers)
@@ -25,7 +27,9 @@ export interface HintRefs {
 export type HintAction =
     | { kind: "move_first" }
     | { kind: "open_field"; field: string }
-    | { kind: "show_on"; device: "mobile" | "desktop" };
+    | { kind: "show_on"; device: "mobile" | "desktop" }
+    /** Open the section's translations (texts missing a language the shop serves). */
+    | { kind: "translate" };
 
 export interface Hint {
     /** Stable per rule; the editor stores dismissals by `(section id, hint id)`. */
@@ -79,6 +83,36 @@ export const pageTooLong =
             : null;
     };
 
+/**
+ * "N texts are in one language only": a gentle tip (never a warning) for texts that have a value in
+ * one served locale but not another. Shoppers still see something (the storefront falls back), so
+ * it only nudges toward the translations view.
+ */
+export function translationHint(
+    section: SectionInstance,
+    manifest: TemplateManifest,
+    locales: readonly TextLocale[] = TEXT_LOCALES,
+): Hint | null {
+    if (locales.length < 2) return null;
+    const definition = sectionDefinitionOf(manifest, section.type);
+    if (!definition) return null;
+    const count = countMissing(translatableTexts(definition.settings, section.settings), locales);
+    return count > 0
+        ? {
+              id: "translation_missing",
+              level: "tip",
+              message: "composer.hints.translation_missing",
+              params: { count },
+              action: { kind: "translate" },
+          }
+        : null;
+}
+
+export interface RunHintsOptions {
+    /** The locales the shop serves (default: every text locale); one locale = no translation tips. */
+    locales?: readonly TextLocale[];
+}
+
 export interface SectionHints {
     sectionId: string;
     hints: Hint[];
@@ -90,17 +124,26 @@ export function runHints(
     manifest: TemplateManifest,
     page: string,
     refs: HintRefs = NO_REFS,
+    options: RunHintsOptions = {},
 ): { sections: SectionHints[]; page: Hint[] } {
     const definition: PageDefinition | undefined = pageDefinitionOf(manifest, page);
     const composition = doc.pages[page];
     if (!definition || !composition) return { sections: [], page: [] };
+    /**
+     * The page's own zones plus the site-wide ones it shows (the footer). Site sections get only the
+     * translation tip for now: their own rules (an empty contact / social / seals block) would flag
+     * the untouched default footer on every page.
+     */
+    const view = pageView(doc, page) ?? composition;
     const sections: SectionHints[] = [];
     for (const zone of definition.zones) {
-        const list = composition.zones[zone.key] ?? [];
+        const list = view.zones[zone.key] ?? [];
         list.forEach((section, index) => {
-            const rules = [...COMMON_RULES, ...(sectionDefinitionOf(manifest, section.type)?.hints ?? [])];
+            const rules = zone.site ? [] : [...COMMON_RULES, ...(sectionDefinitionOf(manifest, section.type)?.hints ?? [])];
             const ctx: HintContext = { page, zone: zone.key, index, section, sections: list, theme: doc.theme, refs };
             const hints = rules.map((rule) => rule(ctx)).filter((hint): hint is Hint => hint !== null);
+            const translation = translationHint(section, manifest, options.locales);
+            if (translation) hints.push(translation);
             if (hints.length > 0) sections.push({ sectionId: section.id, hints });
         });
     }
