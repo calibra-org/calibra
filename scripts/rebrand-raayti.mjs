@@ -18,6 +18,8 @@
  *   3. **Generic rule.** Every remaining `calibra` in any letter case becomes `raayti` in the same
  *      case shape (`calibra` → `raayti`, `Calibra` → `Raayti`, `CALIBRA` → `RAAYTI`). A mixed-case
  *      spelling the script has no mapping for is left alone and reported as residue.
+ *   4. **Manifest order.** A `package.json` the rename touched gets its dependency maps re-sorted,
+ *      because `@raayti/*` sorts elsewhere than `@calibra/*` did and sherif enforces the order.
  *
  * Every rule maps old → new and nothing maps back, and every inserting rule is guarded by the old
  * text it consumes, so a second run is a no-op. Re-run it after a branch that still uses the old
@@ -27,6 +29,7 @@
  *   node scripts/rebrand-raayti.mjs --dry-run   report what would change, write nothing
  *   node scripts/rebrand-raayti.mjs             apply (refuses on a dirty working tree)
  *   node scripts/rebrand-raayti.mjs --check     report residue only; exit 1 when any is found
+ *                                               (wired into `pnpm run lint` as `lint:brand`)
  *
  * Flags: `--verbose` lists every changed file and every residue line; `--diff` (with `--dry-run`)
  * prints the would-be diff, narrowed by `--only <path-prefix>` (repeatable); `--allow-dirty` applies
@@ -159,7 +162,8 @@ function inShape(lower, shape) {
 }
 
 /**
- * A host rule whose replacement follows the case shape of the matched `calibra` label.
+ * A host rule whose replacement follows the case shape of the matched `calibra` label. A match
+ * written inside a regex literal (`admin\.calibra\.app`) gets its dots escaped the same way.
  *
  * @param {string} newLower
  * @returns {(match: string) => string}
@@ -167,7 +171,9 @@ function inShape(lower, shape) {
 function hostInShape(newLower) {
     return (match) => {
         const brand = /calibra/i.exec(match)?.[0] ?? "calibra";
-        return inShape(newLower, shapeOf(brand)) ?? match;
+        const host = inShape(newLower, shapeOf(brand));
+        if (host === null) return match;
+        return match.includes("\\.") ? host.replaceAll(".", "\\.") : host;
     };
 }
 
@@ -452,19 +458,19 @@ const SPECIFIC_RULES = [
     {
         id: "domain:shops-host",
         category: "domain-split",
-        find: /shops\.calibra\.app(?![A-Za-z0-9-])/gi,
+        find: /shops\\?\.calibra\\?\.app(?![A-Za-z0-9-])/gi,
         replace: hostInShape("raayti.com"),
     },
     {
         id: "domain:platform-hosts",
         category: "domain-split",
-        find: /(admin|api|cdn|console)\.(calibra\.app)(?![A-Za-z0-9-])/gi,
-        replace: (_m, label, rest) => `${label}.${hostInShape("raayti.ir")(rest)}`,
+        find: /(admin|api|cdn|console)(\\?\.)(calibra\\?\.app)(?![A-Za-z0-9-])/gi,
+        replace: (_m, label, dot, rest) => `${label}${dot}${hostInShape("raayti.ir")(rest)}`,
     },
     {
         id: "domain:bare-app-is-shop",
         category: "domain-split",
-        find: /calibra\.app(?![A-Za-z0-9-])/gi,
+        find: /calibra\\?\.app(?![A-Za-z0-9-])/gi,
         replace: hostInShape("raayti.com"),
     },
     {
@@ -552,8 +558,11 @@ const GENERIC_RULE = {
     replace: (m) => inShape("raayti", shapeOf(m)) ?? m,
 };
 
-/** Anything still matching after masking is residue. */
-const RESIDUE = new RegExp(`calibra|${FA_OLD}|\\bkalibra\\b`, "giu");
+/**
+ * Anything still matching after masking is residue. `raayti.app` (also regex-escaped) is listed
+ * too: no such domain exists, so it only appears where a `.app` host slipped past the domain split.
+ */
+const RESIDUE = new RegExp(`calibra|${FA_OLD}|\\bkalibra\\b|raayti\\\\?\\.app(?![A-Za-z0-9-])`, "giu");
 
 const MASK_OPEN = "\uE000";
 const MASK_CLOSE = "\uE001";
@@ -651,7 +660,37 @@ function transform(text, path, stats = {}) {
     const first = mask(text);
     const afterSpecific = unmask(applyRules(first.text, stats.pathMode ? [] : SPECIFIC_RULES, path, stats.hits), first.spans);
     const second = mask(afterSpecific, stats.kept);
-    return unmask(applyRules(second.text, [GENERIC_RULE], path, stats.hits), second.spans);
+    const out = unmask(applyRules(second.text, [GENERIC_RULE], path, stats.hits), second.spans);
+    if (stats.pathMode || out === text || !PACKAGE_JSON.test(path)) return out;
+    return sortDependencyMaps(out);
+}
+
+/** Workspace manifests whose dependency maps sherif requires in alphabetical order. */
+const PACKAGE_JSON = /(^|\/)package\.json$/;
+const DEPENDENCY_MAPS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+
+/**
+ * Re-sorts a manifest's dependency maps after the rename: `@calibra/*` sat between `@base-ui/*` and
+ * `@dnd-kit/*`, `@raayti/*` belongs after `@playwright/*`, and sherif's `unordered-dependencies` rule
+ * rejects the old order. Only canonical 4-space JSON (every manifest in the repo) is rewritten, so the output
+ * keeps the file's formatting byte for byte apart from the moved lines.
+ *
+ * @param {string} text
+ */
+function sortDependencyMaps(text) {
+    let manifest;
+    try {
+        manifest = JSON.parse(text);
+    } catch {
+        return text;
+    }
+    if (`${JSON.stringify(manifest, null, 4)}\n` !== text) return text;
+    for (const key of DEPENDENCY_MAPS) {
+        const deps = manifest[key];
+        if (!deps || typeof deps !== "object") continue;
+        manifest[key] = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    }
+    return `${JSON.stringify(manifest, null, 4)}\n`;
 }
 
 /**
