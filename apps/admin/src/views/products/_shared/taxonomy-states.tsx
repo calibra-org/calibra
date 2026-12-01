@@ -25,8 +25,8 @@ export function TaxonomyWorkbenchSkeleton() {
                 <Skeleton className="h-9 w-32 rounded-md" />
             </header>
             <div className={workbenchGridClass}>
-                <Skeleton className="hidden h-80 w-full rounded-2xl xl:block" />
-                <Skeleton className="h-[28rem] w-full rounded-2xl" />
+                <Skeleton className="hidden h-80 w-full rounded-lg xl:block" />
+                <Skeleton className="h-[28rem] w-full rounded-lg" />
             </div>
         </section>
     );
@@ -45,11 +45,11 @@ export function TaxonomyErrorState({ onRetry }: TaxonomyErrorStateProps) {
     const t = useTranslations("Common");
     return (
         <section className="flex flex-col gap-5">
-            <div className="flex min-h-[28rem] flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/30 border-dashed bg-destructive/5 p-12 text-center">
+            <div className="flex min-h-[28rem] flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 border-dashed bg-destructive/5 p-12 text-center">
                 <div className="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
                     <AlertTriangle className="size-5" aria-hidden="true" />
                 </div>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("errorLoading")}</p>
+                <p className="max-w-sm text-muted-foreground text-ui">{t("errorLoading")}</p>
                 <Button type="button" variant="outline" onClick={onRetry}>
                     {t("retry")}
                 </Button>

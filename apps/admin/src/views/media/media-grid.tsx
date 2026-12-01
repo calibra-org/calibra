@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
+import { EmptyState } from "#/components/ui/empty-state";
 import { formatNumber } from "#/lib/format";
 import type { AdminMedia } from "#/lib/types";
 
@@ -50,17 +51,12 @@ export function MediaGrid({
     if (rows.length === 0 && !isLoading) {
         const key = isFiltering ? "noResults" : "empty";
         return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                    <Search className="size-5" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <h3 className="font-medium text-foreground">{tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}</h3>
-                    <p className="max-w-sm text-muted-foreground text-sm">
-                        {tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
-                    </p>
-                </div>
-            </div>
+            <EmptyState
+                icon={Search}
+                title={tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}
+                description={tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
+                className="min-h-60"
+            />
         );
     }
 
@@ -96,7 +92,7 @@ export function MediaGrid({
             )}
 
             {isLoading && rows.length === 0 && (
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-meta">
                     {/** placeholder to keep tabular layout stable while the first page loads */}
                     {t("loadMoreLoading")} · {formatNumber(0, locale)}
                 </p>

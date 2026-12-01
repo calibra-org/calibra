@@ -31,7 +31,7 @@ export function InlineTermCreator({ placeholder, onCreate, busy }: InlineTermCre
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => void handleKeyDown(event)}
             placeholder={placeholder}
-            className="h-7 rounded border border-border border-dashed bg-transparent px-2 text-xs outline-none focus:border-ring"
+            className="h-7 rounded border border-border border-dashed bg-transparent px-2 text-meta outline-none focus:border-ring"
         />
     );
 }

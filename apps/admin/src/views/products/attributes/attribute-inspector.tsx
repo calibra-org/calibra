@@ -4,20 +4,21 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
-import { Plus, Save, Settings2, Sparkles, Trash2, Wand2, X } from "#/icons";
+import { Sparkles, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useAttributeTermCount } from "#/lib/queries/attributes";
 import type { AdminAttribute, LocalizedString } from "#/lib/types";
 
+import { inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
 import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugifyAscii } from "../_taxonomy-shared/slugify";
+import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
 /**
  * Attribute shape the inspector edits. Extends the read model with a per-locale `name` draft
@@ -34,7 +35,6 @@ interface AttributeInspectorProps {
     locale: Locale;
     submitting: boolean;
     onDraftChange: (draft: AdminAttributeDraft) => void;
-    onCreateNew: () => void;
     onSave: (draft: AdminAttributeDraft) => void;
     onDelete: (id: number) => void;
     onClose: () => void;
@@ -43,8 +43,9 @@ interface AttributeInspectorProps {
 const ORDER_BY_OPTIONS: AdminAttribute["orderBy"][] = ["menu_order", "name", "id"];
 
 /**
- * Right-hand pane. Doubles as a permanent "add attribute" form when no row is selected.
- * Fields: name, slug (== API `code`, immutable after create), has-archives switch, default
+ * The workbench inspector (design-system spec §6.4, shaped like the tag inspector): idle it is one
+ * quiet line pointing at the header's "Add attribute"; creating or editing, its commit is the view's
+ * primary and the header action demotes to an outline (§5.1 (4)). Fields: name, slug (== API `code`, immutable after create), has-archives switch, default
  * term order. The slug input is disabled on edit because the API rejects `code` changes —
  * operators rename via the translation, not the URL key.
  */
@@ -54,7 +55,6 @@ export function AttributeInspector({
     locale,
     submitting,
     onDraftChange,
-    onCreateNew,
     onSave,
     onDelete,
     onClose,
@@ -62,7 +62,7 @@ export function AttributeInspector({
     const t = useTranslations("Attributes.inspector");
 
     if (draft === null) {
-        return <InspectorEmpty onCreate={onCreateNew} />;
+        return <WorkbenchInspectorIdle icon={Sparkles}>{t("empty.idle")}</WorkbenchInspectorIdle>;
     }
 
     /** Remount on row swap so inner state (`slugTouched`) resets. */
@@ -82,34 +82,6 @@ export function AttributeInspector({
     );
 }
 
-interface InspectorEmptyProps {
-    onCreate: () => void;
-}
-
-function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
-    const t = useTranslations("Attributes.inspector.empty");
-    return (
-        <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
-                <Settings2 className="size-6" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h2 className="text-balance font-semibold text-foreground text-lg">{t("title")}</h2>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("subtitle")}</p>
-            </div>
-            <Button onClick={onCreate}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t("cta")}
-            </Button>
-            <ul className="mt-4 flex flex-col gap-2 text-muted-foreground text-xs">
-                <li>{t("tip1")}</li>
-                <li>{t("tip2")}</li>
-                <li>{t("tip3")}</li>
-            </ul>
-        </div>
-    );
-}
-
 interface InspectorFormProps {
     t: ReturnType<typeof useTranslations<"Attributes.inspector">>;
     draft: AdminAttributeDraft;
@@ -125,6 +97,13 @@ interface InspectorFormProps {
 function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, onSave, onDelete, onClose }: InspectorFormProps) {
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
+    /** A pristine edit has nothing to commit: Save stays disabled (secondary) until a field changes (spec §5.1 (9)). */
+    const pristine =
+        !isNew &&
+        selected !== null &&
+        (draft.nameDraft[locale] ?? "") === (selected.nameDraft[locale] ?? "") &&
+        draft.hasArchives === selected.hasArchives &&
+        draft.orderBy === selected.orderBy;
     const tOrderBy = useTranslations("Attributes.orderBy");
     /**
      * The attributes index does not ship a term count (`draft.termCount` is always 0), so the
@@ -173,47 +152,31 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     };
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="flex h-full flex-col gap-5 rounded-2xl border border-border/60 bg-card p-5 shadow-sm"
-        >
-            <header className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                        <Badge variant={isNew ? "default" : "secondary"} className="font-medium uppercase tracking-wide">
-                            {isNew ? t("badgeNew") : t("badgeEdit")}
-                        </Badge>
-                        {!isNew && selected !== null && (
-                            <span className="truncate text-muted-foreground text-xs">
-                                {t("inspecting", { name: selected.nameDraft[locale] || t("untitled") })}
-                            </span>
-                        )}
-                    </div>
-                    <h2 className="truncate font-semibold text-foreground text-lg">
-                        {draft.nameDraft[locale] || t("untitledHeader")}
-                    </h2>
-                </div>
-                <div className="flex items-center gap-1">
+        <form onSubmit={handleSubmit} className={inspectorPanelClassName("card")}>
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b ps-4 pe-2">
+                <h2 className="min-w-0 truncate font-semibold text-body text-foreground">
+                    {isNew ? t("newTitle") : draft.nameDraft[locale] || t("untitledHeader")}
+                </h2>
+                <div className="flex shrink-0 items-center gap-0.5">
                     {!isNew && (
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="sm"
                             tone="danger"
                             aria-label={t("deleteAria")}
                             onClick={() => onDelete(draft.id)}
                         >
-                            <Trash2 className="size-4" aria-hidden="true" />
+                            <Trash2 aria-hidden="true" />
                         </IconButton>
                     )}
-                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
-                        <X className="size-4" aria-hidden="true" />
+                    <IconButton type="button" size="sm" aria-label={t("close")} onClick={onClose}>
+                        <X aria-hidden="true" />
                     </IconButton>
                 </div>
             </header>
 
-            <div className="grid gap-4">
-                <div className="grid gap-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="attr-name">{t("fields.name.label")}</Label>
                     <Input
                         id="attr-name"
@@ -223,24 +186,24 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         autoComplete="off"
                         autoFocus={isNew}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.name.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="attr-slug">{t("fields.slug.label")}</Label>
                         {isNew && slugTouched && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
                                     onDraftChange({ ...draft, code: slugifyAscii(draft.nameDraft[locale] ?? "") });
                                 }}
-                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
-                                <Wand2 className="size-3" aria-hidden="true" />
+                                <Wand2 aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
-                            </button>
+                            </Button>
                         )}
                     </div>
                     <SlugInput
@@ -250,20 +213,20 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         placeholder={t("fields.slug.placeholder")}
                         disabled={!isNew}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("fields.slug.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <Label htmlFor="attr-archives">{t("fields.hasArchives.label")}</Label>
-                            <p className="text-muted-foreground text-xs">{t("fields.hasArchives.hint")}</p>
+                            <p className="text-muted-foreground text-meta">{t("fields.hasArchives.hint")}</p>
                         </div>
                         <Switch id="attr-archives" checked={draft.hasArchives} onCheckedChange={handleHasArchivesChange} />
                     </div>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="attr-order-by">{t("fields.orderBy.label")}</Label>
                     <Select value={draft.orderBy} onValueChange={(v) => handleOrderByChange(v as AdminAttribute["orderBy"])}>
                         <SelectTrigger id="attr-order-by">
@@ -277,11 +240,11 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                             ))}
                         </SelectContent>
                     </Select>
-                    <p className="text-muted-foreground text-xs">{t("fields.orderBy.hint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("fields.orderBy.hint")}</p>
                 </div>
 
                 {!isNew && (
-                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/40 bg-muted/30 p-3 text-xs">
+                    <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3">
                         <Stat
                             label={t("stats.terms")}
                             value={
@@ -293,30 +256,26 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                             }
                         />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
-                    </div>
+                    </dl>
                 )}
             </div>
 
-            <p className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                <Sparkles className="size-3" aria-hidden="true" />
-                {isNew ? t("footer.newHint") : t("footer.editHint")}
-            </p>
-            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
-                <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                        {t("buttons.cancel")}
-                    </Button>
-                    <Button
-                        variant="primary"
-                        type="submit"
-                        disabled={
-                            submitting || draft.nameDraft[locale]?.trim().length === 0 || (isNew && draft.code.length === 0)
-                        }
-                    >
-                        <Save className="size-4" aria-hidden="true" />
-                        {isNew ? t("buttons.create") : t("buttons.save")}
-                    </Button>
-                </div>
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-border border-t px-4 py-3">
+                <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
+                    {t("buttons.cancel")}
+                </Button>
+                <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={
+                        submitting ||
+                        pristine ||
+                        draft.nameDraft[locale]?.trim().length === 0 ||
+                        (isNew && draft.code.length === 0)
+                    }
+                >
+                    {isNew ? t("buttons.create") : t("buttons.save")}
+                </Button>
             </footer>
         </form>
     );
@@ -329,9 +288,9 @@ interface StatProps {
 
 function Stat({ label, value }: StatProps) {
     return (
-        <div className="flex flex-col">
-            <span className="text-muted-foreground">{label}</span>
-            <div className="font-medium text-foreground text-sm tabular-nums">{value}</div>
+        <div className="flex flex-col gap-0.5">
+            <dt className="text-meta text-muted-foreground">{label}</dt>
+            <dd className="font-medium text-foreground text-ui tabular-nums">{value}</dd>
         </div>
     );
 }

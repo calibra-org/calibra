@@ -52,8 +52,11 @@ export function FeaturedImageBody() {
         <div className="flex flex-col gap-2">
             <div
                 className={cn(
-                    "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border border-border/60 border-dashed bg-muted/30",
-                    "hover:border-primary/40 hover:bg-muted/50",
+                    "relative flex w-full items-center justify-center overflow-hidden rounded-lg",
+                    /** Empty it is a compact drop zone (spec §6.6: at most 160px); with an image it keeps the square preview. */
+                    featuredUrl === null
+                        ? "h-40 border border-input border-dashed hover:bg-accent/40"
+                        : "aspect-square border border-border bg-muted/40",
                     "transition-colors",
                 )}
             >
@@ -64,8 +67,8 @@ export function FeaturedImageBody() {
                         className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
                         aria-label={t("setProductImage")}
                     >
-                        <ImagePlus className="size-6" aria-hidden="true" />
-                        <span className="text-xs">{t("setProductImage")}</span>
+                        <ImagePlus className="size-5" aria-hidden="true" />
+                        <span className="text-meta">{t("setProductImage")}</span>
                     </button>
                 ) : (
                     <>
@@ -82,7 +85,7 @@ export function FeaturedImageBody() {
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => setPickerOpen(true)}
-                                className="h-7 gap-1 bg-background/85 px-2 text-xs backdrop-blur"
+                                className="h-7 gap-1 bg-background/85 px-2 text-meta backdrop-blur"
                             >
                                 <Pencil className="size-3" aria-hidden="true" />
                                 {t("replace")}
@@ -92,7 +95,7 @@ export function FeaturedImageBody() {
                                 variant="secondary"
                                 size="sm"
                                 onClick={handleRemove}
-                                className="h-7 gap-1 bg-background/85 px-2 text-xs backdrop-blur"
+                                className="h-7 gap-1 bg-background/85 px-2 text-meta backdrop-blur"
                             >
                                 <X className="size-3" aria-hidden="true" />
                                 {t("remove")}
@@ -102,7 +105,7 @@ export function FeaturedImageBody() {
                 )}
             </div>
             {featuredUrl !== null && ids.length > 1 ? (
-                <p className="text-muted-foreground text-xs">{t("removeShiftsGalleryHint")}</p>
+                <p className="text-muted-foreground text-meta">{t("removeShiftsGalleryHint")}</p>
             ) : null}
 
             <MediaPicker

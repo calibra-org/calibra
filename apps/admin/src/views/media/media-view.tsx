@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -16,6 +17,7 @@ import {
 } from "#/components/ui/alert-dialog";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Button } from "#/components/ui/button";
+import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Download, Trash2, Upload } from "#/icons";
@@ -312,25 +314,23 @@ export function MediaView({ openId }: MediaViewProps) {
         );
 
     return (
-        <FillPage className="gap-5">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">
-                        {t("subtitleStats", {
-                            total: formatNumber(stats.total, locale),
-                            images: formatNumber(stats.images, locale),
-                            files: formatNumber(stats.files, locale),
-                        })}
-                    </p>
-                </div>
-                <Button variant="primary" type="button" onClick={() => setUploadOpen(true)}>
-                    <Upload className="size-4" aria-hidden="true" />
-                    {t("addButton")}
-                </Button>
-            </header>
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitleStats", {
+                    total: formatNumber(stats.total, locale),
+                    images: formatNumber(stats.images, locale),
+                    files: formatNumber(stats.files, locale),
+                })}
+                primaryAction={
+                    <Button variant="primary" size="sm" type="button" onClick={() => setUploadOpen(true)}>
+                        <Upload aria-hidden="true" />
+                        {t("addButton")}
+                    </Button>
+                }
+            />
 
-            <div className={cn("flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm", fillGrowClass)}>
+            <div className={cn("flex flex-col gap-3 rounded-lg border border-border bg-card p-3", fillGrowClass)}>
                 <MediaToolbar
                     search={search}
                     onSearchChange={setSearch}
@@ -441,10 +441,12 @@ function FooterCount({ visible, total, locale }: FooterCountProps) {
     const t = useTranslations("Media");
     if (total === 0) return null;
     if (visible >= total) {
-        return <p className="text-muted-foreground text-xs">{t("footerCount.total", { total: formatNumber(total, locale) })}</p>;
+        return (
+            <p className="text-muted-foreground text-meta">{t("footerCount.total", { total: formatNumber(total, locale) })}</p>
+        );
     }
     return (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-meta">
             {t("footerCount.partial", { visible: formatNumber(visible, locale), total: formatNumber(total, locale) })}
         </p>
     );
@@ -548,7 +550,7 @@ function MediaGridSkeleton({ view }: { view: MediaViewMode }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {Array.from({ length: 18 }, (_, i) => (
                 // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
-                <Skeleton key={i} className="aspect-square rounded-xl" />
+                <Skeleton key={i} className="aspect-square rounded-lg" />
             ))}
         </div>
     );
@@ -558,12 +560,15 @@ function MediaGridSkeleton({ view }: { view: MediaViewMode }) {
 function MediaErrorState({ onRetry }: { onRetry: () => void }) {
     const tCommon = useTranslations("Common");
     return (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center text-muted-foreground text-sm">
-            <span>{tCommon("errorLoading")}</span>
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                {tCommon("retry")}
-            </Button>
-        </div>
+        <EmptyState
+            description={tCommon("errorLoading")}
+            action={
+                <Button type="button" size="sm" onClick={onRetry}>
+                    {tCommon("retry")}
+                </Button>
+            }
+            className="min-h-60"
+        />
     );
 }
 

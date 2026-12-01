@@ -24,7 +24,7 @@ export default function ProductsError({ error, reset }: ErrorBoundaryProps) {
     return (
         <section className="flex flex-col items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-6 text-destructive">
             <p className="font-medium">{t("loadError")}</p>
-            <p className="text-destructive/80 text-sm">{error.message}</p>
+            <p className="text-destructive/80 text-ui">{error.message}</p>
             <Button variant="destructive" onClick={reset}>
                 {t("retry")}
             </Button>

@@ -249,7 +249,7 @@ export function SpecsBody({ onRequestVariableType }: SpecsBodyProps = {}) {
                     </SelectTrigger>
                     <SelectContent>
                         {available.length === 0 ? (
-                            <p className="px-2 py-2 text-muted-foreground text-xs">—</p>
+                            <p className="px-2 py-2 text-muted-foreground text-meta">—</p>
                         ) : (
                             available.map((a) => (
                                 <SelectItem key={a.id} value={String(a.id)}>
@@ -432,7 +432,7 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
             />
             {expanded ? (
                 <div className="flex flex-col gap-3 border-border/60 border-t px-3 pt-2 pb-3">
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                    <div className="flex items-center gap-2 text-muted-foreground text-meta">
                         <span>{labels.nameLabel}:</span>
                         <span className="text-foreground">{title}</span>
                     </div>
@@ -458,7 +458,7 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
                         control={control}
                         name={`attributeLinks.${index}.visible`}
                         render={({ field }) => (
-                            <label htmlFor={visibleId} className="flex cursor-pointer items-center gap-2 text-xs">
+                            <label htmlFor={visibleId} className="flex cursor-pointer items-center gap-2 text-meta">
                                 <Checkbox
                                     id={visibleId}
                                     checked={field.value}
@@ -470,13 +470,13 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
                         )}
                     />
                     {showPromote ? (
-                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-meta">
                             <span className="min-w-0 flex-1 text-muted-foreground">{labels.multiValueWarning}</span>
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-7 shrink-0 text-xs"
+                                className="h-7 shrink-0 text-meta"
                                 onClick={onPromote}
                             >
                                 {labels.multiValuePromote}
@@ -562,7 +562,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                         control={control}
                         name={`customAttributes.${index}.name`}
                         render={({ field }) => (
-                            <label htmlFor={nameId} className="flex flex-col gap-1 text-xs">
+                            <label htmlFor={nameId} className="flex flex-col gap-1 text-meta">
                                 <span className="text-muted-foreground">{labels.nameLabel}</span>
                                 <Input
                                     id={nameId}
@@ -578,7 +578,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                         control={control}
                         name={`customAttributes.${index}.groupName`}
                         render={({ field }) => (
-                            <label htmlFor={groupId} className="flex flex-col gap-1 text-xs">
+                            <label htmlFor={groupId} className="flex flex-col gap-1 text-meta">
                                 <span className="text-muted-foreground">{labels.groupLabel}</span>
                                 <Input
                                     id={groupId}
@@ -608,7 +608,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                         control={control}
                         name={`customAttributes.${index}.visible`}
                         render={({ field }) => (
-                            <label htmlFor={visibleId} className="flex cursor-pointer items-center gap-2 text-xs">
+                            <label htmlFor={visibleId} className="flex cursor-pointer items-center gap-2 text-meta">
                                 <Checkbox
                                     id={visibleId}
                                     checked={field.value}
@@ -620,7 +620,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                         )}
                     />
                     {valueCount >= 2 ? (
-                        <div className="rounded-md border border-border bg-muted/30 p-2 text-muted-foreground text-xs">
+                        <div className="rounded-md border border-border bg-muted/30 p-2 text-muted-foreground text-meta">
                             <span className="text-foreground">{labels.multiValueWarning}</span>
                             <span className="ms-1">{labels.cannotPromote}</span>
                         </div>

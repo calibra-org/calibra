@@ -6,7 +6,6 @@ import { ArrowRight, ChevronDown, FileDown, Filter, GripVertical, Sliders, X } f
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DateField } from "#/components/ui/date-picker";
@@ -151,11 +150,11 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
 
     return (
         <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
+            <section className="rounded-lg border bg-card p-5 text-card-foreground">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 className="font-semibold text-xl tracking-tight">{t("title")}</h2>
-                        <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
+                        <h2 className="font-semibold text-heading">{t("title")}</h2>
+                        <p className="mt-1 text-muted-foreground text-ui">{t("subtitle")}</p>
                     </div>
                     <MatchCount count={count} loading={countLoading} fmt={fmt} />
                 </header>
@@ -186,17 +185,17 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
             </div>
 
             {error !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-sm">
+                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-ui">
                     {error}
                 </div>
             ) : null}
 
-            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-xs">
+            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
                 <Button
                     variant="primary"
                     onClick={handleContinue}
                     disabled={!canStart}
-                    size="lg"
+
                     title={
                         state.columns.length === 0
                             ? t("disabledNoColumns")
@@ -222,16 +221,16 @@ interface MatchCountProps {
 function MatchCount({ count, loading, fmt }: MatchCountProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.matchCount");
     return (
-        <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+        <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-ui">
             {loading ? (
                 <Spinner className="text-muted-foreground" />
             ) : (
                 <Filter className="size-4 text-muted-foreground" aria-hidden />
             )}
             <span className="text-muted-foreground">{t("label")}</span>
-            <span className="font-semibold text-base">{fmt(count?.products ?? 0)}</span>
+            <span className="font-semibold text-body">{fmt(count?.products ?? 0)}</span>
             {(count?.variations ?? 0) > 0 ? (
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     + {fmt(count?.variations ?? 0)} {t("variations")}
                 </span>
             ) : null}
@@ -261,10 +260,10 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
         },
     ];
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Filter className="size-4 text-muted-foreground" aria-hidden />
-                <h3 className="font-semibold text-base">{tBase("scopeTitle")}</h3>
+                <h3 className="font-semibold text-body">{tBase("scopeTitle")}</h3>
             </header>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {options.map((opt) => (
@@ -278,13 +277,13 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
                             onChange(next);
                         }}
                         className={cn(
-                            "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-sm transition-colors",
-                            state.scope === opt.id ? "border-primary bg-primary/5" : "enabled:hover:bg-accent",
+                            "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-ui transition-colors",
+                            state.scope === opt.id ? "border-ring bg-selected" : "enabled:hover:bg-accent/60",
                             opt.disabled && "cursor-not-allowed",
                         )}
                     >
                         <span className={cn("font-medium", opt.disabled && "opacity-60")}>{opt.label}</span>
-                        <span className={cn("text-muted-foreground text-xs", opt.disabled && "opacity-60")}>{opt.help}</span>
+                        <span className={cn("text-muted-foreground text-meta", opt.disabled && "opacity-60")}>{opt.help}</span>
                     </button>
                 ))}
             </div>
@@ -307,10 +306,10 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
     const locale = useLocale() as Locale;
 
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Sliders className="size-4 text-muted-foreground" aria-hidden />
-                <h3 className="font-semibold text-base">{t("title")}</h3>
+                <h3 className="font-semibold text-body">{t("title")}</h3>
             </header>
 
             <div className="mt-4 flex flex-col gap-4">
@@ -438,7 +437,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
     return (
         <div className="flex flex-col gap-1.5">
-            <Label className="text-muted-foreground text-xs uppercase">{label}</Label>
+            <Label className="text-muted-foreground text-meta">{label}</Label>
             <div className="flex flex-wrap items-center gap-2">{children}</div>
         </div>
     );
@@ -455,7 +454,7 @@ function BoolFilterRow({
 }): React.JSX.Element {
     const id = `bool-filter-${label.replace(/\s+/g, "-")}`;
     return (
-        <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3 text-sm hover:bg-muted/50">
+        <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3 text-ui hover:bg-muted/50">
             <Checkbox id={id} checked={checked} onCheckedChange={(v) => onCheckedChange(v === true)} />
             <Label htmlFor={id} className="cursor-pointer">
                 {label}
@@ -476,10 +475,14 @@ function ChipToggle({
     return (
         <button
             type="button"
+            aria-pressed={checked}
             onClick={() => onCheckedChange(!checked)}
             className={cn(
-                "rounded-full border px-3 py-1 text-sm transition-colors",
-                checked ? "border-primary bg-primary/15 text-link" : "hover:bg-accent",
+                "inline-flex h-6 items-center rounded-md border px-2 font-medium text-meta outline-none transition-colors duration-150 hover:duration-0",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
+                checked
+                    ? "border-input bg-selected text-foreground"
+                    : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
         >
             {label}
@@ -543,12 +546,12 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
     };
 
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <FileDown className="size-4 text-muted-foreground" aria-hidden />
-                <h3 className="font-semibold text-base">{t("title")}</h3>
+                <h3 className="font-semibold text-body">{t("title")}</h3>
             </header>
-            <p className="mt-1 text-muted-foreground text-xs">{t("subtitle")}</p>
+            <p className="mt-1 text-muted-foreground text-meta">{t("subtitle")}</p>
 
             <div className="mt-3 grid grid-cols-2 gap-1.5">
                 {COLUMN_PRESET_IDS.map((id) => (
@@ -567,13 +570,13 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                         onDragStart={() => handleDragStart(idx)}
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={() => handleDrop(idx)}
-                        className="flex items-center gap-2 rounded-md border bg-primary/5 p-2 text-sm"
+                        className="flex items-center gap-2 rounded-md bg-muted/50 p-2 text-ui"
                     >
                         <GripVertical className="size-3.5 cursor-grab text-muted-foreground" aria-hidden />
                         <span className="flex-1 truncate">{safeFieldLabel(tField, key)}</span>
-                        <Badge variant="outline" className="font-mono text-[10px]">
+                        <bdi dir="ltr" className="font-mono text-faint text-micro">
                             {key}
-                        </Badge>
+                        </bdi>
                         <IconButton
                             variant="ghost"
                             size="xs"
@@ -588,7 +591,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
             </ul>
 
             <details className="mt-4 rounded-md border">
-                <summary className="flex cursor-pointer items-center justify-between p-2 text-sm">
+                <summary className="flex cursor-pointer items-center justify-between p-2 text-ui">
                     <span className="text-muted-foreground">{t("addMore")}</span>
                     <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
                 </summary>
@@ -600,12 +603,12 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                                 key={key}
                                 type="button"
                                 onClick={() => onToggle(key, true)}
-                                className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+                                className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
                             >
                                 <span>{safeFieldLabel(tField, key)}</span>
-                                <Badge variant="outline" className="font-mono text-[10px]">
+                                <bdi dir="ltr" className="font-mono text-faint text-micro">
                                     {key}
-                                </Badge>
+                                </bdi>
                             </button>
                         ))}
                 </div>
@@ -627,13 +630,13 @@ function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): Re
     /** Delimiter + encoding only shape CSV bytes; XLSX and JSON ignore them, so they're hidden. */
     const fileFormat = format.format ?? "csv";
     return (
-        <section className="rounded-lg border bg-card text-card-foreground shadow-xs">
+        <section className="rounded-lg border bg-card text-card-foreground">
             <button
                 type="button"
                 onClick={() => onToggle(!open)}
                 className="flex w-full items-center justify-between gap-2 p-5 text-start"
             >
-                <span className="font-semibold text-base">{t("title")}</span>
+                <span className="font-semibold text-body">{t("title")}</span>
                 <ChevronDown
                     className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")}
                     aria-hidden
@@ -746,14 +749,14 @@ function SelectRow({
      */
     return (
         <div className="flex flex-col gap-1">
-            <Label className="text-muted-foreground text-xs">{label}</Label>
+            <Label className="text-muted-foreground text-meta">{label}</Label>
             <div className="relative">
                 <select
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
-                        "h-9 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-sm shadow-xs outline-none",
-                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                        "h-8 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-ui outline-none",
+                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     )}
                 >
                     {options.map((o) => (

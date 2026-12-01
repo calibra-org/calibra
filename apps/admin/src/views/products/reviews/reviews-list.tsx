@@ -7,8 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import {
     type ColumnDef,
     DataTable,
@@ -21,7 +22,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { Star } from "#/icons";
+import { MoreHorizontal, Star } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
@@ -431,19 +432,17 @@ export function ReviewsList() {
         data === undefined ? t("loadingTotal") : t("totalReviews", { count: formatNumber(meta.total, locale) });
 
     return (
-        <FillPage className="gap-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{headerSubtitle}</p>
-                </div>
-                <div className="flex items-center gap-2">
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={headerSubtitle}
+                overflow={
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (
-                                <Button {...props} variant="outline">
-                                    {t("secondaryActions")}
-                                </Button>
+                                <IconButton {...props} size="sm" aria-label={t("secondaryActions")}>
+                                    <MoreHorizontal aria-hidden="true" />
+                                </IconButton>
                             )}
                         />
                         <DropdownMenuContent align="end">
@@ -451,8 +450,8 @@ export function ReviewsList() {
                             <DropdownMenuItem onClick={() => refetch()}>{t("refresh")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                </div>
-            </header>
+                }
+            />
 
             <div className={tabStripClass}>
                 <CountTabs
@@ -658,7 +657,7 @@ const ReviewCard = memo(function ReviewCard({ row, onOpen, locale, statusT }: Re
                     ))}
                 </span>
             </header>
-            <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+            <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-meta">
                 <Link
                     prefetch={false}
                     href={`/products/${row.productId}` as never}
@@ -674,11 +673,11 @@ const ReviewCard = memo(function ReviewCard({ row, onOpen, locale, statusT }: Re
                     {formatRelativeTime(row.createdAt, locale)}
                 </time>
             </div>
-            <p dir="auto" className="line-clamp-3 text-start text-muted-foreground text-sm">
+            <p dir="auto" className="line-clamp-3 text-start text-muted-foreground text-ui">
                 {row.body}
             </p>
             {row.reply !== null && row.reply.length > 0 && (
-                <p className="line-clamp-2 text-muted-foreground text-xs">↳ {row.reply}</p>
+                <p className="line-clamp-2 text-muted-foreground text-meta">↳ {row.reply}</p>
             )}
         </article>
     );

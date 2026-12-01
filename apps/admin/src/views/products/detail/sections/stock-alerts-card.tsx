@@ -99,11 +99,11 @@ export function StockAlertsBody({ productId }: { productId: number }) {
             </div>
 
             <div className="flex flex-col gap-2">
-                <p className="text-xs font-medium text-muted-foreground">{t("stockTitle")}</p>
+                <p className="text-meta font-medium text-muted-foreground">{t("stockTitle")}</p>
                 {inventory.isPending ? (
                     <Skeleton className="h-9 w-full" />
                 ) : rows.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">{t("noRows")}</p>
+                    <p className="text-meta text-muted-foreground">{t("noRows")}</p>
                 ) : (
                     rows.map((row) => (
                         <StockRow
@@ -120,13 +120,13 @@ export function StockAlertsBody({ productId }: { productId: number }) {
                     {update.isPending ? <Spinner className="size-3.5" /> : <Save className="size-3.5" aria-hidden />}
                     {t("save")}
                 </Button>
-                <p className="text-xs leading-5 text-muted-foreground">{t("notifyHint")}</p>
+                <p className="text-meta leading-5 text-muted-foreground">{t("notifyHint")}</p>
             </div>
 
             {(alerts.data?.data.length ?? 0) > 0 ? (
                 <div className="flex flex-col gap-1.5">
-                    <p className="text-xs font-medium text-muted-foreground">{t("latest")}</p>
-                    <ul className="flex flex-col divide-y divide-border rounded-md border border-border text-xs">
+                    <p className="text-meta font-medium text-muted-foreground">{t("latest")}</p>
+                    <ul className="flex flex-col divide-y divide-border rounded-md border border-border text-meta">
                         {alerts.data!.data.map((alert) => (
                             <AlertRow key={alert.id} alert={alert} />
                         ))}
@@ -140,12 +140,12 @@ export function StockAlertsBody({ productId }: { productId: number }) {
 function Waiting({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | undefined }) {
     const locale = useLocale();
     return (
-        <div className="flex flex-col gap-1 rounded-md border border-border p-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 rounded-md bg-muted/50 p-2.5">
+            <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
                 {icon}
                 {label}
             </span>
-            <span className="text-lg font-semibold tabular-nums">
+            <span className="text-heading font-semibold tabular-nums">
                 {value === undefined ? "—" : new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value)}
             </span>
         </div>
@@ -170,13 +170,20 @@ function StockRow({
     const label = row.variation_id === null ? t("productLevel") : t("variation", { id: row.variation_id });
     const derived = row.stock_status as StockStatus;
     return (
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2 text-ui">
             <span className="min-w-0 flex-1 truncate">{label}</span>
             {row.manage_stock ? (
                 <>
-                    <Badge variant="secondary" tone={STATUS_TONE[derived]} title={t("derivedHint")}>
-                        {stockT(derived)}
-                    </Badge>
+                    {/** Only a state that needs attention is a tinted pill (spec §6.7); "in stock" is plain muted text. */}
+                    {derived === "instock" ? (
+                        <span className="text-meta text-muted-foreground" title={t("derivedHint")}>
+                            {stockT(derived)}
+                        </span>
+                    ) : (
+                        <Badge variant="secondary" tone={STATUS_TONE[derived]} title={t("derivedHint")}>
+                            {stockT(derived)}
+                        </Badge>
+                    )}
                     <Input
                         type="number"
                         min={0}
@@ -190,7 +197,7 @@ function StockRow({
                 </>
             ) : (
                 <>
-                    <span className="text-xs text-muted-foreground">{t("untracked")}</span>
+                    <span className="text-meta text-muted-foreground">{t("untracked")}</span>
                     <Select value={status} onValueChange={(next) => onStatusChange(next as StockStatus)}>
                         <SelectTrigger className="h-8 w-32" aria-label={t("statusFor", { label })}>
                             <SelectValue>{stockT(status)}</SelectValue>

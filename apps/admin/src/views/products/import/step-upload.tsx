@@ -109,11 +109,11 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
     const message = error ?? rejection;
 
     return (
-        <article className="rounded-lg border bg-card text-card-foreground shadow-xs">
+        <article className="rounded-lg border bg-card text-card-foreground">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                 <div className="flex flex-col gap-1">
-                    <h2 className="font-semibold text-lg">{t("title")}</h2>
-                    <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+                    <h2 className="font-semibold text-heading">{t("title")}</h2>
+                    <p className="text-muted-foreground text-ui">{t("subtitle")}</p>
                 </div>
                 <div className="flex items-center gap-1">
                     <Button asChild variant="ghost" size="sm">
@@ -135,8 +135,8 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                 <div
                     {...getRootProps({
                         className: cn(
-                            "flex h-64 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 text-center transition-colors duration-(--duration-fast)",
-                            isDragActive ? "border-primary bg-primary/5" : "border-border",
+                            "flex h-56 flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed px-6 text-center transition-colors duration-(--duration-fast)",
+                            isDragActive ? "border-ring bg-selected" : "border-input",
                             isUploading && "opacity-80",
                         ),
                     })}
@@ -144,36 +144,36 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <input {...getInputProps()} aria-label={t("dropzoneAria")} />
                     <span
                         className={cn(
-                            "flex size-12 items-center justify-center rounded-full transition-colors",
-                            isDragActive ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
+                            "flex size-8 items-center justify-center transition-colors",
+                            isDragActive ? "text-link" : "text-muted-foreground",
                         )}
                     >
                         {picked !== null && isUploading ? (
-                            <FileSpreadsheet className="size-6" aria-hidden />
+                            <FileSpreadsheet className="size-5" aria-hidden />
                         ) : (
-                            <UploadIcon className="size-6" aria-hidden />
+                            <UploadIcon className="size-5" aria-hidden />
                         )}
                     </span>
 
                     <div className="flex h-11 flex-col items-center justify-center gap-1">
                         {isUploading && picked !== null ? (
                             <>
-                                <bdi className="max-w-80 truncate font-medium text-sm">{picked.name}</bdi>
-                                <span className="text-muted-foreground text-xs">
+                                <bdi className="max-w-80 truncate font-medium text-ui">{picked.name}</bdi>
+                                <span className="text-muted-foreground text-meta">
                                     {t("uploading", { percent: formatNumber(uploadPercent, locale) })}
                                 </span>
                             </>
                         ) : (
                             <>
-                                <p className="font-medium">{isDragActive ? t("dropHere") : t("dropPrompt")}</p>
-                                <p className="text-muted-foreground text-xs">
+                                <p className="font-medium text-body">{isDragActive ? t("dropHere") : t("dropPrompt")}</p>
+                                <p className="text-muted-foreground text-meta">
                                     {t("accepted", { mb: formatNumber(MAX_MB, locale) })}
                                 </p>
                             </>
                         )}
                     </div>
 
-                    <div className="flex h-9 w-full max-w-xs items-center justify-center">
+                    <div className="flex h-8 w-full max-w-xs items-center justify-center">
                         {isUploading ? (
                             <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                                 <div
@@ -188,7 +188,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                         )}
                     </div>
                     {/** The last line doubles as the error slot: a rejection replaces the paste hint at the same height. */}
-                    <p role={message !== null ? "alert" : undefined} className="flex min-h-5 items-center gap-1.5 text-xs">
+                    <p role={message !== null ? "alert" : undefined} className="flex min-h-5 items-center gap-1.5 text-meta">
                         {message !== null ? (
                             <>
                                 <TriangleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
@@ -205,10 +205,10 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     open={advancedOpen}
                     onToggle={(e) => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
                 >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md p-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md p-3 text-ui outline-none focus-visible:ring-2 focus-visible:ring-ring/20 [&::-webkit-details-marker]:hidden">
                         <span className="flex flex-col gap-0.5">
                             <span className="font-medium">{t("advanced.title")}</span>
-                            <span className="text-muted-foreground text-xs">{t("advanced.hint")}</span>
+                            <span className="text-muted-foreground text-meta">{t("advanced.hint")}</span>
                         </span>
                         <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
                     </summary>
@@ -256,7 +256,7 @@ function NativeSelect({
 }): React.JSX.Element {
     return (
         <div className="flex flex-col gap-1.5">
-            <Label className="text-xs" htmlFor={id}>
+            <Label className="text-meta" htmlFor={id}>
                 {label}
             </Label>
             <div className="relative">
@@ -265,8 +265,8 @@ function NativeSelect({
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
-                        "h-9 w-full appearance-none rounded-md border bg-background ps-3 pe-9 text-sm shadow-xs outline-none",
-                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                        "h-8 w-full appearance-none rounded-md border bg-background ps-3 pe-9 text-ui outline-none",
+                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     )}
                 >
                     {children}

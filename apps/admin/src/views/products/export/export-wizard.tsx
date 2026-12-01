@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { PageHeader } from "#/components/PageHeader";
 import { getExport } from "#/lib/exports/api";
 import type { ProductExportRow, ProductExportScope } from "#/lib/exports/types";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -175,18 +174,15 @@ export function ExportWizard({ initialScope = "filter", initialSelectedIds = [] 
     }, [handleBackToList, initialScope, initialSelectedIds, state, writeQueryId]);
 
     return (
-        <section className="flex flex-col gap-6">
-            <header className="flex flex-col gap-3">
-                <Button variant="ghost" size="sm" className="w-fit text-muted-foreground" onClick={handleBackToList}>
-                    <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-                    {t("backToProducts")}
-                </Button>
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
-                </div>
+        <section className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title={t("title")}
+                    subtitle={t("subtitle")}
+                    back={{ href: "/products", label: t("backToProducts") }}
+                />
                 <Stepper current={state.step} farthest={farthest} onStepClick={handleStepClick} />
-            </header>
+            </div>
 
             {filterNode}
             {reviewNode}

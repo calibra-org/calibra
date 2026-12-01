@@ -42,36 +42,31 @@ export function CategoryIconField({ value, categoryName, locale, onChange }: Cat
     const automatic = automaticIcon(categoryName);
 
     return (
-        <div className="grid gap-2">
+        <div className="flex flex-col gap-1.5">
             <Label id="cat-icon-label">{t("label")}</Label>
-            <div className="flex items-start gap-3 rounded-lg border border-border/60 p-3">
+            {/** A compact row (spec §6.4): a 32px glyph tile, the current choice, then change / clear. */}
+            <div className="flex items-start gap-3">
                 <span
                     className={
                         value === null
-                            ? "grid size-12 shrink-0 place-items-center rounded-md border border-dashed bg-muted/40 text-muted-foreground"
-                            : "grid size-12 shrink-0 place-items-center rounded-md bg-primary/10 text-link"
+                            ? "grid size-8 shrink-0 place-items-center rounded-md border border-input border-dashed text-muted-foreground"
+                            : "grid size-8 shrink-0 place-items-center rounded-md bg-muted text-foreground"
                     }
                 >
                     {value !== null ? (
-                        <CategoryIconGlyph name={value} className="size-6" />
+                        <CategoryIconGlyph name={value} className="size-4" />
                     ) : automatic !== null ? (
-                        <CategoryIconGlyph name={automatic} className="size-6" />
+                        <CategoryIconGlyph name={automatic} className="size-4" />
                     ) : (
-                        <LayoutGrid aria-hidden="true" className="size-6" />
+                        <LayoutGrid aria-hidden="true" className="size-4" />
                     )}
                 </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="truncate font-medium text-foreground text-sm">
-                            {value === null ? (
-                                t("automatic")
-                            ) : (
-                                <bdi dir="ltr" className="font-mono">
-                                    {value}
-                                </bdi>
-                            )}
+                        <span className="truncate font-medium text-foreground text-ui">
+                            {value === null ? t("automatic") : <bdi dir="ltr">{value}</bdi>}
                         </span>
-                        <span className="text-muted-foreground text-xs">
+                        <span className="text-muted-foreground text-meta">
                             {value === null ? t("automaticHint") : t("pickedHint")}
                         </span>
                     </div>
@@ -83,7 +78,7 @@ export function CategoryIconField({ value, categoryName, locale, onChange }: Cat
                                         {...props}
                                         type="button"
                                         variant="outline"
-                                        size="sm"
+                                        size="xs"
                                         aria-describedby="cat-icon-label"
                                     >
                                         {value === null ? t("choose") : t("change")}
@@ -103,8 +98,8 @@ export function CategoryIconField({ value, categoryName, locale, onChange }: Cat
                             </PopoverContent>
                         </Popover>
                         {value !== null ? (
-                            <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-                                <X className="size-3.5" aria-hidden="true" />
+                            <Button type="button" variant="ghost" size="xs" onClick={() => onChange(null)}>
+                                <X aria-hidden="true" />
                                 {t("clear")}
                             </Button>
                         ) : null}

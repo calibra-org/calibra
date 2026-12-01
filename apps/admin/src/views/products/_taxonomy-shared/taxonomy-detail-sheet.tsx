@@ -51,7 +51,7 @@ export function TaxonomyDetailSheet() {
             <>
                 <SheetTitle className="sr-only">{t("taxonomySheet.loadError")}</SheetTitle>
                 <SheetBody>
-                    <p className="text-muted-foreground text-sm">{t("taxonomySheet.loadError")}</p>
+                    <p className="text-muted-foreground text-ui">{t("taxonomySheet.loadError")}</p>
                 </SheetBody>
             </>
         );
@@ -79,7 +79,7 @@ function SheetState({ isPending, isError, ready, children }: SheetStateProps) {
     if (isError) {
         return (
             <SheetBody>
-                <p className="text-muted-foreground text-sm">{t("taxonomySheet.loadError")}</p>
+                <p className="text-muted-foreground text-ui">{t("taxonomySheet.loadError")}</p>
             </SheetBody>
         );
     }
@@ -97,10 +97,12 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
         pending: remove.isPending,
     });
     const [draft, setDraft] = useState<AdminBrandDraft | null>(null);
+    /** The term as loaded: the inspector compares the draft against it, so Save stays quiet until a field changes. */
+    const [saved, setSaved] = useState<AdminBrandDraft | null>(null);
 
     useEffect(() => {
         if (term === undefined) return;
-        setDraft({
+        const seed: AdminBrandDraft = {
             id: term.id,
             name: dup(term.name),
             slug: dup(term.slug),
@@ -108,7 +110,9 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
             imageMediaId: term.image_media_id ?? null,
             logoUrl: term.image_url ?? null,
             description: dup(descriptionOf(term, locale)),
-        });
+        };
+        setDraft(seed);
+        setSaved(seed);
     }, [term, locale]);
 
     const onSave = (next: AdminBrandDraft) =>
@@ -129,11 +133,10 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
                 <BrandInspector
                     variant="plain"
                     draft={draft}
-                    selected={draft}
+                    selected={saved}
                     locale={locale}
                     submitting={update.isPending}
                     onDraftChange={setDraft}
-                    onCreateNew={() => undefined}
                     onSave={onSave}
                     onDelete={() => draft !== null && confirmDelete.request(draft.name[locale])}
                     onClose={onClose}
@@ -154,16 +157,20 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
         pending: remove.isPending,
     });
     const [draft, setDraft] = useState<AdminTagDraft | null>(null);
+    /** The term as loaded: the inspector compares the draft against it, so Save stays quiet until a field changes. */
+    const [saved, setSaved] = useState<AdminTagDraft | null>(null);
 
     useEffect(() => {
         if (term === undefined) return;
-        setDraft({
+        const seed: AdminTagDraft = {
             id: term.id,
             name: dup(term.name),
             slug: dup(term.slug),
             productCount: term.used_count ?? 0,
             description: dup(descriptionOf(term, locale)),
-        });
+        };
+        setDraft(seed);
+        setSaved(seed);
     }, [term, locale]);
 
     const onSave = (next: AdminTagDraft) =>
@@ -183,7 +190,7 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
                 <TagInspector
                     variant="plain"
                     draft={draft}
-                    selected={draft}
+                    selected={saved}
                     locale={locale}
                     submitting={update.isPending}
                     onDraftChange={setDraft}
@@ -208,10 +215,12 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
         pending: remove.isPending,
     });
     const [draft, setDraft] = useState<AdminCategoryLike | null>(null);
+    /** The term as loaded: the inspector compares the draft against it, so Save stays quiet until a field changes. */
+    const [saved, setSaved] = useState<AdminCategoryLike | null>(null);
 
     useEffect(() => {
         if (term === undefined) return;
-        setDraft({
+        const seed: AdminCategoryLike = {
             id: term.id,
             parentId: term.parent_id ?? null,
             name: dup(term.name),
@@ -221,7 +230,9 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
             imageUrl: term.image_url ?? null,
             icon: term.icon ?? null,
             description: dup(descriptionOf(term, locale)),
-        });
+        };
+        setDraft(seed);
+        setSaved(seed);
     }, [term, locale]);
 
     const onSave = (next: AdminCategoryLike) =>
@@ -244,7 +255,7 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
                 <CategoryInspector
                     variant="plain"
                     rows={list.data?.data ?? []}
-                    selected={draft}
+                    selected={saved}
                     draft={draft}
                     locale={locale}
                     onDraftChange={setDraft}

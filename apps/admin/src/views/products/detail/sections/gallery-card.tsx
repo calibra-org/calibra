@@ -122,13 +122,13 @@ export function GalleryBody() {
                             aria-label={t("addImages")}
                         >
                             <ImagePlus className="size-5" aria-hidden="true" />
-                            <span className="text-[10px]">{t("add")}</span>
+                            <span className="text-micro">{t("add")}</span>
                         </button>
                     </div>
                 </SortableContext>
             </DndContext>
 
-            {galleryIds.length === 0 ? <p className="text-muted-foreground text-xs">{t("emptyHint")}</p> : null}
+            {galleryIds.length === 0 ? <p className="text-muted-foreground text-meta">{t("emptyHint")}</p> : null}
 
             <MediaPicker open={pickerOpen} mode="multiple" value={ids} onOpenChange={setPickerOpen} onSelect={handleAdd} />
         </div>

@@ -154,12 +154,12 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card p-4 text-card-foreground shadow-xs sm:p-5", statusTone.border)}>
+            <section className={cn("rounded-lg border bg-card p-4 text-card-foreground sm:p-5", statusTone.border)}>
                 <header className="flex items-start gap-3">
                     <StatusIcon status={row.status} className={cn("size-6 shrink-0", statusTone.icon)} />
                     <div className="flex-1">
-                        <h2 className="font-semibold text-xl">{t(`headline.${row.status}`)}</h2>
-                        <p className="mt-1 text-muted-foreground text-sm">
+                        <h2 className="font-semibold text-heading">{t(`headline.${row.status}`)}</h2>
+                        <p className="mt-1 text-muted-foreground text-ui">
                             <bdi>{row.original_filename}</bdi>
                         </p>
                     </div>
@@ -172,7 +172,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     <Stat label={t("totals.skipped")} value={fmt(row.skipped_count)} tone="muted" />
                     <Stat label={t("totals.failed")} value={fmt(row.failed_count)} tone="danger" />
                 </dl>
-                <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-muted-foreground text-xs">
+                <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-muted-foreground text-meta">
                     <span>{t("facts.totalRows", { n: fmt(row.total_rows) })}</span>
                     <span>{t("facts.newCategories", { n: fmt(row.new_categories_count) })}</span>
                     <span>{t("facts.newTags", { n: fmt(row.new_tags_count) })}</span>
@@ -182,7 +182,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
             </section>
 
             {showRollback ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/5 p-4 text-ui">
                     <p className="flex items-center gap-2 text-warning">
                         <Undo2 className="size-4" aria-hidden />
                         {t("rollback.banner")}
@@ -194,22 +194,22 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 </div>
             ) : null}
             {wasRolledBack ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-destructive text-sm">
+                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-destructive text-ui">
                     {t("rollback.afterMessage", {
                         at: row.rolled_back_at !== null ? formatDateTime(row.rolled_back_at, locale as Locale) : "",
                     })}
                 </div>
             ) : null}
             {rollbackError !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-sm">
+                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-ui">
                     {rollbackError}
                 </div>
             ) : null}
 
             {errors.length > 0 ? (
-                <section className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                <section className="rounded-lg border bg-card text-card-foreground">
                     <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
-                        <h3 className="font-semibold text-lg">{t("errors.title")}</h3>
+                        <h3 className="font-semibold text-heading">{t("errors.title")}</h3>
                         <div className="flex items-center gap-2">
                             <Button asChild size="sm" variant="outline">
                                 <a href={importErrorReportUrl(row.id)} download>
@@ -256,7 +256,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                                             value={edits[err.id] ?? err.original_value ?? ""}
                                             onChange={(e) => setEdits((current) => ({ ...current, [err.id]: e.target.value }))}
                                             aria-label={err.column_name}
-                                            className="h-8 max-w-xs text-sm"
+                                            className="h-8 max-w-xs text-ui"
                                             disabled={err.retried_at !== null}
                                         />
                                         <Button
@@ -271,7 +271,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                                     </div>
                                 ) : null}
                                 {retryErrors[err.id] !== undefined ? (
-                                    <p role="alert" className="text-destructive text-xs leading-5">
+                                    <p role="alert" className="text-destructive text-meta leading-5">
                                         {retryErrors[err.id]}
                                     </p>
                                 ) : null}
@@ -281,7 +281,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 </section>
             ) : null}
             {!errorsLoaded && (row.failed_count > 0 || row.skipped_count > 0) ? (
-                <section aria-busy className="rounded-lg border bg-card p-4 shadow-xs sm:p-5">
+                <section aria-busy className="rounded-lg border bg-card p-4 sm:p-5">
                     <span className="sr-only">{t("errors.loading")}</span>
                     <Skeleton className="h-6 w-48" />
                     <div className="mt-4 flex flex-col gap-2">
@@ -370,7 +370,7 @@ interface StatProps {
 function Stat({ label, value, tone }: StatProps): React.JSX.Element {
     return (
         <div className="flex flex-col gap-1">
-            <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+            <dt className="flex items-center gap-1.5 text-muted-foreground text-meta">
                 <span
                     aria-hidden
                     className={cn(
@@ -383,7 +383,7 @@ function Stat({ label, value, tone }: StatProps): React.JSX.Element {
                 />
                 {label}
             </dt>
-            <dd className="font-semibold text-2xl tabular-nums">{value}</dd>
+            <dd className="font-semibold text-kpi tabular-nums">{value}</dd>
         </div>
     );
 }

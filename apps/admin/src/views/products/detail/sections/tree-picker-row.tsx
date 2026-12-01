@@ -140,10 +140,10 @@ export function TreePickerRow({
                     />
                 )}
 
-                <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-ui">{label}</span>
 
                 {productCount !== undefined && productCount !== null && productCount >= 0 ? (
-                    <span className="shrink-0 rounded bg-secondary/60 px-1.5 py-px font-normal text-foreground/70 text-xs tabular-nums">
+                    <span className="shrink-0 rounded bg-secondary/60 px-1.5 py-px font-normal text-foreground/70 text-meta tabular-nums">
                         {formatNumber(productCount, locale)}
                     </span>
                 ) : null}

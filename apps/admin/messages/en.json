@@ -222,6 +222,7 @@
         "salesTrendSubtitle": "Daily revenue over the last two weeks",
         "ordersByStatus": "Orders by status",
         "ordersByStatusSubtitle": "Active order mix in the system",
+        "ordersByStatusOther": "Other",
         "topProducts": "Top products",
         "topProductsSubtitle": "Best sellers this month",
         "recentOrders": "Recent orders",
@@ -1930,7 +1931,8 @@
                 "topLevel": "Top-level",
                 "withProducts": "With products",
                 "empty": "Empty"
-            }
+            },
+            "filtersLabel": "Filter categories"
         },
         "bulk": {
             "selected": "{count} categories selected",
@@ -2036,7 +2038,8 @@
                 "cta": "Add a new category",
                 "tip1": "Drag the grip handle to move a row.",
                 "tip2": "Drag horizontally while moving to nest under a sibling.",
-                "tip3": "Use \"Add child\" inside the row menu for quick branching."
+                "tip3": "Use \"Add child\" inside the row menu for quick branching.",
+                "idle": "Select a category to edit, or add one from the header."
             },
             "icon": {
                 "label": "Icon",
@@ -2054,7 +2057,8 @@
                 "noMatches": "No icons found",
                 "showingOf": "{shown} of {total}",
                 "refineHint": "Refine the search to see the rest."
-            }
+            },
+            "newTitle": "New category"
         },
         "dropCaption": {
             "inside": "Nest under {name}",
@@ -2204,7 +2208,8 @@
                 "all": "All",
                 "withProducts": "With products",
                 "empty": "Empty"
-            }
+            },
+            "filtersLabel": "Filter brands"
         },
         "bulk": {
             "selected": "{count} brands selected",
@@ -2272,8 +2277,10 @@
                 "cta": "Add a new brand",
                 "tip1": "Click any row to edit it inline.",
                 "tip2": "The slug is used in storefront URLs — a short ASCII name reads best.",
-                "tip3": "Use bulk delete to clear out brands with no products."
-            }
+                "tip3": "Use bulk delete to clear out brands with no products.",
+                "idle": "Select a brand to edit, or add one from the header."
+            },
+            "newTitle": "New brand"
         },
         "deleteDialog": {
             "title": "Delete this brand?",
@@ -2393,8 +2400,10 @@
                 "cta": "Add a new attribute",
                 "tip1": "The slug is the attribute's identifier in the API.",
                 "tip2": "Turn on the archive page to surface this attribute as a storefront filter.",
-                "tip3": "Manage each attribute's terms with the \"Terms\" button on its row."
-            }
+                "tip3": "Manage each attribute's terms with the \"Terms\" button on its row.",
+                "idle": "Select an attribute to edit, or add one from the header."
+            },
+            "newTitle": "New attribute"
         },
         "deleteDialog": {
             "title": "Delete this attribute?",
@@ -2497,8 +2506,10 @@
                 "subtitle": "Click any row to edit it, or use the form on the side to add a new term.",
                 "cta": "Add a new term",
                 "tip1": "Slugs must be unique among the terms of this attribute.",
-                "tip2": "Use bulk delete to clear out unused terms."
-            }
+                "tip2": "Use bulk delete to clear out unused terms.",
+                "idle": "Select a term to edit, or add one from the header."
+            },
+            "newTitle": "New term"
         },
         "deleteDialog": {
             "title": "Delete this term?",
@@ -2956,7 +2967,8 @@
             },
             "tabs": {
                 "all": "All",
-                "trashed": "Trash"
+                "trashed": "Trash",
+                "more": "More statuses"
             },
             "columns": {
                 "number": "Order",
@@ -3364,7 +3376,8 @@
                 "resend": "Resend confirmation email",
                 "printInvoice": "Print invoice",
                 "printPacking": "Print packing slip",
-                "delete": "Delete order"
+                "delete": "Delete order",
+                "backToOrders": "Back to orders"
             },
             "changeStatus": "Change status",
             "statusUpdated": "Order status updated.",
@@ -3423,7 +3436,8 @@
                 "country": "Country",
                 "email": "Email"
             },
-            "noItems": "No products yet. Search for a product to add it."
+            "noItems": "No products yet. Search for a product to add it.",
+            "backToOrders": "Back to orders"
         },
         "print": {
             "invoice": "Invoice",
@@ -3710,7 +3724,8 @@
                 "unlimited": "Unlimited",
                 "emailsHint": "This code only works for the emails below. Empty means no restriction.",
                 "emailsAdd": "Add email",
-                "emailsRemove": "Remove email"
+                "emailsRemove": "Remove email",
+                "discountType": "Discount type"
             },
             "stats": {
                 "usageCount": "Total recorded uses",
@@ -4052,7 +4067,8 @@
                 "limit": "Limit"
             },
             "lastOrder": "Last order",
-            "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
+            "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+            "backToCustomers": "Back to customers"
         },
         "feedback": {
             "suspended": "Customer suspended",

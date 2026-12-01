@@ -115,7 +115,7 @@ export function ReviewDetailSheet({
                 <header className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2">
-                            <SheetTitle render={<span />} className="truncate font-semibold text-lg leading-none" dir="auto">
+                            <SheetTitle render={<span />} className="truncate font-semibold text-heading leading-none" dir="auto">
                                 {review.reviewerName}
                             </SheetTitle>
                             {review.verified ? (
@@ -154,7 +154,7 @@ export function ReviewDetailSheet({
                             />
                         </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui">
                         <Stars rating={review.rating} />
                         <span aria-hidden="true" className="text-muted-foreground">
                             ·
@@ -162,7 +162,7 @@ export function ReviewDetailSheet({
                         <time dateTime={review.createdAt} className="text-muted-foreground">
                             {formatRelativeTime(review.createdAt, locale)}
                         </time>
-                        <span className="text-muted-foreground/80 text-xs tabular-nums">
+                        <span className="text-muted-foreground/80 text-meta tabular-nums">
                             {formatDateTime(review.createdAt, locale)}
                         </span>
                     </div>
@@ -171,15 +171,15 @@ export function ReviewDetailSheet({
                 <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
                     <section className="flex flex-col gap-2">
                         {review.title !== null && review.title.length > 0 ? (
-                            <h3 dir="auto" className="text-start font-semibold text-base">
+                            <h3 dir="auto" className="text-start font-semibold text-body">
                                 {review.title}
                             </h3>
                         ) : null}
-                        <p dir="auto" className="whitespace-pre-line text-start text-sm leading-relaxed">
+                        <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">
                             {review.body}
                         </p>
                         {review.recommended !== null ? (
-                            <p className={cn("text-xs", review.recommended ? "text-success" : "text-muted-foreground")}>
+                            <p className={cn("text-meta", review.recommended ? "text-success" : "text-muted-foreground")}>
                                 {review.recommended ? d("recommends") : d("doesNotRecommend")}
                             </p>
                         ) : null}
@@ -192,7 +192,7 @@ export function ReviewDetailSheet({
                         </section>
                     ) : null}
 
-                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5 text-sm">
+                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5 text-ui">
                         <Fact label={t("columns.product")}>
                             <Link
                                 prefetch={false}
@@ -217,7 +217,7 @@ export function ReviewDetailSheet({
                                 ) : (
                                     <span className="truncate">
                                         <bdi>{review.reviewerName}</bdi>
-                                        <span className="ms-1.5 text-muted-foreground text-xs">({d("guest")})</span>
+                                        <span className="ms-1.5 text-muted-foreground text-meta">({d("guest")})</span>
                                     </span>
                                 )}
                                 {review.reviewerEmail.length > 0 ? (
@@ -229,7 +229,7 @@ export function ReviewDetailSheet({
                                             toast.add({ title: t("emailCopied"), timeout: 2000, data: { tone: "success" } });
                                         }}
                                         title={t("copyEmail")}
-                                        className="inline-flex w-fit max-w-full items-center gap-1 truncate text-muted-foreground text-xs hover:text-foreground"
+                                        className="inline-flex w-fit max-w-full items-center gap-1 truncate text-muted-foreground text-meta hover:text-foreground"
                                     >
                                         {review.reviewerEmail}
                                         <Copy className="size-3 shrink-0" aria-hidden="true" />
@@ -258,8 +258,8 @@ export function ReviewDetailSheet({
                     </dl>
 
                     <section className="flex flex-col gap-2">
-                        <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{d("timeline")}</h4>
-                        <ol className="flex flex-col gap-1.5 text-sm">
+                        <h4 className="font-medium text-muted-foreground text-meta">{d("timeline")}</h4>
+                        <ol className="flex flex-col gap-1.5 text-ui">
                             <TimelineItem label={d("submitted")} at={review.createdAt} locale={locale} />
                             {review.updatedAt !== null && review.updatedAt !== review.createdAt ? (
                                 <TimelineItem
@@ -312,7 +312,7 @@ export function ReviewDetailSheet({
                             </ActionButton>
                         </>
                     )}
-                    <span className="ms-auto hidden text-muted-foreground text-xs sm:inline">{d("keyboardHint")}</span>
+                    <span className="ms-auto hidden text-muted-foreground text-meta sm:inline">{d("keyboardHint")}</span>
                 </footer>
             </SheetContent>
         </SheetRoot>
@@ -337,8 +337,8 @@ function PointList({ title, items, sign, className }: { title: string; items: st
     if (items.length === 0) return <div />;
     return (
         <div className="flex flex-col gap-1">
-            <h4 className="font-medium text-muted-foreground text-xs">{title}</h4>
-            <ul className="flex flex-col gap-0.5 text-sm">
+            <h4 className="font-medium text-muted-foreground text-meta">{title}</h4>
+            <ul className="flex flex-col gap-0.5 text-ui">
                 {items.map((item) => (
                     <li key={item} dir="auto" className={cn("text-start", className)}>
                         {sign} {item}
@@ -352,7 +352,7 @@ function PointList({ title, items, sign, className }: { title: string; items: st
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="contents">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
+            <dt className="text-muted-foreground text-meta">{label}</dt>
             <dd className="min-w-0">{children}</dd>
         </div>
     );
@@ -362,7 +362,7 @@ function TimelineItem({ label, at, locale }: { label: string; at: string; locale
     return (
         <li className="flex items-baseline justify-between gap-3">
             <span>{label}</span>
-            <time dateTime={at} className="shrink-0 text-muted-foreground text-xs tabular-nums">
+            <time dateTime={at} className="shrink-0 text-muted-foreground text-meta tabular-nums">
                 {formatDateTime(at, locale)}
             </time>
         </li>
@@ -413,15 +413,15 @@ function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: bo
 
     return (
         <section className="flex flex-col gap-2">
-            <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{t("quickEdit.reply")}</h4>
+            <h4 className="font-medium text-muted-foreground text-meta">{t("quickEdit.reply")}</h4>
             {hasReply && !editing ? (
                 <div className="flex items-start gap-2 rounded-md border-primary/40 border-s-2 bg-muted/40 px-3 py-2">
                     <CornerDownRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <p dir="auto" className="whitespace-pre-line text-start text-sm leading-relaxed">
+                        <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">
                             {review.reply}
                         </p>
-                        <div className="flex items-center gap-3 text-muted-foreground text-xs">
+                        <div className="flex items-center gap-3 text-muted-foreground text-meta">
                             {review.repliedAt !== null ? <span>{formatRelativeTime(review.repliedAt, locale)}</span> : null}
                             <button
                                 type="button"
@@ -443,10 +443,10 @@ function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: bo
                         dir={draft.length > 0 ? "auto" : undefined}
                         autoFocus={autoFocus}
                         aria-label={t("quickEdit.reply")}
-                        className="text-sm"
+                        className="text-ui"
                     />
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-muted-foreground text-xs">{t("quickEdit.replyHint")}</p>
+                        <p className="text-muted-foreground text-meta">{t("quickEdit.replyHint")}</p>
                         <div className="flex items-center gap-2">
                             {hasReply ? (
                                 <Button

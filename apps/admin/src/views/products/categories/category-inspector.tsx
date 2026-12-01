@@ -1,12 +1,11 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { FolderPlus, MoreHorizontal, Save, Trash2, Wand2, X } from "lucide-react";
+import { FolderPlus, ListTree, MoreHorizontal, Trash2, Wand2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 
 import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker";
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
@@ -15,9 +14,10 @@ import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
 import type { AdminCategory, LocalizedString } from "#/lib/types";
 
-import { type InspectorVariant, inspectorFormClassName } from "../_taxonomy-shared/inspector-surface";
+import { type InspectorVariant, inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
 import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugify } from "../_taxonomy-shared/slugify";
+import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
 import { collectSubtreeIds } from "./build-tree";
 import { CategoryIconField } from "./icon-picker/icon-field";
@@ -41,8 +41,9 @@ interface CategoryInspectorProps {
 }
 
 /**
- * Right-hand inspector pane. Edits the currently-selected category; doubles as the "create new"
- * form when `draft.id` is negative (we use a sentinel id so the picker can still exclude the
+ * Right-hand inspector pane (design-system spec §6.4): idle it is one quiet line pointing at the
+ * header's "Add category"; it edits the currently-selected category, and is the "create new" form
+ * when `draft.id` is negative (we use a sentinel id so the picker can still exclude the
  * row from the parent dropdown even before the server assigns a real one).
  */
 export function CategoryInspector({
@@ -60,7 +61,7 @@ export function CategoryInspector({
     const t = useTranslations("Categories.inspector");
 
     if (draft === null) {
-        return <InspectorEmpty onCreate={() => onCreateNew(null)} />;
+        return <WorkbenchInspectorIdle icon={ListTree}>{t("empty.idle")}</WorkbenchInspectorIdle>;
     }
 
     return (
@@ -77,34 +78,6 @@ export function CategoryInspector({
             onCreateNew={onCreateNew}
             variant={variant}
         />
-    );
-}
-
-interface InspectorEmptyProps {
-    onCreate: () => void;
-}
-
-function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
-    const t = useTranslations("Categories.inspector.empty");
-    return (
-        <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
-                <FolderPlus className="size-6" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h2 className="text-balance font-semibold text-foreground text-lg">{t("title")}</h2>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("subtitle")}</p>
-            </div>
-            <Button onClick={onCreate}>
-                <FolderPlus className="size-4" aria-hidden="true" />
-                {t("cta")}
-            </Button>
-            <ul className="mt-4 flex flex-col gap-2 text-muted-foreground text-xs">
-                <li>{t("tip1")}</li>
-                <li>{t("tip2")}</li>
-                <li>{t("tip3")}</li>
-            </ul>
-        </div>
     );
 }
 
@@ -136,6 +109,8 @@ function InspectorForm({
     variant,
 }: InspectorFormProps) {
     const isNew = draft.id < 0;
+    /** A pristine edit has nothing to commit: Save stays disabled (secondary) until a field changes (spec §5.1 (9)). */
+    const pristine = !isNew && selected !== null && sameCategoryFields(draft, selected, locale);
 
     /** Auto-slug as the user types into name until they touch the slug field manually. */
     const [slugTouched, setSlugTouched] = useState(false);
@@ -182,25 +157,13 @@ function InspectorForm({
                 event.preventDefault();
                 onSave(draft);
             }}
-            className={inspectorFormClassName(variant)}
+            className={inspectorPanelClassName(variant)}
         >
-            <header className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                        <Badge variant={isNew ? "default" : "secondary"} className="font-medium uppercase tracking-wide">
-                            {isNew ? t("badgeNew") : t("badgeEdit")}
-                        </Badge>
-                        {!isNew && selected !== null && (
-                            <span className="text-muted-foreground text-xs">
-                                {t("inspecting", { name: selected.name[locale] || t("untitled") })}
-                            </span>
-                        )}
-                    </div>
-                    <h2 className="truncate font-semibold text-foreground text-lg">
-                        {draft.name[locale] || t("untitledHeader")}
-                    </h2>
-                </div>
-                <div className="flex items-center gap-1">
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b ps-4 pe-2">
+                <h2 className="min-w-0 truncate font-semibold text-body text-foreground">
+                    {isNew ? t("newTitle") : draft.name[locale] || t("untitledHeader")}
+                </h2>
+                <div className="flex shrink-0 items-center gap-0.5">
                     {variant === "plain" ? (
                         /**
                          * In the detail sheet "add subcategory" / "create sibling" don't apply (you
@@ -210,55 +173,54 @@ function InspectorForm({
                         !isNew && (
                             <IconButton
                                 type="button"
-                                variant="ghost"
                                 size="sm"
                                 tone="danger"
                                 aria-label={t("menu.delete")}
                                 onClick={() => onDelete(draft.id)}
                             >
-                                <Trash2 className="size-4" aria-hidden="true" />
+                                <Trash2 aria-hidden="true" />
                             </IconButton>
                         )
                     ) : (
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={(props) => (
-                                    <IconButton {...props} type="button" variant="ghost" size="sm" aria-label={t("menu.more")}>
-                                        <MoreHorizontal className="size-4" aria-hidden="true" />
+                                    <IconButton {...props} type="button" size="sm" aria-label={t("menu.more")}>
+                                        <MoreHorizontal aria-hidden="true" />
                                     </IconButton>
                                 )}
                             />
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => onCreateNew(isNew ? null : draft.id)}>
-                                    <FolderPlus className="size-3.5" aria-hidden="true" />
+                                    <FolderPlus aria-hidden="true" />
                                     {isNew ? t("menu.createSibling") : t("menu.createChild")}
                                 </DropdownMenuItem>
                                 {!isNew && (
                                     <DropdownMenuItem onClick={() => onDelete(draft.id)} className="text-destructive">
-                                        <Trash2 className="size-3.5" aria-hidden="true" />
+                                        <Trash2 aria-hidden="true" />
                                         {t("menu.delete")}
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
-                        <X className="size-4" aria-hidden="true" />
+                    <IconButton type="button" size="sm" aria-label={t("close")} onClick={onClose}>
+                        <X aria-hidden="true" />
                     </IconButton>
                 </div>
             </header>
 
-            <CoverField
-                value={
-                    draft.imageMediaId !== null && draft.imageUrl !== null
-                        ? { id: draft.imageMediaId, url: draft.imageUrl }
-                        : null
-                }
-                onChange={(next) => onDraftChange({ ...draft, imageMediaId: next?.id ?? null, imageUrl: next?.url ?? null })}
-            />
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+                <CoverField
+                    value={
+                        draft.imageMediaId !== null && draft.imageUrl !== null
+                            ? { id: draft.imageMediaId, url: draft.imageUrl }
+                            : null
+                    }
+                    onChange={(next) => onDraftChange({ ...draft, imageMediaId: next?.id ?? null, imageUrl: next?.url ?? null })}
+                />
 
-            <div className="grid gap-4">
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="cat-name">{t("fields.name.label")}</Label>
                     <Input
                         id="cat-name"
@@ -269,21 +231,22 @@ function InspectorForm({
                     />
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="cat-slug">{t("fields.slug.label")}</Label>
                         {slugTouched && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
                                     updateLocalized("slug", slugify(draft.name[locale] ?? ""), locale);
                                 }}
-                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
-                                <Wand2 className="size-3" aria-hidden="true" />
+                                <Wand2 aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
-                            </button>
+                            </Button>
                         )}
                     </div>
                     <SlugInput
@@ -292,7 +255,7 @@ function InspectorForm({
                         onChange={handleSlugChange}
                         placeholder={t("fields.slug.placeholder")}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("fields.slug.hint")}</p>
                 </div>
 
                 <CategoryIconField
@@ -302,7 +265,7 @@ function InspectorForm({
                     onChange={(icon) => onDraftChange({ ...draft, icon })}
                 />
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="cat-parent">{t("fields.parent.label")}</Label>
                     <ParentPicker
                         rows={rows}
@@ -314,7 +277,7 @@ function InspectorForm({
                     />
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="cat-description">{t("fields.description.label")}</Label>
                     <Textarea
                         id="cat-description"
@@ -326,21 +289,19 @@ function InspectorForm({
                 </div>
 
                 {!isNew && (
-                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-border/40 bg-muted/30 p-3 text-xs">
+                    <dl className="grid grid-cols-3 gap-3 rounded-md bg-muted/50 p-3">
                         <Stat label={t("stats.products")} value={formatNumber(draft.productCount, locale)} />
                         <Stat label={t("stats.children")} value={formatNumber(childrenCount, locale)} />
                         <Stat label={t("stats.depth")} value={formatNumber(depthOf(rows, draft.id), locale)} />
-                    </div>
+                    </dl>
                 )}
             </div>
 
-            <p className="text-muted-foreground text-xs">{isNew ? t("footer.newHint") : t("footer.editHint")}</p>
-            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={onClose}>
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-border border-t px-4 py-3">
+                <Button type="button" variant="ghost" onClick={onClose}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button variant="primary" type="submit" disabled={draft.name[locale]?.trim().length === 0}>
-                    <Save className="size-4" aria-hidden="true" />
+                <Button variant="primary" type="submit" disabled={pristine || draft.name[locale]?.trim().length === 0}>
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>
             </footer>
@@ -366,10 +327,22 @@ interface StatProps {
 
 function Stat({ label, value }: StatProps) {
     return (
-        <div className="flex flex-col">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground text-sm tabular-nums">{value}</span>
+        <div className="flex flex-col gap-0.5">
+            <dt className="text-meta text-muted-foreground">{label}</dt>
+            <dd className="font-medium text-foreground text-ui tabular-nums">{value}</dd>
         </div>
+    );
+}
+
+/** True when the draft's editable fields in `locale` (parent, cover, icon included) still equal the saved row's. */
+function sameCategoryFields(draft: AdminCategoryLike, saved: AdminCategoryLike, locale: Locale): boolean {
+    return (
+        (draft.name[locale] ?? "") === (saved.name[locale] ?? "") &&
+        (draft.slug[locale] ?? "") === (saved.slug[locale] ?? "") &&
+        (draft.description?.[locale] ?? "") === (saved.description?.[locale] ?? "") &&
+        draft.parentId === saved.parentId &&
+        draft.imageMediaId === saved.imageMediaId &&
+        (draft.icon ?? null) === (saved.icon ?? null)
     );
 }
 

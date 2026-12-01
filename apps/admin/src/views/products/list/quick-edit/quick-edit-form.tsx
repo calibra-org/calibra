@@ -170,11 +170,11 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                         <ImageOff className="size-3.5" aria-hidden="true" />
                     </div>
                 )}
-                <p className="truncate font-medium text-foreground text-sm">{product.name[locale] || `#${product.id}`}</p>
+                <p className="truncate font-medium text-foreground text-ui">{product.name[locale] || `#${product.id}`}</p>
                 <StatusBadge tone={productStatusTone[watchedStatus]}>{statusT(watchedStatus)}</StatusBadge>
                 {isDirty && (
                     <span
-                        className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-1.5 py-0.5 text-warning text-xs"
+                        className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-1.5 py-0.5 text-warning text-meta"
                         title={t("dirty")}
                     >
                         <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                 <span className="ms-auto inline-flex items-center gap-1.5">
                     <Link
                         href={`/products/${product.id}` as never}
-                        className="hidden items-center gap-1 rounded-md px-2 py-1 text-muted-foreground text-xs hover:bg-accent hover:text-foreground sm:inline-flex"
+                        className="hidden items-center gap-1 rounded-md px-2 py-1 text-muted-foreground text-meta hover:bg-accent hover:text-foreground sm:inline-flex"
                     >
                         <ExternalLink className="size-3.5" aria-hidden="true" />
                         {t("openFullEdit")}
@@ -219,7 +219,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     span="col-span-6 md:col-span-3"
                     hint={`/${watch("slug") || "product-slug"}`}
                 >
-                    <Input id="slug" dir="ltr" className="text-xs" {...register("slug")} />
+                    <Input id="slug" dir="ltr" className="text-meta" {...register("slug")} />
                 </Field>
                 <Field
                     id="sku"
@@ -228,10 +228,10 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     error={errors.sku?.message}
                     span="col-span-6 md:col-span-2"
                 >
-                    <Input id="sku" dir="ltr" className="font-mono text-xs" {...register("sku")} />
+                    <Input id="sku" dir="ltr" className="font-mono text-meta" {...register("sku")} />
                 </Field>
                 <Field id="gtin" label={t("gtin")} span="col-span-6 md:col-span-2">
-                    <Input id="gtin" dir="ltr" className="font-mono text-xs" {...register("gtin")} />
+                    <Input id="gtin" dir="ltr" className="font-mono text-meta" {...register("gtin")} />
                 </Field>
 
                 <Controller
@@ -491,7 +491,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                         )}
                     </>
                 ) : (
-                    <p className="col-span-12 text-xs text-muted-foreground md:col-span-8">{t("variableStockHint")}</p>
+                    <p className="col-span-12 text-meta text-muted-foreground md:col-span-8">{t("variableStockHint")}</p>
                 )}
 
                 <Controller
@@ -578,7 +578,7 @@ function TokenInput({ id, value, onChange, placeholder, icon }: TokenInputProps)
                         // oxlint-disable-next-line react/no-array-index-key -- ids may repeat while the user is mid-typing; the position disambiguates them locally
                         <Badge key={`${id}-${index}`} variant="secondary" className="gap-1 ps-2 pe-1">
                             {icon}
-                            <span className="font-mono text-[10px]">#{id}</span>
+                            <span className="font-mono text-micro">#{id}</span>
                             <button
                                 type="button"
                                 onClick={() => removeAt(index)}
@@ -597,7 +597,7 @@ function TokenInput({ id, value, onChange, placeholder, icon }: TokenInputProps)
                 placeholder={placeholder}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="font-mono text-xs"
+                className="font-mono text-meta"
             />
         </div>
     );

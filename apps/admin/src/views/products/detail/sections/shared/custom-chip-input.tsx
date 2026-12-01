@@ -44,12 +44,12 @@ export function CustomChipInput({ values, onChange, placeholder, label, help, re
 
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground text-xs">{label}</span>
+            <span className="text-muted-foreground text-meta">{label}</span>
             <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-input bg-field p-1.5">
                 {values.map((value, valueIndex) => (
                     <span
                         key={value}
-                        className="inline-flex items-center gap-1 rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-foreground text-xs"
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-foreground text-meta"
                     >
                         {value}
                         <button
@@ -68,10 +68,10 @@ export function CustomChipInput({ values, onChange, placeholder, label, help, re
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder}
-                    className="h-6 min-w-32 flex-1 bg-transparent text-xs outline-none"
+                    className="h-6 min-w-32 flex-1 bg-transparent text-meta outline-none"
                 />
             </div>
-            <span className="text-muted-foreground text-xs leading-relaxed">{help}</span>
+            <span className="text-muted-foreground text-meta leading-relaxed">{help}</span>
         </div>
     );
 }

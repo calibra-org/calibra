@@ -139,14 +139,11 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
 
     return (
         <div className="flex flex-col gap-4">
-            <section
-                aria-labelledby="import-mode-title"
-                className="rounded-lg border bg-card p-4 text-card-foreground shadow-xs sm:p-5"
-            >
-                <h2 id="import-mode-title" className="font-semibold text-lg">
+            <section aria-labelledby="import-mode-title" className="rounded-lg border bg-card p-4 text-card-foreground sm:p-5">
+                <h2 id="import-mode-title" className="font-semibold text-heading">
                     {t("mode.title")}
                 </h2>
-                <p className="mt-1 text-muted-foreground text-sm">
+                <p className="mt-1 text-muted-foreground text-ui">
                     {t.rich("mode.subtitle", { bdi: (chunks) => <bdi>{chunks}</bdi> })}
                 </p>
 
@@ -159,7 +156,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                     {IMPORT_MODES.map((mode) => (
                         <RadioCard key={mode} value={mode} className="items-start py-3">
                             <span className="flex min-w-0 flex-col gap-0.5">
-                                <span className="font-medium text-sm">{t(`mode.${mode}.label`)}</span>
+                                <span className="font-medium text-ui">{t(`mode.${mode}.label`)}</span>
                                 <ModeConsequence mode={mode} state={state} />
                             </span>
                         </RadioCard>
@@ -168,10 +165,10 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t pt-4">
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span id="warning-policy-label" className="font-medium text-sm">
+                        <span id="warning-policy-label" className="font-medium text-ui">
                             {t("warningPolicy.label")}
                         </span>
-                        <span className="text-muted-foreground text-xs">
+                        <span className="text-muted-foreground text-meta">
                             {warningCountForPolicy === 0
                                 ? t("warningPolicy.none")
                                 : t("warningPolicy.help", {
@@ -196,16 +193,16 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
             <section
                 aria-labelledby="import-outcome-title"
                 aria-busy={pending}
-                className="rounded-lg border bg-card text-card-foreground shadow-xs"
+                className="rounded-lg border bg-card text-card-foreground"
             >
                 <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5 sm:pt-5">
-                    <h2 id="import-outcome-title" className="font-semibold text-lg">
+                    <h2 id="import-outcome-title" className="font-semibold text-heading">
                         {t("outcome.title")}
                     </h2>
                     <span
                         aria-hidden={!pending}
                         className={cn(
-                            "flex h-5 items-center gap-1.5 text-muted-foreground text-xs transition-opacity duration-(--duration-regular)",
+                            "flex h-5 items-center gap-1.5 text-muted-foreground text-meta transition-opacity duration-(--duration-regular)",
                             pending ? "opacity-100" : "opacity-0",
                         )}
                     >
@@ -213,7 +210,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                         {t("outcome.updating")}
                     </span>
                 </header>
-                <p className="px-4 pt-1 text-muted-foreground text-sm sm:px-5">{t("outcome.subtitle")}</p>
+                <p className="px-4 pt-1 text-muted-foreground text-ui sm:px-5">{t("outcome.subtitle")}</p>
                 {shown !== null && outcome !== null ? (
                     <OutcomeTabs
                         preview={shown.preview}
@@ -301,7 +298,7 @@ function ModeConsequence({ mode, state }: { mode: ImportMode; state: ReviewState
     }
     const outcome: EffectiveOutcome = effectiveOutcome(preview, { mode, warningRows: state.choice.warningRows });
     return (
-        <span className="min-h-10 text-muted-foreground text-xs leading-5">
+        <span className="min-h-10 text-muted-foreground text-meta leading-5">
             {t(`${mode}.consequence`, consequenceValues(mode, outcome, state, locale))}
         </span>
     );

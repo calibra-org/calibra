@@ -20,6 +20,7 @@ import type { MouseEvent } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { EmptyState } from "#/components/ui/empty-state";
 import { formatDate } from "#/lib/format";
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
@@ -82,17 +83,12 @@ export function MediaList({
     if (rows.length === 0 && !isLoading) {
         const key = isFiltering ? "noResults" : "empty";
         return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                    <Search className="size-5" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <h3 className="font-medium text-foreground">{tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}</h3>
-                    <p className="max-w-sm text-muted-foreground text-sm">
-                        {tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
-                    </p>
-                </div>
-            </div>
+            <EmptyState
+                icon={Search}
+                title={tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}
+                description={tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
+                className="min-h-60"
+            />
         );
     }
 
@@ -105,12 +101,12 @@ export function MediaList({
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="overflow-hidden rounded-xl border border-border/60">
-                <table className="w-full text-sm">
+            <div className="overflow-hidden rounded-lg border border-border">
+                <table className="w-full text-ui">
                     <thead>
-                        <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
+                        <tr className="h-8 border-border border-b text-meta text-muted-foreground">
                             {bulkMode && (
-                                <th className="w-10 px-3 py-2">
+                                <th className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tTable("selectAll")}
                                         checked={allVisibleSelected}
@@ -118,10 +114,10 @@ export function MediaList({
                                     />
                                 </th>
                             )}
-                            <th className="px-3 py-2 text-start font-medium">{tTable("file")}</th>
-                            <th className="hidden px-3 py-2 text-start font-medium md:table-cell">{tTable("author")}</th>
-                            <th className="hidden px-3 py-2 text-start font-medium lg:table-cell">{tTable("uploadedIn")}</th>
-                            <th className="px-3 py-2 text-start font-medium">{tTable("date")}</th>
+                            <th className="px-3 text-start font-medium">{tTable("file")}</th>
+                            <th className="hidden px-3 text-start font-medium md:table-cell">{tTable("author")}</th>
+                            <th className="hidden px-3 text-start font-medium lg:table-cell">{tTable("uploadedIn")}</th>
+                            <th className="px-3 text-start font-medium">{tTable("date")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -133,9 +129,8 @@ export function MediaList({
                                 <tr
                                     key={row.id}
                                     className={cn(
-                                        "group border-border/40 border-b transition-colors last:border-b-0",
-                                        isActive ? "bg-primary/5" : "hover:bg-muted/40",
-                                        isSelected && "bg-primary/10",
+                                        "group border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                        isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
                                     )}
                                 >
                                     {bulkMode && (
@@ -154,19 +149,16 @@ export function MediaList({
                                                 <button
                                                     type="button"
                                                     onClick={() => onRowOpen(row)}
-                                                    className={cn(
-                                                        "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-link" : "text-foreground hover:text-link",
-                                                    )}
+                                                    className="block max-w-full truncate text-start font-medium text-foreground underline-offset-4 hover:underline"
                                                 >
                                                     {display}
                                                 </button>
-                                                <span className="block max-w-full truncate text-start font-mono text-[11px] text-muted-foreground">
+                                                <bdi className="block max-w-full truncate text-start text-meta text-muted-foreground">
                                                     {row.filename}
-                                                </span>
+                                                </bdi>
                                                 <div
                                                     className={cn(
-                                                        "mt-0.5 inline-flex items-center gap-1 text-xs opacity-0 transition-opacity",
+                                                        "mt-0.5 inline-flex items-center gap-1 text-meta opacity-0 transition-opacity",
                                                         "group-focus-within:opacity-100 group-hover:opacity-100",
                                                         isActive && "opacity-100",
                                                     )}
@@ -276,7 +268,7 @@ function HoverAction({ icon: Icon, label, onClick, tone = "default" }: HoverActi
             type="button"
             onClick={onClick}
             className={cn(
-                "inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-[11px]",
+                "inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-micro",
                 tone === "danger" ? "text-destructive hover:text-destructive/80" : "text-muted-foreground hover:text-foreground",
             )}
         >

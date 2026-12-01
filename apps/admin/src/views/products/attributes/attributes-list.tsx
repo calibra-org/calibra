@@ -2,14 +2,13 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, useState } from "react";
 
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
-import { ChevronDown, ChevronRight, Pencil, Search, Settings2, Trash2, X } from "#/icons";
+import { ChevronDown, ChevronRight, Settings2, Sparkles } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttributeTerms } from "#/lib/queries/attributes";
@@ -19,6 +18,15 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
+import {
+    WorkbenchEmptyList,
+    WorkbenchFooterCount,
+    WorkbenchListHeader,
+    WorkbenchRowActions,
+    workbenchHeadRowClass,
+    workbenchNameButtonClass,
+    workbenchRowClass,
+} from "../_taxonomy-shared/workbench-list-parts";
 
 import type { AttributeSortKey } from "./attributes-view";
 
@@ -77,8 +85,14 @@ export function AttributesList({
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
 
     return (
-        <div className={workbenchListClass}>
-            <Toolbar search={search} onSearchChange={onSearchChange} />
+        <div className={cn(workbenchListClass, "gap-0 p-0")}>
+            <WorkbenchListHeader
+                locale={locale}
+                search={search}
+                onSearchChange={onSearchChange}
+                searchPlaceholder={tToolbar("searchPlaceholder")}
+                clearSearchLabel={tToolbar("clearSearch")}
+            />
 
             <BulkSelectionBar
                 count={selectedIds.size}
@@ -95,11 +109,11 @@ export function AttributesList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0} totalAttributes={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "rounded-xl border border-border/60")}>
-                    <table className="w-full text-sm">
+                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                    <table className="w-full text-ui">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">
-                                <th className="w-10 px-3 py-2">
+                            <tr className={workbenchHeadRowClass}>
+                                <th className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
@@ -119,10 +133,10 @@ export function AttributesList({
                                     onClick={() => onSort("slug")}
                                     className="hidden sm:table-cell"
                                 />
-                                <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{tTable("orderBy")}</th>
-                                <th className="whitespace-nowrap px-3 py-2 text-start font-medium">{tTable("termsPreview")}</th>
-                                <th className="w-px whitespace-nowrap px-3 py-2 text-end font-medium sm:w-40">
-                                    {tTable("actions")}
+                                <th className="hidden px-3 text-start font-medium sm:table-cell">{tTable("orderBy")}</th>
+                                <th className="whitespace-nowrap px-3 text-start font-medium">{tTable("termsPreview")}</th>
+                                <th className="w-px whitespace-nowrap pe-4">
+                                    <span className="sr-only">{tTable("actions")}</span>
                                 </th>
                             </tr>
                         </thead>
@@ -135,46 +149,40 @@ export function AttributesList({
                                 return (
                                     <Fragment key={row.id}>
                                         <tr
-                                            className={cn(
-                                                "group border-border/40 border-b transition-colors",
-                                                !isExpanded && "last:border-b-0",
-                                                isActive ? "bg-primary/5" : "hover:bg-muted/40",
-                                                isSelected && "bg-primary/10",
-                                            )}
+                                            aria-selected={isActive || undefined}
+                                            className={cn(workbenchRowClass(isActive || isSelected), isExpanded && "border-b-0")}
                                         >
-                                            <td className="w-10 px-3 py-2">
+                                            <td className="w-10 ps-4 pe-2">
                                                 <Checkbox
                                                     aria-label={tToolbar("selectRow", { name: rowName })}
                                                     checked={isSelected}
                                                     onCheckedChange={() => onToggleSelected(row.id)}
                                                 />
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="max-w-0 px-3">
                                                 <button
                                                     type="button"
                                                     onClick={() => onSelectRow(row.id)}
-                                                    className={cn(
-                                                        "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-link" : "text-foreground hover:text-link",
-                                                    )}
+                                                    title={rowName}
+                                                    className={workbenchNameButtonClass}
                                                 >
                                                     {rowName}
                                                 </button>
                                             </td>
-                                            <td className="hidden px-3 py-2 sm:table-cell">
+                                            <td className="hidden max-w-0 px-3 sm:table-cell">
                                                 <SlugChip value={row.code} />
                                             </td>
-                                            <td className="hidden px-3 py-2 sm:table-cell">
-                                                <span className="text-muted-foreground text-xs">{tOrderBy(row.orderBy)}</span>
+                                            <td className="hidden px-3 sm:table-cell">
+                                                <span className="text-muted-foreground text-meta">{tOrderBy(row.orderBy)}</span>
                                             </td>
-                                            <td className="whitespace-nowrap px-3 py-2">
+                                            <td className="whitespace-nowrap px-3">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         setExpandedId((current) => (current === row.id ? null : row.id))
                                                     }
                                                     aria-expanded={isExpanded}
-                                                    className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+                                                    className="inline-flex items-center gap-1 text-muted-foreground text-meta hover:text-foreground"
                                                 >
                                                     {isExpanded ? (
                                                         <ChevronDown className="size-3.5" aria-hidden="true" />
@@ -184,51 +192,31 @@ export function AttributesList({
                                                     {tTable("termsPreview")}
                                                 </button>
                                             </td>
-                                            <td className="w-px whitespace-nowrap px-3 py-2 text-end sm:w-40">
-                                                <div
-                                                    className={cn(
-                                                        "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
-                                                        "group-focus-within:opacity-100 group-hover:opacity-100",
-                                                        isActive && "opacity-100",
-                                                    )}
+                                            <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
+                                                <WorkbenchRowActions
+                                                    pinned={isActive}
+                                                    editLabel={tTable("editAria", { name: rowName })}
+                                                    deleteLabel={tTable("deleteAria", { name: rowName })}
+                                                    onEdit={() => onEdit(row.id)}
+                                                    onDelete={() => onDelete(row.id)}
                                                 >
                                                     <IconButton
                                                         asChild
                                                         type="button"
-                                                        variant="ghost"
-                                                        size="sm"
+                                                        size="xs"
                                                         aria-label={tTable("termsAria", { name: rowName })}
                                                     >
                                                         {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
                                                         <Link href={`/products/attributes/${row.id}` as any}>
-                                                            <Settings2 className="size-3.5" aria-hidden="true" />
+                                                            <Settings2 aria-hidden="true" />
                                                         </Link>
                                                     </IconButton>
-                                                    <IconButton
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        aria-label={tTable("editAria", { name: rowName })}
-                                                        onClick={() => onEdit(row.id)}
-                                                    >
-                                                        <Pencil className="size-3.5" aria-hidden="true" />
-                                                    </IconButton>
-                                                    <IconButton
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        tone="danger"
-                                                        aria-label={tTable("deleteAria", { name: rowName })}
-                                                        onClick={() => onDelete(row.id)}
-                                                    >
-                                                        <Trash2 className="size-3.5" aria-hidden="true" />
-                                                    </IconButton>
-                                                </div>
+                                                </WorkbenchRowActions>
                                             </td>
                                         </tr>
                                         {isExpanded && (
-                                            <tr className="border-border/40 border-b bg-muted/20 last:border-b-0">
-                                                <td colSpan={6} className="px-3 py-2">
+                                            <tr className="border-border/70 border-b bg-muted/40 last:border-b-0">
+                                                <td colSpan={6} className="px-4 py-2">
                                                     <TermsRow attributeId={row.id} attributeName={rowName} locale={locale} />
                                                 </td>
                                             </tr>
@@ -241,42 +229,14 @@ export function AttributesList({
                 </div>
             )}
 
-            <FooterCount visible={visibleRows.length} total={rows.length} locale={locale} t={t} />
-        </div>
-    );
-}
-
-interface ToolbarProps {
-    search: string;
-    onSearchChange: (value: string) => void;
-}
-
-function Toolbar({ search, onSearchChange }: ToolbarProps) {
-    const t = useTranslations("Attributes.toolbar");
-    return (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-                <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    className="h-9 ps-9"
-                />
-                {search.length > 0 && (
-                    <button
-                        type="button"
-                        aria-label={t("clearSearch")}
-                        onClick={() => onSearchChange("")}
-                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                        <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                )}
-            </div>
+            <WorkbenchFooterCount total={rows.length}>
+                {visibleRows.length === rows.length
+                    ? t("footerCount.total", { total: formatNumber(rows.length, locale) })
+                    : t("footerCount.partial", {
+                          visible: formatNumber(visibleRows.length, locale),
+                          total: formatNumber(rows.length, locale),
+                      })}
+            </WorkbenchFooterCount>
         </div>
     );
 }
@@ -308,7 +268,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
 
     if (data === undefined) {
         return (
-            <button type="button" onClick={() => void refetch()} className="text-destructive text-xs hover:underline">
+            <button type="button" onClick={() => void refetch()} className="text-destructive text-meta hover:underline">
                 {t("termsLoadError")}
             </button>
         );
@@ -318,17 +278,17 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
     if (terms.length === 0) {
         return (
             // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
-            <Link href={`/products/attributes/${attributeId}` as any} className="text-link text-xs hover:underline">
+            <Link href={`/products/attributes/${attributeId}` as any} className="text-link text-meta hover:underline">
                 {t("termsConfigureFor", { name: attributeName })}
             </Link>
         );
     }
 
     return (
-        <div className="flex flex-wrap items-center gap-1 text-xs">
-            <TermCountPill count={terms.length} locale={locale} />
+        <div className="flex flex-wrap items-center gap-1 text-meta">
+            <span className="me-1 text-muted-foreground tabular-nums">{formatNumber(terms.length, locale)}</span>
             {terms.map((term) => (
-                <span key={term.id} className="inline-flex items-center rounded-full bg-muted/60 px-2 py-0.5 text-foreground">
+                <span key={term.id} className="inline-flex h-5 items-center rounded-sm bg-secondary px-1.5 text-foreground">
                     {term.name[locale] || term.slug}
                 </span>
             ))}
@@ -340,70 +300,20 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
     );
 }
 
-interface TermCountPillProps {
-    count: number;
-    locale: Locale;
-}
-
-function TermCountPill({ count, locale }: TermCountPillProps) {
-    return (
-        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-link tabular-nums">
-            {formatNumber(count, locale)}
-        </span>
-    );
-}
-
-interface FooterCountProps {
-    visible: number;
-    total: number;
-    locale: Locale;
-    t: ReturnType<typeof useTranslations<"Attributes">>;
-}
-
-function FooterCount({ visible, total, locale, t }: FooterCountProps) {
-    if (total === 0) return null;
-    if (visible === total) {
-        return <p className="text-muted-foreground text-xs">{t("footerCount.total", { total: formatNumber(total, locale) })}</p>;
-    }
-    return (
-        <p className="text-muted-foreground text-xs">
-            {t("footerCount.partial", {
-                visible: formatNumber(visible, locale),
-                total: formatNumber(total, locale),
-            })}
-        </p>
-    );
-}
-
 interface EmptyListProps {
     hasSearch: boolean;
     totalAttributes: number;
 }
 
-function EmptyList({ hasSearch, totalAttributes }: EmptyListProps): ReactNode {
+function EmptyList({ hasSearch, totalAttributes }: EmptyListProps) {
     const t = useTranslations("Attributes.emptyList");
-    if (totalAttributes === 0 && !hasSearch) {
-        return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                    <Search className="size-5" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <h3 className="font-medium text-foreground">{t("empty.title")}</h3>
-                    <p className="max-w-sm text-muted-foreground text-sm">{t("empty.description")}</p>
-                </div>
-            </div>
-        );
-    }
+    const copy = totalAttributes === 0 && !hasSearch ? "empty" : "noResults";
     return (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                <Search className="size-5" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h3 className="font-medium text-foreground">{t("noResults.title")}</h3>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("noResults.description")}</p>
-            </div>
-        </div>
+        <WorkbenchEmptyList
+            icon={Sparkles}
+            noResults={copy === "noResults"}
+            title={t(`${copy}.title`)}
+            description={t(`${copy}.description`)}
+        />
     );
 }

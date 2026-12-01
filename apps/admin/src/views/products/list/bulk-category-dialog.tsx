@@ -88,14 +88,14 @@ export function BulkCategoryDialog({ open, onOpenChange, ids, onApplied }: BulkC
                     >
                         <RadioCard value="add">
                             <span className="grid gap-0.5">
-                                <span className="font-medium text-sm">{t("modeAdd")}</span>
-                                <span className="text-muted-foreground text-xs">{t("modeAddHint")}</span>
+                                <span className="font-medium text-ui">{t("modeAdd")}</span>
+                                <span className="text-muted-foreground text-meta">{t("modeAddHint")}</span>
                             </span>
                         </RadioCard>
                         <RadioCard value="replace">
                             <span className="grid gap-0.5">
-                                <span className="font-medium text-sm">{t("modeReplace")}</span>
-                                <span className="text-muted-foreground text-xs">{t("modeReplaceHint")}</span>
+                                <span className="font-medium text-ui">{t("modeReplace")}</span>
+                                <span className="text-muted-foreground text-meta">{t("modeReplaceHint")}</span>
                             </span>
                         </RadioCard>
                     </RadioGroup>

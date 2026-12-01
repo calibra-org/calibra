@@ -29,18 +29,18 @@ export interface FieldProps {
 export function Field({ id, label, error, hint, span, helper, children }: FieldProps) {
     return (
         <div className={cn("flex min-w-0 flex-col gap-1", span)}>
-            <Label htmlFor={id} className="flex items-center font-medium text-foreground text-xs">
+            <Label htmlFor={id} className="flex items-center font-medium text-foreground text-meta">
                 {label}
                 {helper}
             </Label>
             {children}
             {error !== undefined ? (
-                <p className="inline-flex items-center gap-1 text-destructive text-xs">
+                <p className="inline-flex items-center gap-1 text-destructive text-meta">
                     <Info className="size-3" aria-hidden="true" />
                     {error}
                 </p>
             ) : hint !== undefined ? (
-                <p className="truncate text-muted-foreground text-xs" dir="ltr">
+                <p className="truncate text-muted-foreground text-meta" dir="ltr">
                     {hint}
                 </p>
             ) : null}
@@ -76,7 +76,7 @@ export function ToggleRow({ id, title, icon, checked, onChange, compact, span }:
             )}
         >
             <span className={cn("shrink-0 text-muted-foreground", checked && "text-link")}>{icon}</span>
-            <span className="min-w-0 flex-1 truncate font-medium text-foreground text-xs">{title}</span>
+            <span className="min-w-0 flex-1 truncate font-medium text-foreground text-meta">{title}</span>
             <Switch id={id} checked={checked} onCheckedChange={onChange} />
         </label>
     );
@@ -107,13 +107,13 @@ export function LocaleTabs({ locales, active, onChange, children }: LocaleTabsPr
                             type="button"
                             onClick={() => onChange(locale.code)}
                             className={cn(
-                                "rounded-sm px-3 py-1 font-medium text-xs transition-colors",
+                                "rounded-sm px-3 py-1 font-medium text-meta transition-colors",
                                 isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
                             )}
                             aria-pressed={isActive}
                         >
                             {locale.label}
-                            {locale.isDefault ? <span className="ms-1 text-[10px] text-muted-foreground">★</span> : null}
+                            {locale.isDefault ? <span className="ms-1 text-micro text-muted-foreground">★</span> : null}
                         </button>
                     );
                 })}

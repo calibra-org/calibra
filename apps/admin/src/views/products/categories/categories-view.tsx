@@ -2,21 +2,11 @@
 
 import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
 import { directionFor, type Locale } from "@raayti/shared/i18n";
-import {
-    ChevronsDownUp,
-    ChevronsUpDown,
-    FolderPlus,
-    LayoutList,
-    ListTree,
-    Plus,
-    Search,
-    Sparkles,
-    Trash2,
-    X,
-} from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, LayoutList, ListTree, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -25,21 +15,20 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
-import { Badge } from "#/components/ui/badge";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { Input } from "#/components/ui/input";
-import { TabCount } from "#/components/ui/tab-count";
+import { EmptyState } from "#/components/ui/empty-state";
+import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { tabStripClass } from "../_shared/tab-strip";
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass, workbenchListClass } from "../_shared/workbench-layout";
+import { WorkbenchListHeader } from "../_taxonomy-shared/workbench-list-parts";
 
 import { flattenCategoryTree } from "./build-tree";
 import { type AdminCategoryLike, CategoryInspector } from "./category-inspector";
@@ -382,26 +371,28 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const allVisibleChecked = visibleIds.length > 0 && visibleIds.every((id) => checkedIds.has(id));
 
     return (
-        <FillPage className="gap-5">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">
-                        {t("subtitleStats", {
-                            total: formatNumber(stats.total, locale),
-                            topLevel: formatNumber(stats.topLevel, locale),
-                            products: formatNumber(stats.totalProducts, locale),
-                        })}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {/** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */}
-                    <Button variant={draft === null ? "primary" : "outline"} type="button" onClick={() => handleAddChild(null)}>
-                        <Plus className="size-4" aria-hidden="true" />
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitleStats", {
+                    total: formatNumber(stats.total, locale),
+                    topLevel: formatNumber(stats.topLevel, locale),
+                    products: formatNumber(stats.totalProducts, locale),
+                })}
+                help={<CategoriesHelp />}
+                primaryAction={
+                    /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
+                    <Button
+                        variant={draft === null ? "primary" : "outline"}
+                        size="sm"
+                        type="button"
+                        onClick={() => handleAddChild(null)}
+                    >
+                        <Plus aria-hidden="true" />
                         {t("addCategory")}
                     </Button>
-                </div>
-            </header>
+                }
+            />
 
             <div className={workbenchGridClass}>
                 <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
@@ -418,7 +409,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     />
                 </WorkbenchAside>
 
-                <div className={workbenchListClass}>
+                <div className={cn(workbenchListClass, "gap-0 p-0")}>
                     <Toolbar
                         search={search}
                         onSearchChange={setSearch}
@@ -458,13 +449,13 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                      */}
                     <div
                         className={cn(
-                            "custom-scrollbar max-h-[calc(100dvh-280px)] min-h-[420px] overflow-y-auto",
+                            "custom-scrollbar max-h-[calc(100dvh-280px)] min-h-[420px] overflow-y-auto px-2 py-1",
                             /** On the fill page the tree takes the card's remaining height (two columns) or the page scrolls (stacked). */
                             "in-fill-page:max-h-none xl:fill-page:min-h-0 xl:fill-page:flex-1",
                         )}
                     >
                         {filteredFlatRows.length === 0 ? (
-                            <EmptyTreeState onCreate={() => handleAddChild(null)} hasSearch={search.length > 0} />
+                            <EmptyTreeState hasSearch={search.length > 0} />
                         ) : (
                             <CategoryTree
                                 flatRowsForDrag={filteredFlatRows}
@@ -530,7 +521,7 @@ interface ToolbarProps {
 
 function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, onCollapseAll, stats, locale }: ToolbarProps) {
     const t = useTranslations("Categories.toolbar");
-    const filters: { key: FilterMode; label: string; count?: number }[] = [
+    const filters: { key: FilterMode; label: string; count: number }[] = [
         { key: "all", label: t("filters.all"), count: stats.total },
         { key: "topLevel", label: t("filters.topLevel"), count: stats.topLevel },
         { key: "withProducts", label: t("filters.withProducts"), count: stats.withProducts },
@@ -538,94 +529,27 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
     ];
 
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-64 flex-1 max-sm:basis-full">
-                <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    className="h-9 ps-9"
-                />
-                {search.length > 0 && (
-                    <button
-                        type="button"
-                        aria-label={t("clearSearch")}
-                        onClick={() => onSearchChange("")}
-                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                        <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                )}
-            </div>
-
-            {/**
-             * On phones the pills scroll sideways in one strip (like the products status tabs) so
-             * the expand/collapse buttons share their row instead of taking a third one.
-             */}
-            <div className={cn("flex items-center gap-1.5 py-0.5 max-sm:min-w-0 max-sm:flex-1 sm:flex-wrap", tabStripClass)}>
-                {filters.map((entry) => {
-                    const active = filter === entry.key;
-                    return (
-                        <button
-                            key={entry.key}
-                            type="button"
-                            onClick={() => onFilterChange(entry.key)}
-                            className={cn(
-                                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
-                                active
-                                    ? "border-primary/40 bg-primary/10 text-link"
-                                    : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-                            )}
-                            aria-pressed={active}
-                        >
-                            <span>{entry.label}</span>
-                            <Badge
-                                variant="secondary"
-                                className={cn(
-                                    "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                    active && "bg-primary/15 text-link",
-                                )}
-                            >
-                                <TabCount
-                                    count={entry.count}
-                                    format={(count) => formatNumber(count, locale)}
-                                    className="min-w-0"
-                                />
-                            </Badge>
-                        </button>
-                    );
-                })}
-            </div>
-
-            <div className="ms-auto flex items-center gap-1">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onExpandAll}
-                    aria-label={t("expandAll")}
-                    title={t("expandAll")}
-                    className="h-8 gap-1 px-2 text-muted-foreground"
-                >
-                    <ChevronsUpDown className="size-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onCollapseAll}
-                    aria-label={t("collapseAll")}
-                    title={t("collapseAll")}
-                    className="h-8 gap-1 px-2 text-muted-foreground"
-                >
-                    <ChevronsDownUp className="size-3.5" aria-hidden="true" />
-                </Button>
-            </div>
-        </div>
+        <WorkbenchListHeader
+            tabs={filters}
+            filter={filter}
+            onFilterChange={onFilterChange}
+            filtersLabel={t("filtersLabel")}
+            locale={locale}
+            search={search}
+            onSearchChange={onSearchChange}
+            searchPlaceholder={t("searchPlaceholder")}
+            clearSearchLabel={t("clearSearch")}
+            trailing={
+                <div className="flex shrink-0 items-center gap-0.5">
+                    <IconButton type="button" size="sm" onClick={onExpandAll} aria-label={t("expandAll")}>
+                        <ChevronsUpDown aria-hidden="true" />
+                    </IconButton>
+                    <IconButton type="button" size="sm" onClick={onCollapseAll} aria-label={t("collapseAll")}>
+                        <ChevronsDownUp aria-hidden="true" />
+                    </IconButton>
+                </div>
+            }
+        />
     );
 }
 
@@ -643,11 +567,10 @@ interface TreeSelectionHeaderProps {
 function TreeSelectionHeader({ allChecked, visibleCount, locale, onToggleAll }: TreeSelectionHeaderProps) {
     const t = useTranslations("Categories");
     return (
-        <div className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-3 py-1.5 text-xs">
+        <div className="flex h-8 shrink-0 items-center gap-2 border-border border-b ps-4 pe-3 text-meta text-muted-foreground">
             <Checkbox aria-label={t("selectAllVisible")} checked={allChecked} onCheckedChange={onToggleAll} />
-            <span className="text-muted-foreground">
-                {t("selectAllVisible")} <span className="tabular-nums">({formatNumber(visibleCount, locale)})</span>
-            </span>
+            <span className="min-w-0 flex-1 truncate font-medium">{t("selectAllVisible")}</span>
+            <span className="text-faint text-micro tabular-nums">{formatNumber(visibleCount, locale)}</span>
         </div>
     );
 }
@@ -726,41 +649,27 @@ function DeleteBulkDialog({ count, open, pending, locale, onCancel, onConfirm }:
 }
 
 interface EmptyTreeStateProps {
-    onCreate: () => void;
     hasSearch: boolean;
 }
 
-function EmptyTreeState({ onCreate, hasSearch }: EmptyTreeStateProps) {
+/** One-line empty state (spec §6.6) — no CTA: the header's "Add category" is the action. */
+function EmptyTreeState({ hasSearch }: EmptyTreeStateProps) {
     const t = useTranslations("Categories.emptyTree");
+    const copy = hasSearch ? "noResults" : "empty";
     return (
-        <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                {hasSearch ? (
-                    <Search className="size-5" aria-hidden="true" />
-                ) : (
-                    <ListTree className="size-5" aria-hidden="true" />
-                )}
-            </div>
-            <div className="flex flex-col gap-1">
-                <h3 className="font-medium text-foreground">{hasSearch ? t("noResults.title") : t("empty.title")}</h3>
-                <p className="max-w-sm text-muted-foreground text-sm">
-                    {hasSearch ? t("noResults.description") : t("empty.description")}
-                </p>
-            </div>
-            {!hasSearch && (
-                <Button onClick={onCreate}>
-                    <FolderPlus className="size-4" aria-hidden="true" />
-                    {t("empty.cta")}
-                </Button>
-            )}
-        </div>
+        <EmptyState
+            icon={hasSearch ? Search : ListTree}
+            title={t(`${copy}.title`)}
+            description={t(`${copy}.description`)}
+            className="h-full min-h-60"
+        />
     );
 }
 
 function KeyboardHints() {
     const t = useTranslations("Categories.hints");
     return (
-        <div className="flex flex-wrap items-center gap-3 border-border/40 border-t pt-3 text-muted-foreground text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-border border-t px-4 py-2 text-muted-foreground text-meta">
             <span className="inline-flex items-center gap-1">
                 <Sparkles className="size-3" aria-hidden="true" />
                 {t("dragRoot")}
@@ -801,4 +710,19 @@ function computeStats(rows: AdminCategory[]): TreeStats {
         if (row.productCount === 0 && (childrenById.get(row.id) ?? 0) === 0) empty += 1;
     }
     return { total, topLevel, withProducts, empty, totalProducts };
+}
+
+/** The page's how-to (what used to fill the idle inspector), one click away beside the title. */
+function CategoriesHelp() {
+    const t = useTranslations("Categories.inspector.empty");
+    return (
+        <HelperTooltip side="bottom">
+            <span className="flex flex-col gap-1.5">
+                <span>{t("subtitle")}</span>
+                <span>{t("tip1")}</span>
+                <span>{t("tip2")}</span>
+                <span>{t("tip3")}</span>
+            </span>
+        </HelperTooltip>
+    );
 }

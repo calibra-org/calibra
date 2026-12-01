@@ -118,10 +118,10 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
 
     return (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
-            <section className="order-2 min-w-0 rounded-lg border bg-card text-card-foreground shadow-xs xl:order-1">
+            <section className="order-2 min-w-0 rounded-lg border bg-card text-card-foreground xl:order-1">
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                     <div className="flex min-w-0 flex-col gap-1">
-                        <h2 className="font-semibold text-lg">{t("title")}</h2>
+                        <h2 className="font-semibold text-heading">{t("title")}</h2>
                         <FileFacts state={state} />
                     </div>
                     <div className="flex items-center gap-1">
@@ -136,9 +136,9 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                     </div>
                 </header>
 
-                <table className="w-full text-sm md:table-fixed">
+                <table className="w-full text-ui md:table-fixed">
                     <caption className="sr-only">{t("tableCaption")}</caption>
-                    <thead className="text-muted-foreground text-xs max-md:hidden">
+                    <thead className="text-muted-foreground text-meta max-md:hidden">
                         <tr className="border-b">
                             <th scope="col" className="px-5 py-2.5 text-start font-medium">
                                 {t("columnHeader")}
@@ -234,7 +234,7 @@ function FileFacts({ state }: { state: MappingState }): React.JSX.Element {
     const row = state.importRow;
     const delimiterKey = delimiterName(row.detected_delimiter);
     return (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground text-xs">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground text-meta">
             <bdi className="max-w-64 truncate font-medium text-foreground">{row.original_filename}</bdi>
             <span aria-hidden>·</span>
             <span>{t("rows", { count: row.total_rows, n: formatNumber(row.total_rows, locale) })}</span>
@@ -274,10 +274,10 @@ function SamplesLine({ values }: { values: string[] }): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
     const filled = values.filter((v) => v.trim() !== "");
     if (filled.length === 0) {
-        return <span className="block text-muted-foreground text-xs leading-4">{t("samplesEmpty")}</span>;
+        return <span className="block text-muted-foreground text-meta leading-4">{t("samplesEmpty")}</span>;
     }
     return (
-        <span className="block truncate text-muted-foreground text-xs leading-4" title={filled.join(" · ")}>
+        <span className="block truncate text-muted-foreground text-meta leading-4" title={filled.join(" · ")}>
             {filled.slice(0, 3).map((value, idx) => (
                 <span key={`${idx}-${value}`}>
                     {idx > 0 ? <span aria-hidden> · </span> : null}
@@ -323,7 +323,7 @@ function RowStatus({
         tone = "text-foreground";
     }
     return (
-        <span className={cn("flex min-h-5 items-center gap-1.5 text-xs", tone)}>
+        <span className={cn("flex min-h-5 items-center gap-1.5 text-meta", tone)}>
             {icon}
             <span className="truncate">{text}</span>
         </span>
@@ -340,9 +340,9 @@ function ChecklistPanel({ checklist, className }: { checklist: MappingChecklist;
     return (
         <aside
             aria-labelledby="mapping-checklist-title"
-            className={cn("rounded-lg border bg-card p-4 text-card-foreground shadow-xs", className)}
+            className={cn("rounded-lg border bg-card p-4 text-card-foreground ", className)}
         >
-            <h3 id="mapping-checklist-title" className="font-semibold text-sm">
+            <h3 id="mapping-checklist-title" className="font-semibold text-ui">
                 {t("title")}
             </h3>
             <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1">
@@ -352,7 +352,7 @@ function ChecklistPanel({ checklist, className }: { checklist: MappingChecklist;
             </ul>
             <p
                 className={cn(
-                    "mt-3 flex min-h-10 items-start gap-1.5 border-t pt-3 text-xs",
+                    "mt-3 flex min-h-10 items-start gap-1.5 border-t pt-3 text-meta",
                     firstDuplicate !== undefined ? "text-warning" : "text-muted-foreground",
                 )}
             >
@@ -394,11 +394,11 @@ function ChecklistRow({ item, label }: { item: ChecklistItem; label: string }): 
                 />
             )}
             <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-sm">
+                <span className="font-medium text-ui">
                     {label}
                     <span className="sr-only">{done ? t("srDone") : t("srMissing")}</span>
                 </span>
-                <span className="truncate text-muted-foreground text-xs">
+                <span className="truncate text-muted-foreground text-meta">
                     {done
                         ? t.rich("fromColumn", { column: item.column ?? "", bdi: (c) => <bdi>{c}</bdi> })
                         : t(`need.${item.need}`)}

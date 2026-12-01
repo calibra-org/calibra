@@ -96,18 +96,18 @@ export function IconPickerPanel({ value, categoryName, locale, onSelect }: IconP
                         autoComplete="off"
                         spellCheck={false}
                         dir={query.length > 0 ? "auto" : undefined}
-                        className="h-9 w-full rounded-md border border-input bg-transparent ps-8 pe-3 text-sm outline-none placeholder:text-start placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                        className="h-9 w-full rounded-md border border-input bg-transparent ps-8 pe-3 text-ui outline-none placeholder:text-start placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
                     />
                 </div>
 
                 <ScrollArea viewportClassName="max-h-72 overscroll-contain [scroll-padding-block:0.25rem]">
                     <Autocomplete.Empty>
-                        <p className="py-6 text-center text-muted-foreground text-sm">{t("noMatches")}</p>
+                        <p className="py-6 text-center text-muted-foreground text-ui">{t("noMatches")}</p>
                     </Autocomplete.Empty>
                     <Autocomplete.List aria-label={t("label")} className="flex flex-col gap-3 pe-2.5">
                         {(group: IconGroup) => (
                             <Autocomplete.Group key={group.value} items={group.items} className="flex flex-col gap-1.5">
-                                <Autocomplete.GroupLabel className="flex items-baseline justify-between gap-2 font-medium text-muted-foreground text-xs">
+                                <Autocomplete.GroupLabel className="flex items-baseline justify-between gap-2 font-medium text-muted-foreground text-meta">
                                     <span>
                                         {group.value === "suggested" ? t("suggested") : searching ? t("results") : t("all")}
                                     </span>
@@ -132,7 +132,7 @@ export function IconPickerPanel({ value, categoryName, locale, onSelect }: IconP
                         )}
                     </Autocomplete.List>
                 </ScrollArea>
-                {results.length > shown.length ? <p className="text-muted-foreground text-xs">{t("refineHint")}</p> : null}
+                {results.length > shown.length ? <p className="text-muted-foreground text-meta">{t("refineHint")}</p> : null}
             </div>
         </Autocomplete.Root>
     );

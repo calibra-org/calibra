@@ -37,7 +37,7 @@ export function UndoStrip({ kind, reviewerName, onUndo, onDismiss }: UndoStripPr
         <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-2.5">
                 {icon}
-                <span className="text-foreground text-sm">{message}</span>
+                <span className="text-foreground text-ui">{message}</span>
             </div>
             <div className="flex items-center gap-1">
                 <Button variant="ghost" size="sm" onClick={onUndo} className="h-7 gap-1.5">

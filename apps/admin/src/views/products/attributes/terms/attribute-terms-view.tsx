@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -14,9 +15,8 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
-import { ArrowLeft, Plus, Trash2 } from "#/icons";
+import { Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { useAttribute } from "#/lib/queries/attributes";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { AdminAttribute, AdminAttributeTerm } from "#/lib/types";
@@ -296,36 +296,19 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const attributeName = attribute.name[locale] || attribute.code;
 
     return (
-        <section className="flex flex-col gap-5">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                    <Button
-                        asChild
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-fit gap-1 px-2 text-muted-foreground"
-                    >
-                        <Link href="/products/attributes">
-                            <ArrowLeft className="size-3.5" data-rtl-flip aria-hidden="true" />
-                            {t("backToAttributes")}
-                        </Link>
-                    </Button>
-                    <div className="flex flex-col gap-1">
-                        <h1 className="font-semibold text-2xl tracking-tight">{t("titleFor", { name: attributeName })}</h1>
-                        <p className="text-muted-foreground text-sm">
-                            {t("subtitleStats", { total: formatNumber(rows.length, locale) })}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    {/** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */}
-                    <Button variant={draft === null ? "primary" : "outline"} type="button" onClick={startNew}>
-                        <Plus className="size-4" aria-hidden="true" />
+        <section className="flex flex-col gap-3">
+            <PageHeader
+                title={t("titleFor", { name: attributeName })}
+                subtitle={t("subtitleStats", { total: formatNumber(rows.length, locale) })}
+                back={{ href: "/products/attributes", label: t("backToAttributes") }}
+                primaryAction={
+                    /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
+                    <Button variant={draft === null ? "primary" : "outline"} size="sm" type="button" onClick={startNew}>
+                        <Plus aria-hidden="true" />
                         {t("addTerm")}
                     </Button>
-                </div>
-            </header>
+                }
+            />
 
             <div className={workbenchGridClass}>
                 <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
@@ -335,7 +318,6 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                         locale={locale}
                         submitting={submitting}
                         onDraftChange={setDraft}
-                        onCreateNew={startNew}
                         onSave={handleSave}
                         onDelete={handleDelete}
                         onClose={handleCloseInspector}

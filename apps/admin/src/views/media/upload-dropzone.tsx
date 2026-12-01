@@ -145,8 +145,8 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : handleClose())}>
             <DialogContent className="max-w-xl">
-                <DialogTitle className="text-base">{t("title")}</DialogTitle>
-                <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+                <DialogTitle className="text-body">{t("title")}</DialogTitle>
+                <p className="text-muted-foreground text-ui">{t("subtitle")}</p>
 
                 <section
                     aria-label={t("dropHint")}
@@ -154,12 +154,12 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={cn(
-                        "flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-muted/30 px-4 py-8 text-center transition-colors",
+                        "flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-muted/30 px-4 py-8 text-center transition-colors",
                         dragOver ? "border-primary bg-primary/10" : "border-border/60",
                     )}
                 >
                     <Upload className="size-7 text-muted-foreground" aria-hidden="true" />
-                    <p className="text-muted-foreground text-sm">{t("dropHint")}</p>
+                    <p className="text-muted-foreground text-ui">{t("dropHint")}</p>
                     <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
                         {t("browse")}
                     </Button>
@@ -180,7 +180,7 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                         {queue.map((entry) => (
                             <li
                                 key={entry.id}
-                                className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5 text-sm"
+                                className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5 text-ui"
                             >
                                 <QueueThumbnail entry={entry} />
                                 <span className="min-w-0 flex-1 truncate" dir="ltr">
@@ -204,7 +204,7 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                     </ul>
                 )}
 
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-meta">
                     <span className="text-muted-foreground">{t("filesCounter", { done, total })}</span>
                     <Button type="button" variant="outline" size="sm" onClick={handleClose}>
                         {t("doneClose")}
