@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { getReturn } from "#/lib/account-data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnView } from "#/templates/bazaar/views/account-returns";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/returns/[id]` (bazaar): one return request. */
-export default async function ReturnPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+async function ReturnPageContent({ params }: { params: Promise<{ locale: string; id: string }> }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const returnId = Number(id);
@@ -19,4 +21,13 @@ export default async function ReturnPage({ params }: { params: Promise<{ locale:
     const row = await getReturn(returnId);
     if (!row) notFound();
     return <AccountReturnView row={row} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function ReturnPage(props: { params: Promise<{ locale: string; id: string }> }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/returns/${id}`)} fallback={<AccountSkeleton />}>
+            {() => <ReturnPageContent {...props} />}
+        </ShopperHole>
+    );
 }

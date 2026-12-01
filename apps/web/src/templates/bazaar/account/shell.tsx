@@ -4,21 +4,15 @@ import { ShellHide } from "../shell/shell-hide";
 import { Container } from "../ui/layout";
 
 import { AccountNavList } from "./nav";
-import { AccountIdentity } from "./parts";
-
-export interface AccountIdentityData {
-    firstName: string;
-    lastName: string;
-    phone: string | null;
-}
 
 /**
  * The account area's frame. Desktop: a sticky sidebar card (identity with the edit pencil above the
  * section list and sign out) beside the page. Phones: no sidebar — the overview *is* the menu, and
  * every page renders its own toolbar (`AccountPage`), so the shop's mobile header steps aside.
- * Nothing here prints (the invoice prints on its own).
+ * Nothing here prints (the invoice prints on its own). The frame is part of the cached page shell:
+ * `identity` is the sidebar's live hole (the shopper's name streams in), each page its own.
  */
-export function AccountShell({ identity, children }: { identity: AccountIdentityData; children: ReactNode }) {
+export function AccountShell({ identity, children }: { identity: ReactNode; children: ReactNode }) {
     return (
         <>
             <ShellHide parts={["mobile-header", "mobile-footer"]} />
@@ -29,7 +23,7 @@ export function AccountShell({ identity, children }: { identity: AccountIdentity
                         data-account-aside
                     >
                         <div className="overflow-hidden rounded-tile border border-divider bg-surface">
-                            <AccountIdentity {...identity} className="border-b border-divider p-4" />
+                            <div className="border-b border-divider p-4">{identity}</div>
                             <AccountNavList className="py-2" />
                         </div>
                     </aside>

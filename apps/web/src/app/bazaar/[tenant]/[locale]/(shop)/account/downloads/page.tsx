@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getDownloads } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountDownloadsView } from "#/templates/bazaar/views/account-simple";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,9 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/downloads` (bazaar): download grants from digital purchases. */
-export default async function DownloadsPage({ params }: { params: Promise<{ locale: string }> }) {
+async function DownloadsPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const downloads = await getDownloads();
     return <AccountDownloadsView downloads={downloads} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function DownloadsPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/downloads" fallback={<AccountSkeleton />}>
+            {() => <DownloadsPageContent {...props} />}
+        </ShopperHole>
+    );
 }

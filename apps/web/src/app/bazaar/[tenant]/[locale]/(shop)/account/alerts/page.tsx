@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getProductAlerts } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountAlertsView } from "#/templates/bazaar/views/account-simple";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,9 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/alerts` (bazaar): back-in-stock and price-drop alerts. */
-export default async function AlertsPage({ params }: { params: Promise<{ locale: string }> }) {
+async function AlertsPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const alerts = await getProductAlerts(1);
     return <AccountAlertsView alerts={alerts.data} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function AlertsPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/alerts" fallback={<AccountSkeleton />}>
+            {() => <AlertsPageContent {...props} />}
+        </ShopperHole>
+    );
 }

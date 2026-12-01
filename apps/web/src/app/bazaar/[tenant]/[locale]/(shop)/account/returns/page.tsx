@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getReturns } from "#/lib/account-data";
 import { parsePage } from "#/lib/account-orders";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnsView } from "#/templates/bazaar/views/account-returns";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/returns` (bazaar): the shopper's return requests. */
-export default async function ReturnsPage({
+async function ReturnsPageContent({
     params,
     searchParams,
 }: {
@@ -23,4 +25,13 @@ export default async function ReturnsPage({
     const page = parsePage(query.page);
     const returns = await getReturns(page);
     return <AccountReturnsView page={page} returns={returns} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function ReturnsPage(props: { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/returns" fallback={<AccountSkeleton />}>
+            {() => <ReturnsPageContent {...props} />}
+        </ShopperHole>
+    );
 }

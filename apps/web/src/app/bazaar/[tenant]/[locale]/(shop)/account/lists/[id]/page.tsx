@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 
 import { parsePage } from "#/lib/account-orders";
 import { getWishlistItems, getWishlists } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountListView } from "#/templates/bazaar/views/account-lists";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/lists/[id]` (bazaar): one list's products. */
-export default async function ListPage({
+async function ListPageContent({
     params,
     searchParams,
 }: {
@@ -28,4 +30,16 @@ export default async function ListPage({
     const list = lists.find((row) => row.id === listId);
     if (!list || !items) notFound();
     return <AccountListView list={list} lists={lists} items={items} page={page} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function ListPage(props: {
+    params: Promise<{ locale: string; id: string }>;
+    searchParams: Promise<{ page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/lists/${id}`)} fallback={<AccountSkeleton />}>
+            {() => <ListPageContent {...props} />}
+        </ShopperHole>
+    );
 }
