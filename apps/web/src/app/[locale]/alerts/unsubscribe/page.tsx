@@ -3,25 +3,30 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { UnsubscribeAlert } from "#/components/product/unsubscribe-alert";
-import { Notice } from "#/components/ui/misc";
+import { Notice, Skeleton } from "#/components/ui/misc";
+import { LiveHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("alerts");
     return { title: t("unsubscribeTitle"), robots: { index: false } };
 }
 
-/** Landing page of the "stop" link in back-in-stock / price-drop messages. */
+type Query = Promise<{ token?: string | string[] }>;
+
+/**
+ * Landing page of the "stop" link in back-in-stock / price-drop messages. The card renders without
+ * request data; the link's token (search params) is read in a live hole.
+ */
 export default async function UnsubscribePage({
     params,
     searchParams,
 }: {
     params: Promise<{ locale: string }>;
-    searchParams: Promise<{ token?: string | string[] }>;
+    searchParams: Query;
 }) {
-    const [{ locale }, query] = await Promise.all([params, searchParams]);
+    const { locale } = await params;
     setRequestLocale(locale);
     const t = await getTranslations("alerts");
-    const token = typeof query.token === "string" && /^[0-9a-f]{40}$/.test(query.token) ? query.token : null;
     return (
         <div className="mx-auto max-w-md py-4 sm:py-10">
             <div className="space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-lift sm:p-9">
@@ -30,8 +35,16 @@ export default async function UnsubscribePage({
                 </div>
                 <h1 className="text-2xl font-extrabold text-foreground">{t("unsubscribeTitle")}</h1>
                 <p className="text-sm leading-7 text-muted-foreground">{t("unsubscribeBody")}</p>
-                {token ? <UnsubscribeAlert token={token} /> : <Notice tone="danger">{t("badLink")}</Notice>}
+                <LiveHole fallback={<Skeleton className="h-11 w-full" />}>
+                    <UnsubscribeHole searchParams={searchParams} />
+                </LiveHole>
             </div>
         </div>
     );
+}
+
+async function UnsubscribeHole({ searchParams }: { searchParams: Query }) {
+    const [query, t] = await Promise.all([searchParams, getTranslations("alerts")]);
+    const token = typeof query.token === "string" && /^[0-9a-f]{40}$/.test(query.token) ? query.token : null;
+    return token ? <UnsubscribeAlert token={token} /> : <Notice tone="danger">{t("badLink")}</Notice>;
 }

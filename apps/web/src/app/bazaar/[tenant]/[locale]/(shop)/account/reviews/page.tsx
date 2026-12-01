@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getAwaitingReviews, getMyReviews } from "#/lib/account-data";
 import { parsePage } from "#/lib/account-orders";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReviewsView, REVIEW_TABS, type ReviewTab } from "#/templates/bazaar/views/account-reviews";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/reviews` (bazaar): waiting for a review + my reviews by moderation status. */
-export default async function ReviewsPage({
+async function ReviewsPageContent({
     params,
     searchParams,
 }: {
@@ -27,4 +29,16 @@ export default async function ReviewsPage({
         tab === "awaiting" ? Promise.resolve(null) : getMyReviews(tab, page),
     ]);
     return <AccountReviewsView tab={tab} page={page} awaiting={awaiting} reviews={reviews} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function ReviewsPage(props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ tab?: string; page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo="/account/reviews" fallback={<AccountSkeleton />}>
+            {() => <ReviewsPageContent {...props} />}
+        </ShopperHole>
+    );
 }

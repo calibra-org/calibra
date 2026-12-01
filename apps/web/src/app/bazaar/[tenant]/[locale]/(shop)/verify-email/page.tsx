@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { VerifyEmailView } from "#/templates/bazaar/views/auth";
 
@@ -10,17 +10,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * `/verify-email` (bazaar): landing page of the email verification link. Outside the account gate
- * on purpose: the token alone proves ownership, whichever device opens it.
+ * on purpose: the token alone proves ownership, whichever device opens it. The page is the cached
+ * card; the token (search params, runtime data) is read inside the view's live hole.
  */
-export default async function VerifyEmailPage({
-    params,
-    searchParams,
-}: {
-    params: Promise<{ locale: string }>;
-    searchParams: Promise<{ token?: string }>;
-}) {
-    const [{ locale }, query] = await Promise.all([params, searchParams]);
-    setRequestLocale(locale);
-    const token = typeof query.token === "string" && /^[a-f0-9]{64}$/.test(query.token) ? query.token : "";
+export default function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+    const token = searchParams.then((query) =>
+        typeof query.token === "string" && /^[a-f0-9]{64}$/.test(query.token) ? query.token : "",
+    );
     return <VerifyEmailView token={token} />;
 }

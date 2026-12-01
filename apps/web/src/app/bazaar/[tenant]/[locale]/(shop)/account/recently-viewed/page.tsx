@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getRecentlyViewed } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountRecentlyViewedView } from "#/templates/bazaar/views/account-simple";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,9 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/recently-viewed` (bazaar): the viewing history (newest first, up to 50). */
-export default async function RecentlyViewedPage({ params }: { params: Promise<{ locale: string }> }) {
+async function RecentlyViewedPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const rows = await getRecentlyViewed(50);
     return <AccountRecentlyViewedView products={rows.map((row) => row.product)} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function RecentlyViewedPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/recently-viewed" fallback={<AccountSkeleton />}>
+            {() => <RecentlyViewedPageContent {...props} />}
+        </ShopperHole>
+    );
 }

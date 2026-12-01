@@ -10,6 +10,7 @@ import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { normalizeIranMobile } from "#/lib/phone";
 import { clearRecent, readRecent, toMergeItems } from "#/lib/recently-viewed";
+import { nextFromSearch } from "#/lib/safe-next";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -37,9 +38,10 @@ export function resendClock(seconds: number, locale: string): string {
  * autofill from SMS, arrow keys), submitted as soon as the last digit lands. New numbers get an
  * account automatically. The resend link counts down; "edit number" goes back. After verifying, the
  * guest's recently viewed products move to the account, a kept guest cart is announced, and the
- * shopper continues to `next`.
+ * shopper continues to `next` (by default the page's own `?next=`, read when the code is verified, so
+ * the sign-in page stays in the cached shell).
  */
-export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: string | null }) {
+export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: string | null }) {
     const t = useTranslations("auth");
     const tb = useTranslations("bazaar.auth");
     const locale = useLocale();
@@ -98,7 +100,7 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
                         }),
                     });
                 }
-                router.replace(next);
+                router.replace(next ?? nextFromSearch(window.location.search));
                 router.refresh();
             } else {
                 setError(result.error);

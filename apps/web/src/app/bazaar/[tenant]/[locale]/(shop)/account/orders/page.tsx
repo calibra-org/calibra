@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
 import { parseOrderTab, parsePage } from "#/lib/account-orders";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountOrdersView } from "#/templates/bazaar/views/account-orders";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/orders` (bazaar): order history by tab. */
-export default async function OrdersPage({
+async function OrdersPageContent({
     params,
     searchParams,
 }: {
@@ -24,4 +26,16 @@ export default async function OrdersPage({
     const page = parsePage(query.page);
     const [counts, orders] = await Promise.all([getOrderTabCounts(), getAccountOrders(tab, page)]);
     return <AccountOrdersView tab={tab} page={page} counts={counts} orders={orders} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function OrdersPage(props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ tab?: string; page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo="/account/orders" fallback={<AccountSkeleton />}>
+            {() => <OrdersPageContent {...props} />}
+        </ShopperHole>
+    );
 }

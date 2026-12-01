@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { ItemThumb } from "#/components/account/order-card";
 import { ReturnStatusBadge } from "#/components/account/return-parts";
 import { buttonClass } from "#/components/ui/button";
@@ -10,6 +11,7 @@ import { getReturns } from "#/lib/account-data";
 import { parsePage } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("returns");
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The shopper's return requests, newest first, each with its status and items. */
-export default async function ReturnsPage({
+async function ReturnsPageContent({
     params,
     searchParams,
 }: {
@@ -106,5 +108,14 @@ export default async function ReturnsPage({
                 </nav>
             ) : null}
         </section>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ReturnsPage(props: { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/returns" fallback={<AccountSkeleton />}>
+            {() => <ReturnsPageContent {...props} />}
+        </ShopperHole>
     );
 }

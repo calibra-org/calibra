@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { PrintButton } from "#/components/account/print-button";
 import { Price } from "#/components/money";
 import { buttonClass } from "#/components/ui/button";
@@ -13,6 +14,7 @@ import { getRegions } from "#/lib/data";
 import { apiError } from "#/lib/errors";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -46,7 +48,7 @@ function addressLine(address: OrderInvoice["buyer"]["billing_address"], regionNa
  * totals exactly as the API computed them. "Save as PDF" from the browser's print dialog is the
  * download. An unpaid order prints as a proforma (پیش‌فاکتور).
  */
-export default async function InvoicePage({ params }: { params: Params }) {
+async function InvoicePageContent({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const orderId = Number(id);
@@ -300,5 +302,14 @@ export default async function InvoicePage({ params }: { params: Params }) {
                 </p>
             </article>
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function InvoicePage(props: { params: Params }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/invoice`)} fallback={<AccountSkeleton />}>
+            {() => <InvoicePageContent {...props} />}
+        </ShopperHole>
     );
 }

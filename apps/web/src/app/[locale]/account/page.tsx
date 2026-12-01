@@ -4,6 +4,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AccountIdentity } from "#/components/account/account-identity";
 import { AccountNav } from "#/components/account/account-nav";
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { ItemThumb, OrderCard } from "#/components/account/order-card";
 import { OrderCounters } from "#/components/account/order-tabs";
 import { buttonClass } from "#/components/ui/button";
@@ -12,6 +13,7 @@ import { getAccountOrders, getAwaitingReviews, getOrderTabCounts, getProfile } f
 import { getMe } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
@@ -23,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * products waiting for the shopper's review. On phones the identity card and the section menu live
  * here too, since there is no sidebar.
  */
-export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
+async function AccountPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [t, tc, activeLocale, me, profile, counts, recent, awaiting] = await Promise.all([
@@ -115,5 +117,14 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                 <AccountNav variant="list" />
             </div>
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function AccountPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account" fallback={<AccountSkeleton />}>
+            {() => <AccountPageContent {...props} />}
+        </ShopperHole>
     );
 }

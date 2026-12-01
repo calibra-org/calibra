@@ -3,17 +3,18 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { OtpForm } from "#/components/auth/otp-form";
-import { getMe } from "#/lib/data";
 import { devSmsInboxUrl } from "#/lib/dev";
-import { redirect } from "#/lib/i18n/navigation";
-import { safeNext } from "#/lib/safe-next";
+import { SignedInRedirect } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("auth");
     return { title: t("title"), robots: { index: false } };
 }
 
-/** Phone OTP sign-in / sign-up. Already signed in → straight to `next`. */
+/**
+ * Phone OTP sign-in / sign-up. The form reads its `?next=` when the code is verified, so the page
+ * needs no request data; an already signed-in shopper goes straight on from a live hole.
+ */
 export default async function LoginPage({
     params,
     searchParams,
@@ -21,10 +22,8 @@ export default async function LoginPage({
     params: Promise<{ locale: string }>;
     searchParams: Promise<{ next?: string | string[] }>;
 }) {
-    const [{ locale }, query] = await Promise.all([params, searchParams]);
+    const { locale } = await params;
     setRequestLocale(locale);
-    const next = safeNext(query.next);
-    if (await getMe()) redirect({ href: next, locale });
     const t = await getTranslations("auth");
     return (
         <div className="mx-auto max-w-md py-4 sm:py-10">
@@ -34,8 +33,9 @@ export default async function LoginPage({
                 </div>
                 <h1 className="text-2xl font-extrabold text-foreground">{t("title")}</h1>
                 <p className="mt-2 mb-6 text-sm leading-7 text-muted-foreground">{t("subtitle")}</p>
-                <OtpForm next={next} devInboxUrl={devSmsInboxUrl()} />
+                <OtpForm devInboxUrl={devSmsInboxUrl()} />
             </div>
+            <SignedInRedirect searchParams={searchParams} />
         </div>
     );
 }

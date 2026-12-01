@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { localMobile } from "#/lib/address";
 import { getAddresses, getMe, getRegions } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountAddressesView } from "#/templates/bazaar/views/account-simple";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** `/account/addresses` (bazaar): the address book. */
-export default async function AddressesPage({ params }: { params: Promise<{ locale: string }> }) {
+async function AddressesPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [addresses, regions, me] = await Promise.all([getAddresses(), getRegions(), getMe()]);
@@ -24,4 +26,13 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
           }
         : null;
     return <AccountAddressesView addresses={addresses} regions={regions} owner={owner} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function AddressesPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/addresses" fallback={<AccountSkeleton />}>
+            {() => <AddressesPageContent {...props} />}
+        </ShopperHole>
+    );
 }

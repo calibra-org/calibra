@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { PersonalInfo } from "#/components/account/personal-info";
 import { getProfile } from "#/lib/account-data";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("personal");
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Personal info — every field edited on its own, like Digikala's «اطلاعات حساب کاربری». */
-export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
+async function ProfilePageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [t, profile] = await Promise.all([getTranslations("personal"), getProfile()]);
@@ -21,5 +23,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
             <h1 className="mb-6 text-xl font-extrabold text-foreground">{t("title")}</h1>
             <PersonalInfo profile={profile} />
         </section>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ProfilePage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/profile" fallback={<AccountSkeleton />}>
+            {() => <ProfilePageContent {...props} />}
+        </ShopperHole>
     );
 }

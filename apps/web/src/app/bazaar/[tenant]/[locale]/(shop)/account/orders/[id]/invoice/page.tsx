@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { getInvoice, type OrderInvoice } from "#/lib/account-data";
 import { getRegions } from "#/lib/data";
 import { apiError } from "#/lib/errors";
+import { ShopperHole } from "#/lib/live-hole";
+import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountInvoiceView } from "#/templates/bazaar/views/account-invoice";
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -15,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /** `/account/orders/[id]/invoice` (bazaar): the printable invoice (or why there is none). */
-export default async function InvoicePage({ params }: { params: Params }) {
+async function InvoicePageContent({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const orderId = Number(id);
@@ -29,4 +31,13 @@ export default async function InvoicePage({ params }: { params: Params }) {
         if (apiError(error).code !== "E_INVOICE_UNAVAILABLE") throw error;
     }
     return <AccountInvoiceView orderId={orderId} invoice={invoice} regions={regions} />;
+}
+
+/** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
+export default function InvoicePage(props: { params: Params }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/invoice`)} fallback={<AccountSkeleton />}>
+            {() => <InvoicePageContent {...props} />}
+        </ShopperHole>
+    );
 }

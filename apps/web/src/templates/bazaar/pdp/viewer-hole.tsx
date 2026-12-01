@@ -8,7 +8,7 @@ import { loadProductViewer } from "#/lib/page-models/product";
  * the query cache the buy box, the alert sheet and the reviews read (`usePdpViewer`). A guest costs
  * no API call.
  */
-export async function PdpViewerHole({ productId }: { productId: number }) {
-    const viewer = await loadProductViewer(productId, { votes: true });
+export async function PdpViewerHole({ productId, votes = true }: { productId: number; votes?: boolean }) {
+    const viewer = await loadProductViewer(productId, { votes });
     return <PdpViewerSeed productId={productId} viewer={viewer} />;
 }

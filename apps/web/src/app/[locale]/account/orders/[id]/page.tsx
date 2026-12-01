@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { OrderActions } from "#/components/account/order-actions";
 import { ItemThumb } from "#/components/account/order-card";
 import { OrderStatus } from "#/components/account/order-status";
@@ -18,6 +19,7 @@ import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions, type Ord
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -71,7 +73,7 @@ function AddressBlock({
  * history, shop notes, tracking once shipped, return requests, and — while the order is still
  * awaiting payment — a pay-again button.
  */
-export default async function OrderPage({ params }: { params: Params }) {
+async function OrderPageContent({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const orderId = Number(id);
@@ -350,5 +352,14 @@ export default async function OrderPage({ params }: { params: Params }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function OrderPage(props: { params: Params }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}`)} fallback={<AccountSkeleton />}>
+            {() => <OrderPageContent {...props} />}
+        </ShopperHole>
     );
 }

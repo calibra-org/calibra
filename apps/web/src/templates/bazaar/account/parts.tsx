@@ -9,6 +9,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Badge } from "../ui/badge";
+import { Skeleton } from "../ui/feedback";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 import type { BadgeTone } from "../ui/styles";
 
@@ -225,14 +226,39 @@ export function AccountIdentity({
                     </p>
                 ) : null}
             </div>
-            <ShopLink
-                href="/account/profile"
-                aria-label={t("editProfile")}
-                title={t("editProfile")}
-                className={cn(iconButtonClasses({ size: "md" }), "text-accent-ink hover:bg-accent-soft", FOCUS_RING)}
-            >
-                <Pencil aria-hidden="true" className="size-4.5" />
-            </ShopLink>
+            <EditProfileLink />
+        </div>
+    );
+}
+
+/** The pencil to personal info beside the shopper's name. */
+function EditProfileLink() {
+    const t = useTranslations("accountNav");
+    return (
+        <ShopLink
+            href="/account/profile"
+            aria-label={t("editProfile")}
+            title={t("editProfile")}
+            className={cn(iconButtonClasses({ size: "md" }), "text-accent-ink hover:bg-accent-soft", FOCUS_RING)}
+        >
+            <Pencil aria-hidden="true" className="size-4.5" />
+        </ShopLink>
+    );
+}
+
+/**
+ * {@link AccountIdentity}'s place while the shopper's name streams in (the account sidebar's live
+ * hole): the same avatar circle and row height, two lines for the name and phone, the real pencil.
+ */
+export function AccountIdentitySkeleton({ className }: { className?: string }) {
+    return (
+        <div className={cn("flex items-center gap-3", className)} aria-busy="true">
+            <Skeleton shape="circle" className="size-12 shrink-0" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Skeleton shape="line" className="h-4 w-28" />
+                <Skeleton shape="line" className="h-3.5 w-24" />
+            </div>
+            <EditProfileLink />
         </div>
     );
 }

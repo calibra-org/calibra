@@ -2,7 +2,7 @@
 
 import { ArrowRight, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
@@ -105,15 +105,33 @@ export function HeaderNavRow({ children }: { children: ReactNode }) {
     );
 }
 
+const noSubscription = () => () => {};
+
 /**
- * The header cart button with the live item count (from the shared cart cache). `hideOnCart` drops
- * it on the cart page itself (the phone header, where it would only point at the current page).
+ * `false` on the server and while hydrating, `true` after. A cart button inside a streamed hole (an
+ * account page's toolbar) renders on the server after the session seed has filled the server's query
+ * cache, but hydrates before the browser's seed has: the count would differ and break hydration.
+ */
+function useHydrated(): boolean {
+    return useSyncExternalStore(
+        noSubscription,
+        () => true,
+        () => false,
+    );
+}
+
+/**
+ * The header cart button with the live item count (from the shared cart cache, shown once hydrated).
+ * `hideOnCart` drops it on the cart page itself (the phone header, where it would only point at the
+ * current page).
  */
 export function CartLink({ className, hideOnCart = false }: { className?: string; hideOnCart?: boolean }) {
     const t = useTranslations("bazaar.shell");
     const locale = useLocale();
     const pathname = usePathname();
-    const { count } = useCart();
+    const hydrated = useHydrated();
+    const cart = useCart();
+    const count = hydrated ? cart.count : 0;
     const badge = localizedCountLabel(count, locale);
     if (hideOnCart && pathname === "/cart") return null;
     return (

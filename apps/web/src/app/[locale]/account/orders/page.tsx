@@ -2,6 +2,7 @@ import { Package } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { OrderCard } from "#/components/account/order-card";
 import { OrderTabsBar } from "#/components/account/order-tabs";
 import { buttonClass } from "#/components/ui/button";
@@ -10,6 +11,7 @@ import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
 import { parseOrderTab, parsePage } from "#/lib/account-orders";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("accountNav");
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Order history with Digikala's four tabs (current / delivered / returned / cancelled), newest first. */
-export default async function OrdersPage({
+async function OrdersPageContent({
     params,
     searchParams,
 }: {
@@ -88,5 +90,17 @@ export default async function OrdersPage({
                 )}
             </div>
         </section>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function OrdersPage(props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ tab?: string; page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo="/account/orders" fallback={<AccountSkeleton />}>
+            {() => <OrdersPageContent {...props} />}
+        </ShopperHole>
     );
 }

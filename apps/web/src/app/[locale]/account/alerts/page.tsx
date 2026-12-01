@@ -2,9 +2,11 @@ import { BellRing } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { AlertList } from "#/components/account/alert-list";
 import { EmptyState, PageHeader } from "#/components/ui/misc";
 import { getProductAlerts } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("alerts");
@@ -12,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** "اطلاع‌رسانی‌ها": back-in-stock and price-drop alerts the shopper asked for. */
-export default async function AlertsPage({ params }: { params: Promise<{ locale: string }> }) {
+async function AlertsPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [t, alerts] = await Promise.all([getTranslations("alerts"), getProductAlerts(1)]);
@@ -25,5 +27,14 @@ export default async function AlertsPage({ params }: { params: Promise<{ locale:
                 <AlertList alerts={alerts.data} />
             )}
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function AlertsPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/alerts" fallback={<AccountSkeleton />}>
+            {() => <AlertsPageContent {...props} />}
+        </ShopperHole>
     );
 }
