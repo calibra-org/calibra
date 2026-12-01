@@ -1,5 +1,5 @@
 import type { LocalizedText, Slide } from "@calibra/composer";
-import { liveSlides } from "@calibra/composer/bazaar";
+import { liveSlides, sectionWidth } from "@calibra/composer/bazaar";
 import { getTranslations } from "next-intl/server";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
@@ -12,6 +12,8 @@ import { PromoTiles } from "../../home/promo-tiles";
 import { PromoBanners } from "../../home/sections";
 import { type Aspect, placementBanners } from "../../lib/banners";
 import { buildPromoBanners } from "../../lib/home";
+import { bannerSizes, CONTAINER_SIZES } from "../../lib/section-width";
+import { SectionWidth } from "../../ui/section-width";
 import { type HomeContext, type HomeRenderer, homeCategories, homeTop } from "../home/context";
 import { EmptySectionPlaceholder } from "../kit";
 import { sectionHref } from "../links";
@@ -25,6 +27,10 @@ import { sectionHref } from "../links";
  * out-of-window ones are skipped, in the editor's canvas too, so the canvas never shows more than
  * the shop will). In the canvas an empty banner section draws a drop-an-image placeholder instead of
  * nothing, so the merchant can still find and fill it.
+ *
+ * The hero and the image banner carry a width setting: their banners render inside
+ * {@link SectionWidth} (contained or edge to edge). The hero's generated product slides and the
+ * canvas placeholders always stay contained.
  */
 
 /** Two wide pair banners side by side; stacked on phones, where they keep their full width. */
@@ -98,6 +104,8 @@ const HERO_ASPECT: BannerAspect = { desktop: { width: 1800, height: 500 }, mobil
 const TILE_ASPECT: BannerAspect = { desktop: { width: 900, height: 450 }, mobile: { width: 900, height: 450 } };
 const PAIR_ASPECT: BannerAspect = { desktop: { width: 1200, height: 400 }, mobile: { width: 1200, height: 600 } };
 const IMAGE_ASPECT: BannerAspect = { desktop: { width: 1800, height: 400 }, mobile: { width: 1200, height: 600 } };
+/** The image banner inside the page: one column of the container (what `PromoTiles` picks for one tile). */
+const IMAGE_CONTAINED_SIZES = { sizes: "(min-width: 1344px) 1296px, 100vw", mobileSizes: "100vw" };
 
 export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.hero": {
@@ -108,12 +116,15 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
             const hero = bannersFor(own, top, context, HERO_ASPECT);
             if (hero)
                 return (
-                    <BannerCarousel
-                        shop={context.shell.brand.name}
-                        banners={hero.banners}
-                        desktop={hero.desktop}
-                        mobile={hero.mobile}
-                    />
+                    <SectionWidth settings={settings}>
+                        <BannerCarousel
+                            shop={context.shell.brand.name}
+                            banners={hero.banners}
+                            desktop={hero.desktop}
+                            mobile={hero.mobile}
+                            sizes={bannerSizes(sectionWidth(settings), context.edit !== null, CONTAINER_SIZES)}
+                        />
+                    </SectionWidth>
                 );
             if (own.fallback === "none") return <EmptyBanner name="hero" context={context} />;
             return <HeroCarousel brand={context.shell.brand} products={top.hero} productCount={top.productCount} />;
@@ -161,13 +172,16 @@ export const BANNER_RENDERERS: Record<string, HomeRenderer> = {
         Component: ({ settings, context }) => {
             const image = bannersFor(settings as BannerSettings, null, context, IMAGE_ASPECT);
             return image ? (
-                <PromoTiles
-                    shop={context.shell.brand.name}
-                    banners={image.banners}
-                    desktop={image.desktop}
-                    mobile={image.mobile}
-                    gridClass={SINGLE_GRID_CLASS}
-                />
+                <SectionWidth settings={settings}>
+                    <PromoTiles
+                        shop={context.shell.brand.name}
+                        banners={image.banners}
+                        desktop={image.desktop}
+                        mobile={image.mobile}
+                        gridClass={SINGLE_GRID_CLASS}
+                        sizes={bannerSizes(sectionWidth(settings), context.edit !== null, IMAGE_CONTAINED_SIZES)}
+                    />
+                </SectionWidth>
             ) : (
                 <EmptyBanner name="image_banner" context={context} />
             );

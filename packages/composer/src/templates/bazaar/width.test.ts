@@ -56,7 +56,10 @@ describe("section width validation", () => {
     it.each(["wide", "FULL", "", 1, true, null, { value: "full" }])("rejects %o", (value) => {
         const { errors } = validateDocument(withHeroWidth(value), manifest);
         expect(errors).toContainEqual(
-            expect.objectContaining({ code: "setting_invalid", path: ["pages", "home", "zones", "main", 0, "settings", "width"] }),
+            expect.objectContaining({
+                code: "setting_invalid",
+                path: ["pages", "home", "zones", "main", 0, "settings", "width"],
+            }),
         );
     });
 

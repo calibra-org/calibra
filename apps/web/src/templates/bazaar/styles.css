@@ -410,6 +410,99 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     background-color: var(--color-band);
 }
 
+/*
+ * Section width (Composer). A page that lets a section run edge to edge lays its sections on
+ * `shop-grid` instead of inside a `Container`: three tracks, the middle one exactly the container's
+ * inner width (`max-w-shop` minus the `px-4 lg:px-6` gutter), the outer ones the rest. Every section
+ * sits in the middle track; a section whose width wrapper says `data-setting-width="full"` spans all
+ * three. No `100vw` anywhere, so a desktop scrollbar never causes a horizontal scroll. Sections
+ * render inside `display: contents` frames (`data-section`), so the rules look through them.
+ */
+@utility shop-grid {
+    --shop-gutter: 1rem;
+    display: grid;
+    grid-template-columns:
+        [full-start] minmax(var(--shop-gutter), 1fr)
+        [content-start] min(100% - 2 * var(--shop-gutter), var(--container-shop) - 2 * var(--shop-gutter))
+        [content-end] minmax(var(--shop-gutter), 1fr)
+        [full-end];
+
+    @media (width >= 64rem) {
+        --shop-gutter: 1.5rem;
+    }
+
+    & > :not([data-section]),
+    & > [data-section] > * {
+        grid-column: content;
+    }
+
+    & > [data-section] > [data-setting-width="full"] {
+        grid-column: full;
+    }
+}
+
+/*
+ * The section width wrapper (`SectionWidth`). `--bleed-inset` is the distance from a full-width
+ * box's edge to the page container's inner edge; its `100%` resolves where it is used, against
+ * that full-width box. The `bleed-*` helpers apply it only while the wrapper says `full`, so the
+ * Composer canvas switches the look by rewriting one attribute.
+ */
+@utility bleed {
+    --bleed-inset: max(var(--shop-gutter, 1rem), calc((100% - var(--container-shop)) / 2 + var(--shop-gutter, 1rem)));
+    min-width: 0;
+}
+
+/* Square corners edge to edge (a full-width banner has no card to round). */
+@utility bleed-flat {
+    [data-setting-width="full"] & {
+        border-radius: 0;
+    }
+}
+
+/* No hover lift edge to edge (a full-width banner is the page, not a tile on it). */
+@utility bleed-still {
+    [data-setting-width="full"] &,
+    [data-setting-width="full"] &:hover {
+        translate: none;
+        box-shadow: none;
+    }
+}
+
+/* Caps a full-width banner's height on wide screens (the artwork is centre-cropped by `object-cover`). */
+@utility bleed-cap {
+    [data-setting-width="full"] & {
+        max-height: 28rem;
+    }
+}
+
+/* Banner copy starts at the container's inner edge. */
+@utility bleed-ps {
+    [data-setting-width="full"] & {
+        padding-inline-start: var(--bleed-inset);
+    }
+}
+
+/* Carousel arrows sit at the container's inner edges. */
+@utility bleed-start {
+    [data-setting-width="full"] & {
+        inset-inline-start: var(--bleed-inset);
+    }
+}
+@utility bleed-end {
+    [data-setting-width="full"] & {
+        inset-inline-end: var(--bleed-inset);
+    }
+}
+
+/* Phone carousel dots sit at the container's inner end edge (desktop centres them). */
+@utility bleed-end-phone {
+    @media (width < 64rem) {
+        [data-setting-width="full"] & {
+            inset-inline-end: var(--bleed-inset);
+        }
+    }
+}
+
 /* Pads the page end so the floating bottom nav never covers the last row. */
 @utility pb-bottom-nav {
     padding-bottom: calc(var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));

@@ -57,6 +57,8 @@ export function Carousel({
     className,
     slideClassName,
     controls = "overlay",
+    arrowClassName,
+    controlsClassName,
 }: {
     label: string;
     labels: CarouselLabels;
@@ -69,6 +71,10 @@ export function Carousel({
     slideClassName?: string;
     /** `overlay`: dots over the slide's bottom edge; `below`: dots under the carousel. */
     controls?: "overlay" | "below";
+    /** Extra classes for the previous / next arrows, as `{ start, end }` (e.g. inset them on a full-width carousel). */
+    arrowClassName?: { start: string; end: string };
+    /** Extra classes for the dots + pause row. */
+    controlsClassName?: string;
 }) {
     const t = useTranslations("bazaar.common");
     const rtl = directionFor(useLocale() as Locale) === "rtl";
@@ -204,11 +210,16 @@ export function Carousel({
                         type="button"
                         onClick={() => api?.scrollPrev()}
                         aria-label={t("previous")}
-                        className={cn(arrow, "start-4")}
+                        className={cn(arrow, "start-4", arrowClassName?.start)}
                     >
                         <ChevronBack className="size-5" />
                     </button>
-                    <button type="button" onClick={() => api?.scrollNext()} aria-label={t("next")} className={cn(arrow, "end-4")}>
+                    <button
+                        type="button"
+                        onClick={() => api?.scrollNext()}
+                        aria-label={t("next")}
+                        className={cn(arrow, "end-4", arrowClassName?.end)}
+                    >
                         <ChevronForward className="size-5" />
                     </button>
                     <div
@@ -217,6 +228,7 @@ export function Carousel({
                             controls === "overlay"
                                 ? "absolute end-2 bottom-2 lg:end-1/2 lg:bottom-4 lg:translate-x-1/2 rtl:lg:-translate-x-1/2"
                                 : "mt-2",
+                            controlsClassName,
                         )}
                     >
                         {autoplay ? (

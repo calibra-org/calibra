@@ -123,3 +123,25 @@ test("the full patch lists every zone's order and every section's visibility", (
     );
     assert.equal(patch.hidden?.length, main(base).length);
 });
+
+test("flipping a section's width is an attribute patch, no server render", () => {
+    const base = design();
+    const hero = main(base)[0]!;
+    assert.equal(hero.type, "bazaar.hero");
+    const full = run(base, { op: "setting", page: "home", id: hero.id, key: "width", value: "full" });
+    const delta = frameDelta(base, full, "home", BAZAAR_MANIFEST);
+    assert.equal(delta.render, false);
+    assert.deepEqual(delta.patch, { attrs: [{ id: hero.id, key: "width", value: "full" }] });
+    const back = run(full, { op: "setting", page: "home", id: hero.id, key: "width", value: "contained" });
+    assert.deepEqual(frameDelta(full, back, "home", BAZAAR_MANIFEST).patch, {
+        attrs: [{ id: hero.id, key: "width", value: "contained" }],
+    });
+});
+
+test("the full patch carries every mirrored setting, a missing one as its default", () => {
+    const base = design();
+    const hero = main(base)[0]!;
+    delete hero.settings.width;
+    const patch = fullPatch(base, "home", BAZAAR_MANIFEST);
+    assert.deepEqual(patch.attrs, [{ id: hero.id, key: "width", value: "contained" }]);
+});

@@ -1,6 +1,6 @@
 import type { DesignDocument, SectionInstance, TemplateManifest } from "@calibra/composer";
 
-import type { FramePatch, PatchText } from "../protocol";
+import type { FramePatch, PatchAttr, PatchText } from "../protocol";
 
 /**
  * What the canvas frame must do after the document changed (pure). Most edits never need the
@@ -9,6 +9,8 @@ import type { FramePatch, PatchText } from "../protocol";
  * already rendered asks for a server render: a section it never rendered (insert, duplicate), a
  * setting that changes data or markup (a collection, a count, a style), an order that renderers
  * read (the zone's first section, the n-th section of a type), page settings, the shop identity.
+ * A setting the section mirrors on its markup (a segmented field with `preview: "attribute"`, like
+ * a section's width) is an attribute patch: its look follows from CSS alone.
  */
 export interface FrameDelta {
     patch: FramePatch;
@@ -73,6 +75,21 @@ const asText = (key: string, value: unknown): PatchText => {
     };
 };
 
+/** The setting keys of a section type the frame previews by rewriting `data-setting-<key>`. */
+const attributeKeys = (manifest: TemplateManifest, type: string): string[] =>
+    (manifest.sections[type]?.settings ?? []).flatMap((field) =>
+        field.kind === "segmented" && field.preview === "attribute" ? [field.key] : [],
+    );
+
+/** An attribute-mirrored setting as a patch (a missing or unknown value shows the field's default). */
+function asAttr(manifest: TemplateManifest, section: SectionInstance, key: string): PatchAttr {
+    const field = manifest.sections[section.type]?.settings.find((candidate) => candidate.key === key);
+    const value = section.settings[key];
+    if (field?.kind !== "segmented") return { id: section.id, key, value: "" };
+    const known = field.options.some((option) => option.value === value);
+    return { id: section.id, key, value: known ? (value as string) : field.default };
+}
+
 /** The ids of each type in a zone, in order, for types that appear more than once (renderers read the n-th). */
 function ordinals(sections: readonly SectionInstance[]): Map<string, string> {
     const byType = new Map<string, string[]>();
@@ -100,7 +117,7 @@ function sectionDelta(
     manifest: TemplateManifest,
     before: SectionInstance,
     after: SectionInstance,
-    out: { hidden: NonNullable<FramePatch["hidden"]>; texts: PatchText[] },
+    out: { hidden: NonNullable<FramePatch["hidden"]>; texts: PatchText[]; attrs: PatchAttr[] },
 ): boolean {
     let render = before.type !== after.type || before.v !== after.v;
     if (!same(before.hidden ?? {}, after.hidden ?? {})) {
@@ -108,6 +125,7 @@ function sectionDelta(
     }
     if (before.settings !== after.settings) {
         const keys = new Set([...Object.keys(before.settings), ...Object.keys(after.settings)]);
+        const mirrored = attributeKeys(manifest, after.type);
         for (const key of keys) {
             const left = before.settings[key];
             const right = after.settings[key];
@@ -115,7 +133,8 @@ function sectionDelta(
             if (isTextKind(manifest, after.type, key)) {
                 out.texts.push(asText(`${after.id}:${key}`, right));
                 if (!hasPersian(right)) render = true;
-            } else render = true;
+            } else if (mirrored.includes(key)) out.attrs.push(asAttr(manifest, after, key));
+            else render = true;
         }
     }
     return render;
@@ -130,7 +149,7 @@ export function frameDelta(previous: DesignDocument, next: DesignDocument, page:
     if (before.settings !== after.settings && !same(before.settings, after.settings)) render = true;
 
     const orders: NonNullable<FramePatch["orders"]> = [];
-    const out = { hidden: [] as NonNullable<FramePatch["hidden"]>, texts: [] as PatchText[] };
+    const out = { hidden: [] as NonNullable<FramePatch["hidden"]>, texts: [] as PatchText[], attrs: [] as PatchAttr[] };
     for (const zone of new Set([...Object.keys(before.zones), ...Object.keys(after.zones)])) {
         const a = before.zones[zone] ?? [];
         const b = after.zones[zone] ?? [];
@@ -150,6 +169,7 @@ export function frameDelta(previous: DesignDocument, next: DesignDocument, page:
         ...(orders.length > 0 ? { orders } : {}),
         ...(out.hidden.length > 0 ? { hidden: out.hidden } : {}),
         ...(out.texts.length > 0 ? { texts: out.texts } : {}),
+        ...(out.attrs.length > 0 ? { attrs: out.attrs } : {}),
     };
     return { patch, render };
 }
@@ -169,8 +189,11 @@ export function fullPatch(doc: DesignDocument, page: string, manifest: TemplateM
             .filter(([key, value]) => isTextKind(manifest, section.type, key) && hasPersian(value))
             .map(([key, value]) => asText(`${section.id}:${key}`, value)),
     );
-    return { orders, hidden, texts };
+    const attrs = sections.flatMap((section) =>
+        attributeKeys(manifest, section.type).map((key) => asAttr(manifest, section, key)),
+    );
+    return { orders, hidden, texts, attrs };
 }
 
 /** Whether a patch carries anything. */
-export const isEmptyPatch = (patch: FramePatch): boolean => !patch.orders && !patch.hidden && !patch.texts;
+export const isEmptyPatch = (patch: FramePatch): boolean => !patch.orders && !patch.hidden && !patch.texts && !patch.attrs;
