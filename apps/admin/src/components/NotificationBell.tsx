@@ -184,7 +184,7 @@ export function NotificationBell() {
                     <div className="flex min-w-0 items-baseline gap-2">
                         <h2 className="font-semibold text-ui">{t("title")}</h2>
                         {unread > 0 && (
-                            <span className="truncate text-muted-foreground text-xs tabular-nums">
+                            <span className="truncate text-muted-foreground text-meta tabular-nums">
                                 {t("unread", { count: formatNumber(unread, locale) })}
                             </span>
                         )}
@@ -192,7 +192,7 @@ export function NotificationBell() {
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 shrink-0 gap-1.5 px-2 text-xs"
+                        className="h-7 shrink-0 gap-1.5 px-2 text-meta"
                         disabled={unread === 0 || markAll.isPending}
                         onClick={() => markAll.mutate()}
                     >
@@ -218,7 +218,7 @@ export function NotificationBell() {
                                 </Button>
                             ) : undefined
                         }
-                        className="gap-2 rounded-none border-0 bg-transparent px-6 py-10 text-sm"
+                        className="gap-2 rounded-none border-0 bg-transparent px-6 py-10 text-ui"
                     />
                 ) : (
                     <ScrollArea className={cn("min-h-0", LIST_MAX_HEIGHT)}>
@@ -226,7 +226,7 @@ export function NotificationBell() {
                             <section key={group.key} aria-labelledby={`notifications-${group.key}`}>
                                 <h3
                                     id={`notifications-${group.key}`}
-                                    className="sticky top-0 z-10 border-border border-b bg-popover px-4 py-1.5 font-medium text-muted-foreground text-xs"
+                                    className="sticky top-0 z-10 border-border border-b bg-popover px-4 py-1.5 font-medium text-muted-foreground text-meta"
                                 >
                                     {t(`groups.${group.key}`)}
                                 </h3>
@@ -250,7 +250,7 @@ export function NotificationBell() {
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="w-full gap-2 text-xs"
+                                    className="w-full gap-2 text-meta"
                                     disabled={query.isFetchingNextPage}
                                     onClick={() => void query.fetchNextPage()}
                                 >
@@ -305,7 +305,7 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
     );
     const content = (
         <>
-            {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-2 rounded-full bg-primary" />}
+            {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-1.5 rounded-full bg-primary" />}
             <span
                 aria-hidden="true"
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
@@ -313,13 +313,13 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
                 {ICONS[item.type] ?? <Package />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={cn("truncate text-sm", unread ? "font-semibold" : "font-medium")}>
+                <span className={cn("truncate text-ui", unread ? "font-semibold" : "font-medium")}>
                     {unread && <span className="sr-only">{`${unreadLabel}: `}</span>}
                     {item.title}
                 </span>
-                {item.body !== null && <span className="line-clamp-2 text-muted-foreground text-xs">{item.body}</span>}
+                {item.body !== null && <span className="line-clamp-1 text-muted-foreground text-meta">{item.body}</span>}
                 {item.created_at !== null && (
-                    <time className="text-muted-foreground text-xs" dateTime={item.created_at}>
+                    <time className="text-muted-foreground text-meta" dateTime={item.created_at}>
                         {formatRelativeTime(item.created_at, locale)}
                     </time>
                 )}
