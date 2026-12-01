@@ -5,6 +5,7 @@ import { ArrowLeft, CircleDashed, Info, Lightbulb, TriangleAlert, X } from "luci
 import { useTranslations } from "next-intl";
 
 import { useLabel } from "../a11y/labels";
+import { useOpenTranslations } from "../i18n/context";
 import { useEditorUi } from "../panels/editor-ui";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn, FOCUS_RING } from "../ui";
@@ -28,11 +29,13 @@ const toneOf = (hint: Hint): HintTone => (hint as Partial<ShownHint>).tone ?? (h
 function useFix(sectionId: string | null) {
     const commands = useSectionCommands();
     const ui = useEditorUi();
+    const translate = useOpenTranslations();
     return (hint: Hint) => {
         const action = hint.action;
         if (!action || !sectionId) return;
         if (action.kind === "move_first") commands.moveFirst(sectionId);
         else if (action.kind === "show_on") commands.setHidden(sectionId, action.device, false);
+        else if (action.kind === "translate") translate({ sectionId });
         else ui.openSettings({ kind: "section", id: sectionId, focusField: action.field, focusSeq: Date.now() });
     };
 }

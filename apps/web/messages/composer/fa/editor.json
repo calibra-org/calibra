@@ -20,7 +20,8 @@
         "viewShop": "دیدن فروشگاه",
         "previewFa": "پیش‌نمایش فارسی",
         "previewEn": "پیش‌نمایش انگلیسی",
-        "skipToCanvas": "رفتن به پیش‌نمایش فروشگاه"
+        "skipToCanvas": "رفتن به پیش‌نمایش فروشگاه",
+        "translations": "ترجمه‌های این صفحه"
     },
     "save": {
         "saved": "ذخیره شد",
@@ -135,7 +136,8 @@
         "text": "ویرایش متن «{name}»",
         "pageSetting": "تغییر «{field}»",
         "discard": "کنار گذاشتن پیش‌نویس",
-        "unsaved": "گام ذخیره‌نشده"
+        "unsaved": "گام ذخیره‌نشده",
+        "translate": "ترجمهٔ «{name}»"
     },
     "toast": {
         "removed": "«{name}» حذف شد",
@@ -156,9 +158,6 @@
         "back": "بازگشت به فهرست بخش‌ها"
     },
     "fields": {
-        "fa": "فارسی",
-        "en": "انگلیسی",
-        "enOptional": "انگلیسی (اختیاری)",
         "chars": "{count, number} از {max, number}",
         "inlineTip": "روی متن در پیش‌نمایش هم می‌توانید بنویسید",
         "pick": "انتخاب",
@@ -190,7 +189,10 @@
         "rangeValue": "{value}",
         "unsupported": "این تنظیم در ویرایشگر جداگانه‌ای ویرایش می‌شود",
         "defaultBadge": "پیش‌فرض",
-        "defaultHint": "خالی بماند همین متن نمایش داده می‌شود."
+        "defaultHint": "خالی بماند همین متن نمایش داده می‌شود.",
+        "iconItemMove": "جابه‌جایی «{name}»",
+        "iconItemEdit": "ویرایش «{name}»",
+        "iconItemRemoved": "مورد حذف شد"
     },
     "tones": {
         "default": "زمینهٔ ساده",
@@ -229,7 +231,8 @@
         "actions": {
             "move_first": "انتقال به بالای صفحه",
             "open_field": "تنظیمش کنید",
-            "show_on": "نمایش در گوشی"
+            "show_on": "نمایش در گوشی",
+            "translate": "ترجمه کنید"
         },
         "setupTitle": "راه‌اندازی این بخش",
         "attentionTitle": "یک قدم تا نمایش",
@@ -360,17 +363,15 @@
         "addColumn": "افزودن ستون",
         "removeColumn": "حذف ستون",
         "columnTitle": "عنوان ستون",
-        "columnTitleEn": "عنوان انگلیسی",
         "columnMax": "حداکثر {max, number} ستون",
         "dragColumn": "جابه‌جایی ستون «{name}»",
-        "autoCategories": "دسته‌بندی‌های اصلی فروشگاه به‌صورت خودکار",
-        "autoCategoriesHint": "شش دسته اول فروشگاه نمایش داده می‌شود و با تغییر دسته‌ها به‌روز می‌شود",
+        "autoCategories": "دسته‌بندی‌های اصلی، خودکار",
+        "autoCategoriesHint": "شش دستهٔ اول فروشگاه، همیشه به‌روز",
         "addLink": "افزودن لینک",
-        "links": "لینک‌ها ({count, number})",
         "removeLink": "حذف لینک",
         "dragLink": "جابه‌جایی لینک «{name}»",
         "linkLabel": "متن لینک",
-        "linkLabelHint": "خالی بماند، نام صفحه یا کالا نمایش داده می‌شود",
+        "linkLabelHint": "خالی بماند، نام خود صفحه نمایش داده می‌شود",
         "linkMax": "حداکثر {max, number} لینک در هر ستون",
         "untitled": "بی‌عنوان",
         "addPhone": "افزودن شماره",
@@ -395,6 +396,49 @@
         "sealAdd": "افزودن {name}",
         "sealNote": "نماد با تصویر خود فروشگاه و فقط با لینک به صفحه استعلام نمایش داده می‌شود.",
         "save": "ثبت",
-        "cancel": "انصراف"
+        "cancel": "انصراف",
+        "linkRemoved": "لینک حذف شد",
+        "columnRemoved": "ستون «{name}» حذف شد",
+        "columnActions": "گزینه‌های ستون «{name}»",
+        "editLink": "ویرایش لینک «{name}»",
+        "linkTarget": "مقصد",
+        "pickTarget": "مقصد را انتخاب کنید"
+    },
+    "i18n": {
+        "title": "ترجمه‌ها",
+        "open": "ترجمه‌ها",
+        "openWaiting": "ترجمه‌ها: {count, number} متن منتظر ترجمه",
+        "swap": "ترجمه از {source} به {into}",
+        "progress": "{done, number} از {total, number} ترجمه شده",
+        "empty": "هنوز متنی برای ترجمه نیست. متن‌هایی که در این بخش بنویسید اینجا می‌آیند.",
+        "sourceEmpty": "خالی",
+        "placeholder": "ترجمهٔ {language}",
+        "rowMissing": "هنوز ترجمه نشده",
+        "tagLabel": "هنوز به {languages} ترجمه نشده",
+        "missing": "هنوز به {language} نوشته نشده",
+        "missingShows": "هنوز به {language} نوشته نشده؛ خریدار «{text}» را می‌بیند",
+        "languages": {
+            "fa": "فارسی",
+            "en": "انگلیسی"
+        },
+        "short": {
+            "fa": "فا",
+            "en": "EN"
+        },
+        "parts": {
+            "item": "{parent} · {part}",
+            "slide": "اسلاید {n}",
+            "promise": "مورد {n}",
+            "column": "ستون {n}",
+            "columnNamed": "ستون «{name}»",
+            "link": "لینک {n}",
+            "slide_alt": "متن جایگزین تصویر",
+            "slide_title": "عنوان",
+            "slide_subtitle": "زیرعنوان",
+            "slide_cta": "متن دکمه",
+            "item_title": "عنوان",
+            "item_body": "توضیح",
+            "column_title": "عنوان"
+        }
     }
 }
