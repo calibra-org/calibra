@@ -5,7 +5,15 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { parseFile } from "#services/product_import/csv_parser";
 import { formatNumber } from "#services/product_import/xlsx_cell_text";
 import { SpreadsheetRejectedError } from "#services/product_import/xlsx_guard";
-import { tempPath, withXlsxLimits, writeMatrix, writeMatrixStreaming, writeWorkbook } from "#tests/helpers/xlsx_fixtures";
+import {
+    tempPath,
+    withBusyThreadPool,
+    withXlsxLimits,
+    writeMatrix,
+    writeMatrixStored,
+    writeMatrixStreaming,
+    writeWorkbook,
+} from "#tests/helpers/xlsx_fixtures";
 
 /** Assert `promise` rejects with a {@link SpreadsheetRejectedError} carrying `code`. */
 async function expectRejection(assert: Assert, promise: Promise<unknown>, code: SpreadsheetRejectedError["code"]): Promise<void> {
@@ -188,6 +196,28 @@ test.group("product_import / xlsx reader / parity", () => {
             regular_price: "5000000",
             stock_quantity: "2",
         });
+    });
+
+    /**
+     * Regression: unzipper ends its entry stream as soon as it has parsed the central directory, and
+     * ExcelJS stopped walking entries there. While ExcelJS was still spooling the worksheet (it
+     * precedes `sharedStrings.xml`) to a temp file, the remaining entries were dropped and the read
+     * failed with "Cannot read properties of undefined (reading 'sheets')". A busy libuv pool makes
+     * the spool lose that race every time.
+     */
+    test("a sheet spooled while the libuv pool is busy still sees shared strings and workbook.xml", async ({ assert }) => {
+        const path = await writeMatrixStored("spooled.xlsx", [
+            ["sku", "name"],
+            ["sp-1", "اول"],
+            ["sp-2", "Two"],
+        ]);
+        for (let i = 0; i < 5; i++) {
+            const parsed = await withBusyThreadPool(() => parseFile(path));
+            assert.deepEqual(parsed.rows, [
+                { sku: "sp-1", name: "اول" },
+                { sku: "sp-2", name: "Two" },
+            ]);
+        }
     });
 });
 
