@@ -2,11 +2,12 @@
     "pages": {
         "home": "Home",
         "product": "Product page",
-        "listing": "Listing & category"
+        "listing": "Listing & category",
+        "site": "Every page (footer)"
     },
     "zones": {
         "header": "Header",
-        "footer": "Footer",
+        "footer": "Footer (every page)",
         "main": "Page content",
         "buy_box": "Buy box",
         "details": "Product details",

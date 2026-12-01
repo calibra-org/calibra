@@ -9,7 +9,7 @@ function design(): DesignDocument {
     const manifest = BAZAAR_MANIFEST;
     const pages: DesignDocument["pages"] = {};
     for (const [key, page] of Object.entries(manifest.pages)) pages[key] = page.defaultComposition();
-    return { schema: 1, template: "bazaar", theme: manifest.theme.defaults(), pages };
+    return { schema: 2, template: "bazaar", theme: manifest.theme.defaults(), site: manifest.site!.defaultComposition(), pages };
 }
 
 test("offers only what the page and zone accept, grouped by purpose", () => {

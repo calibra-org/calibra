@@ -8,7 +8,13 @@ import { summarizeChanges } from "./changes";
 function design(): DesignDocument {
     const pages: DesignDocument["pages"] = {};
     for (const [key, page] of Object.entries(BAZAAR_MANIFEST.pages)) pages[key] = page.defaultComposition();
-    return { schema: 1, template: "bazaar", theme: BAZAAR_MANIFEST.theme.defaults(), pages };
+    return {
+        schema: 2,
+        template: "bazaar",
+        theme: BAZAAR_MANIFEST.theme.defaults(),
+        site: BAZAAR_MANIFEST.site!.defaultComposition(),
+        pages,
+    };
 }
 
 function apply(doc: DesignDocument, ...commands: Command[]): DesignDocument {

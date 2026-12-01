@@ -1,0 +1,56 @@
+{
+    "footer_contact": {
+        "label": "Contact and support",
+        "description": "Phone, email, opening hours and address"
+    },
+    "footer_promises": {
+        "label": "Shop promises",
+        "description": "The row of icons: fast delivery, secure payment…"
+    },
+    "footer_links": {
+        "label": "Link columns",
+        "description": "The footer's link columns (accordions on phones)"
+    },
+    "footer_social": {
+        "label": "Social links",
+        "description": "Instagram, Telegram, WhatsApp, Aparat, Bale, Eitaa…"
+    },
+    "footer_about": {
+        "label": "About the shop",
+        "description": "A short introduction with “Read more”"
+    },
+    "footer_seals": {
+        "label": "Trust seals",
+        "description": "eNamad, Samandehi and the virtual businesses union"
+    },
+    "footer": {
+        "fields": {
+            "phones": "Support phones",
+            "phones_help": "Up to three numbers; one tap calls on a phone",
+            "email": "Support email",
+            "hours": "Opening hours",
+            "hours_help": "For example “Every day, 9 to 21”",
+            "address": "Address",
+            "promises": "Promises",
+            "promises_help": "Left empty, the shop's five default promises show",
+            "columns": "Columns",
+            "columns_help": "Drag columns and links to reorder them",
+            "title": "Title",
+            "title_help": "Left empty, “Follow us” shows",
+            "about_title_help": "Left empty, “About” and the shop's name show",
+            "about": "Introduction",
+            "about_help": "Left empty, the shop's tagline shows",
+            "social": "Profiles",
+            "social_help": "Type the username or paste the profile link",
+            "seals": "Seals",
+            "seals_help": "Paste the seal's official code; only its identifiers are kept and nothing loads from the seal's site"
+        },
+        "empty": {
+            "contact": "Add a phone number or an email to show this block",
+            "columns": "Add a link column",
+            "social": "Add a social profile to show this block",
+            "about": "Write a short introduction of the shop",
+            "seals": "Add your eNamad or Samandehi code to show this block"
+        }
+    }
+}

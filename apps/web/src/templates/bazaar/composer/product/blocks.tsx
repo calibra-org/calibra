@@ -23,7 +23,7 @@ import { cardRail } from "#/lib/page-models/catalog";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { ProductRail } from "../../product/product-rail";
-import { TrustBadges } from "../../shell/footer";
+import { TrustBadges } from "../../shell/trust-badges";
 import { EmptySectionPlaceholder } from "../kit";
 
 /**

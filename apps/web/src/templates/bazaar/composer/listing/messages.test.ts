@@ -18,7 +18,7 @@ function load(locale: string, area: string): Catalog {
 function catalog(locale: string): Catalog {
     const sections = Object.assign(
         {},
-        ...["sections-home", "sections-product", "sections-listing", "banners"].map((a) => load(locale, a)),
+        ...["sections-home", "sections-product", "sections-listing", "sections-footer", "banners"].map((a) => load(locale, a)),
     );
     return { composer: { ...load(locale, "common"), sections } };
 }

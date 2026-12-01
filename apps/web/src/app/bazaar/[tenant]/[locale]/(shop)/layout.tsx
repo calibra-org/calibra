@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { SiteFooter } from "#/templates/bazaar/composer/footer/site-footer";
 import { BottomNav } from "#/templates/bazaar/shell/bottom-nav";
 import { DeliverToHole } from "#/templates/bazaar/shell/deliver-to-hole";
-import { Footer } from "#/templates/bazaar/shell/footer";
 import { Header } from "#/templates/bazaar/shell/header";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 
@@ -16,10 +16,11 @@ import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
  *
  * Public and cached with the page shell (`getBazaarShell` reads only cached, per-shop data). The
  * shopper's own parts are holes: the deliver-to controls stream in after the shell, and the account
- * button / cart badge read the session the layout's seed hole writes into the query cache.
+ * button / cart badge read the session the layout's seed hole writes into the query cache. The
+ * footer is the design's site-wide zone (Composer), from the design the page already resolved.
  */
-export default async function ShopLayout({ children }: { children: ReactNode }) {
-    const shell = await getBazaarShell();
+export default async function ShopLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
+    const [shell, { locale }] = await Promise.all([getBazaarShell(), params]);
     return (
         <ClientMessages segment="shop">
             <Header
@@ -31,7 +32,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             <main id="main" className="min-h-[calc(100dvh-var(--sticky-top))] pb-bottom-nav lg:pb-0">
                 {children}
             </main>
-            <Footer brand={shell.brand} tree={shell.tree} />
+            <SiteFooter shell={shell} locale={locale} />
             <BottomNav />
         </ClientMessages>
     );

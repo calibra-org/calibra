@@ -8,7 +8,13 @@ import { frameDelta, fullPatch, same, share } from "./delta";
 function design(): DesignDocument {
     const pages: Record<string, PageComposition> = {};
     for (const [key, page] of Object.entries(BAZAAR_MANIFEST.pages)) pages[key] = page.defaultComposition();
-    return { schema: 1, template: "bazaar", theme: BAZAAR_MANIFEST.theme.defaults(), pages };
+    return {
+        schema: 2,
+        template: "bazaar",
+        theme: BAZAAR_MANIFEST.theme.defaults(),
+        site: BAZAAR_MANIFEST.site!.defaultComposition(),
+        pages,
+    };
 }
 
 function run(doc: DesignDocument, command: Command): DesignDocument {
