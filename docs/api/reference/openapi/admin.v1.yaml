@@ -1085,6 +1085,9 @@ paths:
     /api/v1/admin/pages/recommended:
         post:
             $ref: "./admin/paths/pages/pages-recommended.post.yaml"
+    /api/v1/admin/pages/bulk:
+        post:
+            $ref: "./admin/paths/pages/pages-bulk.post.yaml"
     /api/v1/admin/pages/{id}:
         get:
             $ref: "./admin/paths/pages/pages-id.get.yaml"
