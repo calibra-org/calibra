@@ -1032,4 +1032,62 @@ The tour's detector (`[aria-busy=true]` anywhere, at any moment of the step) fla
 - **Hydration INP** (≈ 700–840 ms on throttled mobile) and **mobile click-throughs** are network and hydration bound, not cache bound.
 - **The first add-to-cart** costs a second call (above).
 - **The default template answers 200 for unknown paths and products** (its not-found renders after the streamed shell). Pre-existing on `integration/dashboard`, not a bazaar issue.
-- Carried over from §9.4: guest `/account` is a 200 with a client redirect; the first request for each new URL blocks; the cart's `max_quantity` still exposes exact stock; `/products/facets` and `/products/batch` shadow product slugs.
+- Carried over from §9.4: guest `/account` is a 200 with a client redirect; the first request for each new URL blocks; the cart's `max_quantity` still exposes exact stock; `/products/facets` and `/products/batch` shadow product slugs. (The `max_quantity` leak is fixed in §11.)
+
+
+## 11. Security and verification review fixes (`fix/perf-review`)
+
+Two reviews of `integration/perf` (a cache isolation and security review, and a verification of §10) found no cross-shop or personal-data leak, but eleven security findings and four correctness or performance problems. Each is fixed below with a regression test; the measurements in §11.3 use the §10 setup (production build, two `next start` instances sharing a private Redis, now `volatile-lru` with a password, this branch's API on the spin database).
+
+### 11.1 Security fixes
+
+| # | finding | fix |
+|---|---|---|
+| 1 | Anyone could fill the shared Redis with unknown URLs and random filter values | A not-found or error render (status ≥ 400) and a loader's "no such slug" (`calibra:local-only` tag) stay in a small per-process store for a minute and never reach Redis (`cache/quota.mjs`). A list or facets key is shared only when each taxonomy value names something the shop has (`known.ts`, `sharedListAllowed()`); a browser's `?ids=` list is read live. Each shop may write `CACHE_SHOP_QUOTA_MB` (64) per hour. Unknown categories and products now answer 404 (decided in the shell). Probe: 105 unknown URLs and filter values add 0 keys (was 15–33 per 15). |
+| 2 | An evicted ledger let a fresh replica serve busted data | `cache-redis` runs `volatile-lru` (every entry has a TTL, the ledger has none). The ledger also fails closed: `next:tags` holds an epoch (`HSETNX`), every entry records the epoch it was written under, and a lost ledger gets a new epoch that makes every older entry a miss. Probe: deleting `next:tags` after a bust, a fresh replica re-reads `/deals` (1 API call). |
+| 3 | `/bazaar/<shop>/fa/x.png` skipped the proxy | The matcher also runs the proxy for `/bazaar` and `/bazaar/:path*` (no static-file exclusion; a test ties the list to `RESERVED_SEGMENTS`), so such a path renders the host shop's 404. `shopProfile()` throws instead of caching `null`. |
+| 4 | The build-wide Draft Mode value switched the cache off on any shop | `/__editor/start` sets `calibra_editor_scope`: an HMAC over host, expiry and the editor session's token, keyed from `STOREFRONT_REVALIDATE_SECRET`. The proxy honours Draft Mode only with a valid scope (Web Crypto, no network call), at most 120 renders a minute per session, and otherwise strips it (clearing it unless only rate-limited). Probe: the build value next to `ces_x` costs 0 API calls and is cleared. |
+| 5 | The Web Vitals and visits endpoints were open and their numbers fakeable | The API accepts both only with `x-calibra-beacon: t=…,v1=HMAC(secret, t + "." + rawBody)` from the storefront (401 otherwise; Caddy also answers 404 for them on the public api host). The visitor cookie is `<id>.<HMAC>` and only ids the server signed are forwarded; `/api/visit` needs `Sec-Fetch-Site: same-origin` and allows 240 beacons per address per minute. Vitals rows are keyed `(tenant, visitor_hash, metric_id)`, capped at 250 per visitor per day, a batch without a user agent is dropped, and a path gets its own rollup row only once two visitors measured it. |
+| 6 | The cart's `max_quantity` exposed exact stock | A managed-stock line's `max_quantity` and the add / update guard stop at `PUBLIC_LINE_QUANTITY_CAP` (20), so neither the field nor "add N until refused" reveals more than "20 or more". Unmanaged and backorderable items stay uncapped. |
+| 7 | A captured webhook could be replayed on another replica | The receiver claims the delivery id in Redis (`SET next:rv:<id> 1 NX EX 600`) after its local guard, and gives it back on a failed delivery. Probe: replay on B answers `duplicate`. |
+| 8 | Made-up tags could grow the ledger | `isTenantTag` accepts only the known kinds, and numeric ids for `product` / `reviews`. The wrong "leaked secret" comment is corrected (one global secret: the prefix check guards against sender bugs). |
+| 9 | The storefront sat on the `data` network | `web` is on `edge` + a new internal `cache` network shared only with `cache-redis`, which now requires `CACHE_REDIS_PASSWORD`. The socket-proxy comment is corrected. |
+| 10 | Browser-sent tenant headers were trusted where the proxy does not run | The proxy adds a random per-process mark (`x-calibra-proxy`); `currentTenant()`, `currentTenantRef()` and `apiServer()` read the tenant headers only next to it, otherwise the Host decides. |
+| 11 | The Postgres search fallback used the raw text | `likeNeedles()` caps the typed and folded text at 120 characters and escapes `%`, `_` and `\`; the suggest fallback uses it too. |
+
+Not done: **per-IP rate limiting of uncached renders at Caddy**. Stock Caddy has no rate limiter (it needs a third-party plugin built into the image), and many Iranian mobile users share carrier-grade NAT addresses, so a per-IP render budget would throttle real shoppers. Findings 1–3 remove the shared-cache flooding; what remains is ordinary render load, which the Caddy plugin or an upstream WAF can cap if it ever shows up.
+
+### 11.2 Correctness and performance fixes
+
+1. **Memory grew with every page view** (TanStack's 30-minute `gcTime` left three timers per server render, each holding the render alive). The server's query client now uses `gcTime: Infinity` (no timer; `queryGcMs()`). 300 home loads: 256 → 515 MB peak → 278 MB idle (was 186 → 849 MB and climbing); 1,100 mixed loads level off at 641 MB, 364 MB idle (was 2,545 MB and an out-of-memory crash).
+2. **A scheduled sale showed 5–7+ minutes late.** The boundary sweep now deletes the API's own cache entries for what crossed a boundary (lists, details, the deals block, banners, the design) before it notifies the storefront, variation sale windows count too, and the product detail's API TTL stops at the product's or a variation's next sale edge, not only at deal edges.
+3. **Production images lost the deployment id.** `turbo.json` passes `CALIBRA_TAG` and `CALIBRA_CACHE_HANDLERS` to the build task (turbo's strict env mode dropped them).
+4. **The first add-to-cart downloaded ≈ 650 KB again.** A cookie set inside a server action empties Next's whole router cache. The first add now opens the cart through `POST /api/cart` (a route handler sets the cookie) and then runs the action: 2 requests and 62 KB in the browser (was 7–8 requests, ≈ 712 KB), still 2 API calls.
+5. **Listing revisits between 30 s and 5 min showed the grid skeleton.** Visited pages are now kept as long as prefetched ones (`staleTimes.dynamic` 300 s), still refreshed quietly after a minute; and a revisit of the cart page re-reads the cart query instead of `router.refresh()`, which emptied the whole router cache and put every later revisit back on its skeleton.
+
+### 11.3 Results after the fixes
+
+Desktop, 3 runs, medians (§10.1 → now):
+
+| route | TTFB | LCP cold | LCP warm | API calls per load |
+|---|---|---|---|---|
+| `/` | 10 → 6 | 160 → 144 | 84 → 76 | 0 |
+| `/products` | 5 → 6 | 444 → 416 | 364 → 372 | 0 |
+| category | 5 → 7 | 432 → 436 | 376 → 372 | 1 (cold, first render after restart) |
+| PDP | 6 → 19 (one cold render) | 144 → 132 | 392 → 388 | 1 |
+| `/deals` | 6 → 5 | 424 → 384 | 372 → 356 | 0 |
+| `/cart` | 5 → 6 | 416 → 140 | 360 → 352 | 1 |
+
+Throttled mobile, cold LCP: `/` 1680, `/products` 1208, category 1240, PDP 1088, `/deals` 1160, `/cart` 2496 (was 1620; the LCP element is a suggestion-rail image, and a build without the last client change measured 2952, so it follows the rail's images, not this change; worth a look).
+
+Navigation tour (§10.3 → now):
+
+| step | desktop | throttled mobile |
+|---|---|---|
+| click revisit `/` | 134 → **104 ms, no skeleton, 0 requests** | 847 ms, skeleton → **71 ms, none** |
+| click revisit `/products` | 151 → **115 ms, no skeleton, 0 requests** | 509 ms, skeleton → **40 ms, none** |
+| back / forward | 21–74 ms, 0 RSC | 23–87 ms, 0 RSC |
+
+Targeted revisits (A → B → wait → click A by a link) after 0, 40 and 70 s: no route skeleton on desktop for `/products`, `/` and after visiting `/cart`; on throttled mobile none after 40 and 70 s (a hole fallback still shows right after a page loads, at 0 s).
+
+Probes on the final build: `cache-probe.mjs` 31/31 (its Draft Mode check now asserts that a made-up editor cookie does NOT bypass the cache, and its editor flow carries the scope cookie); `shell-probe.mjs` 16/16 (admin edit on B 622 ms after the save); smoke over both instances, two shops, fa and en: no 5xx.
