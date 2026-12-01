@@ -71,7 +71,11 @@ describe("calendar conversion", () => {
         expect(shiftDayByMonths("2026-01-31", 1, "gregorian")).toBe("2026-02-28");
         /** 31 Shahrivar 1405 → Mehr has 30 days. */
         const lastOfShahrivar = partsToIsoDay({ year: 1405, month: 6, day: 31 }, "jalali")!;
-        expect(isoDayToParts(shiftDayByMonths(lastOfShahrivar, 1, "jalali"), "jalali")).toEqual({ year: 1405, month: 7, day: 30 });
+        expect(isoDayToParts(shiftDayByMonths(lastOfShahrivar, 1, "jalali"), "jalali")).toEqual({
+            year: 1405,
+            month: 7,
+            day: 30,
+        });
     });
 
     it("picks the calendar from the locale", () => {
@@ -94,7 +98,12 @@ describe("monthGrid", () => {
         /** 2026-11-01 is a Sunday → no leading blank. */
         const grid = monthGrid({ year: 2026, month: 11 }, "gregorian");
         expect(grid[0]![0]).toEqual({ ymd: "2026-11-01", day: 1 });
-        expect(grid.at(-1)!.filter((c) => c !== null).at(-1)).toEqual({ ymd: "2026-11-30", day: 30 });
+        expect(
+            grid
+                .at(-1)!
+                .filter((c) => c !== null)
+                .at(-1),
+        ).toEqual({ ymd: "2026-11-30", day: 30 });
     });
 });
 

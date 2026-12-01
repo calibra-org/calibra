@@ -69,13 +69,13 @@ function PickerTrigger({
                 disabled={disabled}
                 aria-haspopup="dialog"
                 aria-label={ariaLabel === undefined ? undefined : `${ariaLabel}${text ? `: ${text}` : ""}`}
-                aria-invalid={invalid || undefined}
+                data-invalid={invalid ? "" : undefined}
                 aria-describedby={ariaDescribedBy}
                 onClick={onOpen}
                 className={cn(
                     "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-field ps-3 text-start text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                     "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                    "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/30",
+                    "data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/30",
                     "disabled:pointer-events-none disabled:opacity-50",
                     onClear !== null && text ? "pe-9" : "pe-3",
                 )}

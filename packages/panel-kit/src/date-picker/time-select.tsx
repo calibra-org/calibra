@@ -1,14 +1,7 @@
 "use client";
 
 import { cn } from "@calibra/shared";
-import {
-    formatTime,
-    formatTimeValue,
-    localizeDigits,
-    minuteSteps,
-    parseTime,
-    timeValueToParts,
-} from "@calibra/shared/date-time";
+import { formatTime, formatTimeValue, localizeDigits, minuteSteps, parseTime, timeValueToParts } from "@calibra/shared/date-time";
 import { useId, useState } from "react";
 
 import { Input } from "../input";
@@ -107,7 +100,9 @@ export function TimeSelect({
                             onClick={() => pickHour(hour)}
                             className={cn(
                                 CHIP,
-                                active ? "bg-primary font-medium text-primary-foreground" : "hover:bg-accent hover:text-accent-foreground",
+                                active
+                                    ? "bg-primary font-medium text-primary-foreground"
+                                    : "hover:bg-accent hover:text-accent-foreground",
                             )}
                         >
                             {localizeDigits(String(hour).padStart(2, "0"), locale)}

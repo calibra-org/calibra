@@ -229,7 +229,9 @@ export interface TimeOfDay {
  */
 export function parseTime(input: string | null | undefined, options: { allowEndOfDay?: boolean } = {}): TimeOfDay | null {
     if (input === null || input === undefined) return null;
-    const text = toEnglishDigits(input).trim().replace(/[٫.،,\s]/g, ":");
+    const text = toEnglishDigits(input)
+        .trim()
+        .replace(/[٫.،,\s]/g, ":");
     if (text === "") return null;
     let hour: number;
     let minute: number;
@@ -301,7 +303,14 @@ function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
 function wallFields(ms: number, timeZone: string): [number, number, number, number, number, number] {
     const get = (parts: Intl.DateTimeFormatPart[], type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
     const parts = zoneFormatter(timeZone).formatToParts(new Date(ms));
-    return [get(parts, "year"), get(parts, "month"), get(parts, "day"), get(parts, "hour") % 24, get(parts, "minute"), get(parts, "second")];
+    return [
+        get(parts, "year"),
+        get(parts, "month"),
+        get(parts, "day"),
+        get(parts, "hour") % 24,
+        get(parts, "minute"),
+        get(parts, "second"),
+    ];
 }
 
 /** The zone's offset from UTC at instant `ms`, in milliseconds (Tehran: +3h30m). */
@@ -452,11 +461,7 @@ export function weekdayHeaders(calendar: CalendarSystem, locale: string): { shor
  * An ISO day for display in `calendar` (default: the locale's): «۱۰ آذر ۱۴۰۵» / "1 December 2026".
  * `weekday` prefixes the weekday name («چهارشنبه ۱۰ آذر ۱۴۰۵»). Empty string for a malformed day.
  */
-export function formatDay(
-    ymd: string,
-    locale: string,
-    options: { calendar?: CalendarSystem; weekday?: boolean } = {},
-): string {
+export function formatDay(ymd: string, locale: string, options: { calendar?: CalendarSystem; weekday?: boolean } = {}): string {
     const calendar = options.calendar ?? calendarForLocale(locale);
     const parts = isoDayToParts(ymd, calendar);
     if (parts === null) return "";

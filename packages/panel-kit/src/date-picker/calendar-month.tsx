@@ -57,7 +57,7 @@ export function CalendarMonth({
     labels,
 }: CalendarMonthProps) {
     const dir = useDirection();
-    const gridRef = useRef<HTMLTableElement>(null);
+    const gridRef = useRef<HTMLDivElement>(null);
     const moved = useRef(autoFocus);
     const view = monthOf(focused, calendar);
     const rows = monthGrid(view, calendar);
@@ -69,7 +69,7 @@ export function CalendarMonth({
         gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${focused}"]`)?.focus();
     }, [focused]);
 
-    function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         if (!isGridKey(event.key)) return;
         event.preventDefault();
         moved.current = true;
@@ -99,55 +99,56 @@ export function CalendarMonth({
                     <ChevronEnd className="size-4" aria-hidden="true" />
                 </IconButton>
             </div>
-            <table ref={gridRef} role="grid" aria-label={title} className="w-full border-collapse" onKeyDown={onKeyDown}>
-                <thead>
-                    <tr>
-                        {weekdayHeaders(calendar, locale).map((w) => (
-                            <th key={w.long} scope="col" abbr={w.long} className="pb-1 font-normal text-muted-foreground text-xs">
-                                {w.short}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, r) => (
-                        <tr key={r}>
-                            {row.map((cell, c) => {
-                                if (cell === null) return <td key={`pad-${r}-${c}`} aria-hidden="true" />;
-                                const isSelected = cell.ymd === selected;
-                                const outOfRange = isDayOutOfBounds(cell.ymd, bounds);
-                                return (
-                                    <td key={cell.ymd} role="gridcell" aria-selected={isSelected} className="p-0.5 text-center">
-                                        <button
-                                            type="button"
-                                            data-day={cell.ymd}
-                                            tabIndex={cell.ymd === focused ? 0 : -1}
-                                            aria-label={formatDay(cell.ymd, locale, { calendar, weekday: true })}
-                                            aria-current={cell.ymd === today ? "date" : undefined}
-                                            aria-disabled={outOfRange || undefined}
-                                            onClick={() => {
-                                                onFocusedChange(cell.ymd);
-                                                if (!outOfRange) onSelect(cell.ymd);
-                                            }}
-                                            className={cn(
-                                                "mx-auto grid size-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors",
-                                                "focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                                                isSelected
-                                                    ? "bg-primary font-medium text-primary-foreground"
-                                                    : "text-foreground hover:bg-accent hover:text-accent-foreground",
-                                                !isSelected && cell.ymd === today && "ring-1 ring-primary/50 ring-inset",
-                                                outOfRange && "cursor-not-allowed opacity-35 hover:bg-transparent",
-                                            )}
-                                        >
-                                            {localizeDigits(cell.day, locale)}
-                                        </button>
-                                    </td>
-                                );
-                            })}
-                        </tr>
+            <div ref={gridRef} role="grid" aria-label={title} className="flex w-full flex-col gap-0.5" onKeyDown={onKeyDown}>
+                <div role="row" className="grid grid-cols-7">
+                    {weekdayHeaders(calendar, locale).map((w) => (
+                        <span
+                            key={w.long}
+                            role="columnheader"
+                            aria-label={w.long}
+                            className="pb-1 font-normal text-muted-foreground text-xs text-center"
+                        >
+                            {w.short}
+                        </span>
                     ))}
-                </tbody>
-            </table>
+                </div>
+                {rows.map((row, r) => (
+                    <div key={r} role="row" className="grid grid-cols-7">
+                        {row.map((cell, c) => {
+                            if (cell === null) return <span key={`pad-${r}-${c}`} aria-hidden="true" />;
+                            const isSelected = cell.ymd === selected;
+                            const outOfRange = isDayOutOfBounds(cell.ymd, bounds);
+                            return (
+                                <div key={cell.ymd} role="gridcell" aria-selected={isSelected} className="p-0.5 text-center">
+                                    <button
+                                        type="button"
+                                        data-day={cell.ymd}
+                                        tabIndex={cell.ymd === focused ? 0 : -1}
+                                        aria-label={formatDay(cell.ymd, locale, { calendar, weekday: true })}
+                                        aria-current={cell.ymd === today ? "date" : undefined}
+                                        aria-disabled={outOfRange || undefined}
+                                        onClick={() => {
+                                            onFocusedChange(cell.ymd);
+                                            if (!outOfRange) onSelect(cell.ymd);
+                                        }}
+                                        className={cn(
+                                            "mx-auto grid size-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors",
+                                            "focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                                            isSelected
+                                                ? "bg-primary font-medium text-primary-foreground"
+                                                : "text-foreground hover:bg-accent hover:text-accent-foreground",
+                                            !isSelected && cell.ymd === today && "ring-1 ring-primary/50 ring-inset",
+                                            outOfRange && "cursor-not-allowed opacity-35 hover:bg-transparent",
+                                        )}
+                                    >
+                                        {localizeDigits(cell.day, locale)}
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
