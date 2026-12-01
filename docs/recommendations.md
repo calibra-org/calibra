@@ -88,7 +88,7 @@ Six questions are in §10.1. These decide what ships, and when:
 
 - **Q3 blocks the Phase 0 rollout.** May personal mode be on by default with a 10% holdout? It would reach a random fifth of shops first, then the rest. Merchants can switch it off, and the merchant terms would mention it.
 - **Q4 blocks Phase 0.** May we ship a platform list of keywords that flags sensitive categories automatically (health, intimate apparel, pregnancy and others), so those categories are never personalized?
-- **Q5 and Q6 are needed in Phase 1:** the shop privacy-page template, and which shops sell mainly to children or to EU residents.
+- **Q5 and Q6 (EU part) are answered:** no shop privacy-page template, and no EU customers (decisions D-Q5, D-Q6). Only the children part of Q6 remains, needed in Phase 1.
 - **Q1 and Q2 wait for Phase 3:** the embedding runtime and where it runs. You decide only if the evidence asks for it.
 
 ---
@@ -2038,13 +2038,15 @@ Phases 0 and 1 together are about 46–53 days, roughly ten weeks for one engine
 | Q2 | Then: run that worker on the production host (≈ 1 GB RAM, 2 threads, at night), or on a second small box? | The host is 4 vCPU / 8 GB and also runs Postgres, Redis, Meilisearch, the API and the storefront | The same host at night for up to ~200 shops; a second box after that |
 | Q3 | May personal mode be on by default: first for a random 20% of shops, then for the rest? That comes with a 10% visitor holdout, results pooled across shops, a switch for merchants, and a line in the merchant terms | Without default-on there is no pooled read (§7.3). Without the holdout there is no honest measure of the gain (§7.2). No data crosses shops; only the assignment and the aggregates are shared | Yes |
 | Q4 | Ship a **platform keyword list that flags sensitive categories automatically**? Merchants could extend it, and override it only through a confirmation | Law (ECL Art. 58) and trust (PR-7). Shops share no category tree, so a default list can only match category names. A hard lock would switch personalization off across a whole specialist shop (a baby-goods store) | Yes, with the confirmed override |
-| Q5 | Does Calibra provide, or want to provide, a shop privacy-page template we can extend with a Recommendations paragraph? | Transparency (PR-4) and ECL Art. 59(a) | Yes, generated from the enabled widgets |
-| Q6 | Does any current or near-term shop sell to EU residents, or mainly to children? | The Phase 0 rollout skips children-focused shops, which also default to off (PR-8). Consent mode (PR-15) waits for an EU-facing shop | Tell us which shops. The children switch ships in Phase 1 |
+| Q5 | ~~Does Calibra provide, or want to provide, a shop privacy-page template we can extend with a Recommendations paragraph?~~ **Answered 2026-12-01: no** — see D-Q5 | Transparency (PR-4) and ECL Art. 59(a) | — |
+| Q6 | Does any current or near-term shop sell to EU residents, or mainly to children? **EU part answered 2026-12-01: no EU customers at all** — see D-Q6; the children part is still open | The Phase 0 rollout skips children-focused shops, which also default to off (PR-8). Consent mode (PR-15) waits for an EU-facing shop | Tell us which shops. The children switch ships in Phase 1 |
 
 ### 10.2 Decision log
 
 | ID | Decision | Status | Rationale | Revisit when |
 |---|---|---|---|---|
+| D-Q5 | No Calibra-provided shop privacy-page template; transparency is carried by the in-widget "Why am I seeing these?" explanation and the shopper controls only (P1.8 drops its privacy-page paragraph) | Decided by the owner, 2026-12-01 | Not needed for Calibra's shops | A legal requirement or a shop request |
+| D-Q6 | No EU-facing shops: consent mode (PR-15) is not built | Decided by the owner, 2026-12-01 | Calibra has no EU customers at all | A shop starts selling to EU residents |
 | D1 | No dedicated vector database | Decided | 10³–10⁴ products per shop; precomputed lists; a new stateful service is not justified | A shop needs live filtered ANN beyond Postgres |
 | D2 | If embeddings ever ship, they are a plain `bytea` column in Postgres (768 × float16, inline), with the arithmetic in our own code; no extension and no ANN index. pgvector, compiled into our Alpine image, is a later trigger | Decided (dormant until D24's gate) | Nothing queries vectors in SQL; native RLS; no image change; avoids collation drift | A shop above ~20,000 sellable products, or semantic search in SQL |
 | D3 | Model bake-off: mE5-base (default unless beaten), mE5-small, BGE-M3, gte-multilingual-base, arctic-embed-m-v2.0, EmbeddingGemma after a licence review; int8 vs fp32. Hakim (closed weights) and jina (non-commercial) are excluded | Phase 3; needs Q1 | Licence safety, CPU, Persian evidence | The gate opens, or a licence-cleared Persian model appears |
