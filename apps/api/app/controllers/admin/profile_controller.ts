@@ -4,6 +4,15 @@ import hash from "@adonisjs/core/services/hash";
 import { BusinessRuleException, ResourceConflictException } from "#exceptions/domain_exceptions";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
+import {
+    AVATAR_EXTNAMES,
+    AVATAR_MAX_UPLOAD_MB,
+    deleteAvatarObjects,
+    readStoredAvatar,
+    storeAvatar,
+    UnsupportedAvatarError,
+} from "#services/avatar_storage";
+import { onCommit } from "#services/cache_invalidation";
 import { revokeUserSessions } from "#services/composer/session_service";
 import phoneService, { PhoneNormalizationError } from "#services/phone_service";
 import { withTenantTransaction } from "#services/tenant_context";
@@ -139,6 +148,92 @@ export default class AdminProfileController {
         }
 
         return { data: { revoked_sessions: revoked } };
+    }
+
+    /**
+     * POST /api/v1/admin/profile/avatar — multipart, field `avatar`. Uploads or replaces the
+     * signed-in admin's photo: JPEG / PNG / WebP up to {@link AVATAR_MAX_UPLOAD_MB} MB, center-cropped
+     * to 64 / 128 / 256px WebP squares in the media bucket. The previous photo's objects are deleted
+     * once the new one is committed; if the request rolls back, the new objects are deleted instead.
+     */
+    async uploadAvatar(ctx: HttpContext) {
+        const user = ctx.auth.getUserOrFail();
+        const file = ctx.request.file("avatar", { size: `${AVATAR_MAX_UPLOAD_MB}mb`, extnames: AVATAR_EXTNAMES });
+        if (file === null) {
+            throw new BusinessRuleException(
+                ctx.i18n.t("messages.errors.profile.avatar_required", {}, "Choose a photo to upload."),
+                "profile.avatar.required",
+                { field: "avatar" },
+            );
+        }
+        if (!file.isValid || !file.tmpPath) {
+            const tooLarge = (file.errors ?? []).some((error) => error.type === "size");
+            throw new BusinessRuleException(
+                tooLarge
+                    ? ctx.i18n.t("messages.errors.profile.avatar_too_large", {}, "The photo must be 5 MB or smaller.")
+                    : ctx.i18n.t("messages.errors.profile.avatar_invalid", {}, "The photo must be a JPEG, PNG or WebP image."),
+                tooLarge ? "profile.avatar.too_large" : "profile.avatar.invalid",
+                { field: "avatar" },
+            );
+        }
+
+        let stored;
+        try {
+            stored = await storeAvatar(file.tmpPath, user.tenantId, user.id);
+        } catch (error) {
+            if (!(error instanceof UnsupportedAvatarError)) throw error;
+            throw new BusinessRuleException(
+                ctx.i18n.t("messages.errors.profile.avatar_invalid", {}, "The photo must be a JPEG, PNG or WebP image."),
+                "profile.avatar.invalid",
+                { field: "avatar" },
+            );
+        }
+
+        const previous = readStoredAvatar(user.avatar);
+        await withTenantTransaction(async (trx) => {
+            trx.after("rollback", () => deleteAvatarObjects(stored));
+            user.useTransaction(trx);
+            user.avatar = stored;
+            await user.save();
+            await recordAudit({
+                ctx,
+                actorUserId: Number(user.id),
+                action: previous === null ? "admin.profile.avatar_added" : "admin.profile.avatar_replaced",
+                entityKind: "user",
+                entityId: user.id,
+                trx,
+            });
+            onCommit(() => deleteAvatarObjects(previous), trx);
+        });
+
+        return resource(AdminProfileTransformer.transform(user));
+    }
+
+    /**
+     * DELETE /api/v1/admin/profile/avatar — removes the photo (the panels fall back to initials) and
+     * deletes its objects after commit. Removing when there is no photo is a no-op (no audit row).
+     */
+    async removeAvatar(ctx: HttpContext) {
+        const user = ctx.auth.getUserOrFail();
+        const previous = readStoredAvatar(user.avatar);
+        if (previous === null) return resource(AdminProfileTransformer.transform(user));
+
+        await withTenantTransaction(async (trx) => {
+            user.useTransaction(trx);
+            user.avatar = null;
+            await user.save();
+            await recordAudit({
+                ctx,
+                actorUserId: Number(user.id),
+                action: "admin.profile.avatar_removed",
+                entityKind: "user",
+                entityId: user.id,
+                trx,
+            });
+            onCommit(() => deleteAvatarObjects(previous), trx);
+        });
+
+        return resource(AdminProfileTransformer.transform(user));
     }
 
     /** Whether another user of this shop already holds `value` in `column` (RLS scopes to the shop). */

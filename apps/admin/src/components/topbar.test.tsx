@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en.json";
 import fa from "../../messages/fa.json";
 
-import { accountInitials } from "./AccountMenu";
 import { NotificationCountBadge } from "./NotificationBell";
+import { accountInitials } from "./UserAvatar";
 
 /**
  * The top bar's pieces that carry rules: the bell badge (one digit or `9+`, localized digits,

@@ -524,6 +524,7 @@ Admin (`start/routes/admin_pages.ts`, owner auth + CSRF, `admin.v1.yaml` tag `Ad
 | `POST /api/v1/admin/pages/{id}/restore` | | `Resource<AdminPage>` |
 | `DELETE /api/v1/admin/pages/{id}/permanent` | | 204; 409 `E_PAGE_NOT_TRASHED` / `E_PAGE_REFERENCED` (+ `references`) |
 | `GET /api/v1/admin/pages/{id}/references` | | `Resource<PageReference[]>` |
+| `POST /api/v1/admin/pages/bulk` | `AdminPageBulk {action: trash\|restore\|hide\|show\|delete\|duplicate, ids (1–100, distinct)}` | `Resource<AdminPageBulkResult>`: one `AdminPageBulkItem {id, ok, changed, code, message, references, page}` per id. Each page runs its single-page rules in its own savepoint with the same audit row (`bulk: true`); a refusal is reported per page, never all-or-nothing; another shop's id is `E_PAGE_NOT_FOUND`; one bust for every changed page. No bulk publish |
 | `POST /api/v1/admin/composer/handoff` | `page` also accepts `^page:[1-9]\d{0,17}$` (the page must exist and not be trashed) | unchanged |
 
 Composer (`start/routes/composer.ts`, `middleware.composerSession()`, in `storefront.v1.yaml` like the other composer paths; writes use `composerWriteLimiter` and publish uses `composerPublishLimiter`):

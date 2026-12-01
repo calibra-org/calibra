@@ -4526,7 +4526,7 @@
             "discard": "Discard",
             "saveError": "Couldn't save — try again.",
             "dateTitle": "Date format",
-            "dateSubtitle": "Choose how dates are shown across the panel.",
+            "dateSubtitle": "Choose how dates are shown across the admin panel.",
             "timeTitle": "Time format",
             "timeSubtitle": "Choose how times are shown.",
             "custom": "Custom",
@@ -5483,7 +5483,7 @@
     },
     "Profile": {
         "title": "Profile",
-        "subtitle": "Your name, contact details and password for this shop's admin.",
+        "subtitle": "Your name, contact details and password for the admin panel.",
         "loadFailed": "Couldn't load your profile.",
         "save": "Save changes",
         "saveFailed": "Couldn't save your profile.",
@@ -5501,6 +5501,32 @@
                 "emailFormat": "Enter a valid email address."
             },
             "phonePlaceholder": "0912…"
+        },
+        "avatar": {
+            "title": "Profile photo",
+            "hint": "JPEG, PNG or WebP. Drag a photo here or choose one; you can crop it before saving.",
+            "dropHere": "Drop the photo to crop it",
+            "upload": "Upload photo",
+            "change": "Change photo",
+            "remove": "Remove",
+            "removed": "Profile photo removed",
+            "saved": "Profile photo updated",
+            "cropTitle": "Crop your photo",
+            "cropDescription": "Drag to reposition and zoom with the slider. The circle shows what appears in the panel.",
+            "cropArea": "Photo crop area. Use the arrow keys to move the photo and plus or minus to zoom.",
+            "zoom": "Zoom",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "save": "Save photo",
+            "cancel": "Cancel",
+            "uploading": "Uploading… {percent, number}%",
+            "errors": {
+                "type": "Choose a JPEG, PNG or WebP image.",
+                "size": "This photo is too large. Choose one under 20 MB.",
+                "read": "Couldn't open this image. Try another photo.",
+                "upload": "Couldn't upload the photo. Try again.",
+                "remove": "Couldn't remove the photo. Try again."
+            }
         },
         "password": {
             "title": "Password",
@@ -5550,7 +5576,7 @@
         "title": "Reset your password",
         "subtitle": "Choose a new password for your admin account.",
         "inviteTitle": "Set your shop password",
-        "inviteSubtitle": "Welcome! Choose the password you'll use to sign in to your shop admin.",
+        "inviteSubtitle": "Welcome! Choose the password you'll use to sign in to the admin panel.",
         "password": "New password",
         "passwordHint": "At least 8 characters, with a letter and a number.",
         "confirm": "Repeat password",
@@ -6015,7 +6041,50 @@
             "densityCompact": "Compact"
         },
         "bulk": {
-            "selectedCount": "{count} selected"
+            "selectedCount": "{count} selected",
+            "selectAll": "Select all pages on this page",
+            "selectRow": "Select “{title}”",
+            "clear": "Clear selection",
+            "actions": {
+                "trash": "Move to trash",
+                "hide": "Hide from store",
+                "show": "Show on store",
+                "duplicate": "Duplicate",
+                "restore": "Restore",
+                "delete": "Delete permanently"
+            },
+            "trashTitle": "{count, plural, one {Move # page to the trash?} other {Move # pages to the trash?}}",
+            "trashBody": "Shoppers can't open them any more, and links to them stop showing on your store. You can restore them from the trash.",
+            "trashLinked": "{count, plural, one {One of these pages is linked from elsewhere on your store. Those links will be hidden until you restore it.} other {# of these pages are linked from elsewhere on your store. Those links will be hidden until you restore them.}}",
+            "deleteTitle": "{count, plural, one {Delete # page permanently?} other {Delete # pages permanently?}}",
+            "deleteBody": "This can't be undone. The pages, their history and their addresses are removed, and the addresses become free for other pages.",
+            "deleteBlocked": "{count, plural, one {This page is still linked and will be skipped:} other {These # pages are still linked and will be skipped:}}",
+            "deleteFix": "Remove those links in the Composer, or move the linking page to the trash, then delete again.",
+            "deleteAllBlocked": "Every selected page is still linked, so nothing can be deleted yet.",
+            "deleteSome": "{count, plural, one {Delete # page} other {Delete # pages}}",
+            "linkedFrom": "Linked from {places}",
+            "checking": "Checking where these pages are linked from…",
+            "done": {
+                "trash": "{count, plural, one {# page moved to the trash} other {# pages moved to the trash}}",
+                "restore": "{count, plural, one {# page restored} other {# pages restored}}",
+                "hide": "{count, plural, one {# page hidden from the store} other {# pages hidden from the store}}",
+                "show": "{count, plural, one {# page shown on the store} other {# pages shown on the store}}",
+                "delete": "{count, plural, one {# page deleted permanently} other {# pages deleted permanently}}",
+                "duplicate": "{count, plural, one {# copy created as a hidden draft} other {# copies created as hidden drafts}}"
+            },
+            "nothingDone": "No page was changed",
+            "skipped": "{count, plural, one {# skipped: {reason}} other {# skipped: {reason}}}",
+            "reasons": {
+                "linkedFrom": "linked from {place}",
+                "linked": "still linked from other places",
+                "neverPublished": "never published (publish it in the Composer first)",
+                "trashed": "in the trash",
+                "notTrashed": "not in the trash",
+                "notFound": "no longer exists",
+                "limit": "the page limit is reached",
+                "other": "couldn't be changed"
+            },
+            "failed": "The bulk action failed. Nothing was changed."
         },
         "pagination": {
             "rowsPerPage": "Rows per page",

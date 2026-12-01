@@ -1014,6 +1014,11 @@ paths:
     /api/v1/admin/profile/password:
         post:
             $ref: "./admin/paths/profile/profile-password.post.yaml"
+    /api/v1/admin/profile/avatar:
+        post:
+            $ref: "./admin/paths/profile/profile-avatar.post.yaml"
+        delete:
+            $ref: "./admin/paths/profile/profile-avatar.delete.yaml"
     /api/v1/admin/shop:
         get:
             $ref: "./admin/paths/shop/shop.get.yaml"
@@ -1085,6 +1090,9 @@ paths:
     /api/v1/admin/pages/recommended:
         post:
             $ref: "./admin/paths/pages/pages-recommended.post.yaml"
+    /api/v1/admin/pages/bulk:
+        post:
+            $ref: "./admin/paths/pages/pages-bulk.post.yaml"
     /api/v1/admin/pages/{id}:
         get:
             $ref: "./admin/paths/pages/pages-id.get.yaml"

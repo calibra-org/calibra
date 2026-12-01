@@ -112,7 +112,10 @@
             "phone_taken": "That phone number is already in use.",
             "phone_invalid": "That phone number is not valid.",
             "current_password_invalid": "The current password is incorrect.",
-            "password_unchanged": "The new password must differ from the current one."
+            "password_unchanged": "The new password must differ from the current one.",
+            "avatar_required": "Choose a photo to upload.",
+            "avatar_invalid": "The photo must be a JPEG, PNG or WebP image.",
+            "avatar_too_large": "The photo must be 5 MB or smaller."
         },
         "reviews": {
             "not_found": "Review not found.",

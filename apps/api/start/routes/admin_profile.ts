@@ -11,6 +11,8 @@ router
         router.get("/", [AdminProfileController, "show"]).as("admin.profile.show");
         router.patch("/", [AdminProfileController, "update"]).as("admin.profile.update");
         router.post("/password", [AdminProfileController, "changePassword"]).as("admin.profile.password").use(adminWriteLimiter);
+        router.post("/avatar", [AdminProfileController, "uploadAvatar"]).as("admin.profile.avatar.upload").use(adminWriteLimiter);
+        router.delete("/avatar", [AdminProfileController, "removeAvatar"]).as("admin.profile.avatar.remove");
     })
     .prefix("/api/v1/admin/profile")
     .use(middleware.auth({ guards: ["api"] }))

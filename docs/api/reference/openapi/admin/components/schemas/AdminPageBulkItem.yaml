@@ -1,0 +1,26 @@
+title: AdminPageBulkItem
+type: object
+description: One page's outcome of a bulk action.
+required: [id, ok, changed, code, message, references, page]
+properties:
+    id: { type: integer }
+    ok: { type: boolean, description: "The action applied (or the page was already in that state)." }
+    changed:
+        type: boolean
+        description: "`false` for an applied no-op: trashing a page already in the trash, hiding a hidden one."
+    code:
+        type: [string, "null"]
+        description: >
+            Why the page was skipped (`ok: false`): the single-page route's error code, e.g.
+            `E_PAGE_NOT_FOUND` (missing or another shop's), `E_PAGE_REFERENCED`, `E_PAGE_NOT_TRASHED`,
+            `E_PAGE_TRASHED`, `E_PAGE_NEVER_PUBLISHED`, `E_PAGES_LIMIT`.
+    message: { type: [string, "null"], description: "The localized reason (`Accept-Language`)." }
+    references:
+        type: array
+        description: The places that still link to the page (`E_PAGE_REFERENCED`); empty otherwise.
+        items: { $ref: "./PageReference.yaml" }
+    page:
+        description: The page after the action (the new copy for `duplicate`); `null` when deleted or skipped.
+        oneOf:
+            - $ref: "./AdminPageSummary.yaml"
+            - type: "null"
