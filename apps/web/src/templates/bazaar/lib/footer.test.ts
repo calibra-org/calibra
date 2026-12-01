@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { footerColumns, footerContact, footerSeals, footerSocial, linkLabel, TOP_CATEGORY_LINKS } from "./footer";
+import { footerColumns, footerContact, footerSeals, footerSocial, linkLabel, socialLayout, TOP_CATEGORY_LINKS } from "./footer";
 
 /**
  * The footer's rendering rules: link columns resolve structured links to localized URLs (labels
@@ -134,6 +134,12 @@ describe("footer link columns", () => {
 });
 
 describe("footer social, seals and contact", () => {
+    it("lays social icons out evenly on phones and in one row on desktops", () => {
+        assert.deepEqual(socialLayout(9), { "--social-cols": "5", "--social-row": "372px" });
+        assert.deepEqual(socialLayout(7), { "--social-cols": "7", "--social-row": "288px" });
+        assert.deepEqual(socialLayout(1), { "--social-cols": "1", "--social-row": "36px" });
+    });
+
     it("builds profile URLs from fixed per-network templates", () => {
         assert.deepEqual(
             footerSocial([

@@ -122,6 +122,23 @@ export function footerSocial(raw: unknown): FooterSocial[] {
     });
 }
 
+/** Social icons per row on a phone at most (44px targets in a 390px footer). */
+const SOCIAL_PER_ROW = 7;
+/** A desktop icon (36px) and the gap between two (6px). */
+const SOCIAL_DESKTOP = { icon: 36, gap: 6 };
+
+/**
+ * How the social icons lay out (CSS variables for the block): on a phone, rows as even as the count
+ * allows (9 icons → 5 + 4, never 7 + 2); on a desktop, one row, so the block asks for the width the
+ * whole row needs (`--social-row`) and moves to its own line rather than wrapping its icons.
+ */
+export function socialLayout(count: number): Record<"--social-cols" | "--social-row", string> {
+    const rows = Math.max(1, Math.ceil(count / SOCIAL_PER_ROW));
+    const columns = Math.max(1, Math.ceil(count / rows));
+    const row = count * SOCIAL_DESKTOP.icon + Math.max(0, count - 1) * SOCIAL_DESKTOP.gap;
+    return { "--social-cols": String(columns), "--social-row": `${row}px` };
+}
+
 /** One trust seal tile, ready to render. */
 export interface FooterSeal {
     provider: SealProvider;
