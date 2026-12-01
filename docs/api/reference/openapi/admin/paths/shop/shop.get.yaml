@@ -1,0 +1,21 @@
+operationId: adminShopShow
+summary: Read the shop the signed-in owner manages
+description: >
+    The shop's name and slug plus the origin its storefront is live on, for the admin chrome's
+    "View shop" link. The URL is the shop's live custom domain (TLS active, primary first), else its
+    platform subdomain; a dev deployment with `SHOP_URL_TEMPLATE` set gets that template instead.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The shop.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShop.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

@@ -5586,6 +5586,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the shop the signed-in owner manages
+         * @description The shop's name and slug plus the origin its storefront is live on, for the admin chrome's "View shop" link. The URL is the shop's live custom domain (TLS active, primary first), else its platform subdomain; a dev deployment with `SHOP_URL_TEMPLATE` set gets that template instead.
+         */
+        get: operations["adminShopShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{id}/reply": {
         parameters: {
             query?: never;
@@ -9482,6 +9520,22 @@ export interface components {
         AdminPasswordChangeResult: {
             /** @description Other access tokens deleted. */
             revoked_sessions: number;
+        };
+        /**
+         * AdminShop
+         * @description The shop the signed-in owner manages, as the admin chrome shows it.
+         */
+        AdminShop: {
+            /** @description The shop's display name. */
+            name: string;
+            /** @description The shop's platform slug. */
+            slug: string;
+            /**
+             * Format: uri
+             * @description The origin the storefront is live on, without a trailing slash.
+             * @example https://shop.example.ir
+             */
+            storefront_url: string;
         };
         /**
          * AdminOrderExport
@@ -18572,6 +18626,33 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShopShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shop. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShop"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     adminReviewReplyStore: {
