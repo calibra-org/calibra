@@ -323,6 +323,8 @@ export interface DataTableProps<TData extends RowData> {
 
     /** Primary call to action of the never-had-data empty state (e.g. "Add product"). */
     emptyAction?: { label: ReactNode; onClick: () => void };
+    /** Second, quieter call to action of the never-had-data empty state (e.g. "Create recommended pages"). */
+    emptySecondaryAction?: { label: ReactNode; onClick: () => void };
 
     /**
      * A new view is loading over the rows already on screen (the query keeps the previous page as
@@ -406,6 +408,7 @@ export function DataTable<TData extends RowData>({
     viewKey,
     activeFilterChips,
     emptyAction,
+    emptySecondaryAction,
     isError = false,
     onRetry,
     toolbar,
@@ -764,7 +767,7 @@ export function DataTable<TData extends RowData>({
         description: filtered ? labels.filtered.description : labels.empty.description,
         filters: filtered ? activeFilterChips : undefined,
         primaryAction: filtered ? clearAction : emptyAction,
-        secondaryAction: filtered ? emptyAction : undefined,
+        secondaryAction: filtered ? emptyAction : emptySecondaryAction,
     };
 
     const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

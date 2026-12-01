@@ -1,0 +1,154 @@
+"use client";
+
+import { PAGE_SLUG_MAX, pageSlugProblem } from "@calibra/links";
+import { useTranslations } from "next-intl";
+import { useEffect, useId, useState } from "react";
+
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { Spinner } from "#/components/ui/spinner";
+import { AlertTriangle, Check } from "#/icons";
+import { readablePagePath, slugState, type SlugState, typingSlug } from "#/lib/pages/page-helpers";
+import { useSlugCheck } from "#/lib/queries/pages";
+import { cn } from "#/lib/utils";
+
+/** How long the slug must stay still before the server is asked about it. */
+const CHECK_DEBOUNCE_MS = 350;
+
+function useDebounced<T>(value: T, delay: number): T {
+    const [settled, setSettled] = useState(value);
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(value), delay);
+        return () => clearTimeout(timer);
+    }, [value, delay]);
+    return settled;
+}
+
+/**
+ * The slug the field holds once typing stops: trailing separators trimmed, which is exactly what
+ * `normalizePageSlug` would store.
+ */
+export function settledSlug(value: string): string {
+    return value.replace(/-+$/, "");
+}
+
+/**
+ * A page's address field: Latin or Persian, normalized as it is typed (the same rules the API runs,
+ * from `@calibra/links`), with a live preview of the address and a debounced `slug-check`. The
+ * verdict is reported up through `onStateChange` so the form can hold Save while the slug is taken.
+ */
+export function SlugField({
+    value,
+    onChange,
+    onStateChange,
+    pageId,
+    current,
+    serverError,
+    disabled,
+    onManualEdit,
+}: {
+    value: string;
+    onChange: (next: string) => void;
+    onStateChange?: (state: SlugState) => void;
+    /** The page being edited: its own current and old slugs count as free. */
+    pageId?: number;
+    /** The saved slug (settings): leaving it unchanged needs no check. */
+    current?: string;
+    /** A 422 the last save got on `slug`, already localized by the API. */
+    serverError?: string;
+    disabled?: boolean;
+    /** The operator typed in the field (the create form stops deriving the slug from the title). */
+    onManualEdit?: () => void;
+}) {
+    const t = useTranslations("Pages.slug");
+    const id = useId();
+    const slug = settledSlug(value);
+    const debounced = useDebounced(slug, CHECK_DEBOUNCE_MS);
+    const needsCheck = debounced.length > 0 && debounced !== current && pageSlugProblem(debounced) === null;
+    const check = useSlugCheck(debounced, pageId, needsCheck);
+    const state = slugState(slug, debounced === slug ? check.data : undefined, current);
+
+    const kind = state.kind;
+    useEffect(() => {
+        onStateChange?.({ kind } as SlugState);
+    }, [kind, onStateChange]);
+
+    const message = serverError ?? slugMessage(state, t);
+    const bad = serverError !== undefined || isProblem(state);
+    const path = readablePagePath(slug || "…");
+
+    return (
+        <div className="grid content-start gap-2">
+            <Label htmlFor={id}>{t("label")}</Label>
+            <div
+                dir="ltr"
+                className="flex items-stretch overflow-hidden rounded-md border border-input bg-field focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40"
+            >
+                <span
+                    dir="ltr"
+                    className="flex shrink-0 items-center border-input border-e bg-muted/50 px-2.5 text-muted-foreground text-xs"
+                >
+                    /pages/
+                </span>
+                <Input
+                    id={id}
+                    dir="auto"
+                    value={value}
+                    disabled={disabled}
+                    maxLength={PAGE_SLUG_MAX + 1}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={bad || undefined}
+                    aria-describedby={`${id}-hint`}
+                    className="rounded-none border-0 shadow-none focus-visible:ring-0"
+                    onChange={(event) => {
+                        onManualEdit?.();
+                        onChange(typingSlug(event.target.value));
+                    }}
+                    onBlur={() => {
+                        if (value !== slug) onChange(slug);
+                    }}
+                    data-testid="page-slug-input"
+                />
+            </div>
+            <div id={`${id}-hint`} className="flex flex-col gap-1 text-xs">
+                <span className="text-muted-foreground">
+                    {t("preview")}{" "}
+                    <bdi dir="ltr" className="text-foreground">
+                        {path}
+                    </bdi>
+                </span>
+                {message !== null ? (
+                    <span
+                        role={bad ? "alert" : "status"}
+                        className={cn("inline-flex items-center gap-1", bad ? "text-danger" : "text-muted-foreground")}
+                        data-testid="page-slug-state"
+                        data-state={serverError !== undefined ? "server" : state.kind}
+                    >
+                        {state.kind === "checking" && serverError === undefined ? <Spinner className="size-3" /> : null}
+                        {state.kind === "available" && serverError === undefined ? (
+                            <Check className="size-3 text-success" aria-hidden="true" />
+                        ) : null}
+                        {bad ? <AlertTriangle className="size-3" aria-hidden="true" /> : null}
+                        {message}
+                    </span>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
+function isProblem(state: SlugState): boolean {
+    return state.kind === "invalid" || state.kind === "reserved" || state.kind === "taken" || state.kind === "history";
+}
+
+function slugMessage(state: SlugState, t: (key: string) => string): string | null {
+    switch (state.kind) {
+        case "unchanged":
+            return null;
+        case "empty":
+            return t("empty");
+        default:
+            return t(`state.${state.kind}`);
+    }
+}

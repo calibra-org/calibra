@@ -108,6 +108,16 @@ A list / table / grid page (products, orders, reviews, media, the taxonomy workb
 - **Documents keep page scroll.** Dashboards, analytics reports, settings forms, detail pages and wizards stay plain pages — never wrap them in `<FillPage>`.
 - **Rows are one fixed height.** Every data-grid row is exactly its density's height (64 / 56 / 44px): each cell's content sits in a 40px clamp, so a column can never grow its row. Text is one line with `truncate` and a `title`; a second muted line (an SKU, a relative date) is the most a cell holds. Long text — a review body, a note, a message — shows as a one-line excerpt, and the full content opens in a detail sheet on row click (`onRowOpen`), mounted through `OverlayTarget` like the reviews detail sheet.
 
+## Pages (Online store → Pages)
+
+The merchant's content pages (spec [`apps/web/docs/pages.md`](../web/docs/pages.md) §8). The admin edits a page's **meta** (titles, slug, SEO, `noindex`, OG image, visibility, trash); its **body** is designed in the storefront Composer.
+
+- **Screens.** `views/pages/list` (fill-height data-grid, `CountTabs` from `GET pages/counts`, search, no order column), `views/pages/create` (preset radio cards → titles → slug), `views/pages/detail` (`DetailPageShell`: title + address, SEO with soft counters and a snippet preview, social image, visibility, "Linked from", details). Hooks live in `lib/queries/pages.ts`; pure helpers (slug state, error envelopes, reference grouping, SEO guidance) in `lib/pages/page-helpers.ts`, and the settings PATCH body in `views/pages/detail/form.ts`, all unit-tested.
+- **Slugs** are Latin or Persian and are normalized as they are typed with `@calibra/links` (`normalizePageSlug`, `pageSlugProblem`, `pageSlugPath`), the same code the API runs; `SlugField` previews the address and asks `GET pages/slug-check` (debounced, never for a locally invalid slug). Show a slug with `<bdi dir="ltr">` and never in a monospace font (it breaks Persian joining).
+- **Opening the Composer on a page** posts the launch form with `page=page:<id>`. `CustomizeShopForm` takes a `ComposerTarget`; from a menu item or after an async create use `launchComposer` / `reserveComposerTab` (`components/composer/launch-composer.ts`), which reserve the tab on the click so it is never blocked as a popup. The launch route parses `page` with `parseDesignTarget` (`lib/composer/launch.ts`).
+- **Saving** is one discrete PATCH of the changed fields; the "Visible on store" switch is the only settle-then-persist control. Trash and hide warn with the page's references; "Delete permanently" stays blocked while anything links to the page (and shows the references a 409 `E_PAGE_REFERENCED` returns).
+- **Templates that cannot be composed** (`default`): the presets list is empty and `AdminPage.composable` is false, so creating is off with a notice; existing pages stay manageable.
+
 ## Deployment
 
 ```sh
