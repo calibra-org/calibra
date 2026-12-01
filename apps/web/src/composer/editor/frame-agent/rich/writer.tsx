@@ -1,8 +1,8 @@
 "use client";
 
 import { Toolbar } from "@base-ui/react/toolbar";
-import { type RichDoc, richToProseMirror } from "@calibra/composer";
-import { coerceLink, type LinkValue, stableHref } from "@calibra/links";
+import { type RichDoc, richToProseMirror } from "@raayti/composer";
+import { coerceLink, type LinkValue, stableHref } from "@raayti/links";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import {
     Bold,

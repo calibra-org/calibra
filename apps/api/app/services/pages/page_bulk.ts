@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { manifestFor } from "@calibra/composer/registry";
+import { manifestFor } from "@raayti/composer/registry";
 
 import { PageFieldException, PageRuleException } from "#exceptions/domain_exceptions";
 import type ShopPage from "#models/shop_page";

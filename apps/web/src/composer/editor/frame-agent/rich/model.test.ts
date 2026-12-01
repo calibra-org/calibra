@@ -1,4 +1,4 @@
-import { type RichDoc, richFromProseMirror, richToProseMirror } from "@calibra/composer";
+import { type RichDoc, richFromProseMirror, richToProseMirror } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

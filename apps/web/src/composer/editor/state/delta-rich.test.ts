@@ -1,5 +1,5 @@
-import type { DesignDocument, SectionInstance } from "@calibra/composer";
-import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
+import type { DesignDocument, SectionInstance } from "@raayti/composer";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

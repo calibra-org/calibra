@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@raayti/panel-kit";
 import { useTranslations } from "next-intl";
 import { type DragEvent, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 
