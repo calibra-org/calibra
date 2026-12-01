@@ -1,8 +1,9 @@
 "use client";
 
 import type { LocalizedRich, RichTextField } from "@calibra/composer";
-import { PenLine } from "lucide-react";
+import { Check, PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 
 import { ownDoc, richCounts } from "../frame-agent/rich/model";
 import { useContentLocale } from "../i18n/context";
@@ -26,29 +27,48 @@ export function RichTextControl({ field, value, sectionId, disabled }: FieldCont
     const { locale } = useContentLocale();
     const counts = richCounts(ownDoc(value, locale));
     const nearCap = counts.chars > definition.maxChars * 0.9;
+    const key = sectionId ? `${sectionId}:${field.key}` : null;
+    /** Whether this text is being written in place right now (the frame reports it). */
+    const [writing, setWriting] = useState(false);
+    useEffect(() => store.frame.on("rich-editing", (message) => setWriting(key !== null && message.key === key)), [store, key]);
 
     return (
-        <FieldShell id={id} field={field} as="heading" hint={t("help")}>
+        <FieldShell id={id} field={field} as="heading" hint={writing ? t("writing") : t("help")}>
             <div
                 className="flex flex-col gap-3 rounded-tile border border-divider bg-surface p-3"
                 aria-labelledby={`${id}-label`}
                 data-testid="composer-rich-field"
             >
-                <p className={cn("text-body-sm text-muted-foreground tabular-nums", nearCap && "text-warning-ink")}>
+                <p
+                    className={cn("text-body-sm text-muted-foreground tabular-nums", nearCap && "text-warning-ink")}
+                    aria-live="polite"
+                >
                     {counts.chars === 0
                         ? t("empty")
                         : t("stats", { words: counts.words, chars: counts.chars, max: definition.maxChars })}
                 </p>
-                <button
-                    type="button"
-                    disabled={disabled || !sectionId}
-                    onClick={() => sectionId && store.frame.send({ kind: "rich-focus", key: `${sectionId}:${field.key}` })}
-                    className={buttonClasses({ variant: "outline", size: "sm", className: "self-start" })}
-                    data-testid="composer-rich-edit-on-page"
-                >
-                    <PenLine aria-hidden="true" className="size-4" />
-                    {t("editOnPage")}
-                </button>
+                {writing ? (
+                    <button
+                        type="button"
+                        onClick={() => store.frame.send({ kind: "rich-stop" })}
+                        className={buttonClasses({ variant: "primary", size: "sm", className: "self-start" })}
+                        data-testid="composer-rich-done"
+                    >
+                        <Check aria-hidden="true" className="size-4" />
+                        {t("doneWriting")}
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        disabled={disabled || !key}
+                        onClick={() => key && store.frame.send({ kind: "rich-focus", key })}
+                        className={buttonClasses({ variant: "outline", size: "sm", className: "self-start" })}
+                        data-testid="composer-rich-edit-on-page"
+                    >
+                        <PenLine aria-hidden="true" className="size-4" />
+                        {t("editOnPage")}
+                    </button>
+                )}
             </div>
         </FieldShell>
     );

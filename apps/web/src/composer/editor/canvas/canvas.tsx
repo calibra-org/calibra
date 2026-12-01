@@ -188,6 +188,9 @@ export function Canvas({
         return () => win.removeEventListener("keydown", listener);
     }, []);
     const view = useFrameView(frameEl, onFrameWindow);
+    /** The formatted text being written in place (`<section id>:<field>`), reported by the frame. */
+    const [writingKey, setWritingKey] = useState<string | null>(null);
+    useEffect(() => store.frame.on("rich-editing", (message) => setWritingKey(message.key)), [store]);
     const scroll = view.scroll;
     const rtl = (view.locale ?? contentLocale) !== "en";
 
@@ -399,8 +402,14 @@ export function Canvas({
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- re-checked on each frame report only
     }, [view.sections, stale]);
 
-    const hoverId = drag || stale ? null : (overlayHover ?? storeHover ?? lingering);
-    const selectedBox = selection && !stale ? layerBox(selection) : null;
+    /**
+     * While the merchant writes a formatted text in place, the canvas chrome steps back: no outline,
+     * name chip, toolbar or "+" seams over the page. The caret is the only affordance; Esc or a click
+     * outside brings the chrome back.
+     */
+    const writing = writingKey !== null && selection !== null && writingKey.startsWith(`${selection}:`);
+    const hoverId = drag || stale || writing ? null : (overlayHover ?? storeHover ?? lingering);
+    const selectedBox = selection && !stale && !writing ? layerBox(selection) : null;
     /** Which way the toolbar's arrows move the selection: sideways inside a row of side-by-side sections. */
     const selectionSteps = (() => {
         const located = selection ? sections.get(selection) : undefined;
@@ -455,7 +464,7 @@ export function Canvas({
         });
     };
     const slots =
-        drag || galleryPoint
+        drag || galleryPoint || writing
             ? []
             : [...slotsFor(selection), ...slotsFor(hoverId)].filter(
                   (slot, index, all) => all.findIndex((other) => other.key === slot.key) === index,
@@ -684,7 +693,7 @@ export function Canvas({
                         />
                     ) : null}
                 </div>
-                {narrow && selection && !drag && !stale ? (
+                {narrow && selection && !drag && !stale && !writing ? (
                     <SectionToolbar key={`docked-${selection}`} id={selection} docked />
                 ) : null}
                 {scale < 1 ? (

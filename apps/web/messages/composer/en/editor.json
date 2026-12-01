@@ -212,7 +212,9 @@
             "help": "Write on the page itself: click the text. Type / for headings, lists, quotes and dividers; select words for bold, italic and links.",
             "empty": "Nothing written in this language yet",
             "stats": "{words, number} words · {chars, number} of {max, number} characters",
-            "editOnPage": "Write on the page"
+            "editOnPage": "Write on the page",
+            "writing": "Writing on the page: press Esc or click outside the text when you are done.",
+            "doneWriting": "Done"
         },
         "iconItemMove": "Move “{name}”",
         "iconItemEdit": "Edit “{name}”",
@@ -609,11 +611,11 @@
             "quote": "Quote",
             "hr": "Divider"
         },
-        "counts": "{words} words · {chars}/{max}",
-        "done": "Done",
-        "doneHint": "Finish writing (Esc)",
+        "doneHint": "Done writing (Esc)",
         "fallbackNote": "English shoppers see the Persian text until you write this one",
         "linkTitle": "Link the selected text",
-        "removeLink": "Remove link"
+        "removeLink": "Remove link",
+        "nearLimit": "{chars} of {max} characters",
+        "blockHint": "Shortcut: {keys}"
     }
 }
