@@ -10,6 +10,7 @@ import {
     type FramePatch,
     type LockedRect,
     parseShellMessage,
+    type PatchAttr,
     type PatchText,
     type SectionRect,
 } from "../protocol";
@@ -24,7 +25,8 @@ export { EDITOR_SENTINEL };
  * and clicks into hover / select messages (links never navigate while editing), edits marked text
  * in place, and applies the shell's patches without a server round trip: order (CSS `order`),
  * removed and hidden-on-this-device sections (its own stylesheet), inline texts (in the text node
- * React rendered, so React keeps owning it), the theme (one swap per animation frame). What it cannot
+ * React rendered, so React keeps owning it), attribute-mirrored settings (`data-setting-<key>`, a
+ * section width), the theme (one swap per animation frame). What it cannot
  * show (a section it never rendered, a text that falls back to the template's copy, an order its
  * layout cannot express) it reports as `stale`, and the shell re-renders the page once the change is
  * saved. Every patch stays applied across such a server render (re-applied after each DOM change), so
@@ -260,6 +262,8 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         const orders = new Map<string, string[]>();
         const removed = new Set<string>();
         const texts = new Map<string, PatchText["value"]>();
+        /** Attribute-mirrored settings, keyed `<section id>:<setting key>`. */
+        const attrs = new Map<string, PatchAttr>();
         let editing: { element: HTMLElement; key: string; original: string; nodes: ChildNode[] } | null = null;
 
         /**
@@ -328,6 +332,17 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     if (editing?.element !== element && !setText(element, text)) complete = false;
                 }
             }
+            /**
+             * A mirrored setting rewrites `data-setting-<key>` wherever the section's renderer put it
+             * (CSS does the rest). A section that renders no such element (the hero's product
+             * fallback) simply has nothing to switch.
+             */
+            for (const { id, key, value } of attrs.values()) {
+                const name = `data-setting-${key}`;
+                for (const element of document.querySelectorAll(`[${ATTR}="${CSS.escape(id)}"] [${name}]`)) {
+                    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+                }
+            }
             return complete;
         };
 
@@ -356,6 +371,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     complete = false;
                 } else texts.set(entry.key, entry.value);
             }
+            for (const entry of patch.attrs ?? []) attrs.set(`${entry.id}:${entry.key}`, entry);
             if (!reapply()) complete = false;
             if (patch.orders || patch.hidden) restyle();
             else report();

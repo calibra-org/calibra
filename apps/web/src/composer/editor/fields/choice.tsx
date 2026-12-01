@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useLabel } from "../a11y/labels";
+import { SectionIcon } from "../gallery/section-icon";
 import type { FieldControlProps } from "../registries";
 import { useEditor } from "../state/context";
 import { cn, FOCUS_RING, Select, Switch, Toggle, ToggleGroup } from "../ui";
@@ -73,8 +74,9 @@ export function SegmentedControl({ field, value, onChange, sectionId, disabled }
                         key={option.value}
                         value={option.value}
                         label={label(option.label)}
-                        className="h-8 text-body-sm data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs"
+                        className="h-8 gap-1.5 text-body-sm data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs"
                     >
+                        {option.icon ? <SectionIcon name={option.icon} className="size-4 shrink-0" /> : null}
                         {label(option.label)}
                     </Toggle>
                 ))}

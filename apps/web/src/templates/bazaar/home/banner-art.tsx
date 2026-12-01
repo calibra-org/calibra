@@ -160,8 +160,8 @@ export function BannerOverlay({
                 className={cn(
                     "relative flex flex-col items-start text-surface",
                     large
-                        ? "max-w-[52%] gap-1.5 sm:max-w-[60%] ps-5 sm:ps-8 lg:max-w-[46%] lg:gap-3 lg:ps-14"
-                        : "max-w-[70%] gap-1 ps-3 lg:ps-4",
+                        ? "max-w-[52%] gap-1.5 sm:max-w-[60%] ps-5 sm:ps-8 lg:max-w-[46%] lg:gap-3 lg:ps-14 bleed-ps-arrows"
+                        : "max-w-[70%] gap-1 ps-3 lg:ps-4 bleed-ps",
                 )}
             >
                 {banner.title ? (

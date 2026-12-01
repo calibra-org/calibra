@@ -50,5 +50,14 @@ export {
 } from "./home";
 export { LISTING_CARD_STYLES, LISTING_PAGE, LISTING_SECTIONS, LISTING_SORTS } from "./listing";
 export { PDP_BADGE_ICONS, PDP_NAV_TYPES, PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
-export { bazaarType, defineSection, dividerFields, instance } from "./shared";
+export {
+    bazaarType,
+    defineSection,
+    dividerFields,
+    instance,
+    SECTION_WIDTHS,
+    type SectionWidth,
+    sectionWidth,
+    widthField,
+} from "./shared";
 export { BAZAAR_THEME } from "./theme";

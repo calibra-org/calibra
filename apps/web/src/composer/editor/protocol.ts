@@ -39,15 +39,27 @@ export interface PatchText {
 }
 
 /**
+ * A setting the section mirrors on its markup (`data-setting-<key>`, a segmented field with
+ * `preview: "attribute"`): the frame rewrites that attribute inside the section.
+ */
+export interface PatchAttr {
+    id: string;
+    key: string;
+    value: string;
+}
+
+/**
  * The shell's optimistic view of the page, applied by the frame without a server render: a zone's
- * section order (sections missing from it are removed), per-device visibility, and inline texts
- * (`<section id>:<field>`). Each part is the full current value of what it names, so applying a
- * patch twice is harmless and the frame can re-apply it after a server render lands.
+ * section order (sections missing from it are removed), per-device visibility, inline texts
+ * (`<section id>:<field>`) and attribute-mirrored settings. Each part is the full current value of
+ * what it names, so applying a patch twice is harmless and the frame can re-apply it after a
+ * server render lands.
  */
 export interface FramePatch {
     orders?: { zone: string; ids: string[] }[];
     hidden?: { id: string; mobile: boolean; desktop: boolean }[];
     texts?: PatchText[];
+    attrs?: PatchAttr[];
 }
 
 /** Frame → shell. */
@@ -114,9 +126,16 @@ function isPatchText(value: unknown): value is PatchText {
     return isRecord(text) && (text.fa === undefined || isString(text.fa)) && (text.en === undefined || isString(text.en));
 }
 
+/** A setting key safe to splice into an attribute name and a selector (`data-setting-<key>`). */
+const SETTING_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+
+function isPatchAttr(value: unknown): value is PatchAttr {
+    return isRecord(value) && isString(value.id) && isString(value.key) && SETTING_KEY.test(value.key) && isString(value.value);
+}
+
 function isPatch(value: unknown): value is FramePatch {
     if (!isRecord(value)) return false;
-    const { orders, hidden, texts } = value;
+    const { orders, hidden, texts, attrs } = value;
     const ordersOk =
         orders === undefined ||
         (Array.isArray(orders) && orders.every((order) => isRecord(order) && isString(order.zone) && isIds(order.ids)));
@@ -131,7 +150,8 @@ function isPatch(value: unknown): value is FramePatch {
                     typeof entry.desktop === "boolean",
             ));
     const textsOk = texts === undefined || (Array.isArray(texts) && texts.every(isPatchText));
-    return ordersOk && hiddenOk && textsOk;
+    const attrsOk = attrs === undefined || (Array.isArray(attrs) && attrs.every(isPatchAttr));
+    return ordersOk && hiddenOk && textsOk && attrsOk;
 }
 
 function isRect(value: unknown): value is SectionRect {

@@ -23,6 +23,19 @@ test("accepts well-formed messages in the channel envelope", () => {
     assert.deepEqual(parseFrameMessage(envelope({ kind: "stale" })), { kind: "stale" });
 });
 
+test("a patch's mirrored settings need a safe key and a string value", () => {
+    const attrs = [{ id: "d_hero", key: "width", value: "full" }];
+    assert.deepEqual(parseShellMessage(envelope({ kind: "patch", patch: { attrs } })), { kind: "patch", patch: { attrs } });
+    for (const bad of [
+        { id: "d_hero", key: "width", value: 1 },
+        { id: "d_hero", key: 'x"] *{color:red', value: "full" },
+        { id: "d_hero", key: "Width", value: "full" },
+        { id: 3, key: "width", value: "full" },
+    ]) {
+        assert.equal(parseShellMessage(envelope({ kind: "patch", patch: { attrs: [bad] } })), null);
+    }
+});
+
 test("ignores anything else", () => {
     assert.equal(parseFrameMessage({ kind: "select", id: "x" }), null);
     assert.equal(parseFrameMessage(envelope({ kind: "select", id: 3 })), null);

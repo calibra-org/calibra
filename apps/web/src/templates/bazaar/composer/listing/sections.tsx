@@ -11,6 +11,7 @@ import { PriceTiles, RankedList, SubcategoryTiles } from "../../catalog/landing-
 import { BannerCarousel } from "../../home/banner-carousel";
 import { cn } from "../../lib/cn";
 import { amountLabel, type PriceBucket, priceBuckets } from "../../lib/filter-model";
+import { CONTAINER_SIZES } from "../../lib/section-width";
 import { ProductImage } from "../../product/product-image";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { ButtonLink } from "../../ui/button";
@@ -199,6 +200,7 @@ function Banners({ section, context }: LandingProps) {
             banners={banners}
             desktop={BANNERS_ASPECT.desktop}
             mobile={anyMobile ? BANNERS_ASPECT.mobile : BANNERS_ASPECT.desktop}
+            sizes={CONTAINER_SIZES}
         />
     );
 }

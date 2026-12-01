@@ -23,7 +23,9 @@
         "hero_fallback": "When there are no banners",
         "pair_fallback": "When there are no banners",
         "default_sort": "Default sort",
-        "card_style": "Product card style"
+        "card_style": "Product card style",
+        "width": "Width",
+        "width_help": "Edge to edge runs your banners across the whole screen. On very wide screens the top and bottom of the artwork are trimmed, so keep the important part in the middle. The automatic product slides always stay inside the page."
     },
     "options": {
         "divider": {
@@ -50,6 +52,10 @@
             "standard": "Standard",
             "dense": "Dense",
             "list": "List"
+        },
+        "width": {
+            "contained": "In the page",
+            "full": "Edge to edge"
         }
     },
     "reasons": {
