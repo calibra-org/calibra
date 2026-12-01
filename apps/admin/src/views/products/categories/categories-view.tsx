@@ -570,7 +570,7 @@ function TreeSelectionHeader({ allChecked, visibleCount, locale, onToggleAll }: 
         <div className="flex h-8 shrink-0 items-center gap-2 border-border border-b ps-4 pe-3 text-meta text-muted-foreground">
             <Checkbox aria-label={t("selectAllVisible")} checked={allChecked} onCheckedChange={onToggleAll} />
             <span className="min-w-0 flex-1 truncate font-medium">{t("selectAllVisible")}</span>
-            <span className="text-faint text-micro tabular-nums">{formatNumber(visibleCount, locale)}</span>
+            <span className="text-micro text-muted-foreground tabular-nums">{formatNumber(visibleCount, locale)}</span>
         </div>
     );
 }

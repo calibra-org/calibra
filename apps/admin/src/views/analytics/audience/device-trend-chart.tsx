@@ -113,10 +113,10 @@ export function DeviceTrendChart({
                         type="monotone"
                         dataKey={device}
                         stackId="devices"
-                        stroke="hsl(var(--card))"
-                        strokeWidth={2}
+                        stroke={DEVICE_COLOR[device]}
+                        strokeWidth={1.5}
                         fill={DEVICE_COLOR[device]}
-                        fillOpacity={0.5}
+                        fillOpacity={0.16}
                         activeDot={false}
                         {...animation}
                     />

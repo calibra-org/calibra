@@ -152,7 +152,9 @@ export function DealsView() {
                                 <span className="font-medium">{money.format(row.deal_price)}</span>
                                 <span className="flex items-center gap-1.5 text-meta text-muted-foreground leading-4">
                                     {row.regular_price !== null ? (
-                                        <span className="text-faint line-through">{money.format(row.regular_price)}</span>
+                                        <span className="text-muted-foreground line-through">
+                                            {money.format(row.regular_price)}
+                                        </span>
                                     ) : null}
                                     <span>{t("percentOff", { percent: formatNumber(row.discount_percent, locale) })}</span>
                                 </span>

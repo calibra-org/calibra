@@ -293,7 +293,7 @@ export function SegmentsCard({
             ) : (
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
-                        <ShareBar segments={bar} label={t("audience.title")} formatShare={f.percent} />
+                        <ShareBar segments={bar} variant="thin" label={t("audience.title")} formatShare={f.percent} />
                         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-ui">
                             {audienceKeys.map((key) => {
                                 const row = audiences.find((r) => r.key === key);
@@ -411,7 +411,7 @@ export function VisitorTypeCard({ rows, isLoading }: { rows: AudienceBreakdownRo
                 <Skeleton className="h-48 w-full rounded-md" />
             ) : (
                 <div className="flex flex-col gap-5">
-                    <ShareBar segments={segments} label={t("visitorType.title")} formatShare={f.percent} />
+                    <ShareBar segments={segments} variant="thin" label={t("visitorType.title")} formatShare={f.percent} />
                     <dl className="grid grid-cols-2 gap-3">
                         {keys.map((key) => {
                             const row = rows.find((r) => r.key === key);

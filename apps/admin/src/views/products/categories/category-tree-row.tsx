@@ -259,7 +259,7 @@ export function CategoryTreeRowView({
                         <span
                             title={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
                             aria-label={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
-                            className="inline-flex items-center gap-1 text-faint text-meta max-sm:hidden"
+                            className="inline-flex items-center gap-1 text-meta text-muted-foreground max-sm:hidden"
                         >
                             <FolderTree className="size-3" aria-hidden="true" />
                             <span className="tabular-nums">{formatNumber(row.descendantCount, locale)}</span>

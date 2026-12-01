@@ -72,14 +72,14 @@ The ramp is derived from Ink, Slate and Cloud at hue 245–250, so the greys car
 
 ### 2.3 Status hues (muted use only)
 
-Keep the current validated status hues in `--success-h`, `--warning-h`, `--danger-h` and `--info-h`:
+The status hues live in `--success-h`, `--warning-h`, `--danger-h` and `--info-h`. Dark keeps the validated values. Light darkens the same hues so tone text passes WCAG AA (at least 4.5:1) on white, on Cloud and on the hue's own `/10` tint. The earlier light values measured 2.3–3.8:1. White text reads on every light fill, so `--warning-foreground` is white in light.
 
 | Hue | Light | Dark |
 |---|---|---|
-| success | `152 64% 38%` | `151 50% 53%` |
-| warning | `35 92% 50%` | `39 77% 60%` |
-| danger | `0 84% 60%` | `0 76% 69%` |
-| info | `210 95% 55%` | `209 88% 66%` |
+| success | `152 64% 28%` | `151 50% 53%` |
+| warning | `35 92% 30%` | `39 77% 60%` |
+| danger | `0 84% 44%` | `0 76% 69%` |
+| info | `210 95% 40%` | `209 88% 66%` |
 
 Info (210°) stays well clear of the brand (251°). What changes is how they are used (§6.7):
 
@@ -236,7 +236,7 @@ Both come from `next/font` and are variable.
 | Sidebar item states | Hover: `bg-sidebar-accent/60`. Active: `bg-sidebar-accent text-sidebar-accent-foreground`, with the icon in `text-foreground`. No violet fill and no bold. |
 | Sidebar collapsible groups | Analytics is a disclosure, collapsed by default and opened automatically when the route is inside it. Customers and Settings must be visible at 1440×900 without scrolling. **Settings moves to a pinned footer area** (`border-t`, same item style). |
 | Top bar | `h-11` (44px), `bg-background`, `border-b` hairline, `px-4`, every control `sm` (28px). Inline-start: mobile menu and search trigger. Inline-end: View shop, Customize shop, separator, bell, avatar. |
-| Search trigger | `h-7 w-64 rounded-md bg-muted/60 border border-transparent hover:border-input`, text `text-ui text-faint`, and a `text-micro` kbd hint (Ctrl K). |
+| Search trigger | `h-7 w-64 rounded-md bg-muted/60 border border-transparent hover:border-input`, text `text-ui text-muted-foreground` (AA; `text-faint` was 2.9:1), and a `text-micro` kbd hint (Ctrl K). |
 | View shop / Customize shop | **ghost `sm`** with a 16px icon and label; icon-only below `lg`. **Never primary.** |
 | Bell | ghost `icon-sm` with a 6px `bg-primary` unread dot. The number goes in the popover header, not as a "+۹۰" badge. |
 | Avatar | `size-6` |
@@ -334,7 +334,7 @@ See §4.5.
 - **Page-level views use underline tabs, one style everywhere.** That covers products, orders, returns, coupons, the taxonomy "All / Used / Unused", tax and shipping sub-pages, and settings sub-tabs.
   - Built with `CountTabs` or panel-kit `Tabs variant="line"`.
   - Triggers are `h-9 text-ui` at weight 500. Inactive triggers are `text-muted-foreground`; the active one is `text-foreground`, with a 2px `bg-foreground` underline (not violet).
-  - The count is `text-micro text-faint tabular-nums` with no parentheses.
+  - The count is `text-micro text-muted-foreground tabular-nums` with no parentheses (`text-faint` measured 2.8:1, under AA for a figure people read).
   - Tabs scroll horizontally when they overflow, with an edge fade. Orders' 11 tabs are grouped: the main statuses are tabs, and the rest go into a "More" menu tab.
   - The filter-chip segments on the taxonomy pages become these tabs.
 - **In-toolbar mode switches** (compare period, granularity, chart or table, metric) use `SegmentedControl size="sm"`: a `h-7` track on `bg-muted`, and the active segment on `bg-card` with `text-foreground` and a 1px `border`.

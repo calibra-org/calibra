@@ -56,7 +56,7 @@ export function CountTabs<K extends string>({
                             count={counts[tab.key]}
                             format={(count) => formatNumber(count, locale)}
                             placeholder="–"
-                            className="min-w-4 text-faint text-micro"
+                            className="min-w-4 text-micro text-muted-foreground"
                         />
                     </TabsTrigger>
                 ))}

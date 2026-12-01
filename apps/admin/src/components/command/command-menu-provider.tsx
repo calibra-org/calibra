@@ -82,7 +82,7 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: a quiet field (spec §4.4). */
                 "w-7 justify-center hover:bg-accent hover:text-accent-foreground",
-                "sm:w-auto sm:justify-start sm:border sm:border-transparent sm:bg-muted/60 sm:ps-2 sm:pe-1 sm:text-faint sm:hover:border-input sm:hover:bg-muted/60",
+                "sm:w-auto sm:justify-start sm:border sm:border-transparent sm:bg-muted/60 sm:ps-2 sm:pe-1 sm:text-muted-foreground sm:hover:border-input sm:hover:bg-muted/60",
                 className,
             )}
         >

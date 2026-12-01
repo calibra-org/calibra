@@ -96,17 +96,19 @@
      * picks up the raw-component value (`152 64% 38%`) as the theme color and refuses to generate
      * `.bg-success` / `.text-success` etc. because the value isn't a parseable color expression.
      * Used muted only (a 6px dot, tone text, a /10–/14 tint) — never a solid fill except the
-     * danger confirm button.
+     * danger confirm button. Light values are the spec hues darkened until tone text passes WCAG
+     * AA (≥ 4.5:1) on white, Cloud and the hue's own /10 tint (the old 38–60% lightness gave
+     * 2.3–3.8:1 for "موجودی کم" / "تغییرات منتشرنشده"); white text reads on every fill.
      */
-    --success-h: 152 64% 38%;
-    --warning-h: 35 92% 50%;
-    --danger-h: 0 84% 60%;
-    --info-h: 210 95% 55%;
+    --success-h: 152 64% 28%;
+    --warning-h: 35 92% 30%;
+    --danger-h: 0 84% 44%;
+    --info-h: 210 95% 40%;
 
     /** Paired tone foregrounds — same `-h` suffix dance so the `@theme inline` resolver doesn't
      * eagerly inline these and strip the wrapping `hsl(...)`. */
     --success-foreground-h: 0 0% 100%;
-    --warning-foreground-h: 245 24% 8.8%;
+    --warning-foreground-h: 0 0% 100%;
     --danger-foreground-h: 0 0% 100%;
     --info-foreground-h: 0 0% 100%;
 }
@@ -223,7 +225,7 @@
     --success: var(--success-h);
     --success-foreground: 0 0% 100%;
     --warning: var(--warning-h);
-    --warning-foreground: var(--color-gray-900);
+    --warning-foreground: 0 0% 100%;
     --danger: var(--danger-h);
     --danger-foreground: 0 0% 100%;
     --info: var(--info-h);
