@@ -87,8 +87,8 @@ describe("isValidPageSlug", () => {
         expect(pageSlugProblem(slug)).toBe(reason);
     });
 
-    it("reserves the shell placeholder even though it never normalizes", () => {
-        expect(RESERVED_PAGE_SLUGS).toContain("__shell__");
+    it("lists only slugs a normalized slug can actually be", () => {
+        for (const slug of RESERVED_PAGE_SLUGS) expect(normalizePageSlug(slug)).toBe(slug);
     });
 });
 

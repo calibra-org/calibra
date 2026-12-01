@@ -17,9 +17,10 @@ export const PAGE_SLUG_MAX = 80;
 
 /**
  * Slugs no page may take. The `/pages/` prefix already keeps pages clear of system routes, so the
- * list stays this small: the build-time shell placeholder and two words the admin uses as paths.
+ * list stays this small: two words the admin uses as paths. (The storefront's build-time shell
+ * placeholder needs no entry: it can never be a normalized slug, and the page route only takes ids.)
  */
-export const RESERVED_PAGE_SLUGS: readonly string[] = ["__shell__", "new", "index"];
+export const RESERVED_PAGE_SLUGS: readonly string[] = ["new", "index"];
 
 /** A page id as it appears in a URL (`/pages/{id}`): a positive integer without leading zeros. */
 export const PAGE_ID_PATTERN = /^[1-9]\d{0,17}$/;
