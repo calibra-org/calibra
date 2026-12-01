@@ -8,7 +8,10 @@ import { TrendingDown, TrendingUp } from "#/icons";
 import { formatSignedDelta, roundDelta } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
-/** The metric's meaning category. Retained for call-site compatibility; the tile renders every tone the same quiet way. */
+/**
+ * The metric's category. Kept for call-site compatibility: tiles no longer colour an icon chip by
+ * it (spec §6.5 — no rainbow icon chips); the icon renders muted at the inline end instead.
+ */
 export type StatCardTone = "default" | "success" | "info" | "warning" | "danger" | "neutral";
 
 export interface StatCardDelta {
@@ -41,21 +44,21 @@ interface StatCardProps {
     /** Optional one-line caption rendered under the value (or under the delta when both are set). */
     description?: string;
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
-    /**
-     * @deprecated The tile no longer colours its icon (spec §6.5: no rainbow icon chips). Kept so the
-     * analytics call sites that still pass it keep compiling.
-     */
+    /** The metric's category (kept for call sites; no longer colours anything). */
     tone?: StatCardTone;
     className?: string;
 }
 
+/** A money string's trailing currency word ("۱۲۳٬۰۰۰ تومان" → "تومان"), shown smaller so the figure leads. */
+const TRAILING_UNIT = /^(.*[\d\u0660-\u0669\u06F0-\u06F9])\s+([^\d\u0660-\u0669\u06F0-\u06F9]+)$/u;
+
 /**
- * The universal KPI tile (design-system spec §6.5) used across the dashboard, the analytics reports and
- * customer detail: a `text-meta` muted label, the value in `text-kpi` heading ink with tabular numerals,
- * and a `text-meta` delta in the success / danger tone with a 12px arrow. The icon is optional, 16px,
- * muted, at the inline end — never a coloured chip, so a row of tiles stays calm (`tone` is kept for
- * call-site compatibility and no longer colours anything). The value wraps instead of truncating, so a
- * long toman amount always reads in full; `h-full` lets a grid row equalize on its tallest tile.
+ * Universal KPI tile used across the dashboard and the analytics reports (design-system spec §6.5):
+ * a `text-meta` label with an optional 16px muted icon at the inline end, the value in `text-kpi`
+ * tabular numerals (a currency word after it drops to `text-meta`, so the figure leads), then the
+ * delta in the success / danger tone beside its comparison. No coloured icon chip and no pill
+ * behind the delta. `h-full` lets a grid row of tiles equalize on the tallest sibling, and the value
+ * wraps instead of truncating, so a long toman amount always reads in full.
  */
 export function StatCard({
     label,
@@ -75,28 +78,37 @@ export function StatCard({
     const TrendIcon = trendingUp ? TrendingUp : TrendingDown;
     const formattedDelta = delta ? formatSignedDelta(shownDelta, locale, unit) : null;
 
+    const unitMatch = TRAILING_UNIT.exec(value);
+
     return (
         <CardRoot className={cn("h-full gap-0 overflow-hidden p-0", className)}>
             <CardContent className="flex flex-col gap-1 p-4">
-                <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 font-medium text-meta text-muted-foreground">{label}</span>
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="truncate font-medium text-meta text-muted-foreground">{label}</span>
                     {Icon !== undefined && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                 </div>
                 {loading ? (
-                    /** Occupies exactly one `text-kpi` line box, so a tile is the same height loading and loaded. */
+                    /** Holds the value's exact line box (`h-lh` of `text-kpi`), so a tile is the same height loading and loaded. */
                     <span className="flex h-[1lh] items-center text-kpi">
                         <Skeleton className="h-5 w-24" />
                     </span>
                 ) : (
                     <span className="text-pretty break-words font-semibold text-foreground-heading text-kpi tabular-nums">
-                        {value}
+                        {unitMatch === null ? (
+                            value
+                        ) : (
+                            <>
+                                {unitMatch[1]}
+                                <span className="ms-1 font-medium text-meta text-muted-foreground">{unitMatch[2]}</span>
+                            </>
+                        )}
                     </span>
                 )}
                 {delta !== undefined && (
-                    <div className="flex items-center gap-1.5 text-meta">
+                    <div className="flex min-w-0 items-center gap-1.5 text-meta">
                         <span
                             className={cn(
-                                "inline-flex items-center gap-0.5 font-medium",
+                                "inline-flex shrink-0 items-center gap-0.5 font-medium",
                                 trendingUp ? "text-success" : "text-danger",
                             )}
                         >
@@ -107,7 +119,7 @@ export function StatCard({
                     </div>
                 )}
                 {delta === undefined && reserveDelta && (
-                    <div aria-hidden="true" className="invisible flex items-center text-meta">
+                    <div aria-hidden="true" className="invisible text-meta">
                         {"\u00a0"}
                     </div>
                 )}

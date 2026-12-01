@@ -16,13 +16,13 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
     const [state, formAction, pending] = useActionState(forgotPasswordAction, initialState);
 
     if (state.ok) {
-        return <output className="block text-center text-sm text-success">{t("sent")}</output>;
+        return <output className="block text-center text-ui text-success">{t("sent")}</output>;
     }
 
     return (
         <form action={formAction} className="flex flex-col gap-5">
             <input type="hidden" name="__locale" value={locale} />
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="forgot-email">{t("email")}</Label>
                 <Input
                     id="forgot-email"
@@ -35,11 +35,11 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
                 />
             </div>
             {state.error !== null && (
-                <p role="alert" className="text-danger text-sm">
+                <p role="alert" className="text-danger text-ui">
                     {state.error}
                 </p>
             )}
-            <Button variant="primary" type="submit" className="mt-1" disabled={pending}>
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={pending}>
                 {pending ? "…" : t("submit")}
             </Button>
         </form>

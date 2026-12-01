@@ -157,13 +157,13 @@ export function ZoneDialog({
                             setNameError(null);
                         }}
                     />
-                    {nameError ? <p className="text-destructive text-xs">{nameError}</p> : null}
+                    {nameError ? <p className="text-destructive text-meta">{nameError}</p> : null}
                 </div>
 
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-sm">{t("fallback")}</span>
-                        <span className="text-muted-foreground text-xs">
+                        <span className="font-medium text-ui">{t("fallback")}</span>
+                        <span className="text-muted-foreground text-meta">
                             {zone?.is_fallback ? t("fallbackLocked") : t("fallbackHelp")}
                         </span>
                     </div>
@@ -176,10 +176,10 @@ export function ZoneDialog({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <span className="font-medium text-sm">{t("table.locations")}</span>
-                    <p className="text-muted-foreground text-xs">{t("locationsHelp")}</p>
+                    <span className="font-medium text-ui">{t("table.locations")}</span>
+                    <p className="text-muted-foreground text-meta">{t("locationsHelp")}</p>
                     {locations.length === 0 ? (
-                        <p className="rounded-md border border-dashed px-3 py-4 text-center text-muted-foreground text-sm">
+                        <p className="rounded-md border border-dashed px-3 py-4 text-center text-muted-foreground text-ui">
                             {isFallback ? t("noCountries") : t("noLocations")}
                         </p>
                     ) : (
@@ -187,9 +187,9 @@ export function ZoneDialog({
                             {locations.map((location) => (
                                 <li
                                     key={`${location.type}:${location.code}`}
-                                    className="flex items-center gap-1 rounded-full border bg-muted/40 ps-3 pe-1 text-sm"
+                                    className="flex items-center gap-1 rounded-full border bg-muted/40 ps-3 pe-1 text-ui"
                                 >
-                                    <span className="text-muted-foreground text-xs">{typeLabel(location.type)}:</span>
+                                    <span className="text-muted-foreground text-meta">{typeLabel(location.type)}:</span>
                                     <span dir={location.type === "postcode" ? "ltr" : undefined}>{labelFor(location)}</span>
                                     <IconButton
                                         variant="ghost"
@@ -245,7 +245,7 @@ export function ZoneDialog({
                                         }
                                     }}
                                 />
-                                {draftError ? <p className="text-destructive text-xs">{draftError}</p> : null}
+                                {draftError ? <p className="text-destructive text-meta">{draftError}</p> : null}
                             </div>
                         ) : (
                             <Select value={draftCode} onValueChange={(value) => setDraftCode(String(value))}>

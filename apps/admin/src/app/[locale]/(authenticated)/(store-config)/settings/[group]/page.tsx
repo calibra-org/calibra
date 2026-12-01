@@ -9,6 +9,7 @@ import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
 import { MediaSettings } from "#/views/settings/media/media-settings";
 import { NotificationsSettings } from "#/views/settings/notifications/notifications-settings";
+import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { GenericSettingsView } from "#/views/store-config/settings/generic-settings-view";
 
 interface PageProps {
@@ -58,22 +59,26 @@ export default async function SettingsGroupPage({ params }: PageProps) {
     setRequestLocale(locale);
     if (!isPageGroup(group)) notFound();
     const t = await getTranslations("Settings");
-    /** Each group titles itself, as the branding / tax / shipping / payments sections do. */
-    const header = <PageHeader title={t(`groups.${group}`)} subtitle={t(`groupSubtitles.${group}`)} />;
-
-    if (isDedicatedView(group)) {
-        return (
-            <div className="flex flex-col gap-6">
-                {header}
-                <DedicatedView group={group} />
-            </div>
-        );
-    }
+    /**
+     * Each group titles itself, as the tax / shipping / payments sections do. Form groups save from
+     * the header's one primary (spec §6.8); switch-only groups (checkout, notifications) autosave.
+     */
+    const autosaves = group === "checkout" || group === "notifications";
+    const header = (
+        <PageHeader
+            title={t(`groups.${group}`)}
+            subtitle={t(`groupSubtitles.${group}`)}
+            actions={autosaves ? undefined : <SettingsDiscardButton />}
+            primaryAction={autosaves ? undefined : <SettingsSaveButton />}
+        />
+    );
 
     return (
-        <div className="flex flex-col gap-6">
-            {header}
-            <GenericSettingsView group={group} />
-        </div>
+        <SettingsSaveScope>
+            <div className="flex flex-col gap-5">
+                {header}
+                {isDedicatedView(group) ? <DedicatedView group={group} /> : <GenericSettingsView group={group} />}
+            </div>
+        </SettingsSaveScope>
     );
 }

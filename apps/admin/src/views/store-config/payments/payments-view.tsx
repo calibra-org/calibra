@@ -56,8 +56,8 @@ export function PaymentsView() {
 
     if (data === undefined) {
         return (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                 <Button variant="outline" size="sm" onClick={() => refetch()}>
                     {commonT("retry")}
                 </Button>
@@ -67,7 +67,7 @@ export function PaymentsView() {
 
     return (
         <TooltipProvider>
-            <p className="mb-3 text-muted-foreground text-xs">{sortableT("hint")}</p>
+            <p className="mb-3 text-muted-foreground text-meta">{sortableT("hint")}</p>
             <DataTable<AdminPaymentGateway>
                 columns={[
                     {
@@ -76,7 +76,7 @@ export function PaymentsView() {
                         card: "title",
                         cell: (row) => (
                             <div className="flex items-center gap-2.5">
-                                <ProviderLogo code={row.code} size="lg" name={row.title[locale]} />
+                                <ProviderLogo code={row.code} size="md" name={row.title[locale]} />
                                 <div className="flex min-w-0 flex-col">
                                     <Link
                                         href={`/payments/${row.code}` as never}
@@ -89,7 +89,7 @@ export function PaymentsView() {
                                             <StatusBadge tone="info">{t("devOnly.badge")}</StatusBadge>
                                         </span>
                                     ) : (
-                                        <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
+                                        <span className="text-muted-foreground text-meta">{row.description[locale]}</span>
                                     )}
                                 </div>
                             </div>
@@ -128,10 +128,11 @@ export function PaymentsView() {
                     },
                     {
                         id: "actions",
+                        revealOnHover: true,
                         header: <span className="sr-only">{cols.actions}</span>,
                         cell: (row) => (
                             <div className="flex justify-end">
-                                <IconButton asChild variant="ghost" size="sm" aria-label={commonT("edit")}>
+                                <IconButton asChild variant="ghost" size="xs" aria-label={commonT("edit")}>
                                     <Link href={`/payments/${row.code}` as never}>
                                         <Pencil aria-hidden="true" />
                                     </Link>

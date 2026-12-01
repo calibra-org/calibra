@@ -10,6 +10,7 @@ import { MoneyInput } from "#/components/business/money-input";
 import { ProductPicker } from "#/components/business/product-picker";
 import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker/media-field-preview";
 import { PageHeader } from "#/components/PageHeader";
+import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -183,18 +184,26 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
     };
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex max-w-[72rem] flex-col gap-5">
             <PageHeader
+                back={{ href: "/marketing/collections", label: t("back") }}
                 title={collection === null ? t("newTitle") : collection.title}
                 subtitle={t("subtitle")}
-                actions={
+                badges={
+                    collection === null ? undefined : (
+                        <StatusBadge tone={collection.is_public ? "success" : "neutral"}>
+                            {collection.is_public ? t("statusPublic") : t("statusHidden")}
+                        </StatusBadge>
+                    )
+                }
+                primaryAction={
                     <Button variant="primary" size="sm" onClick={submit} disabled={!canSave}>
                         {t("save")}
                     </Button>
                 }
             />
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="flex flex-col gap-5">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="flex flex-col gap-4">
                     <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-1.5">
@@ -240,10 +249,9 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                         <div className="grid gap-1.5">
                             <Label htmlFor="collection-slug">{t("slug")}</Label>
                             <div className="flex items-center gap-2" dir="ltr">
-                                <span className="font-mono text-muted-foreground text-sm">/collections/</span>
+                                <span className="text-meta text-muted-foreground">/collections/</span>
                                 <Input
                                     id="collection-slug"
-                                    className="font-mono"
                                     value={slug}
                                     aria-invalid={(slug !== "" && !slugValid) || undefined}
                                     onChange={(event) => {
@@ -252,14 +260,19 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                                     }}
                                 />
                             </div>
-                            <p className="text-muted-foreground text-xs">{t("slugHint")}</p>
+                            <p className="text-meta text-muted-foreground">{t("slugHint")}</p>
                         </div>
                     </section>
 
                     <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className="font-semibold text-base">{t("content")}</h2>
-                            <SegmentedControl<CollectionType> value={type} onValueChange={setType} aria-label={t("content")}>
+                            <h2 className="font-semibold text-body">{t("content")}</h2>
+                            <SegmentedControl<CollectionType>
+                                size="sm"
+                                value={type}
+                                onValueChange={setType}
+                                aria-label={t("content")}
+                            >
                                 <SegmentedControlItem value="manual">{t("manual")}</SegmentedControlItem>
                                 <SegmentedControlItem value="rule">{t("rule")}</SegmentedControlItem>
                             </SegmentedControl>
@@ -300,8 +313,8 @@ function ToggleRow({
     return (
         <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-sm">{label}</span>
-                <span className="text-muted-foreground text-xs">{hint}</span>
+                <span className="font-medium text-ui">{label}</span>
+                <span className="text-meta text-muted-foreground">{hint}</span>
             </div>
             <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
         </div>
@@ -325,9 +338,7 @@ function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next
                 }
             />
             {items.length === 0 ? (
-                <p className="rounded-md border border-dashed px-3 py-6 text-center text-muted-foreground text-sm">
-                    {t("noItems")}
-                </p>
+                <p className="rounded-md bg-muted/50 px-3 py-6 text-center text-muted-foreground text-ui">{t("noItems")}</p>
             ) : (
                 <SortableList
                     id="collection-items"
@@ -369,7 +380,7 @@ function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next
 function ItemRow({ item }: { item: PickedItem }) {
     return (
         <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
+            <div className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
                 {item.imageUrl ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
                     <img src={item.imageUrl} alt="" className="size-full object-cover" />
@@ -377,7 +388,7 @@ function ItemRow({ item }: { item: PickedItem }) {
                     <Package aria-hidden="true" className="size-4 text-muted-foreground" />
                 )}
             </div>
-            <span className="truncate text-sm">{item.label}</span>
+            <span className="truncate text-ui">{item.label}</span>
         </div>
     );
 }
@@ -494,7 +505,7 @@ function RuleBuilder({
                 data-testid="rule-preview"
                 aria-live="polite"
             >
-                <p className="font-medium text-sm">
+                <p className="font-medium text-ui">
                     {preview.data
                         ? t("matches", {
                               count: preview.data.count,
@@ -512,9 +523,11 @@ function RuleBuilder({
                                     <img src={product.featured_image_url} alt="" className="size-full object-cover" />
                                 ) : null}
                             </div>
-                            <span className="line-clamp-2 text-xs">{product.name}</span>
+                            <span className="line-clamp-2 text-meta">{product.name}</span>
                             {product.effective_price !== null && product.effective_price !== undefined ? (
-                                <span className="font-medium text-xs tabular-nums">{money.format(product.effective_price)}</span>
+                                <span className="font-medium text-meta tabular-nums">
+                                    {money.format(product.effective_price)}
+                                </span>
                             ) : null}
                         </li>
                     ))}

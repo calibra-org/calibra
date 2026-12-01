@@ -19,6 +19,7 @@ import { formatWithPattern, getActiveDateTimeConfig } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { ProxyError } from "#/lib/queries/api-client";
 import { type AdminProfile, useChangePassword, useProfile, useUpdateProfile } from "#/lib/queries/profile";
+import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope, useSettingsSave } from "#/views/settings/settings-save";
 
 import { AvatarField } from "./avatar-field";
 
@@ -57,24 +58,34 @@ export function ProfileView() {
     const profile = useProfile();
 
     return (
-        <section className="mx-auto flex max-w-3xl flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <Card title={t("details.title")} description={t("details.description")} isLoading={profile.isPending}>
-                {profile.data !== undefined && (
-                    <div className="grid gap-5">
-                        <AvatarField profile={profile.data} />
-                        <DetailsForm profile={profile.data} />
-                    </div>
-                )}
-                {profile.isError && <p className="text-danger text-sm">{t("loadFailed")}</p>}
-            </Card>
-            <Card title={t("password.title")} description={t("password.description")}>
-                <PasswordForm />
-            </Card>
-            {profile.data !== undefined && <AccountFacts profile={profile.data} />}
-        </section>
+        <SettingsSaveScope>
+            <section className="flex max-w-3xl flex-col gap-5">
+                <PageHeader
+                    title={t("title")}
+                    subtitle={t("subtitle")}
+                    actions={<SettingsDiscardButton />}
+                    primaryAction={<SettingsSaveButton label={t("save")} />}
+                />
+                <Card title={t("details.title")} description={t("details.description")} isLoading={profile.isPending}>
+                    {profile.data !== undefined && (
+                        <div className="grid gap-5">
+                            <AvatarField profile={profile.data} />
+                            <DetailsForm profile={profile.data} />
+                        </div>
+                    )}
+                    {profile.isError && <p className="text-danger text-ui">{t("loadFailed")}</p>}
+                </Card>
+                <Card title={t("password.title")} description={t("password.description")}>
+                    <PasswordForm />
+                </Card>
+                {profile.data !== undefined && <AccountFacts profile={profile.data} />}
+            </section>
+        </SettingsSaveScope>
     );
 }
+
+/** The details form the page header's Save submits (the password card keeps its own, secondary, submit). */
+const DETAILS_FORM_ID = "profile-details-form";
 
 function DetailsForm({ profile }: { profile: AdminProfile }) {
     const t = useTranslations("Profile");
@@ -94,6 +105,14 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
     useEffect(() => {
         reset({ display_name: profile.display_name ?? "", email: profile.email ?? "", phone: profile.phone ?? "" });
     }, [profile, reset]);
+
+    useSettingsSave({
+        formId: DETAILS_FORM_ID,
+        dirty: isDirty,
+        canSave: isDirty && !isSubmitting,
+        isSaving: isSubmitting,
+        onDiscard: reset,
+    });
 
     const submit = handleSubmit(async (values) => {
         try {
@@ -119,11 +138,11 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
     });
 
     return (
-        <form onSubmit={submit} className="grid gap-4" noValidate>
+        <form id={DETAILS_FORM_ID} onSubmit={submit} className="grid gap-4" noValidate>
             <div className="grid gap-2">
                 <Label htmlFor="profile-display-name">{t("details.displayName")}</Label>
                 <Input id="profile-display-name" autoComplete="name" {...register("display_name")} />
-                <p className="text-muted-foreground text-xs">{t("details.displayNameHint")}</p>
+                <p className="text-muted-foreground text-meta">{t("details.displayNameHint")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
@@ -137,7 +156,7 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
                         {...register("email")}
                     />
                     {errors.email && (
-                        <p className="text-danger text-xs">{errors.email.message || t("details.errors.emailFormat")}</p>
+                        <p className="text-danger text-meta">{errors.email.message || t("details.errors.emailFormat")}</p>
                     )}
                 </div>
                 <div className="grid gap-2">
@@ -151,13 +170,8 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
                         aria-invalid={errors.phone !== undefined}
                         {...register("phone")}
                     />
-                    {errors.phone && <p className="text-danger text-xs">{errors.phone.message}</p>}
+                    {errors.phone && <p className="text-danger text-meta">{errors.phone.message}</p>}
                 </div>
-            </div>
-            <div className="flex justify-end">
-                <Button variant="primary" type="submit" disabled={!isDirty || isSubmitting} isLoading={isSubmitting}>
-                    {t("save")}
-                </Button>
             </div>
         </form>
     );
@@ -221,7 +235,7 @@ function PasswordForm() {
                     aria-invalid={errors.current_password !== undefined}
                     {...register("current_password")}
                 />
-                {message("current_password") && <p className="text-danger text-xs">{message("current_password")}</p>}
+                {message("current_password") && <p className="text-danger text-meta">{message("current_password")}</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
@@ -234,7 +248,7 @@ function PasswordForm() {
                         aria-invalid={errors.password !== undefined}
                         {...register("password")}
                     />
-                    {message("password") && <p className="text-danger text-xs">{message("password")}</p>}
+                    {message("password") && <p className="text-danger text-meta">{message("password")}</p>}
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="profile-confirm-password">{t("confirm")}</Label>
@@ -247,19 +261,19 @@ function PasswordForm() {
                         {...register("password_confirmation")}
                     />
                     {message("password_confirmation") && (
-                        <p className="text-danger text-xs">{message("password_confirmation")}</p>
+                        <p className="text-danger text-meta">{message("password_confirmation")}</p>
                     )}
                 </div>
             </div>
             <Label className="flex items-center justify-between gap-4 font-normal">
                 <span className="grid gap-0.5">
-                    <span className="text-sm">{t("revokeOthers")}</span>
-                    <span className="text-muted-foreground text-xs">{t("revokeOthersHint")}</span>
+                    <span className="text-ui">{t("revokeOthers")}</span>
+                    <span className="text-muted-foreground text-meta">{t("revokeOthersHint")}</span>
                 </span>
                 <Switch checked={revoke} onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)} />
             </Label>
             <div className="flex justify-end">
-                <Button type="submit" disabled={isSubmitting} isLoading={isSubmitting}>
+                <Button variant="secondary" type="submit" disabled={isSubmitting} isLoading={isSubmitting}>
                     {t("submit")}
                 </Button>
             </div>
@@ -280,13 +294,13 @@ function AccountFacts({ profile }: { profile: AdminProfile }) {
         });
     };
     return (
-        <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-ui sm:grid-cols-2">
             <div className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-xs">{t("lastLogin")}</dt>
+                <dt className="text-muted-foreground text-meta">{t("lastLogin")}</dt>
                 <dd>{format(profile.last_login_at)}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-xs">{t("memberSince")}</dt>
+                <dt className="text-muted-foreground text-meta">{t("memberSince")}</dt>
                 <dd>{format(profile.created_at)}</dd>
             </div>
         </dl>

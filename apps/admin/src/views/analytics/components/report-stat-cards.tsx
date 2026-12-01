@@ -17,7 +17,7 @@ export interface ReportStat {
     delta?: { value: number; comparison: string };
     description?: string;
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
-    /** Drives the icon-block colour so each metric is visually distinct on a row of tiles. */
+    /** The metric's category (kept for call sites; tiles no longer colour by it). */
     tone?: StatCardTone;
     /** When set, the tile becomes a deep-link into the matching report (Overview pattern). */
     href?: string;
@@ -25,18 +25,16 @@ export interface ReportStat {
 
 /**
  * Column counts keyed on the report column's width (container queries), not the viewport: the
- * sidebar eats ~16rem, so a viewport breakpoint put five or seven tiles into a column too narrow for
- * a money value and truncated every number. A tile needs ~15rem (icon + padding + a full amount).
- *
- * Odd counts never leave a hole in the last row: the trailing tiles span the leftover columns
- * (5 tiles read 3 + 2 on a 6-track grid, 7 read 4 + 3 on a 12-track grid).
+ * sidebar takes 15rem, so a viewport breakpoint would squeeze a money value. Tiles in a row are
+ * always equal widths (spec §6.5) — never a 3 + 2 split with stretched trailing tiles; seven tiles
+ * read 4 + 3.
  */
 const COLS: Record<number, string> = {
     2: "@lg:grid-cols-2",
     3: "@3xl:grid-cols-3",
-    4: "@lg:grid-cols-2 @5xl:grid-cols-4",
-    5: "@lg:grid-cols-2 @lg:[&>*:last-child]:col-span-2 @3xl:grid-cols-6 @3xl:[&>*]:col-span-2 @3xl:[&>*:nth-last-child(-n+2)]:col-span-3",
-    7: "@lg:grid-cols-2 @lg:[&>*:last-child]:col-span-2 @3xl:grid-cols-3 @3xl:[&>*:last-child]:col-span-3 @5xl:grid-cols-12 @5xl:[&>*]:col-span-3 @5xl:[&>*:nth-last-child(-n+3)]:col-span-4",
+    4: "@lg:grid-cols-2 @4xl:grid-cols-4",
+    5: "@lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5",
+    7: "@lg:grid-cols-2 @3xl:grid-cols-4",
 };
 
 /**
@@ -90,7 +88,7 @@ export function ReportStatCards({
                         <Link
                             key={item.label}
                             href={item.href as never}
-                            className="block h-full rounded-lg outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block h-full rounded-lg outline-none transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 [&>[data-slot=card-root]]:hover:border-input"
                         >
                             <StatCard
                                 label={item.label}

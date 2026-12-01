@@ -37,7 +37,7 @@ const FIELDS = {
 function Counter({ length, hint, max, locale }: { length: number; hint: LengthHint; max: number; locale: Locale }) {
     const t = useTranslations("Pages.seo");
     return (
-        <span className={cn("text-xs tabular-nums", hint === "ok" ? "text-muted-foreground" : "text-warning")}>
+        <span className={cn("text-meta tabular-nums", hint === "ok" ? "text-muted-foreground" : "text-warning")}>
             {formatNumber(length, locale)} / {formatNumber(max, locale)}
             {hint !== "ok" ? ` · ${t(`hint.${hint}`)}` : null}
         </span>
@@ -74,7 +74,7 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                         {t("en")}
                     </SegmentedControlItem>
                 </SegmentedControl>
-                {!hasEn ? <span className="text-muted-foreground text-xs">{t("enNeedsTitle")}</span> : null}
+                {!hasEn ? <span className="text-muted-foreground text-meta">{t("enNeedsTitle")}</span> : null}
             </div>
 
             <div className="grid content-start gap-2">
@@ -99,11 +99,11 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                     {...register(fields.title)}
                 />
                 {errors[fields.title] !== undefined ? (
-                    <span role="alert" className="text-danger text-xs">
+                    <span role="alert" className="text-danger text-meta">
                         {errors[fields.title]}
                     </span>
                 ) : (
-                    <span className="text-muted-foreground text-xs">{t("titleHint")}</span>
+                    <span className="text-muted-foreground text-meta">{t("titleHint")}</span>
                 )}
             </div>
 
@@ -129,11 +129,11 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                     {...register(fields.description)}
                 />
                 {errors[fields.description] !== undefined ? (
-                    <span role="alert" className="text-danger text-xs">
+                    <span role="alert" className="text-danger text-meta">
                         {errors[fields.description]}
                     </span>
                 ) : (
-                    <span className="text-muted-foreground text-xs">{t("descriptionHint")}</span>
+                    <span className="text-muted-foreground text-meta">{t("descriptionHint")}</span>
                 )}
             </div>
 
@@ -148,7 +148,7 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
             <div className="flex items-start justify-between gap-4 rounded-md border border-border px-3 py-2.5">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <Label htmlFor={ids.noindex}>{t("noindex")}</Label>
-                    <span className="text-muted-foreground text-xs">{t("noindexHint")}</span>
+                    <span className="text-muted-foreground text-meta">{t("noindexHint")}</span>
                 </div>
                 <Controller
                     control={control}
@@ -194,13 +194,13 @@ function SnippetPreview({
     );
     return (
         <figure className="flex flex-col gap-1.5">
-            <figcaption className="text-muted-foreground text-xs">{t("preview")}</figcaption>
-            <div className="flex flex-col gap-0.5 rounded-md border border-border bg-card px-4 py-3" dir={dir} lang={lang}>
-                <span className="block truncate text-muted-foreground text-xs">
+            <figcaption className="text-muted-foreground text-meta">{t("preview")}</figcaption>
+            <div className="flex flex-col gap-0.5 rounded-md bg-muted/50 px-4 py-3" dir={dir} lang={lang}>
+                <span className="block truncate text-muted-foreground text-meta">
                     <bdi dir="ltr">{path}</bdi>
                 </span>
-                <span className="truncate text-info text-base">{title || ui(t("previewNoTitle"))}</span>
-                <span className="line-clamp-2 text-muted-foreground text-sm">{description || ui(t("previewNoDescription"))}</span>
+                <span className="truncate text-body text-link">{title || ui(t("previewNoTitle"))}</span>
+                <span className="line-clamp-2 text-muted-foreground text-ui">{description || ui(t("previewNoDescription"))}</span>
             </div>
         </figure>
     );

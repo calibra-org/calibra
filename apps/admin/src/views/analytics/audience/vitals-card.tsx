@@ -86,7 +86,7 @@ function RatingBadge({ rating, t, className }: { rating: VitalRating | null; t: 
     return (
         <span
             className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-xs",
+                "inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-meta",
                 className,
             )}
         >
@@ -114,12 +114,12 @@ function RatedValue({ cell, t }: { cell: VitalCell | undefined; t: T }) {
 function ChangeLine({ summary, t }: { summary: VitalSummary; t: T }) {
     const locale = useLocale() as Locale;
     const change = vitalChange(summary.p75, summary.previous_p75);
-    if (!change) return <span className="text-muted-foreground text-xs">{t("change.none")}</span>;
+    if (!change) return <span className="text-muted-foreground text-meta">{t("change.none")}</span>;
     const percent = formatPercent(Math.abs(change.percent), locale, 0);
     const stability = summary.metric === "CLS";
     if (Math.abs(change.percent) < 1) {
         return (
-            <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+            <span className="inline-flex items-center gap-1 text-muted-foreground text-meta">
                 <Minus className="size-3.5" aria-hidden="true" />
                 {t("change.same")}
             </span>
@@ -128,7 +128,7 @@ function ChangeLine({ summary, t }: { summary: VitalSummary; t: T }) {
     const Arrow = change.percent < 0 ? ArrowDown : ArrowUp;
     const key = `${change.better ? "better" : "worse"}${stability ? "Cls" : ""}` as const;
     return (
-        <span className={cn("inline-flex items-center gap-1 text-xs", change.better ? "text-success" : "text-danger")}>
+        <span className={cn("inline-flex items-center gap-1 text-meta", change.better ? "text-success" : "text-danger")}>
             <Arrow className="size-3.5" aria-hidden="true" />
             {t(`change.${key}`, { percent })}
         </span>
@@ -160,7 +160,7 @@ function RatingSplit({ cell, t, compact = false }: { cell: VitalCell; t: T; comp
                 }))}
             />
             {compact ? null : (
-                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-xs">
+                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-meta">
                     {RATING_ORDER.map((rating) => (
                         <li key={rating} className="flex items-center gap-1.5">
                             <Swatch color={RATING_COLOR[rating]} />
@@ -178,24 +178,24 @@ function VitalTile({ summary, threshold, t }: { summary: VitalSummary; threshold
     const format = useVitalFormat();
     const metric = summary.metric as VitalMetric;
     return (
-        <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">
+        <li className="flex min-w-0 flex-col gap-3 rounded-md bg-muted/50 p-4">
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-baseline gap-1.5">
-                        <span className="font-medium text-sm">{t(`metrics.${metric}.short`)}</span>
-                        <bdi dir="ltr" className="font-mono text-muted-foreground text-xs">
+                        <span className="font-medium text-ui">{t(`metrics.${metric}.short`)}</span>
+                        <bdi dir="ltr" className="font-mono text-muted-foreground text-meta">
                             {metric}
                         </bdi>
                     </span>
-                    <span className="text-muted-foreground text-xs">{t(`metrics.${metric}.hint`)}</span>
+                    <span className="text-muted-foreground text-meta">{t(`metrics.${metric}.hint`)}</span>
                 </div>
                 <RatingBadge rating={summary.rating} t={t} />
             </div>
-            <span className="font-semibold text-3xl tracking-tight tabular-nums">{format(metric, summary.p75)}</span>
+            <span className="font-semibold text-kpi tabular-nums">{format(metric, summary.p75)}</span>
             <ChangeLine summary={summary} t={t} />
             <RatingSplit cell={summary} t={t} />
             {threshold ? (
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     {t("thresholds", { good: format(metric, threshold.good), poor: format(metric, threshold.poor) })}
                 </span>
             ) : null}
@@ -208,11 +208,11 @@ function DiagnosticRow({ summary, t }: { summary: VitalSummary; t: T }) {
     const format = useVitalFormat();
     const metric = summary.metric as VitalMetric;
     return (
-        <li className="flex min-w-0 flex-col gap-2 rounded-lg border border-border p-3">
+        <li className="flex min-w-0 flex-col gap-2 rounded-md bg-muted/50 p-3">
             <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-baseline gap-1.5">
-                    <span className="truncate font-medium text-sm">{t(`metrics.${metric}.short`)}</span>
-                    <bdi dir="ltr" className="font-mono text-muted-foreground text-xs">
+                    <span className="truncate font-medium text-ui">{t(`metrics.${metric}.short`)}</span>
+                    <bdi dir="ltr" className="font-mono text-muted-foreground text-meta">
                         {metric}
                     </bdi>
                 </span>
@@ -253,7 +253,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
             if (!active || !point || point.value === null) return null;
             const rating = threshold ? rateAgainst(point.value, threshold) : null;
             return (
-                <div className="min-w-40 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-popover">
+                <div className="min-w-40 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-meta shadow-popover">
                     <div className="mb-1 text-muted-foreground">{formatDate(String(label), locale)}</div>
                     <div className="flex items-center justify-between gap-3">
                         <bdi dir="ltr" className="font-mono">
@@ -275,8 +275,8 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-col">
-                    <h3 className="font-medium text-sm">{t("trend.title", { metric: t(`metrics.${metric}.short`) })}</h3>
-                    <span className="text-muted-foreground text-xs">{t("trend.subtitle")}</span>
+                    <h3 className="font-medium text-ui">{t("trend.title", { metric: t(`metrics.${metric}.short`) })}</h3>
+                    <span className="text-muted-foreground text-meta">{t("trend.subtitle")}</span>
                 </div>
                 <SegmentedControl
                     aria-label={t("trend.metric")}
@@ -351,7 +351,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
                     </LineChart>
                 </ResponsiveContainer>
             ) : (
-                <p className="py-10 text-center text-muted-foreground text-sm">{t("trend.empty")}</p>
+                <p className="py-10 text-center text-muted-foreground text-ui">{t("trend.empty")}</p>
             )}
         </section>
     );
@@ -374,7 +374,7 @@ function SliceTable({
     const locale = useLocale() as Locale;
     return (
         <section className="flex min-w-0 flex-col gap-2">
-            <h3 className="font-medium text-sm">{title}</h3>
+            <h3 className="font-medium text-ui">{title}</h3>
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -420,11 +420,11 @@ function WorstPages({ pages, t }: { pages: VitalPageRow[]; t: T }) {
     return (
         <section className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-col">
-                <h3 className="font-medium text-sm">{t("pages.title")}</h3>
-                <span className="text-muted-foreground text-xs">{t("pages.subtitle")}</span>
+                <h3 className="font-medium text-ui">{t("pages.title")}</h3>
+                <span className="text-muted-foreground text-meta">{t("pages.subtitle")}</span>
             </div>
             {pages.length === 0 ? (
-                <p className="py-6 text-center text-muted-foreground text-sm">{t("pages.empty")}</p>
+                <p className="py-6 text-center text-muted-foreground text-ui">{t("pages.empty")}</p>
             ) : (
                 <Table>
                     <TableHeader>
@@ -444,10 +444,10 @@ function WorstPages({ pages, t }: { pages: VitalPageRow[]; t: T }) {
                             <TableRow key={row.key}>
                                 <TableCell>
                                     <span className="flex min-w-0 flex-col">
-                                        <bdi dir="ltr" className="block max-w-[22rem] truncate text-sm" title={row.path}>
+                                        <bdi dir="ltr" className="block max-w-[22rem] truncate text-ui" title={row.path}>
                                             {displayPath(row.path, tA("pages.home"))}
                                         </bdi>
-                                        <span className="text-muted-foreground text-xs">{t(`pageType.${row.page_type}`)}</span>
+                                        <span className="text-muted-foreground text-meta">{t(`pageType.${row.page_type}`)}</span>
                                     </span>
                                 </TableCell>
                                 <TableCell className="text-end tabular-nums">{formatNumber(row.views, locale)}</TableCell>
@@ -493,7 +493,7 @@ function MetricsTable({ metrics, t }: { metrics: VitalSummary[]; t: T }) {
                             <TableCell>
                                 <span className="flex flex-col">
                                     <span>{t(`metrics.${row.metric as VitalMetric}.short`)}</span>
-                                    <bdi dir="ltr" className="font-mono text-muted-foreground text-xs">
+                                    <bdi dir="ltr" className="font-mono text-muted-foreground text-meta">
                                         {row.metric}
                                     </bdi>
                                 </span>
@@ -569,7 +569,7 @@ export function SpeedReport({ report, view }: { report: AudienceVitalsReport; vi
                 />
             </div>
             <WorstPages pages={report.pages} t={t} />
-            <ul className="flex flex-col gap-1 text-muted-foreground text-xs">
+            <ul className="flex flex-col gap-1 text-muted-foreground text-meta">
                 <li className="flex items-start gap-2">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                     {report.sample_rate < 1
@@ -602,7 +602,7 @@ export function SpeedCard() {
         if (error.isError) {
             return (
                 <div className="flex flex-col items-center gap-3 py-10 text-center">
-                    <span className="text-muted-foreground text-sm">{t("error")}</span>
+                    <span className="text-muted-foreground text-ui">{t("error")}</span>
                     <Button variant="outline" size="sm" onClick={error.onRetry} disabled={error.isRetrying}>
                         {t("retry")}
                     </Button>
@@ -613,8 +613,8 @@ export function SpeedCard() {
             return (
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <Gauge className="size-6 text-muted-foreground" aria-hidden="true" />
-                    <span className="font-medium text-sm">{t("empty.title")}</span>
-                    <span className="max-w-md text-muted-foreground text-xs">{t("empty.description")}</span>
+                    <span className="font-medium text-ui">{t("empty.title")}</span>
+                    <span className="max-w-md text-muted-foreground text-meta">{t("empty.description")}</span>
                 </div>
             );
         }

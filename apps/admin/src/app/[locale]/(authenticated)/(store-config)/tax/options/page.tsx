@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "#/components/PageHeader";
+import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { TaxOptionsView } from "#/views/store-config/tax/tax-options-view";
 
 interface PageProps {
@@ -21,9 +22,16 @@ export default async function TaxOptionsPage({ params }: PageProps) {
     const t = await getTranslations("Tax");
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <TaxOptionsView />
-        </section>
+        <SettingsSaveScope>
+            <section className="flex flex-col gap-3">
+                <PageHeader
+                    title={t("title")}
+                    subtitle={t("subtitle")}
+                    actions={<SettingsDiscardButton />}
+                    primaryAction={<SettingsSaveButton />}
+                />
+                <TaxOptionsView />
+            </section>
+        </SettingsSaveScope>
     );
 }

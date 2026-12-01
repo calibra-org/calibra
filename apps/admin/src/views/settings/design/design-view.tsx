@@ -27,17 +27,17 @@ export function DesignView() {
     const composable = status.data?.composable ?? true;
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="grid max-w-[72rem] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <Card title={t("design.title")} description={t("design.subtitle")} data-testid="design-open-card">
                 <div className="flex flex-col gap-5">
-                    <p className="text-muted-foreground text-sm leading-7">{t("design.intro")}</p>
+                    <p className="text-muted-foreground text-body">{t("design.intro")}</p>
                     {!composable ? (
-                        <p role="note" className="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm">
+                        <p role="note" className="rounded-md bg-muted/50 px-3 py-2 text-ui">
                             {t("design.notComposable")}
                         </p>
                     ) : null}
                     <div className="flex flex-col gap-2">
-                        <span className="font-medium text-sm" id="design-start-on">
+                        <span className="font-medium text-ui" id="design-start-on">
                             {t("design.startOn")}
                         </span>
                         <SegmentedControl<DesignPage>
@@ -59,7 +59,7 @@ export function DesignView() {
                             <Palette className="size-4" aria-hidden="true" />
                             {t("design.open")}
                         </Button>
-                        <span className="flex items-center gap-1 text-muted-foreground text-xs">
+                        <span className="flex items-center gap-1 text-muted-foreground text-meta">
                             <ExternalLink className="size-3.5" aria-hidden="true" />
                             {t("design.opensInNewTab")}
                         </span>
@@ -67,13 +67,13 @@ export function DesignView() {
                 </div>
             </Card>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
                 <Card title={t("design.liveTitle")} isLoading={status.isPending} data-testid="design-live-card">
                     {status.isError ? (
-                        <p className="text-danger text-sm">{t("design.loadFailed")}</p>
+                        <p className="text-danger text-ui">{t("design.loadFailed")}</p>
                     ) : status.data?.published ? (
-                        <div className="flex flex-col gap-2 text-sm">
-                            <span className="font-semibold text-base">
+                        <div className="flex flex-col gap-2 text-ui">
+                            <span className="font-semibold text-body">
                                 {t("design.version", { number: formatNumber(status.data.published.number, locale) })}
                             </span>
                             <span className="text-muted-foreground">
@@ -91,7 +91,7 @@ export function DesignView() {
                             </Badge>
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-2 text-sm">
+                        <div className="flex flex-col gap-2 text-ui">
                             <span className="text-muted-foreground">{t("design.neverPublished")}</span>
                             {status.data?.has_unpublished_changes ? (
                                 <Badge variant="secondary" tone="warning" className="self-start">
@@ -100,13 +100,16 @@ export function DesignView() {
                             ) : null}
                         </div>
                     )}
-                    <p className="mt-3 flex items-start gap-2 text-muted-foreground text-xs">
+                    <p className="mt-3 flex items-start gap-2 text-muted-foreground text-meta">
                         <History className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         {t("design.versionsHint")}
                     </p>
                 </Card>
                 <Card title={t("design.movedTitle")}>
-                    <p className="text-muted-foreground text-sm leading-7">{t("design.movedBody")}</p>
+                    <ul className="flex list-disc flex-col gap-1.5 ps-4 text-muted-foreground text-ui marker:text-faint">
+                        <li>{t("design.movedShop")}</li>
+                        <li>{t("design.movedAdmin")}</li>
+                    </ul>
                 </Card>
             </div>
         </div>

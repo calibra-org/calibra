@@ -6,14 +6,11 @@ import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
-import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Spinner } from "#/components/ui/spinner";
-import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
@@ -25,6 +22,7 @@ import {
     useUpdateSettingsGroup,
 } from "#/lib/queries/settings-groups";
 import { cn } from "#/lib/utils";
+import { useSettingsSave } from "#/views/settings/settings-save";
 
 type FieldKey = keyof AdminSettingsGroupValues;
 type FieldKind = "number" | "switch" | "url" | "phone" | "text";
@@ -76,7 +74,7 @@ export function GenericSettingsView({ group }: { group: SettingsGroupKey }) {
     const { data, isPending, refetch } = useSettingsGroup(group);
 
     if (isPending) {
-        return <Skeleton className="h-64 w-full rounded-xl" />;
+        return <Skeleton className="h-64 w-full rounded-lg" />;
     }
     if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <SettingsGroupForm group={group} data={data} />;
@@ -84,7 +82,6 @@ export function GenericSettingsView({ group }: { group: SettingsGroupKey }) {
 
 function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: AdminSettingsGroup }) {
     const t = useTranslations("Settings.groupForms");
-    const tRoot = useTranslations("Settings");
     const update = useUpdateSettingsGroup(group);
     const fields = GROUP_FIELDS[group];
 
@@ -101,6 +98,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
     const defaults: FormValues = {};
     for (const field of fields) defaults[field.key] = data.values[field.key] as string | number | boolean;
 
+    const formId = `settings-${group}-form`;
     const { control, register, handleSubmit, reset, formState } = useForm<FormValues>({
         resolver: zodResolver(schema),
         defaultValues: defaults,
@@ -122,11 +120,19 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
         });
     });
 
+    useSettingsSave({
+        formId,
+        dirty: formState.isDirty,
+        canSave: formState.isDirty && !update.isPending,
+        isSaving: update.isPending,
+        onDiscard: reset,
+    });
+
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+        <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-6">
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{t(`${group}.title`)}</CardTitle>
+                    <CardTitle>{t(`${group}.title`)}</CardTitle>
                     <CardDescription>{t(`${group}.subtitle`)}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-6 pt-2">
@@ -135,14 +141,14 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                         const isToggle = field.kind === "switch";
                         const error = formState.errors[field.key]?.message;
                         /** Toggles stack help under their label; other fields put it under the input, as branding and profile do. */
-                        const help = <p className="text-muted-foreground text-xs">{t(`fields.${field.key}.help`)}</p>;
+                        const help = <p className="text-muted-foreground text-meta">{t(`fields.${field.key}.help`)}</p>;
                         return (
                             <div
                                 key={field.key}
                                 className={cn("flex flex-col gap-1.5", isToggle && "flex-row items-center justify-between gap-3")}
                             >
                                 <div className={cn("flex flex-col gap-0.5", isToggle && "flex-1")}>
-                                    <Label htmlFor={id} className="text-sm">
+                                    <Label htmlFor={id} className="text-ui">
                                         {t(`fields.${field.key}.label`)}
                                     </Label>
                                     {isToggle ? help : null}
@@ -180,7 +186,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                                             {...register(field.key)}
                                         />
                                     )}
-                                    {error ? <p className="mt-1.5 text-destructive text-xs">{error}</p> : null}
+                                    {error ? <p className="mt-1.5 text-destructive text-meta">{error}</p> : null}
                                     {!isToggle && !error ? <div className="mt-1.5">{help}</div> : null}
                                 </div>
                             </div>
@@ -188,21 +194,6 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                     })}
                 </CardContent>
             </Card>
-
-            <StickyActionBar open={formState.isDirty}>
-                <div className="flex items-center gap-4">
-                    <span className={cn("text-sm", update.isError ? "text-destructive" : "font-medium text-foreground")}>
-                        {update.isError ? t("saveError") : t("unsaved")}
-                    </span>
-                    <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
-                        {t("discard")}
-                    </Button>
-                    <Button variant="primary" type="submit" disabled={!formState.isDirty || update.isPending} className="gap-2">
-                        {update.isPending ? <Spinner /> : null}
-                        {tRoot("save")}
-                    </Button>
-                </div>
-            </StickyActionBar>
         </form>
     );
 }

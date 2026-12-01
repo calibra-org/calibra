@@ -86,7 +86,7 @@ export function SlugField({
             >
                 <span
                     dir="ltr"
-                    className="flex shrink-0 items-center border-input border-e bg-muted/50 px-2.5 text-muted-foreground text-xs"
+                    className="flex shrink-0 items-center border-input border-e bg-muted/50 px-2.5 text-muted-foreground text-meta"
                 >
                     /pages/
                 </span>
@@ -111,7 +111,7 @@ export function SlugField({
                     data-testid="page-slug-input"
                 />
             </div>
-            <div id={`${id}-hint`} className="flex flex-col gap-1 text-xs">
+            <div id={`${id}-hint`} className="flex flex-col gap-1 text-meta">
                 <span className="text-muted-foreground">
                     {t("preview")}{" "}
                     <bdi dir="ltr" className="text-foreground">

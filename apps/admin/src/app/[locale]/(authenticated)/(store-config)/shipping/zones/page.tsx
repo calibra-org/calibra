@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PageHeader } from "#/components/PageHeader";
 import { ShippingZonesView } from "#/views/store-config/shipping/shipping-zones-view";
 
 interface PageProps {
@@ -21,9 +20,8 @@ export default async function ShippingZonesPage({ params }: PageProps) {
     const t = await getTranslations("Shipping");
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <ShippingZonesView />
+        <section className="flex flex-col gap-3">
+            <ShippingZonesView header={{ title: t("title"), subtitle: t("subtitle") }} />
         </section>
     );
 }

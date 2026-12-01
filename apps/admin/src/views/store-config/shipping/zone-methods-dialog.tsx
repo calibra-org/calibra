@@ -103,7 +103,7 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                         <Skeleton className="h-14 w-full rounded-md" />
                     </div>
                 ) : rows.length === 0 ? (
-                    <p className="rounded-md border border-dashed px-3 py-6 text-center text-muted-foreground text-sm">
+                    <p className="rounded-md border border-dashed px-3 py-6 text-center text-muted-foreground text-ui">
                         {t("empty")}
                     </p>
                 ) : (
@@ -117,8 +117,8 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                         renderOverlay={(row) => (
                             <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3">
                                 <ProviderLogo code={methodLogoCode(row)} name={row.title} size="md" />
-                                <span className="truncate font-medium text-sm">{row.title}</span>
-                                <span className="font-mono text-muted-foreground text-xs">{row.method_code}</span>
+                                <span className="truncate font-medium text-ui">{row.title}</span>
+                                <span className="font-mono text-muted-foreground text-meta">{row.method_code}</span>
                             </div>
                         )}
                     >
@@ -222,11 +222,11 @@ function ZoneMethodRow({
             <ProviderLogo code={methodLogoCode(row)} name={row.title} size="lg" />
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-center gap-2">
-                    <span className="truncate font-medium text-sm">{row.title}</span>
-                    <span className="font-mono text-muted-foreground text-xs">{row.method_code}</span>
+                    <span className="truncate font-medium text-ui">{row.title}</span>
+                    <span className="font-mono text-muted-foreground text-meta">{row.method_code}</span>
                     {!row.settings.taxable ? <StatusBadge tone="neutral">{t("untaxed")}</StatusBadge> : null}
                 </div>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     {price}
                     {transit ? ` · ${transit}` : ""}
                 </span>
@@ -344,16 +344,16 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                     aria-invalid={stepError}
                 />
                 {stepError ? (
-                    <p className="text-destructive text-xs">
+                    <p className="text-destructive text-meta">
                         {t("minAmountStep", { step: formatMoney(FREE_SHIPPING_STEP_MINOR, locale) })}
                     </p>
                 ) : (
-                    <p className="text-muted-foreground text-xs">{isFree ? t("minAmountHelp") : t("costHelp")}</p>
+                    <p className="text-muted-foreground text-meta">{isFree ? t("minAmountHelp") : t("costHelp")}</p>
                 )}
             </div>
             {isCarrier ? (
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <span className="font-medium text-sm">{t("transit")}</span>
+                    <span className="font-medium text-ui">{t("transit")}</span>
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="w-32">
                             <NumberField
@@ -366,7 +366,7 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                                 aria-invalid={transitError}
                             />
                         </div>
-                        <span className="text-muted-foreground text-sm">–</span>
+                        <span className="text-muted-foreground text-ui">–</span>
                         <div className="w-32">
                             <NumberField
                                 value={transitMax}
@@ -379,15 +379,15 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                             />
                         </div>
                     </div>
-                    <p className={transitError ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
+                    <p className={transitError ? "text-destructive text-meta" : "text-muted-foreground text-meta"}>
                         {transitError ? tEditor("transitRange") : t("transitHelp", { range: defaultRange })}
                     </p>
                 </div>
             ) : null}
             <div className="flex items-center justify-between gap-4 sm:col-span-2">
                 <div className="flex flex-col gap-0.5">
-                    <span className="font-medium text-sm">{t("taxable")}</span>
-                    <span className="text-muted-foreground text-xs">{t("taxableHelp")}</span>
+                    <span className="font-medium text-ui">{t("taxable")}</span>
+                    <span className="text-muted-foreground text-meta">{t("taxableHelp")}</span>
                 </div>
                 <Switch checked={taxable} onCheckedChange={setTaxable} aria-label={t("taxable")} />
             </div>

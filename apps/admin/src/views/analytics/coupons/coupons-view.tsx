@@ -1,15 +1,15 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { BadgePercent, CircleDollarSign } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { BadgePercent, HandCoins } from "#/icons";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
@@ -46,7 +46,7 @@ export function CouponsView() {
             label: t("metrics.amount"),
             value: money(totals?.amount ?? 0),
             delta: buildDelta(totals?.amount ?? 0, prior?.amount, cmp),
-            icon: CircleDollarSign,
+            icon: HandCoins,
             tone: "warning",
         },
     ];
@@ -61,11 +61,8 @@ export function CouponsView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="font-semibold text-xl tracking-tight">{t("reports.coupons")}</h1>
-                <FreshnessChip generatedAt={stats.data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("reports.coupons")} generatedAt={stats.data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -80,7 +77,6 @@ export function CouponsView() {
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
                 {...statsError}
-                tone="warning"
             />
 
             <ReportTableCard<CouponsReportRow>

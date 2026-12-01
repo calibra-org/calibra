@@ -15,7 +15,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { LogOut, Monitor, Moon, Store, Sun, User } from "#/icons";
+import { LogOut, Store, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
 import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useProfile } from "#/lib/queries/profile";
@@ -32,11 +32,7 @@ const LANGUAGES: readonly { locale: Locale; label: string }[] = [
     { locale: "en", label: "English" },
 ];
 
-const THEMES: readonly { value: ThemePreference; icon: typeof Sun }[] = [
-    { value: "light", icon: Sun },
-    { value: "dark", icon: Moon },
-    { value: "system", icon: Monitor },
-];
+const THEMES: readonly ThemePreference[] = ["light", "dark", "system"];
 
 interface AccountMenuProps {
     displayName: string;
@@ -106,9 +102,9 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-72 max-w-[calc(100vw-1.5rem)] p-1.5">
                 <div className="flex items-center gap-3 px-2 pt-1.5 pb-2.5">
-                    <UserAvatar image={image} displayName={displayName} email={email} px={40} className="size-10 text-sm" />
+                    <UserAvatar image={image} displayName={displayName} email={email} px={36} className="size-9 text-ui" />
                     <div className="flex min-w-0 flex-col">
-                        {name !== null && <span className="truncate font-medium text-sm">{name}</span>}
+                        {name !== null && <span className="truncate font-medium text-ui">{name}</span>}
                         <bdi
                             dir="ltr"
                             className={cn(
@@ -120,7 +116,7 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                             {email}
                         </bdi>
                         {shopName !== null && (
-                            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-muted-foreground text-xs">
+                            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-meta text-muted-foreground">
                                 <Store className="size-3 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{shopName}</span>
                             </span>
@@ -143,7 +139,7 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuGroupLabel className="text-[0.6875rem] normal-case tracking-normal">
+                    <DropdownMenuGroupLabel className="text-meta normal-case tracking-normal">
                         {t("language")}
                     </DropdownMenuGroupLabel>
                     <DropdownMenuRadioGroup value={locale} onValueChange={switchLanguage}>
@@ -156,14 +152,14 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuGroupLabel className="text-[0.6875rem] normal-case tracking-normal">
+                    <DropdownMenuGroupLabel className="text-meta normal-case tracking-normal">
                         {themeT("label")}
                     </DropdownMenuGroupLabel>
                     <DropdownMenuRadioGroup value={theme} onValueChange={(next) => setTheme(next as ThemePreference)}>
-                        {THEMES.map(({ value, icon: Icon }) => (
+                        {/** Label only: the radio dot holds the icon column, so every label lines up on one inline-start edge (spec §6.10). */}
+                        {THEMES.map((value) => (
                             <DropdownMenuRadioItem key={value} value={value}>
-                                <span className="flex-1">{themeT(value)}</span>
-                                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                                {themeT(value)}
                             </DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>

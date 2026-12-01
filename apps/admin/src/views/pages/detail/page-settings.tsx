@@ -199,7 +199,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             data-testid="page-title-fa"
                         />
                         {errors.titleFa !== undefined || titleMissing ? (
-                            <span role="alert" className="text-danger text-xs">
+                            <span role="alert" className="text-danger text-meta">
                                 {errors.titleFa ?? t("titleRequired")}
                             </span>
                         ) : null}
@@ -218,7 +218,9 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             {...form.register("titleEn")}
                             data-testid="page-title-en"
                         />
-                        <span className={errors.titleEn !== undefined ? "text-danger text-xs" : "text-muted-foreground text-xs"}>
+                        <span
+                            className={errors.titleEn !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}
+                        >
                             {errors.titleEn ??
                                 (saved.titleEn !== "" && (values.titleEn ?? "").trim() === ""
                                     ? t("titleEnRemoved")
@@ -246,18 +248,21 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                         {values.slug !== undefined &&
                         values.slug.replace(/-+$/, "") !== page.slug &&
                         page.published_at !== null ? (
-                            <p className="flex items-start gap-2 text-muted-foreground text-xs" data-testid="page-rename-notice">
+                            <p
+                                className="flex items-start gap-2 text-muted-foreground text-meta"
+                                data-testid="page-rename-notice"
+                            >
                                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                                 {t("renameNotice")}
                             </p>
                         ) : null}
                         {page.old_slugs.length > 0 ? (
                             <div className="flex flex-col gap-1">
-                                <span className="text-muted-foreground text-xs">{t("oldSlugs")}</span>
+                                <span className="text-muted-foreground text-meta">{t("oldSlugs")}</span>
                                 <ul className="flex flex-wrap gap-1.5">
                                     {page.old_slugs.map((slug) => (
                                         <li key={slug}>
-                                            <bdi dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                                            <bdi dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-meta">
                                                 {readablePagePath(slug)}
                                             </bdi>
                                         </li>
@@ -294,7 +299,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             />
                         )}
                     />
-                    <span className={errors.ogImage !== undefined ? "text-danger text-xs" : "text-muted-foreground text-xs"}>
+                    <span className={errors.ogImage !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}>
                         {errors.ogImage ?? t("ogImageHint")}
                     </span>
                 </div>
@@ -315,7 +320,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
             body: references.isPending ? (
                 <Skeleton className="h-16" />
             ) : references.data === undefined || references.data.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("notLinked")}</p>
+                <p className="text-muted-foreground text-ui">{t("notLinked")}</p>
             ) : (
                 <PageReferenceList references={references.data} />
             ),
@@ -324,7 +329,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
             id: "details",
             title: t("sections.details"),
             body: (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-ui">
                     <dt className="text-muted-foreground">{t("detail.published")}</dt>
                     <dd
                         className="text-end"
@@ -357,78 +362,37 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
     return (
         <FormProvider {...form}>
             <DetailPageShell
+                back={{ href: "/pages", label: t("backToList") }}
                 title={
-                    <span className="flex min-w-0 items-center gap-3">
-                        <span className="truncate" title={title}>
-                            <bdi>{title}</bdi>
-                        </span>
-                        <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />
+                    <span className="block truncate" title={title}>
+                        <bdi>{title}</bdi>
                     </span>
                 }
+                badges={<PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />}
                 subtitle={
                     dirty ? (
                         t("unsaved")
                     ) : storeUrl !== null ? (
-                        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs hover:underline">
+                        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-meta hover:underline">
                             <bdi dir="ltr">{readablePagePath(page.slug)}</bdi>
                         </a>
                     ) : (
-                        <bdi dir="ltr" className="text-xs">
+                        <bdi dir="ltr" className="text-meta">
                             {readablePagePath(page.slug)}
                         </bdi>
                     )
                 }
                 headerActions={
+                    /**
+                     * Spec §4.5 order, inline-end last: overflow, secondary actions, then the one
+                     * primary — "Edit in Composer" while the form is pristine, Save once it has changes.
+                     */
                     <div className="flex flex-wrap items-center gap-2">
-                        {dirty ? (
-                            <>
-                                <Button type="button" variant="ghost" onClick={discard} disabled={update.isPending}>
-                                    {t("discard")}
-                                </Button>
-                                <Button
-                                    variant="primary"
-                                    type="button"
-                                    isLoading={update.isPending}
-                                    disabled={blocked}
-                                    onClick={() => void save()}
-                                    data-testid="page-save"
-                                >
-                                    <Save className="me-2 size-4" aria-hidden="true" />
-                                    {t("save")}
-                                </Button>
-                            </>
-                        ) : null}
-                        {!trashed && page.composable ? (
-                            // oxlint-disable-next-line raayti/single-primary-action -- swaps with Save: primary only while the form is pristine, when Save is hidden
-                            <Button
-                                type="button"
-                                variant={dirty ? "outline" : "primary"}
-                                onClick={() => actions.editInComposer(page.id)}
-                                data-testid="page-edit-in-composer"
-                            >
-                                <Palette className="me-2 size-4" aria-hidden="true" />
-                                {tp("actions.editInComposer")}
-                            </Button>
-                        ) : null}
-                        {storeUrl !== null && !dirty ? (
-                            <Button variant="outline" asChild>
-                                <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
-                                    <ExternalLink className="me-2 size-4" aria-hidden="true" />
-                                    {tp("actions.viewOnStore")}
-                                </a>
-                            </Button>
-                        ) : null}
-                        {trashed ? (
-                            <Button type="button" variant="outline" onClick={() => void actions.restorePage(page.id)}>
-                                <ArchiveRestore className="me-2 size-4" aria-hidden="true" />
-                                {tp("actions.restore")}
-                            </Button>
-                        ) : null}
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={(props) => (
-                                    <Button {...props} type="button" variant="outline" aria-label={t("more")}>
-                                        <MoreHorizontal className="size-4" aria-hidden="true" />
+                                    <Button {...props} type="button" variant="ghost" size="icon-sm" aria-label={t("more")}>
+                                        <MoreHorizontal aria-hidden="true" />
                                     </Button>
                                 )}
                             />
@@ -470,6 +434,52 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                                 )}
                             </DropdownMenuContent>
                         </DropdownMenu>
+                        {trashed ? (
+                            <Button type="button" variant="outline" size="sm" onClick={() => void actions.restorePage(page.id)}>
+                                <ArchiveRestore aria-hidden="true" />
+                                {tp("actions.restore")}
+                            </Button>
+                        ) : null}
+                        {storeUrl !== null && !dirty ? (
+                            <Button variant="outline" size="sm" asChild>
+                                <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
+                                    <ExternalLink aria-hidden="true" />
+                                    {tp("actions.viewOnStore")}
+                                </a>
+                            </Button>
+                        ) : null}
+                        {dirty ? (
+                            <Button type="button" variant="ghost" size="sm" onClick={discard} disabled={update.isPending}>
+                                {t("discard")}
+                            </Button>
+                        ) : null}
+                        {!trashed && page.composable ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={dirty ? "outline" : "primary"}
+                                onClick={() => actions.editInComposer(page.id)}
+                                data-testid="page-edit-in-composer"
+                            >
+                                <Palette aria-hidden="true" />
+                                {tp("actions.editInComposer")}
+                            </Button>
+                        ) : null}
+                        {dirty ? (
+                            // oxlint-disable-next-line raayti/single-primary-action -- swaps with "Edit in Composer": Save only renders while the form is dirty, when that one turns outline
+                            <Button
+                                variant="primary"
+                                size="sm"
+                                type="button"
+                                isLoading={update.isPending}
+                                disabled={blocked}
+                                onClick={() => void save()}
+                                data-testid="page-save"
+                            >
+                                <Save aria-hidden="true" />
+                                {t("save")}
+                            </Button>
+                        ) : null}
                     </div>
                 }
                 banner={<SettingsBanner page={page} />}
@@ -513,7 +523,7 @@ function SettingsBanner({ page }: { page: AdminPage }) {
         return (
             <div
                 role="note"
-                className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm"
+                className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-ui"
             >
                 <Trash2 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                 <span>{t("trashedBanner")}</span>
@@ -522,7 +532,7 @@ function SettingsBanner({ page }: { page: AdminPage }) {
     }
     if (!page.composable) {
         return (
-            <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-sm">
+            <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-ui">
                 <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
                 <div className="flex flex-col gap-0.5">
                     <span className="font-medium">{tp("notComposable.title")}</span>

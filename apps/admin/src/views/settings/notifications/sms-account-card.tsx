@@ -37,7 +37,7 @@ const TEMPLATE_RE = /^[A-Za-z0-9_.:,-]*$/;
  */
 export function SmsAccountCard() {
     const { data, isPending, refetch } = useSmsSettings();
-    if (isPending) return <Skeleton className="h-80 w-full rounded-xl" />;
+    if (isPending) return <Skeleton className="h-80 w-full rounded-lg" />;
     if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <SmsAccountForm key={`${data.driver ?? "platform"}:${data.api_key_set}`} data={data} />;
 }
@@ -83,7 +83,7 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
         <Card>
             <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
+                    <CardTitle className="flex items-center gap-2 text-body">
                         <KeyRound className="size-4 text-muted-foreground" aria-hidden />
                         {t("title")}
                     </CardTitle>
@@ -95,7 +95,7 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
             </CardHeader>
             <CardContent className="flex flex-col gap-5 pt-0">
                 <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm">{t("provider")}</Label>
+                    <Label className="text-ui">{t("provider")}</Label>
                     <SegmentedControl aria-label={t("provider")} value={choice} onValueChange={setChoice} className="self-start">
                         <SegmentedControlItem value="platform">
                             <ProviderLogo code="platform" size="xs" />
@@ -108,7 +108,7 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
                             </SegmentedControlItem>
                         ))}
                     </SegmentedControl>
-                    <p className="text-muted-foreground text-xs">{own ? t("ownHelp") : t("platformHelp")}</p>
+                    <p className="text-muted-foreground text-meta">{own ? t("ownHelp") : t("platformHelp")}</p>
                 </div>
 
                 {own ? (
@@ -182,14 +182,14 @@ function Field({
 }) {
     return (
         <div className="flex w-full max-w-md flex-col gap-1.5">
-            <Label htmlFor={id} className="text-sm">
+            <Label htmlFor={id} className="text-ui">
                 {label}
             </Label>
             {children}
             {error ? (
-                <p className="text-destructive text-xs">{error}</p>
+                <p className="text-destructive text-meta">{error}</p>
             ) : (
-                <p className="text-muted-foreground text-xs">{help}</p>
+                <p className="text-muted-foreground text-meta">{help}</p>
             )}
         </div>
     );
@@ -204,16 +204,16 @@ function WebhookUrl({ url }: { url: string }) {
     };
     return (
         <div className="flex flex-col gap-1.5">
-            <Label className="text-sm">{t("webhookUrl")}</Label>
+            <Label className="text-ui">{t("webhookUrl")}</Label>
             <div className="flex max-w-2xl items-center gap-2 rounded-md border bg-muted/40 px-3 py-2">
-                <code dir="ltr" className="min-w-0 flex-1 truncate font-mono text-xs">
+                <code dir="ltr" className="min-w-0 flex-1 truncate font-mono text-meta">
                     {url}
                 </code>
                 <Button type="button" variant="ghost" size="sm" onClick={copy} aria-label={t("copy")}>
                     <Copy className="size-3.5" aria-hidden />
                 </Button>
             </div>
-            <p className="text-muted-foreground text-xs">{t("webhookHelp")}</p>
+            <p className="text-muted-foreground text-meta">{t("webhookHelp")}</p>
         </div>
     );
 }
@@ -236,11 +236,11 @@ function TestSms({ disabled }: { disabled: boolean }) {
     return (
         <div className="flex flex-col gap-3 border-border border-t pt-5">
             <div className="flex flex-col gap-0.5">
-                <span className="flex items-center gap-2 font-medium text-sm">
+                <span className="flex items-center gap-2 font-medium text-ui">
                     <MessageSquare className="size-4 text-muted-foreground" aria-hidden />
                     {t("title")}
                 </span>
-                <p className="text-muted-foreground text-xs">{disabled ? t("saveFirst") : t("subtitle")}</p>
+                <p className="text-muted-foreground text-meta">{disabled ? t("saveFirst") : t("subtitle")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <Input
@@ -299,7 +299,7 @@ function TestResult({ result }: { result: AdminSmsTestResult }) {
                     : "flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3"
             }
         >
-            <span className="flex items-center gap-2 font-medium text-sm">
+            <span className="flex items-center gap-2 font-medium text-ui">
                 {result.ok ? (
                     <CheckCircle2 className="size-4 text-success" aria-hidden />
                 ) : (
@@ -307,7 +307,7 @@ function TestResult({ result }: { result: AdminSmsTestResult }) {
                 )}
                 {result.ok ? t("ok") : t("failed")}
             </span>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-meta">
                 {rows
                     .filter(([, value]) => value !== null && value !== undefined && value !== "")
                     .map(([label, value]) => (

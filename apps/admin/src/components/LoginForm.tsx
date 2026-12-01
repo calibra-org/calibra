@@ -37,7 +37,7 @@ export function LoginForm({ locale }: LoginFormProps) {
         <form action={formAction} className="flex flex-col gap-5">
             <input type="hidden" name="__locale" value={locale} />
 
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="login-email">{t("email")}</Label>
                 <Input
                     id="login-email"
@@ -51,7 +51,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                 />
             </div>
 
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="login-password">{t("password")}</Label>
                 <Input
                     id="login-password"
@@ -66,12 +66,12 @@ export function LoginForm({ locale }: LoginFormProps) {
             </div>
 
             {state.error !== null && (
-                <p role="alert" className="text-danger text-sm">
+                <p role="alert" className="text-danger text-ui">
                     {state.error}
                 </p>
             )}
 
-            <Button variant="primary" type="submit" className="mt-1" disabled={pending || state.ok}>
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={pending || state.ok}>
                 {pending || state.ok ? "…" : t("submit")}
             </Button>
         </form>

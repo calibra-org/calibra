@@ -27,7 +27,7 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
             <input type="hidden" name="__locale" value={locale} />
             <input type="hidden" name="token" value={token} />
 
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="reset-password">{t("password")}</Label>
                 <Input
                     id="reset-password"
@@ -39,10 +39,10 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
                     minLength={8}
                     aria-invalid={state.error !== null}
                 />
-                <span className="text-muted-foreground text-xs">{t("passwordHint")}</span>
+                <span className="text-muted-foreground text-meta">{t("passwordHint")}</span>
             </div>
 
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex flex-col gap-1.5 text-ui">
                 <Label htmlFor="reset-confirm">{t("confirm")}</Label>
                 <Input
                     id="reset-confirm"
@@ -57,13 +57,13 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
             </div>
 
             {state.error !== null && (
-                <p role="alert" className="text-danger text-sm">
+                <p role="alert" className="text-danger text-ui">
                     {state.error}
                 </p>
             )}
-            {state.ok && <output className="text-success text-sm">{t("success")}</output>}
+            {state.ok && <output className="text-success text-ui">{t("success")}</output>}
 
-            <Button variant="primary" type="submit" className="mt-1" disabled={pending || state.ok}>
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={pending || state.ok}>
                 {pending || state.ok ? "…" : t("submit")}
             </Button>
         </form>

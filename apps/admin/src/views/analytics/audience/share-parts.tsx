@@ -22,7 +22,7 @@ export interface ShareSegment {
 
 /**
  * A part-to-whole bar (dataviz "segmented bar"): one block per part, a 2px card-coloured gap
- * between blocks, rounded outer ends. `tall` prints each part's share inside its block when it fits
+ * between blocks, rounded outer ends. `tall` (24px — never a 48px solid block, spec §6.5) prints each part's share inside its block when it fits
  * (≥ 12% wide; white ink — every Audience fill takes white per the palette); `thin` prints nothing,
  * for use beside a list that already states the figures. Each block is a Base UI tooltip trigger
  * (a real button), so the same readout is reachable by hover and by keyboard focus.
@@ -48,7 +48,7 @@ export function ShareBar({
                 aria-label={label}
                 className={cn(
                     "m-0 flex w-full min-w-0 gap-0.5 overflow-hidden border-0 p-0",
-                    variant === "tall" ? "h-12 rounded-lg" : "h-2 rounded-full",
+                    variant === "tall" ? "h-6 rounded-md" : "h-2 rounded-full",
                 )}
             >
                 {visible.length === 0 ? <div className="size-full rounded-[inherit] bg-muted" /> : null}
@@ -61,12 +61,12 @@ export function ShareBar({
                                     {...props}
                                     aria-label={`${segment.label} ${formatShare(percent)}`}
                                     style={{ flexGrow: percent, flexBasis: 0, background: segment.color }}
-                                    className="flex min-w-1 items-center justify-center gap-1.5 overflow-hidden font-semibold text-(color:--chart-ink-on-fill) text-sm outline-none transition-[filter] first:rounded-s-[inherit] last:rounded-e-[inherit] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                    className="flex min-w-1 items-center justify-center gap-1 overflow-hidden font-medium text-(color:--chart-ink-on-fill) text-meta tabular-nums outline-none transition-[filter] first:rounded-s-[inherit] last:rounded-e-[inherit] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                 >
                                     {variant === "tall" && percent >= 12 ? (
                                         <>
                                             {segment.icon ? (
-                                                <segment.icon className="size-4 shrink-0" aria-hidden="true" />
+                                                <segment.icon className="size-3.5 shrink-0" aria-hidden="true" />
                                             ) : null}
                                             <span className="truncate">{formatShare(percent)}</span>
                                         </>
@@ -140,7 +140,7 @@ export function RankedBars({
 }) {
     const max = Math.max(...rows.map((row) => row.share), 0);
     if (rows.length === 0 || max === 0) {
-        return <p className="py-6 text-center text-muted-foreground text-sm">{emptyLabel}</p>;
+        return <p className="py-6 text-center text-muted-foreground text-ui">{emptyLabel}</p>;
     }
     return (
         <TooltipProvider>
@@ -155,7 +155,7 @@ export function RankedBars({
                                         {...props}
                                         className="group flex w-full flex-col gap-1.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
                                     >
-                                        <span className="flex w-full items-center justify-between gap-3 text-sm">
+                                        <span className="flex w-full items-center justify-between gap-3 text-ui">
                                             <span className="flex min-w-0 items-center gap-2">
                                                 {row.icon ? (
                                                     <row.icon

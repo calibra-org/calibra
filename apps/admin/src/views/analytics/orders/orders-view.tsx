@@ -1,16 +1,16 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Package, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import { Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
@@ -116,7 +116,7 @@ export function OrdersView() {
             header: t("table.coupons"),
             cell: (r) =>
                 r.coupons.length > 0 ? (
-                    <bdi dir="ltr" className="whitespace-nowrap font-mono text-xs">
+                    <bdi dir="ltr" className="whitespace-nowrap font-mono text-meta">
                         {r.coupons.join(", ")}
                     </bdi>
                 ) : (
@@ -137,11 +137,8 @@ export function OrdersView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="font-semibold text-xl tracking-tight">{t("reports.orders")}</h1>
-                <FreshnessChip generatedAt={stats.data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("reports.orders")} generatedAt={stats.data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -156,7 +153,6 @@ export function OrdersView() {
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
                 {...statsError}
-                tone="default"
             />
 
             <ReportTableCard<OrdersReportRow>
@@ -186,7 +182,7 @@ function ProductsCell({ products, locale }: { products: string[]; locale: Locale
             {/** Wraps to two lines instead of `truncate`: an RTL ellipsis clips the visual left edge, which is mid-word inside a Latin run. */}
             <bdi className="line-clamp-2 min-w-0 break-words">{products[0]}</bdi>
             {products.length > 1 && (
-                <span className="shrink-0 text-muted-foreground text-xs">+{formatNumber(products.length - 1, locale)}</span>
+                <span className="shrink-0 text-muted-foreground text-meta">+{formatNumber(products.length - 1, locale)}</span>
             )}
         </span>
     );

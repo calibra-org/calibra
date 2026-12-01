@@ -134,7 +134,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                     </div>
                     <ScheduleField id="bulk-start" label={t("startsAt")} value={start} onChange={setStart} />
                     <ScheduleField id="bulk-end" label={t("endsAt")} value={end} invalid={inverted} onChange={setEnd} />
-                    {inverted ? <p className="text-destructive text-xs">{t("invertedWindow")}</p> : null}
+                    {inverted ? <p className="text-destructive text-meta">{t("invertedWindow")}</p> : null}
                     <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                         <div className="grid gap-1.5">
                             <Label htmlFor="bulk-cap">{t("cap")}</Label>
@@ -161,8 +161,8 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                     </div>
                     {visible.length > 0 ? (
                         <div className="overflow-hidden rounded-md border border-border" data-testid="bulk-preview">
-                            <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-muted-foreground text-xs">
+                            <table className="w-full text-ui">
+                                <thead className="bg-muted/50 text-muted-foreground text-meta">
                                     <tr>
                                         <th className="px-3 py-2 text-start font-medium">{t("previewProduct")}</th>
                                         <th className="px-3 py-2 text-end font-medium">{t("previewPrice")}</th>
@@ -174,7 +174,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                                             <td className="px-3 py-2">
                                                 <span className="line-clamp-1">{row.name ?? `#${row.product_id}`}</span>
                                                 {row.status === "skipped" && row.reason ? (
-                                                    <span className="text-destructive text-xs">
+                                                    <span className="text-destructive text-meta">
                                                         {tr(row.reason.replace("deal.", ""))}
                                                     </span>
                                                 ) : null}
@@ -183,7 +183,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                                                 {row.deal_price !== null && row.status !== "skipped" ? (
                                                     <span className="flex flex-col items-end">
                                                         <span className="font-medium">{money.format(row.deal_price)}</span>
-                                                        <span className="text-muted-foreground text-xs">
+                                                        <span className="text-muted-foreground text-meta">
                                                             {row.regular_price !== null ? (
                                                                 <span className="line-through">
                                                                     {money.format(row.regular_price)}

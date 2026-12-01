@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PageHeader } from "#/components/PageHeader";
 import { ShippingMethodsView } from "#/views/store-config/shipping/shipping-methods-view";
 
 interface PageProps {
@@ -21,9 +20,8 @@ export default async function ShippingMethodsPage({ params }: PageProps) {
     const t = await getTranslations("Shipping");
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <ShippingMethodsView />
+        <section className="flex flex-col gap-3">
+            <ShippingMethodsView header={{ title: t("title"), subtitle: t("subtitle") }} />
         </section>
     );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useId, useOptimistic } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { DateFilterChip } from "#/components/ui/date-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
+import { RefreshCw } from "#/icons";
 
 import { type CompareMode, type IntervalMode, useAnalyticsParams } from "../lib/use-analytics-params";
 
@@ -31,7 +31,7 @@ function LabelledSegments<T extends string>({
     const labelId = useId();
     return (
         <div className="flex items-center gap-2">
-            <span id={labelId} className="text-muted-foreground text-xs">
+            <span id={labelId} className="text-muted-foreground text-meta">
                 {label}
             </span>
             <SegmentedControl aria-labelledby={labelId} value={value} onValueChange={onChange}>
@@ -93,7 +93,7 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
     ];
 
     return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
             <DateFilterChip
                 fieldLabel={t("dateRange")}
                 addLabel={t("dateRange")}
@@ -103,7 +103,7 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
                 allowedOperators={["within", "in", "before", "after"]}
                 allowedGranularities={["day", "month", "quarter", "half_year", "year"]}
             />
-            <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-2">
                 <LabelledSegments
                     label={t("compare.label")}
                     value={shownCompare}
@@ -122,7 +122,7 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
                     onClick={() => queryClient.invalidateQueries({ queryKey: ["analytics"] })}
                     aria-label={t("refresh")}
                 >
-                    <RefreshCw className="size-3.5" aria-hidden="true" />
+                    <RefreshCw aria-hidden="true" />
                 </IconButton>
             </div>
         </div>

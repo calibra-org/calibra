@@ -7,12 +7,12 @@ import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
 import { PageHeader } from "#/components/PageHeader";
-import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { Pencil, Plus, Trash2 } from "#/icons";
+import { Check, Minus, Pencil, Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
@@ -60,14 +60,14 @@ export function CollectionsView() {
     };
 
     return (
-        <FillPage className="gap-5">
+        <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
-                actions={
-                    <Button variant="primary" size="sm" className="gap-1.5" asChild>
+                primaryAction={
+                    <Button variant="primary" size="sm" asChild>
                         <Link href={"/marketing/collections/new" as never}>
-                            <Plus aria-hidden="true" className="size-4" />
+                            <Plus aria-hidden="true" />
                             {t("add")}
                         </Link>
                     </Button>
@@ -92,15 +92,15 @@ export function CollectionsView() {
                         header: t("columns.title"),
                         card: "title",
                         cell: (row) => (
-                            <div className="flex min-w-0 flex-col">
+                            <div className="flex min-w-0 flex-col leading-[18px]">
                                 <Link
                                     href={`/marketing/collections/${row.id}` as never}
                                     className="truncate font-medium hover:underline"
                                 >
                                     {row.title}
                                 </Link>
-                                <span className="truncate font-mono text-muted-foreground text-xs" dir="ltr">
-                                    /collections/{row.slug}
+                                <span className="truncate text-meta text-muted-foreground leading-4">
+                                    <bdi dir="ltr">/collections/{row.slug}</bdi>
                                 </span>
                             </div>
                         ),
@@ -108,9 +108,7 @@ export function CollectionsView() {
                     {
                         id: "type",
                         header: t("columns.type"),
-                        cell: (row) => (
-                            <StatusBadge tone={row.type === "rule" ? "info" : "neutral"}>{t(`types.${row.type}`)}</StatusBadge>
-                        ),
+                        cell: (row) => <Badge>{t(`types.${row.type}`)}</Badge>,
                     },
                     {
                         id: "count",
@@ -126,24 +124,31 @@ export function CollectionsView() {
                     {
                         id: "home",
                         header: t("columns.home"),
-                        cell: (row) => <FlagSwitch collection={row} flag="show_on_home" label={t("columns.home")} />,
+                        /** One switch column per row (spec §8.B): the home flag reads as a quiet mark and is edited in the collection itself. */
+                        cell: (row) =>
+                            row.show_on_home ? (
+                                <Check aria-label={t("columns.home")} className="size-4 text-foreground" />
+                            ) : (
+                                <Minus aria-hidden="true" className="size-4 text-faint" />
+                            ),
                     },
                     {
                         id: "actions",
                         header: <span className="sr-only">{commonT("actions")}</span>,
-                        className: "w-24 text-end",
+                        className: "w-20 text-end",
                         pinned: "end",
                         card: "actions",
+                        revealOnHover: true,
                         cell: (row) => (
-                            <div className="flex justify-end gap-1">
-                                <IconButton variant="ghost" size="sm" aria-label={commonT("edit")} asChild>
+                            <div className="flex justify-end gap-0.5">
+                                <IconButton variant="ghost" size="xs" aria-label={commonT("edit")} asChild>
                                     <Link href={`/marketing/collections/${row.id}` as never}>
                                         <Pencil aria-hidden="true" />
                                     </Link>
                                 </IconButton>
                                 <IconButton
                                     variant="ghost"
-                                    size="sm"
+                                    size="xs"
                                     tone="danger"
                                     aria-label={commonT("delete")}
                                     onClick={() => setDeleting(row)}
@@ -209,10 +214,10 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ collections_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-sm">{t("fallbackTitle")}</span>
-                <span className="text-muted-foreground text-xs">{t("fallbackBody")}</span>
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
+            <div className="flex min-w-0 flex-col">
+                <span className="font-medium text-ui">{t("fallbackTitle")}</span>
+                <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>
             </div>
             <Switch
                 checked={pending}

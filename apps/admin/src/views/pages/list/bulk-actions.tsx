@@ -175,7 +175,7 @@ function BulkTrashDialog({
             tone="warning"
             onConfirm={onConfirm}
         >
-            {isLoading ? <p className="text-muted-foreground text-sm">{t("checking")}</p> : null}
+            {isLoading ? <p className="text-muted-foreground text-ui">{t("checking")}</p> : null}
             {!isLoading && linked > 0 ? (
                 <ReferencesNotice tone="warning">{t("trashLinked", { count: linked })}</ReferencesNotice>
             ) : null}
@@ -222,7 +222,7 @@ function BulkDeleteDialog({
             confirmDisabled={isLoading || deletable === 0}
             onConfirm={onConfirm}
         >
-            {isLoading ? <p className="text-muted-foreground text-sm">{t("checking")}</p> : null}
+            {isLoading ? <p className="text-muted-foreground text-ui">{t("checking")}</p> : null}
             {blocked.size > 0 ? (
                 <div className="flex flex-col gap-2" data-testid="pages-bulk-blocked">
                     <ReferencesNotice tone="danger">
@@ -235,17 +235,17 @@ function BulkDeleteDialog({
                             const places = groupReferences(refs).map(nameOf).join(separator);
                             return (
                                 <li key={id} className="flex flex-col gap-0.5 px-3 py-2">
-                                    <span className="truncate font-medium text-sm" title={title}>
+                                    <span className="truncate font-medium text-ui" title={title}>
                                         <bdi>{title}</bdi>
                                     </span>
-                                    <span className="truncate text-muted-foreground text-xs" title={places}>
+                                    <span className="truncate text-muted-foreground text-meta" title={places}>
                                         {t("linkedFrom", { places })}
                                     </span>
                                 </li>
                             );
                         })}
                     </ul>
-                    <p className="text-muted-foreground text-xs">{t("deleteFix")}</p>
+                    <p className="text-muted-foreground text-meta">{t("deleteFix")}</p>
                 </div>
             ) : null}
         </PageConfirmShell>

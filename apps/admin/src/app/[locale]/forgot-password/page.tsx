@@ -29,16 +29,16 @@ export default async function ForgotPasswordPage({ params }: PageProps) {
     const t = await getTranslations("ForgotPassword");
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-muted/40 px-4 py-12">
+        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
             <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
                 <ThemeToggle />
                 <LocaleSwitch />
             </div>
             <div className="flex w-full max-w-sm flex-col gap-6">
                 <AuthBrand />
-                <Card className="border-border/70 shadow-md">
+                <Card>
                     <CardHeader className="items-center pb-4 text-center">
-                        <CardTitle className="text-xl">{t("title")}</CardTitle>
+                        <CardTitle className="text-heading">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent>

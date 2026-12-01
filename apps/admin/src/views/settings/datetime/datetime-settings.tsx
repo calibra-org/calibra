@@ -7,18 +7,18 @@ import { useState } from "react";
 import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
-import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
-import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { toast } from "#/components/ui/toast";
 import { formatWithPattern } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminDateTimeSettings, useDateTimeSettings, useUpdateDateTimeSettings } from "#/lib/queries/datetime-settings";
 import { cn } from "#/lib/utils";
+
+import { useSettingsSave } from "../settings-save";
 
 import { DATE_FORMAT_RE, type DateTimeForm, datetimeFormSchema, TIME_FORMAT_RE, toForm, toUpdate } from "./schema";
 
@@ -42,8 +42,8 @@ export function DateTimeSettings() {
     if (isPending) {
         return (
             <div className="flex flex-col gap-6">
-                <Skeleton className="h-80 w-full rounded-xl" />
-                <Skeleton className="h-72 w-full rounded-xl" />
+                <Skeleton className="h-80 w-full rounded-lg" />
+                <Skeleton className="h-72 w-full rounded-lg" />
             </div>
         );
     }
@@ -67,7 +67,7 @@ function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
     });
 
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+        <form id={DATETIME_FORM_ID} onSubmit={onSubmit} className="flex flex-col gap-6">
             <Controller
                 control={control}
                 name="dateFormat"
@@ -102,49 +102,39 @@ function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
                 )}
             />
 
-            <DateTimeSaveBar control={control} reset={reset} isPending={update.isPending} isError={update.isError} />
+            <DateTimeSaveState control={control} reset={reset} isPending={update.isPending} />
         </form>
     );
 }
 
+/** The form the page header's Save submits. */
+const DATETIME_FORM_ID = "settings-datetime-form";
+
 /**
- * Save bar with its own `useFormState` / `useWatch` subscriptions, so typing a custom pattern
- * re-renders this bar and the edited section only — a render-time `watch()` in the form body
- * re-rendered both format cards on every key.
+ * Reports the form's save state to the page header, with its own `useFormState` / `useWatch`
+ * subscriptions, so typing a custom pattern re-renders only this leaf — a render-time `watch()` in
+ * the form body re-rendered both format cards on every key.
  */
-function DateTimeSaveBar({
+function DateTimeSaveState({
     control,
     reset,
     isPending,
-    isError,
 }: {
     control: Control<DateTimeForm>;
     reset: UseFormReset<DateTimeForm>;
     isPending: boolean;
-    isError: boolean;
 }) {
-    const t = useTranslations("Settings.datetime");
-    const tRoot = useTranslations("Settings");
     const { isDirty } = useFormState({ control });
     const [dateFormat, timeFormat] = useWatch({ control, name: ["dateFormat", "timeFormat"] });
     const formatsValid = DATE_FORMAT_RE.test(dateFormat) && TIME_FORMAT_RE.test(timeFormat);
-    const canSave = isDirty && formatsValid && !isPending;
-
-    return (
-        <StickyActionBar open={isDirty}>
-            <div className="flex items-center gap-4">
-                <span className={cn("text-sm", isError ? "text-destructive" : "font-medium text-foreground")}>
-                    {isError ? t("saveError") : t("unsaved")}
-                </span>
-                <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
-                    {t("discard")}
-                </Button>
-                <Button variant="primary" type="submit" disabled={!canSave} isLoading={isPending}>
-                    {tRoot("save")}
-                </Button>
-            </div>
-        </StickyActionBar>
-    );
+    useSettingsSave({
+        formId: DATETIME_FORM_ID,
+        dirty: isDirty,
+        canSave: isDirty && formatsValid && !isPending,
+        isSaving: isPending,
+        onDiscard: reset,
+    });
+    return null;
 }
 
 interface FormatSectionProps {
@@ -189,7 +179,7 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
     return (
         <Card>
             <CardHeader className="pb-2">
-                <CardTitle className="text-base">{title}</CardTitle>
+                <CardTitle>{title}</CardTitle>
                 <CardDescription>{subtitle}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 pt-2">
@@ -197,9 +187,9 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                     {presets.map((preset) => (
                         <RadioCard key={preset.pattern} value={preset.pattern}>
                             <span className="flex min-w-0 items-center gap-2.5">
-                                <span className="text-sm">{tPreset(preset.label_key)}</span>
+                                <span className="text-ui">{tPreset(preset.label_key)}</span>
                                 <code
-                                    className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs"
+                                    className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-meta"
                                     dir="ltr"
                                 >
                                     {preset.pattern}
@@ -207,7 +197,7 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                             </span>
                             <span
                                 className={cn(
-                                    "ms-auto shrink-0 text-muted-foreground text-sm",
+                                    "ms-auto shrink-0 text-muted-foreground text-ui",
                                     locale === "en" && "tabular-nums",
                                 )}
                             >
@@ -216,7 +206,7 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                         </RadioCard>
                     ))}
                     <RadioCard value={CUSTOM}>
-                        <span className="text-sm">{t("custom")}</span>
+                        <span className="text-ui">{t("custom")}</span>
                     </RadioCard>
                 </RadioGroup>
 
@@ -231,11 +221,11 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                             aria-invalid={invalid}
                             placeholder={kind === "date" ? "d MMMM yyyy" : "HH:mm"}
                         />
-                        {invalid ? <p className="text-destructive text-xs">{errorText}</p> : null}
+                        {invalid ? <p className="text-destructive text-meta">{errorText}</p> : null}
                         {/** Presets show their own sample on the card; only a typed pattern needs this feedback. */}
                         <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5">
-                            <Label className="text-muted-foreground text-sm">{t("preview")}:</Label>
-                            <span className="font-medium text-sm" dir="auto">
+                            <Label className="text-muted-foreground text-ui">{t("preview")}:</Label>
+                            <span className="font-medium text-ui" dir="auto">
                                 {!invalid && value.length > 0 ? formatWithPattern(PREVIEW_DATE, value, locale) : "—"}
                             </span>
                         </div>
@@ -250,15 +240,15 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
 /** Scenario-scoped token cheat-sheet + docs link — beats WordPress's cryptic PHP letter table. */
 function TokenLegend({ tokens, t }: { tokens: readonly string[]; t: (key: string) => string }) {
     return (
-        <details className="rounded-lg border bg-muted/30 px-4 py-3 text-sm">
-            <summary className="cursor-pointer font-medium text-xs">{t("tokensTitle")}</summary>
+        <details className="rounded-lg border bg-muted/30 px-4 py-3 text-ui">
+            <summary className="cursor-pointer font-medium text-meta">{t("tokensTitle")}</summary>
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
                 {tokens.map((token) => (
                     <div key={token} className="flex items-center gap-2">
-                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs" dir="ltr">
+                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-meta" dir="ltr">
                             {token}
                         </code>
-                        <dd className="text-muted-foreground text-xs">{t(`tokens.${token}`)}</dd>
+                        <dd className="text-muted-foreground text-meta">{t(`tokens.${token}`)}</dd>
                     </div>
                 ))}
             </dl>
@@ -266,7 +256,7 @@ function TokenLegend({ tokens, t }: { tokens: readonly string[]; t: (key: string
                 href={DOCS_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-block text-link text-xs underline underline-offset-2"
+                className="mt-3 inline-block text-link text-meta underline underline-offset-2"
             >
                 {t("docsLink")}
             </a>

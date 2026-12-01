@@ -20,9 +20,6 @@ export interface SeriesPoint {
     compare?: number;
 }
 
-/** Visual category for the chart — drives the line + gradient colour. Matches StatCard tones. */
-export type SeriesChartTone = "default" | "success" | "info" | "warning" | "danger";
-
 /** Axis tick props, the plot margin, and the tooltip box are static — hoisted so recharts sees stable identities across renders. */
 const CHART_MARGIN = { top: 10, right: 6, left: 0, bottom: 0 };
 const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
@@ -38,13 +35,9 @@ const AREA_ACTIVE_DOT = { r: 4, strokeWidth: 0 };
 const LINE_ACTIVE_DOT = { r: 3, strokeWidth: 0 };
 const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
-const TONE_STROKE: Record<SeriesChartTone, string> = {
-    default: "hsl(var(--chart-1))",
-    success: "hsl(var(--success))",
-    info: "hsl(var(--info))",
-    warning: "hsl(var(--warning))",
-    danger: "hsl(var(--danger))",
-};
+const SERIES_STROKE = "hsl(var(--chart-1))";
+const COMPARE_STROKE = "hsl(var(--chart-2))";
+const GRID_STROKE = "hsl(var(--border) / 0.6)";
 
 interface ReportSeriesChartProps extends ReportErrorProps {
     title: string;
@@ -55,14 +48,13 @@ interface ReportSeriesChartProps extends ReportErrorProps {
     showCompare?: boolean;
     isLoading?: boolean;
     height?: number;
-    tone?: SeriesChartTone;
 }
 
 /**
  * Analytics line chart with a soft gradient fill beneath the curve. One current series plus an
  * optional dashed comparison overlay; locale-aware money / count formatting on the axis +
- * tooltip; legend appears only when comparison is on. `tone` drives the stroke + gradient colour
- * so charts on the same dashboard read as distinct categories at a glance. Empty windows show an
+ * tooltip; legend appears only when comparison is on. Every report draws the one brand series
+ * (`--chart-1`) with the comparison in `--chart-2`, dashed (spec §6.5). Empty windows show an
  * explicit message rather than a stranded axis; a failed load shows an error with Retry instead.
  */
 /**
@@ -80,8 +72,7 @@ export function ReportSeriesChart({
     compareLabel,
     showCompare = false,
     isLoading = false,
-    height = 280,
-    tone = "default",
+    height = 260,
     isError = false,
     onRetry,
     isRetrying,
@@ -89,7 +80,7 @@ export function ReportSeriesChart({
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const gradientId = useId();
-    const stroke = TONE_STROKE[tone];
+    const stroke = SERIES_STROKE;
     const animation = useMountOnlyAnimation();
     const fmt = useCallback(
         (value: number) => (kind === "money" ? formatMoney(value, locale, { withSymbol: false }) : formatNumber(value, locale)),
@@ -117,8 +108,8 @@ export function ReportSeriesChart({
 
     return (
         <CardRoot className="gap-0 p-0">
-            <CardHeader className="px-5 pt-5 pb-3">
-                <CardTitle className="text-base">{title}</CardTitle>
+            <CardHeader className="px-4 pt-3.5 pb-2">
+                <CardTitle>{title}</CardTitle>
             </CardHeader>
             <CardContent className="px-2 pb-3">
                 {isLoading ? (
@@ -130,11 +121,11 @@ export function ReportSeriesChart({
                         <AreaChart data={data} margin={CHART_MARGIN}>
                             <defs>
                                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor={stroke} stopOpacity={0.35} />
+                                    <stop offset="0%" stopColor={stroke} stopOpacity={0.12} />
                                     <stop offset="100%" stopColor={stroke} stopOpacity={0} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                            <CartesianGrid stroke={GRID_STROKE} vertical={false} />
                             <XAxis
                                 dataKey="date"
                                 tickFormatter={formatXTick}
@@ -166,7 +157,7 @@ export function ReportSeriesChart({
                                 type="monotone"
                                 dataKey="value"
                                 stroke={stroke}
-                                strokeWidth={2.25}
+                                strokeWidth={1.75}
                                 fill={`url(#${gradientId})`}
                                 activeDot={AREA_ACTIVE_DOT}
                                 {...animation}
@@ -175,8 +166,8 @@ export function ReportSeriesChart({
                                 <Line
                                     type="monotone"
                                     dataKey="compare"
-                                    stroke="hsl(var(--muted-foreground))"
-                                    strokeWidth={1.75}
+                                    stroke={COMPARE_STROKE}
+                                    strokeWidth={1.5}
                                     strokeDasharray="4 4"
                                     dot={false}
                                     activeDot={LINE_ACTIVE_DOT}
@@ -186,7 +177,7 @@ export function ReportSeriesChart({
                         </AreaChart>
                     </ResponsiveContainer>
                 ) : (
-                    <div className="grid place-items-center text-muted-foreground text-sm" style={{ height }}>
+                    <div className="grid place-items-center text-muted-foreground text-ui" style={{ height }}>
                         {t("empty")}
                     </div>
                 )}

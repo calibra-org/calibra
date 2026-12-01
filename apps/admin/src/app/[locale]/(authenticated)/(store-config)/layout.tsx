@@ -19,7 +19,7 @@ export default async function StoreConfigLayout({ children, params }: LayoutProp
     setRequestLocale(locale);
     return (
         /** A list section (`<FillPage>`, e.g. Sent messages) hands the fill height through the grid (`fill-host:`). */
-        <div className="grid w-full grid-cols-1 gap-6 xl:grid-cols-[210px_minmax(0,1fr)] fill-host:min-h-0 fill-host:flex-1 fill-host:grid-rows-[auto_minmax(0,1fr)] xl:fill-host:grid-rows-[minmax(0,1fr)]">
+        <div className="grid w-full grid-cols-1 gap-5 xl:gap-8 xl:grid-cols-[13rem_minmax(0,1fr)] fill-host:min-h-0 fill-host:flex-1 fill-host:grid-rows-[auto_minmax(0,1fr)] xl:fill-host:grid-rows-[minmax(0,1fr)]">
             <aside className="min-w-0 xl:sticky xl:top-0 xl:self-start">
                 <SettingsNav />
             </aside>

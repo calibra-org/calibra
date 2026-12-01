@@ -7,8 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
+import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
-import { SubTabs } from "#/components/SubTabs";
+import { SHIPPING_TABS, SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { ProviderLogo } from "#/components/ui/provider-logo";
@@ -38,7 +39,7 @@ import { ShippingMethodDialog } from "./shipping-method-dialog";
  * and holidays the estimates are computed from. Prices live per zone on the zones tab; a method still
  * offered in a zone can't be deleted, so its delete action is `aria-disabled`.
  */
-export function ShippingMethodsView() {
+export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Shipping.methods");
     const modesT = useTranslations("Shipping.modes");
@@ -86,19 +87,17 @@ export function ShippingMethodsView() {
 
     return (
         <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs
-                    namespace="Shipping.tabs"
-                    tabs={[
-                        { href: "/shipping/zones", labelKey: "zones" },
-                        { href: "/shipping/methods", labelKey: "methods" },
-                    ]}
-                />
-                <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t("add")}
-                </Button>
-            </div>
+            <PageHeader
+                title={header.title}
+                subtitle={header.subtitle}
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => setEditing("new")}>
+                        <Plus aria-hidden="true" />
+                        {t("add")}
+                    </Button>
+                }
+            />
+            <SubTabs namespace="Shipping.tabs" tabs={SHIPPING_TABS} />
 
             {isPending ? (
                 <div className="flex flex-col gap-3">
@@ -107,8 +106,8 @@ export function ShippingMethodsView() {
                     ))}
                 </div>
             ) : isError || data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                    <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => refetch()}>
                         {commonT("retry")}
                     </Button>
@@ -130,7 +129,7 @@ export function ShippingMethodsView() {
                                                 <StatusBadge tone="info">{t("freeBadge")}</StatusBadge>
                                             ) : null}
                                         </span>
-                                        <span className="text-muted-foreground text-xs">
+                                        <span className="text-muted-foreground text-meta">
                                             {modesT(`${row.delivery_mode}.short`)}
                                             {row.carrier_display_name ? ` · ${row.carrier_display_name}` : ""}
                                         </span>
@@ -141,7 +140,7 @@ export function ShippingMethodsView() {
                         {
                             id: "delivery",
                             header: cols.delivery,
-                            cell: (row) => <span className="text-muted-foreground text-sm">{deliverySummary(row)}</span>,
+                            cell: (row) => <span className="text-muted-foreground text-ui">{deliverySummary(row)}</span>,
                         },
                         {
                             id: "code",
@@ -156,13 +155,14 @@ export function ShippingMethodsView() {
                         },
                         {
                             id: "actions",
+                            revealOnHover: true,
                             header: <span className="sr-only">{commonT("actions")}</span>,
                             cell: (row) => (
-                                <div className="flex justify-end gap-1">
+                                <div className="flex justify-end gap-0.5">
                                     {row.delivery_mode === "scheduled" ? (
                                         <IconButton
                                             variant="ghost"
-                                            size="sm"
+                                            size="xs"
                                             aria-label={t("deliveryTimes", { name: row.title })}
                                             title={t("deliveryTimes", { name: row.title })}
                                             onClick={() => setScheduling(row)}
@@ -172,7 +172,7 @@ export function ShippingMethodsView() {
                                     ) : null}
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         aria-label={commonT("edit")}
                                         onClick={() => setEditing(row)}
                                     >
@@ -181,7 +181,7 @@ export function ShippingMethodsView() {
                                     {(row.zone_count ?? 0) > 0 ? (
                                         <IconButton
                                             variant="ghost"
-                                            size="sm"
+                                            size="xs"
                                             aria-label={t("deleteBlocked")}
                                             aria-disabled="true"
                                             className="cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground"
@@ -191,7 +191,7 @@ export function ShippingMethodsView() {
                                     ) : (
                                         <IconButton
                                             variant="ghost"
-                                            size="sm"
+                                            size="xs"
                                             tone="danger"
                                             aria-label={commonT("delete")}
                                             onClick={() => setDeleting(row)}

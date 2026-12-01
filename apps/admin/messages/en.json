@@ -5963,7 +5963,10 @@
                     "on_sale": "A live deal or sale price"
                 },
                 "matches": "{formatted} products in the collection ({matched} match)",
-                "matching": "Counting…"
+                "matching": "Counting…",
+                "back": "Back to collections",
+                "statusPublic": "Public",
+                "statusHidden": "Hidden"
             }
         }
     },
@@ -5992,8 +5995,9 @@
             "upToDate": "The draft matches the published version",
             "versionsHint": "Earlier versions and one-click rollback live in the editor, under Versions.",
             "movedTitle": "What lives where",
-            "movedBody": "Banners and branding (logo, colour, corners and fonts) are now edited on the shop itself. Products, deals, collections and the automatic fallback switches stay here in the admin; shop sections only point at them.",
-            "loadFailed": "Couldn't load the design status"
+            "loadFailed": "Couldn't load the design status",
+            "movedShop": "Banners and branding (logo, colour, corners, fonts): on the shop itself, in the editor",
+            "movedAdmin": "Products, deals, collections and automatic fallbacks: here in the admin"
         },
         "dashboard": {
             "title": "Shop look",

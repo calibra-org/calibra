@@ -48,7 +48,7 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
     return (
         <Card>
             <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
+                <CardTitle className="flex items-center gap-2 text-body">
                     <Moon className="size-4 text-muted-foreground" aria-hidden />
                     {t("title")}
                 </CardTitle>
@@ -65,7 +65,7 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                 </ul>
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="quiet-hours-start" className="text-sm">
+                        <Label htmlFor="quiet-hours-start" className="text-ui">
                             {t("start")}
                         </Label>
                         <TimePicker
@@ -79,7 +79,7 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="quiet-hours-end" className="text-sm">
+                        <Label htmlFor="quiet-hours-end" className="text-ui">
                             {t("end")}
                         </Label>
                         <TimePicker
@@ -102,7 +102,7 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                         {t("save")}
                     </Button>
                 </div>
-                <p className="text-muted-foreground text-xs">{t("note")}</p>
+                <p className="text-muted-foreground text-meta">{t("note")}</p>
             </CardContent>
         </Card>
     );

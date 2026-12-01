@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PageHeader } from "#/components/PageHeader";
 import { TaxRatesView } from "#/views/store-config/tax/tax-rates-view";
 
 interface PageProps {
@@ -21,9 +20,8 @@ export default async function TaxRatesPage({ params }: PageProps) {
     const t = await getTranslations("Tax");
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <TaxRatesView />
+        <section className="flex flex-col gap-3">
+            <TaxRatesView header={{ title: t("title"), subtitle: t("subtitle") }} />
         </section>
     );
 }

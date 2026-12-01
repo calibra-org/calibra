@@ -171,45 +171,46 @@ export function PagesList() {
     const openRow = useCallback((row: AdminPageSummary) => router.push(`/pages/${row.id}` as never), [router]);
 
     return (
-        <FillPage className="gap-4">
+        <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <div className="flex flex-wrap items-center gap-2">
-                        {composable && missingRecommended.length > 0 ? (
-                            <Button
-                                variant="outline"
-                                isLoading={recommended.isPending}
-                                onClick={() => void createRecommended()}
-                                data-testid="pages-create-recommended"
-                            >
-                                <Sparkles className="me-2 size-4" aria-hidden="true" />
-                                {t("createRecommended")}
-                            </Button>
-                        ) : null}
-                        {composable ? (
-                            <Button variant="primary" asChild>
-                                <Link href={"/pages/new" as never}>
-                                    <Plus className="me-2 size-4" aria-hidden="true" />
-                                    {t("newPage")}
-                                </Link>
-                            </Button>
-                        ) : (
-                            // oxlint-disable-next-line raayti/single-primary-action -- the disabled twin of the "New page" link, for templates that cannot be composed
-                            <Button variant="primary" disabled>
-                                <Plus className="me-2 size-4" aria-hidden="true" />
+                    composable && missingRecommended.length > 0 ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            isLoading={recommended.isPending}
+                            onClick={() => void createRecommended()}
+                            data-testid="pages-create-recommended"
+                        >
+                            <Sparkles aria-hidden="true" />
+                            {t("createRecommended")}
+                        </Button>
+                    ) : undefined
+                }
+                primaryAction={
+                    composable ? (
+                        <Button variant="primary" size="sm" asChild>
+                            <Link href={"/pages/new" as never}>
+                                <Plus aria-hidden="true" />
                                 {t("newPage")}
-                            </Button>
-                        )}
-                    </div>
+                            </Link>
+                        </Button>
+                    ) : (
+                        // oxlint-disable-next-line raayti/single-primary-action -- the disabled twin of the "New page" link, for templates that cannot be composed
+                        <Button variant="primary" size="sm" disabled>
+                            <Plus aria-hidden="true" />
+                            {t("newPage")}
+                        </Button>
+                    )
                 }
             />
 
             {composable ? null : (
                 <div
                     role="note"
-                    className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-sm"
+                    className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-ui"
                     data-testid="pages-not-composable"
                 >
                     <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
@@ -374,10 +375,10 @@ const PageCard = memo(function PageCard({
                 <span className="truncate font-medium">
                     <bdi>{pageTitle(page.title, locale)}</bdi>
                 </span>
-                <span className="block truncate text-muted-foreground text-xs">
+                <span className="block truncate text-muted-foreground text-meta">
                     <bdi dir="ltr">{path}</bdi>
                 </span>
-                <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2 text-meta">
                     <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />
                     <span className="text-muted-foreground">{formatDate(page.updated_at, locale)}</span>
                 </div>

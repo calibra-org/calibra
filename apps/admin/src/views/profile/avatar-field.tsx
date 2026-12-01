@@ -123,15 +123,15 @@ export function AvatarField({ profile }: { profile: AdminProfile }) {
             }}
             onDrop={onDrop}
             className={cn(
-                "relative flex flex-wrap items-center gap-4 rounded-lg border border-border border-dashed p-3 transition-colors motion-reduce:transition-none",
-                dragging && "border-primary bg-primary/5",
+                "relative flex flex-wrap items-center gap-4 rounded-lg border border-transparent bg-muted/50 p-3 transition-colors motion-reduce:transition-none",
+                dragging && "border-ring border-dashed bg-selected",
             )}
         >
-            <UserAvatar image={profile.avatar} displayName={name} email={email} px={72} className="size-18 text-2xl" />
+            <UserAvatar image={profile.avatar} displayName={name} email={email} px={56} className="size-14 text-heading" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-0.5">
-                    <span className="font-medium text-sm">{t("title")}</span>
-                    <span className="text-muted-foreground text-xs">{dragging ? t("dropHere") : t("hint")}</span>
+                    <span className="font-medium text-ui">{t("title")}</span>
+                    <span className="text-muted-foreground text-meta">{dragging ? t("dropHere") : t("hint")}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <Button
@@ -161,7 +161,7 @@ export function AvatarField({ profile }: { profile: AdminProfile }) {
                     )}
                 </div>
                 {error !== null && (
-                    <p role="alert" className="text-danger text-xs">
+                    <p role="alert" className="text-danger text-meta">
                         {error}
                     </p>
                 )}
@@ -393,11 +393,11 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                 {progress !== null && (
                     <div className="flex w-full flex-col gap-1" data-testid="avatar-progress">
                         <Progress value={progress} aria-label={t("uploading", { percent: progress })} />
-                        <span className="text-muted-foreground text-xs">{t("uploading", { percent: progress })}</span>
+                        <span className="text-muted-foreground text-meta">{t("uploading", { percent: progress })}</span>
                     </div>
                 )}
                 {error !== null && (
-                    <p role="alert" className="w-full text-danger text-xs">
+                    <p role="alert" className="w-full text-danger text-meta">
                         {error}
                     </p>
                 )}
