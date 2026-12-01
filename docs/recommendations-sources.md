@@ -4,6 +4,7 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 
 - **[2nd]** marks a secondary source: a summary or search snippet, used where the primary page was blocked or had changed.
 - **(verified)** marks a source re-checked while writing the design document.
+- **(rev 2)** marks a source added in revision 2, after the statistics and systems reviews (Appendix B of the design).
 - Primary papers, official engineering blogs and official docs come first in each group.
 
 ## Industry practice
@@ -20,6 +21,8 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - Homepage redesign ([About Amazon](https://www.aboutamazon.com/news/retail/amazon-homepage-redesign-features)); "About You" preferences ([About Amazon](https://www.aboutamazon.com/news/retail/amazon-about-you-personalization-preferences)); "Interests" ([About Amazon](https://www.aboutamazon.com/news/retail/artificial-intelligence-amazon-features-interest)).
 - Amazon help: [Manage your browsing history](https://digprjsurvey.amazon.com/csad/help/node/GXPNZSZPM3UPM2VA); [Improve your recommendations](https://digprjsurvey.amazon.com/csad/help/node/GWXKS5URFHJUVUDN).
 - Murat Demirbas, summary of the 2017 paper ([blog](https://muratbuffalo.blogspot.com/2017/07/paper-summary-two-decades-of.html)) **[2nd]**.
+- Sharma, Hofman & Watts, *Estimating the Causal Impact of Recommendation Systems from Observational Data*, EC 2015 ([arXiv](https://arxiv.org/abs/1510.05569)): on Amazon logs, "at least 75% of this activity would likely occur in the absence of recommendations" **(verified)** (rev 2).
+- Sharma, Hofman & Watts, *Split-door criterion*, 2016/2018 ([arXiv](https://arxiv.org/abs/1611.09414)): 50–80% of recommender-attributed traffic would have happened anyway, depending on the category **(verified)** (rev 2).
 
 ### Digikala
 
@@ -140,13 +143,18 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - Kohavi et al., controlled experiments on the web, 2009 ([Springer](https://link.springer.com/article/10.1007/s10618-008-0114-1)); the 16σ²/δ² rule derived ([arXiv](https://arxiv.org/abs/2305.16459)).
 - Deng, Xu, Kohavi & Walker, CUPED, WSDM 2013 ([ExP](https://exp-platform.com/cuped/)).
 - Interleaving: [Spotify Confidence](https://confidence.spotify.com/glossary/interleaving); [DoorDash survey](https://careersatdoordash.com/blog/doordash-experimentation-with-interleaving-designs/).
+- Chaney, Stewart & Engelhardt, *How Algorithmic Confounding in Recommendation Systems Increases Homogeneity and Decreases Utility*, RecSys 2018 ([arXiv](https://arxiv.org/abs/1710.11214)) **(verified)** (rev 2).
+- Deng, Knoblich & Lu, *Applying the Delta Method in Metric Analytics*, KDD 2018 ([arXiv](https://arxiv.org/abs/1803.06336); [ar5iv, §3 "Decoding cluster randomization"](https://ar5iv.arxiv.org/html/1803.06336)): page-level metrics under user randomization, and the delta-method variance **(verified)** (rev 2).
+- Fabijan et al., *Diagnosing Sample Ratio Mismatch in Online Controlled Experiments*, KDD 2019, DOI 10.1145/3292500.3330722 ([Microsoft Research](https://www.microsoft.com/en-us/research/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/)) (rev 2).
+- Larsen et al., *Statistical Challenges in Online Controlled Experiments: A Review of A/B Testing Methodology*, 2023 ([arXiv](https://arxiv.org/abs/2212.11366)) (rev 2).
+- Kohavi, Tang & Xu, *Trustworthy Online Controlled Experiments*, Cambridge University Press 2020, ch. 20 "Triggering for Improved Sensitivity" ([Cambridge](https://www.cambridge.org/core/books/abs/trustworthy-online-controlled-experiments/triggering-for-improved-sensitivity/DE6D8D3C58A6D75CA990615476EB22AF)) (rev 2).
 
 ## Infrastructure
 
 - pgvector README: v0.8.7, exact vs. approximate search, filtering, iterative scans; Debian-only images ([GitHub](https://github.com/pgvector/pgvector)) **(verified)**. In this design pgvector is a Phase 3 trigger, not a Phase 2 dependency.
 - Node.js v24.0.0 release notes: V8 13.6, `Float16Array` enabled on the global object ([Node.js](https://nodejs.org/en/blog/release/v24.0.0)) **(verified)**.
 - ONNX Runtime Node binding: the README inside the npm package lists prebuilt binaries for Linux x64 and arm64 and says to build from source elsewhere ([npm](https://www.npmjs.com/package/onnxruntime-node)). We read the ELF headers of versions 1.30.0 and 1.31.1 on 2026-12-01: `libonnxruntime.so.1` needs `libc.so.6`, `ld-linux-x86-64.so.2` and `GLIBC_2.28`, so it does not load on musl (Alpine) **(verified)**. Licence MIT (package metadata).
-- `@huggingface/transformers` 4.3.2 package metadata: Apache-2.0; depends on `onnxruntime-node` 1.30.0, `onnxruntime-web`, `@huggingface/tokenizers` and `sharp` ([npm](https://www.npmjs.com/package/@huggingface/transformers)) **(verified)**.
+- `@huggingface/transformers` 4.3.2 package metadata: Apache-2.0; depends on `onnxruntime-node` 1.30.0, `onnxruntime-web` pinned to the nightly `1.31.0-dev.20260914-8d85527a0`, `@huggingface/tokenizers` ^0.2.0 and `sharp` ^0.35.4 ([npm](https://www.npmjs.com/package/@huggingface/transformers)) **(verified)**. Registry metadata (rev 2): `onnxruntime-node` 1.30.0 is MIT, unpacks to 301 MB and runs an install script (`node ./script/install`); `@huggingface/tokenizers` 0.2.0 is Apache-2.0.
 - A user report of transformers.js failing on a Node Alpine image, working on Node slim ([Hugging Face forum, Oct 2024](https://discuss.huggingface.co/t/huggingface-transformers-library-wont-run-under-node-alpine/112570)) **[2nd]**: anecdotal, consistent with the ELF check above.
 - pgvector 0.8.0 release notes ([PostgreSQL news](https://www.postgresql.org/about/news/pgvector-080-released-2952/)); 0.8.2 security fix ([PostgreSQL news](https://www.postgresql.org/about/news/pgvector-082-released-3245)).
 - Multi-tenant vector search under RLS ([pg_trickle](https://pgxn.org/dist/pg_trickle/0.36.0/blog/multi-tenant-vector-search-rls.html); [Render](https://render.com/articles/multi-tenant-rag-postgresql-pgvector)).
@@ -160,6 +168,8 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - transformers.js v4 ([Hugging Face](https://huggingface.co/blog/transformersjs-v4)); ONNX Runtime threading ([ONNX Runtime](https://onnxruntime.ai/docs/performance/tune-performance/threading.html)); fast CPU embeddings ([Hugging Face](https://huggingface.co/blog/intel-fast-embedding)); Text Embeddings Inference ([Hugging Face](https://huggingface.co/docs/text-embeddings-inference/supported_models)).
 - PostHog on ClickHouse vs Postgres ([PostHog](https://posthog.com/blog/clickhouse-vs-postgres)); PostgreSQL 17 partitioning ([docs](https://www.postgresql.org/docs/17/ddl-partitioning.html)).
 - Next.js `'use cache: private'` ([docs](https://nextjs.org/docs/app/api-reference/directives/use-cache-private); [issue #85672](https://github.com/vercel/next.js/issues/85672)).
+- Next.js `revalidateTag(tag, "max")`: stale-while-revalidate, "users receive stale content while fresh data loads in the background" ([docs](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)); read in the Next 16.4.6 docs shipped in `node_modules` **(verified)** (rev 2).
+- Meilisearch `huggingFace` embedder: local inference, "downloads the model automatically on first use", no API key, "best suited for self-hosted Meilisearch instances with small, static datasets"; no local-path option documented ([Meilisearch](https://www.meilisearch.com/docs/capabilities/hybrid_search/how_to/configure_huggingface_embedder)) **(verified)** (rev 2).
 - Supply chain from Iran: Docker Hub 403 ([huecker](https://huecker.io/en/reasons.html)); Hugging Face access ([HF discussion](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/discussions/65)) **[2nd]**; ArvanCloud sanctions ([US State Department](https://2021-2025.state.gov/designation-of-arvan-cloud-and-affiliates-that-have-aided-internet-censorship-in-iran/)); Iranian AI resellers ([Digiato on Liara](https://digiato.com/iran-technology-news/introducing-liara-artificial-intelligence-service); [Zoomit on AvalAI](https://www.zoomit.ir/pr/460866-aval-ai-services/)).
 
 ## Persian and multilingual embedding models
@@ -171,7 +181,10 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - Hakim: closed weights, API discontinued ([Hugging Face](https://huggingface.co/MCINext/Hakim)) **(verified)**; paper ([arXiv](https://arxiv.org/abs/2505.08435)).
 - Tooka-SBERT-V2 ([paper](https://aclanthology.org/2025.findings-ijcnlp.147); [Small](https://huggingface.co/PartAI/Tooka-SBERT-V2-Small); [Large](https://huggingface.co/PartAI/Tooka-SBERT-V2-Large)).
 - Qwen3-Embedding ([arXiv](https://arxiv.org/html/2506.05176v3)); Yalda-Embedding ([arXiv](https://arxiv.org/html/2610.32933)).
-- EmbeddingGemma ([Hugging Face blog](https://huggingface.co/blog/embeddinggemma); [model card](https://huggingface.co/google/embeddinggemma-300m)).
+- EmbeddingGemma ([Hugging Face blog](https://huggingface.co/blog/embeddinggemma); [model card](https://huggingface.co/google/embeddinggemma-300m)); Google's card ([ai.google.dev](https://ai.google.dev/gemma/docs/embeddinggemma/model_card), redirects to gemma.ai): 300M parameters, 768 dimensions with Matryoshka truncation to 512/256/128, a 2K context, 100+ languages, Gemma Terms of Use **(verified)** (rev 2); paper ([arXiv](https://arxiv.org/abs/2509.20354)).
+- gte-multilingual-base: Apache-2.0, 305M, 768 dimensions, 8,192 tokens, "over 70 languages" with no language list on the card ([Hugging Face](https://huggingface.co/Alibaba-NLP/gte-multilingual-base)) **(verified)** (rev 2).
+- snowflake-arctic-embed-m-v2.0: Apache-2.0; `fa` among its language tags ([Hugging Face](https://huggingface.co/Snowflake/snowflake-arctic-embed-m-v2.0)) **(verified)** (rev 2).
+- multilingual-e5-small: MIT ([Hugging Face](https://huggingface.co/intfloat/multilingual-e5-small)) **(verified)** (rev 2).
 - SigLIP 2 ([arXiv](https://arxiv.org/abs/2502.14786)); SigLIP on CPU ([AMD card](https://huggingface.co/AMD-PAVS-AI/siglip)); Immich smart search ([Immich](https://docs.immich.app/features/smart-search)).
 
 ## UX and trust
@@ -226,3 +239,16 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - `apps/api/app/services/storefront_revalidate/tags.ts` and `apps/api/start/schedules.ts`: tag kinds and scheduled jobs.
 - `apps/web/docs/performance.md` §3.6 and §9.4, and `apps/web/AGENTS.md`: holes, islands, the ~300 ms reveal cost, the BFF rules.
 - `deploy/RUNBOOK.md`, `deploy/compose.yaml`, `apps/api/docker-compose.yml`, `.github/workflows/check.yml`, `deploy/caddy/Caddyfile`: host size, the Postgres image, CSP and access logs.
+
+Read again for revision 2 (rev 2), to check the reviews' claims:
+
+- `apps/api/app/services/shopper_context.ts` (`productCards()` preloads no deals) and `apps/api/app/transformers/product_transformer.ts` (unloaded deals mean "no deal").
+- `apps/web/src/templates/bazaar/lib/product.ts` (`productHref` falls back to the numeric id) and `apps/api/app/services/audience/visit_ingest.ts` (`normalizePath`: digits → `:id`, 255 characters; `visitorHash` keyed with `APP_KEY`).
+- `apps/web/src/lib/audience/beacon.tsx`, `beacon-guard.ts` (240 beacons per address per minute), `apps/web/src/app/api/visit/route.ts`; `apps/web/src/app/bazaar/[tenant]/[locale]/layout.tsx` (the beacon mounts only outside edit mode); `apps/web/src/app/%5F%5Feditor/start/route.ts` (the handoff runs on the shop's host).
+- `apps/api/app/controllers/catalog/products_controller.ts` (the listing ends with `orderBy("id")`), `apps/api/app/services/merchandising/collection_rules.ts`, `deal_storefront_service.ts`.
+- `apps/api/app/enums/order_status.ts`, `apps/api/app/controllers/checkout/submit_controller.ts` (cash on delivery and bank transfer → `on_hold`), the payments engine's sandbox refusal in production.
+- `apps/api/config/queue.ts` (concurrency 2), `apps/api/config/cache.ts` (64 MB L1), `deploy/compose.yaml` (one worker on `default,imports,exports,messages`; Redis `maxmemory 512mb`, `volatile-lru`), `deploy/backup/backup.sh` (02:15 Tehran, no table exclusions), `deploy/cron/crontab` (`cart:purge`), `apps/api/start/schedules.ts`, `apps/api/app/services/audience/rollup.ts` (`postgres_admin`), `apps/api/app/jobs/listing_prices_job.ts`.
+- `apps/api/app/services/search/meili_engine.ts` (`rankingRules`; `filterableAttributes` = `generation` only).
+- `packages/composer/src/templates/bazaar/home.ts` (`deals_rail` and `offer_grids` in the default home composition).
+- `apps/web/src/lib/client/recent-searches.ts` (`calibra:recent-searches`, 8 entries); `apps/api/database/migrations/1750012200000_create_shopper_retention_tables.ts` (one `recently_viewed_products` row per product, with `viewed_at`).
+- `apps/web/next.config.ts` (the `catalog` cache profile revalidates at 300 s), `apps/web/src/app/internal/revalidate/route.ts` (`{ expire: 0 }`), `apps/web/docs/performance.md` §10.1, §10.6, §11.1 and §11.3.
