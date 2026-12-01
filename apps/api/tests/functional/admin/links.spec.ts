@@ -20,6 +20,7 @@ import {
     tab,
     useTemplate,
 } from "#tests/helpers/composer";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 import { createAdmin, createBrand, createCategory, createProduct, createTag } from "../catalog/helpers.js";
@@ -225,6 +226,84 @@ test.group("Link picker: search + resolve", (group) => {
 
         (await client.get("/api/v1/admin/links/resolve").qs({ refs: "category:1;drop" }).loginAs(admin)).assertStatus(422);
         (await client.get("/api/v1/admin/links/search").qs({ limit: 500 }).loginAs(admin)).assertStatus(422);
+    });
+
+    test("content pages: search and suggest skip the trash; resolve keeps trashed pages as unpublished; slugs look up", async ({
+        client,
+        assert,
+    }) => {
+        const insertPage = async (slug: string, title: string, options: { live?: boolean; trashed?: boolean } = {}) => {
+            const [page] = (await db
+                .table("shop_pages")
+                .insert({
+                    tenant_id: TEST_TENANT_ID,
+                    slug,
+                    visible: options.live === true,
+                    template_key: "bazaar",
+                    draft: JSON.stringify({}),
+                    draft_hash: "0".repeat(64),
+                    deleted_at: options.trashed ? DateTime.utc().toSQL() : null,
+                })
+                .returning(["id"])) as Array<{ id: number }>;
+            const id = Number(page!.id);
+            await db.table("shop_page_slugs").insert({ tenant_id: TEST_TENANT_ID, page_id: id, slug });
+            await db.table("shop_page_translations").insert({ tenant_id: TEST_TENANT_ID, page_id: id, locale: "fa", title });
+            if (options.live) {
+                const [version] = (await db
+                    .table("shop_page_versions")
+                    .insert({
+                        tenant_id: TEST_TENANT_ID,
+                        page_id: id,
+                        number: 1,
+                        document: JSON.stringify({}),
+                        document_hash: "0".repeat(64),
+                    })
+                    .returning(["id"])) as Array<{ id: number }>;
+                await db.from("shop_pages").where("id", id).update({ published_version_id: version!.id });
+            }
+            return id;
+        };
+        const terms = await insertPage("terms", "قوانين و مقررات", { live: true });
+        const draft = await insertPage("draft-page", "قوانین پیش‌نویس");
+        const trashed = await insertPage("old-terms", "قوانین قدیمی", { trashed: true });
+        await db.table("shop_page_slugs").insert({ tenant_id: TEST_TENANT_ID, page_id: terms, slug: "rules" });
+
+        const search = await client.get("/api/v1/admin/links/search").qs({ q: "قوانین", kinds: "shop_page" }).loginAs(admin);
+        search.assertStatus(200);
+        search.assertAgainstApiSpec();
+        const found = (search.body() as SearchBody).data.results;
+        assert.sameMembers(
+            found.map((target) => target.key),
+            [`shop_page:${terms}`, `shop_page:${draft}`],
+            "Arabic yeh in the title still matches; the trash is skipped",
+        );
+        const live = found.find((target) => target.key === `shop_page:${terms}`)!;
+        assert.equal(live.path, "/pages/terms");
+        assert.isTrue(live.published);
+        assert.isFalse(found.find((target) => target.key === `shop_page:${draft}`)!.published);
+
+        const suggest = await client.get("/api/v1/admin/links/search").qs({ kinds: "shop_page" }).loginAs(admin);
+        assert.notInclude(
+            (suggest.body() as SearchBody).data.results.map((target) => target.key),
+            `shop_page:${trashed}`,
+        );
+
+        const resolve = await client
+            .get("/api/v1/admin/links/resolve")
+            .qs({ refs: `shop_page:${trashed},shop_page:${terms}`, path: ["/pages/rules", "/en/pages/terms"] })
+            .loginAs(admin);
+        resolve.assertStatus(200);
+        resolve.assertAgainstApiSpec();
+        const { targets, paths } = (resolve.body() as ResolveBody).data;
+        assert.deepEqual(
+            targets.map((target) => [target.key, target.published]),
+            [
+                [`shop_page:${trashed}`, false],
+                [`shop_page:${terms}`, true],
+            ],
+        );
+        assert.deepEqual(paths[0]!.link, { v: 1, kind: "shop_page", id: terms }, "an old slug looks up its page");
+        assert.deepEqual(paths[1]!.link, { v: 1, kind: "shop_page", id: terms });
     });
 });
 

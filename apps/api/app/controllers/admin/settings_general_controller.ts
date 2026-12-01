@@ -55,17 +55,21 @@ export default class AdminSettingsGeneralController {
         const writes = this.planWrites(payload);
         let changed = false;
         let currencyChanged = false;
+        let addressChanged = false;
         for (const w of writes) {
             const currentValue = (w.group === "general" ? general : tax)[w.key];
             if (valuesEqual(currentValue, w.value)) continue;
             await this.settings.set(w.group, w.key, w.value, w.type);
             changed = true;
             if (w.currency) currencyChanged = true;
+            if (w.group === "general" && w.key.startsWith("store_")) addressChanged = true;
         }
 
         if (currencyChanged) {
             await CacheInvalidation.currencyChanged(currentTenantId());
         }
+        /** Content pages show the business address (`contact_details`). */
+        if (addressChanged) await CacheInvalidation.storeAddressChanged(currentTenantId());
         if (changed) {
             await recordAudit({
                 ctx,

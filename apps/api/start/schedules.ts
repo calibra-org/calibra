@@ -18,6 +18,7 @@ import logger from "@adonisjs/core/services/logger";
  *   audience-prune   10 4 * * *    AudiencePruneJob (drop pageviews > 90 days, sessions > 13 months)
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
  *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
+ *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -47,6 +48,8 @@ if (isWorker && !app.inTest) {
         await ListingPricesJob.schedule({}).id("listing-prices").cron("* * * * *").timezone("Asia/Tehran").run();
         const { default: StorefrontBoundariesJob } = await import("#jobs/storefront_boundaries_job");
         await StorefrontBoundariesJob.schedule({}).id("storefront-boundaries").cron("* * * * *").timezone("Asia/Tehran").run();
+        const { default: PagesPublishJob } = await import("#jobs/pages_publish_job");
+        await PagesPublishJob.schedule({}).id("pages-publish").cron("* * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

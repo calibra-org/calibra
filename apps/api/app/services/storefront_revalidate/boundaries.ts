@@ -6,8 +6,9 @@ import { CacheTags } from "#services/cache_keys";
 import type { StorefrontTagKind } from "./tags.js";
 
 /**
- * Time-based storefront changes. A sale window, a deal, a banner or a Composer slide opening or
- * closing changes what a shopper sees without any write, so nothing calls `CacheInvalidation`.
+ * Time-based storefront changes. A sale window, a deal, a banner or a Composer slide (in the design
+ * or on a live content page) opening or closing changes what a shopper sees without any write, so
+ * nothing calls `CacheInvalidation`.
  * Every minute the `storefront-boundaries` schedule asks which of those boundaries fell inside
  * `(from, to]`, drops the API's OWN cached entries for them (product lists, details, the deals block,
  * banners, the design: they would otherwise keep the old price for their TTL, and the storefront would
@@ -100,6 +101,19 @@ export async function boundaryHits(from: Date, to: Date): Promise<Hits> {
         .distinct("d.tenant_id")) as Array<{ tenant_id: string | number }>;
     for (const row of slides) add(hits, row.tenant_id, ["design"]);
 
+    /** Slides on live content pages carry their windows in the page's published version. */
+    const pageSlides = (await admin
+        .from("shop_pages as p")
+        .join("shop_page_versions as v", "v.id", "p.published_version_id")
+        .where("p.visible", true)
+        .whereNull("p.deleted_at")
+        .whereRaw(`jsonb_path_exists_tz(v.document, ?::jsonpath, jsonb_build_object('from', ?::text, 'to', ?::text), true)`, [
+            "$.** ? ((@.starts_at.datetime() > $from.datetime() && @.starts_at.datetime() <= $to.datetime()) || (@.ends_at.datetime() > $from.datetime() && @.ends_at.datetime() <= $to.datetime()))",
+            ...window,
+        ])
+        .select("p.tenant_id", "p.id")) as Array<{ tenant_id: string | number; id: string | number }>;
+    for (const row of pageSlides) add(hits, row.tenant_id, [`page:${Number(row.id)}`]);
+
     return hits;
 }
 
@@ -117,6 +131,7 @@ export function apiTagsForKinds(tenantId: string | number, kinds: Iterable<Store
         else if (kind === "banners") tags.add(CacheTags.storefrontBanners(id));
         else if (kind === "design") tags.add(CacheTags.storefrontDesign(id));
         else if (kind.startsWith("product:")) tags.add(CacheTags.catalogProduct(id, Number(kind.slice("product:".length))));
+        else if (kind.startsWith("page:")) tags.add(CacheTags.storefrontPage(id, Number(kind.slice("page:".length))));
     }
     return [...tags];
 }

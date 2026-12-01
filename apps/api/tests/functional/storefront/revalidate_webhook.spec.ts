@@ -156,6 +156,8 @@ test.group("Storefront revalidation webhook", (group) => {
             `t:${TEST_TENANT_SLUG}:catalog`,
             `t:${TEST_TENANT_SLUG}:collections`,
             `t:${TEST_TENANT_SLUG}:design`,
+            /** Collections resolve inside content page bodies too. */
+            `t:${TEST_TENANT_SLUG}:pagerefs`,
             `t:${TEST_TENANT_SLUG}:product:11`,
             `t:${TEST_TENANT_SLUG}:product:12`,
         ]);
@@ -324,6 +326,42 @@ test.group("Storefront revalidation — time boundaries", (group) => {
         await createDeal(product, { startsAt: now.minus({ minutes: 3 }), endsAt: now.plus({ days: 1 }) });
         const hits = await boundaryHits(now.minus({ minutes: 1 }).toJSDate(), now.toJSDate());
         assert.equal(hits.size, 0);
+    });
+
+    test("a slide window on a live content page crossing the minute revalidates that page only", async ({ assert }) => {
+        const now = DateTime.utc();
+        const endsAt = now.minus({ seconds: 20 }).toISO();
+        const insertPage = async (slug: string, visible: boolean) => {
+            const [page] = (await db
+                .table("shop_pages")
+                .insert({
+                    tenant_id: TEST_TENANT_ID,
+                    slug,
+                    visible,
+                    template_key: "bazaar",
+                    draft: JSON.stringify({}),
+                    draft_hash: "0".repeat(64),
+                })
+                .returning(["id"])) as Array<{ id: number }>;
+            const [version] = (await db
+                .table("shop_page_versions")
+                .insert({
+                    tenant_id: TEST_TENANT_ID,
+                    page_id: page!.id,
+                    number: 1,
+                    document: JSON.stringify({ page: { zones: { main: [{ settings: { slides: [{ ends_at: endsAt }] } }] } } }),
+                    document_hash: "0".repeat(64),
+                    source: "publish",
+                    created_at: now.toSQL(),
+                })
+                .returning(["id"])) as Array<{ id: number }>;
+            await db.from("shop_pages").where("id", page!.id).update({ published_version_id: version!.id });
+            return Number(page!.id);
+        };
+        const live = await insertPage("live-campaign", true);
+        await insertPage("hidden-campaign", false);
+        const hits = await boundaryHits(now.minus({ minutes: 1 }).toJSDate(), now.toJSDate());
+        assert.deepEqual([...(hits.get(String(TEST_TENANT_ID)) ?? [])], [`page:${live}`]);
     });
 
     test("a Composer slide whose schedule opens inside the window revalidates the design", async ({ assert }) => {

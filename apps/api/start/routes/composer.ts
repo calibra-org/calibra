@@ -17,7 +17,9 @@ const LockController = () => import("#controllers/composer/lock_controller");
 const LibraryController = () => import("#controllers/composer/library_controller");
 const LegacyBannersController = () => import("#controllers/composer/legacy_banners_controller");
 const SealsController = () => import("#controllers/composer/seals_controller");
+const PagesController = () => import("#controllers/composer/pages_controller");
 const StorefrontDesignController = () => import("#controllers/storefront/design_controller");
+const StorefrontPagesController = () => import("#controllers/storefront/pages_controller");
 const LinksController = () => import("#controllers/admin/links_controller");
 const AdminComposerController = () => import("#controllers/admin/composer_controller");
 
@@ -28,7 +30,8 @@ const AdminComposerController = () => import("#controllers/admin/composer_contro
  *   handoff exchange is public (the token is the credential); everything else runs behind
  *   `composerSession` (session + tenant + owner re-checked on every request), writes also need
  *   the lock and the current revision (checked in the controllers) and carry per-session limits.
- * - `/api/v1/storefront/design` — the published design for shoppers (public, cached).
+ * - `/api/v1/storefront/design` — the published design for shoppers (public, cached), and
+ *   `/api/v1/storefront/pages/*` — the published content pages, their index and the sitemap data.
  * - `/api/v1/admin/composer/*` — the admin entry point (any owner of the shop).
  */
 router
@@ -53,6 +56,32 @@ router
                 router
                     .post("/versions/:id/restore", [VersionsController, "restore"])
                     .as("composer.versions.restore")
+                    .use(composerPublishLimiter);
+
+                router.get("/pages", [PagesController, "index"]).as("composer.pages.index");
+                router.post("/pages", [PagesController, "store"]).as("composer.pages.store").use(composerWriteLimiter);
+                router.get("/pages/:id/design", [PagesController, "show"]).as("composer.pages.design.show");
+                router
+                    .put("/pages/:id/design", [PagesController, "update"])
+                    .as("composer.pages.design.update")
+                    .use(composerWriteLimiter);
+                router
+                    .post("/pages/:id/design/discard", [PagesController, "discard"])
+                    .as("composer.pages.design.discard")
+                    .use(composerWriteLimiter);
+                router
+                    .post("/pages/:id/publish", [PagesController, "publish"])
+                    .as("composer.pages.publish")
+                    .use(composerPublishLimiter);
+                router
+                    .delete("/pages/:id/schedule", [PagesController, "unschedule"])
+                    .as("composer.pages.schedule.destroy")
+                    .use(composerWriteLimiter);
+                router.get("/pages/:id/versions", [PagesController, "versions"]).as("composer.pages.versions.index");
+                router.get("/pages/:id/versions/:versionId", [PagesController, "version"]).as("composer.pages.versions.show");
+                router
+                    .post("/pages/:id/versions/:versionId/restore", [PagesController, "restore"])
+                    .as("composer.pages.versions.restore")
                     .use(composerPublishLimiter);
 
                 router.post("/lock", [LockController, "acquire"]).as("composer.lock.acquire").use(composerWriteLimiter);
@@ -81,6 +110,9 @@ router
     .prefix("/api/v1/composer");
 
 router.get("/api/v1/storefront/design", [StorefrontDesignController, "show"]).as("storefront.design.show");
+router.get("/api/v1/storefront/pages/index", [StorefrontPagesController, "index"]).as("storefront.pages.index");
+router.get("/api/v1/storefront/pages/sitemap", [StorefrontPagesController, "sitemap"]).as("storefront.pages.sitemap");
+router.get("/api/v1/storefront/pages/:id", [StorefrontPagesController, "show"]).as("storefront.pages.show");
 
 router
     .group(() => {
