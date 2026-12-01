@@ -1,12 +1,14 @@
 "use client";
 
 import { type Issue, publishIssues, type TextLocale } from "@calibra/composer";
+import { calendarForLocale, formatDateTime, SHOP_TIME_ZONE, todayIn } from "@calibra/shared/date-time";
 import { CalendarClock, CircleAlert, EyeOff, FileText, Rocket } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { useAnnounce } from "../a11y/announcer";
 import { useSectionName } from "../a11y/labels";
+import { DateTimeField } from "../fields/date-time/date-time-field";
 import { useEditorUi } from "../panels/editor-ui";
 import { useEditor, useEditorStore } from "../state/context";
 import { pageDocument, splitView } from "../state/page-target";
@@ -38,13 +40,6 @@ export function issueSectionId(issue: Issue, zones: Record<string, { id: string 
     return zones[zone]?.[index]?.id ?? null;
 }
 
-/** A `datetime-local` value as an ISO instant (the browser's own offset), or `null`. */
-export function scheduleInstant(value: string): string | null {
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
 export function PagePublishBody({ onDone }: { onDone: () => void }) {
     const t = useTranslations("composer.editor.pages.publish");
     const editor = useTranslations("composer.editor");
@@ -62,7 +57,7 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
     const [withDesign, setWithDesign] = useState(true);
     const [note, setNote] = useState("");
     const [later, setLater] = useState(false);
-    const [when, setWhen] = useState("");
+    const [when, setWhen] = useState<string | null>(null);
     const [serverIssues, setServerIssues] = useState<Issue[] | null>(null);
     const [failed, setFailed] = useState<string | null>(null);
 
@@ -80,7 +75,7 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
 
     const run = async (show: boolean | undefined) => {
         setFailed(null);
-        const publishAt = later ? scheduleInstant(when) : null;
+        const publishAt = later ? when : null;
         if (later && !publishAt) {
             setFailed(t("whenRequired"));
             return;
@@ -152,10 +147,10 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                     <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
                     <span className="min-w-0 flex-1">
                         {t("scheduledFor", {
-                            date: new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", {
-                                dateStyle: "medium",
-                                timeStyle: "short",
-                            }).format(new Date(scheduledAt)),
+                            date: formatDateTime(scheduledAt, locale, {
+                                timeZone: SHOP_TIME_ZONE,
+                                calendar: calendarForLocale(locale),
+                            }),
                         })}
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => void store.cancelSchedule()}>
@@ -201,12 +196,12 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
             <div className="flex flex-col gap-2">
                 <Checkbox checked={later} onCheckedChange={setLater} label={t("later")} />
                 {later ? (
-                    <input
-                        type="datetime-local"
+                    <DateTimeField
+                        id="composer-page-publish-at"
+                        label={t("when")}
                         value={when}
-                        aria-label={t("when")}
-                        onChange={(event) => setWhen(event.target.value)}
-                        className="h-11 rounded-control border border-border bg-field px-3 text-field outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40"
+                        bounds={{ min: todayIn(SHOP_TIME_ZONE) }}
+                        onChange={setWhen}
                     />
                 ) : null}
             </div>
