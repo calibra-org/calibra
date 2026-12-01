@@ -7,6 +7,7 @@ import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
 import noNativeDateInput from "./rules/no-native-date-input.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
+import noPrimaryInChrome from "./rules/no-primary-in-chrome.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
@@ -14,6 +15,7 @@ import overlayOpenState from "./rules/overlay-open-state.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
+import singlePrimaryAction from "./rules/single-primary-action.js";
 
 /**
  * The Raayti lint plugin — ESLint-compatible rule modules that run on oxlint through the
@@ -52,6 +54,10 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   shell and its navigation is instant.
  * - `no-native-date-input` — no native date / time inputs (Gregorian mask, AM/PM, the laptop's zone);
  *   dates and times go through the shared dialog pickers.
+ * - `single-primary-action` — a module renders at most one filled primary button outside overlays,
+ *   and the deprecated `variant="default"` is written `primary`.
+ * - `no-primary-in-chrome` — the top bar, sidebar, Composer entry points and empty states render no
+ *   primary at all, so the page header's primary is the one loud action.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -72,6 +78,8 @@ const plugin = {
         "no-render-clock": noRenderClock,
         "no-native-date-input": noNativeDateInput,
         "personal-read-in-hole": personalReadInHole,
+        "single-primary-action": singlePrimaryAction,
+        "no-primary-in-chrome": noPrimaryInChrome,
     },
 };
 
