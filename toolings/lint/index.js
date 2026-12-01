@@ -5,6 +5,7 @@ import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
+import noNativeDateInput from "./rules/no-native-date-input.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
@@ -45,6 +46,8 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   cached loader takes the tenant first, so the shop is part of every cache key.
  * - `no-render-clock` — the bazaar's server render code reads no clock or random value outside a
  *   `'use cache'` scope: in a cached page shell it is a runtime 500 the build cannot catch.
+ * - `no-native-date-input` — no native date / time inputs (Gregorian mask, AM/PM, the laptop's zone);
+ *   dates and times go through the shared dialog pickers.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -63,6 +66,7 @@ const plugin = {
         "no-request-api-in-cache": noRequestApiInCache,
         "public-loader-shape": publicLoaderShape,
         "no-render-clock": noRenderClock,
+        "no-native-date-input": noNativeDateInput,
     },
 };
 

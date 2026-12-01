@@ -52,6 +52,12 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "apps/web/src/**"],
+            "rules": {
+                "calibra/no-native-date-input": "error"
+            }
+        },
+        {
             "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
             "rules": {
                 "calibra/no-raw-spinner-icon": "off"
@@ -189,7 +195,8 @@
                 "calibra/no-panel-kit-in-web": "off",
                 "calibra/no-raw-spinner-icon": "off",
                 "calibra/overlay-open-state": "off",
-                "calibra/field-font-size": "off"
+                "calibra/field-font-size": "off",
+                "calibra/no-native-date-input": "off"
             }
         }
     ]
