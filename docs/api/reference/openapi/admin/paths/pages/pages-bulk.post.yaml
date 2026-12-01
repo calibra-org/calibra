@@ -1,0 +1,35 @@
+operationId: adminPagesBulk
+summary: Run one action on many pages (admin)
+description: >
+    Trash, restore, hide, show, delete permanently or duplicate up to 100 pages. Each page follows its
+    single-page route's rules and writes the same audit row (`pages.trash`, `pages.restore`,
+    `pages.visibility`, `pages.delete`, `pages.duplicate`, with `bulk: true`). A refused page is
+    rolled back alone and reported with its error code (`E_PAGE_REFERENCED` carries `references`);
+    the others stay applied, so the answer is 200 with per-page results even when some or all were
+    skipped. Ids of another shop read as `E_PAGE_NOT_FOUND`. The storefront is revalidated once for
+    every changed page.
+tags: [Admin / Pages]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPageBulk.yaml" }
+
+responses:
+    "200":
+        description: Per-page results.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPageBulkResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

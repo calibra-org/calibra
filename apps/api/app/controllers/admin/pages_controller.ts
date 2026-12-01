@@ -5,6 +5,7 @@ import Media from "#models/media";
 import ShopPage from "#models/shop_page";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { composableTemplate } from "#services/composer/design_service";
+import { runPageBulk } from "#services/pages/page_bulk";
 import { MAX_SHOP_PAGES } from "#services/pages/page_rules";
 import {
     auditPage,
@@ -32,6 +33,7 @@ import { toAdminPage, toAdminPageSummary } from "#transformers/pages_transformer
 import {
     adminPagesListValidator,
     createPageValidator,
+    pageBulkValidator,
     slugCheckValidator,
     updatePageValidator,
     visibilityValidator,
@@ -167,6 +169,19 @@ export default class AdminPagesController {
             await auditPage(ctx, "pages.create_recommended", null, { created: created.map((page) => page.slug), skipped }, actor);
         }
         return { data: { created: created.map((page) => toAdminPageSummary(page, null)), skipped } };
+    }
+
+    /**
+     * `POST /api/v1/admin/pages/bulk` — one action (trash, restore, hide, show, delete permanently,
+     * duplicate) on up to 100 pages. Each page follows its single-page route's rules and audit row;
+     * refusals are reported per page (`ok: false` + the error code), never all-or-nothing. Ids of
+     * another shop read as `E_PAGE_NOT_FOUND`. One storefront bust covers every changed page.
+     */
+    async bulk(ctx: HttpContext) {
+        const { action, ids } = await ctx.request.validateUsing(pageBulkValidator);
+        const { items } = await runPageBulk(ctx, action, ids, actorOf(ctx));
+        const succeeded = items.filter((item) => item.ok).length;
+        return { data: { action, results: items, succeeded, failed: items.length - succeeded } };
     }
 
     /** `GET /api/v1/admin/pages/{id}`. */

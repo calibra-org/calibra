@@ -20,6 +20,7 @@ router
             .post("/pages/recommended", [AdminPagesController, "recommended"])
             .as("admin.pages.recommended")
             .use(adminWriteLimiter);
+        router.post("/pages/bulk", [AdminPagesController, "bulk"]).as("admin.pages.bulk").use(adminWriteLimiter);
         router.get("/pages/:id", [AdminPagesController, "show"]).as("admin.pages.show");
         router.patch("/pages/:id", [AdminPagesController, "update"]).as("admin.pages.update").use(adminWriteLimiter);
         router

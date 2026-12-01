@@ -4,7 +4,7 @@ import { FillPage, OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
@@ -36,11 +36,12 @@ import { DeletePageDialog, TrashPageDialog } from "#/views/pages/shared/page-dia
 import { PageStatus } from "#/views/pages/shared/page-status";
 import { usePageActions } from "#/views/pages/shared/use-page-actions";
 
+import { PageBulkActions } from "./bulk-actions";
 import { buildPageColumns } from "./columns";
 import { PageStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.pages.list";
-const PAGES_DEFAULT_PINNING = { start: [] as string[], end: ["actions"] };
+const PAGES_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
 const DEFAULT_VISIBILITY = { published: false };
 
 /** Stable {@link useTableView} options (an inline literal would rebuild every setter each render). */
@@ -82,6 +83,23 @@ export function PagesList() {
     const setSort = useCallback((next: typeof sort) => setViewSort(singleSortToTableView(next)), [setViewSort]);
 
     const list = usePagesList({ query: tv.query, q: tv.q, status: tv.status });
+    /** Every row seen so far, so the bulk dialogs can name selected pages that sit on another page. */
+    const seen = useRef(new Map<number, AdminPageSummary>());
+    const rows = list.data?.data;
+    useEffect(() => {
+        for (const row of rows ?? []) seen.current.set(row.id, row);
+    }, [rows]);
+    const pageOf = useCallback((id: number) => seen.current.get(id), []);
+    /** A selection never crosses tabs: the actions differ, and a trashed page has no business in All. */
+    const setStatus = tv.setStatus;
+    const clearSelection = selection.clearSelection;
+    const changeTab = useCallback(
+        (next: PageTab) => {
+            clearSelection();
+            setStatus(next);
+        },
+        [clearSelection, setStatus],
+    );
     const actions = usePageActions();
     const recommended = useCreateRecommended();
 
@@ -99,8 +117,8 @@ export function PagesList() {
             timeout: 3000,
             data: { tone: result.created.length > 0 ? "success" : "info" },
         });
-        if (tv.status !== "all" && tv.status !== "draft") tv.setStatus("draft");
-    }, [recommended, t, tv]);
+        if (tv.status !== "all" && tv.status !== "draft") changeTab("draft");
+    }, [recommended, t, tv.status, changeTab]);
 
     const columns = useMemo(
         () =>
@@ -204,7 +222,7 @@ export function PagesList() {
                 </div>
             )}
 
-            <PageStatusTabs value={tv.status} onChange={tv.setStatus} counts={counts.data} locale={locale} />
+            <PageStatusTabs value={tv.status} onChange={changeTab} counts={counts.data} locale={locale} />
 
             <DataTable<AdminPageSummary>
                 caption={t("title")}
@@ -235,6 +253,15 @@ export function PagesList() {
                 onClearFilters={clearFilters}
                 hasActiveFilters={hasActiveFilters}
                 onRowOpen={openRow}
+                bulkActions={(bulk) => (
+                    <PageBulkActions
+                        selectedIds={bulk.selectedIds}
+                        onSelect={selection.setSelected}
+                        onClear={bulk.clearSelection}
+                        tab={tv.status}
+                        pageOf={pageOf}
+                    />
+                )}
                 renderCard={renderCard}
                 emptyAction={
                     composable && !inTrash && !hasActiveFilters

@@ -1,5 +1,6 @@
 import vine from "@vinejs/vine";
 
+import { PAGE_BULK_ACTIONS, PAGE_BULK_MAX } from "#services/pages/page_rules";
 import { adminPagesView } from "#table_views/admin/pages";
 
 /**
@@ -59,6 +60,14 @@ export const updatePageValidator = vine.compile(
 
 /** `POST /admin/pages/{id}/visibility` (`AdminPageVisibility`). */
 export const visibilityValidator = vine.compile(vine.object({ visible: vine.boolean() }));
+
+/** `POST /admin/pages/bulk` (`AdminPageBulk`): one action on up to {@link PAGE_BULK_MAX} distinct pages. */
+export const pageBulkValidator = vine.compile(
+    vine.object({
+        action: vine.enum(PAGE_BULK_ACTIONS),
+        ids: vine.array(vine.number().withoutDecimals().min(1)).minLength(1).maxLength(PAGE_BULK_MAX).distinct(),
+    }),
+);
 
 /** `GET /admin/pages/slug-check`. */
 export const slugCheckValidator = vine.compile(

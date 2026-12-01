@@ -47,6 +47,7 @@ import { cn, Spinner, useToast } from "../ui";
 
 import { flowDrop, flowSeam, flowsInline, moveSteps, type Seam, type Step } from "./flow";
 import { autoScrollStep, type Box, framePlacement, toolbarTop } from "./geometry";
+import { RichBridge } from "./rich-bridge";
 import { type FrameScroll, useFrameView } from "./use-frame-view";
 
 /**
@@ -692,6 +693,14 @@ export function Canvas({
                     </p>
                 ) : null}
             </div>
+            <RichBridge
+                frame={frameEl}
+                scale={scale}
+                ready={view.ready}
+                writable={writable}
+                manifest={manifest}
+                sections={sections}
+            />
         </DndContext>
     );
 

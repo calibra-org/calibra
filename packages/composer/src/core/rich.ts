@@ -5,7 +5,7 @@ import type { Issue, LocalizedText, TextLocale } from "./types";
 
 /**
  * Structured rich text (the `rich_text` field kind): a short list of blocks — headings, paragraphs,
- * quotes and lists — whose text is plain strings with two marks (bold, italic) and structured links.
+ * quotes, lists and section dividers — whose text is plain strings with two marks (bold, italic) and structured links.
  * **No markup is ever stored**: the editor converts its ProseMirror JSON with
  * {@link richFromProseMirror}, the validator checks every string, and the storefront renders runs
  * as React text nodes. Heading anchors are derived when rendering (`h-{index}`), never stored.
@@ -23,7 +23,9 @@ export interface RichRun {
 export type RichBlock =
     | { t: "h2" | "h3"; text: string }
     | { t: "p" | "quote"; runs: RichRun[] }
-    | { t: "ul" | "ol"; items: RichRun[][] };
+    | { t: "ul" | "ol"; items: RichRun[][] }
+    /** A section divider (a horizontal rule). Added after v1 documents; an old document never holds one. */
+    | { t: "hr" };
 
 /** One locale's rich document. */
 export interface RichDoc {
@@ -195,6 +197,11 @@ export function checkRichDoc(raw: unknown, path: (string | number)[], context: R
                 if (items.length > 0) blocks.push({ t: block.t, items });
                 return;
             }
+            case "hr": {
+                /** Two dividers in a row show as one. */
+                if (blocks[blocks.length - 1]?.t !== "hr") blocks.push({ t: "hr" });
+                return;
+            }
             default:
                 errors.push({ code: "rich_text_invalid", path: [...at, "t"] });
         }
@@ -203,7 +210,8 @@ export function checkRichDoc(raw: unknown, path: (string | number)[], context: R
         errors.push({ code: "rich_text_too_long", path, params: { max: limits.maxChars } });
         return null;
     }
-    return blocks.length > 0 ? { v: 1, blocks } : null;
+    /** Dividers alone are not content: such a document is empty. */
+    return blocks.some((block) => block.t !== "hr") ? { v: 1, blocks } : null;
 }
 
 function runsText(runs: readonly RichRun[]): string {
@@ -217,7 +225,7 @@ export function richPlainText(doc: RichDoc | null | undefined): string {
     for (const block of doc.blocks) {
         if ("text" in block) lines.push(block.text);
         else if ("runs" in block) lines.push(runsText(block.runs));
-        else for (const item of block.items) lines.push(runsText(item));
+        else if ("items" in block) for (const item of block.items) lines.push(runsText(item));
     }
     return lines.filter((line) => line.trim() !== "").join("\n");
 }
@@ -274,6 +282,8 @@ export function richToProseMirror(doc: RichDoc | null | undefined): ProseMirrorN
             );
         } else if ("runs" in block) {
             content.push(block.t === "quote" ? { type: "blockquote", content: [paragraph(block.runs)] } : paragraph(block.runs));
+        } else if (block.t === "hr") {
+            content.push({ type: "horizontalRule" });
         } else {
             content.push({
                 type: block.t === "ul" ? "bulletList" : "orderedList",
@@ -369,6 +379,8 @@ export function richFromProseMirror(json: unknown): RichDoc {
                 items.push(tidyRuns(joined));
             }
             if (items.length > 0) blocks.push({ t: node.type === "bulletList" ? "ul" : "ol", items });
+        } else if (node.type === "horizontalRule") {
+            blocks.push({ t: "hr" });
         } else {
             const runs = inlineRuns(node);
             if (runs.length > 0) blocks.push({ t: "p", runs });

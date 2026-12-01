@@ -21,7 +21,7 @@
             "toc": "Table of contents",
             "toc_help": "An automatic list of the main headings, beside the text on desktop and above it on phones"
         },
-        "hints": { "empty": "This section is empty: write the text" }
+        "hints": { "empty": "This section is empty: click here to start writing" }
     },
     "faq": {
         "label": "FAQ",
