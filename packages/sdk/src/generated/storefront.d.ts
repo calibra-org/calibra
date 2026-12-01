@@ -7189,7 +7189,10 @@ export interface operations {
     storefrontVisitsStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-calibra-beacon": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -7206,13 +7209,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
         };
     };
     storefrontVitalsStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-calibra-beacon": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -7229,6 +7236,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
         };
     };

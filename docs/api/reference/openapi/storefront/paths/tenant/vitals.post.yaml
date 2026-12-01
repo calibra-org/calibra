@@ -10,6 +10,16 @@ description: >
 tags: [Tenant]
 security: []
 
+parameters:
+    - name: x-calibra-beacon
+      in: header
+      required: true
+      description: >
+          The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex
+          HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's
+          clock. Anything else is refused with 401; the public edge also refuses this path.
+      schema: { type: string, example: "t=1796000000,v1=0b6d…" }
+
 requestBody:
     required: true
     content:
@@ -19,5 +29,7 @@ requestBody:
 responses:
     "204":
         description: Recorded, sampled out, or dropped as a bot.
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"
