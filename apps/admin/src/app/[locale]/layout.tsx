@@ -1,5 +1,5 @@
-import { DirectionProvider } from "@calibra/panel-kit/direction-provider";
-import { directionFor, type Locale, locales } from "@calibra/shared/i18n";
+import { DirectionProvider } from "@raayti/panel-kit/direction-provider";
+import { directionFor, type Locale, locales } from "@raayti/shared/i18n";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";

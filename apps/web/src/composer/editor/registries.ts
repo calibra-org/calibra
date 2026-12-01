@@ -1,4 +1,4 @@
-import type { FieldDefinition, FieldKind } from "@calibra/composer";
+import type { FieldDefinition, FieldKind } from "@raayti/composer";
 import type { ComponentType } from "react";
 
 /**

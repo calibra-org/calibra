@@ -6363,7 +6363,7 @@ export interface components {
         /**
          * Money
          * Format: int64
-         * @description Monetary amount in Rial minor units. Calibra stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
+         * @description Monetary amount in Rial minor units. Raayti stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
          * @example 259000000
          * @example 0
          * @example 1
@@ -6466,7 +6466,7 @@ export interface components {
             economic_code?: string | null;
             /**
              * @description Persian legal company name as registered with the National Tax Administration.
-             * @example شرکت آزمایشی کلیربا
+             * @example شرکت آزمایشی رایتی
              */
             legal_company_name_fa?: string | null;
             /** @description Optional VAT taxpayer status code (free-text, 20 chars). */
@@ -9315,7 +9315,7 @@ export interface components {
         };
         /**
          * AdminAttribute
-         * @description Catalog attribute — matches `ProductAttributeTransformer.forAdmin()` exactly. Terms are nested under each attribute via `/api/v1/admin/attributes/{id}/terms`. The `code` is the stable internal handle (Calibra does NOT prefix with `pa_` à la WooCommerce); `name` is resolved from the active locale, and `translations` carries every locale row.
+         * @description Catalog attribute — matches `ProductAttributeTransformer.forAdmin()` exactly. Terms are nested under each attribute via `/api/v1/admin/attributes/{id}/terms`. The `code` is the stable internal handle (Raayti does NOT prefix with `pa_` à la WooCommerce); `name` is resolved from the active locale, and `translations` carries every locale row.
          */
         AdminAttribute: {
             id: number;
@@ -9826,7 +9826,7 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */

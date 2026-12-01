@@ -7,7 +7,7 @@ import { createTypedClient, type TypedClientOptions } from "./internal/createTyp
 export type StorefrontClient = Client<paths>;
 
 /**
- * Build a typed openapi-fetch client for the Calibra storefront API.
+ * Build a typed openapi-fetch client for the Raayti storefront API.
  *
  * Headers are sanitized (falsy values dropped), non-2xx responses throw {@link BackendError}, and
  * the Accept-Language / Authorization plumbing is wired from `options.locale` / `options.token`.

@@ -1,7 +1,7 @@
-import type { SectionInstance } from "@calibra/composer";
-import type { LinkValue } from "@calibra/links";
-import { toPersianDigits } from "@calibra/shared/digits";
-import { logoUrl, providerBrand, providerName } from "@calibra/shared/provider-logos";
+import type { SectionInstance } from "@raayti/composer";
+import type { LinkValue } from "@raayti/links";
+import { toPersianDigits } from "@raayti/shared/digits";
+import { logoUrl, providerBrand, providerName } from "@raayti/shared/provider-logos";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";

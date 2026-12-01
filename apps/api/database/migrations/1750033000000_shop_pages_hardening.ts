@@ -1,5 +1,5 @@
 import { BaseSchema } from "@adonisjs/lucid/schema";
-import { hasScheduledSlides, type PageDocument, pageHasLocaleContent } from "@calibra/composer";
+import { hasScheduledSlides, type PageDocument, pageHasLocaleContent } from "@raayti/composer";
 
 /**
  * Pages hardening (security review of the Pages branch).
@@ -14,7 +14,7 @@ import { hasScheduledSlides, type PageDocument, pageHasLocaleContent } from "@ca
  *   body carries English copy (only then does a page with an English title get an English URL,
  *   canonical and sitemap entry) and whether a slide in it has a schedule window (the minute
  *   boundaries sweep reads only those versions instead of every live document). Existing rows are
- *   backfilled with the same `@calibra/composer` rules the publish path uses.
+ *   backfilled with the same `@raayti/composer` rules the publish path uses.
  */
 export default class extends BaseSchema {
     async up() {

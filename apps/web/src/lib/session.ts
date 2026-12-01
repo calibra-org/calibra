@@ -13,7 +13,7 @@ import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo }
  * - {@link CART_COOKIE} mirrors the API's own anonymous `cart_token` cookie: the API sets it on its
  *   response to this server, and we re-issue it on the shop's domain so the next request carries it.
  */
-export const SESSION_COOKIE = "calibra_session";
+export const SESSION_COOKIE = "raayti_session";
 export const CART_COOKIE = "cart_token";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
@@ -99,7 +99,7 @@ export async function persistCartToken(token: string | null): Promise<void> {
 }
 
 /**
- * The Composer editor session token (`__Host-calibra_editor`, or the plain dev name), if this
+ * The Composer editor session token (`__Host-raayti_editor`, or the plain dev name), if this
  * browser holds one. Separate from the shopper session: neither affects the other.
  */
 export async function editorToken(): Promise<string | null> {

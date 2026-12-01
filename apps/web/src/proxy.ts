@@ -196,8 +196,8 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  * `bazaar` renders `app/bazaar/[tenant]/[locale]` (the shop slug is a route param, so its pages are
  * cached per shop), through an internal rewrite after next-intl's locale
  * routing (the visitor's URL never changes). On success the tenant rides to the render path as
- * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding,
- * `x-calibra-template`). Tenant, template and locale are independent axes.
+ * request headers (`x-raayti-tenant` for API scoping, `x-raayti-tenant-data` for branding,
+ * `x-raayti-template`). Tenant, template and locale are independent axes.
  */
 /** Draft Mode renders per editor session per minute (this process). */
 const draftRenders = new DraftRenderLimiter();

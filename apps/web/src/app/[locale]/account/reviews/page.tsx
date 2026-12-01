@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";

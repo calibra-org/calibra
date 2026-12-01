@@ -1,4 +1,4 @@
-import { OverlayTarget, useOverlayTarget } from "@calibra/panel-kit/motion";
+import { OverlayTarget, useOverlayTarget } from "@raayti/panel-kit/motion";
 import { act, createElement as h, useEffect, useState } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";

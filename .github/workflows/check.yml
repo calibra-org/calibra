@@ -32,12 +32,12 @@ jobs:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
-            - name: Lint (oxlint + @calibra/lint plugin)
+            - name: Lint (oxlint + @raayti/lint plugin + sherif + old-brand residue check)
               run: pnpm run lint
             - name: Format (oxfmt --check)
               run: pnpm run format
             - name: Custom lint rule tests
-              run: pnpm --filter @calibra/lint test
+              run: pnpm --filter @raayti/lint test
 
     typecheck:
         runs-on: ubuntu-latest
@@ -68,9 +68,9 @@ jobs:
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
             - name: Build the tested apps' workspace dependencies
-              # Some workspace packages (e.g. @calibra/links) are imported from their built dist/.
-              run: pnpm --filter "@calibra/admin^..." --filter "@calibra/spin^..." run build
-            - run: pnpm --filter @calibra/sdk --filter @calibra/admin --filter @calibra/spin run test
+              # Some workspace packages (e.g. @raayti/links) are imported from their built dist/.
+              run: pnpm --filter "@raayti/admin^..." --filter "@raayti/spin^..." run build
+            - run: pnpm --filter @raayti/sdk --filter @raayti/admin --filter @raayti/spin run test
 
     test-api:
         runs-on: ubuntu-latest
@@ -83,13 +83,13 @@ jobs:
             postgres:
                 image: postgres:17-alpine
                 env:
-                    POSTGRES_USER: calibra
-                    POSTGRES_PASSWORD: calibra
-                    POSTGRES_DB: calibra
+                    POSTGRES_USER: raayti
+                    POSTGRES_PASSWORD: raayti
+                    POSTGRES_DB: raayti
                 ports:
                     - 5432:5432
                 options: >-
-                    --health-cmd "pg_isready -U calibra -d calibra"
+                    --health-cmd "pg_isready -U raayti -d raayti"
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 10
@@ -114,8 +114,8 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - name: Create test database
               env:
-                  PGPASSWORD: calibra
-              run: psql -h localhost -U calibra -d calibra -c "CREATE DATABASE calibra_test OWNER calibra;"
+                  PGPASSWORD: raayti
+              run: psql -h localhost -U raayti -d raayti -c "CREATE DATABASE raayti_test OWNER raayti;"
             - name: Compute spec slice for this shard
               id: slice
               working-directory: apps/api
@@ -126,8 +126,8 @@ jobs:
                   echo "files=$files" >> "$GITHUB_OUTPUT"
                   echo "shard ${{ matrix.shard }}/6 has $count specs"
             - name: Build the api's workspace dependencies
-              # The api imports some workspace packages (e.g. @calibra/composer) from their built dist/.
-              run: pnpm --filter "@calibra/api^..." run build
+              # The api imports some workspace packages (e.g. @raayti/composer) from their built dist/.
+              run: pnpm --filter "@raayti/api^..." run build
             - name: Run Japa on this shard's slice
               working-directory: apps/api
               run: pnpm test ${{ steps.slice.outputs.files }}
@@ -183,25 +183,25 @@ jobs:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
-            - run: pnpm --filter @calibra/api-docs run build:json
+            - run: pnpm --filter @raayti/api-docs run build:json
             - name: Diff registered routes against the OpenAPI spec
               working-directory: apps/api
               env:
                   NODE_ENV: test
                   PORT: "3334"
                   HOST: "0.0.0.0"
-                  APP_NAME: calibra-api
+                  APP_NAME: raayti-api
                   APP_KEY: ci-only-key-not-used-for-real-secrets
                   LOG_LEVEL: warn
                   DB_HOST: localhost
                   DB_PORT: "5432"
-                  DB_USER: calibra
-                  DB_PASSWORD: calibra
-                  DB_DATABASE: calibra
+                  DB_USER: raayti
+                  DB_PASSWORD: raayti
+                  DB_DATABASE: raayti
                   # The next block satisfies env validation. check:api-docs only boots far
                   # enough to enumerate routes; none of these services are actually contacted.
-                  MAIL_FROM_ADDRESS: ops@calibra.local
-                  MAIL_FROM_NAME: Calibra
+                  MAIL_FROM_ADDRESS: ops@raayti.local
+                  MAIL_FROM_NAME: Raayti
                   MAIL_NOTIFICATIONS_ENABLED: "false"
                   SMTP_HOST: localhost
                   SMTP_PORT: "11025"
@@ -213,10 +213,10 @@ jobs:
                   CACHE_DRIVER: memory
                   MEDIA_S3_ENDPOINT: http://127.0.0.1:9000
                   MEDIA_S3_REGION: us-east-1
-                  MEDIA_S3_BUCKET: calibra-media-ci
+                  MEDIA_S3_BUCKET: raayti-media-ci
                   MEDIA_S3_ACCESS_KEY_ID: ci
                   MEDIA_S3_SECRET_ACCESS_KEY: ci-secret
-                  MEDIA_PUBLIC_URL: http://media.ci/calibra-media-ci
+                  MEDIA_PUBLIC_URL: http://media.ci/raayti-media-ci
               run: node ace check:api-docs
 
     sdk-codegen-sync:
@@ -233,4 +233,4 @@ jobs:
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
             - name: Regenerate SDK types from the OpenAPI specs and assert no drift
-              run: pnpm --filter @calibra/sdk run codegen:check
+              run: pnpm --filter @raayti/sdk run codegen:check

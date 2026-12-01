@@ -155,7 +155,7 @@ function appSection(containers: ContainerRow[] | null) {
           })
         : null;
     return {
-        version: env.get("CALIBRA_VERSION") ?? null,
+        version: env.get("RAAYTI_VERSION") ?? null,
         node_version: process.version,
         uptime_seconds: Math.round(process.uptime()),
         pid: process.pid,

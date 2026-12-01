@@ -19,10 +19,10 @@ log() { printf '%s deploy: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
 
 set_tag() {
-    if grep -q '^CALIBRA_TAG=' .env; then
-        sed -i "s|^CALIBRA_TAG=.*|CALIBRA_TAG=$1|" .env
+    if grep -q '^RAAYTI_TAG=' .env; then
+        sed -i "s|^RAAYTI_TAG=.*|RAAYTI_TAG=$1|" .env
     else
-        echo "CALIBRA_TAG=$1" >>.env
+        echo "RAAYTI_TAG=$1" >>.env
     fi
 }
 
@@ -30,7 +30,7 @@ set_tag() {
 # watched by Uptime Kuma) plus api readiness (DB + Redis) from inside the container.
 health() {
     local domain
-    domain="$(grep '^CALIBRA_DOMAIN=' .env | cut -d= -f2-)"
+    domain="$(grep '^RAAYTI_DOMAIN=' .env | cut -d= -f2-)"
     for _ in $(seq 1 30); do
         if docker compose exec -T api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null &&
             curl -kfsS --max-time 5 --resolve "api.$domain:443:127.0.0.1" "https://api.$domain/health/live" >/dev/null &&
@@ -53,17 +53,17 @@ up() {
 # fails the deploy.
 warm() {
     local domain user db slugs
-    domain="$(grep '^CALIBRA_DOMAIN=' .env | cut -d= -f2-)"
+    domain="$(grep '^RAAYTI_SHOP_DOMAIN=' .env | cut -d= -f2-)"
     user="$(grep '^POSTGRES_USER=' .env | cut -d= -f2-)"
     db="$(grep '^POSTGRES_DB=' .env | cut -d= -f2-)"
-    slugs="$(docker compose exec -T postgres psql -U "${user:-calibra}" -d "${db:-calibra}" -Atc "select slug from tenants where status = 'active'" 2>/dev/null || true)"
+    slugs="$(docker compose exec -T postgres psql -U "${user:-raayti}" -d "${db:-raayti}" -Atc "select slug from tenants where status = 'active'" 2>/dev/null || true)"
     [ -n "$slugs" ] || { log "warm-up skipped (no active shops listed)"; return 0; }
     # shellcheck disable=SC2086 # one argument per slug
     docker compose exec -T web node -e '
         const http = require("node:http");
         const [domain, ...slugs] = process.argv.slice(1);
         const get = (slug, path) => new Promise((done) => {
-            const req = http.get({ host: "127.0.0.1", port: 3000, path, headers: { host: `${slug}.shops.${domain}` }, timeout: 30000 }, (res) => { res.resume(); res.on("end", done); });
+            const req = http.get({ host: "127.0.0.1", port: 3000, path, headers: { host: `${slug}.${domain}` }, timeout: 30000 }, (res) => { res.resume(); res.on("end", done); });
             req.on("timeout", () => req.destroy());
             req.on("error", done);
         });

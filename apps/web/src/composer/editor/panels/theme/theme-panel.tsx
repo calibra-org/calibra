@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConstraintReason, ThemeSettings } from "@calibra/composer";
+import type { ConstraintReason, ThemeSettings } from "@raayti/composer";
 import { Info, Lightbulb, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";

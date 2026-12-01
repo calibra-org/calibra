@@ -98,10 +98,10 @@ test.group("Platform telemetry", (group) => {
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
         tenantRequestStats.reset();
 
-        (await client.get("/api/v1/products").header("X-Calibra-Tenant", slug)).assertStatus(200);
+        (await client.get("/api/v1/products").header("X-Raayti-Tenant", slug)).assertStatus(200);
         await admin().from("tenants").where("id", shop.id).update({ status: "suspended" });
         await invalidateTenantResolution();
-        (await client.get("/api/v1/products").header("X-Calibra-Tenant", slug)).assertStatus(503);
+        (await client.get("/api/v1/products").header("X-Raayti-Tenant", slug)).assertStatus(503);
 
         await tenantRequestStats.flush();
         assert.equal(await usage(shop.id, "requests_total", today()), 1);
@@ -117,12 +117,12 @@ test.group("Platform telemetry", (group) => {
 
         const login = await client
             .post("/api/v1/auth/login")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .json({ email: shop.owner_credentials.login, password: shop.owner_credentials.temporary_password });
         login.assertStatus(200);
         const token = login.body().token.value as string;
         (
-            await client.get("/api/v1/admin/products").header("X-Calibra-Tenant", slug).header("Authorization", `Bearer ${token}`)
+            await client.get("/api/v1/admin/products").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${token}`)
         ).assertStatus(200);
 
         await tenantRequestStats.flush();

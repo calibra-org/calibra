@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
+import type { AdminSchemas } from "@raayti/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 

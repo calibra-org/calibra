@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 import type { useTranslations } from "next-intl";
 
 type TFunction = ReturnType<typeof useTranslations>;

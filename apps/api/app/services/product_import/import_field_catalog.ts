@@ -1,6 +1,6 @@
 /**
  * Field catalogue + header-alias resolver, kept in lock-step with
- * `packages/shared/src/import-fields.ts`. The admin UI reads its copy from `@calibra/shared` for
+ * `packages/shared/src/import-fields.ts`. The admin UI reads its copy from `@raayti/shared` for
  * the mapping dropdown; the api reads from here for server-side validation + auto-mapping. They
  * MUST agree on `key`, `group`, `type`, and the `aliases` list — `tests/functional/admin/
  * product_imports.spec.ts` includes a contract test that loads both files and asserts equality

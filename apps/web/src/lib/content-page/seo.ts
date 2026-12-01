@@ -1,5 +1,5 @@
-import { pageSlugPath } from "@calibra/links";
-import type { StorefrontSchemas } from "@calibra/sdk";
+import { pageSlugPath } from "@raayti/links";
+import type { StorefrontSchemas } from "@raayti/sdk";
 
 type Schemas = StorefrontSchemas["schemas"];
 

@@ -10,7 +10,7 @@ export function renderInboxPage(): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>صندوق پیامک آزمایشی — Calibra</title>
+<title>صندوق پیامک آزمایشی — رایتی</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#0f172a;--muted:#64748b;--line:#e5e7eb;--brand:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--chip:#f1f5f9}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#121a2e;--fg:#e2e8f0;--muted:#94a3b8;--line:#1f2a44;--chip:#1a2440}}

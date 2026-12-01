@@ -12,7 +12,7 @@ A shop owner opens their **live shop in edit mode** and arranges it in place: se
 1. Research: what the best editors do (and what to avoid)
 2. Glossary + architecture at a glance
 3. Data model (API)
-4. The `@calibra/composer` package: registry contract, field kinds, constraints, hints
+4. The `@raayti/composer` package: registry contract, field kinds, constraints, hints
 5. Bazaar v1 page definitions (home, product, listing) + the parity default composition
 6. Rendering runtime (shopper + edit mode)
 7. Editor architecture (shell, canvas frame, commands, autosave, lock, publish, a11y)
@@ -91,7 +91,7 @@ admin (Customize shop) ──POST /admin/composer/handoff──► API mints one
    ▼
 shop domain  GET /__editor/start?t=…  (route handler, server-side exchange)
    │ POST /composer/sessions {token} ──► API: consume token, create editor session
-   │ Set-Cookie __Host-calibra_editor (httpOnly, Secure, SameSite=Strict, host-only, rolling ≤8h)
+   │ Set-Cookie __Host-raayti_editor (httpOnly, Secure, SameSite=Strict, host-only, rolling ≤8h)
    │ 200 interstitial → same-site navigation (so the Strict cookie is sent)
    ▼
 /__editor  (editor shell: lazy chunk, dnd-kit, schema forms)
@@ -171,15 +171,15 @@ Rollback = **restore**: insert a new version whose document copies the chosen on
 
 ---
 
-## 4. The `@calibra/composer` package
+## 4. The `@raayti/composer` package
 
 ### 4.1 Where it lives and why
 
-New workspace package **`packages/composer`** (`@calibra/composer`), built like `@calibra/sdk`: `tsdown` → `dist/` ESM + `.d.ts`, `vitest` tests next to source, `"type": "module"`, exports:
+New workspace package **`packages/composer`** (`@raayti/composer`), built like `@raayti/sdk`: `tsdown` → `dist/` ESM + `.d.ts`, `vitest` tests next to source, `"type": "module"`, exports:
 
-- `@calibra/composer` — core, template-agnostic: types, field kinds, document schema, `validateDesign`, `normalizeDesign`, ops (commands), constraints, hint engine, link/text rules, ids, theme types.
-- `@calibra/composer/bazaar` — the bazaar manifest (data + pure functions only: page definitions, section definitions, default composition, presets, hints).
-- `@calibra/composer/registry` — `TEMPLATE_MANIFESTS: { bazaar }`, `manifestFor(key)`.
+- `@raayti/composer` — core, template-agnostic: types, field kinds, document schema, `validateDesign`, `normalizeDesign`, ops (commands), constraints, hint engine, link/text rules, ids, theme types.
+- `@raayti/composer/bazaar` — the bazaar manifest (data + pure functions only: page definitions, section definitions, default composition, presets, hints).
+- `@raayti/composer/registry` — `TEMPLATE_MANIFESTS: { bazaar }`, `manifestFor(key)`.
 
 Why a new package rather than `packages/shared`:
 
@@ -187,9 +187,9 @@ Why a new package rather than `packages/shared`:
 2. It carries a dependency (`zod`) and template manifests: neither belongs in "utilities and types only".
 3. One source of truth: the API validates with exactly the same functions the editor uses to enable/disable actions, and the web renders from the same normalized shapes. No duplicate rules to drift.
 
-Rules: **no React, no Next, no DOM, no Node-only APIs** (it runs in Node API, RSC and the lazy editor). Message *keys* only, never copy. It is consumed by `apps/api` (`"@calibra/composer": "workspace:*"`) and `apps/web` (same; built `dist`, like the SDK). `apps/admin` does not need it in v1.
+Rules: **no React, no Next, no DOM, no Node-only APIs** (it runs in Node API, RSC and the lazy editor). Message *keys* only, never copy. It is consumed by `apps/api` (`"@raayti/composer": "workspace:*"`) and `apps/web` (same; built `dist`, like the SDK). `apps/admin` does not need it in v1.
 
-The shopper bundle must never include it: only **server components** and the **lazy editor** import it. A lint rule (§13.3) enforces that no `"use client"` file outside `src/composer/editor/**` imports `@calibra/composer`.
+The shopper bundle must never include it: only **server components** and the **lazy editor** import it. A lint rule (§13.3) enforces that no `"use client"` file outside `src/composer/editor/**` imports `@raayti/composer`.
 
 ### 4.2 Document types
 
@@ -332,7 +332,7 @@ Ref checks (media/collections/categories) need the DB, so the package takes a `R
 ### 4.6 Text + link rules (shared)
 
 - **Plain text only.** Reject `<` followed by a letter, `!`, `/` or `?` (HTML/tag-like), reject C0/C1 control characters except `\n` in `textarea`, reject bidi override characters (U+202A–U+202E, U+2066–U+2069) to prevent spoofing, collapse runs of spaces, trim. Rendered as React text nodes only (never `dangerouslySetInnerHTML`).
-- **Links are structured** (`@calibra/links`, since the link picker): `{ kind: "category", id }`, `{ kind: "product", id }`, `brand`, `tag`, `collection`, `deals`, `{ kind: "page", key }`, `{ kind: "search", query, filters? }`, `{ kind: "url", href }`, `{ kind: "path", href }`, resolved to the target's localized URL at render time. Legacy strings are read through `coerceLink`; the raw href rule below still guards `url` / `path`.
+- **Links are structured** (`@raayti/links`, since the link picker): `{ kind: "category", id }`, `{ kind: "product", id }`, `brand`, `tag`, `collection`, `deals`, `{ kind: "page", key }`, `{ kind: "search", query, filters? }`, `{ kind: "url", href }`, `{ kind: "path", href }`, resolved to the target's localized URL at render time. Legacy strings are read through `coerceLink`; the raw href rule below still guards `url` / `path`.
 - **Raw hrefs** (`normalizeLink`): moved from `apps/api/app/services/merchandising/placements.ts#normalizeBannerLink` into the package (the API re-exports it so existing banner code keeps working): internal path starting with a single `/` (not `//`, not `/\`), or absolute `http:`/`https:` URL with a host, ≤ 2048 chars, no whitespace. `javascript:`, `data:`, protocol-relative and other schemes are refused.
 
 ### 4.7 Ops (commands) — shared by editor and tests
@@ -455,7 +455,7 @@ Per-category overrides are **out of v1** (the `pages` key grammar reserves `list
 A merchant's own pages (About, FAQ, the policies, landing pages; [`pages.md`](pages.md)) are edited in the Composer like the fixed pages, but each page's body is its own document (`PageDocument`, stored on the page row, published per page) and never part of the design. The manifest's `contentPage` definition (`pageDefinitionOf(manifest, "content")`) has one `main` zone (the page sections `page_heading`, `rich_text`, `faq`, `contact_details`, `spacer`, plus reused home, banner and `cat_text` sections) and the site footer.
 
 - **Rendering.** `/pages/{slug}` is resolved by the proxy to the internal `/pages/{id}`; the bazaar route renders `withPageComposition(design, page.document.page)` with `mergeRefs(design.refs, page.refs)` as one `ResolvedDesign` and runs `<Zone page="content" zone="main" renderers={CONTENT_RENDERERS}>` (`templates/bazaar/composer/content/`). In the editor's frame it renders the page DRAFT (or `?_cmpv=<id>&_cmpt=page`, a page version); shoppers get the live version from the cached `publishedPage` loader.
-- **Page target.** The editor opens either a fixed page or a content page (`?page=page:<id>`, `parseDesignTarget` from `@calibra/shared/composer-target`). On a content page the store's document is the design with the page shown as `content` (`state/page-target.ts`), so commands, the outline, frame patches and hints run unchanged; the autosaver splits the view and PUTs each changed part to its own endpoint with its own revision (`design`, `pages/{id}/design`); undo stacks are kept per target (a content page's steps are rebased onto the current design when it is reopened); publish, discard and versions act on the open target, and a page publish can ship the design's pending changes in the same transaction. A page trashed or deleted while open stops its autosave and shows a blocking notice with its unsaved body as a JSON download.
+- **Page target.** The editor opens either a fixed page or a content page (`?page=page:<id>`, `parseDesignTarget` from `@raayti/shared/composer-target`). On a content page the store's document is the design with the page shown as `content` (`state/page-target.ts`), so commands, the outline, frame patches and hints run unchanged; the autosaver splits the view and PUTs each changed part to its own endpoint with its own revision (`design`, `pages/{id}/design`); undo stacks are kept per target (a content page's steps are rebased onto the current design when it is reopened); publish, discard and versions act on the open target, and a page publish can ship the design's pending changes in the same transaction. A page trashed or deleted while open stops its autosave and shows a blocking notice with its unsaved body as a JSON download.
 - **Switcher.** The top bar's page switcher (`pages-ui/page-switcher.tsx`, Base UI Combobox; search from nine pages) lists the store pages, the merchant's pages with their status, and "New page…" (preset + title → `POST composer/pages` → opened).
 - **Fields.** `rich_text` is written **in place on the canvas** (see "Rich text, written in place" below); its settings row only shows how to write, the current language's word / character count against the cap, and "Write on the page". `faq_items` is a sortable list of collapsible question rows; both commit only values the package accepts.
 - **Rich text, written in place.** A click on a formatted text in the canvas frame starts its writer (`frame-agent/rich/`, tiptap, loaded lazily inside the frame the first time a page holds one): it mounts in an empty slot the renderer puts next to the text in edit mode (`data-cmp-rich-slot`; the page's own rendering, `data-cmp-rich`, is hidden while the writer shows), with the template's own classes, so writing looks exactly like the published page. The schema is the model (h2 / h3 without marks, paragraphs, quotes of paragraphs, lists of one-paragraph items, dividers; bold, italic, structured links): what the writer shows is what is stored. Writing is chrome-free: no box, tint or ring around the text (the caret is the affordance), and while it lasts the canvas hides its own outline, name chip, section toolbar and "+" seams for that section (the frame's `rich-editing`). The chrome that remains is small and appears only where needed: a compact selection toolbar above the selection (Base UI Toolbar: bold, italic, link, block types, Done), a "/" block menu under the caret's line (icon + label; the Markdown shortcut is a tooltip), a "+" in the gutter of an empty line when there is one, Markdown shortcuts (`## `, `- `, `1. `, `> `, `---`) and Ctrl/⌘+B / I / K. A quiet note under the text appears only for a problem (`checkRichRun` limits) or once the text is within 10% of its cap; the settings row shows the counts and a Done button while writing. Esc or a click outside ends writing, and the text then shows tidied exactly as shoppers get it. Paste is cleaned (`paste.ts`: Word lists become real lists, scripts / styles / media / unknown markup go, Persian text and the ZWNJ stay). The writer sends structured documents (`rich-commit`, debounced 220 ms, never markup); the shell checks them like any edit and owns undo / redo (Ctrl/⌘+Z in the writer asks it: typing coalesces, a paste or a block / format change is its own step). Links open the shell's link picker over the selection (`rich-link` → `rich-link-set`). The canvas follows with `riches` patches and no server render (the table of contents re-renders when a level-2 heading changes).
@@ -552,7 +552,7 @@ Storefront pages are already dynamic (they read cookies), so Next sends `private
 - The editor shell is its own root route tree **outside** the template trees: `apps/web/src/app/%5F%5Feditor/` (the `%5F` prefix makes a real `/__editor` URL; a plain `_folder` would be a private, unroutable folder). It has its own root `layout.tsx` and stylesheet (`composer/editor/editor.css`, a Tailwind entry scanning `src/composer/editor/**` and the bazaar `ui/` it reuses). The proxy matcher excludes `__editor` (like `api` and `platform`).
 - `/__editor/page.tsx` (server): validates the editor cookie via `GET /composer/session`; no valid session → `notFound()` (a shopper sees the platform 404, never a hint the route exists). Valid → renders `<EditorShellMount initial={…}/>`, a client component whose only job is `const Shell = dynamic(() => import("#/composer/editor/shell"), { ssr: false })` plus a skeleton.
 - **Frame mode**: the canvas iframe loads the real shop URL with `?_cmp=frame`. The proxy honours `_cmp=frame` **only** with the editor cookie present. The template layout, in edit mode, renders `<FrameAgentMount/>` (dynamic import of `#/composer/editor/frame-agent`). Shoppers' RSC payloads never reference either mount, so **shoppers download zero editor bytes**.
-- **Verification** (CI-able script `apps/web/scripts/composer-bundle-check.mjs`, F): after `pnpm --filter @calibra/web build && start`, Playwright opens home, a product and a category as a shopper, collects every JS response, and fails if any contains the sentinel string `__calibra_composer_editor__` (exported from the shell and the agent) or dnd-kit's `DndContext` marker. A second run with an editor session asserts the sentinel *is* loaded (the check is alive).
+- **Verification** (CI-able script `apps/web/scripts/composer-bundle-check.mjs`, F): after `pnpm --filter @raayti/web build && start`, Playwright opens home, a product and a category as a shopper, collects every JS response, and fails if any contains the sentinel string `__raayti_composer_editor__` (exported from the shell and the agent) or dnd-kit's `DndContext` marker. A second run with an editor session asserts the sentinel *is* loaded (the check is alive).
 
 ### 7.2 Editor shell layout
 
@@ -660,8 +660,8 @@ Renderers mark editable text with `editable(sectionId, field)` (a server helper 
 1. Admin "Customize shop" is a **form POST** (`target="_blank"`, admin CSRF token) to the admin route handler `apps/admin/src/app/api/composer/launch/route.ts`. It reads `admin_session` server-side and calls `POST /api/v1/admin/composer/handoff { page }` with the bearer. The admin bearer never leaves the admin server.
 2. API (auth + admin middleware, i.e. an owner of this shop, + `composerHandoffLimiter` 10/min per user): inserts a handoff token row (sha256 only), 60 s expiry, bound to tenant + user + page; audits `composer.handoff.mint`; returns `{ start_url: "<shop origin>/__editor/start?t=cht_…", expires_at }` built from the tenant's primary storefront host (`shopUrlFor(slug)`, mirroring `adminUrlFor` with a `SHOP_URL_TEMPLATE` env for dev/spin).
 3. The admin route answers `303` to `start_url`.
-4. Shop `GET /__editor/start?t=…` (route handler, outside the proxy): tenant from **Host** only; calls `POST /api/v1/composer/sessions { token }` with `X-Calibra-Tenant`. API consumes atomically: `UPDATE composer_handoff_tokens SET consumed_at = now() WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > now() RETURNING …` under RLS — a token minted for another tenant is invisible (404), a reused/expired one fails (410/404 with the same generic message). It re-checks the user (a live owner of this tenant), creates the session, audits `composer.session.start`.
-5. The route sets `__Host-calibra_editor=<ces_…>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=<min(idle, absolute)>` and returns **200 with a tiny interstitial** (no-store, `Referrer-Policy: no-referrer`, strict CSP, no third-party anything) that `location.replace("/__editor?page=…")`. Why not a 302: a SameSite=Strict cookie is not sent on a navigation chain that started cross-site (Firefox drops it after any cross-site redirect; behaviour varies by browser), so the follow-up navigation must originate from a same-site document. The interstitial also removes the token from the address bar/history.
+4. Shop `GET /__editor/start?t=…` (route handler, outside the proxy): tenant from **Host** only; calls `POST /api/v1/composer/sessions { token }` with `X-Raayti-Tenant`. API consumes atomically: `UPDATE composer_handoff_tokens SET consumed_at = now() WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > now() RETURNING …` under RLS — a token minted for another tenant is invisible (404), a reused/expired one fails (410/404 with the same generic message). It re-checks the user (a live owner of this tenant), creates the session, audits `composer.session.start`.
+5. The route sets `__Host-raayti_editor=<ces_…>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=<min(idle, absolute)>` and returns **200 with a tiny interstitial** (no-store, `Referrer-Policy: no-referrer`, strict CSP, no third-party anything) that `location.replace("/__editor?page=…")`. Why not a 302: a SameSite=Strict cookie is not sent on a navigation chain that started cross-site (Firefox drops it after any cross-site redirect; behaviour varies by browser), so the follow-up navigation must originate from a same-site document. The interstitial also removes the token from the address bar/history.
 6. Failure → interstitial with "لینک ویرایش منقضی شده؛ از پنل مدیریت دوباره «سفارشی‌سازی فروشگاه» را بزنید" and a link to the admin.
 
 Token hygiene: the `t` query param is redacted in Caddy/Next/API access logs (F adds the redaction); single use + 60 s makes a leaked URL useless.
@@ -670,7 +670,7 @@ Dev note: `__Host-` requires `Secure`; the spin serves HTTPS via Caddy. For plai
 
 ### 8.2 Session cookie
 
-Separate from the shopper `calibra_session` (an editor can also be signed in as a shopper; neither affects the other). Rolling: every BFF response re-sets `Max-Age` to `min(idle_expires_at, absolute_expires_at) - now`. Exit (`DELETE /composer/session`) revokes server-side and clears the cookie. Revocation is server-side truth: a stolen cookie dies when the session is revoked, the user loses the permission, is deleted/demoted, or 8 h pass.
+Separate from the shopper `raayti_session` (an editor can also be signed in as a shopper; neither affects the other). Rolling: every BFF response re-sets `Max-Age` to `min(idle_expires_at, absolute_expires_at) - now`. Exit (`DELETE /composer/session`) revokes server-side and clears the cookie. Revocation is server-side truth: a stolen cookie dies when the session is revoked, the user loses the permission, is deleted/demoted, or 8 h pass.
 
 ### 8.3 Every request (BFF + API)
 
@@ -679,12 +679,12 @@ Separate from the shopper `calibra_session` (an editor can also be signed in as 
 - cookie present, else 401 (and clear);
 - writes (non-GET): `Sec-Fetch-Site` must be `same-origin`, `Origin` must equal the request's public origin, header `x-composer: 1` required (forces a CORS preflight cross-site), `Content-Type` JSON (multipart only for media), body ≤ limit (JSON 300 KB, media 10 MB);
 - tenant from Host only (`apiServer({ tenantFromHost: true })`-equivalent editor client from `lib/api.ts`, the only SDK factory);
-- forwards `X-Calibra-Editor`, `X-Calibra-Tenant`, `Accept-Language`, `X-Composer-Tab`; never forwards shopper cookies;
+- forwards `X-Raayti-Editor`, `X-Raayti-Tenant`, `Accept-Language`, `X-Composer-Tab`; never forwards shopper cookies;
 - responses: `Cache-Control: private, no-store`, `Vary: Cookie`; upstream 401 → clear the cookie.
 
 **API** `composer_session_middleware` (new, named `composerSession`, kept off `ctx.auth` like `platformAuth`):
 
-1. `X-Calibra-Editor` → sha256 → session row under RLS (tenant from `X-Calibra-Tenant`); missing/revoked/expired → 401 `E_COMPOSER_SESSION`.
+1. `X-Raayti-Editor` → sha256 → session row under RLS (tenant from `X-Raayti-Tenant`); missing/revoked/expired → 401 `E_COMPOSER_SESSION`.
 2. Session tenant must equal the request tenant (defense in depth on top of RLS).
 3. User still exists and is a live owner of this tenant (`isShopOwner(user)` + same tenant) → else revoke every session of that user (`reason: user_disabled`) + 403.
 4. Rolls `idle_expires_at` (throttled write).
@@ -707,12 +707,12 @@ Every write runs `validateDesign` with the API `RefResolver` (§4.5): known type
 
 Handoff: unauthenticated 401 · customer 403 · another shop's owner 403 · owner 200 · a second owner 200 · rate limit 429 · audit row written.
 Exchange: valid → session + audit · reuse → fail · expired (61 s, time-travel) → fail · token from tenant A at tenant B's host → 404 · owner demoted between mint and exchange → 403 · exchange limiter.
-Session: missing/garbage header 401 · revoked 401 · idle expiry 401 · absolute 8 h cap 401 · session of tenant A with `X-Calibra-Tenant` B → 401 · owner demoted to customer mid-session → 403 and session revoked · owner account deleted → 401 (sessions go with it).
+Session: missing/garbage header 401 · revoked 401 · idle expiry 401 · absolute 8 h cap 401 · session of tenant A with `X-Raayti-Tenant` B → 401 · owner demoted to customer mid-session → 403 and session revoked · owner account deleted → 401 (sessions go with it).
 Design read/write: GET materializes default once · PUT without lock 423 · PUT with another tab's lock 423 · stale `base_revision` 409 · same-value PUT → no revision bump, **no audit** · unknown type 422 · section in locked zone 422 · section not allowed in zone 422 · second unique 422 · 26 sections 422 · doc > 256 KB 413 · text too long 422 · `<script>` / `<b>` in text 422 · RLO character 422 · links `javascript:alert(1)`, `//evil.com`, `data:…`, `/\evil` 422 and `/category/x`, `https://x.ir` OK · media id of another tenant 422 · non-public collection 422 · normalization drops unknown setting keys.
 Publish/versions: publish creates version 1, sets pointer, writes branding projection, busts `storefrontDesign` + `storefrontTenant`, audit · identical republish no-op · restore creates version n+1 with `restored_from_id` and resets draft · versions list paginated (TableView) · preview of another tenant's version id 404.
 Lock: acquire free · acquire held 423 with holder name · heartbeat · expiry after 60 s lets another acquire · takeover moves lock + audit · old holder heartbeat 409 `E_COMPOSER_LOCK_LOST` · release.
 Storefront design: no version → `data: null` · returns published not draft (draft edited after publish stays invisible) · schedule filter per request · cache cold-miss / warm-hit / invalidation after publish / spec assertion (the 4 mandatory cache tests) · locale segment.
-RLS: with the `calibra_app` role, a query without the GUC sees zero composer rows; cross-tenant reads by id return nothing.
+RLS: with the `raayti_app` role, a query without the GUC sees zero composer rows; cross-tenant reads by id return nothing.
 Owners: `/auth/me` `is_shop_owner` true for an owner, false for a customer, no permission list · the old staff endpoints 404 · the database keeps `is_shop_owner = (role = 'admin')`.
 Prune job: keeps ≥ 30 latest + current, deletes old.
 
@@ -835,7 +835,7 @@ Storefront spec (`storefront.v1.yaml`):
 - `POST /api/v1/composer/media` (multipart) · `GET /api/v1/composer/media` (library, TableView)
 - `GET /api/v1/composer/pickers/collections?q=` · `GET /api/v1/composer/pickers/categories?q=`
 - `GET /api/v1/composer/samples` → `{ product: { slug }, category: { slug } }` (canvas sample URLs)
-- security scheme `composerSession` (header `X-Calibra-Editor`).
+- security scheme `composerSession` (header `X-Raayti-Editor`).
 
 Admin spec (`admin.v1.yaml`): `POST /api/v1/admin/composer/handoff`, `GET /api/v1/admin/composer/status` (published version summary for the `/design` page); `/auth/me` gains `is_shop_owner` (v1 also had staff endpoints and a `permissions` list, since removed, §11); `StorefrontTenant.branding` gains `corners`, `neutral`, wider `font`. Retired endpoints keep their spec entries with a `410` response documented.
 
@@ -854,8 +854,8 @@ Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `Page
 | `@dnd-kit/modifiers` | catalog `^9.0.0` (9.0.0) | `apps/web` (editor) | `restrictToVerticalAxis`, scrollable-ancestor restriction. | F |
 | `@dnd-kit/utilities` | catalog `^3.2.2` (3.2.2) | `apps/web` (editor) | `CSS.Transform` for drag transforms. | F |
 | `zod` | catalog `^4.6.7` (4.6.7) | `packages/composer` | Compiles the field descriptors into validators shared by API + editor; already the admin's schema library; zod 4 is fast and supports `zod/mini` if the editor chunk needs trimming. Never shipped to shoppers (server + lazy editor only). | F |
-| `tsdown`, `vitest`, `typescript`, `@types/node`, `@calibra/typescript-config` | catalog | `packages/composer` (dev) | Same build/test toolchain as `@calibra/sdk`. | F |
-| `@calibra/composer` | `workspace:*` | `apps/api`, `apps/web` | The shared contract (§4). | F |
+| `tsdown`, `vitest`, `typescript`, `@types/node`, `@raayti/typescript-config` | catalog | `packages/composer` (dev) | Same build/test toolchain as `@raayti/sdk`. | F |
+| `@raayti/composer` | `workspace:*` | `apps/api`, `apps/web` | The shared contract (§4). | F |
 
 **No change to `pnpm-workspace.yaml` is needed**: every package above is already in `catalogs.default`. F is the only phase that touches any `package.json` or the lockfile; builders A–E add no dependencies (if one becomes truly necessary, it goes through F/the integrator, never in parallel).
 
@@ -870,15 +870,15 @@ Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `Page
 
 ### 13.3 Lint guards F adds (`toolings/lint`, `.oxlintrc.json` overrides)
 
-- `calibra/composer-lazy-boundary`: outside `src/composer/editor/**`, no static import of `#/composer/editor/**` or `@dnd-kit/*` (only `next/dynamic(() => import(...))` in the two mount files).
-- `calibra/composer-client-import`: no `"use client"` module outside `src/composer/editor/**` may import `@calibra/composer`.
+- `raayti/composer-lazy-boundary`: outside `src/composer/editor/**`, no static import of `#/composer/editor/**` or `@dnd-kit/*` (only `next/dynamic(() => import(...))` in the two mount files).
+- `raayti/composer-client-import`: no `"use client"` module outside `src/composer/editor/**` may import `@raayti/composer`.
 - Base UI allowed in `src/composer/editor/**` (it is a storefront-side surface built on bazaar `ui/` + Base UI); the default template's restriction is unchanged.
 
 ---
 
 ## 14. Work split and strict file ownership
 
-*Historical build plan.* The staff / permission pieces it assigns (`permissions.ts`, `user_permissions`, the staff endpoints and the Staff tab) were removed when Calibra went owners only (§11).
+*Historical build plan.* The staff / permission pieces it assigns (`permissions.ts`, `user_permissions`, the staff endpoints and the Staff tab) were removed when Raayti went owners only (§11).
 
 ### 14.1 Order
 
@@ -940,7 +940,7 @@ Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/tem
 
 1. **Resolved: no role system.** Owners only (§11); the v1 permission rows are gone.
 2. **Resolved: owner backfill.** Every admin account is an owner; the owners-only migration deleted the non-owner admin accounts (promoting the lowest-id live admin first in a shop that had no owner), and owners are now managed from the platform console.
-3. **API importing a workspace package** is new: the API Docker build (`pnpm deploy --prod --legacy`) must include `@calibra/composer`'s `dist`; turbo `^build` must build it before the API typecheck/build. F verifies the Docker image boots.
+3. **API importing a workspace package** is new: the API Docker build (`pnpm deploy --prod --legacy`) must include `@raayti/composer`'s `dist`; turbo `^build` must build it before the API typecheck/build. F verifies the Docker image boots.
 4. **Iframe canvas cost**: only changes that need server data are a server round trip (one page render after the save, ~0.3–0.9 s); moves, visibility, removals, texts and theme colours are patched in the frame instantly. A client-side preview path would duplicate rendering and is rejected; a per-section server render is the next step if data settings feel slow.
 5. **SameSite=Strict + cross-site entry** relies on the interstitial same-site navigation; must be tested in Chrome, Firefox and Safari (Playwright's three engines).
 6. **Audit volume**: auditing every autosave (owner requirement) can add hundreds of rows per session even with settle-debounce. Mitigation: summary payloads; if it hurts, coalesce to one row per session per 5 minutes (needs owner OK).
@@ -970,7 +970,7 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 - **Lock + writes.** The tab id travels as `X-Composer-Tab` on every lock and write request. A write from a tab that does not hold a live lock gets 409 `E_COMPOSER_LOCK_LOST` (with the holder) when someone else holds it and 423 `E_COMPOSER_NO_LOCK` when nobody does. A heartbeat on an expired lock nobody took re-acquires it.
 - **Edit mode** requires `?_cmp=frame` AND a valid editor session; an editor browsing the shop normally sees the published shop.
 - **Published design payload** is `{ version, document, refs }` with `refs` resolved per locale (media url/size, collection / category slug + title); the draft GET carries the same `refs` plus `legacy.placements`.
-- **Not in Foundation (open):** the prune job (§3.2 retention), log redaction of the `t` parameter, the Docker image check for `@calibra/composer` (`pnpm deploy`), the retired-endpoint 410s (D and E own those controllers), and the product / listing pages rendering from their compositions (C).
+- **Not in Foundation (open):** the prune job (§3.2 retention), log redaction of the `t` parameter, the Docker image check for `@raayti/composer` (`pnpm deploy`), the retired-endpoint 410s (D and E own those controllers), and the product / listing pages rendering from their compositions (C).
 
 ## 17. Integration notes (builders A–E merged)
 
@@ -984,9 +984,9 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 
 - **Entry is bound to the admin.** The admin launch route answers a self-submitting form that POSTs `t` (and `locale`) to `/__editor/start`; the token never sits in a URL. The shop forwards the browser's `Origin` to `POST /composer/sessions { token, origin }`, and the API exchanges only when it equals the shop's admin origin (`adminUrlFor(slug)`), before spending the token. A GET start link signs nobody in. Provisioning marks the first admin `is_shop_owner`.
 - **Sessions end with the admin's.** Sign-out, a password reset and a password change that signs out other devices revoke the user's editor sessions.
-- **Hardening.** Manifest lookups are own-property only (`sectionDefinitionOf`, `pageDefinitionOf`, `ownMap`). Links refuse control, bidi, invisible and `user:pass@` characters. Text treats U+2028/2029 as newlines and strips the BOM, soft hyphen and word joiner. Brand colours are range-checked, and a restore re-validates like a publish. The BFF streams bodies up to the route limit, refuses JSON nested deeper than 32, derives the expected `Origin` from `Host` only, and hands the API only the edge's `X-Real-IP`. A production build always sets `__Host-` + `Secure` (`CALIBRA_EDITOR_INSECURE_COOKIE=1` for a production build served over plain HTTP locally). `/__editor` is `frame-ancestors 'none'`; the edge appends `Vary: Cookie` to editor renders. Heartbeats are limited per session (12/min), uploads to 30/min per session.
+- **Hardening.** Manifest lookups are own-property only (`sectionDefinitionOf`, `pageDefinitionOf`, `ownMap`). Links refuse control, bidi, invisible and `user:pass@` characters. Text treats U+2028/2029 as newlines and strips the BOM, soft hyphen and word joiner. Brand colours are range-checked, and a restore re-validates like a publish. The BFF streams bodies up to the route limit, refuses JSON nested deeper than 32, derives the expected `Origin` from `Host` only, and hands the API only the edge's `X-Real-IP`. A production build always sets `__Host-` + `Secure` (`RAAYTI_EDITOR_INSECURE_COOKIE=1` for a production build served over plain HTTP locally). `/__editor` is `frame-ancestors 'none'`; the edge appends `Vary: Cookie` to editor renders. Heartbeats are limited per session (12/min), uploads to 30/min per session.
 - **One sidebar.** The outline, a section's settings (drill-in with a back arrow) and the theme panel share one fixed-width sidebar at the inline start, so the canvas never changes width or zoom. A phone-sized editor keeps bottom sheets, a full-bleed canvas and a bottom action bar with 44px targets.
-- **The admin's language.** `calibra_editor_ui` (set by the start route) is the editor's interface language; the preview's content language starts the same, and labels drawn over the page follow the page's direction.
+- **The admin's language.** `raayti_editor_ui` (set by the start route) is the editor's interface language; the preview's content language starts the same, and labels drawn over the page follow the page's direction.
 - **Quiet by default.** Opening a banner section previews the legacy banners without writing; the first real change adopts them in the same undo step. The carousel holds still in the frame and shows the slide being edited.
 - **Versions.** Each version shows "what changed" against the one before it and opens a read-only preview (`?_cmp=frame&_cmpv=<id>`); restoring over unpublished changes warns first.
 
@@ -1000,7 +1000,7 @@ The bazaar footer is no longer a locked zone. It is ONE site-wide region of the 
 - **Commands.** Unchanged shapes: a command still names `page` + `zone` (+ `id`); `isSiteZone(manifest, page, zone)` routes the write to `doc.site` (`writeZone`), counts and caps use the site's scope, and a move between a page zone and a site zone is refused. `findSection(doc, page, id)` finds footer sections from any page. Readers use `pageView(doc, page)` (a page's zones plus the site's, memoized per document so selectors stay stable).
 - **Editor.** Every page's outline lists the footer zone ("Footer (every page)") with its rows draggable; the canvas selects footer blocks (the frame agent no longer reports a locked footer box when the footer holds sections); hints and server warnings map site paths (`sectionPathOf`); the publish summary lists footer changes once, under the site, whatever page they were made on.
 - **Blocks (bazaar).** `footer_contact` (`phones`, `email`, `hours`, `address`), `footer_promises` (`icon_items`; empty = the five default promises), `footer_links` (`link_columns`: titled columns of structured links, or the shop's top categories; columns and links reordered by drag and drop), `footer_social` (`social_links`: nine networks, a handle per network), `footer_about` (`textarea` `long`, read more on the storefront; empty = the tagline), `footer_seals` (`trust_seals`: eNamad, Samandehi, Ecunion identifiers). All unique, hideable per device, insertable from the gallery.
-- **Trust seals.** The storefront never loads anything from a provider: artwork is the shared registry's local copy (`@calibra/shared/provider-logos`), the tile links to the provider's verification page built from a fixed template (`sealVerifyUrl`) with `referrerpolicy="origin"`, never `noreferrer`. A pasted official snippet is parsed by the API (`POST /composer/seals/parse`, `parseSealSnippet`): only `{ provider, id, code }` come out; the text is never stored or rendered. Formats (checked 2026-12-01 against live seals): eNamad `https://trustseal.enamad.ir/?id=<3–9 digits>&Code=<16–40 alphanumerics>`; Samandehi `https://logo.samandehi.ir/Verify.aspx?id=<digits>&p=<4 lower-case letters per digit>`; Ecunion `https://ecunion.ir/verify/<registered domain>?token=<16–32 hex>`. Risk: eNamad counts a seal as installed by its `logo.aspx` image loading from the shop's pages; a self-hosted image cannot show a revoked seal or a changed star rating, and an eNamad review may read the missing image request as "seal not installed".
+- **Trust seals.** The storefront never loads anything from a provider: artwork is the shared registry's local copy (`@raayti/shared/provider-logos`), the tile links to the provider's verification page built from a fixed template (`sealVerifyUrl`) with `referrerpolicy="origin"`, never `noreferrer`. A pasted official snippet is parsed by the API (`POST /composer/seals/parse`, `parseSealSnippet`): only `{ provider, id, code }` come out; the text is never stored or rendered. Formats (checked 2026-12-01 against live seals): eNamad `https://trustseal.enamad.ir/?id=<3–9 digits>&Code=<16–40 alphanumerics>`; Samandehi `https://logo.samandehi.ir/Verify.aspx?id=<digits>&p=<4 lower-case letters per digit>`; Ecunion `https://ecunion.ir/verify/<registered domain>?token=<16–32 hex>`. Risk: eNamad counts a seal as installed by its `logo.aspx` image loading from the shop's pages; a self-hosted image cannot show a revoked seal or a changed star rating, and an eNamad review may read the missing image request as "seal not installed".
 - **Cache.** The footer renders from the design the page already resolved: zero extra requests per page view; a publish busts it with the rest of the design (`t:{slug}:design`).
 
 ## 20. Multi-language editing (one language at a time)

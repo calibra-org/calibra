@@ -16,7 +16,7 @@ import { middleware } from "#start/kernel";
  *   2. `authorize` callbacks for the `imports/:importId` and `exports/:exportId` channels —
  *      every subscribe attempt must own the row.
  *   3. Subscribe / unsubscribe metric hooks — the per-channel-root subscriber gauge
- *      (`calibra_sse_clients`) ticks up on subscribe and down on unsubscribe so the dashboard can
+ *      (`raayti_sse_clients`) ticks up on subscribe and down on unsubscribe so the dashboard can
  *      surface "operators currently watching this import run" without polling.
  *
  * Broadcasts happen from the runner side via `transmit.broadcast(`imports/${id}`, event)` etc.;

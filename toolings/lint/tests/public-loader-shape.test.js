@@ -5,7 +5,7 @@ import { ruleTester } from "./helpers.js";
 ruleTester.run("public-loader-shape", rule, {
     valid: [
         'import { cacheLife, cacheTag } from "next/cache";\nimport { publicApi, type TenantKey } from "./client";',
-        'import type { Locale } from "@calibra/shared/i18n";\nimport type { Cart } from "#/lib/data";',
+        'import type { Locale } from "@raayti/shared/i18n";\nimport type { Cart } from "#/lib/data";',
         'export async function categories(tenant: TenantKey, locale: Locale) { "use cache: remote"; return []; }',
         'export const brands = async (tenant: TenantKey) => { "use cache"; return []; };',
         /** Plain helpers need no tenant. */

@@ -8,10 +8,10 @@ import { CacheInvalidation } from "#services/cache_invalidation";
  */
 const DRIFT_SQL = `
 UPDATE products p
-   SET current_price = calibra_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
+   SET current_price = raayti_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
  WHERE p.deleted_at IS NULL
    AND (p.sale_starts_at IS NOT NULL OR p.sale_ends_at IS NOT NULL OR EXISTS (SELECT 1 FROM deals d WHERE d.product_id = p.id))
-   AND p.current_price IS DISTINCT FROM calibra_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
+   AND p.current_price IS DISTINCT FROM raayti_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
 RETURNING p.tenant_id, p.id`;
 
 /**

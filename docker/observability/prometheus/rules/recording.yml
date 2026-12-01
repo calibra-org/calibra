@@ -9,62 +9,62 @@
 # so each recording sees roughly two scrapes per evaluation.
 
 groups:
-  - name: calibra_api_http
+  - name: raayti_api_http
     interval: 30s
     rules:
-      - record: calibra:api_request_rate:1m
+      - record: raayti:api_request_rate:1m
         expr: sum by (status) (rate(http_requests_total[1m]))
 
-      - record: calibra:api_latency_p50:5m
+      - record: raayti:api_latency_p50:5m
         expr: histogram_quantile(0.50, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))
 
-      - record: calibra:api_latency_p95:5m
+      - record: raayti:api_latency_p95:5m
         expr: histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))
 
-      - record: calibra:api_latency_p99:5m
+      - record: raayti:api_latency_p99:5m
         expr: histogram_quantile(0.99, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))
 
-      - record: calibra:api_error_ratio:5m
+      - record: raayti:api_error_ratio:5m
         expr: |
           sum(rate(http_requests_total{status=~"5.."}[5m]))
           /
           clamp_min(sum(rate(http_requests_total[5m])), 1)
 
-  - name: calibra_business
+  - name: raayti_business
     interval: 30s
     rules:
-      - record: calibra:payment_success_ratio:5m
+      - record: raayti:payment_success_ratio:5m
         expr: |
-          sum by (gateway) (rate(calibra_payment_attempts_total{status="verified"}[5m]))
+          sum by (gateway) (rate(raayti_payment_attempts_total{status="verified"}[5m]))
           /
-          clamp_min(sum by (gateway) (rate(calibra_payment_attempts_total[5m])), 1)
+          clamp_min(sum by (gateway) (rate(raayti_payment_attempts_total[5m])), 1)
 
-      - record: calibra:payment_attempt_rate:5m
-        expr: sum by (gateway, status) (rate(calibra_payment_attempts_total[5m]))
+      - record: raayti:payment_attempt_rate:5m
+        expr: sum by (gateway, status) (rate(raayti_payment_attempts_total[5m]))
 
-      - record: calibra:cache_hit_ratio:5m
+      - record: raayti:cache_hit_ratio:5m
         expr: |
-          sum by (tag) (rate(calibra_cache_operations_total{outcome="hit"}[5m]))
+          sum by (tag) (rate(raayti_cache_operations_total{outcome="hit"}[5m]))
           /
-          clamp_min(sum by (tag) (rate(calibra_cache_operations_total{outcome=~"hit|miss"}[5m])), 1)
+          clamp_min(sum by (tag) (rate(raayti_cache_operations_total{outcome=~"hit|miss"}[5m])), 1)
 
-      - record: calibra:queue_pending:gauge
-        expr: calibra_queue_jobs_active
+      - record: raayti:queue_pending:gauge
+        expr: raayti_queue_jobs_active
 
-      - record: calibra:queue_failure_ratio:5m
+      - record: raayti:queue_failure_ratio:5m
         expr: |
-          sum by (queue) (rate(calibra_queue_jobs_total{outcome="failed"}[5m]))
+          sum by (queue) (rate(raayti_queue_jobs_total{outcome="failed"}[5m]))
           /
-          clamp_min(sum by (queue) (rate(calibra_queue_jobs_total[5m])), 1)
+          clamp_min(sum by (queue) (rate(raayti_queue_jobs_total[5m])), 1)
 
-      - record: calibra:order_transition_rate:5m
-        expr: sum by (from, to, outcome) (rate(calibra_order_transitions_total[5m]))
+      - record: raayti:order_transition_rate:5m
+        expr: sum by (from, to, outcome) (rate(raayti_order_transitions_total[5m]))
 
-  - name: calibra_runtime
+  - name: raayti_runtime
     interval: 30s
     rules:
-      - record: calibra:eventloop_lag_seconds:gauge
+      - record: raayti:eventloop_lag_seconds:gauge
         expr: nodejs_eventloop_lag_seconds
 
-      - record: calibra:heap_used_ratio:gauge
+      - record: raayti:heap_used_ratio:gauge
         expr: nodejs_heap_size_used_bytes / clamp_min(nodejs_heap_size_total_bytes, 1)

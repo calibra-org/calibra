@@ -8,7 +8,7 @@ import { classifyVisitor, isBotUserAgent, isPrefetchRequest } from "#/lib/audien
  */
 
 /** The shop-domain visitor cookie (random, httpOnly, first-party; see apps/api AGENTS.md "Audience analytics"). */
-export const VISITOR_COOKIE = "calibra_vid";
+export const VISITOR_COOKIE = "raayti_vid";
 
 /** 13 months, the usual ceiling for an audience-measurement cookie. */
 export const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 395;

@@ -43,7 +43,7 @@ const DEMO_TENANTS: ReadonlyArray<{
     {
         slug: "aurora",
         name: "Aurora",
-        ownerEmail: "admin@bulk.calibra.dev",
+        ownerEmail: "admin@bulk.raayti.dev",
         volumes: { products: 240, users: 400, orders: 650, reviews: 400 },
         branding: demoBranding("aurora"),
         about: DEMO_SHOPS.aurora!.about,
@@ -51,7 +51,7 @@ const DEMO_TENANTS: ReadonlyArray<{
     {
         slug: "mehr",
         name: "Mehr",
-        ownerEmail: "admin@mehr.calibra.dev",
+        ownerEmail: "admin@mehr.raayti.dev",
         volumes: { products: 200, users: 320, orders: 520, reviews: 320 },
         branding: demoBranding("mehr"),
         about: DEMO_SHOPS.mehr!.about,
@@ -59,7 +59,7 @@ const DEMO_TENANTS: ReadonlyArray<{
     {
         slug: "kasra",
         name: "Kasra",
-        ownerEmail: "admin@kasra.calibra.dev",
+        ownerEmail: "admin@kasra.raayti.dev",
         volumes: { products: 200, users: 320, orders: 520, reviews: 320 },
         branding: demoBranding("kasra"),
         about: DEMO_SHOPS.kasra!.about,
@@ -91,8 +91,8 @@ const TEST_VOLUMES: Record<string, BulkSeederOptions> = {
  *
  * Requires the SYSTEM seed first (tenants FK `plans` + `currencies`) — `MainSeeder` orders that.
  *
- * Known dev logins: the per-tenant owners `admin@bulk.calibra.dev` (aurora), `admin@mehr.calibra.dev`
- * and `admin@kasra.calibra.dev`, all `Passw0rd1!`.
+ * Known dev logins: the per-tenant owners `admin@bulk.raayti.dev` (aurora), `admin@mehr.raayti.dev`
+ * and `admin@kasra.raayti.dev`, all `Passw0rd1!`.
  *
  * Idempotent: per-tenant dataset seeding counts existing bulk rows and inserts only the delta, so a
  * re-seed of an existing spin tops it up to target without duplicating. Attributes are seeded

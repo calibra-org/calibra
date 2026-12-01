@@ -1,11 +1,11 @@
 "use client";
 
-import { logoUrl, providerBrand } from "@calibra/shared/provider-logos";
+import { logoUrl, providerBrand } from "@raayti/shared/provider-logos";
 
 import { cn } from "../../ui";
 
 /**
- * A provider's mark from the shared third-party logo registry (`@calibra/shared/provider-logos`):
+ * A provider's mark from the shared third-party logo registry (`@raayti/shared/provider-logos`):
  * a social network's single-colour glyph painted in the text colour, or a trust seal's artwork.
  * Local assets only; decorative (the provider's name is always written beside it).
  */

@@ -18,7 +18,7 @@ test.group("Internal TLS ask", (group) => {
         const slug = uid();
         await provisionShop(client, pat, slug, { send_invite: false });
 
-        const res = await client.get("/internal/tls/ask").qs({ domain: `${slug.toUpperCase()}.shops.calibra.app.` });
+        const res = await client.get("/internal/tls/ask").qs({ domain: `${slug.toUpperCase()}.raayti.com.` });
         res.assertStatus(200);
         assert.isTrue(res.body().allowed);
     });
@@ -38,7 +38,7 @@ test.group("Internal TLS ask", (group) => {
             .json({ reason_code: "non_payment", reason: "unpaid" });
         suspended.assertStatus(200);
 
-        const res = await client.get("/internal/tls/ask").qs({ domain: `${slug}.shops.calibra.app` });
+        const res = await client.get("/internal/tls/ask").qs({ domain: `${slug}.raayti.com` });
         res.assertStatus(404);
     });
 
@@ -54,7 +54,7 @@ test.group("Internal TLS ask", (group) => {
 
         const res = await client
             .get("/internal/tls/ask")
-            .qs({ domain: `${slug}.shops.calibra.app` })
+            .qs({ domain: `${slug}.raayti.com` })
             .header("X-Forwarded-For", "203.0.113.9");
         res.assertStatus(404);
     });

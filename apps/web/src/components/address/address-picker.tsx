@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 

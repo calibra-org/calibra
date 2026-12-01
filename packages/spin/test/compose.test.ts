@@ -8,8 +8,8 @@ import { parseComposeJsonLines } from "../src/core/compose";
  */
 describe("parseComposeJsonLines", () => {
     it("parses newline-delimited objects (the common v2 shape)", () => {
-        const out = `{"Name":"calibra-spin-demo-db-1","Service":"db","State":"running","Status":"Up 2m"}
-{"Name":"calibra-spin-demo-redis-1","Service":"redis","State":"running","Status":"Up 2m"}`;
+        const out = `{"Name":"raayti-spin-demo-db-1","Service":"db","State":"running","Status":"Up 2m"}
+{"Name":"raayti-spin-demo-redis-1","Service":"redis","State":"running","Status":"Up 2m"}`;
         const rows = parseComposeJsonLines(out);
         expect(rows).toHaveLength(2);
         expect(rows[0]?.Service).toBe("db");

@@ -1,6 +1,6 @@
 "use client";
 
-import { TimePicker } from "@calibra/panel-kit/date-picker";
+import { TimePicker } from "@raayti/panel-kit/date-picker";
 import { useTranslations } from "next-intl";
 
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";

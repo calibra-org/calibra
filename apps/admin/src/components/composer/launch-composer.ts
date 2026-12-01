@@ -13,7 +13,7 @@ import type { ComposerTarget } from "./customize-shop";
 
 /** The tab name the launch form targets, unique per click so two launches never share a tab. */
 function tabName(): string {
-    return `calibra-composer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    return `raayti-composer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /**

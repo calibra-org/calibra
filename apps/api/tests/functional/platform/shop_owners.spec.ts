@@ -9,7 +9,7 @@ import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from 
  * rows keep the actor (id, and the email through `deleted_admins`).
  */
 async function ownerLogin(client: ApiClient, slug: string, email: string, password: string) {
-    return client.post("/api/v1/auth/login").header("X-Calibra-Tenant", slug).json({ email, password });
+    return client.post("/api/v1/auth/login").header("X-Raayti-Tenant", slug).json({ email, password });
 }
 
 function errorCode(body: unknown): string | undefined {
@@ -64,7 +64,7 @@ test.group("Platform shop owners", (group) => {
         const bearer = (login.body() as { token: { value: string } }).token.value;
         const me = await client
             .get("/api/v1/auth/me")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .header("Authorization", `Bearer ${bearer}`);
         assert.isTrue((me.body() as { is_shop_owner: boolean }).is_shop_owner);
 
@@ -147,7 +147,7 @@ test.group("Platform shop owners", (group) => {
 
         assert.isNull(await admin().from("users").where("id", owner.id).first());
         (
-            await client.get("/api/v1/auth/me").header("X-Calibra-Tenant", slug).header("Authorization", `Bearer ${bearer}`)
+            await client.get("/api/v1/auth/me").header("X-Raayti-Tenant", slug).header("Authorization", `Bearer ${bearer}`)
         ).assertStatus(401);
         assert.isNull((await admin().from("customers").where("id", customer.id).first()).user_id);
         assert.equal((await admin().from("admin_audit_log").where("tenant_id", shop.id).first()).actor_user_id, owner.id);
@@ -166,7 +166,7 @@ test.group("Platform shop owners", (group) => {
         const ownerBearer = (remaining.body() as { token: { value: string } }).token.value;
         const notes = await client
             .get(`/api/v1/admin/customers/${customer.id}/notes`)
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .header("Authorization", `Bearer ${ownerBearer}`);
         notes.assertStatus(200);
         const note = (notes.body() as { data: Array<{ author: { id: string; email: string } | null }> }).data[0]!;

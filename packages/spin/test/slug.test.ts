@@ -30,8 +30,8 @@ describe("validateSlug", () => {
 });
 
 describe("composeProjectName", () => {
-    it("namespaces under calibra-spin-<slug> (the isolation primitive)", () => {
-        expect(composeProjectName("local")).toBe("calibra-spin-local");
-        expect(composeProjectName("my-feature")).toBe("calibra-spin-my-feature");
+    it("namespaces under raayti-spin-<slug> (the isolation primitive)", () => {
+        expect(composeProjectName("local")).toBe("raayti-spin-local");
+        expect(composeProjectName("my-feature")).toBe("raayti-spin-my-feature");
     });
 });

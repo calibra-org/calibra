@@ -1,10 +1,10 @@
 openapi: 3.1.0
 
 info:
-    title: Calibra Storefront API
+    title: Raayti Storefront API
     version: "1.0.0"
     description: >
-        Public REST API for the Calibra commerce backend — storefront-facing endpoints consumed by
+        Public REST API for the Raayti commerce backend — storefront-facing endpoints consumed by
         `apps/web/`. Persian (`fa`) is the default locale; pass `Accept-Language: en` to receive
         English copy. Money is reported in Rial minor units (`BIGINT`). Translatable content
         (product names, category names, descriptions) is resolved server-side from the active
@@ -27,16 +27,16 @@ info:
           `head:` entry below is a documentation companion that returns the same headers as the
           paired `get:` operation with an empty body.
     contact:
-        name: Calibra Backend Team
-        url: https://calibra.dev/support
-        email: support@calibra.dev
+        name: Raayti Backend Team
+        url: https://raayti.ir/support
+        email: support@raayti.ir
     license:
         name: "UNLICENSED (Proprietary)"
 
 servers:
     - url: http://localhost:3333
       description: Local development
-    - url: https://api.calibra.dev
+    - url: https://api.raayti.ir
       description: Production
 
 tags:
@@ -63,7 +63,7 @@ tags:
     - name: Composer
       description: >
           The on-site storefront customizer's editor surface, reached only through the shop's editor
-          BFF with an editor session (`X-Calibra-Editor`). Drafts never leave this surface.
+          BFF with an editor session (`X-Raayti-Editor`). Drafts never leave this surface.
 
 components:
     securitySchemes:

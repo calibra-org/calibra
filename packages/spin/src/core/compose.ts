@@ -3,7 +3,7 @@ import { capture, run } from "./exec";
 /**
  * Thin typed wrapper over `docker compose`. Every op shares {@link ComposeOptions} (project +
  * stacked `-f` files + env), so up/down/ps/restart all target the same per-spin project.
- * Deliberately **no pull-mode** (no `composePull`, no digest pinning): calibra builds nothing
+ * Deliberately **no pull-mode** (no `composePull`, no digest pinning): raayti builds nothing
  * privately, so `up` pulls public infra images directly.
  */
 export interface ComposeOptions {

@@ -1,6 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { defaultDesign, linkRefKeys, normalizeDesign, validateDocument } from "@calibra/composer";
-import type { DesignDocument } from "@calibra/composer";
+import { defaultDesign, linkRefKeys, normalizeDesign, validateDocument } from "@raayti/composer";
+import type { DesignDocument } from "@raayti/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";

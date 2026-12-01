@@ -11,7 +11,7 @@ export interface SpinnerProps extends Omit<ComponentProps<"svg">, "size">, Spinn
  * primitive (Button isLoading, Combobox search-in-flight, Toast loading, Pagination fetching,
  * Dialog body skeleton, …). Honours `prefers-reduced-motion`.
  *
- * This is the only place the raw loader glyph is rendered — the `calibra/no-raw-spinner-icon` lint
+ * This is the only place the raw loader glyph is rendered — the `raayti/no-raw-spinner-icon` lint
  * rule blocks importing `Loader` / `Loader2` / `LoaderCircle` anywhere else in the operator panels.
  */
 export function Spinner({ size, className, ...props }: SpinnerProps) {

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Restore a Calibra backup produced by backup.sh.
+# Restore a Raayti backup produced by backup.sh.
 #
-#   deploy/backup/restore.sh --from /var/backups/calibra/daily/<stamp> --db calibra_restore
-#   deploy/backup/restore.sh --from <dir> --db calibra_restore --verify-against calibra
-#   deploy/backup/restore.sh --from <dir> --db calibra --replace --storage    # real disaster recovery
+#   deploy/backup/restore.sh --from /var/backups/raayti/daily/<stamp> --db raayti_restore
+#   deploy/backup/restore.sh --from <dir> --db raayti_restore --verify-against raayti
+#   deploy/backup/restore.sh --from <dir> --db raayti --replace --storage    # real disaster recovery
 #
 #   --from DIR             backup directory (holds db.dump[.age|.gpg], storage.tar.gz[...], SHA256SUMS)
 #   --db NAME              target database. Must NOT exist unless --replace is given.
@@ -11,7 +11,7 @@
 #   --storage              also restore storage.tar.gz into STORAGE_PATH (replaces its contents)
 #   --verify-against NAME  after restoring, compare exact row counts of every public table with NAME
 #
-# The roles referenced by the dump (calibra_app, calibra_admin) must already exist on the target
+# The roles referenced by the dump (raayti_app, raayti_admin) must already exist on the target
 # cluster — on a fresh server run `docker compose run --rm ops node ace db:bootstrap-roles` first.
 # Decryption: age uses BACKUP_AGE_IDENTITY (path to the private key file); gpg uses its keyring.
 #
@@ -32,7 +32,7 @@ COMPOSE="docker compose --project-directory $DEPLOY_DIR -f $DEPLOY_DIR/compose.y
 PG_EXEC="${PG_EXEC:-$COMPOSE exec -T postgres}"
 STORAGE_EXEC="${STORAGE_EXEC:-$COMPOSE exec -T api}"
 STORAGE_PATH="${STORAGE_PATH:-/app/storage}"
-POSTGRES_USER="${POSTGRES_USER:-calibra}"
+POSTGRES_USER="${POSTGRES_USER:-raayti}"
 
 log() { printf '%s restore: %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 die() { log "ERROR: $*"; exit 1; }

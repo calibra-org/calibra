@@ -1,4 +1,4 @@
-import type { AdminSchemas } from "@calibra/sdk";
+import type { AdminSchemas } from "@raayti/sdk";
 import { describe, expect, it } from "vitest";
 
 import { toAdminPaymentGateway } from "./payments";

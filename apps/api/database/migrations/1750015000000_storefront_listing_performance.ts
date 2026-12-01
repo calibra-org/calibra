@@ -18,7 +18,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
  * **Composite indexes** for the listing's real access paths (tenant + published + order / filter).
  */
 const PRICE_FN = `
-CREATE OR REPLACE FUNCTION calibra_product_current_price(
+CREATE OR REPLACE FUNCTION raayti_product_current_price(
     p_id bigint, p_regular bigint, p_sale bigint, p_sale_starts timestamptz, p_sale_ends timestamptz
 ) RETURNS bigint LANGUAGE sql STABLE AS $$
     SELECT COALESCE(
@@ -35,17 +35,17 @@ CREATE OR REPLACE FUNCTION calibra_product_current_price(
 $$;`;
 
 const PRODUCT_PRICE_TRIGGER = `
-CREATE OR REPLACE FUNCTION calibra_products_stamp_current_price() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION raayti_products_stamp_current_price() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    NEW.current_price := calibra_product_current_price(NEW.id, NEW.regular_price, NEW.sale_price, NEW.sale_starts_at, NEW.sale_ends_at);
+    NEW.current_price := raayti_product_current_price(NEW.id, NEW.regular_price, NEW.sale_price, NEW.sale_starts_at, NEW.sale_ends_at);
     RETURN NEW;
 END $$;
 CREATE TRIGGER products_current_price
     BEFORE INSERT OR UPDATE OF regular_price, sale_price, sale_starts_at, sale_ends_at ON products
-    FOR EACH ROW EXECUTE FUNCTION calibra_products_stamp_current_price();`;
+    FOR EACH ROW EXECUTE FUNCTION raayti_products_stamp_current_price();`;
 
 const DEAL_PRICE_TRIGGER = `
-CREATE OR REPLACE FUNCTION calibra_deals_restamp_product_price() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION raayti_deals_restamp_product_price() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE ids bigint[];
 BEGIN
     IF TG_OP = 'DELETE' THEN ids := ARRAY[OLD.product_id];
@@ -53,16 +53,16 @@ BEGIN
     ELSE ids := ARRAY[OLD.product_id, NEW.product_id];
     END IF;
     UPDATE products p
-       SET current_price = calibra_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
+       SET current_price = raayti_product_current_price(p.id, p.regular_price, p.sale_price, p.sale_starts_at, p.sale_ends_at)
      WHERE p.id = ANY(ids);
     RETURN NULL;
 END $$;
 CREATE TRIGGER deals_restamp_product_price
     AFTER INSERT OR UPDATE OR DELETE ON deals
-    FOR EACH ROW EXECUTE FUNCTION calibra_deals_restamp_product_price();`;
+    FOR EACH ROW EXECUTE FUNCTION raayti_deals_restamp_product_price();`;
 
 const REVIEW_TRIGGER = `
-CREATE OR REPLACE FUNCTION calibra_product_review_stats(p_id bigint) RETURNS void LANGUAGE sql AS $$
+CREATE OR REPLACE FUNCTION raayti_product_review_stats(p_id bigint) RETURNS void LANGUAGE sql AS $$
     UPDATE products p
        SET review_count = s.n, rating_average = s.avg
       FROM (SELECT count(*)::int AS n, round(avg(r.rating)::numeric, 2) AS avg
@@ -70,17 +70,17 @@ CREATE OR REPLACE FUNCTION calibra_product_review_stats(p_id bigint) RETURNS voi
              WHERE r.product_id = p_id AND r.status = 'approved') s
      WHERE p.id = p_id;
 $$;
-CREATE OR REPLACE FUNCTION calibra_product_reviews_restamp() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION raayti_product_reviews_restamp() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF TG_OP IN ('UPDATE', 'DELETE') THEN PERFORM calibra_product_review_stats(OLD.product_id); END IF;
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN PERFORM raayti_product_review_stats(OLD.product_id); END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') AND (TG_OP = 'INSERT' OR NEW.product_id IS DISTINCT FROM OLD.product_id) THEN
-        PERFORM calibra_product_review_stats(NEW.product_id);
+        PERFORM raayti_product_review_stats(NEW.product_id);
     END IF;
     RETURN NULL;
 END $$;
 CREATE TRIGGER product_reviews_restamp
     AFTER INSERT OR DELETE OR UPDATE OF status, rating, product_id ON product_reviews
-    FOR EACH ROW EXECUTE FUNCTION calibra_product_reviews_restamp();`;
+    FOR EACH ROW EXECUTE FUNCTION raayti_product_reviews_restamp();`;
 
 export default class extends BaseSchema {
     async up() {
@@ -98,7 +98,7 @@ export default class extends BaseSchema {
 
             /** Backfill: one pass each, before the indexes so they build once on final values. */
             await db.rawQuery(
-                "UPDATE products SET current_price = calibra_product_current_price(id, regular_price, sale_price, sale_starts_at, sale_ends_at)",
+                "UPDATE products SET current_price = raayti_product_current_price(id, regular_price, sale_price, sale_starts_at, sale_ends_at)",
             );
             await db.rawQuery(`
                 UPDATE products p
@@ -132,13 +132,11 @@ export default class extends BaseSchema {
         this.schema.raw("DROP TRIGGER IF EXISTS product_reviews_restamp ON product_reviews");
         this.schema.raw("DROP TRIGGER IF EXISTS deals_restamp_product_price ON deals");
         this.schema.raw("DROP TRIGGER IF EXISTS products_current_price ON products");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_product_reviews_restamp()");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_product_review_stats(bigint)");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_deals_restamp_product_price()");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_products_stamp_current_price()");
-        this.schema.raw(
-            "DROP FUNCTION IF EXISTS calibra_product_current_price(bigint, bigint, bigint, timestamptz, timestamptz)",
-        );
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_product_reviews_restamp()");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_product_review_stats(bigint)");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_deals_restamp_product_price()");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_products_stamp_current_price()");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_product_current_price(bigint, bigint, bigint, timestamptz, timestamptz)");
         this.schema.alterTable("product_reviews", (table) => table.dropIndex([], "product_reviews_product_status_idx"));
         this.schema.alterTable("deals", (table) => table.dropIndex([], "deals_product_live_idx"));
         this.schema.alterTable("inventory_items", (table) => table.dropIndex([], "inventory_items_product_status_idx"));

@@ -1,4 +1,4 @@
-import { checkPlainText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@calibra/composer";
+import { checkPlainText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@raayti/composer";
 
 /**
  * The slides editor's pure rules (tested in `model.test.ts`): building, ordering and patching slides,
@@ -84,7 +84,7 @@ export function removeSlide(slides: readonly Slide[], id: string): Slide[] {
 }
 
 /** Whether a window is acceptable: the end, when both are set, is after the start (the shared picker rule). */
-export { windowProblem } from "@calibra/shared/date-time";
+export { windowProblem } from "@raayti/shared/date-time";
 
 /** A legacy placement's slides as this field takes them: capped at the field's maximum. */
 export function adoptable(slides: readonly Slide[], field: Pick<SlidesField, "max" | "fields">): Slide[] {

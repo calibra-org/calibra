@@ -1,5 +1,5 @@
 {
-    "extends": "@calibra/typescript-config/internal-package.json",
+    "extends": "@raayti/typescript-config/internal-package.json",
     "compilerOptions": {
         "lib": ["ESNext", "dom", "dom.iterable"],
         "types": ["node", "react", "react-dom"],

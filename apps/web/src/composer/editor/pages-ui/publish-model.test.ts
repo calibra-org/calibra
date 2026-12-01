@@ -1,4 +1,4 @@
-import type { Issue } from "@calibra/composer";
+import type { Issue } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

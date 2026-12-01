@@ -96,7 +96,7 @@ export interface PspCreatePaymentRequest {
     callbackUrl: string;
     /** Human order reference (order number) — what the shopper sees on the PSP page. */
     orderRef: string;
-    /** Calibra `payment_attempts.id`, unique per try; some PSPs require a unique `order_id` per request. */
+    /** Raayti `payment_attempts.id`, unique per try; some PSPs require a unique `order_id` per request. */
     attemptRef: string;
     description: string;
     shopName: string;
@@ -130,7 +130,7 @@ export interface PspVerifyRequest {
     amount: number;
     amountUnit: PspAmountUnit;
     /**
-     * The `attemptRef` sent with {@link PspCreatePaymentRequest} (Calibra `payment_attempts.id`).
+     * The `attemptRef` sent with {@link PspCreatePaymentRequest} (Raayti `payment_attempts.id`).
      * PSPs that key verify on the merchant's own order id (IDPay's `order_id`) echo it back here.
      */
     attemptRef?: string;
@@ -178,7 +178,7 @@ export interface PspRefundRequest {
     /** Sum of earlier successful refunds on this attempt, in the provider unit (0 for the first). */
     refundedAmount: number;
     /**
-     * Stable per-refund key (Calibra `order_refunds.id`). Providers that can list a payment's
+     * Stable per-refund key (Raayti `order_refunds.id`). Providers that can list a payment's
      * refunds use it to recognise a refund an earlier, timed-out call already created, so a retry
      * never refunds twice.
      */

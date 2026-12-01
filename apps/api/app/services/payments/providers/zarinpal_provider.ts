@@ -331,7 +331,7 @@ export class ZarinpalProvider implements PspProvider {
         }
         const headers = { Authorization: `Bearer ${token}` };
         const terminalId = readSetting(this, ctx.settings, "terminal_id");
-        const marker = request.idempotencyKey ? `calibra:${request.idempotencyKey}` : null;
+        const marker = request.idempotencyKey ? `raayti:${request.idempotencyKey}` : null;
 
         const session = await ctx.http.postJson(
             ZARINPAL_GRAPHQL_URL,
@@ -410,7 +410,7 @@ export class ZarinpalProvider implements PspProvider {
 
     /**
      * Best-effort dedupe for a retried refund whose first `AddRefund` response was lost: scans the
-     * terminal's latest refunds for our `calibra:<key>` marker in the description.
+     * terminal's latest refunds for our `raayti:<key>` marker in the description.
      * TODO(live-merchant): confirm `GetRefunds` field names against a real terminal.
      */
     private async findRefundByMarker(

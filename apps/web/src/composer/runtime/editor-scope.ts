@@ -14,7 +14,7 @@
  */
 
 /** The scope cookie (httpOnly, SameSite=Strict, host-only, the editor cookie's lifetime). */
-export const EDITOR_SCOPE_COOKIE = "calibra_editor_scope";
+export const EDITOR_SCOPE_COOKIE = "raayti_editor_scope";
 
 /** How long a scope is valid (the API's absolute editor-session limit). */
 export const EDITOR_SCOPE_TTL_SECONDS = 8 * 60 * 60;
@@ -24,7 +24,7 @@ export const DRAFT_RENDERS_PER_MINUTE = 120;
 
 const VERSION = "v1";
 const encoder = new TextEncoder();
-const G = globalThis as { __calibraEditorScopeKey?: Promise<CryptoKey> };
+const G = globalThis as { __raaytiEditorScopeKey?: Promise<CryptoKey> };
 
 function base64url(bytes: ArrayBuffer | Uint8Array): string {
     const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -38,20 +38,20 @@ export function scopeKey(secret: string | undefined = process.env.STOREFRONT_REV
     if (secret && secret.length >= 32) {
         return crypto.subtle.importKey(
             "raw",
-            encoder.encode(`calibra-editor-scope|${secret}`),
+            encoder.encode(`raayti-editor-scope|${secret}`),
             { name: "HMAC", hash: "SHA-256" },
             false,
             ["sign", "verify"],
         );
     }
-    G.__calibraEditorScopeKey ??= crypto.subtle.importKey(
+    G.__raaytiEditorScopeKey ??= crypto.subtle.importKey(
         "raw",
         crypto.getRandomValues(new Uint8Array(32)),
         { name: "HMAC", hash: "SHA-256" },
         false,
         ["sign", "verify"],
     );
-    return G.__calibraEditorScopeKey;
+    return G.__raaytiEditorScopeKey;
 }
 
 async function tokenHash(token: string): Promise<string> {

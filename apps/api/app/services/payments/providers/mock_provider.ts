@@ -13,7 +13,7 @@ import type {
 
 /** Header + dev secret the mock PSP signs its server-to-server notifications with. */
 export const MOCK_PSP_SIGNATURE_HEADER = "X-Mock-PSP-Signature";
-export const MOCK_PSP_DEV_WEBHOOK_SECRET = "calibra-mock-psp-dev-secret";
+export const MOCK_PSP_DEV_WEBHOOK_SECRET = "raayti-mock-psp-dev-secret";
 /** Mock-only verify code: "the bank has not settled yet, retry later". Real ZarinPal has no such code. */
 export const MOCK_PSP_PENDING_CODE = -60;
 

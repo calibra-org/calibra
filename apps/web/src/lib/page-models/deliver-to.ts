@@ -18,7 +18,7 @@ export interface DeliverToModel {
 
 /**
  * Load the shopper's deliver-to state: a signed-in shopper's address book with the preselected
- * address, or a guest's province/city from the `calibra_deliver_to` cookie. The same rules as the
+ * address, or a guest's province/city from the `raayti_deliver_to` cookie. The same rules as the
  * default template's header bar (it is the reference); failures degrade to "no choice yet".
  *
  * `regions: "when-needed"` skips the province list unless the summary needs a province name (a

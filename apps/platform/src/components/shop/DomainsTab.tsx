@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
@@ -28,11 +28,11 @@ import { cn } from "#/lib/utils";
 
 /**
  * The CNAME every custom domain must point at — the shop's primary subdomain, matching the API's
- * `cnameTargetOf` (primary subdomain, else any primary row, else `<slug>.shops.calibra.app`).
+ * `cnameTargetOf` (primary subdomain, else any primary row, else `<slug>.raayti.com`).
  */
 export function cnameTargetOf(shop: Pick<TenantDetail, "domains" | "slug">): string {
     const primary = shop.domains.find((d) => d.is_primary && d.kind === "subdomain") ?? shop.domains.find((d) => d.is_primary);
-    return primary?.domain ?? `${shop.slug}.shops.calibra.app`;
+    return primary?.domain ?? `${shop.slug}.raayti.com`;
 }
 
 export function dnsStatusTone(status: TenantDomain["dns_status"]): PillTone {

@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import {
     type CalendarSystem,
     calendarForLocale,
@@ -17,7 +17,7 @@ import {
     SHOP_TIME_ZONE,
     todayIn,
     wallTimeToIso,
-} from "@calibra/shared/date-time";
+} from "@raayti/shared/date-time";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 

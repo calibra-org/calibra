@@ -8,7 +8,7 @@ ruleTester.run("no-raw-spinner-icon", rule, {
     valid: [
         'import { Spinner } from "#/components/ui/spinner";',
         'import { Spinner } from "../spinner";',
-        'import { Spinner } from "@calibra/panel-kit/spinner";',
+        'import { Spinner } from "@raayti/panel-kit/spinner";',
         'import { Search, RefreshCw } from "#/icons";',
         /** A name that merely starts with "Loader" is a different icon. */
         'import { LoaderPinwheel } from "lucide-react";',
@@ -28,7 +28,7 @@ ruleTester.run("no-raw-spinner-icon", rule, {
         { code: 'import { LucideLoaderCircle } from "lucide-react";', errors: raw("LucideLoaderCircle") },
         { code: 'import { Search, Loader2 } from "#/icons";', errors: raw("Loader2") },
         { code: 'import { Loader2 as Busy } from "#/icons";', errors: raw("Loader2") },
-        { code: 'import { Loader2 } from "@calibra/panel-kit/icons";', errors: raw("Loader2") },
+        { code: 'import { Loader2 } from "@raayti/panel-kit/icons";', errors: raw("Loader2") },
         { code: 'import { Loader2 } from "../icons";', errors: raw("Loader2") },
         { code: 'import { Loader2 } from "../../icons/icons.generated";', errors: raw("Loader2") },
         { code: 'export { Loader2 as Spinner } from "../icons";', errors: raw("Loader2") },

@@ -4,10 +4,10 @@ import { DateTime } from "luxon";
 import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 
 /** Known local control-plane login. Documented in `apps/api/AGENTS.md`; never valid in production. */
-export const DEV_PLATFORM_OPERATOR = { email: "platform@calibra.dev", password: "Passw0rd1!" } as const;
+export const DEV_PLATFORM_OPERATOR = { email: "platform@raayti.dev", password: "Passw0rd1!" } as const;
 
 /**
- * DEV seed — the platform operator with a known password (`platform@calibra.dev` / `Passw0rd1!`) so a
+ * DEV seed — the platform operator with a known password (`platform@raayti.dev` / `Passw0rd1!`) so a
  * fresh spin can sign in to the console straight away. Production creates its first operator with
  * `node ace platform:operator:create` instead. Idempotent upsert on `email`; a re-seed keeps the
  * existing password hash.

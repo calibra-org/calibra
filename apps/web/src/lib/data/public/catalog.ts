@@ -1,6 +1,6 @@
 import "server-only";
-import type { StorefrontOperations, StorefrontSchemas } from "@calibra/sdk";
-import type { Locale } from "@calibra/shared/i18n";
+import type { StorefrontOperations, StorefrontSchemas } from "@raayti/sdk";
+import type { Locale } from "@raayti/shared/i18n";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { type BatchLoader, createBatchLoader } from "#/lib/batch-loader";

@@ -71,7 +71,7 @@ export function recordHttpRequest(method: string, route: string, status: number,
 /* -------------------------------------------------------------------------- */
 
 const cacheOperationsTotal = metricsRegistry.counter({
-    name: "calibra_cache_operations_total",
+    name: "raayti_cache_operations_total",
     help: "Cache operations by tag and outcome (hit/miss/invalidate).",
     labelNames: ["tag", "outcome"],
 });
@@ -165,7 +165,7 @@ function normalizeTag(rawTag: string): DerivedCacheTag {
 export type StorefrontRevalidateResult = "sent" | "retry" | "rejected" | "gave_up" | "skipped";
 
 const storefrontRevalidateTotal = metricsRegistry.counter({
-    name: "calibra_storefront_revalidate_total",
+    name: "raayti_storefront_revalidate_total",
     help: "Storefront cache revalidation webhook deliveries by result.",
     labelNames: ["result"],
 });
@@ -178,7 +178,7 @@ export function recordStorefrontRevalidate(result: StorefrontRevalidateResult): 
 export type SearchEngineOutcome = "meilisearch" | "fallback";
 
 const storefrontSearchTotal = metricsRegistry.counter({
-    name: "calibra_storefront_search_total",
+    name: "raayti_storefront_search_total",
     help: "Storefront searches and suggestions by the engine that answered them.",
     labelNames: ["engine", "kind"],
 });
@@ -196,19 +196,19 @@ export function recordStorefrontSearch(engine: SearchEngineOutcome, kind: "searc
 const QUEUE_DURATION_BUCKETS = [0.5, 1, 5, 15, 30, 60, 300, 900] as const;
 
 const queueJobsActive = metricsRegistry.gauge({
-    name: "calibra_queue_jobs_active",
+    name: "raayti_queue_jobs_active",
     help: "Pending + active queue jobs by queue. Refreshed lazily on /metrics scrape (10s cache).",
     labelNames: ["queue"],
 });
 
 const queueJobsTotal = metricsRegistry.counter({
-    name: "calibra_queue_jobs_total",
+    name: "raayti_queue_jobs_total",
     help: "Total queue jobs by queue and outcome (completed/failed).",
     labelNames: ["queue", "outcome"],
 });
 
 const queueJobDurationSeconds = metricsRegistry.histogram({
-    name: "calibra_queue_job_duration_seconds",
+    name: "raayti_queue_job_duration_seconds",
     help: "Queue job wall-clock duration (seconds).",
     labelNames: ["queue"],
     buckets: QUEUE_DURATION_BUCKETS,
@@ -228,13 +228,13 @@ export function recordQueueJobOutcome(queue: string, outcome: QueueOutcome, dura
 /* -------------------------------------------------------------------------- */
 
 const orderTransitionsTotal = metricsRegistry.counter({
-    name: "calibra_order_transitions_total",
+    name: "raayti_order_transitions_total",
     help: "Order status transitions attempted through the state machine.",
     labelNames: ["from", "to", "outcome"],
 });
 
 const ordersFinalizedTotal = metricsRegistry.counter({
-    name: "calibra_orders_finalized_total",
+    name: "raayti_orders_finalized_total",
     help: "Draft orders finalized through the OrderFinalizer (draft → pending).",
     labelNames: ["currency"],
 });
@@ -258,13 +258,13 @@ export function recordOrderFinalized(currency: string): void {
 const PAYMENT_DURATION_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30] as const;
 
 const paymentAttemptsTotal = metricsRegistry.counter({
-    name: "calibra_payment_attempts_total",
+    name: "raayti_payment_attempts_total",
     help: "Payment lifecycle attempts by gateway code and resulting status.",
     labelNames: ["gateway", "status"],
 });
 
 const paymentAttemptDurationSeconds = metricsRegistry.histogram({
-    name: "calibra_payment_attempt_duration_seconds",
+    name: "raayti_payment_attempt_duration_seconds",
     help: "Payment service phase duration (seconds), labelled by gateway and phase.",
     labelNames: ["gateway", "phase"],
     buckets: PAYMENT_DURATION_BUCKETS,
@@ -286,7 +286,7 @@ export function recordPaymentPhase(gateway: string, phase: PaymentPhase, duratio
  * window; sustained non-zero means webhooks are dropping).
  */
 const strandedOrdersGauge = metricsRegistry.gauge({
-    name: "calibra_payment_stranded_orders",
+    name: "raayti_payment_stranded_orders",
     help: "Pending orders with an AwaitingCallback attempt older than the reconcile window, by gateway.",
     labelNames: ["gateway"],
 });
@@ -300,13 +300,13 @@ export function recordStrandedOrders(gateway: string, count: number): void {
 /* -------------------------------------------------------------------------- */
 
 const inventoryMovementsTotal = metricsRegistry.counter({
-    name: "calibra_inventory_movements_total",
+    name: "raayti_inventory_movements_total",
     help: "Inventory ledger writes grouped by movement kind.",
     labelNames: ["kind"],
 });
 
 const inventoryOversellAttemptsTotal = metricsRegistry.counter({
-    name: "calibra_inventory_oversell_attempts_total",
+    name: "raayti_inventory_oversell_attempts_total",
     help: "Decrement attempts that would have driven stock below zero with backorders=no.",
 });
 
@@ -323,7 +323,7 @@ export function recordInventoryOversellAttempt(): void {
 /* -------------------------------------------------------------------------- */
 
 const authEventsTotal = metricsRegistry.counter({
-    name: "calibra_auth_events_total",
+    name: "raayti_auth_events_total",
     help: "Authentication events by outcome.",
     labelNames: ["outcome"],
 });
@@ -337,7 +337,7 @@ export function recordAuthEvent(outcome: AuthEventOutcome): void {
 /* -------------------------------------------------------------------------- */
 
 const rateLimitThrottledTotal = metricsRegistry.counter({
-    name: "calibra_rate_limit_throttled_total",
+    name: "raayti_rate_limit_throttled_total",
     help: "Requests throttled by a named limiter (every 429 from start/limiter.ts).",
     labelNames: ["limiter"],
 });
@@ -351,13 +351,13 @@ export function recordRateLimitThrottled(limiter: LimiterName | string): void {
 /* -------------------------------------------------------------------------- */
 
 const importsRowsTotal = metricsRegistry.counter({
-    name: "calibra_imports_rows_total",
+    name: "raayti_imports_rows_total",
     help: "Rows handled by the CSV product importer.",
     labelNames: ["outcome"],
 });
 
 const exportsRowsTotal = metricsRegistry.counter({
-    name: "calibra_exports_rows_total",
+    name: "raayti_exports_rows_total",
     help: "Rows handled by the CSV product exporter.",
     labelNames: ["outcome"],
 });
@@ -377,7 +377,7 @@ export function recordExportRows(outcome: IoRowOutcome, count: number): void {
 /* -------------------------------------------------------------------------- */
 
 const sseClientsGauge = metricsRegistry.gauge({
-    name: "calibra_sse_clients",
+    name: "raayti_sse_clients",
     help: "Active SSE subscribers grouped by Transmit channel root.",
     labelNames: ["channel"],
 });

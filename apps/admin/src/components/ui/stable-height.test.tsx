@@ -6,7 +6,7 @@ import {
     shouldAnimateHeight,
     StableHeight,
     type StableHeightPage,
-} from "@calibra/panel-kit";
+} from "@raayti/panel-kit";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

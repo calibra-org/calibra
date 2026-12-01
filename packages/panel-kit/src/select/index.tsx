@@ -1,7 +1,7 @@
 "use client";
 
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronsUpDown } from "../icons";

@@ -1,6 +1,6 @@
 "use client";
 
-import { DatePicker } from "@calibra/panel-kit/date-picker";
+import { DatePicker } from "@raayti/panel-kit/date-picker";
 
 import { cn } from "#/lib/utils";
 

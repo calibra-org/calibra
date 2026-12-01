@@ -22,8 +22,8 @@ import {
     type PickerSection,
     pickerKeyAction,
     pickerSections,
-} from "@calibra/links";
-import { directionFor, isLocale } from "@calibra/shared/i18n";
+} from "@raayti/links";
+import { directionFor, isLocale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import {
     type KeyboardEvent,

@@ -218,19 +218,19 @@ The full bibliography behind [recommendations.md](recommendations.md), gathered 
 - Omnibus Directive: personalized pricing ([Baker McKenzie](https://connectontech.bakermckenzie.com/?p=951)); 30-day prior price ([iubenda](https://www.iubenda.com/en/blog/obligations-when-announcing-a-price-reduction-understanding-the-omnibus-directive)).
 - Digital Fairness Act proposal, 11 Nov 2026 ([Osborne Clarke](https://www.osborneclarke.com/insights/proposed-eu-digital-fairness-act-targets-addictive-design-dark-patterns-and-unfair)). The details come from law-firm summaries, not the proposal text.
 
-## Calibra code read for this design (facts about our system)
+## Raayti code read for this design (facts about our system)
 
 - `apps/api/app/services/catalog/product_listing.ts`: the `popularity` sort is `review_count DESC`.
 - `apps/web/messages/bazaar/{fa,en}/catalog.json` (`sorts.popularity` = «پرفروش‌ترین» / "Best selling"), `apps/web/messages/{fa,en}.json` (`sortPopularity` = "Most reviewed" in the default template), and the ~20 storefront call sites of `sort: "popularity"`.
 - `apps/web/messages/bazaar/{fa,en}/cart.json` and `apps/web/src/lib/page-models/cart.ts`: "Complete your cart", "Popular right now" and recently viewed on the cart page.
 - `apps/web/src/templates/bazaar/catalog/no-results.tsx`: the no-results page's tips, category chips and best-seller rail.
 - `apps/api/app/services/search/text.ts` (`foldSearchText`) and `apps/api/app/services/iran_text_normalize.ts` (a city-name normaliser).
-- `apps/api/Dockerfile`: `node:24.14.0-alpine`, one image with api and worker roles, the `NODE_IMAGE` mirror knob; `apps/api/package.json`: `sharp` 0.35.6, no `@calibra/shared`.
+- `apps/api/Dockerfile`: `node:24.14.0-alpine`, one image with api and worker roles, the `NODE_IMAGE` mirror knob; `apps/api/package.json`: `sharp` 0.35.6, no `@raayti/shared`.
 - `apps/web/AGENTS.md`, "Known API gaps": category listings match direct links only; no guest order lookup on the success page.
 - `apps/api/database/migrations/1750032000000_derived_stock_status.ts` and `apps/api/app/services/catalog/stock_availability.ts`: `products.stock_status`, the single derived availability column the sellable filter reads.
 - `apps/api/database/migrations/1750013000000_create_audience_analytics_tables.ts`, `apps/api/app/services/audience/visit_ingest.ts`, `apps/api/AGENTS.md` (Audience analytics): pageviews keep only a path; 30-minute sessions; the privacy model.
 - `apps/api/app/controllers/account/recently_viewed_controller.ts`: `RECENTLY_VIEWED_LIMIT = 50`.
-- `apps/web/src/lib/recently-viewed.ts`: the guest list (`calibra.recently_viewed`, 30 entries, `{id, at}`).
+- `apps/web/src/lib/recently-viewed.ts`: the guest list (`raayti.recently_viewed`, 30 entries, `{id, at}`).
 - `apps/api/app/services/merchandising/deal_storefront_service.ts` and `catalog_sql.ts`: live deals and sale prices.
 - `apps/web/src/templates/bazaar/home/sections.tsx` (`OfferGrids`), `apps/web/src/templates/bazaar/lib/home.ts` (`planCategorySections`), `apps/web/messages/bazaar/*/home.json`: today's 2×2 offer cards and copy.
 - `apps/web/src/lib/page-models/product.ts` and `apps/web/src/lib/cart.ts` (`rankRelated`): today's related and cart suggestions.
@@ -250,5 +250,5 @@ Read again for revision 2 (rev 2), to check the reviews' claims:
 - `apps/api/config/queue.ts` (concurrency 2), `apps/api/config/cache.ts` (64 MB L1), `deploy/compose.yaml` (one worker on `default,imports,exports,messages`; Redis `maxmemory 512mb`, `volatile-lru`), `deploy/backup/backup.sh` (02:15 Tehran, no table exclusions), `deploy/cron/crontab` (`cart:purge`), `apps/api/start/schedules.ts`, `apps/api/app/services/audience/rollup.ts` (`postgres_admin`), `apps/api/app/jobs/listing_prices_job.ts`.
 - `apps/api/app/services/search/meili_engine.ts` (`rankingRules`; `filterableAttributes` = `generation` only).
 - `packages/composer/src/templates/bazaar/home.ts` (`deals_rail` and `offer_grids` in the default home composition).
-- `apps/web/src/lib/client/recent-searches.ts` (`calibra:recent-searches`, 8 entries); `apps/api/database/migrations/1750012200000_create_shopper_retention_tables.ts` (one `recently_viewed_products` row per product, with `viewed_at`).
+- `apps/web/src/lib/client/recent-searches.ts` (`raayti:recent-searches`, 8 entries); `apps/api/database/migrations/1750012200000_create_shopper_retention_tables.ts` (one `recently_viewed_products` row per product, with `viewed_at`).
 - `apps/web/next.config.ts` (the `catalog` cache profile revalidates at 300 s), `apps/web/src/app/internal/revalidate/route.ts` (`{ expire: 0 }`), `apps/web/docs/performance.md` §10.1, §10.6, §11.1 and §11.3.

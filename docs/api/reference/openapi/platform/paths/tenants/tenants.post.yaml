@@ -2,7 +2,7 @@ operationId: platformTenantsStore
 summary: Provision a new shop
 description: Creates a tenant end-to-end via the provisioning service (tenant row + primary
     subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new
-    tenant plus its `<slug>.shops.calibra.app` URL (and creates its subscription) and a one-time owner hand-off (random temporary
+    tenant plus its `<slug>.raayti.com` URL (and creates its subscription) and a one-time owner hand-off (random temporary
     password, shown once, never stored in plaintext).
 tags: [Platform Tenants]
 security:
@@ -54,7 +54,7 @@ responses:
                                               number: { type: string }
                                               total: { $ref: "../../../common/components/schemas/Money.yaml" }
                                           required: [id, number, total]
-                                      shop_url: { type: string, format: uri, examples: ["https://aurora.shops.calibra.app"] }
+                                      shop_url: { type: string, format: uri, examples: ["https://aurora.raayti.com"] }
                                       owner_credentials: { $ref: "../../components/schemas/PlatformProvisionedOwner.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"

@@ -15,9 +15,9 @@ const BASE = "/api/v1/platform/infrastructure";
 
 const CONTAINER: ContainerRow = {
     id: "abc123def456",
-    name: "calibra-api-1",
+    name: "raayti-api-1",
     service: "api",
-    image: "registry.example/calibra-api",
+    image: "registry.example/raayti-api",
     tag: "0123abcd",
     revision: "0123abcd",
     state: "running",
@@ -51,7 +51,7 @@ function healthySources() {
         host: async () => HOST,
         containers: async () => [
             CONTAINER,
-            { ...CONTAINER, id: "fff", name: "calibra-worker-1", service: "worker", health: "unhealthy" },
+            { ...CONTAINER, id: "fff", name: "raayti-worker-1", service: "worker", health: "unhealthy" },
         ],
         redis: async () =>
             parseRedisInfo("redis_version:7.4.0\r\nused_memory:1000\r\nmaxmemory:2000\r\nmaxmemory_policy:volatile-lru"),

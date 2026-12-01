@@ -3,7 +3,7 @@
  * Storefront performance probe (dev script, not CI). Drives a real browser against a running shop
  * and writes one JSON report, so a before/after pair can be diffed with `--compare`.
  *
- *   node apps/web/scripts/perf-measure.mjs --base https://electro.web.local.calibra.localhost:13143 \
+ *   node apps/web/scripts/perf-measure.mjs --base https://electro.web.local.raayti.localhost:13143 \
  *       [--routes /,/products,/category/<slug>,/product/<slug>,/deals,/cart] [--runs 3] \
  *       [--device desktop|mobile] [--throttle] [--api-log <ndjson>] [--trace] [--label before] [--out <dir>]
  *   node apps/web/scripts/perf-measure.mjs --compare before.json after.json

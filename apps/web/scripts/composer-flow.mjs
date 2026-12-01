@@ -7,7 +7,7 @@
  *
  * ```sh
  * node apps/web/scripts/composer-flow.mjs --admin http://electro.admin.localhost:3001 \
- *     --shop http://electro.shops.localhost:3000 --email admin@electro.calibra.dev --password 'Passw0rd1!'
+ *     --shop http://electro.shops.localhost:3000 --email admin@electro.raayti.dev --password 'Passw0rd1!'
  * ```
  *
  * Moves the section second in the home outline one step up, so run it again to move it back. A dev
@@ -63,7 +63,7 @@ try {
     /** Skip the editor's first-run tour (it would sit over the canvas). */
     await context.addInitScript(() => {
         try {
-            window.localStorage.setItem("calibra.composer.tour.v1", "done");
+            window.localStorage.setItem("raayti.composer.tour.v1", "done");
         } catch {
             /** storage unavailable: the tour shows, the flow still works by keyboard */
         }
@@ -102,7 +102,7 @@ try {
     const editor = await editorPromise;
     await editor.waitForURL(/\/__editor\?page=home/, { timeout: 60_000 });
     check(!editor.url().includes("t=cht_"), "the handoff token is gone from the address bar");
-    const cookie = (await context.cookies(shop)).find((c) => c.name.endsWith("calibra_editor"));
+    const cookie = (await context.cookies(shop)).find((c) => c.name.endsWith("raayti_editor"));
     check(
         Boolean(cookie?.httpOnly) && cookie?.sameSite === "Strict",
         `editor cookie ${cookie?.name} is httpOnly + SameSite=Strict`,

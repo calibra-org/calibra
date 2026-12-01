@@ -2,8 +2,8 @@ import { BaseCommand } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
- * Creates the two Postgres roles the multi-tenant runtime needs — `calibra_app` (NOBYPASSRLS,
- * runtime) and `calibra_admin` (BYPASSRLS, migrations/seeders/worker). Run ONCE per database against
+ * Creates the two Postgres roles the multi-tenant runtime needs — `raayti_app` (NOBYPASSRLS,
+ * runtime) and `raayti_admin` (BYPASSRLS, migrations/seeders/worker). Run ONCE per database against
  * a superuser connection (role creation with `BYPASSRLS` requires superuser); idempotent on re-run.
  *
  * Connects via `DB_SUPERUSER_USER`/`DB_SUPERUSER_PASSWORD` (falling back to `DB_USER`/`DB_PASSWORD`),
@@ -15,7 +15,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  */
 export default class DbBootstrapRoles extends BaseCommand {
     static commandName = "db:bootstrap-roles";
-    static description = "Create the calibra_app (NOBYPASSRLS) + calibra_admin (BYPASSRLS) Postgres roles. Idempotent.";
+    static description = "Create the raayti_app (NOBYPASSRLS) + raayti_admin (BYPASSRLS) Postgres roles. Idempotent.";
 
     static options: CommandOptions = {
         startApp: true,
@@ -37,7 +37,7 @@ export default class DbBootstrapRoles extends BaseCommand {
             return;
         }
         if (!appPassword) {
-            this.logger.error("DB_PASSWORD must be set (calibra_app needs a password to LOGIN).");
+            this.logger.error("DB_PASSWORD must be set (raayti_app needs a password to LOGIN).");
             this.exitCode = 1;
             return;
         }

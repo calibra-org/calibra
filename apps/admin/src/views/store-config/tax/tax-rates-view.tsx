@@ -1,8 +1,8 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
-import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { OverlayTarget } from "@raayti/panel-kit";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";

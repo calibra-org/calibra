@@ -75,7 +75,7 @@ export type SpinPorts = {
 /**
  * Shared dev-ui ports from before the per-spin layout. Metas that pre-date per-spin dev-ui
  * containers lack these in `meta.ports`; {@link effectivePort} falls back to them so those
- * spins keep talking to the legacy shared `calibra-dev-ui` containers until they restart.
+ * spins keep talking to the legacy shared dev-ui containers until they restart.
  */
 export const LEGACY_SHARED_DEV_UI_PORTS = {
     mailpitSmtp: 11025,

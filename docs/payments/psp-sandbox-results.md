@@ -40,10 +40,10 @@ Exit code `0` = passed, `1` = our mapping disagreed with the PSP, `2` = blocked 
 ### ZarinPal (`sandbox.zarinpal.com`, any UUID merchant)
 
 ```text
-POST /pg/v4/payment/request.json {"merchant_id":"4a830dcc-…","amount":15000,"currency":"IRR","callback_url":"https://example.com/calibra-sandbox-callback","description":"Calibra sandbox check","metadata":{"order_id":"sbx-1795944787949"}}
+POST /pg/v4/payment/request.json {"merchant_id":"4a830dcc-…","amount":15000,"currency":"IRR","callback_url":"https://example.com/raayti-sandbox-callback","description":"Raayti sandbox check","metadata":{"order_id":"sbx-1795944787949"}}
 ← 200 {"data":{"authority":"S000000000000000000000000000000oo8zw","fee":1000,"fee_type":"Merchant","code":100,"message":"Success"},"errors":[]}
 GET  /pg/StartPay/S000…oo8zw ← 200 static page; "پرداخت" links to /pg/verify/<id>/?status=OK, "انصراف" to ?status=NOK
-GET  /pg/verify/jl6z8tn/?status=OK ← 302 Location: https://example.com/calibra-sandbox-callback?Authority=S000…oo8zw&Status=OK
+GET  /pg/verify/jl6z8tn/?status=OK ← 302 Location: https://example.com/raayti-sandbox-callback?Authority=S000…oo8zw&Status=OK
 POST /pg/v4/payment/verify.json {"merchant_id":"…","amount":15000,"authority":"S000…oo8zw"}
 ← 200 {"data":{"wages":null,"code":100,"message":"Paid","card_hash":"0866A6EA…37EFE7","card_pan":"999999******9999","ref_id":26424201,"fee_type":"Merchant","fee":1000,"shaparak_fee":1200,"order_id":"sbx-1795944787949"},"errors":[]}
 POST verify.json (again) ← 200 {"data":{…,"code":101,"message":"Verified",…same ref_id…}}
@@ -71,12 +71,12 @@ POST https://sandbox.zarinpal.com/api/v4/graphql/ ← 301 to the docs (no GraphQ
 ### Zibal (`gateway.zibal.ir`, merchant `zibal`)
 
 ```text
-POST /v1/request {"merchant":"zibal","amount":15000,"callbackUrl":"https://example.com/calibra-sandbox-callback","description":"Calibra sandbox check","orderId":"sbx-1795944809347"}
+POST /v1/request {"merchant":"zibal","amount":15000,"callbackUrl":"https://example.com/raayti-sandbox-callback","description":"Raayti sandbox check","orderId":"sbx-1795944809347"}
 ← 200 {"message":"success","result":100,"trackId":4943885151}
 GET  /start/4943885151 (Referer required) ← 200 static page; pay → /redirect/<id>, cancel → /redirect/<id>?cancel=1
-GET  /redirect/6b0bf16a… ← 302 Location: https://example.com/calibra-sandbox-callback?success=1&status=2&trackId=4943885151&orderId=sbx-1795944809347
+GET  /redirect/6b0bf16a… ← 302 Location: https://example.com/raayti-sandbox-callback?success=1&status=2&trackId=4943885151&orderId=sbx-1795944809347
 POST /v1/verify {"merchant":"zibal","trackId":4943885151}
-← 200 {"message":"success","result":100,"refNumber":null,"paidAt":"2026-11-29T13:03:30.552000","status":1,"amount":15000,"orderId":"sbx-1795944809347","description":"Calibra sandbox check","multiplexingInfos":[],"cardNumber":null}
+← 200 {"message":"success","result":100,"refNumber":null,"paidAt":"2026-11-29T13:03:30.552000","status":1,"amount":15000,"orderId":"sbx-1795944809347","description":"Raayti sandbox check","multiplexingInfos":[],"cardNumber":null}
 POST /v1/verify (again) ← 200 {"message":"previously verifed","result":201}
 POST /v1/inquiry ← 200 {"message":"success","result":100,"refNumber":null,"paidAt":"…","verifiedAt":"2026-11-29T13:03:30.622000","status":1,"amount":15000,…,"cardNumber":"-","iban":"-","wage":0,"shaparakFee":2000,"createdAt":"…"}
 ```
@@ -104,7 +104,7 @@ POST https://nextpay.org/nx/gateway/token (form, api_key=test) ← 200 {"code":-
 | Full amount, nothing refunded yet, within 30 min of payment | `POST /pg/v4/payment/reverse.json` — instant, no fee | sandbox ✓ (incl. retry: `-61` + inquiry `REVERSED` → treated as already refunded) |
 | Partial, after 30 min, or reverse refused (`-60` bank, `-62` server IP not pinned, `-63` window over) | GraphQL `Session(reference_id)` → `AddRefund(session_id, amount [rial], description, method CARD/PAYA, reason CUSTOMER_REQUEST)` with `Authorization: Bearer <access_token>` | **not verifiable** — no GraphQL sandbox; only the `UNAUTHORIZED` error shape was observed |
 
-Engine side (`PaymentService.refund`): every successful refund is appended to the attempt's `gateway_payload.refunds` ledger with the refund key `refund-<order_refunds.id>`; the same key never reaches the PSP twice; the ledger sum bounds partial refunds (`refund_exceeds_captured`); gateways without partial refunds refuse anything but the full amount (`partial_refunds_unsupported`). For a GraphQL refund whose response was lost, the provider looks for its `calibra:<key>` marker in the terminal's latest refunds (`GetRefunds`, needs the `terminal_id` setting) before creating another.
+Engine side (`PaymentService.refund`): every successful refund is appended to the attempt's `gateway_payload.refunds` ledger with the refund key `refund-<order_refunds.id>`; the same key never reaches the PSP twice; the ledger sum bounds partial refunds (`refund_exceeds_captured`); gateways without partial refunds refuse anything but the full amount (`partial_refunds_unsupported`). For a GraphQL refund whose response was lost, the provider looks for its `raayti:<key>` marker in the terminal's latest refunds (`GetRefunds`, needs the `terminal_id` setting) before creating another.
 
 ### Live merchant checklist (before relying on GraphQL refunds)
 

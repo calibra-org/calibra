@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { manifestFor } from "@calibra/composer/registry";
+import { manifestFor } from "@raayti/composer/registry";
 import vine from "@vinejs/vine";
 
 import { loadPublishedDesign } from "#services/composer/published_design";

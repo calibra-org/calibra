@@ -342,7 +342,7 @@ export class RefundService {
      * PSP refund hook. Looks up the order's verified `payment_attempts` row and calls the
      * adapter's `refund()`. On success, persists the PSP-side identifier in
      * `refund.gateway_refund_id`. The whole chain is best-effort: adapter outage, "refunds
-     * unsupported", or "no verified attempt" never blocks Calibra-side bookkeeping — the refund
+     * unsupported", or "no verified attempt" never blocks Raayti-side bookkeeping — the refund
      * row is the source of truth, and the failure detail rides on `attributes.gateway_refund` for
      * forensic replay later.
      *

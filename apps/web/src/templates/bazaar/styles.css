@@ -249,7 +249,7 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 /*
  * Text in a form control: 16px wherever the primary pointer is a finger (iOS zooms the page into
  * any field under 16px), the denser 14px body size under a mouse. Every input, select and textarea
- * in the template uses this (lint: `calibra/field-font-size`).
+ * in the template uses this (lint: `raayti/field-font-size`).
  */
 @utility text-field {
     font-size: 1rem;

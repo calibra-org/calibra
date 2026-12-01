@@ -1,8 +1,8 @@
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
-import type { DesignDocument, SectionInstance } from "@calibra/composer";
-import { SERVICE_BADGE_PRESETS } from "@calibra/composer/bazaar";
 import { test } from "@japa/runner";
+import type { DesignDocument, SectionInstance } from "@raayti/composer";
+import { SERVICE_BADGE_PRESETS } from "@raayti/composer/bazaar";
 import { DateTime } from "luxon";
 
 import Collection from "#models/collection";

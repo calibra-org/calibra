@@ -95,7 +95,7 @@ async function deliver(tags) {
     const body = JSON.stringify({ tenant_slug: SHOP, tags, id: randomUUID() });
     const res = await fetch(`${BASE}/internal/revalidate`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-calibra-signature": sign(body) },
+        headers: { "content-type": "application/json", "x-raayti-signature": sign(body) },
         body,
     });
     await settle();
@@ -226,7 +226,7 @@ check(
 );
 
 /** 5. A frame request without a real editor session never renders a draft. */
-const forged = `calibra_editor=${randomUUID()}; __Host-calibra_editor=${randomUUID()}; __prerender_bypass=x`;
+const forged = `raayti_editor=${randomUUID()}; __Host-raayti_editor=${randomUUID()}; __prerender_bypass=x`;
 const frame = await get(`/pages/${A_ID}?_cmp=frame`, forged);
 check(
     "a forged frame request is the shopper's answer (a 301 to the slug, the live page or a 404), never a draft",

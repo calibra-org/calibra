@@ -1,5 +1,5 @@
-import type { CollectedRefs, RefResolver } from "@calibra/composer";
-import type { LinkEntities, LinkRef } from "@calibra/links";
+import type { CollectedRefs, RefResolver } from "@raayti/composer";
+import type { LinkEntities, LinkRef } from "@raayti/links";
 
 import Collection from "#models/collection";
 import Media from "#models/media";

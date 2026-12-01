@@ -1,4 +1,4 @@
-import type { IconItem, LocalizedText, SectionInstance, Tone } from "@calibra/composer";
+import type { IconItem, LocalizedText, SectionInstance, Tone } from "@raayti/composer";
 import {
     Award,
     BadgeCheck,

@@ -11,7 +11,7 @@ function meta(overrides: Partial<SpinMeta> = {}): SpinMeta {
     return {
         slug: "demo",
         branch: "spin/demo",
-        composeProject: "calibra-spin-demo",
+        composeProject: "raayti-spin-demo",
         worktreePath: "/repo/.claude/worktrees/demo",
         ports: layoutFromBase(13044),
         appKey: "a".repeat(64),
@@ -95,9 +95,9 @@ describe("spin profiles", () => {
             const env = renderApiEnv(meta({ profile }));
             const port = 13044 + 22;
             expect(env).toContain(`MEDIA_S3_ENDPOINT=http://127.0.0.1:${port}`);
-            expect(env).toContain("MEDIA_S3_BUCKET=calibra-media");
+            expect(env).toContain("MEDIA_S3_BUCKET=raayti-media");
             expect(env).toContain("MEDIA_S3_FORCE_PATH_STYLE=true");
-            expect(env).toContain(`MEDIA_PUBLIC_URL=http://localhost:${port}/calibra-media`);
+            expect(env).toContain(`MEDIA_PUBLIC_URL=http://localhost:${port}/raayti-media`);
         }
     });
 });

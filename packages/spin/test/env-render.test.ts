@@ -17,7 +17,7 @@ function makeMeta(overrides: Partial<SpinMeta> = {}): SpinMeta {
     return {
         slug: "demo",
         branch: "spin/demo",
-        composeProject: "calibra-spin-demo",
+        composeProject: "raayti-spin-demo",
         worktreePath: "/repo/.claude/worktrees/demo",
         ports: layoutFromBase(base),
         appKey: "a".repeat(64),
@@ -34,24 +34,24 @@ function makeMeta(overrides: Partial<SpinMeta> = {}): SpinMeta {
 describe("renderCaddyfile", () => {
     it("emits apex hosts for the spin agent, api, admin and web", () => {
         const out = renderCaddyfile(makeMeta());
-        expect(out).toContain("demo.calibra.localhost {");
-        expect(out).toContain("api.demo.calibra.localhost {");
-        expect(out).toContain("admin.demo.calibra.localhost {");
-        expect(out).toContain("web.demo.calibra.localhost {");
-        expect(out).toContain("console.demo.calibra.localhost {");
+        expect(out).toContain("demo.raayti.localhost {");
+        expect(out).toContain("api.demo.raayti.localhost {");
+        expect(out).toContain("admin.demo.raayti.localhost {");
+        expect(out).toContain("web.demo.raayti.localhost {");
+        expect(out).toContain("console.demo.raayti.localhost {");
     });
 
     it("emits an explicit block per seeded tenant (the cert-issuance fix)", () => {
         const out = renderCaddyfile(makeMeta());
         for (const tenant of ["aurora", "mehr", "kasra"]) {
-            expect(out).toContain(`${tenant}.admin.demo.calibra.localhost {`);
-            expect(out).toContain(`${tenant}.web.demo.calibra.localhost {`);
+            expect(out).toContain(`${tenant}.admin.demo.raayti.localhost {`);
+            expect(out).toContain(`${tenant}.web.demo.raayti.localhost {`);
         }
     });
 
     it("emits an on-demand-TLS wildcard for ad-hoc tenants, with an ask endpoint", () => {
         const out = renderCaddyfile(makeMeta());
-        expect(out).toContain("*.admin.demo.calibra.localhost {");
+        expect(out).toContain("*.admin.demo.raayti.localhost {");
         expect(out).toContain("on_demand");
         expect(out).toContain("ask http://host.docker.internal:");
         expect(out).toContain("/api/caddy/ask");
@@ -61,7 +61,7 @@ describe("renderCaddyfile", () => {
         const out = renderCaddyfile(makeMeta());
         expect(out).toContain("reverse_proxy grafana:3000");
         expect(out).toContain("reverse_proxy meilisearch:7700");
-        expect(out).toMatch(/admin\.demo\.calibra\.localhost \{[\s\S]*?reverse_proxy host\.docker\.internal:13047/);
+        expect(out).toMatch(/admin\.demo\.raayti\.localhost \{[\s\S]*?reverse_proxy host\.docker\.internal:13047/);
     });
 });
 
@@ -73,14 +73,14 @@ describe("renderApiEnv", () => {
     it("advertises the canonical Caddy-TLS impersonation template", () => {
         const out = renderApiEnv(makeMeta());
         const caddyHttps = layoutFromBase(13044).caddyHttps;
-        expect(out).toContain(`ADMIN_URL_TEMPLATE=https://{slug}.admin.demo.calibra.localhost:${caddyHttps}`);
+        expect(out).toContain(`ADMIN_URL_TEMPLATE=https://{slug}.admin.demo.raayti.localhost:${caddyHttps}`);
     });
 
     it("uses the fixed two-role DB split and direct-port api base", () => {
         const out = renderApiEnv(makeMeta());
-        expect(out).toContain("DB_USER=calibra_app");
-        expect(out).toContain("DB_ADMIN_USER=calibra_admin");
-        expect(out).toContain("DB_SUPERUSER_USER=calibra");
+        expect(out).toContain("DB_USER=raayti_app");
+        expect(out).toContain("DB_ADMIN_USER=raayti_admin");
+        expect(out).toContain("DB_SUPERUSER_USER=raayti");
     });
 
     it("throws loudly when a required port is missing (no silent empty value)", () => {
@@ -114,10 +114,10 @@ describe("storefront revalidation env", () => {
 describe("nextDevAllowedOrigins", () => {
     it("includes per-tenant hosts in both the Caddy and direct-port schemes", () => {
         const origins = nextDevAllowedOrigins(makeMeta()).split(",");
-        expect(origins).toContain("aurora.admin.demo.calibra.localhost");
-        expect(origins).toContain("aurora.web.demo.calibra.localhost");
+        expect(origins).toContain("aurora.admin.demo.raayti.localhost");
+        expect(origins).toContain("aurora.web.demo.raayti.localhost");
         expect(origins).toContain("aurora.admin.localhost");
-        expect(origins).toContain("admin.demo.calibra.localhost");
+        expect(origins).toContain("admin.demo.raayti.localhost");
     });
 });
 

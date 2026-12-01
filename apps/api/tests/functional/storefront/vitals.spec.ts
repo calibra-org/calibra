@@ -132,13 +132,13 @@ test.group("POST /api/v1/storefront/vitals — only the storefront server (secur
         (await signedBeacon(client.post(ENDPOINT), batch(), "another-secret-0123456789abcdef0123456")).assertStatus(401);
         const raw = JSON.stringify(batch());
         const stale = signRevalidateBody(raw, "beacon-test-secret-0123456789abcdef0123", Math.floor(Date.now() / 1000) - 600);
-        (await client.post(ENDPOINT).header("x-calibra-beacon", stale).json(batch())).assertStatus(401);
+        (await client.post(ENDPOINT).header("x-raayti-beacon", stale).json(batch())).assertStatus(401);
         const signedOther = signRevalidateBody(
             JSON.stringify(batch({ device: "desktop" })),
             "beacon-test-secret-0123456789abcdef0123",
             Math.floor(Date.now() / 1000),
         );
-        (await client.post(ENDPOINT).header("x-calibra-beacon", signedOther).json(batch())).assertStatus(401);
+        (await client.post(ENDPOINT).header("x-raayti-beacon", signedOther).json(batch())).assertStatus(401);
         assert.lengthOf(await rows(), 0);
     });
 

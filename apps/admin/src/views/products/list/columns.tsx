@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 import { AlertTriangle, Eye, EyeOff, ImageOff, Tag as TagIcon } from "lucide-react";
 import type { useTranslations } from "next-intl";
 

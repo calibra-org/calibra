@@ -5,7 +5,7 @@
  * 1. **Lazy tenant transaction.** Before a factory runs (a cache miss), the active tenant context's
  *    transaction is opened if it is lazy (`runWithLazyTenant`). A public catalog request answered
  *    entirely from the cache therefore never runs `BEGIN` / `set_config` / `COMMIT`.
- * 2. **Hit / miss accounting** for the access log and the `X-Calibra-Cache` response header
+ * 2. **Hit / miss accounting** for the access log and the `X-Raayti-Cache` response header
  *    (`#services/request_stats`).
  *
  * Both handles (tenant store, request stats) are captured when the read starts, so the wrapper does

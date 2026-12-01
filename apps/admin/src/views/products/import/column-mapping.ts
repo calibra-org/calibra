@@ -1,4 +1,4 @@
-import { IMPORT_FIELDS, type ImportField } from "@calibra/shared/import-fields";
+import { IMPORT_FIELDS, type ImportField } from "@raayti/shared/import-fields";
 
 /** Where a column's current destination came from — shown per row so the operator knows what to double-check. */
 export type MappingOrigin = "suggested" | "preset" | "manual" | "none";

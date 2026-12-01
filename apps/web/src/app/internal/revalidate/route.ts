@@ -46,7 +46,7 @@ async function readBody(request: Request): Promise<string | null> {
  * 404 for it on every public host.
  *
  * A delivery is applied only when:
- * - the HMAC-SHA256 signature (`x-calibra-signature: t=…,v1=…` over `t + "." + body`) matches the
+ * - the HMAC-SHA256 signature (`x-raayti-signature: t=…,v1=…` over `t + "." + body`) matches the
  *   shared `STOREFRONT_REVALIDATE_SECRET`, in constant time;
  * - its timestamp is within ±300 s of this server's clock;
  * - its id was not seen in the last 10 minutes by this replica or, through the shared store, by any

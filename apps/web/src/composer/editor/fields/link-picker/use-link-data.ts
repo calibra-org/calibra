@@ -15,14 +15,14 @@ import {
     resolveQueryString,
     searchQueryString,
     writeRecents,
-} from "@calibra/links";
+} from "@raayti/links";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { EditorApi } from "../../state/api";
 import { useEditorStore } from "../../state/context";
 
 /**
- * The picker's data layer in the editor: the shared search controller (`@calibra/links`) wired to
+ * The picker's data layer in the editor: the shared search controller (`@raayti/links`) wired to
  * the editor BFF, a chip cache filled by search results and a batched resolve, and the recents kept
  * in this browser. Nothing here renders.
  */
@@ -134,7 +134,7 @@ export async function lookupPath(api: EditorApi, path: string): Promise<Resolved
     return found;
 }
 
-const RECENTS_KEY = "calibra.composer.link-recents";
+const RECENTS_KEY = "raayti.composer.link-recents";
 
 function storage(): Storage | null {
     try {

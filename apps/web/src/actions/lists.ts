@@ -15,7 +15,7 @@ import type { Wishlist } from "#/lib/data";
  * A guest's heart is remembered in a short-lived httpOnly cookie ({@link PENDING_FAVORITE_COOKIE})
  * and applied right after OTP sign-in (`verifyOtp` calls {@link applyPendingFavorite}).
  */
-const PENDING_FAVORITE_COOKIE = "calibra_pending_favorite";
+const PENDING_FAVORITE_COOKIE = "raayti_pending_favorite";
 
 /** Heart on (`true`) or off (`false`) for a product on the default list. */
 export async function setFavorite(productId: number, on: boolean): Promise<ActionResult<{ productId: number; on: boolean }>> {

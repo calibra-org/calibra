@@ -1,8 +1,8 @@
 import "server-only";
-import { normalizePageDocument, type PageDocument } from "@calibra/composer";
-import { manifestFor } from "@calibra/composer/registry";
-import { PAGE_ID_PATTERN } from "@calibra/links";
-import type { StorefrontSchemas } from "@calibra/sdk";
+import { normalizePageDocument, type PageDocument } from "@raayti/composer";
+import { manifestFor } from "@raayti/composer/registry";
+import { PAGE_ID_PATTERN } from "@raayti/links";
+import type { StorefrontSchemas } from "@raayti/sdk";
 import { cache } from "react";
 
 import { previewedVersion } from "#/composer/runtime/resolve-design";

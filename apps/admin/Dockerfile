@@ -6,7 +6,7 @@
 #     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.ir \
 #     --build-arg NEXT_PUBLIC_ADMIN_ROOT=admin.example.ir \
 #     --build-arg NEXT_PUBLIC_CONSOLE_URL=https://console.example.ir \
-#     -t calibra-admin .
+#     -t raayti-admin .
 #
 # NEXT_PUBLIC_* values are inlined into the bundle at BUILD time (server and client code alike), so
 # each environment needs its own image — setting them at `docker run` has no effect.
@@ -31,7 +31,7 @@ WORKDIR /repo
 # Prune to the admin's workspace closure (admin + sdk + shared + panel-kit + tsconfig presets).
 FROM base AS pruner
 COPY . .
-RUN pnpm dlx turbo@2.10.12 prune @calibra/admin --docker
+RUN pnpm dlx turbo@2.10.12 prune @raayti/admin --docker
 
 FROM base AS builder
 COPY --from=pruner /repo/out/json/ ./
@@ -51,7 +51,7 @@ ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_CONSOLE_URL=${NEXT_PUBLIC_CONSOLE_URL} \
     NEXT_PUBLIC_STOREFRONT_URL=${NEXT_PUBLIC_STOREFRONT_URL} \
     NEXT_PUBLIC_WEB_BASE_URL=${NEXT_PUBLIC_WEB_BASE_URL}
-RUN pnpm turbo run build --filter=@calibra/admin \
+RUN pnpm turbo run build --filter=@raayti/admin \
     && mkdir -p apps/admin/public
 
 FROM ${NODE_IMAGE} AS runner

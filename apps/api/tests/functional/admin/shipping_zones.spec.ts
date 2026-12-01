@@ -9,7 +9,7 @@ import User from "#models/user";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-zones@calibra.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+    const user = await User.create({ email: `${role}-zones@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "Z", countryDefault: "IR" });
     return user;
 }

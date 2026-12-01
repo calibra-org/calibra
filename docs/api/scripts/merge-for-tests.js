@@ -38,7 +38,7 @@ const mergeComponent = (key) => Object.assign({}, ...surfaces.map((surface) => s
 
 const merged = {
     openapi: "3.0.3",
-    info: { title: "Calibra API (test-only merge)", version: "0.0.0" },
+    info: { title: "Raayti API (test-only merge)", version: "0.0.0" },
     servers: storefront.servers ?? admin.servers ?? platform.servers ?? [],
     paths: { ...storefront.paths, ...admin.paths, ...platform.paths },
     components: {

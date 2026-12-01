@@ -20,7 +20,7 @@ function optionalPort(meta: SpinMeta, role: Parameters<typeof effectivePort>[1])
 /**
  * Env block passed to every `docker compose` invocation. Centralises the port → env mapping so
  * up/down/exec agree on substitutions. Note `DB_USER/PASSWORD/DATABASE` here are the **container
- * superuser** (`calibra`) used to init Postgres — distinct from the api's runtime `calibra_app`
+ * superuser** (`raayti`) used to init Postgres — distinct from the api's runtime `raayti_app`
  * role. Absolute `OBSERVABILITY_DIR`/`SPIN_*_DIR` are required because compose normalises relative
  * volume binds against the FIRST `-f` file's dir (`apps/api/`), not `docker/observability/`.
  */
@@ -33,7 +33,7 @@ export function composeEnv(meta: SpinMeta): NodeJS.ProcessEnv {
         SPIN_CONFIG_DIR: join(meta.worktreePath, ".spin/config"),
         OBSERVABILITY_DIR: join(meta.worktreePath, "docker/observability"),
         SPIN_DATA_DIR: join(meta.worktreePath, ".spin/data"),
-        CALIBRA_CADDY_CA_DIR: SHARED_CADDY_CA_DIR,
+        RAAYTI_CADDY_CA_DIR: SHARED_CADDY_CA_DIR,
         DB_PORT: String(meta.ports.db),
         DB_USER: DB_ROLES.superuser.user,
         DB_PASSWORD: DB_ROLES.superuser.password,
@@ -54,7 +54,7 @@ export function composeEnv(meta: SpinMeta): NodeJS.ProcessEnv {
         MEDIA_BUCKET: MINIO.bucket,
         TEMPO_OTLP_PORT: optionalPort(meta, "tempo"),
         GLITCHTIP_SECRET_KEY: meta.glitchtipSecretKey ?? "",
-        GLITCHTIP_DEFAULT_FROM_EMAIL: "ops@calibra.local",
+        GLITCHTIP_DEFAULT_FROM_EMAIL: "ops@raayti.local",
     };
 }
 

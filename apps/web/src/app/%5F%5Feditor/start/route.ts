@@ -1,4 +1,4 @@
-import { formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
+import { formatDesignTarget, parseDesignTarget } from "@raayti/shared/composer-target";
 import { draftMode } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 

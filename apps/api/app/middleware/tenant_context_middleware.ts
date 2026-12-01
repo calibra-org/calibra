@@ -15,7 +15,7 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  * the server level (after locale detection, before metrics) so it wraps every matched + unmatched
  * request.
  *
- * Resolution order: the `X-Calibra-Tenant` header (id or slug, set by the web/admin BFFs) first, then
+ * Resolution order: the `X-Raayti-Tenant` header (id or slug, set by the web/admin BFFs) first, then
  * the request Host → `tenant_domains`. Platform (`/api/v1/platform/*`) and infra (`/health*`,
  * `/metrics`, `/internal/*`) routes are global and skip resolution entirely.
  *
@@ -30,7 +30,7 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *    in maintenance mode → **503** `reason: maintenance` (+ `Retry-After`) except on the admin /
  *    auth / uploads paths (see {@link unavailableReason}).
  *  - no tenant indicated at all (e.g. a direct, un-tenanted dev/test call) → proceed WITHOUT context.
- *    Such a request runs on the default `calibra_app` connection with no GUC, so fail-closed RLS
+ *    Such a request runs on the default `raayti_app` connection with no GUC, so fail-closed RLS
  *    returns zero rows for any per-tenant table — never another tenant's data.
  */
 /** Paths that keep working during maintenance so owners can operate the shop and sign in. */
@@ -109,7 +109,7 @@ export default class TenantContextMiddleware {
             return next();
         }
 
-        const headerRef = ctx.request.header("X-Calibra-Tenant")?.trim() || paymentReturnTenantRef(path, ctx.request.qs());
+        const headerRef = ctx.request.header("X-Raayti-Tenant")?.trim() || paymentReturnTenantRef(path, ctx.request.qs());
         let tenant: ResolvedTenant | null = null;
 
         if (headerRef) {

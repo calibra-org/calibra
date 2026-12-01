@@ -6,8 +6,8 @@ import {
     publishIssues,
     type TemplateManifest,
     type TextLocale,
-} from "@calibra/composer";
-import { coerceLink, normalizePageSlug, PAGES_SEGMENT } from "@calibra/links";
+} from "@raayti/composer";
+import { coerceLink, normalizePageSlug, PAGES_SEGMENT } from "@raayti/links";
 
 import { pageDocument, type PageTarget, splitView } from "../state/page-target";
 import type { PageSummary } from "../state/store";

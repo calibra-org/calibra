@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 export interface SwitchProps extends ComponentProps<typeof BaseSwitch.Root> {}

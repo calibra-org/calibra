@@ -3,12 +3,12 @@
     "editable": true,
     "graphTooltip": 0,
     "id": null,
-    "title": "Calibra api — request overview",
-    "uid": "calibra-api-overview",
+    "title": "Raayti api — request overview",
+    "uid": "raayti-api-overview",
     "version": 2,
     "schemaVersion": 39,
     "timezone": "",
-    "tags": ["calibra", "api", "overview"],
+    "tags": ["raayti", "api", "overview"],
     "time": { "from": "now-15m", "to": "now" },
     "refresh": "10s",
     "panels": [
@@ -26,7 +26,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "sum by (status) (rate(http_requests_total{service=\"calibra-api\"}[1m])) or vector(0)",
+                    "expr": "sum by (status) (rate(http_requests_total{service=\"raayti-api\"}[1m])) or vector(0)",
                     "legendFormat": "{{status}}",
                     "refId": "A"
                 }
@@ -46,17 +46,17 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"calibra-api\"}[5m])))",
+                    "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"raayti-api\"}[5m])))",
                     "legendFormat": "p50",
                     "refId": "A"
                 },
                 {
-                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"calibra-api\"}[5m])))",
+                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"raayti-api\"}[5m])))",
                     "legendFormat": "p95",
                     "refId": "B"
                 },
                 {
-                    "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"calibra-api\"}[5m])))",
+                    "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"raayti-api\"}[5m])))",
                     "legendFormat": "p99",
                     "refId": "C"
                 }
@@ -86,7 +86,7 @@
             "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
             "targets": [
                 {
-                    "expr": "calibra:api_error_ratio:5m",
+                    "expr": "raayti:api_error_ratio:5m",
                     "refId": "A"
                 }
             ]
@@ -105,7 +105,7 @@
             "options": { "legend": { "displayMode": "hidden" } },
             "targets": [
                 {
-                    "expr": "sum(rate(http_requests_total{service=\"calibra-api\", status=~\"5..\"}[1m])) or vector(0)",
+                    "expr": "sum(rate(http_requests_total{service=\"raayti-api\", status=~\"5..\"}[1m])) or vector(0)",
                     "legendFormat": "5xx",
                     "refId": "A"
                 }
@@ -129,7 +129,7 @@
             },
             "targets": [
                 {
-                    "expr": "{service=\"calibra-api\"} | json | level=~\"error|fatal\" | line_format \"{{.msg}}\"",
+                    "expr": "{service=\"raayti-api\"} | json | level=~\"error|fatal\" | line_format \"{{.msg}}\"",
                     "refId": "A"
                 }
             ]
@@ -152,7 +152,7 @@
             },
             "targets": [
                 {
-                    "expr": "sum by (le) (rate(http_request_duration_seconds_bucket{service=\"calibra-api\"}[1m]))",
+                    "expr": "sum by (le) (rate(http_request_duration_seconds_bucket{service=\"raayti-api\"}[1m]))",
                     "format": "heatmap",
                     "legendFormat": "{{le}}",
                     "refId": "A"
@@ -173,7 +173,7 @@
             "options": { "showHeader": true, "sortBy": [{ "displayName": "Value", "desc": true }] },
             "targets": [
                 {
-                    "expr": "topk(5, calibra:api_latency_p95:5m)",
+                    "expr": "topk(5, raayti:api_latency_p95:5m)",
                     "instant": true,
                     "format": "table",
                     "legendFormat": "{{route}}",
@@ -204,7 +204,7 @@
             "options": { "reduceOptions": { "calcs": ["last"], "fields": "", "values": false }, "textMode": "value" },
             "targets": [
                 {
-                    "expr": "max(up{job=\"calibra-api\"})",
+                    "expr": "max(up{job=\"raayti-api\"})",
                     "legendFormat": "api",
                     "refId": "A"
                 }

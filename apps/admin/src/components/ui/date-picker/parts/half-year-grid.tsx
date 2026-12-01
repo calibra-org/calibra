@@ -1,6 +1,6 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
+import { toPersianDigits } from "@raayti/shared/digits";
 
 import { getDateLib, getHalfYear } from "../date-lib";
 import type { Calendar } from "../types";

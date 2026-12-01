@@ -1,4 +1,4 @@
-import { LINK_VERSION, type LinkTarget, type LinkValue } from "@calibra/links";
+import { LINK_VERSION, type LinkTarget, type LinkValue } from "@raayti/links";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

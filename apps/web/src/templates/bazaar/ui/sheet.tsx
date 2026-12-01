@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Drawer } from "@base-ui/react/drawer";
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ComponentType, type ReactElement, type ReactNode, useState } from "react";

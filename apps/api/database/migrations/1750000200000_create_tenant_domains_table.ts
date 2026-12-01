@@ -3,7 +3,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 /**
  * Hostname → tenant routing table. Global control-plane data (the tenant-context middleware resolves
  * the request's tenant from here on the admin connection, before any RLS context exists). One
- * `subdomain` row (`<slug>.shops.calibra.app`) is auto-created at provisioning; operators may add
+ * `subdomain` row (`<slug>.raayti.com`) is auto-created at provisioning; operators may add
  * `custom` rows later. The partial unique index guarantees exactly one primary domain per tenant.
  */
 export default class extends BaseSchema {

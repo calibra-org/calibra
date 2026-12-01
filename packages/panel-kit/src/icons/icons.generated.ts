@@ -1,7 +1,7 @@
 /**
  * Icon re-export surface. Every icon used anywhere in the admin imports from `#/icons`
  * (not directly from `"lucide-react"`). Direct imports from `"lucide-react"` are blocked
- * by the `calibra/icons-via-proxy` lint rule everywhere outside this folder.
+ * by the `raayti/icons-via-proxy` lint rule everywhere outside this folder.
  *
  * Adding a new icon:
  *   1. Add its name to the export list below (alphabetised).
@@ -9,9 +9,9 @@
  *      `./directional.tsx` (`ChevronStart` / `ChevronEnd` / …) so RTL flips automatically.
  *
  * There is deliberately no `Spinner` icon alias: "this thing is loading" is the `<Spinner>`
- * component (`@calibra/panel-kit/spinner`, `#/components/ui/spinner`), which owns the size scale,
+ * component (`@raayti/panel-kit/spinner`, `#/components/ui/spinner`), which owns the size scale,
  * the spin animation and reduced-motion handling. `Loader2` stays exported only for that
- * component; the `calibra/no-raw-spinner-icon` lint rule blocks importing it anywhere else.
+ * component; the `raayti/no-raw-spinner-icon` lint rule blocks importing it anywhere else.
  *
  * @see {@link https://lucide.dev/icons | lucide.dev/icons} for the source icon catalogue.
  */

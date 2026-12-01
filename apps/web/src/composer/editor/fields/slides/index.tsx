@@ -1,6 +1,6 @@
 "use client";
 
-import type { Slide } from "@calibra/composer";
+import type { Slide } from "@raayti/composer";
 
 import { registerField } from "../../registries";
 

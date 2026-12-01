@@ -1,6 +1,6 @@
 # packages/spin
 
-The dev-stack orchestrator (`@calibra/spin`). A tsdown-built TypeScript package: a `commander` CLI, an Ink terminal TUI, a bundled-React web panel, and the core orchestration engine. Replaces the legacy `scripts/spin/*.mjs`. See [README.md](README.md) for the operator guide.
+The dev-stack orchestrator (`@raayti/spin`). A tsdown-built TypeScript package: a `commander` CLI, an Ink terminal TUI, a bundled-React web panel, and the core orchestration engine. Replaces the legacy `scripts/spin/*.mjs`. See [README.md](README.md) for the operator guide.
 
 ## Build / layout
 
@@ -13,10 +13,10 @@ The dev-stack orchestrator (`@calibra/spin`). A tsdown-built TypeScript package:
 - **Catalog is the source of truth.** `core/catalog.ts` (`SERVICES`, `DEMO_TENANTS`, `DB_ROLES`) drives the Caddyfile, snapshot, probes, and handoff. Add/change a service there, not in scattered renderers. `DEMO_TENANTS` must match `apps/api/database/seed_modules/dev/demo_tenants_seeder.ts` or tenant URLs 404.
 - **Render loudly.** Config is rendered with type-safe template literals + `requirePort()` (throws on a missing port) — no string `{{TOKEN}}` engine, no silent empty values. A null port must abort the spin, not emit a broken line.
 - **One snapshot contract.** `core/snapshot-types.ts` is **node-free** (`import type` only) so the browser bundle can consume it. The CLI, TUI, and panel all render `buildSnapshot()` — never fork a second service-shape.
-- **No bare-db / always `postgres_admin`.** Migrations + seed run on `--connection=postgres_admin` (BYPASSRLS). Seeding on the RLS-enforced `calibra_app` role silently writes zero rows. See [[feedback_no_bare_db_tenant_queries]].
+- **No bare-db / always `postgres_admin`.** Migrations + seed run on `--connection=postgres_admin` (BYPASSRLS). Seeding on the RLS-enforced `raayti_app` role silently writes zero rows. See [[feedback_no_bare_db_tenant_queries]].
 - **Panel binds 127.0.0.1.** The panel exposes destructive actions (reseed/migrate/restart) — never bind 0.0.0.0.
 - **Secrets live in the meta, chmod 0600.** `appKey`/`glitchtipSecretKey`/`meiliMasterKey` are flat top-level fields (legacy-compatible); forward-migration only fills holes, never reallocates ports/secrets.
-- **Canonical tenant URLs = Caddy TLS** (`<shop>.admin.<slug>.calibra.localhost`); direct-port is a fallback. Keep the handoff, panel, env (`ADMIN_URL_TEMPLATE`/`CONSOLE_URL`), and impersonation on the one scheme.
+- **Canonical tenant URLs = Caddy TLS** (`<shop>.admin.<slug>.raayti.localhost`); direct-port is a fallback. Keep the handoff, panel, env (`ADMIN_URL_TEMPLATE`/`CONSOLE_URL`), and impersonation on the one scheme.
 
 ## Deps
 

@@ -1,7 +1,7 @@
 import { signHmacSha256, verifyHmacSha256 } from "#services/payments/psp_signature";
 
 /** Header carrying the webhook signature: `t=<unix seconds>,v1=<hex HMAC-SHA256>`. */
-export const REVALIDATE_SIGNATURE_HEADER = "x-calibra-signature";
+export const REVALIDATE_SIGNATURE_HEADER = "x-raayti-signature";
 
 /** What is signed: the timestamp and the exact raw body, so neither can be swapped independently. */
 function signedPayload(timestamp: number, rawBody: string): string {

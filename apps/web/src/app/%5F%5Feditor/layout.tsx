@@ -1,4 +1,4 @@
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { cookies } from "next/headers";
@@ -18,7 +18,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 /**
  * The Composer editor's own root (`/__editor/*`, outside the shop templates and outside the proxy).
- * The interface speaks the admin's language (`calibra_editor_ui`, set by `/__editor/start` from the
+ * The interface speaks the admin's language (`raayti_editor_ui`, set by `/__editor/start` from the
  * admin's locale; Persian by default); the editor's copy is loaded here explicitly (next-intl's
  * locale routing does not run for this tree), with the bazaar's `common` area its primitives use.
  */

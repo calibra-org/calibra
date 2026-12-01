@@ -1,7 +1,7 @@
 "use client";
 
 import { PreviewCard as BasePreviewCard } from "@base-ui/react/preview-card";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";

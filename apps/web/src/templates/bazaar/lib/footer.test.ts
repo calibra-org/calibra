@@ -1,5 +1,5 @@
-import { BAZAAR_MANIFEST, DEFAULT_FOOTER_COLUMNS, FOOTER_SECTIONS } from "@calibra/composer/bazaar";
-import type { LinkValue } from "@calibra/links";
+import { BAZAAR_MANIFEST, DEFAULT_FOOTER_COLUMNS, FOOTER_SECTIONS } from "@raayti/composer/bazaar";
+import type { LinkValue } from "@raayti/links";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";

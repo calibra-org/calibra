@@ -1,6 +1,6 @@
-# @calibra/spin
+# @raayti/spin
 
-The developer-local stack orchestrator. One `pnpm spin <slug>` brings the whole Calibra stack up in an isolated, per-slug sandbox — datastores in Docker, the apps (api / queue / admin / web / platform) as host HMR processes — fronted by Caddy with local TLS, plus a web panel and an Ink terminal dashboard.
+The developer-local stack orchestrator. One `pnpm spin <slug>` brings the whole Raayti stack up in an isolated, per-slug sandbox — datastores in Docker, the apps (api / queue / admin / web / platform) as host HMR processes — fronted by Caddy with local TLS, plus a web panel and an Ink terminal dashboard.
 
 Spins never touch GitHub: a worktree spin creates a worktree and a branch, and stops there. Opening a PR is yours to do when the work is ready.
 
@@ -31,7 +31,7 @@ pnpm spin metrics <slug>         # api /metrics to stdout (exit 2 if down)
 pnpm spin alerts <slug>          # Prometheus alerts via Caddy (exit 2 if down)
 pnpm spin seed <slug>            # re-run the demo-tenant seeder
 pnpm spin term [slug]            # interactive Ink terminal dashboard
-pnpm spin trust [--install]      # trust Caddy's local CA so https://*.calibra.localhost is green
+pnpm spin trust [--install]      # trust Caddy's local CA so https://*.raayti.localhost is green
 just trust                       # the same thing, the short way (run once per machine)
 ```
 
@@ -82,8 +82,8 @@ where nothing could clean them up. Run `spin downgrade` to move one to lite deli
 Product images and uploads never touch the server disk — the api writes them to an S3-compatible
 bucket (ArvanCloud Object Storage in production). Every spin runs its own MinIO so dev exercises the
 exact same S3 code path: the S3 API is published on the spin's `minio` port, the console is at
-`https://storage.<slug>.calibra.localhost` (login `calibra` / `calibra-minio-secret`), and the
-one-shot `minio-init` container creates the `calibra-media` bucket with an anonymous GetObject-only
+`https://storage.<slug>.raayti.localhost` (login `raayti` / `raayti-minio-secret`), and the
+one-shot `minio-init` container creates the `raayti-media` bucket with an anonymous GetObject-only
 policy (objects are readable by URL, the bucket is not listable). The `MEDIA_*` vars in
 `apps/api/.env` are rendered by spin; `--purge` drops the bucket volume with the rest.
 
@@ -93,7 +93,7 @@ re-spin to get a fresh block.
 
 ## Trusting the local CA
 
-Caddy mints a root CA on first boot and the compose file mounts `~/.calibra/caddy-ca` into its `pki/authorities/local`, so **one root signs every spin on the host**. Trust it once and every current and future spin is covered; it also survives `spin stop --purge`, which only drops per-spin volumes.
+Caddy mints a root CA on first boot and the compose file mounts `~/.raayti/caddy-ca` into its `pki/authorities/local`, so **one root signs every spin on the host**. Trust it once and every current and future spin is covered; it also survives `spin stop --purge`, which only drops per-spin volumes.
 
 ```sh
 just trust          # the whole thing
@@ -110,7 +110,7 @@ Two details worth knowing if it ever misbehaves:
 ## Surfaces
 
 - **CLI** — `commander`, with a `pnpm spin <slug>` → `start` bare-slug alias.
-- **Web panel** — served at `https://<slug>.calibra.localhost` (the dashboard). React 19 is **bundled** into `dist/agent/client.js` (no CDN — works under sanctioned-cloud / offline networks). Shows the service grid, per-tenant shop cards, live SSE logs, and confirm-gated actions (restart / reseed / migrate). Bound to `127.0.0.1`.
+- **Web panel** — served at `https://<slug>.raayti.localhost` (the dashboard). React 19 is **bundled** into `dist/agent/client.js` (no CDN — works under sanctioned-cloud / offline networks). Shows the service grid, per-tenant shop cards, live SSE logs, and confirm-gated actions (restart / reseed / migrate). Bound to `127.0.0.1`.
 - **TUI** — `pnpm spin term`, an Ink (k9s-style) dashboard: sandbox picker → services + tenants + live log pane; `r` restart, `l` logs, `o` open URL, `?` help.
 
 All three render the **same** `buildSnapshot()` contract.
@@ -120,24 +120,24 @@ All three render the **same** `buildSnapshot()` contract.
 A shop's admin/storefront is per-tenant. The canonical operator URL is the Caddy-TLS scheme:
 
 ```
-https://aurora.admin.<slug>.calibra.localhost   (admin for shop "aurora")
-https://aurora.web.<slug>.calibra.localhost     (storefront for shop "aurora")
-https://console.<slug>.calibra.localhost        (platform control plane)
+https://aurora.admin.<slug>.raayti.localhost   (admin for shop "aurora")
+https://aurora.web.<slug>.raayti.localhost     (storefront for shop "aurora")
+https://console.<slug>.raayti.localhost        (platform control plane)
 ```
 
 The bare `admin.<slug>` / `web.<slug>` apex is the platform "unknown shop" page by design. Seeded shops (`aurora`, `mehr`, `kasra`) get explicit Caddy blocks; ad-hoc tenants are issued on-demand certs (authorized by the panel's `/api/caddy/ask`). Run `just trust` once per machine so the local CA is trusted (untrusted TLS is the usual cause of "multi-tenant looks broken"). `doctor` probes each tenant host through Caddy, so a broken tenant route fails loudly.
 
 ## Isolation
 
-Each spin gets a deterministic 23-role port block in 13xxx (`sha256(slug)` → slot), its own `calibra-spin-<slug>` compose project, its own `.env` files, and per-spin secrets. State lives **in-repo** at `.claude/spin/<slug>.json` (survives `--remove`; readable from any worktree). The role/offset table is **append-only** — never reorder it (see `ports.test.ts`).
+Each spin gets a deterministic 23-role port block in 13xxx (`sha256(slug)` → slot), its own `raayti-spin-<slug>` compose project, its own `.env` files, and per-spin secrets. State lives **in-repo** at `.claude/spin/<slug>.json` (survives `--remove`; readable from any worktree). The role/offset table is **append-only** — never reorder it (see `ports.test.ts`).
 
 ## Develop
 
 ```sh
-pnpm --filter @calibra/spin build       # tsdown two-build (node CLI/TUI/server + browser panel)
-pnpm --filter @calibra/spin dev         # tsdown --watch
-pnpm --filter @calibra/spin typecheck
-pnpm --filter @calibra/spin test        # vitest
+pnpm --filter @raayti/spin build       # tsdown two-build (node CLI/TUI/server + browser panel)
+pnpm --filter @raayti/spin dev         # tsdown --watch
+pnpm --filter @raayti/spin typecheck
+pnpm --filter @raayti/spin test        # vitest
 ```
 
 `prepare` builds `dist/` on `pnpm install`, so a fresh clone runs `pnpm spin` with no manual build.

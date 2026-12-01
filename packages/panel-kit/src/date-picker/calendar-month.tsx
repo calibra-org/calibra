@@ -1,7 +1,7 @@
 "use client";
 
 import { useDirection } from "@base-ui/react/direction-provider";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import {
     type CalendarSystem,
     type DayBounds,
@@ -15,7 +15,7 @@ import {
     moveFocus,
     shiftDayByMonths,
     weekdayHeaders,
-} from "@calibra/shared/date-time";
+} from "@raayti/shared/date-time";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { IconButton } from "../button";
@@ -42,7 +42,7 @@ export interface CalendarMonthProps {
  * One month of days as an ARIA grid: the calendar's own week start (Saturday for Jalali), roving
  * focus with the arrows / Home / End / PageUp / PageDown (Shift = a year), Enter or a click picks.
  * Days outside `bounds` stay reachable by keyboard but cannot be picked. Built on the headless
- * `@calibra/shared/date-time` grid, token-only styling.
+ * `@raayti/shared/date-time` grid, token-only styling.
  */
 export function CalendarMonth({
     calendar,

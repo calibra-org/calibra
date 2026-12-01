@@ -16,7 +16,7 @@ parameters:
       schema: { type: string }
       examples:
           phone:
-              value: "calibra-smartphone-x1"
+              value: "raayti-smartphone-x1"
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
 responses:

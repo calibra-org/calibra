@@ -12,7 +12,7 @@ import { currentTrx, maybeTenantContext } from "#services/tenant_context";
  * `tenant_number_counters` row, run on the caller's (request) transaction. The upsert takes the
  * counter row's lock, so concurrent allocations for the same tenant serialize at the engine level
  * and never collide; the lock is held until the transaction ends, and other tenants' rows are never
- * touched. It works unchanged under RLS (`calibra_app`, NOBYPASSRLS) because the counter row and the
+ * touched. It works unchanged under RLS (`raayti_app`, NOBYPASSRLS) because the counter row and the
  * history it consults both carry the transaction's `app.current_tenant`.
  *
  * Self-healing floor: the counter never hands out a number at or below the tenant's highest existing

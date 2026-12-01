@@ -1,4 +1,4 @@
-import type { SectionInstance } from "@calibra/composer";
+import type { SectionInstance } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

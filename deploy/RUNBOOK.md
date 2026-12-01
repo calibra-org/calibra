@@ -1,10 +1,10 @@
-# Calibra production runbook
+# Raayti production runbook
 
 One VPS, one Docker Compose stack, everything self-hosted. Written for an Iranian host
 (ArvanCloud, Pars Pack, Asiatech): assume Docker Hub, npm, GitHub, Let's Encrypt and foreign SaaS can
 be slow, filtered or cut during disruptions, and plan so the running system needs none of them.
 
-All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this directory) unless noted.
+All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this directory) unless noted.
 
 ## Contents
 
@@ -35,8 +35,11 @@ All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this direc
 | `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge |
 | `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
 | `<slug>.admin.<domain>` | `admin` (Next, :3001) | Shop admin, one wildcard |
-| `<slug>.shops.<domain>` | `web` (Next, :3000) | Storefront, one wildcard |
+| `<slug>.<shop-domain>` | `web` (Next, :3000) | Storefront, one wildcard |
 | any other host | `web` | Custom shop domains, on-demand TLS |
+
+`<domain>` is the platform apex (`RAAYTI_DOMAIN`, raayti.ir); `<shop-domain>` is the shop apex
+(`RAAYTI_SHOP_DOMAIN`, raayti.com).
 
 Background processes (same image as `api`):
 
@@ -99,11 +102,11 @@ Target: Ubuntu 24.04 LTS, 4 vCPU / 8 GB RAM / 80 GB SSD or more, a public IPv4 a
    }
    ```
 
-   The mirror only covers public base images (postgres, redis, caddy). Calibra's own images come
-   from `CALIBRA_REGISTRY`. `userland-proxy: false` keeps real client IPs on published ports.
+   The mirror only covers public base images (postgres, redis, caddy). Raayti's own images come
+   from `RAAYTI_REGISTRY`. `userland-proxy: false` keeps real client IPs on published ports.
 4. **Firewall** (ufw): allow `22/tcp`, `80/tcp`, `443/tcp` and `443/udp`, deny everything else.
    Only Caddy publishes ports. Never publish Postgres, Redis or the app ports.
-5. **Checkout**: `git clone` (or `rsync`) this repo's `deploy/` directory to `/srv/calibra/deploy`.
+5. **Checkout**: `git clone` (or `rsync`) this repo's `deploy/` directory to `/srv/raayti/deploy`.
    Nothing else from the repo is needed on the box.
 6. **Registry login**: `docker login <registry>` with a **read-only** pull token.
 7. **Backup tooling**: `apt install -y age rclone rsync`. See [Backups and restore](#backups-and-restore).
@@ -118,7 +121,9 @@ www.<domain>         A  <vps-ip>
 api.<domain>         A  <vps-ip>
 console.<domain>     A  <vps-ip>
 *.admin.<domain>     A  <vps-ip>
-*.shops.<domain>     A  <vps-ip>
+<shop-domain>        A  <vps-ip>
+www.<shop-domain>    A  <vps-ip>
+*.<shop-domain>      A  <vps-ip>
 ```
 
 Optional: a `CAA` record that allows only the CA(s) you use.
@@ -130,7 +135,7 @@ certificate.
 
 ## TLS
 
-`CADDY_TLS_MODE` in `.env` picks the mode. The wildcards (`*.admin`, `*.shops`) need **DNS-01** or
+`CADDY_TLS_MODE` in `.env` picks the mode. The wildcards (`*.admin.<domain>`, `*.<shop-domain>`) need **DNS-01** or
 an uploaded certificate. HTTP-01 cannot issue wildcards.
 
 ### A. `dns`: ACME DNS-01 (recommended)
@@ -144,11 +149,11 @@ inbound traffic from the CA, which is what you want when international inbound t
    - Run acme-dns (<https://github.com/joohoi/acme-dns>) on a small second host, or use any
      acme-dns endpoint you trust.
    - Add one-time CNAMEs: `_acme-challenge.<domain>`, `_acme-challenge.admin.<domain>` and
-     `_acme-challenge.shops.<domain>` → `<id>.<acme-dns-host>`.
+     `_acme-challenge.<shop-domain>` → `<id>.<acme-dns-host>`.
    - Module: `github.com/caddy-dns/acmedns`. Its Caddyfile config is a block, so edit the
      `(tls-dns)` snippet in `caddy/Caddyfile` to match the module's README.
 2. Build the Caddy image with that module: set the repo variable `CADDY_DNS_MODULE`, and the
-   Images workflow pushes `calibra-caddy:<sha>`. Or build it by hand with `caddy/Dockerfile` on a
+   Images workflow pushes `raayti-caddy:<sha>`. Or build it by hand with `caddy/Dockerfile` on a
    machine that can reach the Go proxy. Set `CADDY_IMAGE` to that image.
 3. Set `CADDY_DNS_PROVIDER` and `CADDY_DNS_API_TOKEN`. Point `CADDY_DNS_RESOLVERS` at resolvers the
    VPS can reach; Caddy uses them to wait for the TXT records to propagate.
@@ -159,7 +164,7 @@ inbound traffic from the CA, which is what you want when international inbound t
 
 Use this when DNS-01 is impossible or you put ArvanCloud CDN in front (the CDN serves its own edge
 certificate, and you install the origin certificate here). Get one certificate whose SANs cover
-`<domain>`, `*.<domain>`, `*.admin.<domain>` and `*.shops.<domain>`. Then:
+`<domain>`, `*.<domain>`, `*.admin.<domain>`, `<shop-domain>` and `*.<shop-domain>`. Then:
 
 ```sh
 install -m 600 fullchain.pem privkey.pem caddy/certs/
@@ -186,11 +191,14 @@ cp .env.production.example .env && chmod 600 .env
 Fill every value marked REQUIRED. compose refuses to start while one is empty. The file lists
 **every** variable the stack reads, with comments. How the pieces fit:
 
-- `CALIBRA_DOMAIN` derives all hostnames, the API's `SHOP_DOMAIN_SUFFIX` / `ADMIN_DOMAIN_SUFFIX`
-  and `ALLOWED_ORIGINS`. The admin/web images must be **built** for the same domain: CI variable
-  `CALIBRA_DOMAIN` feeds `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_ADMIN_ROOT`,
-  `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If the two disagree, tenant hosts
-  resolve to "unknown shop".
+- `RAAYTI_DOMAIN` (the platform apex, raayti.ir) derives the api, console and `*.admin` hosts, the
+  API's `ADMIN_DOMAIN_SUFFIX` and the console/admin `ALLOWED_ORIGINS`. `RAAYTI_SHOP_DOMAIN` (the
+  shop apex, raayti.com) derives the `<slug>.raayti.com` storefront hosts, `SHOP_DOMAIN_SUFFIX` and
+  the storefront origins. The admin/web images must be **built** for the same domains: CI variables
+  `RAAYTI_DOMAIN` and `RAAYTI_SHOP_DOMAIN` feed `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_ADMIN_ROOT`,
+  `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If they disagree, tenant hosts
+  resolve to "unknown shop". Both apexes need wildcard DNS (`*.admin.raayti.ir`, `*.raayti.com`)
+  at a provider the Caddy DNS module supports.
 - The API refuses to boot in production without `ALLOWED_ORIGINS`. compose sets it for you.
 - `TRUST_PROXY` is pinned to Caddy's fixed IP (`CADDY_IP`). That makes `request.protocol()` / `host()`
   / `ip()` reflect the real client, so media URLs come out as `https://` and rate limits key on the
@@ -211,7 +219,7 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
 - Mail requires STARTTLS in production (`SMTP_PORT=587`); `SMTP_SECURE=true` for implicit TLS on 465.
 - `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
 - `STOREFRONT_REVALIDATE_SECRET` (`openssl rand -hex 32`) turns on instant storefront cache busts; the
-  web image's build also needs `CALIBRA_TAG` (CI passes the git sha) for skew protection between
+  web image's build also needs `RAAYTI_TAG` (CI passes the git sha) for skew protection between
   replicas during a deploy. See [Storefront cache](#storefront-cache).
 
 Secrets never go into git or into images. Keep an offline copy of `.env` in your password manager.
@@ -223,13 +231,13 @@ First deploy on an empty server, after DNS, TLS and `.env` are in place. `<sha>`
 Images workflow pushed.
 
 ```sh
-sed -i "s/^CALIBRA_TAG=.*/CALIBRA_TAG=<sha>/" .env
+sed -i "s/^RAAYTI_TAG=.*/RAAYTI_TAG=<sha>/" .env
 docker compose pull
 
 # 1. Datastores
 docker compose up -d postgres redis
 
-# 2. Database roles: calibra_app (NOBYPASSRLS, runtime) + calibra_admin (BYPASSRLS, migrations/worker).
+# 2. Database roles: raayti_app (NOBYPASSRLS, runtime) + raayti_admin (BYPASSRLS, migrations/worker).
 #    Needs the Postgres superuser, so it goes through the `ops` service. Idempotent.
 docker compose run --rm ops node ace db:bootstrap-roles
 
@@ -261,25 +269,25 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
    - The console login works and the shop is listed.
    - `https://<slug>.admin.<domain>`: log in as the owner, upload a product image, and check that the
      image URL starts with `https://api.<domain>/uploads/t…`.
-   - `https://<slug>.shops.<domain>` renders the storefront.
+   - `https://<slug>.<shop-domain>` renders the storefront.
    - Start a product import on a small CSV and watch it complete. That shows the worker consumes the
      `imports` queue and SSE progress streams through Caddy.
    - `docker compose logs worker | grep "Starting worker for queues: default, imports, exports, messages"`
-   - `docker compose exec postgres psql -U calibra -d calibra -c "select id, cron from queue_schedules"`
+   - `docker compose exec postgres psql -U raayti -d raayti -c "select id, cron from queue_schedules"`
      lists the five schedules.
 
 ## Routine deploy
 
-1. Merge to `main`. The **Images** workflow pushes `calibra-{api,admin,platform,web}:<sha>` and `:main`.
+1. Merge to `main`. The **Images** workflow pushes `raayti-{api,admin,platform,web}:<sha>` and `:main`.
 2. Deploy that sha:
 
    ```sh
-   ssh deploy@<vps> 'cd /srv/calibra/deploy && git pull --ff-only && ./deploy.sh <sha>'
+   ssh deploy@<vps> 'cd /srv/raayti/deploy && git pull --ff-only && ./deploy.sh <sha>'
    ```
 
 `deploy.sh` does the following:
 
-1. Pins `CALIBRA_TAG` and pulls the images.
+1. Pins `RAAYTI_TAG` and pulls the images.
 2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
 3. Runs `db:seed:system`, which is idempotent.
 4. Restarts api, worker, scheduler, apps, `cache-redis` and edge.
@@ -294,7 +302,7 @@ Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTER
 
 ## Migrations
 
-- Migrations always run as `calibra_admin`: `--connection=postgres_admin --force`.
+- Migrations always run as `raayti_admin`: `--connection=postgres_admin --force`.
 - **Forward-only and backward-compatible.** A rollback restarts old images on the *new* schema.
   Use expand → deploy → contract: add the column or table in release N, start using it in N, and
   drop the old one in N+1.
@@ -329,25 +337,25 @@ loses every order since that backup.
 Setup:
 
 ```sh
-age-keygen -o /root/calibra-backup.agekey   # keep the PRIVATE key OFF the VPS (password manager); put
+age-keygen -o /root/raayti-backup.agekey   # keep the PRIVATE key OFF the VPS (password manager); put
                                             # only the public "age1…" line in BACKUP_AGE_RECIPIENT
 rclone config                               # remote "arvan": type s3, provider Other/Arvan, endpoint
                                             # s3.ir-thr-at1.arvanstorage.ir (or your region), keys
-echo '45 22 * * * root /srv/calibra/deploy/backup/backup.sh >>/var/log/calibra-backup.log 2>&1' \
-  > /etc/cron.d/calibra-backup
+echo '45 22 * * * root /srv/raayti/deploy/backup/backup.sh >>/var/log/raayti-backup.log 2>&1' \
+  > /etc/cron.d/raayti-backup
 ```
 
 Restore:
 
 ```sh
 # Drill (monthly): restore into a scratch DB next to live and compare row counts
-backup/restore.sh --from /var/backups/calibra/daily/<stamp> --db calibra_drill --verify-against calibra
-docker compose exec postgres dropdb -U calibra calibra_drill
+backup/restore.sh --from /var/backups/raayti/daily/<stamp> --db raayti_drill --verify-against raayti
+docker compose exec postgres dropdb -U raayti raayti_drill
 
 # Disaster recovery on the same or a new server (after bootstrap steps 1–2 so the roles exist)
 docker compose stop api worker scheduler platform admin web
-BACKUP_AGE_IDENTITY=/root/calibra-backup.agekey \
-  backup/restore.sh --from <dir> --db calibra --replace --storage
+BACKUP_AGE_IDENTITY=/root/raayti-backup.agekey \
+  backup/restore.sh --from <dir> --db raayti --replace --storage
 ./deploy.sh <sha>
 ```
 
@@ -379,7 +387,7 @@ disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-
 | Secret | Steps |
 |---|---|
 | `DB_APP_PASSWORD` / `DB_ADMIN_PASSWORD` | Edit `.env`, run `docker compose run --rm ops node ace db:bootstrap-roles` (it sets passwords on existing roles), then `docker compose up -d api worker scheduler` |
-| `POSTGRES_PASSWORD` | `docker compose exec postgres psql -U calibra -c "ALTER ROLE calibra PASSWORD '<new>'"`, then edit `.env` |
+| `POSTGRES_PASSWORD` | `docker compose exec postgres psql -U raayti -c "ALTER ROLE raayti PASSWORD '<new>'"`, then edit `.env` |
 | `REDIS_PASSWORD` | Edit `.env`, then `docker compose up -d redis api worker scheduler` (brief SSE and cache blip) |
 | `APP_KEY` | Invalidates signed cookies, export download links and anything else encrypted with it. Rotate only on suspected leak; plan for everyone to log in again |
 | Operator password | `docker compose run --rm api node ace platform:operator:create --email=<e> --reset` (revokes their console tokens) |
@@ -398,7 +406,7 @@ The opt-in profile adds error tracking and probes:
 
 ```sh
 # one-time: GlitchTip database (if the postgres volume already existed before GLITCHTIP_DB_PASSWORD was set)
-docker compose exec postgres psql -U calibra -v pw="$GLITCHTIP_DB_PASSWORD" \
+docker compose exec postgres psql -U raayti -v pw="$GLITCHTIP_DB_PASSWORD" \
   -c "CREATE ROLE glitchtip LOGIN PASSWORD :'pw'" -c "CREATE DATABASE glitchtip OWNER glitchtip"
 cp caddy/sites/observability.caddy.example caddy/sites/observability.caddy
 docker compose --profile observability up -d && docker compose restart caddy
@@ -411,7 +419,7 @@ api process reports exceptions; the worker logs them.
 
 Uptime Kuma monitors to create (`status.<domain>`):
 
-- HTTP `https://api.<domain>/health/live`, `https://console.<domain>/api/health`, `https://<slug>.shops.<domain>/`
+- HTTP `https://api.<domain>/health/live`, `https://console.<domain>/api/health`, `https://<slug>.<shop-domain>/`
 - HTTP `http://api:3333/health/ready` (Kuma is on the internal network): DB + Redis readiness
 - Certificate expiry on each hostname (needed in `files` mode)
 - Docker container checks for `worker` and `scheduler` (mount the docker socket read-only if you want these)
@@ -438,14 +446,14 @@ read-only; nothing in it can restart, stop or change a service.
 
 | Panel | Source | Notes |
 | --- | --- | --- |
-| Host | `/proc/{stat,loadavg,meminfo,uptime}` + cgroup v2 files + `statfs` inside the api container | `/proc` is not namespaced by Docker, so CPU / load / memory / uptime are the **whole VPS**, no bind mount needed. `cgroup` is the api container's own ceiling. Disks are whatever `INFRA_DISK_PATHS` points at: `/app/storage` (named volume → the Docker data filesystem, which also holds `postgres_data`) and `/run/calibra/backup` (→ the `BACKUP_DIR` filesystem). The host's `/` is only covered when Docker's data root is on it (the default). |
+| Host | `/proc/{stat,loadavg,meminfo,uptime}` + cgroup v2 files + `statfs` inside the api container | `/proc` is not namespaced by Docker, so CPU / load / memory / uptime are the **whole VPS**, no bind mount needed. `cgroup` is the api container's own ceiling. Disks are whatever `INFRA_DISK_PATHS` points at: `/app/storage` (named volume → the Docker data filesystem, which also holds `postgres_data`) and `/run/raayti/backup` (→ the `BACKUP_DIR` filesystem). The host's `/` is only covered when Docker's data root is on it (the default). |
 | Containers | `docker-socket-proxy` → `GET /containers/json`, `/containers/{id}/json`, `/containers/{id}/stats?stream=false` | Filtered to `INFRA_COMPOSE_PROJECT`. CPU % is the share of the whole host. |
 | Postgres | `pg_stat_activity`, `pg_stat_database`, `pg_locks`, `pg_class`, `pg_stat_user_tables`, optional `pg_stat_statements` on `postgres_admin` | 2s `statement_timeout`, bounded lists. Query text has literals replaced with `?`. |
 | Redis | one `INFO` | 1s timeout. |
 | Queues | `queue_jobs`, `queue_schedules`, worker heartbeat + cron-run rows in `infra_samples` | Completed jobs are kept 1h, failed jobs 7 days (`config/queue.ts`). |
 | Storage | `media` table (bytes of originals + variant count) | No bucket listing. |
 | Backups | `BACKUP_DIR/status/last-success.json`, written by `backup/backup.sh` | Warning after 26h, critical after 50h. Bind-mounted read-only; the dumps themselves are never visible to the api. |
-| App | `CALIBRA_VERSION` (baked by the images workflow), process stats, the api's in-process request window | Other services' versions come from their image tag / `org.opencontainers.image.revision` label. |
+| App | `RAAYTI_VERSION` (baked by the images workflow), process stats, the api's in-process request window | Other services' versions come from their image tag / `org.opencontainers.image.revision` label. |
 | Shops (per-shop usage) | `tenant_usage_samples`: 5-minute traffic windows (requests, 5xx, latency sum, slow) written by **every** api replica, plus an hourly usage snapshot from the sampler | DB size per shop is an estimate: the 8 largest `tenant_id` tables split by row share. Messages / jobs / payments are rolling 24h counts. At most 200 shops per window per replica keep their own row; the rest fold into `tenant_id = 0`. |
 | Incidents | `check.level` rows in `infra_samples`, written only when a health check changes level | Re-seeded from the table after a restart, so a deploy never re-opens an incident. |
 
@@ -493,7 +501,7 @@ a Postgres restart). Add two lines to the `postgres` command in `compose.yaml`, 
 #   - -c
 #   - shared_preload_libraries=pg_stat_statements
 docker compose up -d postgres            # restarts Postgres (brief outage)
-docker compose exec postgres psql -U calibra -d calibra -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
+docker compose exec postgres psql -U raayti -d raayti -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
 ```
 
 `db:bootstrap-roles` grants `pg_monitor` to the admin role, which the console needs to see other
@@ -502,7 +510,7 @@ existing server.
 
 ## Custom shop domains
 
-1. The shop owner adds a `CNAME` from `shop.example.com` to `<slug>.shops.<domain>`.
+1. The shop owner adds a `CNAME` from `shop.example.com` to `<slug>.<shop-domain>`.
 2. An operator attaches the domain in the console (Shop → Domains), which writes a `tenant_domains`
    row. The nightly recheck job probes DNS and the certificate.
 3. On the first HTTPS request, Caddy asks `http://api:3333/internal/tls/ask?domain=…`. The API
@@ -550,7 +558,7 @@ cached for 60 s, so a just-attached domain may need a minute.
 4. **Dependencies**: run the readiness check
    (`docker compose exec api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>r.text()).then(console.log)"`).
    Check disk (`df -h`, `docker system df`) and memory (`free -m`, `docker stats --no-stream`).
-5. **Postgres**: `docker compose exec postgres psql -U calibra -c "select pid, state, wait_event, now()-query_start, left(query,80) from pg_stat_activity where state <> 'idle' order by 4 desc"`.
+5. **Postgres**: `docker compose exec postgres psql -U raayti -c "select pid, state, wait_event, now()-query_start, left(query,80) from pg_stat_activity where state <> 'idle' order by 4 desc"`.
 6. **Queue stuck?** `select queue, status, count(*) from queue_jobs group by 1,2` and restart the
    worker with `docker compose restart worker`.
 7. **Payments**: check `docker compose logs scheduler | grep -i stranded`. Stranded orders need a

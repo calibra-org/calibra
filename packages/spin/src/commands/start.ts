@@ -41,7 +41,7 @@ export function registerStart(program: Command): void {
     program
         .command("start")
         .argument("<slug>", "sandbox slug")
-        .description("bring up the calibra stack in a dedicated worktree + branch for <slug>")
+        .description("bring up the raayti stack in a dedicated worktree + branch for <slug>")
         .option("--with-web", "also start the storefront (web); admin always starts")
         .option("--full", "also run observability + error tracking (default: lite)")
         .action(async (slug: string, opts: StartOptions) => {

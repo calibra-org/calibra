@@ -204,7 +204,7 @@ test.group("POST /api/v1/admin/orders/exports", (group) => {
 
     test("notifies the owner through the bell when the export is ready", async ({ client, assert }) => {
         const admin = await adminUser();
-        const colleague = await adminUser("colleague@calibra.dev");
+        const colleague = await adminUser("colleague@raayti.dev");
         await seedOrders();
         const res = await client.post(QUEUE_URL).loginAs(admin);
         res.assertStatus(202);
@@ -395,7 +395,7 @@ test.group("GET /api/v1/admin/orders/exports/:id (+ /download)", (group) => {
     test("another admin of the same shop cannot see or download it", async ({ client }) => {
         const { admin, id } = await finishedExport(client);
         const token = (await client.get(`${QUEUE_URL}/${id}`).loginAs(admin)).body().download_token as string;
-        const colleague = await adminUser("colleague@calibra.dev");
+        const colleague = await adminUser("colleague@raayti.dev");
         (await client.get(`${QUEUE_URL}/${id}`).loginAs(colleague)).assertStatus(403);
         (await client.get(`${QUEUE_URL}/${id}/download`).qs({ token }).loginAs(colleague)).assertStatus(403);
     });

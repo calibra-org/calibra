@@ -4,7 +4,7 @@
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
 
 /**
- * Scan the shared `@calibra/panel-kit` source so Tailwind picks up classes used *only* inside its
+ * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its
  * primitives. `transpilePackages` runs the package's code, but Tailwind v4 doesn't scan the
  * workspace package (symlinked under `node_modules`) on its own. Helps the production build;
  * Turbopack's dev scan of the package is unreliable, so the critical case is also pinned below.
@@ -20,7 +20,7 @@
 /*  light-first Linear-indigo (232°) panel; the console is a DARK-FIRST slate   */
 /*  console with a vivid iris/violet (262°) signature accent and a cooler,      */
 /*  near-black neutral ramp with wider elevation contrast so cards read as      */
-/*  crisp layered surfaces. Same primitives (`@calibra/panel-kit`), different   */
+/*  crisp layered surfaces. Same primitives (`@raayti/panel-kit`), different   */
 /*  token values — that's the whole divergence mechanism.                       */
 /*                                                                             */
 /*  Light scales go 50 → 900; dark mode inverts the gray ramp so semantic       */
@@ -402,7 +402,7 @@
 /* -------------------------------------------------------------------------- */
 /*  Overlay, motion, layering and elevation tokens                              */
 /*                                                                             */
-/*  Shared vocabulary for every floating / modal surface in `@calibra/panel-kit`*/
+/*  Shared vocabulary for every floating / modal surface in `@raayti/panel-kit`*/
 /*  (the primitives reference these names, never literal values). Keep the      */
 /*  names identical across `apps/admin` and `apps/platform`; only the values    */
 /*  may diverge.                                                                */

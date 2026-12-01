@@ -44,7 +44,7 @@ const roundTripCases: ReadonlyArray<readonly [string, TableViewQuery]> = [
         {
             ...EMPTY_TABLE_VIEW_QUERY,
             filter: [
-                { field: "email", op: "like", value: "%@calibra.dev" },
+                { field: "email", op: "like", value: "%@raayti.dev" },
                 { field: "first_name", op: "ilike", value: "ali%" },
                 { field: "first_name", op: "nlike", value: "test%" },
                 { field: "first_name", op: "nilike", value: "%spam%" },
@@ -56,8 +56,8 @@ const roundTripCases: ReadonlyArray<readonly [string, TableViewQuery]> = [
         {
             ...EMPTY_TABLE_VIEW_QUERY,
             filter: [
-                { field: "email", op: "inc", value: "@calibra" },
-                { field: "email", op: "iinc", value: "@CaLiBrA" },
+                { field: "email", op: "inc", value: "@raayti" },
+                { field: "email", op: "iinc", value: "@RaAyTi" },
                 { field: "email", op: "ninc", value: "@spam" },
                 { field: "email", op: "niinc", value: "@SPAM" },
             ],
@@ -151,7 +151,7 @@ const roundTripCases: ReadonlyArray<readonly [string, TableViewQuery]> = [
                 { field: "deleted_at", op: "isnull", value: null },
             ],
             filterOr: [
-                { field: "billing_email", op: "ilike", value: "%@calibra.dev" },
+                { field: "billing_email", op: "ilike", value: "%@raayti.dev" },
                 { field: "total", op: "gte", value: 100000 },
             ],
             sort: [

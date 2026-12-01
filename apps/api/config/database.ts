@@ -5,11 +5,11 @@ import env from "#start/env";
 /**
  * Lucid database config for the multi-tenant bridge model. Two roles share one Postgres:
  *
- *  - **`postgres`** (default) — the runtime app role `calibra_app` (NOBYPASSRLS). Every request
+ *  - **`postgres`** (default) — the runtime app role `raayti_app` (NOBYPASSRLS). Every request
  *    queries through this connection, so Row-Level Security is *always* enforced. A request that
  *    forgets to set the `app.current_tenant` GUC sees zero rows (fail-closed), never another
  *    tenant's data.
- *  - **`postgres_admin`** — the admin role `calibra_admin` (BYPASSRLS). Migrations, seeders, and the
+ *  - **`postgres_admin`** — the admin role `raayti_admin` (BYPASSRLS). Migrations, seeders, and the
  *    queue worker run here so they can read/write across tenants. Run migrations with
  *    `node ace migration:run --connection=postgres_admin` and seeders with
  *    `node ace db:seed --connection=postgres_admin`.
@@ -31,7 +31,7 @@ const port = env.get("DB_PORT");
  * factory/seeder inserts that run outside a request. This is robust against connection-pool timing —
  * unlike a login-time role/database default, which connections opened before test bootstrap would
  * miss. Per-request work overrides it via `SET LOCAL` in `tenant_context_middleware`; the RLS
- * isolation spec opens a separate `calibra_app` connection WITHOUT this hook to prove fail-closed
+ * isolation spec opens a separate `raayti_app` connection WITHOUT this hook to prove fail-closed
  * behaviour. Empty (no hook) in production, where a session-level default would collapse isolation.
  */
 const defaultTenant = env.get("DB_DEFAULT_TENANT");

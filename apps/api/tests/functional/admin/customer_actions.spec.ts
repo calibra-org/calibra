@@ -7,7 +7,7 @@ import { truncatePhase03Tables } from "#tests/helpers/db";
 
 async function createAdmin() {
     const user = await User.create({
-        email: "admin@calibra.dev",
+        email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",
@@ -40,11 +40,11 @@ test.group("/api/v1/admin/customers actions", (group) => {
             .post(`/api/v1/admin/customers/${guest.id}/convert-to-account`)
             .withGuard("api")
             .loginAs(admin)
-            .json({ email: "new-account@calibra.dev", password: "Passw0rd1!" });
+            .json({ email: "new-account@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body() as { data: { user_id: string | null; user: { email: string } } };
-        assert.equal(body.data.user.email, "new-account@calibra.dev");
+        assert.equal(body.data.user.email, "new-account@raayti.dev");
         assert.isNotNull(body.data.user_id);
 
         const refreshed = await Customer.find(guest.id);
@@ -54,7 +54,7 @@ test.group("/api/v1/admin/customers actions", (group) => {
     test("convert-to-account 409 when customer already has an account", async ({ client }) => {
         const admin = await createAdmin();
         const existingUser = await User.create({
-            email: "has-account@calibra.dev",
+            email: "has-account@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -71,7 +71,7 @@ test.group("/api/v1/admin/customers actions", (group) => {
             .post(`/api/v1/admin/customers/${customer.id}/convert-to-account`)
             .withGuard("api")
             .loginAs(admin)
-            .json({ email: "new@calibra.dev", password: "Passw0rd1!" });
+            .json({ email: "new@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(409);
     });
 

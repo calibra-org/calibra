@@ -1,6 +1,6 @@
-# Calibra Admin Design System
+# Raayti Admin Design System
 
-The canonical contract for every primitive, token, and convention that the admin renders with. Read this end-to-end **before** building any new view, primitive, or business component. Every consistency rule below is enforced — by oxlint, by the custom `@calibra/lint` rules, by code review, or all three.
+The canonical contract for every primitive, token, and convention that the admin renders with. Read this end-to-end **before** building any new view, primitive, or business component. Every consistency rule below is enforced — by oxlint, by the custom `@raayti/lint` rules, by code review, or all three.
 
 > **Status (2026-05-26):** Foundation layer landed (prompt `01`). Tier-2/3 primitive folder migration in flight (prompt `02`). Date input consolidation (prompt `03`), DataGrid primitive (prompt `04`), business primitives (prompt `05`), colour sweep (prompt `06`), and showcase site (prompt `07`) follow. The token + icons + lint rails described here are live today; primitive folder shapes and showcase routes appear as their sub-prompts land.
 
@@ -118,7 +118,7 @@ Enforced by `scripts/lint-tokens.mjs` (at `warn` today; flips to `error` after p
 
 ### 3.2 Icons only from `#/icons`
 
-No `import { X } from "lucide-react"` anywhere outside `apps/admin/src/icons/`. Enforced by the `calibra/icons-via-proxy` lint rule (at `warn` today; flips to `error` after the call-site sweep in prompt `02`). See [`../icons/README.md`](../icons/README.md).
+No `import { X } from "lucide-react"` anywhere outside `apps/admin/src/icons/`. Enforced by the `raayti/icons-via-proxy` lint rule (at `warn` today; flips to `error` after the call-site sweep in prompt `02`). See [`../icons/README.md`](../icons/README.md).
 
 ### 3.3 RTL via logical properties
 
@@ -166,7 +166,7 @@ Money → `formatMoney`; dates → `formatDate`/`formatDateTime`; numbers → `f
 
 ### 3.14 Target-driven overlays mount through `OverlayTarget`
 
-Any overlay that opens for a target (a row, a request, `"new"`) is mounted as `<OverlayTarget target={x} identity?={(v) => v.id}>{(value, { open }) => <XDialog open={open} … />}</OverlayTarget>` (`@calibra/panel-kit`). It renders nothing before the first open, keeps the last value on screen through the exit animation, remounts per opening (fresh form) and on an `identity` change while open. Forbidden: conditional mounts (`{x ? <Dialog open /> : null}`), `open={x !== null}` with content reading `x?.field`, and any `key` on an overlay root derived from live state; each of those either blanks the closing content or remounts the root and kills its exit animation.
+Any overlay that opens for a target (a row, a request, `"new"`) is mounted as `<OverlayTarget target={x} identity?={(v) => v.id}>{(value, { open }) => <XDialog open={open} … />}</OverlayTarget>` (`@raayti/panel-kit`). It renders nothing before the first open, keeps the last value on screen through the exit animation, remounts per opening (fresh form) and on an `identity` change while open. Forbidden: conditional mounts (`{x ? <Dialog open /> : null}`), `open={x !== null}` with content reading `x?.field`, and any `key` on an overlay root derived from live state; each of those either blanks the closing content or remounts the root and kills its exit animation.
 
 
 ---
@@ -379,9 +379,9 @@ Same shape as above, plus:
 
 | Rule | Enforcer | Status today |
 |--- |--- |--- |
-| No raw lucide-react imports outside `#/icons` | `calibra/icons-via-proxy` | `warn` — flips to `error` after the prompt 02–05 sweep |
-| No raw Tailwind colour utilities | `calibra/semantic-tokens` | `error` — sweep landed (prompt 06); 0 offenders |
-| RTL-safe logical utilities | `calibra/logical-utilities` | `warn` |
+| No raw lucide-react imports outside `#/icons` | `raayti/icons-via-proxy` | `warn` — flips to `error` after the prompt 02–05 sweep |
+| No raw Tailwind colour utilities | `raayti/semantic-tokens` | `error` — sweep landed (prompt 06); 0 offenders |
+| RTL-safe logical utilities | `raayti/logical-utilities` | `warn` |
 | Import sort | `oxfmt` `sortImports` | on (applied by `pnpm format:fix`) |
 | Next.js + React rule sets | oxlint `nextjs` / `react` plugins | `correctness` at `error` |
 

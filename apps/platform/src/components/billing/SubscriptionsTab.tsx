@@ -1,6 +1,6 @@
 "use client";
 
-import { fillGrowClass, SettledTableBody } from "@calibra/panel-kit";
+import { fillGrowClass, SettledTableBody } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
@@ -23,7 +23,7 @@ import { useSubscriptions } from "#/lib/queries";
 
 export const SUBSCRIPTION_TABS = ["all", "trialing", "past_due", "trial_ending", "canceled"] as const;
 
-const DISMISS_KEY = "calibra-console-backfill-banner-dismissed";
+const DISMISS_KEY = "raayti-console-backfill-banner-dismissed";
 
 const urlState = {
     sq: parseAsString.withDefault(""),

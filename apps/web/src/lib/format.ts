@@ -1,5 +1,5 @@
-import { toPersianDigits } from "@calibra/shared/digits";
-import { formatMoney, type MoneyFormatConfig, parseMajorToBaseMinor } from "@calibra/shared/money";
+import { toPersianDigits } from "@raayti/shared/digits";
+import { formatMoney, type MoneyFormatConfig, parseMajorToBaseMinor } from "@raayti/shared/money";
 
 export type { MoneyFormatConfig };
 

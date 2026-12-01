@@ -1,6 +1,6 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
+import { toPersianDigits } from "@raayti/shared/digits";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { type ChevronProps, DayPicker, type DayPickerProps, type Formatters } from "react-day-picker";

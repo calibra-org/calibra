@@ -13,7 +13,7 @@ tags: [Tenant]
 security: []
 
 parameters:
-    - name: x-calibra-beacon
+    - name: x-raayti-beacon
       in: header
       required: true
       description: >

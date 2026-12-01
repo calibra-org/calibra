@@ -8,11 +8,11 @@
  * caused (`/api/editor/*`, RSC fetches `?_rsc=` / `RSC: 1`, server actions `Next-Action`).
  *
  * ```sh
- * node apps/web/scripts/composer-perf.mjs --admin https://electro.admin.local.calibra.localhost:13143 \
- *     --shop https://electro.web.local.calibra.localhost:13143 --email admin@electro.calibra.dev --password 'Passw0rd1!' \
+ * node apps/web/scripts/composer-perf.mjs --admin https://electro.admin.local.raayti.localhost:13143 \
+ *     --shop https://electro.web.local.raayti.localhost:13143 --email admin@electro.raayti.dev --password 'Passw0rd1!' \
  *     --label dev --out /tmp/composer-perf
  * # a production build of this checkout on another port (`next build && next start -p 13190`):
- *     … --shop http://electro.web.local.calibra.localhost:13190 --via https://electro.web.local.calibra.localhost:13143
+ *     … --shop http://electro.web.local.raayti.localhost:13190 --via https://electro.web.local.raayti.localhost:13143
  * ```
  *
  * `--via` is the shop URL the admin's launch form posts to: its handoff token is exchanged at `--shop`
@@ -144,7 +144,7 @@ async function openEditor(browser) {
     await context.addInitScript(instrument, args.components);
     await context.addInitScript(() => {
         try {
-            window.localStorage.setItem("calibra.composer.tour.v1", "done");
+            window.localStorage.setItem("raayti.composer.tour.v1", "done");
         } catch {
             /** ignore */
         }

@@ -1,4 +1,4 @@
-import { FillPage } from "@calibra/panel-kit";
+import { FillPage } from "@raayti/panel-kit";
 import type { ReactNode } from "react";
 
 import type { LucideIcon } from "#/icons";

@@ -8,7 +8,7 @@ ruleTester.run("composer-lazy-boundary", rule, {
         'import type { ShellProps } from "#/composer/editor/shell";',
         'const Shell = dynamic(() => import("#/composer/editor/shell"));',
         'import { Zone } from "#/composer/runtime/render-zone";',
-        'import { manifestFor } from "@calibra/composer/registry";',
+        'import { manifestFor } from "@raayti/composer/registry";',
         'import "../../composer/editor/editor.css";',
     ],
     invalid: [

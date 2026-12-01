@@ -410,7 +410,7 @@ export class MessagingService {
             return;
         }
         await mail.send(
-            new NotificationMail(row.recipient, email.subject, email.html, { "X-Calibra-Message-Id": String(row.id) }),
+            new NotificationMail(row.recipient, email.subject, email.html, { "X-Raayti-Message-Id": String(row.id) }),
         );
         row.status = "sent";
         row.sentAt = DateTime.utc();

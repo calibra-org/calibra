@@ -3,7 +3,7 @@
  * can run independently of the shared package (AdonisJS' `ts-exec` loader does not transpile
  * workspace TS in node_modules — same constraint as
  * `app/services/product_import/cell_normalizer.ts`). Keep the two in lockstep; this copy carries
- * the unit tests (`tests/unit/money.spec.ts`). If the api ever consumes `@calibra/shared` directly,
+ * the unit tests (`tests/unit/money.spec.ts`). If the api ever consumes `@raayti/shared` directly,
  * drop this file and re-export from there.
  *
  * Money is stored as integer minor units of the immutable BASE currency (Rial). The display

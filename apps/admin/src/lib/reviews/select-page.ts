@@ -1,4 +1,4 @@
-import type { AdminSchemas } from "@calibra/sdk";
+import type { AdminSchemas } from "@raayti/sdk";
 
 import { type AdapterContext, toAdminReview } from "#/lib/adapters/reviews";
 import type { AdminReview, Paginated, ReviewStatus } from "#/lib/types";

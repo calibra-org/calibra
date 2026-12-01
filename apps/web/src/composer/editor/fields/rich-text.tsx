@@ -1,6 +1,6 @@
 "use client";
 
-import type { LocalizedRich, RichTextField } from "@calibra/composer";
+import type { LocalizedRich, RichTextField } from "@raayti/composer";
 import { Check, PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";

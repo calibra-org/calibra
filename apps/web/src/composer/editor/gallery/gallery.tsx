@@ -1,7 +1,7 @@
 "use client";
 
-import { pageView } from "@calibra/composer";
-import type { SectionDefinition } from "@calibra/composer";
+import { pageView } from "@raayti/composer";
+import type { SectionDefinition } from "@raayti/composer";
 import { ArrowLeft, Ban, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";

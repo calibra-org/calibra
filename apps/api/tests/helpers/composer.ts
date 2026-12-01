@@ -1,7 +1,7 @@
 import db from "@adonisjs/lucid/services/db";
-import { defaultDesign, type DesignDocument } from "@calibra/composer";
-import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
 import type { ApiClient } from "@japa/api-client";
+import { defaultDesign, type DesignDocument } from "@raayti/composer";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
@@ -143,7 +143,7 @@ export async function startSession(client: ApiClient, admin: User): Promise<stri
 /** An editor tab: its id plus request helpers carrying the session and tab headers. */
 export function tab(client: ApiClient, session: string, id = randomUUID()) {
     const headers = (request: ReturnType<ApiClient["get"]>) =>
-        request.header("X-Calibra-Editor", session).header("X-Composer-Tab", id);
+        request.header("X-Raayti-Editor", session).header("X-Composer-Tab", id);
     return {
         id,
         get: (url: string) => headers(client.get(url)),

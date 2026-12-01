@@ -1,4 +1,4 @@
-import type { SectionInstance, Slide } from "@calibra/composer";
+import type { SectionInstance, Slide } from "@raayti/composer";
 import { Flame, Sparkles, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 

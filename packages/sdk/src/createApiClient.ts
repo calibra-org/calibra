@@ -29,7 +29,7 @@ export interface ApiClient {
 }
 
 /**
- * Build the bundled Calibra API client. Returns three clients sharing the same baseUrl, locale,
+ * Build the bundled Raayti API client. Returns three clients sharing the same baseUrl, locale,
  * and bearer token:
  *
  * - `storefront` and `admin` are typed openapi-fetch clients; their operation signatures, body

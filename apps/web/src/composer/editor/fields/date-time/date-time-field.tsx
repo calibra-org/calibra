@@ -11,7 +11,7 @@ import {
     SHOP_TIME_ZONE,
     todayIn,
     wallTimeToIso,
-} from "@calibra/shared/date-time";
+} from "@raayti/shared/date-time";
 import { CalendarDays, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -43,7 +43,7 @@ export interface DateTimeFieldProps {
  * reads dates («۱۰ آذر ۱۴۰۵، ۱۴:۳۰» in Persian, Gregorian in English) and opens a sheet (a bottom
  * sheet on phones, a centred dialog from `md`) with presets, a Jalali / Gregorian month grid, a 24h
  * time entry, Clear and Apply. Mirrors the operator panels' `DateTimePicker` interaction on the
- * editor's own primitives; the logic is `@calibra/shared/date-time`. Wall time is the shop's zone
+ * editor's own primitives; the logic is `@raayti/shared/date-time`. Wall time is the shop's zone
  * (Tehran), never the browser's, and the value is the UTC ISO instant the package stores.
  */
 export function DateTimeField({

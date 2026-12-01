@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { Slot } from "@radix-ui/react-slot";
 import type { ComponentProps } from "react";
 

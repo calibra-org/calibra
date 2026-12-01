@@ -49,7 +49,7 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             fa: "ولتا فروشگاه تخصصی کالای دیجیتال است: گوشی، لپ‌تاپ، تبلت، هدفون، ساعت هوشمند و لوازم جانبی، با گارانتی معتبر، ارسال سریع و مشاوره‌ی پیش از خرید.",
             en: "Volta is a specialist electronics store: phones, laptops, tablets, headphones, smartwatches and accessories, with genuine warranties, fast delivery and pre-purchase advice.",
         },
-        ownerEmail: "admin@electro.calibra.dev",
+        ownerEmail: "admin@electro.raayti.dev",
         provision: true,
         palette: {
             background: "oklch(99% 0.004 180)",
@@ -82,7 +82,7 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             fa: "آرورا فروشگاه تخصصی نور و روشنایی است: لامپ‌های LED و هوشمند، لوستر و دیوارکوب، چراغ مطالعه، ریسه و نورپردازی فضای باز، برای خانه‌ای گرم و روشن.",
             en: "Aurora is a lighting specialist: LED and smart bulbs, chandeliers and wall lights, desk lamps, string lights and outdoor lighting for a warm, bright home.",
         },
-        ownerEmail: "admin@bulk.calibra.dev",
+        ownerEmail: "admin@bulk.raayti.dev",
         provision: false,
         palette: {
             background: "oklch(99% 0.006 85)",
@@ -113,7 +113,7 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             fa: "مهر فروشگاه آرایشی و مراقبتی است: مراقبت پوست و مو، آرایش، عطر و لوازم شخصی برقی، اصل و با تاریخ مصرف معتبر.",
             en: "Mehr is a beauty and personal-care store: skin and hair care, make-up, fragrance and personal electrical care — authentic, with valid expiry dates.",
         },
-        ownerEmail: "admin@mehr.calibra.dev",
+        ownerEmail: "admin@mehr.raayti.dev",
         provision: false,
         palette: {
             background: "oklch(98% 0.012 70)",
@@ -157,7 +157,7 @@ DEMO_SHOPS.kasra = {
         fa: "کسری فروشگاه مد و پوشاک است: لباس، کفش، کیف و اکسسوری زنانه، مردانه و بچگانه از برندهای محبوب، با راهنمای سایز و تعویض آسان.",
         en: "Kasra is a fashion store: women's, men's and kids' clothing, shoes, bags and accessories from popular brands, with size help and easy exchanges.",
     },
-    ownerEmail: "admin@kasra.calibra.dev",
+    ownerEmail: "admin@kasra.raayti.dev",
     provision: false,
     palette: {
         background: "oklch(99% 0.006 300)",

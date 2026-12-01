@@ -1,4 +1,4 @@
-import { coerceLink } from "@calibra/links";
+import { coerceLink } from "@raayti/links";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { type AnyExtension, Extension, mergeAttributes, Node, textblockTypeInputRule, wrappingInputRule } from "@tiptap/react";
@@ -116,7 +116,7 @@ function quoteNode(classes: RichTextClasses) {
 }
 
 /**
- * Links carry the structured link (`@calibra/links`) next to their `href`: the picker's choice
+ * Links carry the structured link (`@raayti/links`) next to their `href`: the picker's choice
  * survives as a shop link (it follows renames), and a pasted address becomes a URL link the
  * converter checks. `data-link` is read back only through `coerceLink`.
  */

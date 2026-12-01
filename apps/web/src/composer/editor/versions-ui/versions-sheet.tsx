@@ -1,6 +1,6 @@
 "use client";
 
-import type { DesignDocument } from "@calibra/composer";
+import type { DesignDocument } from "@raayti/composer";
 import { ChevronDown, Eye, History, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";

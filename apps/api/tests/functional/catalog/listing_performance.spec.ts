@@ -216,13 +216,13 @@ test.group("Lazy tenant transaction", (group) => {
 
         const cold = await get(client, "/api/v1/products");
         cold.assertStatus(200);
-        assert.equal(cold.header("x-calibra-cache"), "miss");
+        assert.equal(cold.header("x-raayti-cache"), "miss");
         assert.include(cold.header("server-timing"), "db;desc=trx");
 
         const warm = await get(client, "/api/v1/products");
         warm.assertStatus(200);
         warm.assertAgainstApiSpec();
-        assert.equal(warm.header("x-calibra-cache"), "hit");
+        assert.equal(warm.header("x-raayti-cache"), "hit");
         assert.include(warm.header("server-timing"), "db;desc=none");
 
         await get(client, "/api/v1/products/lazy-en");

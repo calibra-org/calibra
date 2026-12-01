@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
+import type { AdminSchemas } from "@raayti/sdk";
 
 import { apiGet } from "#/lib/queries/api-client";
 import { getTransmit } from "#/lib/transmit";

@@ -105,7 +105,7 @@ export function renderPaymentPage(payment: MockPayment, actionUrl: string): stri
   </div>
   <label class="delay">تأخیر تسویه (ثانیه) <input type="number" name="delay_seconds" min="1" max="3600" value="30" dir="ltr"></label>
 </form>
-<p class="footer">Calibra mock PSP · ZarinPal v4 dialect</p>`;
+<p class="footer">Raayti mock PSP · ZarinPal v4 dialect</p>`;
     const script = `(function(){var el=document.getElementById("timer");if(!el)return;var end=Number(el.dataset.expires);
 var f=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2});function tick(){var s=Math.max(0,Math.floor((end-Date.now())/1000));
 el.textContent=f.format(Math.floor(s/60))+":"+f.format(s%60);if(s===0){location.reload();return;}setTimeout(tick,1000);}tick();})();`;

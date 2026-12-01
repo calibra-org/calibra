@@ -1,4 +1,4 @@
-# Calibra production stack for ONE VPS. Run from this directory with the env file next to it:
+# Raayti production stack for ONE VPS. Run from this directory with the env file next to it:
 #
 #   cp .env.production.example .env        # fill every value; never commit .env
 #   docker compose pull && docker compose up -d
@@ -11,7 +11,7 @@
 # Networks: `edge` carries HTTP between Caddy and the apps and has egress (PSP, SMS, SMTP calls);
 # `data` is internal-only (no egress) and holds Postgres / Redis / Meilisearch.
 
-name: calibra
+name: raayti
 
 x-logging: &logging
     driver: json-file
@@ -20,7 +20,7 @@ x-logging: &logging
         max-file: "5"
 
 x-app-image: &api-image
-    image: ${CALIBRA_REGISTRY}/calibra-api:${CALIBRA_TAG}
+    image: ${RAAYTI_REGISTRY}/raayti-api:${RAAYTI_TAG}
 
 # Runtime env for every process booted from the api image (api, worker, scheduler, ops).
 x-api-env: &api-env
@@ -28,15 +28,15 @@ x-api-env: &api-env
     TZ: UTC
     HOST: 0.0.0.0
     PORT: "3333"
-    APP_NAME: ${APP_NAME:-calibra}
+    APP_NAME: ${APP_NAME:-raayti}
     APP_KEY: ${APP_KEY:?APP_KEY is required}
     LOG_LEVEL: ${LOG_LEVEL:-info}
     DB_HOST: postgres
     DB_PORT: "5432"
-    DB_DATABASE: ${POSTGRES_DB:-calibra}
-    DB_USER: ${DB_APP_USER:-calibra_app}
+    DB_DATABASE: ${POSTGRES_DB:-raayti}
+    DB_USER: ${DB_APP_USER:-raayti_app}
     DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}
-    DB_ADMIN_USER: ${DB_ADMIN_USER:-calibra_admin}
+    DB_ADMIN_USER: ${DB_ADMIN_USER:-raayti_admin}
     DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD is required}
     REDIS_HOST: redis
     REDIS_PORT: "6379"
@@ -45,12 +45,12 @@ x-api-env: &api-env
     TRANSMIT_TRANSPORT: redis
     LIMITER_STORE: redis
     CACHE_DRIVER: redis
-    ALLOWED_ORIGINS: https://console.${CALIBRA_DOMAIN},https://*.admin.${CALIBRA_DOMAIN},https://*.shops.${CALIBRA_DOMAIN}${EXTRA_ALLOWED_ORIGINS:-}
+    ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://*.admin.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN}${EXTRA_ALLOWED_ORIGINS:-}
     TRUST_PROXY: ${CADDY_IP:-10.203.0.2}
-    SHOP_DOMAIN_SUFFIX: shops.${CALIBRA_DOMAIN:?CALIBRA_DOMAIN is required}
-    ADMIN_DOMAIN_SUFFIX: admin.${CALIBRA_DOMAIN}
+    SHOP_DOMAIN_SUFFIX: ${RAAYTI_SHOP_DOMAIN:?RAAYTI_SHOP_DOMAIN is required}
+    ADMIN_DOMAIN_SUFFIX: admin.${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}
-    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Calibra}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Raayti}
     MAIL_NOTIFICATIONS_ENABLED: ${MAIL_NOTIFICATIONS_ENABLED:-true}
     SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is required}
     SMTP_PORT: ${SMTP_PORT:-587}
@@ -67,7 +67,7 @@ x-api-env: &api-env
     SMS_TEMPLATE_OTP: ${SMS_TEMPLATE_OTP:-}
     SMS_TIMEOUT_MS: ${SMS_TIMEOUT_MS:-}
     SMS_WEBHOOK_TOKEN: ${SMS_WEBHOOK_TOKEN:-}
-    API_PUBLIC_URL: https://api.${CALIBRA_DOMAIN}
+    API_PUBLIC_URL: https://api.${RAAYTI_DOMAIN}
     MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:?MEDIA_S3_ENDPOINT is required}
     MEDIA_S3_REGION: ${MEDIA_S3_REGION:?MEDIA_S3_REGION is required}
     MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:?MEDIA_S3_BUCKET is required}
@@ -93,9 +93,9 @@ x-api-env: &api-env
     # Console → Infrastructure (RUNBOOK.md §Infrastructure monitoring). Read-only Docker access goes
     # through the docker-socket-proxy service; the api itself never mounts the socket.
     INFRA_DOCKER_URL: ${INFRA_DOCKER_URL-http://docker-socket-proxy:2375}
-    INFRA_COMPOSE_PROJECT: ${INFRA_COMPOSE_PROJECT:-calibra}
-    INFRA_DISK_PATHS: ${INFRA_DISK_PATHS:-docker:/app/storage,backups:/run/calibra/backup}
-    INFRA_BACKUP_STATUS_FILE: /run/calibra/backup/last-success.json
+    INFRA_COMPOSE_PROJECT: ${INFRA_COMPOSE_PROJECT:-raayti}
+    INFRA_DISK_PATHS: ${INFRA_DISK_PATHS:-docker:/app/storage,backups:/run/raayti/backup}
+    INFRA_BACKUP_STATUS_FILE: /run/raayti/backup/last-success.json
     INFRA_SAMPLER: ${INFRA_SAMPLER:-true}
 
 x-api-base: &api-base
@@ -124,7 +124,8 @@ services:
             - "${HTTPS_PORT:-443}:443"
             - "${HTTPS_PORT:-443}:443/udp"
         environment:
-            CALIBRA_DOMAIN: ${CALIBRA_DOMAIN}
+            RAAYTI_DOMAIN: ${RAAYTI_DOMAIN}
+            RAAYTI_SHOP_DOMAIN: ${RAAYTI_SHOP_DOMAIN}
             ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required}
             CADDY_TLS_MODE: ${CADDY_TLS_MODE:-dns}
             CADDY_DNS_PROVIDER: ${CADDY_DNS_PROVIDER:-}
@@ -144,8 +145,8 @@ services:
                 # Server-side calls from the Next BFFs to https://api.<domain> stay on the box and
                 # reach Caddy directly (valid cert, X-Forwarded-* set) instead of hairpinning.
                 aliases:
-                    - api.${CALIBRA_DOMAIN}
-                    - console.${CALIBRA_DOMAIN}
+                    - api.${RAAYTI_DOMAIN}
+                    - console.${RAAYTI_DOMAIN}
         healthcheck:
             test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
             interval: 30s
@@ -164,7 +165,7 @@ services:
             - api_storage:/app/storage
             # Read-only view of the backup status marker written by backup/backup.sh (and, through
             # statfs, of the backup filesystem's free space). Nothing else of the host is visible.
-            - ${BACKUP_DIR:-/var/backups/calibra}/status:/run/calibra/backup:ro
+            - ${BACKUP_DIR:-/var/backups/raayti}/status:/run/raayti/backup:ro
         healthcheck:
             test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
             interval: 15s
@@ -198,7 +199,7 @@ services:
                 condition: service_healthy
 
     platform:
-        image: ${CALIBRA_REGISTRY}/calibra-platform:${CALIBRA_TAG}
+        image: ${RAAYTI_REGISTRY}/raayti-platform:${RAAYTI_TAG}
         restart: unless-stopped
         logging: *logging
         networks: [edge]
@@ -207,7 +208,7 @@ services:
                 condition: service_healthy
 
     admin:
-        image: ${CALIBRA_REGISTRY}/calibra-admin:${CALIBRA_TAG}
+        image: ${RAAYTI_REGISTRY}/raayti-admin:${RAAYTI_TAG}
         restart: unless-stopped
         logging: *logging
         networks: [edge]
@@ -221,7 +222,7 @@ services:
     # Caddy refuses on every public host). Server-side API calls stay on the internal network.
     # Optimized images are cached on the `web_next_cache` volume (the CDN caches /_next/image too).
     web:
-        image: ${CALIBRA_REGISTRY}/calibra-web:${CALIBRA_TAG}
+        image: ${RAAYTI_REGISTRY}/raayti-web:${RAAYTI_TAG}
         restart: unless-stopped
         logging: *logging
         environment:
@@ -250,7 +251,7 @@ services:
         profiles: ["ops"]
         environment:
             <<: *api-env
-            DB_SUPERUSER_USER: ${POSTGRES_USER:-calibra}
+            DB_SUPERUSER_USER: ${POSTGRES_USER:-raayti}
             DB_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
         volumes:
             - api_storage:/app/storage
@@ -269,9 +270,9 @@ services:
         logging: *logging
         shm_size: 256m
         environment:
-            POSTGRES_USER: ${POSTGRES_USER:-calibra}
+            POSTGRES_USER: ${POSTGRES_USER:-raayti}
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-            POSTGRES_DB: ${POSTGRES_DB:-calibra}
+            POSTGRES_DB: ${POSTGRES_DB:-raayti}
             POSTGRES_INITDB_ARGS: "--data-checksums"
             GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
         # Sized for a 4 vCPU / 8 GB VPS shared with the apps; scale with RAM (RUNBOOK.md §Scaling).
@@ -433,7 +434,7 @@ services:
             SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
             DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@postgres:5432/glitchtip
             REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
-            GLITCHTIP_DOMAIN: https://errors.${CALIBRA_DOMAIN}
+            GLITCHTIP_DOMAIN: https://errors.${RAAYTI_DOMAIN}
             DEFAULT_FROM_EMAIL: ${MAIL_FROM_ADDRESS}
             EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-smtp://${SMTP_HOST}:${SMTP_PORT:-25}}
             ENABLE_USER_REGISTRATION: "false"

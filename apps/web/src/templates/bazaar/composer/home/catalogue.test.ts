@@ -1,4 +1,4 @@
-import { BAZAAR_MANIFEST, HOME_SECTIONS, SERVICE_BADGE_ICONS, SERVICE_BADGE_PRESETS } from "@calibra/composer/bazaar";
+import { BAZAAR_MANIFEST, HOME_SECTIONS, SERVICE_BADGE_ICONS, SERVICE_BADGE_PRESETS } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";

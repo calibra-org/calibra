@@ -1,6 +1,6 @@
 "use client";
 
-import { PRIMARY_TEXT_LOCALE, TEXT_LOCALES, type TextLocale } from "@calibra/composer";
+import { PRIMARY_TEXT_LOCALE, TEXT_LOCALES, type TextLocale } from "@raayti/composer";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
 /**

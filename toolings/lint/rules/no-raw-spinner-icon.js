@@ -5,7 +5,7 @@
  * reduced-motion and `aria-hidden` handling the component owns — it renders as a big static glyph.
  *
  * Flags `Loader` / `Loader2` / `LoaderCircle` (and lucide's `…Icon` / `Lucide…` aliases) pulled
- * from any icon source: `lucide-react`, the `#/icons` proxy, `@calibra/panel-kit/icons`, or a
+ * from any icon source: `lucide-react`, the `#/icons` proxy, `@raayti/panel-kit/icons`, or a
  * relative `…/icons` module inside panel-kit. Covers named imports, re-exports, namespace member
  * access (`Icons.Loader2`), and deep `lucide-react/…/icons/loader-2` paths. The Spinner component
  * itself and the icon registry are exempted through `.oxlintrc.json` overrides, not a path check.
@@ -21,7 +21,7 @@ const BANNED_DEEP_PATH = /\/icons\/loader(?:-2|-circle)?(?:\.js)?$/;
 function isIconSource(source) {
     if (source === "lucide-react" || source.startsWith("lucide-react/")) return true;
     if (source === "#/icons" || source.startsWith("#/icons/")) return true;
-    if (source === "@calibra/panel-kit/icons" || source.startsWith("@calibra/panel-kit/icons/")) return true;
+    if (source === "@raayti/panel-kit/icons" || source.startsWith("@raayti/panel-kit/icons/")) return true;
     return source.startsWith(".") && /(?:^|\/)icons(?:\/[^/]+)?$/.test(source);
 }
 

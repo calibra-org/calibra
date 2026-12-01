@@ -1,5 +1,5 @@
-import type { Locale } from "@calibra/shared/i18n";
-import { formatMoney as formatMoneyWithConfig, type MoneyFormatConfig } from "@calibra/shared/money";
+import type { Locale } from "@raayti/shared/i18n";
+import { formatMoney as formatMoneyWithConfig, type MoneyFormatConfig } from "@raayti/shared/money";
 import { format as formatJalali } from "date-fns-jalali";
 import { faIR } from "date-fns-jalali/locale/fa-IR";
 import { defaultDateLib } from "react-day-picker";

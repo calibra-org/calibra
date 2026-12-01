@@ -6,7 +6,7 @@
  * Stored form in Redis: one buffer, a JSON meta line (`tags`, `stale`, `timestamp`, `expire`,
  * `revalidate`, `epoch`: the ledger epoch it was written under) then the value bytes, with a TTL of the entry's `expire`. Next's cache key already
  * holds the build id, the function id and the serialized arguments, so it carries the tenant.
- * An entry tagged `calibra:local-only` (a loader's "not found") never reaches Redis, and every shared
+ * An entry tagged `raayti:local-only` (a loader's "not found") never reaches Redis, and every shared
  * write counts against its shop's hourly byte budget (`quota.mjs`).
  */
 import { l1 } from "./l1.mjs";

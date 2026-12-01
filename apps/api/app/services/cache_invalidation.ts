@@ -184,7 +184,7 @@ function productTags(tenantId: TenantId, productIds: ReadonlyArray<ProductId>): 
  *
  * Every method defers to {@link bustAfterCommit}: callers keep `await`ing them, and the delete lands
  * after their transaction commits. Each delete also ticks
- * `calibra_cache_operations_total{outcome="invalidate"}`.
+ * `raayti_cache_operations_total{outcome="invalidate"}`.
  *
  * Listed alphabetically by domain to make grep-driven audits ("which tags fire when X changes?")
  * a one-look exercise.

@@ -1,7 +1,7 @@
 "use client";
 
-import { normalizeSocial, type SocialLink, type SocialLinksField, type SocialNetwork } from "@calibra/composer";
-import { providerName } from "@calibra/shared/provider-logos";
+import { normalizeSocial, type SocialLink, type SocialLinksField, type SocialNetwork } from "@raayti/composer";
+import { providerName } from "@raayti/shared/provider-logos";
 import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

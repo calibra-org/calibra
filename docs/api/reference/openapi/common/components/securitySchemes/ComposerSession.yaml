@@ -1,6 +1,6 @@
 type: apiKey
 in: header
-name: X-Calibra-Editor
+name: X-Raayti-Editor
 description: >
     Composer editor session token (`ces_…`), minted by `POST /api/v1/composer/sessions` from a
     one-time admin handoff token. The shop's editor BFF keeps it in an httpOnly, Secure,

@@ -7,7 +7,7 @@ import { createTypedClient, type TypedClientOptions } from "./internal/createTyp
 export type AdminClient = Client<paths>;
 
 /**
- * Build a typed openapi-fetch client for the Calibra admin API.
+ * Build a typed openapi-fetch client for the Raayti admin API.
  *
  * Headers are sanitized (falsy values dropped), non-2xx responses throw {@link BackendError}, and
  * the Accept-Language / Authorization plumbing is wired from `options.locale` / `options.token`.

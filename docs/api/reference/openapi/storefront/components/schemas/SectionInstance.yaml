@@ -2,7 +2,7 @@ title: SectionInstance
 type: object
 description: >
     One section placed on a page. `settings` follows the section type's field definitions in the
-    template manifest (`@calibra/composer`), which is the precise schema; unknown keys are dropped.
+    template manifest (`@raayti/composer`), which is the precise schema; unknown keys are dropped.
 required: [id, type, v, settings]
 properties:
     id:

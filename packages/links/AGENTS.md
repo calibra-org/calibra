@@ -1,6 +1,6 @@
 # packages/links
 
-`@calibra/links`: the shop's **link model** and the link picker's shared logic. A merchant link is a small structured value that names a target (a category, a product, a page), never a URL; the URL is built when the page renders from the target's current localized slug, so renaming a category never breaks a banner and the same link opens the right page in fa and en.
+`@raayti/links`: the shop's **link model** and the link picker's shared logic. A merchant link is a small structured value that names a target (a category, a product, a page), never a URL; the URL is built when the page renders from the target's current localized slug, so renaming a category never breaks a banner and the same link opens the right page in fa and en.
 
 - **Consumers:** `packages/composer` (the `link` field kind and slide links), `apps/api` (validation, tenant checks, search, banner links, the migration), `apps/web` (rendering + the Composer editor's picker), `apps/admin` (its `LinkPicker`). Built to `dist/` with tsdown like the composer (the API runs compiled JS); `turbo`'s `^build` builds it first.
 - **Why its own package:** the admin needs the model and the picker logic but has no business depending on the Composer (template manifests, design documents), and links are a shop-wide concept (banners, rich text, future menus, emails). The composer depends on it, not the other way round.
@@ -60,4 +60,4 @@ Nothing else changes: the picker lists the kind under its filter, ranking weight
 
 ## Tests
 
-`pnpm --filter @calibra/links test` (vitest, next to the source): parsing and refusals, the resolver per template, ranking + Persian folding, the list model, the keyboard model, the search controller, recents.
+`pnpm --filter @raayti/links test` (vitest, next to the source): parsing and refusals, the resolver per template, ranking + Persian folding, the list model, the keyboard model, the search controller, recents.

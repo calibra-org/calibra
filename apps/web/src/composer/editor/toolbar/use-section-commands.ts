@@ -1,6 +1,6 @@
 "use client";
 
-import { type Command, type ConstraintReason, type DesignDocument, findSection, pageView } from "@calibra/composer";
+import { type Command, type ConstraintReason, type DesignDocument, findSection, pageView } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 

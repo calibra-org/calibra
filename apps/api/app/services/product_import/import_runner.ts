@@ -485,7 +485,7 @@ async function isCancellationRequested(importId: number): Promise<boolean> {
     /**
      * Rides the request/job transaction (GUC-bearing) via the model — a bare `db.from` on a pooled
      * connection has no `app.current_tenant` and returns zero rows under the fail-closed
-     * `calibra_app` role, so the cancel flag would never be observed in production. READ COMMITTED
+     * `raayti_app` role, so the cancel flag would never be observed in production. READ COMMITTED
      * means each call still sees a flag committed by the separate cancel request.
      */
     const row = await ProductImport.find(importId);

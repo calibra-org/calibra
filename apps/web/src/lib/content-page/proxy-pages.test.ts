@@ -128,7 +128,7 @@ describe("page resolution", () => {
 describe("page index cache", () => {
     beforeEach(() => {
         clearPageIndex();
-        delete (globalThis as { __calibraCacheLedger?: unknown }).__calibraCacheLedger;
+        delete (globalThis as { __raaytiCacheLedger?: unknown }).__raaytiCacheLedger;
     });
 
     test("fresh for a minute, then refetched; a stale copy serves through an outage", async () => {
@@ -159,7 +159,7 @@ describe("page index cache", () => {
     test("a bust in the shared ledger, or a local forget, drops the entry", () => {
         rememberPageIndex("electro", INDEX, 0);
         rememberPageIndex("aurora", INDEX, 0);
-        (globalThis as { __calibraCacheLedger?: unknown }).__calibraCacheLedger = {
+        (globalThis as { __raaytiCacheLedger?: unknown }).__raaytiCacheLedger = {
             expiredAt: (tags: string[]) => (tags.includes("t:electro:pages") ? 10 : 0),
         };
         assert.equal(cachedPageIndex("electro", 20), undefined);

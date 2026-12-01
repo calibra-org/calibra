@@ -1,4 +1,4 @@
-import type { DesignDocument, SectionInstance } from "@calibra/composer";
+import type { DesignDocument, SectionInstance } from "@raayti/composer";
 
 import { type FooterContact, footerContact, type FooterSocial, footerSocial } from "./footer";
 

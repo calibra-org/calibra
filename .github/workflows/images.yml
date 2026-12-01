@@ -5,12 +5,13 @@ name: Images
 # workflow pushed (see deploy/RUNBOOK.md §Routine deploy).
 #
 # Repository / environment configuration (Settings → Secrets and variables → Actions):
-#   vars.IMAGE_REGISTRY         registry + namespace, e.g. registry.example.ir/calibra or ghcr.io/<org>
+#   vars.IMAGE_REGISTRY         registry + namespace, e.g. registry.example.ir/raayti or ghcr.io/<org>
 #                               (unset → ghcr.io/<owner>, authenticated with GITHUB_TOKEN)
-#   vars.CALIBRA_DOMAIN         apex domain baked into the Next images (api./console./admin./shops.)
+#   vars.RAAYTI_DOMAIN          platform apex baked into the Next images (api./console./admin.), e.g. raayti.ir
+#   vars.RAAYTI_SHOP_DOMAIN     shop apex baked into the web image (<slug>.<it>), e.g. raayti.com
 #   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:24.14.0-alpine)
 #   vars.NPM_REGISTRY           optional npm mirror used during image builds
-#   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build calibra-caddy
+#   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build raayti-caddy
 #   secrets.REGISTRY_USERNAME   registry login (not needed for GHCR)
 #   secrets.REGISTRY_PASSWORD   registry password / token (not needed for GHCR)
 #
@@ -49,7 +50,8 @@ jobs:
                 image: [api, admin, platform, web, caddy]
         env:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
-            DOMAIN: ${{ vars.CALIBRA_DOMAIN }}
+            DOMAIN: ${{ vars.RAAYTI_DOMAIN }}
+            SHOP_DOMAIN: ${{ vars.RAAYTI_SHOP_DOMAIN }}
         steps:
             - name: Skip images whose required repo variables are unset
               id: gate
@@ -58,7 +60,10 @@ jobs:
                       echo "::notice::caddy skipped: vars.CADDY_DNS_MODULE is not set"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
-                      echo "::notice::${{ matrix.image }} skipped: vars.CALIBRA_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
+                      echo "::notice::${{ matrix.image }} skipped: vars.RAAYTI_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
+                      echo "skip=true" >> "$GITHUB_OUTPUT"
+                  elif [ "${{ matrix.image }}" = "web" ] && [ -z "$SHOP_DOMAIN" ]; then
+                      echo "::notice::web skipped: vars.RAAYTI_SHOP_DOMAIN is not set (NEXT_PUBLIC_SHOPS_ROOT would be baked empty)"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   else
                       echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -77,7 +82,7 @@ jobs:
                   REGISTRY="${REGISTRY,,}"
                   echo "host=${REGISTRY%%/*}" >> "$GITHUB_OUTPUT"
                   ref="${GITHUB_REF_NAME//\//-}"
-                  echo "tags=$REGISTRY/calibra-${{ matrix.image }}:${GITHUB_SHA},$REGISTRY/calibra-${{ matrix.image }}:${ref}" >> "$GITHUB_OUTPUT"
+                  echo "tags=$REGISTRY/raayti-${{ matrix.image }}:${GITHUB_SHA},$REGISTRY/raayti-${{ matrix.image }}:${ref}" >> "$GITHUB_OUTPUT"
                   case "${{ matrix.image }}" in
                       caddy) echo "context=deploy/caddy" >> "$GITHUB_OUTPUT"; echo "file=deploy/caddy/Dockerfile" >> "$GITHUB_OUTPUT" ;;
                       *) echo "context=." >> "$GITHUB_OUTPUT"; echo "file=apps/${{ matrix.image }}/Dockerfile" >> "$GITHUB_OUTPUT" ;;
@@ -86,7 +91,7 @@ jobs:
                       echo "args<<EOF"
                       [ -n "${{ vars.NODE_IMAGE }}" ] && echo "NODE_IMAGE=${{ vars.NODE_IMAGE }}"
                       [ -n "${{ vars.NPM_REGISTRY }}" ] && echo "NPM_REGISTRY=${{ vars.NPM_REGISTRY }}"
-                      [ "${{ matrix.image }}" = "api" ] && echo "CALIBRA_VERSION=${GITHUB_SHA}"
+                      [ "${{ matrix.image }}" = "api" ] && echo "RAAYTI_VERSION=${GITHUB_SHA}"
                       case "${{ matrix.image }}" in
                           admin)
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
@@ -98,9 +103,9 @@ jobs:
                               ;;
                           web)
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
-                              echo "NEXT_PUBLIC_SHOPS_ROOT=shops.$DOMAIN"
-                              echo "NEXT_PUBLIC_SITE_URL=https://shops.$DOMAIN"
-                              echo "CALIBRA_TAG=${{ github.sha }}"
+                              echo "NEXT_PUBLIC_SHOPS_ROOT=$SHOP_DOMAIN"
+                              echo "NEXT_PUBLIC_SITE_URL=https://$SHOP_DOMAIN"
+                              echo "RAAYTI_TAG=${{ github.sha }}"
                               ;;
                           caddy)
                               echo "CADDY_DNS_MODULE=${{ vars.CADDY_DNS_MODULE }}"

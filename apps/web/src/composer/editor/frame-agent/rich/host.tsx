@@ -1,6 +1,6 @@
 "use client";
 
-import type { RichDoc } from "@calibra/composer";
+import type { RichDoc } from "@raayti/composer";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { richDocFor } from "#/lib/content/rich-model";

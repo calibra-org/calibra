@@ -1,4 +1,4 @@
-import { type DesignDocument, pageView, type SectionInstance, type TemplateManifest } from "@calibra/composer";
+import { type DesignDocument, pageView, type SectionInstance, type TemplateManifest } from "@raayti/composer";
 
 import type { FramePatch, PatchAttr, PatchRich, PatchText } from "../protocol";
 

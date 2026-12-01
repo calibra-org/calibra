@@ -7,7 +7,7 @@ import User from "#models/user";
 
 /**
  * `ProductImportMappingPreset` — a saved column-mapping keyed by `headerHash` (FNV-1a digest of
- * the normalized + sorted header set, computed via `@calibra/shared/import-fields`).
+ * the normalized + sorted header set, computed via `@raayti/shared/import-fields`).
  *
  * Per spec point 12, presets are *per CSV shape*, not per user — when an operator uploads a file
  * whose headers match an earlier import, the wizard auto-applies the same mapping and shows a

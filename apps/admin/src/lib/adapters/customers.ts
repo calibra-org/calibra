@@ -1,4 +1,4 @@
-import type { AdminSchemas } from "@calibra/sdk";
+import type { AdminSchemas } from "@raayti/sdk";
 
 import type {
     AdminCustomer,

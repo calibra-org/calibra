@@ -1,6 +1,6 @@
 {
-    "name": "@calibra/api-docs",
-    "description": "Calibra commerce API documentation and OpenAPI specification",
+    "name": "@raayti/api-docs",
+    "description": "Raayti commerce API documentation and OpenAPI specification",
     "version": "0.0.0",
     "private": true,
     "type": "module",

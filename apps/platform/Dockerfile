@@ -4,7 +4,7 @@
 #
 #   docker build -f apps/platform/Dockerfile \
 #     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.ir \
-#     -t calibra-platform .
+#     -t raayti-platform .
 #
 # NEXT_PUBLIC_* values are inlined into the bundle at BUILD time (server and client code alike), so
 # each environment needs its own image — setting them at `docker run` has no effect.
@@ -29,7 +29,7 @@ WORKDIR /repo
 # Prune to the console's workspace closure (platform + sdk + shared + panel-kit + tsconfig presets).
 FROM base AS pruner
 COPY . .
-RUN pnpm dlx turbo@2.10.12 prune @calibra/platform --docker
+RUN pnpm dlx turbo@2.10.12 prune @raayti/platform --docker
 
 FROM base AS builder
 COPY --from=pruner /repo/out/json/ ./
@@ -45,7 +45,7 @@ ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
     NEXT_PUBLIC_GRAFANA_BASE=${NEXT_PUBLIC_GRAFANA_BASE} \
     NEXT_PUBLIC_GRAFANA_TENANT_DASHBOARD_UID=${NEXT_PUBLIC_GRAFANA_TENANT_DASHBOARD_UID}
-RUN pnpm turbo run build --filter=@calibra/platform \
+RUN pnpm turbo run build --filter=@raayti/platform \
     && mkdir -p apps/platform/public
 
 FROM ${NODE_IMAGE} AS runner

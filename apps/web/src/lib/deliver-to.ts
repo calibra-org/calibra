@@ -1,5 +1,5 @@
 /**
- * The header's "deliver to" choice, kept in the `calibra_deliver_to` cookie so the server can render
+ * The header's "deliver to" choice, kept in the `raayti_deliver_to` cookie so the server can render
  * the bar, preselect the checkout address and price shipping on the product page without a client
  * round trip. A signed-in shopper picks a saved address (`addressId`); a guest picks a province and
  * a city. Only ids and the city's display name are stored — no street address in a cookie.
@@ -11,7 +11,7 @@ export interface DeliverTo {
     cityName: string | null;
 }
 
-export const DELIVER_TO_COOKIE = "calibra_deliver_to";
+export const DELIVER_TO_COOKIE = "raayti_deliver_to";
 
 const EMPTY: DeliverTo = { addressId: null, regionId: null, cityId: null, cityName: null };
 

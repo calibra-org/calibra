@@ -6,7 +6,7 @@ import env from "#start/env";
 
 /**
  * Shared default tenant for the test suite. Factories stamp every per-tenant row with this tenant's
- * id, and the api-client sends `X-Calibra-Tenant: test` on every request (see `tests/bootstrap.ts`)
+ * id, and the api-client sends `X-Raayti-Tenant: test` on every request (see `tests/bootstrap.ts`)
  * so tenant-context-dependent code resolves to it.
  *
  * The id is a FIXED reserved value (well above the auto-increment range the seeders use) so it stays
@@ -80,7 +80,7 @@ export async function seedTestTenant(): Promise<number> {
      * The `tenant_id` column default reads `app.current_tenant`, supplied per-connection by the
      * `DB_DEFAULT_TENANT` pool hook in `config/database.ts` (see `.env.test`). Defensively clear any
      * lingering database-level default from a previously-bootstrapped local DB so it never leaks onto
-     * the dedicated `calibra_app` connection the RLS isolation spec opens — that connection must see a
+     * the dedicated `raayti_app` connection the RLS isolation spec opens — that connection must see a
      * genuinely unset GUC to prove fail-closed behaviour. Best-effort: ignored when not permitted.
      */
     const database = env.get("DB_DATABASE").replaceAll('"', '""');
@@ -112,8 +112,8 @@ export async function runInTestTenant<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Grants the `calibra_admin` role privileges on the test database (grants are per-database; the dev
- * `.env` leaks `DB_ADMIN_USER=calibra_admin` into the test env, so the `postgres_admin` connection
+ * Grants the `raayti_admin` role privileges on the test database (grants are per-database; the dev
+ * `.env` leaks `DB_ADMIN_USER=raayti_admin` into the test env, so the `postgres_admin` connection
  * authenticates as it). GRANT-only — never creates/alters roles. A no-op in CI where `DB_ADMIN_USER`
  * is unset and `postgres_admin` resolves to the superuser.
  */

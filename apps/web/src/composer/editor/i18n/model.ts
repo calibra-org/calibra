@@ -8,7 +8,7 @@ import {
     type TextLocale,
     textIn,
     withText,
-} from "@calibra/composer";
+} from "@raayti/composer";
 
 /**
  * The localized field's rules (pure, tested in `model.test.ts`): what the field shows for the

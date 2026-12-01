@@ -25,9 +25,9 @@ export default await Env.create(new URL("../", import.meta.url), {
      * Postgres connection — matches the `docker-compose.yml` defaults out of the box.
      *
      * Multi-tenancy splits the runtime into two roles (see `config/database.ts`):
-     *  - `DB_USER` / `DB_PASSWORD` is the **runtime app role** (`calibra_app`, NOBYPASSRLS). Every
+     *  - `DB_USER` / `DB_PASSWORD` is the **runtime app role** (`raayti_app`, NOBYPASSRLS). Every
      *    request rides this connection so Row-Level Security is always enforced.
-     *  - `DB_ADMIN_USER` / `DB_ADMIN_PASSWORD` is the **admin role** (`calibra_admin`, BYPASSRLS)
+     *  - `DB_ADMIN_USER` / `DB_ADMIN_PASSWORD` is the **admin role** (`raayti_admin`, BYPASSRLS)
      *    used by migrations, seeders, and the queue worker so they can read/write across tenants.
      *  - `DB_SUPERUSER_USER` / `DB_SUPERUSER_PASSWORD` is only consumed by `node ace
      *    db:bootstrap-roles` to CREATE the two roles (BYPASSRLS can only be granted by a superuser).
@@ -91,7 +91,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     API_PUBLIC_URL: Env.schema.string.optional({ format: "url", tld: false }),
     /**
      * Storefront origin template for links in shopper emails (password reset). `{slug}` → tenant
-     * slug. Unset → the tenant's primary domain, else `https://{slug}.calibra.app`.
+     * slug. Unset → the tenant's primary domain, else `https://{slug}.raayti.com`.
      */
     STOREFRONT_URL_TEMPLATE: Env.schema.string.optional(),
     /**
@@ -116,7 +116,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     /**
      * Per-tenant admin URL template for impersonation ("log in to the customer panel"). `{slug}`
      * is substituted with the tenant slug. Unset → the production default
-     * (`https://{slug}.admin.calibra.app`); the spin writes the local admin host
+     * (`https://{slug}.admin.raayti.ir`); the spin writes the local admin host
      * (`http://{slug}.admin.localhost:<port>`).
      */
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
@@ -124,13 +124,13 @@ export default await Env.create(new URL("../", import.meta.url), {
     /**
      * Per-tenant storefront URL template for the Composer handoff ("Customize shop" opens
      * `<shop>/__editor/start?t=…`). `{slug}` is substituted. Unset → `https://{slug}.<SHOP_DOMAIN_SUFFIX>`;
-     * the spin writes the local shop host (`https://{slug}.web.local.calibra.localhost:<port>`).
+     * the spin writes the local shop host (`https://{slug}.web.local.raayti.localhost:<port>`).
      */
     SHOP_URL_TEMPLATE: Env.schema.string.optional(),
 
     /**
      * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
-     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `shops.calibra.app` / `admin.calibra.app`. Must match
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `raayti.com` / `admin.raayti.ir`. Must match
      * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
      * `ADMIN_URL_TEMPLATE`, when set, still wins for the impersonation URL.
      */
@@ -257,7 +257,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     /**
      * GlitchTip (Sentry-protocol) DSN. Optional — when blank the `@sentry/node` init is
      * skipped and uncaught exceptions surface only through Pino. When set, exceptions
-     * ship to the per-spin GlitchTip instance and appear at `errors.<slug>.calibra.localhost`.
+     * ship to the per-spin GlitchTip instance and appear at `errors.<slug>.raayti.localhost`.
      */
     GLITCHTIP_DSN: Env.schema.string.optional(),
 
@@ -302,15 +302,15 @@ export default await Env.create(new URL("../", import.meta.url), {
      *    `http://docker-socket-proxy:2375`, see `deploy/compose.yaml`). The api never mounts the
      *    Docker socket itself; it only issues `GET /containers/*` through the proxy.
      *  - `INFRA_COMPOSE_PROJECT` — only containers carrying this `com.docker.compose.project` label
-     *    are listed and sampled (prod `calibra`). Unset = every container the proxy can see.
+     *    are listed and sampled (prod `raayti`). Unset = every container the proxy can see.
      *  - `INFRA_DISK_PATHS` — comma-separated `label:/path` pairs measured with `statfs`, e.g.
-     *    `docker:/app/storage,backups:/run/calibra/backup`. Default: `root:/`.
+     *    `docker:/app/storage,backups:/run/raayti/backup`. Default: `root:/`.
      *  - `INFRA_BACKUP_STATUS_FILE` — the JSON marker `deploy/backup/backup.sh` writes after a
      *    successful run (`last-success.json`), mounted read-only into the api container.
      *  - `INFRA_SAMPLER` — `false` disables the 60s time-series sampler in this process.
      *  - `INFRA_THRESHOLDS_OVERRIDE` — dev-only JSON of threshold bands to force warning / critical
      *    states (`{"cpu":{"warning":0.02,"critical":0.05}}`); ignored when `NODE_ENV=production`.
-     *  - `CALIBRA_VERSION` — git sha baked into the image at build time (images workflow).
+     *  - `RAAYTI_VERSION` — git sha baked into the image at build time (images workflow).
      */
     INFRA_DOCKER_URL: Env.schema.string.optional({ format: "url", tld: false }),
     INFRA_COMPOSE_PROJECT: Env.schema.string.optional(),
@@ -318,5 +318,5 @@ export default await Env.create(new URL("../", import.meta.url), {
     INFRA_BACKUP_STATUS_FILE: Env.schema.string.optional(),
     INFRA_SAMPLER: Env.schema.boolean.optional(),
     INFRA_THRESHOLDS_OVERRIDE: Env.schema.string.optional(),
-    CALIBRA_VERSION: Env.schema.string.optional(),
+    RAAYTI_VERSION: Env.schema.string.optional(),
 });

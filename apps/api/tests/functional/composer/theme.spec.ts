@@ -1,8 +1,8 @@
 import cache from "@adonisjs/cache/services/main";
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
-import type { DesignDocument } from "@calibra/composer";
 import { test } from "@japa/runner";
+import type { DesignDocument } from "@raayti/composer";
 
 import SettingsService from "#services/settings_service";
 import { BRANDING_GROUP } from "#services/storefront_branding_service";

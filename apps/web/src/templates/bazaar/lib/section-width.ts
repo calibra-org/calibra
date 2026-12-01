@@ -1,4 +1,4 @@
-import { type SectionWidth, sectionWidth } from "@calibra/composer/bazaar";
+import { type SectionWidth, sectionWidth } from "@raayti/composer/bazaar";
 
 export type { SectionWidth };
 

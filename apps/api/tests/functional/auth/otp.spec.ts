@@ -132,13 +132,13 @@ test.group("Auth OTP", (group) => {
 
         const a = await client
             .post("/api/v1/auth/otp/verify")
-            .header("X-Calibra-Tenant", TEST_TENANT_SLUG)
+            .header("X-Raayti-Tenant", TEST_TENANT_SLUG)
             .json({ identifier, code: "123456" });
         a.assertStatus(200);
 
         const b = await client
             .post("/api/v1/auth/otp/verify")
-            .header("X-Calibra-Tenant", SECOND_TENANT_SLUG)
+            .header("X-Raayti-Tenant", SECOND_TENANT_SLUG)
             .json({ identifier, code: "123456" });
         b.assertStatus(200);
 
@@ -158,7 +158,7 @@ test.group("Auth OTP", (group) => {
 
     test("email + password login still works", async ({ client }) => {
         const user = await User.create({
-            email: "otp-login@calibra.dev",
+            email: "otp-login@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -175,7 +175,7 @@ test.group("Auth OTP", (group) => {
                 updated_at: DateTime.utc().toSQL()!,
             });
 
-        const response = await client.post("/api/v1/auth/login").json({ email: "otp-login@calibra.dev", password: "Passw0rd1!" });
+        const response = await client.post("/api/v1/auth/login").json({ email: "otp-login@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
     });

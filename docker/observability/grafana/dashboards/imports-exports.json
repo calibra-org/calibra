@@ -3,12 +3,12 @@
     "editable": true,
     "graphTooltip": 0,
     "id": null,
-    "title": "Calibra — CSV imports & exports",
-    "uid": "calibra-imports-exports",
+    "title": "Raayti — CSV imports & exports",
+    "uid": "raayti-imports-exports",
     "version": 1,
     "schemaVersion": 39,
     "timezone": "",
-    "tags": ["calibra", "jobs", "imports", "exports"],
+    "tags": ["raayti", "jobs", "imports", "exports"],
     "time": { "from": "now-3h", "to": "now" },
     "refresh": "30s",
     "panels": [
@@ -37,7 +37,7 @@
             "options": { "reduceOptions": { "calcs": ["last"], "fields": "/.*/", "values": false } },
             "targets": [
                 {
-                    "expr": "calibra_queue_jobs_active",
+                    "expr": "raayti_queue_jobs_active",
                     "legendFormat": "{{queue}}",
                     "refId": "A"
                 }
@@ -57,12 +57,12 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "rate(calibra_imports_rows_total{outcome=\"processed\"}[1m]) or vector(0)",
+                    "expr": "rate(raayti_imports_rows_total{outcome=\"processed\"}[1m]) or vector(0)",
                     "legendFormat": "imports",
                     "refId": "A"
                 },
                 {
-                    "expr": "rate(calibra_exports_rows_total{outcome=\"processed\"}[1m]) or vector(0)",
+                    "expr": "rate(raayti_exports_rows_total{outcome=\"processed\"}[1m]) or vector(0)",
                     "legendFormat": "exports",
                     "refId": "B"
                 }
@@ -82,7 +82,7 @@
             "options": { "legend": { "displayMode": "hidden" } },
             "targets": [
                 {
-                    "expr": "rate(calibra_imports_rows_total{outcome=\"error\"}[5m]) or vector(0)",
+                    "expr": "rate(raayti_imports_rows_total{outcome=\"error\"}[5m]) or vector(0)",
                     "legendFormat": "error rows",
                     "refId": "A"
                 }
@@ -102,7 +102,7 @@
             "options": { "reduceOptions": { "calcs": ["last"], "fields": "", "values": false } },
             "targets": [
                 {
-                    "expr": "sum(increase(calibra_queue_jobs_total{queue=\"imports\"}[24h])) or vector(0)",
+                    "expr": "sum(increase(raayti_queue_jobs_total{queue=\"imports\"}[24h])) or vector(0)",
                     "refId": "A"
                 }
             ]
@@ -121,7 +121,7 @@
             "options": { "reduceOptions": { "calcs": ["last"], "fields": "", "values": false } },
             "targets": [
                 {
-                    "expr": "sum(increase(calibra_queue_jobs_total{queue=\"exports\"}[24h])) or vector(0)",
+                    "expr": "sum(increase(raayti_queue_jobs_total{queue=\"exports\"}[24h])) or vector(0)",
                     "refId": "A"
                 }
             ]
@@ -140,12 +140,12 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "histogram_quantile(0.50, sum by (le, queue) (rate(calibra_queue_job_duration_seconds_bucket[5m])))",
+                    "expr": "histogram_quantile(0.50, sum by (le, queue) (rate(raayti_queue_job_duration_seconds_bucket[5m])))",
                     "legendFormat": "{{queue}} p50",
                     "refId": "A"
                 },
                 {
-                    "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(calibra_queue_job_duration_seconds_bucket[5m])))",
+                    "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(raayti_queue_job_duration_seconds_bucket[5m])))",
                     "legendFormat": "{{queue}} p95",
                     "refId": "B"
                 }
@@ -166,7 +166,7 @@
             },
             "targets": [
                 {
-                    "expr": "{service=\"calibra-api\"} | json | level=~\"error|fatal\" | msg=~\"(?i)runImport|runExport\" | line_format \"{{.msg}}\"",
+                    "expr": "{service=\"raayti-api\"} | json | level=~\"error|fatal\" | msg=~\"(?i)runImport|runExport\" | line_format \"{{.msg}}\"",
                     "refId": "A"
                 }
             ]

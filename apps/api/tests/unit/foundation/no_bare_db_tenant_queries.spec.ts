@@ -7,7 +7,7 @@ import { join } from "node:path";
  * Static guard against the tenant-scoping bug class that shipped repeatedly undetected: a query run
  * on the **bare global `db`** (`db.from` / `db.table` / `db.query` / `db.rawQuery`) instead of the
  * per-request transaction. Such a query grabs a pooled connection with **no** `app.current_tenant`
- * GUC, so under the runtime `calibra_app` role (NOBYPASSRLS) the `tenant_isolation` policy returns
+ * GUC, so under the runtime `raayti_app` role (NOBYPASSRLS) the `tenant_isolation` policy returns
  * zero rows (silently empty dashboards) or — before the NULLIF hardening — crashed with 22P02.
  *
  * The functional suite can't catch this on its own because it runs as a BYPASSRLS superuser, so RLS
@@ -83,7 +83,7 @@ test.group("no bare-db tenant queries (static guard)", () => {
         /**
          * Model helpers run inside requests (e.g. `Cart.assignCustomer` during sign-in). A bare
          * `db.transaction()` there opens a pool connection with no tenant GUC, so its writes match
-         * zero rows under `calibra_app` — the guest cart silently failed to reach the shopper after
+         * zero rows under `raayti_app` — the guest cart silently failed to reach the shopper after
          * login. Models must use `withTenantTransaction()` (which joins the request transaction).
          */
         const modelsRoot = app.makePath("app", "models");

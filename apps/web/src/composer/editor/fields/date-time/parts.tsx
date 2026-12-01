@@ -18,7 +18,7 @@ import {
     shiftDayByMonths,
     timeValueToParts,
     weekdayHeaders,
-} from "@calibra/shared/date-time";
+} from "@raayti/shared/date-time";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 

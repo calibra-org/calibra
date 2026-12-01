@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 import { CountTabs } from "#/components/CountTabs";
 import type { AdminCouponCounts, CouponTabKey } from "#/lib/types";

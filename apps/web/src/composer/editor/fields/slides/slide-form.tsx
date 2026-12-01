@@ -1,9 +1,9 @@
 "use client";
 
-import type { LocalizedText, LocalizedValue, Slide, SlidesField } from "@calibra/composer";
-import { type SlideStatus, slideStatus } from "@calibra/composer/bazaar";
-import type { LinkValue } from "@calibra/links";
-import { isoToWallTime } from "@calibra/shared/date-time";
+import type { LocalizedText, LocalizedValue, Slide, SlidesField } from "@raayti/composer";
+import { type SlideStatus, slideStatus } from "@raayti/composer/bazaar";
+import type { LinkValue } from "@raayti/links";
+import { isoToWallTime } from "@raayti/shared/date-time";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";

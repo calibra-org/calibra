@@ -2,7 +2,7 @@
 #
 # AdonisJS API image. Build from the REPO ROOT (the context needs the workspace):
 #
-#   docker build -f apps/api/Dockerfile -t calibra-api .
+#   docker build -f apps/api/Dockerfile -t raayti-api .
 #
 # One image, two roles — pick with the command:
 #   api     node bin/server.js                                      (default CMD)
@@ -32,7 +32,7 @@ WORKDIR /repo
 # Prune the monorepo to the api's dependency closure so unrelated workspaces never bust the cache.
 FROM base AS pruner
 COPY . .
-RUN pnpm dlx turbo@2.10.12 prune @calibra/api --docker
+RUN pnpm dlx turbo@2.10.12 prune @raayti/api --docker
 
 FROM base AS builder
 COPY --from=pruner /repo/out/json/ ./
@@ -40,16 +40,16 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store \
     && pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ ./
-# Workspace packages the api imports at runtime from their built `dist/` (e.g. @calibra/composer)
+# Workspace packages the api imports at runtime from their built `dist/` (e.g. @raayti/composer)
 # must be built first: neither the install nor the api's own build compiles them.
-RUN pnpm --filter "@calibra/api^..." run build \
-    && pnpm --filter @calibra/api run build
+RUN pnpm --filter "@raayti/api^..." run build \
+    && pnpm --filter @raayti/api run build
 # `pnpm deploy` resolves a flat, production-only node_modules for the api; only that tree is kept —
 # the runtime is the compiled `build/` output plus the non-TS assets `node ace build` does not copy
 # (no adonisrc metaFiles): the i18n catalogs and the Iran region datasets read at runtime by
 # iran_county_resolver and the system region seeders. Dev-only seed images stay out.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @calibra/api deploy --prod --legacy /tmp/api-deploy \
+    pnpm --filter @raayti/api deploy --prod --legacy /tmp/api-deploy \
     && mkdir -p /prod/api/resources \
     && cp -r apps/api/build/. /prod/api/ \
     && mv /tmp/api-deploy/node_modules /prod/api/node_modules \
@@ -62,8 +62,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM ${NODE_IMAGE} AS api
 WORKDIR /app
 # Git sha of the build (images workflow passes it); shown in the console's Infrastructure → App panel.
-ARG CALIBRA_VERSION=dev
-ENV CALIBRA_VERSION=${CALIBRA_VERSION} \
+ARG RAAYTI_VERSION=dev
+ENV RAAYTI_VERSION=${RAAYTI_VERSION} \
     NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3333 \

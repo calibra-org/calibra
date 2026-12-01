@@ -1,6 +1,6 @@
 "use client";
 
-import type { Hint } from "@calibra/composer";
+import type { Hint } from "@raayti/composer";
 import { ArrowLeft, CircleDashed, Info, Lightbulb, TriangleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 

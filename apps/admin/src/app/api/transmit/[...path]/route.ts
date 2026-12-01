@@ -63,7 +63,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
             locale,
             /**
              * Forward the shop like the `/api/admin/*` proxy does: the upstream `Host` is the API
-             * origin, so without `X-Calibra-Tenant` the auth guard and the channel `authorize`
+             * origin, so without `X-Raayti-Tenant` the auth guard and the channel `authorize`
              * callbacks would run with no tenant context (and see no rows under RLS).
              */
             tenantRefFor(resolveHost(request.headers.get("host"))),

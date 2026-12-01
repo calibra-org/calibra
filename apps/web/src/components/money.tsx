@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@calibra/shared";
-import { formatMoney } from "@calibra/shared/money";
+import { cn } from "@raayti/shared";
+import { formatMoney } from "@raayti/shared/money";
 import { useLocale, useTranslations } from "next-intl";
 import { createContext, type ReactNode, useCallback, useContext } from "react";
 

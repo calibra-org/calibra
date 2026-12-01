@@ -1,6 +1,6 @@
 "use client";
 
-import { fillFrameClass, pageHeightEstimate, StableHeight } from "@calibra/panel-kit";
+import { fillFrameClass, pageHeightEstimate, StableHeight } from "@raayti/panel-kit";
 import type { ReactNode } from "react";
 
 import { cn } from "#/lib/utils";

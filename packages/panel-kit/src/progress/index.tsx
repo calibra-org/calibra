@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { type ProgressIndicatorVariants, progressIndicator } from "./progress.variants";

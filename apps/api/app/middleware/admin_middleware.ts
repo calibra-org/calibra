@@ -13,7 +13,7 @@ import { maybeTenantId } from "#services/tenant_context";
  *
  * Non-owner callers get a localized 403 — never a 401 — so the caller knows the token is valid but
  * insufficient. A token whose user belongs to a *different* tenant than the one resolved from
- * `X-Calibra-Tenant` / `Host` (`tenant_context_middleware`) is rejected with `E_TENANT_MISMATCH`:
+ * `X-Raayti-Tenant` / `Host` (`tenant_context_middleware`) is rejected with `E_TENANT_MISMATCH`:
  * RLS already scopes every row read to `app.current_tenant`, so such a session would see an empty
  * shop — but failing loud here stops an owner of one shop from poking another shop's admin by swapping the
  * host, and surfaces the mismatch to the BFF so it can force a re-login (Phase 4 RULE B).
@@ -34,7 +34,7 @@ export default class AdminMiddleware {
         /**
          * `tenant_context_middleware` runs server-level (before the router), so a tenant is normally
          * resolved by the time an admin route executes. When it is, the token's user must belong to
-         * it. A null context (no `X-Calibra-Tenant`, no resolvable `Host`) is left to RLS to fail
+         * it. A null context (no `X-Raayti-Tenant`, no resolvable `Host`) is left to RLS to fail
          * closed — there is no tenant to mismatch against.
          */
         const tenantId = maybeTenantId();

@@ -1,5 +1,5 @@
 {
-    "name": "@calibra/links",
+    "name": "@raayti/links",
     "version": "0.0.0",
     "private": true,
     "license": "MIT",
@@ -21,7 +21,7 @@
         "typecheck": "tsc --noEmit --emitDeclarationOnly false"
     },
     "devDependencies": {
-        "@calibra/typescript-config": "workspace:*",
+        "@raayti/typescript-config": "workspace:*",
         "@types/node": "catalog:",
         "tsdown": "catalog:",
         "typescript": "catalog:",

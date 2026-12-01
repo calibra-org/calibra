@@ -18,7 +18,7 @@ import { truncateAndCleanup } from "#tests/helpers/truncate";
  * production refusal, dry run, attach through the real media pipeline (Drive fake), idempotent
  * re-run, and `--realistic` names / brand / prices.
  */
-const PLACEHOLDER_URL = "http://media.test/calibra-media-test/tenants/100000/media/placeholder.webp";
+const PLACEHOLDER_URL = "http://media.test/raayti-media-test/tenants/100000/media/placeholder.webp";
 
 async function seedDemoProduct(): Promise<{ productId: number; placeholderId: number }> {
     const now = new Date();
@@ -64,7 +64,7 @@ async function seedDemoProduct(): Promise<{ productId: number; placeholderId: nu
         kind: "image",
         url: PLACEHOLDER_URL,
         mime: "image/webp",
-        alt: "Calibra mock 1",
+        alt: "Raayti mock 1",
         attributes: {},
         created_at: now,
         updated_at: now,
@@ -137,7 +137,7 @@ test.group("dev:demo-catalog-images", (group) => {
 
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        cacheDir = await fs.mkdtemp(join(tmpdir(), "calibra-demo-cache-"));
+        cacheDir = await fs.mkdtemp(join(tmpdir(), "raayti-demo-cache-"));
         return async () => {
             DevDemoCatalogImages.fetchImpl = null;
             await fs.rm(cacheDir, { recursive: true, force: true });

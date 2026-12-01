@@ -12,24 +12,24 @@ test.group("POST /api/v1/auth/password/forgot + /reset", (group) => {
     });
 
     test("forgot always returns 200, regardless of email match", async ({ client }) => {
-        const unknown = await client.post("/api/v1/auth/password/forgot").json({ email: "nobody@calibra.dev" });
+        const unknown = await client.post("/api/v1/auth/password/forgot").json({ email: "nobody@raayti.dev" });
         unknown.assertStatus(200);
         unknown.assertAgainstApiSpec();
 
         await User.create({
-            email: "real@calibra.dev",
+            email: "real@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
         });
-        const known = await client.post("/api/v1/auth/password/forgot").json({ email: "real@calibra.dev" });
+        const known = await client.post("/api/v1/auth/password/forgot").json({ email: "real@raayti.dev" });
         known.assertStatus(200);
         known.assertAgainstApiSpec();
     });
 
     test("reset with a valid token updates the password and revokes existing tokens", async ({ client, assert }) => {
         const user = await User.create({
-            email: "reset@calibra.dev",
+            email: "reset@raayti.dev",
             passwordHash: "OldPassw0rd!",
             role: "customer",
             locale: "fa",
@@ -49,7 +49,7 @@ test.group("POST /api/v1/auth/password/forgot + /reset", (group) => {
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
-        const login = await client.post("/api/v1/auth/login").json({ email: "reset@calibra.dev", password: "NewPassw0rd1!" });
+        const login = await client.post("/api/v1/auth/login").json({ email: "reset@raayti.dev", password: "NewPassw0rd1!" });
         login.assertStatus(200);
         login.assertAgainstApiSpec();
 
@@ -62,7 +62,7 @@ test.group("POST /api/v1/auth/password/forgot + /reset", (group) => {
 
     test("reset with an expired token is rejected", async ({ client }) => {
         const user = await User.create({
-            email: "expired@calibra.dev",
+            email: "expired@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -81,7 +81,7 @@ test.group("POST /api/v1/auth/password/forgot + /reset", (group) => {
 
     test("reset with an already-used token is rejected", async ({ client }) => {
         const user = await User.create({
-            email: "used@calibra.dev",
+            email: "used@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",

@@ -1,7 +1,7 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Locale } from "@raayti/shared/i18n";
 import { Copy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";

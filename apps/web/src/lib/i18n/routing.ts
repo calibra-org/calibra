@@ -1,4 +1,4 @@
-import { isLocale, type Locale, locales } from "@calibra/shared/i18n";
+import { isLocale, type Locale, locales } from "@raayti/shared/i18n";
 import { defineRouting } from "next-intl/routing";
 
 function resolveDefaultLocale(): Locale {

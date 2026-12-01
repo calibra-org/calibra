@@ -1,7 +1,5 @@
 "use client";
 
-import { type ConstraintReason, type Slide, type SlidesField as SlidesFieldDefinition, pageView } from "@calibra/composer";
-import { slideStatus } from "@calibra/composer/bazaar";
 import {
     type Announcements,
     closestCenter,
@@ -16,6 +14,8 @@ import {
 } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { type ConstraintReason, type Slide, type SlidesField as SlidesFieldDefinition, pageView } from "@raayti/composer";
+import { slideStatus } from "@raayti/composer/bazaar";
 import { GripVertical, ImageOff, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";

@@ -1,6 +1,6 @@
 "use client";
 
-import { IMPORT_FIELDS, type ImportField } from "@calibra/shared/import-fields";
+import { IMPORT_FIELDS, type ImportField } from "@raayti/shared/import-fields";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -22,7 +22,7 @@ export interface DestinationPickerProps {
 
 /**
  * Searchable destination dropdown for the mapping table. Lists every field from
- * `@calibra/shared/import-fields`, grouped by section (basic, pricing, stock, …). The first
+ * `@raayti/shared/import-fields`, grouped by section (basic, pricing, stock, …). The first
  * option is always "Don't import" (= `null`), and the type chip next to each option helps the
  * operator pick the right field without needing to remember slugs.
  */

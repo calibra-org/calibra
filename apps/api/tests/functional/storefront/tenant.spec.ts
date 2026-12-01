@@ -111,13 +111,13 @@ test.group("Storefront tenant — profile + branding", (group) => {
     });
 
     test("404 when the tenant reference is unknown", async ({ client }) => {
-        const res = await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", "no-such-shop-xyz");
+        const res = await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", "no-such-shop-xyz");
         res.assertStatus(404);
     });
 
     test("503 when the resolved tenant is suspended", async ({ client }) => {
         await ensureSuspendedTenant();
-        const res = await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", SUSPENDED_TENANT_SLUG);
+        const res = await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", SUSPENDED_TENANT_SLUG);
         res.assertStatus(503);
     });
 });

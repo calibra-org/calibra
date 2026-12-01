@@ -1,5 +1,5 @@
 import { column } from "@adonisjs/lucid/orm";
-import type { PageDocument } from "@calibra/composer";
+import type { PageDocument } from "@raayti/composer";
 
 import { ShopPageVersionSchema } from "#database/schema";
 

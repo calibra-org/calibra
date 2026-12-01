@@ -16,7 +16,7 @@ import { resetPhase08 } from "#tests/helpers/payments";
  */
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@calibra.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "A", lastName: "U", countryDefault: "IR" });
     return user;
 }

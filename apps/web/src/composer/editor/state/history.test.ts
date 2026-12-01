@@ -1,4 +1,4 @@
-import type { DesignDocument } from "@calibra/composer";
+import type { DesignDocument } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

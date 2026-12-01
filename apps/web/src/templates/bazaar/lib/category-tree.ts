@@ -1,4 +1,4 @@
-import { defaultCategoryIcon } from "@calibra/shared/category-icons";
+import { defaultCategoryIcon } from "@raayti/shared/category-icons";
 import type { LucideIconNode } from "lucide-react";
 
 import { taxonomyImageSrc } from "#/lib/product-image";

@@ -1,7 +1,7 @@
-import { MAX_HREF_LENGTH, normalizeHref } from "@calibra/links";
+import { MAX_HREF_LENGTH, normalizeHref } from "@raayti/links";
 
 /**
- * Links are structured values from `@calibra/links` (a category, a product, a page, an external
+ * Links are structured values from `@raayti/links` (a category, a product, a page, an external
  * address…) that the storefront resolves to a localized URL when it renders. The raw href rule
  * lives there too; these names stay for the API's legacy banner code and older imports.
  */

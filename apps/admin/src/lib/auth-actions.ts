@@ -1,6 +1,6 @@
 "use server";
 
-import { BackendError, createApiClient } from "@calibra/sdk";
+import { BackendError, createApiClient } from "@raayti/sdk";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 
@@ -33,7 +33,7 @@ interface LoginState {
  * without round-tripping to the API on every page render.
  *
  * Login is tenant-scoped (RULE A): the host resolves to a tenant ref, which is forwarded as
- * `X-Calibra-Tenant` so the API authenticates the user *within that shop* (RLS scopes the lookup —
+ * `X-Raayti-Tenant` so the API authenticates the user *within that shop* (RLS scopes the lookup —
  * a user from another shop simply isn't found, yielding "invalid credentials"). The ref is then
  * pinned into the session and re-checked on every request against the `Host`.
  */

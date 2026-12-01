@@ -1,6 +1,6 @@
 "use client";
 
-import type { ImageField, MediaRef } from "@calibra/composer";
+import type { ImageField, MediaRef } from "@raayti/composer";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type DragEvent, useId, useState } from "react";

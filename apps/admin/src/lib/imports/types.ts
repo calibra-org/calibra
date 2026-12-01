@@ -3,7 +3,7 @@
  * `ProductImportTransformer` + `ProductImportErrorTransformer` + `runPreview` emit. This module is
  * the local stand-in for the SDK's generated admin types until those endpoints are added to the
  * OpenAPI spec — when that happens, replace these types with the `AdminSchemas["…"]` ones from
- * `@calibra/sdk` and delete this file.
+ * `@raayti/sdk` and delete this file.
  */
 
 export type ProductImportStatus =

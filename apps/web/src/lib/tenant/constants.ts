@@ -1,18 +1,18 @@
 /**
  * Request header the proxy sets after resolving the `Host` to a tenant. `apiServer()` forwards it on
  * every API call so the backend scopes the request to that shop. The API accepts the same header
- * (`X-Calibra-Tenant`); HTTP header names are case-insensitive.
+ * (`X-Raayti-Tenant`); HTTP header names are case-insensitive.
  */
-export const TENANT_HEADER = "x-calibra-tenant";
+export const TENANT_HEADER = "x-raayti-tenant";
 
 /**
  * Request header carrying the already-validated tenant profile + branding (percent-encoded JSON)
  * from the proxy to server components, so the layout themes the page without a second round-trip.
  */
-export const TENANT_DATA_HEADER = "x-calibra-tenant-data";
+export const TENANT_DATA_HEADER = "x-raayti-tenant-data";
 
 /**
  * Root domain shop subdomains live under: a shop is reached at `<slug>.<SHOPS_ROOT>`.
- * `shops.calibra.app` in production; `shops.localhost` in dev (`aurora.shops.localhost:<port>`).
+ * `raayti.com` in production; `shops.localhost` in dev (`aurora.shops.localhost:<port>`).
  */
-export const SHOPS_ROOT = (process.env.NEXT_PUBLIC_SHOPS_ROOT ?? "shops.calibra.app").toLowerCase();
+export const SHOPS_ROOT = (process.env.NEXT_PUBLIC_SHOPS_ROOT ?? "raayti.com").toLowerCase();

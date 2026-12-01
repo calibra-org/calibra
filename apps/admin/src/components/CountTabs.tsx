@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 import { TabCount, useStableCounts } from "#/components/ui/tab-count";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";

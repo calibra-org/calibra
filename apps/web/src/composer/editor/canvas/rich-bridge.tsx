@@ -1,8 +1,8 @@
 "use client";
 
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { type LocalizedRich, type RichTextField, type SectionInstance, type TemplateManifest } from "@calibra/composer";
-import { coerceLink, type LinkTarget, type LinkValue } from "@calibra/links";
+import { type LocalizedRich, type RichTextField, type SectionInstance, type TemplateManifest } from "@raayti/composer";
+import { coerceLink, type LinkTarget, type LinkValue } from "@raayti/links";
 import { Unlink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";

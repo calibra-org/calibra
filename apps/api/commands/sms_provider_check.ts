@@ -90,7 +90,7 @@ export default class SmsProviderCheck extends BaseCommand {
                     : await provider.sendText({
                           to,
                           from: this.from ?? env.get("SMS_FROM") ?? null,
-                          text: "Calibra provider check",
+                          text: "Raayti provider check",
                       });
             this.logger.success(`sent: id=${result.messageId} status=${result.status} provider=${result.providerStatus ?? "-"}`);
             if (provider.getStatus) {

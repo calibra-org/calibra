@@ -1,4 +1,4 @@
-import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@calibra/panel-kit";
+import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@raayti/panel-kit";
 import type { ReactNode } from "react";
 
 import {

@@ -6,7 +6,7 @@ import { truncatePhase03Tables } from "#tests/helpers/db";
 
 async function createAdmin() {
     const user = await User.create({
-        email: "admin@calibra.dev",
+        email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",

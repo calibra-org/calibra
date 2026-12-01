@@ -46,7 +46,7 @@ test.group("Messaging / password reset + invite emails", (group) => {
         const admin = await UserFactory.apply("admin").merge({ email: "reset-admin@example.com" }).create();
         (await client.post("/api/v1/auth/password/forgot").json({ email: admin.email })).assertStatus(200);
         const { url } = tokenFrom(mails.sent()[0] as NotificationMail);
-        assert.match(url, /^https:\/\/test\.admin\.calibra\.app\/reset-password\?token=/);
+        assert.match(url, /^https:\/\/test\.admin\.raayti\.ir\/reset-password\?token=/);
     });
 
     test("unknown emails still answer 200 and send nothing", async ({ client, assert }) => {

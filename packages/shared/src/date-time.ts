@@ -1,6 +1,6 @@
 /**
- * Headless date + time logic behind every date / time picker in Calibra: the operator panels'
- * dialog pickers (`@calibra/panel-kit`) and the Composer editor's date-time field (`apps/web`).
+ * Headless date + time logic behind every date / time picker in Raayti: the operator panels'
+ * dialog pickers (`@raayti/panel-kit`) and the Composer editor's date-time field (`apps/web`).
  * No UI, no React, no Tailwind — calendar maths, keyboard moves, time parsing, shop-zone wall time
  * ↔ UTC instants, display formatting and presets.
  *
@@ -12,7 +12,7 @@
  *   whatever zone the operator's laptop is set to.
  *
  * Jalali ↔ Gregorian conversion reuses `@mohammadxali/jalaali-js` (the same library as
- * `@calibra/shared/jalali`). Persian digits appear only in display strings.
+ * `@raayti/shared/jalali`). Persian digits appear only in display strings.
  */
 
 import { isValidJalaaliDate, jalaaliMonthLength, toGregorian, toJalaali } from "@mohammadxali/jalaali-js";
@@ -39,7 +39,7 @@ export interface DayBounds {
 }
 
 /**
- * The shop's wall-clock zone. Calibra serves Iranian shops; the API, the storefront and the
+ * The shop's wall-clock zone. Raayti serves Iranian shops; the API, the storefront and the
  * billing console all read times in Tehran, so pickers do too.
  */
 export const SHOP_TIME_ZONE = "Asia/Tehran";

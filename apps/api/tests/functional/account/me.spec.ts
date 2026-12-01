@@ -28,20 +28,20 @@ test.group("GET /api/v1/account/me", (group) => {
     });
 
     test("returns user, customer, and profile_extensions when iran profile is absent", async ({ client, assert }) => {
-        const { user } = await createCustomer("me@calibra.dev", "IR");
+        const { user } = await createCustomer("me@raayti.dev", "IR");
 
         const response = await client.get("/api/v1/account/me").withGuard("api").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
         const body = response.body();
-        assert.equal(body.user.email, "me@calibra.dev");
+        assert.equal(body.user.email, "me@raayti.dev");
         assert.deepEqual(body.customer.profile_extensions, {});
         assert.notProperty(body.customer.profile_extensions, "iran");
     });
 
     test("returns the iran extension when a customer_iran_profiles row exists", async ({ client, assert }) => {
-        const { user, customer } = await createCustomer("withiran@calibra.dev");
+        const { user, customer } = await createCustomer("withiran@raayti.dev");
         await CustomerIranProfile.create({
             customerId: customer.id,
             nationalId: "1234567891",
@@ -69,7 +69,7 @@ test.group("PUT /api/v1/account/me", (group) => {
     });
 
     test("updates allowed customer fields and upserts iran extension", async ({ client, assert }) => {
-        const { user } = await createCustomer("update@calibra.dev");
+        const { user } = await createCustomer("update@raayti.dev");
 
         const response = await client
             .put("/api/v1/account/me")
@@ -92,7 +92,7 @@ test.group("PUT /api/v1/account/me", (group) => {
     });
 
     test("rejects a bad national_id checksum with 422", async ({ client }) => {
-        const { user } = await createCustomer("badnid@calibra.dev");
+        const { user } = await createCustomer("badnid@raayti.dev");
         const response = await client
             .put("/api/v1/account/me")
             .withGuard("api")
@@ -102,14 +102,14 @@ test.group("PUT /api/v1/account/me", (group) => {
     });
 
     test("succeeds when the iran_extension is omitted entirely", async ({ client }) => {
-        const { user } = await createCustomer("noiran@calibra.dev");
+        const { user } = await createCustomer("noiran@raayti.dev");
         const response = await client.put("/api/v1/account/me").withGuard("api").loginAs(user).json({ first_name: "X" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
     });
 
     test("does not expose iran extension for a US-default customer that never set one", async ({ client, assert }) => {
-        const { user } = await createCustomer("us@calibra.dev", "US");
+        const { user } = await createCustomer("us@raayti.dev", "US");
         const response = await client.put("/api/v1/account/me").withGuard("api").loginAs(user).json({ first_name: "John" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -117,16 +117,16 @@ test.group("PUT /api/v1/account/me", (group) => {
     });
 
     test("silently ignores attempts to change email", async ({ client, assert }) => {
-        const { user } = await createCustomer("noemailchange@calibra.dev");
+        const { user } = await createCustomer("noemailchange@raayti.dev");
         const response = await client
             .put("/api/v1/account/me")
             .withGuard("api")
             .loginAs(user)
-            .json({ email: "hijack@calibra.dev", first_name: "Stable" });
+            .json({ email: "hijack@raayti.dev", first_name: "Stable" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const refreshed = await User.findOrFail(user.id);
-        assert.equal(refreshed.email, "noemailchange@calibra.dev");
+        assert.equal(refreshed.email, "noemailchange@raayti.dev");
     });
 
     test("rejects unauthenticated callers with 401", async ({ client }) => {

@@ -11,7 +11,7 @@ import { effectivePort, requirePort } from "./ports";
 import { isPortListening } from "./probes";
 
 /**
- * Host-process orchestration for the apps. Calibra runs api/queue/admin/web/platform/agent on the
+ * Host-process orchestration for the apps. Raayti runs api/queue/admin/web/platform/agent on the
  * host (HMR) — only datastores + observability are containers. The agent (web panel) is spawned
  * last, pointing at the built panel server in the running spin package.
  */
@@ -28,7 +28,7 @@ export const QUEUE_WORKER_QUEUES = ["default", "imports", "exports", "messages"]
 
 /** Argv for the spin's queue worker — `node ace queue:work` over {@link QUEUE_WORKER_QUEUES}. */
 export function queueWorkerArgs(): string[] {
-    return ["--filter", "@calibra/api", "exec", "node", "ace", "queue:work", `--queue=${QUEUE_WORKER_QUEUES.join(",")}`];
+    return ["--filter", "@raayti/api", "exec", "node", "ace", "queue:work", `--queue=${QUEUE_WORKER_QUEUES.join(",")}`];
 }
 
 async function spawn(
@@ -53,7 +53,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
         meta,
         "api",
         "pnpm",
-        ["--filter", "@calibra/api", "dev"],
+        ["--filter", "@raayti/api", "dev"],
         wt,
         {
             PORT: String(meta.ports.api),

@@ -14,7 +14,7 @@
  * to the detail pane) by reading its items straight from the DOM in document order, so it needs no
  * schema and no registry: composing a new `RailItem` is all it takes to extend the panel.
  */
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 import { createContext, type KeyboardEvent, type ReactElement, type ReactNode, use, useEffect, useRef } from "react";
 

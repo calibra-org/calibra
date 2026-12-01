@@ -18,7 +18,7 @@ parameters:
       required: false
       description: >
           Tenant slug the payment engine appends to the callback URL it hands the PSP, so the
-          tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent.
+          tenant resolves even on a shared API host. Ignored when `X-Raayti-Tenant` is sent.
       schema: { type: string }
 
 requestBody:

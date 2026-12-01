@@ -60,7 +60,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     const locale = resolveLocale(request.headers.get("accept-language"));
     /**
      * The middleware matcher excludes `/api`, so this handler resolves the tenant from the request
-     * `Host` itself and forwards it as `X-Calibra-Tenant` (RULE B). The API scopes every admin call
+     * `Host` itself and forwards it as `X-Raayti-Tenant` (RULE B). The API scopes every admin call
      * to that shop and double-checks the bearer's user belongs to it on top of RLS.
      */
     const tenant = tenantRefFor(resolveHost(request.headers.get("host")));

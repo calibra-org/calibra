@@ -9,7 +9,7 @@ import env from "#start/env";
  * Proves the Phase-2 direct-`db` → `currentTrx()`/model conversions are sound at the production
  * posture. Each converted read (admin orders count, catalog slug→id resolution, inventory variation
  * lookup, admin media months) now rides the GUC-bearing request/job transaction instead of a bare
- * pooled connection. This spec exercises the underlying guarantee on the runtime role `calibra_app`
+ * pooled connection. This spec exercises the underlying guarantee on the runtime role `raayti_app`
  * (NOBYPASSRLS): a query scoped to tenant A returns A's rows, and a query scoped to a tenant with no
  * such rows returns ZERO — exactly the fail-closed behaviour a context-less pool query would have
  * produced for EVERY tenant before the conversion.
@@ -40,14 +40,14 @@ async function seedTenant(su: ReturnType<typeof db.connection>, id: number, slug
         .ignore();
 }
 
-test.group("prod-role reads of converted paths (calibra_app)", (group) => {
+test.group("prod-role reads of converted paths (raayti_app)", (group) => {
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         await su
@@ -137,8 +137,8 @@ test.group("prod-role reads of converted paths (calibra_app)", (group) => {
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });
@@ -160,7 +160,7 @@ test.group("prod-role reads of converted paths (calibra_app)", (group) => {
         };
     });
 
-    /** Run `sql` on calibra_app inside a transaction scoped to `tenantId`; returns the first row's `count`. */
+    /** Run `sql` on raayti_app inside a transaction scoped to `tenantId`; returns the first row's `count`. */
     async function scopedCount(tenantId: number, sql: string): Promise<number> {
         const app = db.connection(APP_CONNECTION);
         return app.transaction(async (trx) => {

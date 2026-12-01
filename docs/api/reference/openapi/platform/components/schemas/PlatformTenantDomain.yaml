@@ -19,7 +19,7 @@ properties:
     last_check_error: { type: [string, "null"] }
     last_checked_at: { type: [string, "null"], format: date-time }
     created_at: { type: string, format: date-time }
-    cname_target: { type: string, description: "CNAME target for a custom domain.", examples: ["aurora.shops.calibra.app"] }
+    cname_target: { type: string, description: "CNAME target for a custom domain.", examples: ["aurora.raayti.com"] }
 required:
     - id
     - domain

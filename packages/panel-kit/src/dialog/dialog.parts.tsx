@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 
 import { useEnterAnimatedOpen } from "../lib/motion";

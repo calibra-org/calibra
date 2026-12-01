@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Skeleton } from "../skeleton";

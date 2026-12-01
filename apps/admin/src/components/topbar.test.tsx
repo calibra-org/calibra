@@ -72,7 +72,7 @@ describe("accountInitials", () => {
         ["Sara Ahmadi", "sara@volta.ir", "SA"],
         ["سارا احمدی", "sara@volta.ir", "سا"],
         ["Sara", "sara@volta.ir", "S"],
-        ["admin@electro.calibra.dev", "admin@electro.calibra.dev", "A"],
+        ["admin@electro.raayti.dev", "admin@electro.raayti.dev", "A"],
         ["", "mohammad.ali@volta.ir", "M"],
     ])("%s / %s → %s", (name, email, expected) => {
         expect(accountInitials(name, email)).toBe(expected);

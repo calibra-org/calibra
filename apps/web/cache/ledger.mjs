@@ -39,7 +39,7 @@ export const EPOCH_FIELD = "__epoch__";
  * @typedef {{ stale?: number, expired?: number }} TagState
  */
 
-const STATE = (G.__calibraCacheLedgerState ??= {
+const STATE = (G.__raaytiCacheLedgerState ??= {
     /** @type {Map<string, TagState>} */
     tags: new Map(),
     /** @type {Map<string, TagState>} writes that did not reach Redis yet */
@@ -304,4 +304,4 @@ export function resetLedgerForTests() {
  * across replicas (`claimDelivery`); the proxy's tenant lookup asks
  * `expiredAt` whether a shop was purged since it cached the shop.
  */
-G.__calibraCacheLedger = { write, expiredAt, refresh, claimDelivery, releaseDelivery };
+G.__raaytiCacheLedger = { write, expiredAt, refresh, claimDelivery, releaseDelivery };

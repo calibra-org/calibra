@@ -1,11 +1,11 @@
-# @calibra/sdk
+# @raayti/sdk
 
-Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by the operator panels (`apps/admin`, `apps/platform`) to talk to the API; the storefront endpoints stay for the future storefront rebuild.
+Framework-agnostic TypeScript client for the [`@raayti/api`](../../apps/api) AdonisJS backend. Used by the operator panels (`apps/admin`, `apps/platform`) to talk to the API; the storefront endpoints stay for the future storefront rebuild.
 
 ## Usage
 
 ```ts
-import { createApiClient } from "@calibra/sdk";
+import { createApiClient } from "@raayti/sdk";
 
 const api = createApiClient({
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -37,7 +37,7 @@ const stats = await api.http.get<{ ordersToday: number }>("/admin/stats");
 Schema types are re-exported under namespaced aliases so call sites can pull them in directly:
 
 ```ts
-import type { StorefrontSchemas, AdminSchemas } from "@calibra/sdk";
+import type { StorefrontSchemas, AdminSchemas } from "@raayti/sdk";
 
 type Product = StorefrontSchemas["Product"];
 type AdminOrder = AdminSchemas["Order"];
@@ -48,8 +48,8 @@ type AdminOrder = AdminSchemas["Order"];
 The generated `src/generated/{storefront,admin}.d.ts` files are committed. Regenerate them from the live specs:
 
 ```sh
-pnpm --filter @calibra/sdk codegen          # rebuild the spec JSON + .d.ts files
-pnpm --filter @calibra/sdk codegen:check    # CI guard — fails on drift
+pnpm --filter @raayti/sdk codegen          # rebuild the spec JSON + .d.ts files
+pnpm --filter @raayti/sdk codegen:check    # CI guard — fails on drift
 ```
 
 `pnpm build` runs `codegen` automatically (via `prebuild`).

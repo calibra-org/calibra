@@ -19,7 +19,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import type { BadgeItem } from "../lib/home";
 
 /**
- * The glyph of every curated promise icon (`SERVICE_BADGE_ICONS` in `@calibra/composer/bazaar`; a
+ * The glyph of every curated promise icon (`SERVICE_BADGE_ICONS` in `@raayti/composer/bazaar`; a
  * web test keeps the two lists equal). Only these can render: the validator refuses any other name.
  */
 export const BADGE_ICONS: Record<string, LucideIcon> = {

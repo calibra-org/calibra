@@ -478,7 +478,7 @@ test.group("/api/v1/admin/media", (group) => {
         /** A landscape 3000×1500 sensor frame tagged "rotate 90° CW" — displays as 1500×3000 portrait. */
         await sharp({ create: { width: 3000, height: 1500, channels: 3, background: { r: 10, g: 120, b: 200 } } })
             .jpeg({ quality: 95 })
-            .withMetadata({ orientation: 6, exif: { IFD0: { Make: "CalibraCam", Model: "Leaky GPS" } } })
+            .withMetadata({ orientation: 6, exif: { IFD0: { Make: "RaaytiCam", Model: "Leaky GPS" } } })
             .toFile(tmpFile);
 
         const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);

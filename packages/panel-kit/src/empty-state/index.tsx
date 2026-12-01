@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 export interface EmptyStateProps {

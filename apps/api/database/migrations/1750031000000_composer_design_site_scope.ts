@@ -1,6 +1,6 @@
 import { BaseSchema } from "@adonisjs/lucid/schema";
-import { canonicalJson, upgradeDocument } from "@calibra/composer";
-import { manifestFor } from "@calibra/composer/registry";
+import { canonicalJson, upgradeDocument } from "@raayti/composer";
+import { manifestFor } from "@raayti/composer/registry";
 import { createHash } from "node:crypto";
 
 /**

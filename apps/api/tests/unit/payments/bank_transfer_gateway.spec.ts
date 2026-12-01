@@ -18,15 +18,15 @@ test.group("BankTransferGateway", (group) => {
         const result = await bankTransferGateway.init({
             order: { id: 1, orderNumber: 1, grandTotal: 100 } as never,
             attempt: new PaymentAttempt(),
-            settings: { iban: "IR123456789012345678901234", account_name: "Calibra Co.", bank_name: "Mellat" },
+            settings: { iban: "IR123456789012345678901234", account_name: "Raayti Co.", bank_name: "Mellat" },
             return_url: "http://localhost/cb",
         });
         assert.isNull(result.redirect_url);
         const payload = result.payload as { customer_note: string; iban: string; account_name: string };
         assert.equal(payload.iban, "IR123456789012345678901234");
-        assert.equal(payload.account_name, "Calibra Co.");
+        assert.equal(payload.account_name, "Raayti Co.");
         assert.match(payload.customer_note, /IR123456789012345678901234/);
-        assert.match(payload.customer_note, /Calibra Co\./);
+        assert.match(payload.customer_note, /Raayti Co\./);
         assert.match(payload.customer_note, /Mellat/);
         assert.lengthOf(fetchCalls(), 0);
     });

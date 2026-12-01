@@ -1,14 +1,14 @@
 /**
  * Config-driven money formatting + conversion, shared by the storefront and admin.
  *
- * Calibra stores every monetary value as integer minor units of an immutable BASE currency (Rial).
+ * Raayti stores every monetary value as integer minor units of an immutable BASE currency (Rial).
  * The store operator picks a DISPLAY currency (Toman by default); rendering is driven entirely by a
  * {@link MoneyFormatConfig} resolved from settings + the `currencies` reference table — there are no
  * hardcoded `÷10` conversions or baked-in symbols. This mirrors WooCommerce's `wc_price()` /
  * `get_woocommerce_price_format()` contract.
  *
  * The AdonisJS api keeps a parallel copy at `apps/api/app/services/money.ts` (it does not consume
- * `@calibra/shared`, by design — see `apps/api/app/services/product_import/cell_normalizer.ts`).
+ * `@raayti/shared`, by design — see `apps/api/app/services/product_import/cell_normalizer.ts`).
  * Keep the two in lockstep; the api copy carries the unit tests.
  */
 
