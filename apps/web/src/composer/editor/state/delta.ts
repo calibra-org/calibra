@@ -1,6 +1,6 @@
 import { type DesignDocument, pageView, type SectionInstance, type TemplateManifest } from "@calibra/composer";
 
-import type { FramePatch, PatchAttr, PatchText } from "../protocol";
+import type { FramePatch, PatchAttr, PatchRich, PatchText } from "../protocol";
 
 /**
  * What the canvas frame must do after the document changed (pure). Most edits never need the
@@ -75,6 +75,28 @@ const asText = (key: string, value: unknown): PatchText => {
     };
 };
 
+const isRichKind = (manifest: TemplateManifest, type: string, key: string): boolean =>
+    manifest.sections[type]?.settings.find((candidate) => candidate.key === key)?.kind === "rich_text";
+
+const asRich = (key: string, value: unknown): PatchRich => ({
+    key,
+    value: typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null,
+});
+
+/** The level-2 headings of every language's document, in order (what a table of contents lists). */
+function headingsOf(value: unknown): string {
+    if (typeof value !== "object" || value === null) return "";
+    return Object.entries(value as Record<string, { blocks?: { t?: string; text?: string }[] } | null>)
+        .map(
+            ([locale, doc]) =>
+                `${locale}:${(Array.isArray(doc?.blocks) ? doc.blocks : [])
+                    .flatMap((block) => (block.t === "h2" ? [block.text ?? ""] : []))
+                    .join("\u0001")}`,
+        )
+        .sort()
+        .join("\u0002");
+}
+
 /** The setting keys of a section type the frame previews by rewriting `data-setting-<key>`. */
 const attributeKeys = (manifest: TemplateManifest, type: string): string[] =>
     (manifest.sections[type]?.settings ?? []).flatMap((field) =>
@@ -117,7 +139,7 @@ function sectionDelta(
     manifest: TemplateManifest,
     before: SectionInstance,
     after: SectionInstance,
-    out: { hidden: NonNullable<FramePatch["hidden"]>; texts: PatchText[]; attrs: PatchAttr[] },
+    out: { hidden: NonNullable<FramePatch["hidden"]>; texts: PatchText[]; attrs: PatchAttr[]; riches: PatchRich[] },
 ): boolean {
     let render = before.type !== after.type || before.v !== after.v;
     if (!same(before.hidden ?? {}, after.hidden ?? {})) {
@@ -133,6 +155,13 @@ function sectionDelta(
             if (isTextKind(manifest, after.type, key)) {
                 out.texts.push(asText(`${after.id}:${key}`, right));
                 if (!hasPersian(right)) render = true;
+            } else if (isRichKind(manifest, after.type, key)) {
+                /**
+                 * Written in place by the frame (patch only). The table of contents is server markup
+                 * built from the level-2 headings, so it re-renders when they change.
+                 */
+                out.riches.push(asRich(`${after.id}:${key}`, right));
+                if (after.settings.toc === true && headingsOf(left) !== headingsOf(right)) render = true;
             } else if (mirrored.includes(key)) out.attrs.push(asAttr(manifest, after, key));
             else render = true;
         }
@@ -150,7 +179,12 @@ export function frameDelta(previous: DesignDocument, next: DesignDocument, page:
     if (before.settings !== after.settings && !same(before.settings, after.settings)) render = true;
 
     const orders: NonNullable<FramePatch["orders"]> = [];
-    const out = { hidden: [] as NonNullable<FramePatch["hidden"]>, texts: [] as PatchText[], attrs: [] as PatchAttr[] };
+    const out = {
+        hidden: [] as NonNullable<FramePatch["hidden"]>,
+        texts: [] as PatchText[],
+        attrs: [] as PatchAttr[],
+        riches: [] as PatchRich[],
+    };
     for (const zone of new Set([...Object.keys(before.zones), ...Object.keys(after.zones)])) {
         const a = before.zones[zone] ?? [];
         const b = after.zones[zone] ?? [];
@@ -171,6 +205,7 @@ export function frameDelta(previous: DesignDocument, next: DesignDocument, page:
         ...(out.hidden.length > 0 ? { hidden: out.hidden } : {}),
         ...(out.texts.length > 0 ? { texts: out.texts } : {}),
         ...(out.attrs.length > 0 ? { attrs: out.attrs } : {}),
+        ...(out.riches.length > 0 ? { riches: out.riches } : {}),
     };
     return { patch, render };
 }
@@ -193,8 +228,14 @@ export function fullPatch(doc: DesignDocument, page: string, manifest: TemplateM
     const attrs = sections.flatMap((section) =>
         attributeKeys(manifest, section.type).map((key) => asAttr(manifest, section, key)),
     );
-    return { orders, hidden, texts, attrs };
+    const riches = sections.flatMap((section) =>
+        Object.entries(section.settings)
+            .filter(([key]) => isRichKind(manifest, section.type, key))
+            .map(([key, value]) => asRich(`${section.id}:${key}`, value)),
+    );
+    return { orders, hidden, texts, attrs, ...(riches.length > 0 ? { riches } : {}) };
 }
 
 /** Whether a patch carries anything. */
-export const isEmptyPatch = (patch: FramePatch): boolean => !patch.orders && !patch.hidden && !patch.texts && !patch.attrs;
+export const isEmptyPatch = (patch: FramePatch): boolean =>
+    !patch.orders && !patch.hidden && !patch.texts && !patch.attrs && !patch.riches;

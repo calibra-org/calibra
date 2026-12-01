@@ -61,7 +61,7 @@ describe("bazaar client messages", () => {
     });
 
     it("the root layout ships the root set, the route groups theirs", () => {
-        assert.deepEqual(layoutSegments(path.join(TREE, "layout.tsx")), ["root"]);
+        assert.deepEqual(layoutSegments(path.join(TREE, "layout.tsx")), ["root", "editorFrame"]);
         assert.deepEqual(layoutSegments(path.join(TREE, "(shop)/layout.tsx")), ["shop"]);
         assert.deepEqual(layoutSegments(path.join(TREE, "(focus)/layout.tsx")), ["focus"]);
     });

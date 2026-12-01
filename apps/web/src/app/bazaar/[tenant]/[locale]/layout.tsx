@@ -123,7 +123,7 @@ export default async function BazaarLayout({
     ]);
     const direction = directionFor(locale as Locale);
     const shipped: readonly string[] = BAZAAR_CLIENT_MESSAGES.root;
-    const clientNamespaces = editor.edit ? [...shipped, "composer"] : shipped;
+    const clientNamespaces = editor.edit ? [...shipped, ...BAZAAR_CLIENT_MESSAGES.editorFrame] : shipped;
 
     return (
         <html
@@ -161,8 +161,10 @@ export default async function BazaarLayout({
                             <CurrentQuerySync />
                         </Suspense>
                     </BazaarProviders>
+                    {/* Inside the messages provider: the in-place rich-text writer speaks `composer.*`. */}
+                    {editor.edit ? <FrameAgentMount page="" locale={locale} /> : null}
                 </NextIntlClientProvider>
-                {editor.edit ? <FrameAgentMount page="" locale={locale} /> : <AudienceBeacon />}
+                {editor.edit ? null : <AudienceBeacon />}
             </body>
         </html>
     );
