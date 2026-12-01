@@ -94,6 +94,8 @@
         "handle": "Move {name}",
         "locked": "Locked: the shop's template lays it out",
         "hidden": "Hidden",
+        "hide": "Hide {name}",
+        "show": "Show {name}",
         "hints": "{count, plural, one {# tip} other {# tips}}",
         "count": "{count, plural, one {# section} other {# sections}}",
         "close": "Close page sections"

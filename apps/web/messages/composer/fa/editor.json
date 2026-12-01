@@ -94,6 +94,8 @@
         "handle": "جابه‌جایی «{name}»",
         "locked": "قفل: قالب فروشگاه آن را می‌چیند",
         "hidden": "پنهان",
+        "hide": "پنهان کردن «{name}»",
+        "show": "نمایش «{name}»",
         "hints": "{count, plural, one {# پیشنهاد} other {# پیشنهاد}}",
         "count": "{count, plural, one {# بخش} other {# بخش}}",
         "close": "بستن فهرست بخش‌ها"

@@ -18,7 +18,7 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
+import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 
@@ -411,7 +411,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
                     className={cn("size-4 shrink-0", selected ? "text-accent-ink" : "text-muted-foreground")}
                 />
                 <span className={cn("min-w-0 flex-1 truncate", hiddenBoth && "text-muted-foreground line-through")}>{name}</span>
-                {hiddenHere ? (
+                {hiddenHere && !hiddenBoth ? (
                     <span
                         className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground"
                         title={t(`canvas.hiddenOn.${hiddenBoth ? "both" : device}`)}
@@ -422,6 +422,29 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
                 ) : null}
                 {hints.length > 0 ? <HintBadge hints={hints} /> : null}
             </button>
+            {definition?.deviceVisibility ? (
+                <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-pressed={hiddenBoth}
+                    aria-label={t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
+                    title={t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
+                    disabled={!writable}
+                    data-testid="composer-outline-visibility"
+                    onClick={() => commands.setHidden(section.id, "both", !hiddenBoth)}
+                    className={cn(
+                        "grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-opacity hover:bg-surface hover:text-foreground focus-visible:opacity-100 disabled:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100",
+                        (selected || hiddenBoth) && "pointer-fine:opacity-100",
+                        FOCUS_RING,
+                    )}
+                >
+                    {hiddenBoth ? (
+                        <EyeOff aria-hidden="true" className="size-4" />
+                    ) : (
+                        <Eye aria-hidden="true" className="size-4" />
+                    )}
+                </button>
+            ) : null}
             <button
                 type="button"
                 tabIndex={-1}
