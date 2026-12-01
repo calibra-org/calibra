@@ -1,5 +1,6 @@
 "use client";
 
+import { pageView } from "@calibra/composer";
 import type { SectionInstance, ZoneDefinition } from "@calibra/composer";
 import {
     type Announcements,
@@ -48,7 +49,7 @@ import { useFlip } from "./use-flip";
 
 /** The one row of the outline that is in the tab order (the selected one, else the first). */
 function rovingId(state: EditorState): string | null {
-    const zones = state.doc.pages[state.page]?.zones ?? {};
+    const zones = pageView(state.doc, state.page)?.zones ?? {};
     let first: string | null = null;
     for (const zone of state.manifest.pages[state.page]?.zones ?? []) {
         if (zone.locked) continue;
@@ -105,7 +106,7 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
     const label = useLabel();
     const manifest = useEditor((s) => s.manifest);
     const page = useEditor((s) => s.page);
-    const composition = useEditor((s) => s.doc.pages[s.page]);
+    const composition = useEditor((s) => pageView(s.doc, s.page));
     const ui = useEditorUi();
     const hints = useHints();
     const definition = manifest.pages[page];

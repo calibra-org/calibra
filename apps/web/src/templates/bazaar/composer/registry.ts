@@ -1,6 +1,7 @@
 import type { RendererRegistry } from "#/composer/runtime/types";
 
 import { BANNER_RENDERERS } from "./banners/sections";
+import { FOOTER_RENDERERS } from "./footer/sections";
 import type { HomeShell } from "./home/context";
 import { HOME_RENDERERS } from "./home/sections";
 
@@ -14,4 +15,5 @@ export { RENDERED_PAGES } from "./registry-pages";
 export const BAZAAR_RENDERERS: RendererRegistry<HomeShell> = {
     ...BANNER_RENDERERS,
     ...HOME_RENDERERS,
+    ...FOOTER_RENDERERS,
 };

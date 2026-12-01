@@ -10,4 +10,5 @@ export const RENDERER_FILES = [
     "banners/sections.tsx",
     "product/sections.tsx",
     "listing/sections.tsx",
+    "footer/sections.tsx",
 ] as const;

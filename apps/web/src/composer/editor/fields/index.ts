@@ -1,6 +1,10 @@
 import { registerField } from "../registries";
 
 import { RangeControl, SegmentedControl, SelectControl, ToggleControl, ToneControl } from "./choice";
+import { LinkColumnsControl } from "./footer/columns";
+import { EmailControl, PhonesControl } from "./footer/contact";
+import { TrustSealsControl } from "./footer/seals";
+import { SocialLinksControl } from "./footer/social";
 import { IconItemsControl } from "./icon-items";
 import { ImageControl } from "./image";
 import { LinkControl } from "./link";
@@ -25,4 +29,9 @@ export function registerGenericFields(): void {
     registerField("link", LinkControl);
     registerField("image", ImageControl);
     registerField("icon_items", IconItemsControl);
+    registerField("link_columns", LinkColumnsControl);
+    registerField("phones", PhonesControl);
+    registerField("email", EmailControl);
+    registerField("social_links", SocialLinksControl);
+    registerField("trust_seals", TrustSealsControl);
 }

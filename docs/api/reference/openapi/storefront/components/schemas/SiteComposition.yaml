@@ -1,0 +1,18 @@
+title: SiteComposition
+type: object
+description: >
+    The design's site-wide regions: zones whose sections render on EVERY page of the shop (bazaar:
+    the `footer` zone with its contact, promises, link columns, social, about and trust-seal
+    blocks), edited once. Same shape as a page composition. Footer settings carry structured links
+    (`@calibra/links`), normalized phones / email / social handles and trust-seal identifiers only
+    (`{ provider, id, code }`), never markup.
+required: [zones, settings]
+properties:
+    zones:
+        type: object
+        additionalProperties:
+            type: array
+            items: { $ref: "./SectionInstance.yaml" }
+    settings:
+        type: object
+        additionalProperties: true

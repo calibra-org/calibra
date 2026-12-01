@@ -3,6 +3,7 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
+import { pageView } from "@calibra/composer";
 import { useDraggable } from "@dnd-kit/core";
 import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -109,7 +110,7 @@ function VisibilityMenu({ id, availability }: { id: string; availability: Availa
     const commands = useSectionCommands();
     const reasonText = useReasonText();
     const section = useEditor((s) => {
-        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+        for (const list of Object.values(pageView(s.doc, s.page)?.zones ?? {})) {
             const found = list.find((candidate) => candidate.id === id);
             if (found) return found;
         }
@@ -194,7 +195,7 @@ export const SectionToolbar = memo(function SectionToolbar({
     const availability = useSectionAvailability(id);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const type = useEditor((s) => {
-        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+        for (const list of Object.values(pageView(s.doc, s.page)?.zones ?? {})) {
             const found = list.find((candidate) => candidate.id === id);
             if (found) return found.type;
         }

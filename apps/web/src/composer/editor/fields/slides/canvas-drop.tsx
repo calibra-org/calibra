@@ -1,5 +1,6 @@
 "use client";
 
+import { pageView } from "@calibra/composer";
 import { slidesFieldOf } from "@calibra/composer/bazaar";
 import { ImagePlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -79,7 +80,7 @@ export function CanvasImageDrop() {
             const state = store.getState();
             if (!state.lock.held || state.lock.lost) return null;
             const found = slidesTarget(store, id);
-            const type = Object.values(state.doc.pages[state.page]?.zones ?? {})
+            const type = Object.values(pageView(state.doc, state.page)?.zones ?? {})
                 .flat()
                 .find((section) => section.id === id)?.type;
             if (!found || !type || !slidesFieldOf(state.manifest.sections[type])) return null;

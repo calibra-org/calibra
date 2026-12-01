@@ -1,13 +1,17 @@
 title: DesignDocument
 type: object
 description: >
-    Everything a shop customizes for one template: the theme and the composition of every
-    composable page (`home`, `product`, `listing` for bazaar). At most 256 KB, 25 sections a page.
-required: [schema, template, theme, pages]
+    Everything a shop customizes for one template: the theme, the site-wide regions every page
+    shows (`site`: the footer) and the composition of every composable page (`home`, `product`,
+    `listing` for bazaar). At most 256 KB, 25 sections a page. Schema `2` added `site`; a
+    schema-`1` document (no `site`) is still accepted on write and read as schema 2 with the
+    template's default footer.
+required: [schema, template, theme, site, pages]
 properties:
-    schema: { type: integer, enum: [1] }
+    schema: { type: integer, enum: [2] }
     template: { type: string }
     theme: { $ref: "./ThemeSettings.yaml" }
+    site: { $ref: "./SiteComposition.yaml" }
     pages:
         type: object
         additionalProperties: { $ref: "./PageComposition.yaml" }

@@ -810,6 +810,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/composer/seals/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a trust seal's identifiers from its official snippet
+         * @description The footer's trust-seal block. The merchant pastes the provider's official embed snippet (or its verification URL); only the seal's identifiers are read out of it and returned with the verification URL the storefront links to. The pasted text is never stored or echoed: the design stores `{ provider, id, code }` only. 422 `E_SEAL_UNRECOGNIZED` when the text holds no valid verification URL of that provider. Limited like other editor writes.
+         */
+        post: operations["composerSealsParse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/samples": {
         parameters: {
             query?: never;
@@ -3903,6 +3923,18 @@ export interface components {
             };
         };
         /**
+         * SiteComposition
+         * @description The design's site-wide regions: zones whose sections render on EVERY page of the shop (bazaar: the `footer` zone with its contact, promises, link columns, social, about and trust-seal blocks), edited once. Same shape as a page composition. Footer settings carry structured links (`@calibra/links`), normalized phones / email / social handles and trust-seal identifiers only (`{ provider, id, code }`), never markup.
+         */
+        SiteComposition: {
+            zones: {
+                [key: string]: components["schemas"]["SectionInstance"][];
+            };
+            settings: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * PageComposition
          * @description One page's dynamic zones (ordered section lists) and page-level settings. Locked zones never appear.
          */
@@ -3916,13 +3948,14 @@ export interface components {
         };
         /**
          * DesignDocument
-         * @description Everything a shop customizes for one template: the theme and the composition of every composable page (`home`, `product`, `listing` for bazaar). At most 256 KB, 25 sections a page.
+         * @description Everything a shop customizes for one template: the theme, the site-wide regions every page shows (`site`: the footer) and the composition of every composable page (`home`, `product`, `listing` for bazaar). At most 256 KB, 25 sections a page. Schema `2` added `site`; a schema-`1` document (no `site`) is still accepted on write and read as schema 2 with the template's default footer.
          */
         DesignDocument: {
             /** @enum {integer} */
-            schema: 1;
+            schema: 2;
             template: string;
             theme: components["schemas"]["ThemeSettings"];
+            site: components["schemas"]["SiteComposition"];
             pages: {
                 [key: string]: components["schemas"]["PageComposition"];
             };
@@ -4192,6 +4225,21 @@ export interface components {
                 link: null | components["schemas"]["LinkValue"];
                 target: null | components["schemas"]["LinkTarget"];
             }[];
+        };
+        /**
+         * ComposerTrustSeal
+         * @description A trust seal's identifiers, read out of a pasted official snippet, plus the provider's verification page the storefront links to. eNamad: `id` digits + `code` (`Code=`); Samandehi: `id` digits + `code` (the verify `p=`); Ecunion: `id` the registered domain + `code` the token.
+         */
+        ComposerTrustSeal: {
+            /** @enum {string} */
+            provider: "enamad" | "samandehi" | "ecunion";
+            id: string;
+            code: string;
+            /**
+             * Format: uri
+             * @description Built from a fixed per-provider template (`https://trustseal.enamad.ir/?id=…&Code=…`, `https://logo.samandehi.ir/Verify.aspx?id=…&p=…`, `https://ecunion.ir/verify/<domain>?token=…`).
+             */
+            verify_url: string;
         };
         /** ComposerSamples */
         ComposerSamples: {
@@ -7137,6 +7185,44 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    composerSealsParse: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    provider: "enamad" | "samandehi" | "ecunion";
+                    /** @description The pasted snippet or verification URL. */
+                    input: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerTrustSeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     composerSamples: {

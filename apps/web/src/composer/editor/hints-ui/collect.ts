@@ -6,6 +6,8 @@ import {
     type SectionInstance,
     settingsDefaults,
     type TemplateManifest,
+    pageView,
+    sectionPathOf,
 } from "@calibra/composer";
 
 import { same } from "../state/delta";
@@ -46,14 +48,17 @@ export const dismissKey = (sectionId: string | null, hintId: string) => `${secti
 /** The field a hint points at (its "open the field" fix), if any. */
 export const hintField = (hint: Hint): string | null => (hint.action?.kind === "open_field" ? hint.action.field : null);
 
-/** Turns a server warning on `pages.<page>.zones.<zone>.<index>[.settings.<key>…]` into a section hint. */
+/**
+ * Turns a server warning on `pages.<page>.zones.<zone>.<index>[.settings.<key>…]` (or on a site-wide
+ * section, `site.zones.<zone>.<index>…`, shown on every page) into a section hint.
+ */
 export function warningHint(issue: Issue, doc: DesignDocument, page: string): { sectionId: string; hint: Hint } | null {
-    const [root, pageKey, zones, zone, index, settings, key] = issue.path;
-    if (root !== "pages" || pageKey !== page || zones !== "zones" || typeof zone !== "string" || typeof index !== "number")
-        return null;
+    const located = sectionPathOf(issue.path, page);
+    if (!located) return null;
     if (COVERED_BY_RULES.has(issue.code)) return null;
-    const section = doc.pages[page]?.zones[zone]?.[index];
+    const section = pageView(doc, page)?.zones[located.zone]?.[located.index];
     if (!section) return null;
+    const [settings, key] = located.rest;
     const field = settings === "settings" && typeof key === "string" ? key : null;
     return {
         sectionId: section.id,
@@ -151,7 +156,8 @@ export function collectHints(
         if (mapped) push(mapped.sectionId, mapped.hint);
     }
     const sections = new Map<string, SectionInstance>();
-    for (const list of Object.values(doc.pages[page]?.zones ?? {})) for (const section of list) sections.set(section.id, section);
+    for (const list of Object.values(pageView(doc, page)?.zones ?? {}))
+        for (const section of list) sections.set(section.id, section);
     const bySection = new Map<string, ShownHint[]>();
     let count = 0;
     for (const [sectionId, hints] of raw) {

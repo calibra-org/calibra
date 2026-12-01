@@ -1,6 +1,6 @@
 "use client";
 
-import { type Command, type ConstraintReason, type DesignDocument, findSection } from "@calibra/composer";
+import { type Command, type ConstraintReason, type DesignDocument, findSection, pageView } from "@calibra/composer";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -42,7 +42,8 @@ export function useSectionCommands() {
         const state = () => store.getState();
         const writable = () => state().lock.held && !state().lock.lost;
         const locate = (id: string, doc: DesignDocument = state().doc) => findSection(doc, state().page, id);
-        const zoneSize = (zone: string, doc: DesignDocument = state().doc) => doc.pages[state().page]?.zones[zone]?.length ?? 0;
+        const zoneSize = (zone: string, doc: DesignDocument = state().doc) =>
+            pageView(doc, state().page)?.zones[zone]?.length ?? 0;
 
         const run = (command: Command, label: string, options?: { coalesceKey?: string }): boolean => {
             const reason = store.dispatch(command, label, options);
@@ -125,9 +126,9 @@ export function useSectionCommands() {
                 const found = locate(id);
                 if (!found) return null;
                 const name = nameOf(found.section);
-                const before = new Set((state().doc.pages[state().page]?.zones[found.zone] ?? []).map((s) => s.id));
+                const before = new Set((pageView(state().doc, state().page)?.zones[found.zone] ?? []).map((s) => s.id));
                 if (!run({ op: "duplicate", page: state().page, id }, t("history.duplicate", { name }))) return null;
-                const copy = (state().doc.pages[state().page]?.zones[found.zone] ?? []).find((s) => !before.has(s.id));
+                const copy = (pageView(state().doc, state().page)?.zones[found.zone] ?? []).find((s) => !before.has(s.id));
                 announce(t("announce.duplicated", { name }));
                 if (copy) {
                     store.select(copy.id);
@@ -140,7 +141,7 @@ export function useSectionCommands() {
                 if (!found) return false;
                 const name = nameOf(found.section);
                 if (!run({ op: "remove", page: state().page, id }, t("history.remove", { name }))) return false;
-                const list = state().doc.pages[state().page]?.zones[found.zone] ?? [];
+                const list = pageView(state().doc, state().page)?.zones[found.zone] ?? [];
                 const neighbour = list[Math.min(found.index, list.length - 1)];
                 store.select(neighbour?.id ?? null, { scroll: false });
                 restoreFocusTo(neighbour?.id ?? null);
@@ -155,9 +156,9 @@ export function useSectionCommands() {
             },
             insert(zone: string, index: number, type: string): string | null {
                 const name = nameOf(type);
-                const before = new Set((state().doc.pages[state().page]?.zones[zone] ?? []).map((s) => s.id));
+                const before = new Set((pageView(state().doc, state().page)?.zones[zone] ?? []).map((s) => s.id));
                 if (!run({ op: "insert", page: state().page, zone, index, type }, t("history.insert", { name }))) return null;
-                const added = (state().doc.pages[state().page]?.zones[zone] ?? []).find((s) => !before.has(s.id));
+                const added = (pageView(state().doc, state().page)?.zones[zone] ?? []).find((s) => !before.has(s.id));
                 announce(t("announce.inserted", { name }));
                 if (added) {
                     store.select(added.id);

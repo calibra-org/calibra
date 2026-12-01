@@ -628,7 +628,6 @@ export const HOME_PAGE: PageDefinition = {
             accepts: [...BANNER_SECTIONS, ...HOME_SECTIONS].map((section) => section.type),
             max: 25,
         },
-        { key: "footer", label: "composer.zones.footer", locked: true, accepts: [] },
     ],
     settings: [],
     hints: [pageTooLong(20)],

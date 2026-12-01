@@ -2,8 +2,10 @@ import {
     canApply,
     type ConstraintReason,
     type DesignDocument,
+    isSiteZone,
     type SectionDefinition,
     type SectionGroup,
+    SITE_SCOPE,
     type TemplateManifest,
 } from "@calibra/composer";
 
@@ -39,7 +41,9 @@ export function galleryFor(
         .map((type) => manifest.sections[type])
         .filter(
             (definition): definition is SectionDefinition =>
-                definition !== undefined && definition.limits.insertable !== false && definition.pages.includes(page),
+                definition !== undefined &&
+                definition.limits.insertable !== false &&
+                definition.pages.includes(isSiteZone(manifest, page, zone) ? SITE_SCOPE : page),
         )
         .map((definition) => {
             const result = canApply(doc, manifest, { op: "insert", page, zone, index, type: definition.type });

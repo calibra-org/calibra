@@ -1,8 +1,8 @@
 # Provider logo sources
 
-Official brand marks of the third-party providers the operator panels name. Every file is a local copy; nothing is hotlinked. SVGs were trimmed by hand: the square brand mark was kept, the wordmark, editor metadata, `<style>` blocks and clip paths were removed, and the viewBox was tightened to the mark. Colours are the provider's own.
+Official brand marks of the third-party providers Calibra names: the operator panels (gateways, SMS, carriers) and the storefront footer (social networks, trust seals). Every file is a local copy; nothing is hotlinked. SVGs were trimmed by hand: the square brand mark was kept, the wordmark, editor metadata, `<style>` blocks and clip paths were removed, and the viewBox was tightened to the mark. Colours are the provider's own.
 
-A new integration adds its file here, a row below, and an entry in `../registry.ts`.
+A new integration adds its file here, a row below, and an entry in `../index.ts`.
 
 | File | Provider | Source | Retrieved | Notes |
 | --- | --- | --- | --- | --- |
@@ -22,5 +22,17 @@ A new integration adds its file here, a row below, and an entry in `../registry.
 | `alopeyk.logo.svg` | Alopeyk (الوپیک) | https://cdn.alopeyk.com/misc/website/images/original/layouts/logo.svg | 2026-11-30 | Round winged mark cut out of the header lockup. alopeyk.com did not respond, so the asset path was taken from the Wayback Machine copy of the homepage (https://web.archive.org/web/20260831093009/https://alopeyk.com/) and the file fetched from Alopeyk's own CDN. Exception to the cleanup rule: one clip path is kept, because the white speed lines extend past the blue disc and would show on a dark background without it. |
 | `snappbox.logo.svg` | Snapp Box (اسنپ باکس) | https://snapp-box.com/images/snappbox-logo.svg | 2026-11-30 | Snapp Box has no separate symbol; this is the stacked "Snapp! Box" wordmark from the header, with the Figma full-canvas clip path removed. |
 | `miare.logo.svg` | Miare (میاره) | https://www.miare.ir/wp-content/uploads/Sign-Purple-1.svg | 2026-11-30 | The purple circular sign the site uses as its favicon and apple-touch-icon; `<style>` classes inlined as fills, viewBox tightened to the circle. |
+| `instagram.logo.svg` | Instagram | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/instagram.svg | 2026-12-01 | Simple Icons (CC0), single-colour glyph; `role` and `<title>` removed. Drawn as a mask (`style: "mono"`). |
+| `telegram.logo.svg` | Telegram | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/telegram.svg | 2026-12-01 | Simple Icons (CC0), as above. |
+| `whatsapp.logo.svg` | WhatsApp | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/whatsapp.svg | 2026-12-01 | Simple Icons (CC0), as above. |
+| `aparat.logo.svg` | Aparat (آپارات) | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/aparat.svg | 2026-12-01 | Simple Icons (CC0; its source is aparat.com/logo), as above. |
+| `x.logo.svg` | X | https://cdn.jsdelivr.net/npm/simple-icons@16.39.0/icons/x.svg | 2026-12-01 | Simple Icons (CC0), as above. |
+| `linkedin.logo.svg` | LinkedIn | https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg | 2026-12-01 | Commons, public domain (author LinkedIn); Simple Icons dropped LinkedIn. The square and the "in" were joined into one even-odd path, so "in" is cut out. |
+| `bale.logo.svg` | Bale (بله) | https://bale.ai/logo/bale_logo.svg | 2026-12-01 | The round check mark cut out of the wordmark lockup; fill set to black for the mask. |
+| `eitaa.logo.svg` | Eitaa (ایتا) | https://eitaa.com/favicon.svg | 2026-12-01 | The squircle with the glyph cut out (even-odd); the white overlay copy of the glyph dropped. |
+| `rubika.logo.svg` | Rubika (روبیکا) | https://rubika.ir/static/images/logo.svg | 2026-12-01 | The hexagon mark without the wordmark; its 18 coloured triangles joined into one path (the cube reads as a hole), a 1.5-unit stroke closes hairline gaps. |
+| `enamad.logo.png` | eNamad (نماد اعتماد الکترونیکی) | https://trustseal.enamad.ir/logo.aspx?id=19077&Code=sScdOJOzhFxtcEqkjP7P | 2026-12-01 | The official seal image, cropped above its star row (a seal's stars are that shop's own rating; a shipped asset must not claim one) and trimmed: 99×88. |
+| `samandehi.logo.png` | Samandehi (نشان ملی ثبت رسانه‌های دیجیتال) | https://web.archive.org/web/20190624074223id_/https://logo.samandehi.ir/logo.aspx?id=1000011&p=nbpdlymalymalymalymanbpdnbpd | 2026-12-01 | The live host sits behind a JS challenge; the archived official image (same artwork Digikala self-hosts), trimmed: 113×138. |
+| `ecunion.logo.png` | Ecunion (اتحادیه کشوری کسب‌وکارهای مجازی) | https://ecunion.ir/bundles/pouyasoft/home/img/namad.png | 2026-12-01 | The official member badge from ecunion.ir, trimmed: 93×125. Ecunion publishes no seal image endpoint; shops host it themselves. |
 
-Calibra's own options (`cod`, `bank_transfer`, `mock`, `platform`, `log`, `smtp`) have no logo. They use icons from `@calibra/panel-kit/icons` instead.
+Calibra's own options (`cod`, `bank_transfer`, `mock`, `platform`, `log`, `smtp`) have no logo. The panels draw icons from `@calibra/panel-kit/icons` for them instead.

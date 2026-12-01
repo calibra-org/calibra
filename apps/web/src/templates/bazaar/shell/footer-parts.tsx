@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
+import { cn } from "../lib/cn";
+import type { FooterColumn } from "../lib/footer";
 import { Accordion } from "../ui/accordion";
-import { buttonClasses } from "../ui/styles";
-
-import type { FooterLinkGroup } from "./footer";
+import { buttonClasses, FOCUS_RING } from "../ui/styles";
 
 /** "Back to top" — smooth unless the shopper prefers reduced motion. */
 export function BackToTop() {
@@ -30,22 +30,38 @@ export function BackToTop() {
     );
 }
 
-/** The footer's link groups as accordion rows (phones). */
-export function FooterAccordion({ groups }: { groups: FooterLinkGroup[] }) {
+/** One footer link: internal ones through `ShopLink` (intent prefetch), external ones in a new tab. */
+export function FooterLinkItem({ link, className }: { link: FooterColumn["links"][number]; className?: string }) {
+    const classes = cn("rounded-control text-body text-muted-foreground hover:text-accent-ink", FOCUS_RING, className);
+    if (link.external) {
+        return (
+            <a href={link.href} target="_blank" rel="noopener" className={classes}>
+                {link.label}
+            </a>
+        );
+    }
+    return (
+        <ShopLink href={link.href} className={classes}>
+            {link.label}
+        </ShopLink>
+    );
+}
+
+/** The footer's link columns as accordion rows (phones): each row a 48px tap target. */
+export function FooterAccordion({ columns }: { columns: FooterColumn[] }) {
     return (
         <Accordion
             headingLevel={2}
             className="border-y border-divider"
-            items={groups.map((group) => ({
-                value: group.title,
-                title: group.title,
+            triggerClassName="min-h-12"
+            items={columns.map((column) => ({
+                value: column.key,
+                title: column.title,
                 content: (
-                    <ul className="flex flex-col gap-3 ps-1">
-                        {group.links.map((link) => (
-                            <li key={link.href}>
-                                <ShopLink href={link.href} className="text-body text-muted-foreground hover:text-accent-ink">
-                                    {link.label}
-                                </ShopLink>
+                    <ul className="flex flex-col ps-1 pb-2">
+                        {column.links.map((link) => (
+                            <li key={link.key}>
+                                <FooterLinkItem link={link} className="flex min-h-11 items-center" />
                             </li>
                         ))}
                     </ul>

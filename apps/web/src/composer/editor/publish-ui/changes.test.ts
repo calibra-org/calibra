@@ -8,7 +8,13 @@ import { summarizeChanges } from "./changes";
 function design(): DesignDocument {
     const pages: DesignDocument["pages"] = {};
     for (const [key, page] of Object.entries(BAZAAR_MANIFEST.pages)) pages[key] = page.defaultComposition();
-    return { schema: 1, template: "bazaar", theme: BAZAAR_MANIFEST.theme.defaults(), pages };
+    return {
+        schema: 2,
+        template: "bazaar",
+        theme: BAZAAR_MANIFEST.theme.defaults(),
+        site: BAZAAR_MANIFEST.site!.defaultComposition(),
+        pages,
+    };
 }
 
 function apply(doc: DesignDocument, ...commands: Command[]): DesignDocument {
@@ -22,6 +28,29 @@ function apply(doc: DesignDocument, ...commands: Command[]): DesignDocument {
 test("an unchanged draft has nothing to publish", () => {
     const doc = design();
     assert.deepEqual(summarizeChanges(doc, structuredClone(doc), BAZAAR_MANIFEST), { theme: false, pages: [], total: 0 });
+});
+
+test("a footer change is listed once, under the site, whichever page it was made on", () => {
+    const before = design();
+    const after = apply(
+        before,
+        { op: "move", page: "product", id: "d_footer_seals", zone: "footer", index: 0 },
+        { op: "hide", page: "listing", id: "d_footer_promises", device: "mobile", hidden: true },
+    );
+    const summary = summarizeChanges(before, after, BAZAAR_MANIFEST);
+    assert.deepEqual(
+        summary.pages.map((page) => page.page),
+        ["site"],
+    );
+    assert.deepEqual(
+        summary.pages[0]!.moved.map((section) => section.id),
+        ["d_footer_seals"],
+    );
+    assert.deepEqual(
+        summary.pages[0]!.visibility.map((section) => section.id),
+        ["d_footer_promises"],
+    );
+    assert.equal(summary.total, 2);
 });
 
 test("one drag is one move, however many sections it shifts", () => {

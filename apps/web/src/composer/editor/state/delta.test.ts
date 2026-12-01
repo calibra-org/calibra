@@ -8,7 +8,13 @@ import { frameDelta, fullPatch, same, share } from "./delta";
 function design(): DesignDocument {
     const pages: Record<string, PageComposition> = {};
     for (const [key, page] of Object.entries(BAZAAR_MANIFEST.pages)) pages[key] = page.defaultComposition();
-    return { schema: 1, template: "bazaar", theme: BAZAAR_MANIFEST.theme.defaults(), pages };
+    return {
+        schema: 2,
+        template: "bazaar",
+        theme: BAZAAR_MANIFEST.theme.defaults(),
+        site: BAZAAR_MANIFEST.site!.defaultComposition(),
+        pages,
+    };
 }
 
 function run(doc: DesignDocument, command: Command): DesignDocument {
@@ -114,14 +120,27 @@ test("share keeps every reference the server did not change", () => {
     assert.ok(same(shared, changed));
 });
 
-test("the full patch lists every zone's order and every section's visibility", () => {
+test("the full patch lists every zone's order and every section's visibility, the site-wide footer included", () => {
     const base = design();
     const patch = fullPatch(base, "home", BAZAAR_MANIFEST);
     assert.deepEqual(
         patch.orders?.find((order) => order.zone === "main")?.ids,
         main(base).map((section) => section.id),
     );
-    assert.equal(patch.hidden?.length, main(base).length);
+    const footer = base.site.zones.footer!;
+    assert.deepEqual(
+        patch.orders?.find((order) => order.zone === "footer")?.ids,
+        footer.map((section) => section.id),
+    );
+    assert.equal(patch.hidden?.length, main(base).length + footer.length);
+});
+
+test("a footer move is a plain order patch on whatever page is open", () => {
+    const base = design();
+    const footer = base.site.zones.footer!;
+    const moved = { ...base, site: { ...base.site, zones: { footer: [...footer].reverse() } } };
+    const delta = frameDelta(base, moved, "product", BAZAAR_MANIFEST);
+    assert.deepEqual(delta.patch.orders, [{ zone: "footer", ids: [...footer].reverse().map((section) => section.id) }]);
 });
 
 test("flipping a section's width is an attribute patch, no server render", () => {

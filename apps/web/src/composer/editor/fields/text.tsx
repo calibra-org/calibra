@@ -1,6 +1,6 @@
 "use client";
 
-import { checkPlainText, type LocalizedText, TEXT_LIMITS, type TextareaField, type TextField } from "@calibra/composer";
+import { checkPlainText, type LocalizedText, TEXT_LIMITS, type TextareaField, type TextField, pageView } from "@calibra/composer";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -35,14 +35,19 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
     const t = useTranslations("composer.editor");
     const id = fieldId(sectionId, field);
     const multiline = definition.kind === "textarea";
-    const max = Math.min(definition.maxLength, multiline ? TEXT_LIMITS.textarea : TEXT_LIMITS.text);
+    const long = definition.kind === "textarea" && definition.long === true;
+    const max = Math.min(
+        definition.maxLength,
+        multiline ? (long ? TEXT_LIMITS.paragraph : TEXT_LIMITS.textarea) : TEXT_LIMITS.text,
+    );
+    const maxNewlines = long ? 8 : 4;
     const [locale, setLocale] = useState<Locale>("fa");
     const [draft, setDraft] = useState<Record<Locale, string>>({ fa: value?.fa ?? "", en: value?.en ?? "" });
     const focused = useRef(false);
     const label = useLabel();
     const sectionLabel = useEditor((s) => {
         if (!sectionId) return null;
-        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+        for (const list of Object.values(pageView(s.doc, s.page)?.zones ?? {})) {
             const found = list.find((candidate) => candidate.id === sectionId);
             if (found) return s.manifest.sections[found.type]?.label ?? null;
         }
@@ -59,7 +64,7 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
     }, [value]);
 
     const current = draft[locale];
-    const checked = checkPlainText(current, { maxLength: max, multiline, maxNewlines: 4 });
+    const checked = checkPlainText(current, { maxLength: max, multiline, maxNewlines });
     const requiredMissing = definition.required === true && locale === "fa" && current.trim() === "";
     let error: string | null = null;
     if (!checked.ok) error = t(`issues.${checked.code}`, { max: checked.params?.max ?? max, min: 0 });
@@ -69,7 +74,7 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
         const nextDraft = { ...draft, [locale]: next };
         setDraft(nextDraft);
         const valid = (["fa", "en"] as const).every(
-            (key) => checkPlainText(nextDraft[key], { maxLength: max, multiline, maxNewlines: 4 }).ok,
+            (key) => checkPlainText(nextDraft[key], { maxLength: max, multiline, maxNewlines }).ok,
         );
         if (!valid || (definition.required && nextDraft.fa.trim() === "")) return;
         onChange(toLocalized(nextDraft));
@@ -133,7 +138,7 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
             }
         >
             {multiline ? (
-                <textarea {...props} rows={3} enterKeyHint="enter" onChange={(event) => update(event.target.value)} />
+                <textarea {...props} rows={long ? 7 : 3} enterKeyHint="enter" onChange={(event) => update(event.target.value)} />
             ) : (
                 <input
                     {...props}

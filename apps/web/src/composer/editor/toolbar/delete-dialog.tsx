@@ -1,5 +1,6 @@
 "use client";
 
+import { pageView } from "@calibra/composer";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
@@ -34,7 +35,7 @@ export function DeleteDialog() {
     const overlay = ui.confirmRemove;
     const request = overlay.payload;
     if (request === null) return null;
-    const section = Object.values(store.getState().doc.pages[store.getState().page]?.zones ?? {})
+    const section = Object.values(pageView(store.getState().doc, store.getState().page)?.zones ?? {})
         .flat()
         .find((candidate) => candidate.id === request.id);
     const name = section ? nameOf(section) : "";

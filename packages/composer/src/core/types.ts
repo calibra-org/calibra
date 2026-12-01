@@ -104,11 +104,24 @@ export interface ThemeSettings {
     };
 }
 
-/** Everything a shop customizes for one template. */
+/**
+ * The site-wide regions of a design (the footer): sections that render on EVERY page of the shop,
+ * edited once. Same shape as a page composition; its zones are the manifest's `site.zones`.
+ */
+export type SiteComposition = PageComposition;
+
+/**
+ * Everything a shop customizes for one template.
+ *
+ * Schema history: `1` had no `site`; `2` adds it (the site-wide footer). A version-1 document is
+ * read as version 2 with the template's default site composition ({@link upgradeDocument}).
+ */
 export interface DesignDocument {
-    schema: 1;
+    schema: 2;
     template: string;
     theme: ThemeSettings;
+    /** Site-wide regions shared by every page (the footer). */
+    site: SiteComposition;
     pages: Record<string, PageComposition>;
 }
 
@@ -154,7 +167,12 @@ export type IssueCode =
     | "picker_empty"
     | "slides_below_recommended"
     | "hidden_everywhere"
-    | "slides_all_expired";
+    | "slides_all_expired"
+    | "phone_invalid"
+    | "email_invalid"
+    | "social_invalid"
+    | "seal_invalid"
+    | "items_max";
 
 /** Why a command is not allowed: a message key (`composer.reasons.*`) plus its parameters. */
 export interface ConstraintReason {

@@ -1,0 +1,46 @@
+operationId: composerSealsParse
+summary: Read a trust seal's identifiers from its official snippet
+description: >
+    The footer's trust-seal block. The merchant pastes the provider's official embed snippet (or its
+    verification URL); only the seal's identifiers are read out of it and returned with the
+    verification URL the storefront links to. The pasted text is never stored or echoed: the
+    design stores `{ provider, id, code }` only. 422 `E_SEAL_UNRECOGNIZED` when the text holds no
+    valid verification URL of that provider. Limited like other editor writes.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [provider, input]
+                properties:
+                    provider:
+                        type: string
+                        enum: [enamad, samandehi, ecunion]
+                    input:
+                        type: string
+                        minLength: 1
+                        maxLength: 4000
+                        description: The pasted snippet or verification URL.
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerTrustSeal.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

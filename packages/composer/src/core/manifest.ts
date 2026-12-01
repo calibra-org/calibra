@@ -12,8 +12,38 @@ export interface TemplateManifest {
     theme: ThemeDefinition;
     pages: Record<string, PageDefinition>;
     sections: Record<string, SectionDefinition>;
+    /**
+     * The site-wide regions (the footer): zones whose sections live once in `document.site` and
+     * render on every page. A page shows such a zone by listing it with `site: true` (same key).
+     * Absent = the template has no site-wide region.
+     */
+    site?: SiteDefinition;
     /** Hard caps the validator enforces for every page / the whole document. */
     limits: { maxSectionsPerPage: number; maxDocumentBytes: number };
+}
+
+/**
+ * The pseudo page key site-wide sections name in their `pages` (`SectionDefinition.pages`), and the
+ * scope the validator and the commands use for `document.site`.
+ */
+export const SITE_SCOPE = "site";
+
+/** The site-wide regions of a template. */
+export interface SiteDefinition {
+    label: MessageKey;
+    /** The site zones (dynamic or locked), in render order. */
+    zones: ZoneDefinition[];
+    /** Site-level settings (none in v1). */
+    settings: FieldDefinition[];
+    /** At most this many sections across every site zone. */
+    maxSections: number;
+    /** What a shop renders before any edit: MUST equal the template's fixed chrome. */
+    defaultComposition(): PageComposition;
+}
+
+/** The site zone a page shows under `zone`, or `undefined` when `zone` is the page's own. */
+export function siteZoneOf(manifest: TemplateManifest, zone: string): ZoneDefinition | undefined {
+    return manifest.site?.zones.find((z) => z.key === zone);
 }
 
 /**
@@ -65,6 +95,11 @@ export interface ZoneDefinition {
     accepts: string[];
     min?: number;
     max?: number;
+    /**
+     * A site-wide zone shown on this page: its sections live in `document.site.zones[key]` (shared
+     * by every page), never in the page's own composition. The definition must be the site's own.
+     */
+    site?: boolean;
 }
 
 /** Gallery grouping of a section type. */

@@ -20,7 +20,9 @@ function read(locale: string, area: string): Catalog {
 
 /** `composer.*` the way `lib/i18n/composer-messages.ts` assembles it (section areas merged). */
 function composer(locale: string): Catalog {
-    const sections = ["sections-home", "sections-product", "sections-listing", "banners"].map((area) => read(locale, area));
+    const sections = ["sections-home", "sections-product", "sections-listing", "sections-footer", "banners"].map((area) =>
+        read(locale, area),
+    );
     return { ...read(locale, "common"), sections: Object.assign({}, ...sections) };
 }
 

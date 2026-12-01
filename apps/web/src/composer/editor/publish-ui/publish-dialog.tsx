@@ -1,6 +1,6 @@
 "use client";
 
-import { type DesignDocument, findSection, type Issue, type SectionInstance } from "@calibra/composer";
+import { type DesignDocument, findSection, type Issue, type SectionInstance, SITE_SCOPE } from "@calibra/composer";
 import { ArrowUpDown, Eye, Palette, PencilLine, Plus, Rocket, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
@@ -164,7 +164,11 @@ export function SummaryList({ summary }: { summary: ChangeSummary }) {
             {summary.pages.map((page) => (
                 <div key={page.page} className="flex flex-col gap-2">
                     <h4 className="text-caption font-bold text-muted-foreground">
-                        {label(manifest.pages[page.page]?.label ?? page.page)}
+                        {label(
+                            manifest.pages[page.page]?.label ??
+                                (page.page === SITE_SCOPE ? manifest.site?.label : undefined) ??
+                                page.page,
+                        )}
                     </h4>
                     <ul className="flex flex-col gap-2">
                         {page.added.length > 0
@@ -221,8 +225,10 @@ function Warnings({ warnings, doc }: { warnings: Issue[]; doc: DesignDocument })
     const t = useTranslations("composer.editor.publish");
     const label = useLabel();
     const nameOf = useSectionName();
+    const current = useEditor((s) => s.page);
     const items = warnings.flatMap((issue, index) => {
-        const page = issue.path[1];
+        /** A site-wide section (the footer) shows on every page: find it from the page being edited. */
+        const page = issue.path[0] === "site" ? current : issue.path[1];
         if (typeof page !== "string") return [];
         const mapped = warningHint(issue, doc, page);
         const located = mapped ? findSection(doc, page, mapped.sectionId) : null;

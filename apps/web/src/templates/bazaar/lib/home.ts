@@ -290,9 +290,9 @@ export interface BadgeItem {
 
 /**
  * The badges to render: only icons the storefront can draw (`known`), only items with a title in this
- * locale, at most four.
+ * locale, at most `limit` (four on the home strip).
  */
-export function badgeItems(items: unknown, locale: string, known: ReadonlySet<string>): BadgeItem[] {
+export function badgeItems(items: unknown, locale: string, known: ReadonlySet<string>, limit = 4): BadgeItem[] {
     if (!Array.isArray(items)) return [];
     const out: BadgeItem[] = [];
     for (const item of items) {
@@ -301,7 +301,7 @@ export function badgeItems(items: unknown, locale: string, known: ReadonlySet<st
         const title = settingText((item as { title?: unknown }).title, locale);
         if (!title) continue;
         out.push({ icon, title, body: settingText((item as { body?: unknown }).body, locale) });
-        if (out.length === 4) break;
+        if (out.length === limit) break;
     }
     return out;
 }

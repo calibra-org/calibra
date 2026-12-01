@@ -1,5 +1,5 @@
 import "server-only";
-import type { SectionInstance } from "@calibra/composer";
+import { type SectionInstance, SITE_SCOPE, zoneSections } from "@calibra/composer";
 import { Suspense, type ReactNode } from "react";
 
 import { renderPlan } from "./plan";
@@ -7,7 +7,8 @@ import { SectionBoundary } from "./section-boundary";
 import type { PageContext, RendererRegistry, ResolvedDesign, SectionRenderer, TemplateKit } from "./types";
 
 /**
- * Renders one dynamic zone of a page from its composition. Every section's `load()` starts before
+ * Renders one dynamic zone of a page from its composition (`page` = `SITE_SCOPE` renders a
+ * site-wide zone, e.g. the footer the shop chrome draws on every page). Every section's `load()` starts before
  * anything renders (nothing waterfalls); the first `eager` visible sections are awaited (in the
  * first HTML, like the hand-written pages' above-the-fold part), every later one streams behind
  * its own Suspense boundary with the renderer's skeleton. Each section renders inside a
@@ -30,7 +31,7 @@ export async function Zone<Shell>({
     kit: TemplateKit;
     eager?: number;
 }) {
-    const sections = design.document.pages[page]?.zones[zone] ?? [];
+    const sections = page === SITE_SCOPE ? (design.document.site?.zones[zone] ?? []) : zoneSections(design.document, page, zone);
     const plan = renderPlan(sections, { eager, edit: design.edit !== null, known: (type) => Object.hasOwn(renderers, type) });
     const loads = plan.map(({ section }) => {
         const renderer = renderers[section.type] as SectionRenderer<Record<string, unknown>, Shell> | undefined;

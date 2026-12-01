@@ -13,3 +13,7 @@ export * from "./core/text";
 export * from "./core/theme";
 export * from "./core/validate";
 export * from "./core/ops";
+export * from "./core/scope";
+export * from "./core/social";
+export * from "./core/seals";
+export * from "./core/contact";
