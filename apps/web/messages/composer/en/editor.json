@@ -51,6 +51,8 @@
         "drag": "Drag to move",
         "moveUp": "Move up one step",
         "moveDown": "Move down one step",
+        "moveLeft": "Move left one step",
+        "moveRight": "Move right one step",
         "visibility": "Show on devices",
         "showOnMobile": "Show on phones",
         "showOnDesktop": "Show on desktop",

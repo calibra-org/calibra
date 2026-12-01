@@ -26,7 +26,7 @@ export function Footer({ brand, children }: { brand: ShopBrand; children: ReactN
                     <BrandMark brand={brand} />
                     <BackToTop />
                 </div>
-                <div data-footer-zone="" className="flex flex-wrap gap-x-10 gap-y-8 lg:gap-y-10">
+                <div data-footer-zone="" className="flex flex-wrap items-start gap-x-10 gap-y-8 lg:gap-y-10">
                     {children}
                 </div>
             </Container>
