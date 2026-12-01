@@ -34,7 +34,11 @@ export function isInvertedWindow(start: ScheduleValue, end: ScheduleValue): bool
 }
 
 /** The default window for new deals: from now until the shop's midnight `days` days on. */
-export function defaultWindow(now: Date = new Date(), days = 1, timeZone: string = SHOP_TIME_ZONE): { start: ScheduleValue; end: ScheduleValue } {
+export function defaultWindow(
+    now: Date = new Date(),
+    days = 1,
+    timeZone: string = SHOP_TIME_ZONE,
+): { start: ScheduleValue; end: ScheduleValue } {
     return {
         start: isoToSchedule(now.toISOString(), timeZone),
         end: { date: addDays(todayIn(timeZone, now), days), time: "00:00" },
