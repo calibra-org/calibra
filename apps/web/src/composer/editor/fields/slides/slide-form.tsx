@@ -3,17 +3,19 @@
 import type { LocalizedText, LocalizedValue, Slide, SlidesField } from "@calibra/composer";
 import { type SlideStatus, slideStatus } from "@calibra/composer/bazaar";
 import type { LinkValue } from "@calibra/links";
+import { isoToWallTime } from "@calibra/shared/date-time";
 import { Trash2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 
 import { LocalizedInput } from "../../i18n/localized-input";
 import type { LocalizedRule } from "../../i18n/model";
 import { Button, Field, Input, Switch } from "../../ui";
+import { DateTimeField } from "../date-time/date-time-field";
 import { LinkField } from "../link-picker/link-field";
 
 import { ImageSlot } from "./image-slot";
-import { fromLocalInput, scheduleLabel, SLIDE_TEXT, type SlideTextKey, toLocalInput, windowProblem } from "./model";
+import { SLIDE_TEXT, type SlideTextKey, windowProblem } from "./model";
 
 export const STATUS_TONE: Record<SlideStatus, string> = {
     live: "bg-success-soft text-success-ink",
@@ -52,7 +54,6 @@ export function SlideForm({
     onRemove: () => void;
 }) {
     const t = useTranslations("composer.sections.slides_editor");
-    const uiLocale = useLocale();
     const status = slideStatus(slide, now);
     const has = (key: (typeof field.fields)[number]) => field.fields.includes(key);
     const copy: SlideTextKey[] = ["alt", ...(["title", "subtitle", "cta"] as const).filter((key) => has(key))];
@@ -122,7 +123,6 @@ export function SlideForm({
                     key={`${slide.starts_at ?? ""}|${slide.ends_at ?? ""}`}
                     startsAt={slide.starts_at ?? null}
                     endsAt={slide.ends_at ?? null}
-                    locale={uiLocale}
                     disabled={disabled}
                     onCommit={(starts_at, ends_at) =>
                         onPatch({ starts_at: starts_at ?? undefined, ends_at: ends_at ?? undefined })
@@ -211,82 +211,58 @@ function SlideLink({
 function Schedule({
     startsAt,
     endsAt,
-    locale,
     disabled,
     onCommit,
 }: {
     startsAt: string | null;
     endsAt: string | null;
-    locale: string;
     disabled: boolean;
     onCommit: (startsAt: string | null, endsAt: string | null) => void;
 }) {
     const t = useTranslations("composer.sections.slides_editor");
     const startId = useId();
     const endId = useId();
-    const [start, setStart] = useState(toLocalInput(startsAt));
-    const [end, setEnd] = useState(toLocalInput(endsAt));
-    const problem = windowProblem(fromLocalInput(start), fromLocalInput(end));
+    const [start, setStart] = useState<string | null>(startsAt);
+    const [end, setEnd] = useState<string | null>(endsAt);
+    const problem = windowProblem(start, end);
 
-    const commit = (nextStart: string, nextEnd: string) => {
-        const from = fromLocalInput(nextStart);
-        const to = fromLocalInput(nextEnd);
-        if (windowProblem(from, to)) return;
-        onCommit(from, to);
+    /** Writes the window when it is acceptable; a reversed pair stays local with an inline error until fixed. */
+    const commit = (nextStart: string | null, nextEnd: string | null) => {
+        setStart(nextStart);
+        setEnd(nextEnd);
+        if (windowProblem(nextStart, nextEnd)) return;
+        onCommit(nextStart, nextEnd);
     };
 
-    const summary = (iso: string | null) => (iso ? scheduleLabel(iso, locale) : null);
+    const startDay = start ? isoToWallTime(start)?.ymd : undefined;
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-body-sm font-bold">{t("schedule")}</legend>
-            <div className="grid grid-cols-2 gap-2">
-                <Field label={t("starts_at")} htmlFor={startId} hint={summary(startsAt) ?? undefined}>
-                    <Input
-                        id={startId}
-                        type="datetime-local"
-                        dir="ltr"
-                        value={start}
-                        disabled={disabled}
-                        aria-describedby={`${startId}-message`}
-                        onChange={(event) => {
-                            setStart(event.target.value);
-                            commit(event.target.value, end);
-                        }}
-                    />
-                </Field>
-                <Field
-                    label={t("ends_at")}
-                    htmlFor={endId}
-                    hint={summary(endsAt) ?? undefined}
-                    error={problem ? t("window_order") : null}
-                >
-                    <Input
-                        id={endId}
-                        type="datetime-local"
-                        dir="ltr"
-                        value={end}
-                        disabled={disabled}
-                        invalid={problem !== null}
-                        aria-describedby={`${endId}-message`}
-                        onChange={(event) => {
-                            setEnd(event.target.value);
-                            commit(start, event.target.value);
-                        }}
-                    />
-                </Field>
-            </div>
-            {startsAt || endsAt ? (
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    className="self-start"
+            <Field label={t("starts_at")} htmlFor={startId}>
+                <DateTimeField
+                    id={startId}
+                    label={t("starts_at")}
+                    value={start}
                     disabled={disabled}
-                    onClick={() => {
-                        setStart("");
-                        setEnd("");
-                        onCommit(null, null);
-                    }}
-                >
+                    describedBy={`${startId}-message`}
+                    onChange={(next) => commit(next, end)}
+                />
+            </Field>
+            <Field label={t("ends_at")} htmlFor={endId} error={problem ? t("window_order") : null}>
+                <DateTimeField
+                    id={endId}
+                    label={t("ends_at")}
+                    value={end}
+                    defaultTime="23:59"
+                    bounds={{ min: startDay }}
+                    disabled={disabled}
+                    invalid={problem !== null}
+                    describedBy={`${endId}-message`}
+                    onChange={(next) => commit(start, next)}
+                />
+            </Field>
+            {start || end ? (
+                <Button size="sm" variant="ghost" className="self-start" disabled={disabled} onClick={() => commit(null, null)}>
                     {t("clear")}
                 </Button>
             ) : (
