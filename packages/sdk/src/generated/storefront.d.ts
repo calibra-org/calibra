@@ -4626,6 +4626,8 @@ export interface components {
             revision: number;
             hash: string;
             published_version_id: number | null;
+            /** @description The shop's address from General settings, so the canvas shows a contact section as shoppers will see it. */
+            business_address: null | components["schemas"]["StorefrontBusinessAddress"];
         };
         /** ComposerPageDraftWrite */
         ComposerPageDraftWrite: {
