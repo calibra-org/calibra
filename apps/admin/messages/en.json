@@ -1216,6 +1216,7 @@
                 "currency": "Toman",
                 "manageStock": "Manage stock",
                 "manageStockHint": "Track stock at the product level",
+                "variableStockHint": "A variable product's stock is set per variation on the product page.",
                 "stockQuantity": "Stock quantity",
                 "stockStatus": "Stock status",
                 "lowStockThreshold": "Low-stock threshold",

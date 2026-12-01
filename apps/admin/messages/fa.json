@@ -1216,6 +1216,7 @@
                 "currency": "تومان",
                 "manageStock": "مدیریت موجودی",
                 "manageStockHint": "موجودی را در سطح این محصول مدیریت کن",
+                "variableStockHint": "موجودی کالای چندنسخه‌ای برای هر نسخه جداگانه در صفحهٔ کالا تنظیم می‌شود.",
                 "stockQuantity": "تعداد موجودی",
                 "stockStatus": "وضعیت موجودی",
                 "lowStockThreshold": "آستانه کم‌موجود",
