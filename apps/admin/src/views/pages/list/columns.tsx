@@ -123,7 +123,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             cell: ({ row }) => <RowMenu row={row.original} ctx={ctx} />,
             enableSorting: false,
             enableHiding: false,
-            size: 56,
+            size: 120,
         },
     ];
 }
@@ -133,8 +133,37 @@ function RowMenu({ row, ctx }: { row: AdminPageSummary; ctx: PageColumnContext }
     const { t } = ctx;
     const trashed = row.deleted_at !== null;
     const storeUrl = row.display_status === "published" ? ctx.storeUrl(row.slug) : null;
+    const title = pageTitle(row.title, ctx.locale);
     return (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-0.5">
+            {!trashed && ctx.composable ? (
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("actions.editInComposerFor", { title })}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        ctx.onEditInComposer(row);
+                    }}
+                    data-testid="page-row-design"
+                >
+                    <Palette className="size-4" aria-hidden="true" />
+                </IconButton>
+            ) : null}
+            {storeUrl !== null ? (
+                <IconButton variant="ghost" size="sm" asChild aria-label={t("actions.viewOnStoreFor", { title })}>
+                    <a
+                        href={storeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(event) => event.stopPropagation()}
+                        data-testid="page-row-view"
+                    >
+                        <ExternalLink className="size-4" aria-hidden="true" />
+                    </a>
+                </IconButton>
+            ) : null}
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={(props) => (
@@ -143,7 +172,7 @@ function RowMenu({ row, ctx }: { row: AdminPageSummary; ctx: PageColumnContext }
                             type="button"
                             variant="ghost"
                             size="sm"
-                            aria-label={t("table.actionsFor", { title: pageTitle(row.title, ctx.locale) })}
+                            aria-label={t("table.actionsFor", { title })}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 props.onClick?.(event);

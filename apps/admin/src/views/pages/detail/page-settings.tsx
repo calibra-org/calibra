@@ -222,7 +222,9 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             {errors.titleEn ??
                                 (saved.titleEn !== "" && (values.titleEn ?? "").trim() === ""
                                     ? t("titleEnRemoved")
-                                    : t("titleEnHint"))}
+                                    : (values.titleEn ?? "").trim() !== ""
+                                      ? t("titleEnLiveHint")
+                                      : t("titleEnHint"))}
                         </span>
                     </div>
                     <div className="flex flex-col gap-2 md:col-span-2">
@@ -366,6 +368,10 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                 subtitle={
                     dirty ? (
                         t("unsaved")
+                    ) : storeUrl !== null ? (
+                        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs hover:underline">
+                            <bdi dir="ltr">{readablePagePath(page.slug)}</bdi>
+                        </a>
                     ) : (
                         <bdi dir="ltr" className="text-xs">
                             {readablePagePath(page.slug)}
@@ -400,6 +406,14 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             >
                                 <Palette className="me-2 size-4" aria-hidden="true" />
                                 {tp("actions.editInComposer")}
+                            </Button>
+                        ) : null}
+                        {storeUrl !== null && !dirty ? (
+                            <Button variant="outline" asChild>
+                                <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
+                                    <ExternalLink className="me-2 size-4" aria-hidden="true" />
+                                    {tp("actions.viewOnStore")}
+                                </a>
                             </Button>
                         ) : null}
                         {trashed ? (

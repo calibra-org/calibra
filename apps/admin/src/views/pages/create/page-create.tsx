@@ -34,7 +34,6 @@ import {
     pageErrorCode,
     pageFieldErrors,
     type PageFormField,
-    pageTitle,
     slugBlocksSave,
     type SlugState,
 } from "#/lib/pages/page-helpers";
@@ -156,7 +155,7 @@ export function PageCreate() {
                 actions={
                     <Button variant="ghost" asChild>
                         <Link href={"/pages" as never}>
-                            <ArrowLeft className="me-2 size-4" aria-hidden="true" />
+                            <ArrowLeft className="me-2 size-4 rtl:rotate-180" aria-hidden="true" />
                             {t("back")}
                         </Link>
                     </Button>
@@ -200,7 +199,7 @@ export function PageCreate() {
                                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                                         <span className="flex items-center gap-2">
                                             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                            <span className="truncate font-medium text-sm">{pageTitle(item.title, locale)}</span>
+                                            <span className="truncate font-medium text-sm">{tp(`presetNames.${item.key}`)}</span>
                                         </span>
                                         <span className="line-clamp-2 text-muted-foreground text-xs">
                                             {t(`presets.${item.key}`)}
@@ -273,7 +272,7 @@ export function PageCreate() {
                             data-testid="page-title-en"
                         />
                         <span className={errors.titleEn !== undefined ? "text-danger text-xs" : "text-muted-foreground text-xs"}>
-                            {errors.titleEn ?? t("titleEnHint")}
+                            {errors.titleEn ?? (titleEn.trim() !== "" ? t("titleEnLiveHint") : t("titleEnHint"))}
                         </span>
                     </div>
                     <div className="md:col-span-2">

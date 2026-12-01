@@ -207,7 +207,7 @@ export interface ReferenceGroup {
 export function groupReferences(references: readonly PageReference[]): ReferenceGroup[] {
     const groups = new Map<string, ReferenceGroup & { sectionIds: Set<string> }>();
     for (const ref of references) {
-        const isPage = ref.surface === "page_draft" || ref.surface === "page_published";
+        const isPage = ref.surface === "page_draft" || ref.surface === "page_published" || ref.surface === "page_scheduled";
         const scope = isPage ? null : ref.page_key;
         const key = isPage ? `page:${ref.page_id}` : `design:${scope ?? ""}`;
         let group = groups.get(key);
@@ -230,6 +230,17 @@ export function groupReferences(references: readonly PageReference[]): Reference
         group.sections = Math.max(1, group.sectionIds.size);
     }
     return [...groups.values()].map(({ sectionIds: _ignored, ...group }) => group);
+}
+
+/**
+ * Where to fix a reference in the Composer: the linking content page itself, else the design page it
+ * lives on (a footer link is edited from any page; the home page is the natural place). `null` for
+ * an unknown design page.
+ */
+export function referenceComposerTarget(group: Pick<ReferenceGroup, "pageId" | "scope">): string | null {
+    if (group.pageId !== null) return `page:${group.pageId}`;
+    if (group.scope === "footer" || group.scope === null) return "home";
+    return group.scope === "home" || group.scope === "product" || group.scope === "listing" ? group.scope : null;
 }
 
 /** Whether the shop's footer (the site scope of the main design) links to the page. */
@@ -261,4 +272,25 @@ export function seoDescriptionHint(value: string): LengthHint {
 /** The recommended presets (About, Contact, Terms, …) the shop has no page for yet. */
 export function recommendedToCreate(presets: readonly AdminPagePreset[]): AdminPagePreset[] {
     return presets.filter((preset) => preset.recommended && !preset.exists);
+}
+
+/**
+ * The `<title>` the storefront renders: the merchant's SEO title as is, else the page title with the
+ * shop name after it (the storefront layout's `"%s | {shop}"` template).
+ */
+export function snippetTitle(seoTitle: string, pageName: string, shopName: string | null): string {
+    if (seoTitle.trim()) return seoTitle.trim();
+    const name = pageName.trim();
+    if (!name) return "";
+    return shopName ? `${name} | ${shopName}` : name;
+}
+
+/** The storefront's host (`volta.example.com`) for the address line, or `""` when unknown. */
+export function shopHost(origin: string | null): string {
+    if (!origin) return "";
+    try {
+        return new URL(origin).host;
+    } catch {
+        return "";
+    }
 }

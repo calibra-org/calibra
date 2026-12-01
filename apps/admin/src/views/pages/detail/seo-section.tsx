@@ -14,11 +14,14 @@ import { formatNumber } from "#/lib/format";
 import {
     type LengthHint,
     readablePagePath,
+    shopHost,
+    snippetTitle,
     SEO_DESCRIPTION_SOFT_MAX,
     SEO_TITLE_SOFT_MAX,
     seoDescriptionHint,
     seoTitleHint,
 } from "#/lib/pages/page-helpers";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
 
 import type { PageSettingsValues } from "./form";
@@ -47,6 +50,7 @@ function Counter({ length, hint, max, locale }: { length: number; hint: LengthHi
  * the page has an English title, because the API ignores English SEO otherwise.
  */
 export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Partial<Record<string, string>> }) {
+    const shop = useShopInfo();
     const t = useTranslations("Pages.seo");
     const adminLocale = useLocale() as Locale;
     const { control, register } = useFormContext<PageSettingsValues>();
@@ -134,9 +138,9 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
             </div>
 
             <SnippetPreview
-                title={seoTitle.trim() || pageName.trim()}
+                title={snippetTitle(seoTitle, pageName, shop?.name ?? null)}
                 description={seoDescription.trim()}
-                path={`${active === "en" ? "/en" : ""}${readablePagePath(values.slug ?? "")}`}
+                path={`${shopHost(shop?.storefrontUrl ?? null)}${active === "en" ? "/en" : ""}${readablePagePath(values.slug ?? "")}`}
                 dir={dir}
                 lang={active}
             />

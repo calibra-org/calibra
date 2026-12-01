@@ -4,6 +4,8 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import type { ComposerTarget } from "#/components/composer/customize-shop";
+import { launchComposer } from "#/components/composer/launch-composer";
 import {
     AlertDialogContent,
     AlertDialogDescription,
@@ -14,9 +16,15 @@ import {
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
-import { AlertTriangle } from "#/icons";
+import { AlertTriangle, Palette } from "#/icons";
 import { runWithToast } from "#/lib/mutation-toast";
-import { groupReferences, pageErrorCode, pageTitle, referencesFromError } from "#/lib/pages/page-helpers";
+import {
+    groupReferences,
+    pageErrorCode,
+    pageTitle,
+    referenceComposerTarget,
+    referencesFromError,
+} from "#/lib/pages/page-helpers";
 import { type PageReference, usePageReferences } from "#/lib/queries/pages";
 import { cn } from "#/lib/utils";
 
@@ -224,6 +232,9 @@ export function DeletePageDialog({
     const references = refused ?? fetched.data;
     const linked = references !== undefined && references.length > 0;
     const loading = refused === null && fetched.isPending && fetched.fetchStatus !== "idle";
+    /** "Remove the link first" comes with a way there: the first place that links, opened in the Composer. */
+    const firstGroup = references ? groupReferences(references)[0] : undefined;
+    const firstTarget = firstGroup ? referenceComposerTarget(firstGroup) : null;
 
     const confirm = async () => {
         try {
@@ -260,6 +271,19 @@ export function DeletePageDialog({
                 tone="danger"
                 message={(count) => t("deleteLinked", { count })}
             />
+            {linked && firstTarget !== null ? (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={() => launchComposer(firstTarget as ComposerTarget, locale)}
+                    data-testid="page-delete-open-composer"
+                >
+                    <Palette className="me-2 size-4" aria-hidden="true" />
+                    {t("deleteOpenComposer")}
+                </Button>
+            ) : null}
         </PageConfirmShell>
     );
 }

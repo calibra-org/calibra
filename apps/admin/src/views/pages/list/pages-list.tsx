@@ -17,7 +17,7 @@ import {
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { toast } from "#/components/ui/toast";
-import { Info, Plus, Sparkles } from "#/icons";
+import { ExternalLink, Info, Palette, Plus, Sparkles } from "#/icons";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
@@ -138,7 +138,18 @@ export function PagesList() {
     const clearFilters = useCallback(() => tv.resetFilters({ q: "", status: inTrash ? "trash" : "all" }), [tv, inTrash]);
 
     const meta = list.data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
-    const renderCard = useCallback((row: Row<AdminPageSummary>) => <PageCard page={row.original} locale={locale} />, [locale]);
+    const renderCard = useCallback(
+        (row: Row<AdminPageSummary>) => (
+            <PageCard
+                page={row.original}
+                locale={locale}
+                storeUrl={row.original.display_status === "published" ? actions.storeUrl(row.original.slug) : null}
+                onDesign={composable && row.original.deleted_at === null ? () => actions.editInComposer(row.original.id) : null}
+                labels={{ design: t("actions.editInComposer"), view: t("actions.viewOnStore") }}
+            />
+        ),
+        [locale, actions, composable, t],
+    );
     const openRow = useCallback((row: AdminPageSummary) => router.push(`/pages/${row.id}` as never), [router]);
 
     return (
@@ -147,7 +158,7 @@ export function PagesList() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {composable && missingRecommended.length > 0 ? (
                             <Button
                                 variant="outline"
@@ -186,6 +197,9 @@ export function PagesList() {
                     <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{t("notComposable.title")}</span>
                         <span className="text-muted-foreground">{t("notComposable.body")}</span>
+                        <Link href={"/design" as never} className="self-start font-medium text-primary hover:underline">
+                            {t("notComposable.designLink")}
+                        </Link>
                     </div>
                 </div>
             )}
@@ -223,12 +237,12 @@ export function PagesList() {
                 onRowOpen={openRow}
                 renderCard={renderCard}
                 emptyAction={
-                    composable && !inTrash
+                    composable && !inTrash && !hasActiveFilters
                         ? { label: t("newPage"), onClick: () => router.push("/pages/new" as never) }
                         : undefined
                 }
                 emptySecondaryAction={
-                    composable && !inTrash && missingRecommended.length > 0
+                    composable && !inTrash && !hasActiveFilters && missingRecommended.length > 0
                         ? { label: t("createRecommended"), onClick: () => void createRecommended() }
                         : undefined
                 }
@@ -311,21 +325,53 @@ export function PagesList() {
     );
 }
 
-/** The phone card for one page: title, address, status and the last update. */
-const PageCard = memo(function PageCard({ page, locale }: { page: AdminPageSummary; locale: Locale }) {
+/** The phone card for one page: title, address, status and the last update, then Design / View. */
+const PageCard = memo(function PageCard({
+    page,
+    locale,
+    storeUrl,
+    onDesign,
+    labels,
+}: {
+    page: AdminPageSummary;
+    locale: Locale;
+    storeUrl: string | null;
+    onDesign: (() => void) | null;
+    labels: { design: string; view: string };
+}) {
     const path = readablePagePath(page.slug);
     return (
-        <Link prefetch={false} href={`/pages/${page.id}` as never} className="flex flex-col gap-1">
-            <span className="truncate font-medium">
-                <bdi>{pageTitle(page.title, locale)}</bdi>
-            </span>
-            <span className="block truncate text-muted-foreground text-xs">
-                <bdi dir="ltr">{path}</bdi>
-            </span>
-            <div className="flex items-center justify-between gap-2 text-xs">
-                <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />
-                <span className="text-muted-foreground">{formatDate(page.updated_at, locale)}</span>
-            </div>
-        </Link>
+        <div className="flex flex-col gap-2">
+            <Link prefetch={false} href={`/pages/${page.id}` as never} className="flex flex-col gap-1">
+                <span className="truncate font-medium">
+                    <bdi>{pageTitle(page.title, locale)}</bdi>
+                </span>
+                <span className="block truncate text-muted-foreground text-xs">
+                    <bdi dir="ltr">{path}</bdi>
+                </span>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                    <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />
+                    <span className="text-muted-foreground">{formatDate(page.updated_at, locale)}</span>
+                </div>
+            </Link>
+            {onDesign !== null || storeUrl !== null ? (
+                <div className="flex flex-wrap gap-2">
+                    {onDesign !== null ? (
+                        <Button type="button" variant="outline" size="sm" onClick={onDesign}>
+                            <Palette className="me-1.5 size-3.5" aria-hidden="true" />
+                            {labels.design}
+                        </Button>
+                    ) : null}
+                    {storeUrl !== null ? (
+                        <Button variant="ghost" size="sm" asChild>
+                            <a href={storeUrl} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="me-1.5 size-3.5" aria-hidden="true" />
+                                {labels.view}
+                            </a>
+                        </Button>
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
     );
 });

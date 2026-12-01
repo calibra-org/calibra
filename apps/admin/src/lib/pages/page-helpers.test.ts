@@ -12,10 +12,13 @@ import {
     pageTitle,
     readablePagePath,
     recommendedToCreate,
+    referenceComposerTarget,
     referencesFromError,
     seoDescriptionHint,
     seoTitleHint,
+    shopHost,
     slugBlocksSave,
+    snippetTitle,
     slugState,
     statusTone,
     storefrontPageUrl,
@@ -204,5 +207,38 @@ describe("recommendedToCreate", () => {
         });
         const out = recommendedToCreate([preset("about", true, true), preset("terms", true, false), preset("faq", false, false)]);
         expect(out.map((item) => item.key)).toEqual(["terms"]);
+    });
+});
+
+describe("search snippet", () => {
+    it("titles like the storefront: the SEO title as is, else the page title and the shop name", () => {
+        expect(snippetTitle("  Our story  ", "About", "Volta")).toBe("Our story");
+        expect(snippetTitle("", "درباره ما", "ولتا")).toBe("درباره ما | ولتا");
+        expect(snippetTitle("", "About", null)).toBe("About");
+        expect(snippetTitle("", "  ", "Volta")).toBe("");
+    });
+
+    it("shows the store's host on the address line", () => {
+        expect(shopHost("https://volta.example.com")).toBe("volta.example.com");
+        expect(shopHost("http://localhost:13001/")).toBe("localhost:13001");
+        expect(shopHost(null)).toBe("");
+        expect(shopHost("not a url")).toBe("");
+    });
+});
+
+describe("referenceComposerTarget", () => {
+    it("opens the linking page, else the design page the link lives on", () => {
+        expect(referenceComposerTarget({ pageId: 7, scope: null })).toBe("page:7");
+        expect(referenceComposerTarget({ pageId: null, scope: "footer" })).toBe("home");
+        expect(referenceComposerTarget({ pageId: null, scope: "listing" })).toBe("listing");
+        expect(referenceComposerTarget({ pageId: null, scope: "content" })).toBeNull();
+    });
+
+    it("a scheduled publish counts as a page reference (draft side)", () => {
+        const groups = groupReferences([
+            { surface: "page_scheduled", page_id: 4, page_key: "content", section_id: "s1", label: { fa: "x" } },
+        ] as PageReference[]);
+        expect(groups).toHaveLength(1);
+        expect(groups[0]).toMatchObject({ pageId: 4, live: false, draft: true });
     });
 });

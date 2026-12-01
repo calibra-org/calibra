@@ -3,9 +3,11 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { ComposerTarget } from "#/components/composer/customize-shop";
+import { launchComposer } from "#/components/composer/launch-composer";
 import { FileText, Palette } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
-import { groupReferences, pageTitle, type ReferenceGroup } from "#/lib/pages/page-helpers";
+import { groupReferences, pageTitle, referenceComposerTarget, type ReferenceGroup } from "#/lib/pages/page-helpers";
 import type { PageReference } from "#/lib/queries/pages";
 import { cn } from "#/lib/utils";
 
@@ -23,7 +25,8 @@ function useGroupName(): (group: ReferenceGroup) => string {
 
 /**
  * "Linked from": every place that links to the page, one row per place (the shop footer, a design
- * page, another content page), each marked live, draft, or both. Other pages open their settings.
+ * page, another content page), each marked live, draft, or both. Other pages open their settings;
+ * the footer and the design pages open in the Composer.
  */
 export function PageReferenceList({
     references,
@@ -36,8 +39,32 @@ export function PageReferenceList({
     compact?: boolean;
 }) {
     const t = useTranslations("Pages.references");
+    const locale = useLocale();
     const nameOf = useGroupName();
     const groups = groupReferences(references);
+    /** Other pages open their settings; a design place (the footer) opens in the Composer. */
+    const linkOf = (group: ReferenceGroup, name: string) => {
+        if (compact) return name;
+        if (group.pageId !== null) {
+            return (
+                <Link href={`/pages/${group.pageId}` as never} className="hover:underline">
+                    {name}
+                </Link>
+            );
+        }
+        const target = referenceComposerTarget(group);
+        if (target === null) return name;
+        return (
+            <button
+                type="button"
+                className="text-start hover:underline"
+                title={t("openInComposer")}
+                onClick={() => launchComposer(target as ComposerTarget, locale)}
+            >
+                {name}
+            </button>
+        );
+    };
     return (
         <ul className={cn("flex flex-col divide-y divide-border rounded-md border border-border", className)}>
             {groups.map((group) => {
@@ -47,13 +74,7 @@ export function PageReferenceList({
                     <li key={group.key} className={cn("flex items-center gap-3 px-3", compact ? "py-2" : "py-2.5")}>
                         <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate text-sm" title={name}>
-                            {group.pageId !== null && !compact ? (
-                                <Link href={`/pages/${group.pageId}` as never} className="hover:underline">
-                                    {name}
-                                </Link>
-                            ) : (
-                                name
-                            )}
+                            {linkOf(group, name)}
                         </span>
                         <span className="shrink-0 text-muted-foreground text-xs">
                             {group.live && group.draft ? t("liveAndDraft") : group.live ? t("live") : t("draftOnly")}

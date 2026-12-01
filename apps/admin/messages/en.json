@@ -5990,6 +5990,8 @@
         },
         "actions": {
             "editInComposer": "Edit in Composer",
+            "editInComposerFor": "Design “{title}” in the Composer",
+            "viewOnStoreFor": "View “{title}” on the store",
             "settings": "Settings",
             "viewOnStore": "View on store",
             "duplicate": "Duplicate",
@@ -6038,7 +6040,8 @@
         "errorRetry": "Retry",
         "notComposable": {
             "title": "Pages need the Bazaar template",
-            "body": "A page's content is designed in the Composer, which works with the Bazaar template. You can still manage existing pages here, but new pages can't be created on your current template."
+            "body": "A page's content is designed in the Composer, which works with the Bazaar template. You can still manage existing pages here, but new pages can't be created on your current template.",
+            "designLink": "Go to Shop design"
         },
         "feedback": {
             "recommendedCreated": "{count, plural, one {# page added as a draft} other {# pages added as drafts}}",
@@ -6054,15 +6057,15 @@
             "deleteFailed": "Couldn't delete the page."
         },
         "presetNames": {
-            "blank": "Blank",
-            "about": "About",
-            "contact": "Contact",
+            "blank": "Blank page",
+            "about": "About us",
+            "contact": "Contact us",
             "faq": "FAQ",
-            "terms": "Terms",
-            "privacy": "Privacy",
-            "returns": "Returns",
-            "shipping": "Shipping",
-            "landing": "Landing"
+            "terms": "Terms and conditions",
+            "privacy": "Privacy policy",
+            "returns": "Returns policy",
+            "shipping": "Shipping policy",
+            "landing": "Campaign page"
         },
         "dialogs": {
             "trashTitle": "Move “{title}” to the trash?",
@@ -6073,6 +6076,7 @@
             "deleteBody": "This can't be undone. The page, its history and its addresses are removed, and its addresses become free for other pages.",
             "deleteConfirm": "Delete permanently",
             "deleteLinked": "{count, plural, one {One place still links to this page. Remove that link in the Composer first.} other {# places still link to this page. Remove those links in the Composer first.}}",
+            "deleteOpenComposer": "Open in the Composer to remove the link",
             "deleteNotTrashed": "Only pages in the trash can be deleted permanently.",
             "deleteFailed": "Couldn't delete the page."
         },
@@ -6087,7 +6091,8 @@
             "live": "Live",
             "draftOnly": "Draft only",
             "liveAndDraft": "Live and draft",
-            "checking": "Checking where this page is linked from…"
+            "checking": "Checking where this page is linked from…",
+            "openInComposer": "Open in the Composer"
         },
         "slug": {
             "label": "Address (slug)",
@@ -6127,6 +6132,7 @@
             "titleEn": "English title",
             "optional": "(optional)",
             "titleEnHint": "Leave empty if your store is Persian only.",
+            "titleEnLiveHint": "The English address goes live only after you write and publish the page's English text in the Composer.",
             "titleRequired": "Enter a Persian title.",
             "cancel": "Cancel",
             "create": "Create",
@@ -6158,6 +6164,7 @@
             "titleEn": "English title",
             "optional": "(optional)",
             "titleEnHint": "Leave empty if your store is Persian only.",
+            "titleEnLiveHint": "The English address goes live only after you write and publish the page's English text in the Composer.",
             "titleEnRemoved": "Saving removes the English version of this page, with its English SEO.",
             "titleRequired": "Enter a Persian title.",
             "renameNotice": "The old address will redirect to the new one automatically.",
