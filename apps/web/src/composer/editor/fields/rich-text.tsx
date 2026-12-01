@@ -1,12 +1,13 @@
 "use client";
 
-import { type LocalizedRich, newSectionId, type RichTextField } from "@calibra/composer";
+import { type LocalizedRich, newSectionId, type RichTextField, type TextLocale } from "@calibra/composer";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useContentLocale } from "../i18n/context";
 import type { FieldControlProps } from "../registries";
-import { buttonClasses, cn, fieldClasses, FOCUS_RING, Select, Toggle, ToggleGroup } from "../ui";
+import { buttonClasses, cn, fieldClasses, FOCUS_RING, Select } from "../ui";
 
 import { SortableList } from "./footer/sortable";
 import { FieldShell, fieldId } from "./kit";
@@ -15,18 +16,17 @@ import { BLOCK_TYPES, type BlockRow, type BlockType, rowsDoc, rowsLength, toRows
 /**
  * Formatted text (`rich_text`, docs/pages.md §4.4) as a list of blocks: each row is a heading, a
  * paragraph, a quote or a list (one item per line) with its type picker, reordered by drag and drop.
- * Persian first, English behind the fa / en switch (each language is its own document). Every change
+ * Written in the editor's content language (the top bar's فا / EN switch; each language is its own
+ * document). Every change
  * is checked with the package's rich-text rules and committed once valid; bold, italic and links that
  * came with a paragraph (a preset's) are kept until its text is edited.
  *
  * This is the block-list editor the spec names as the fallback while the WYSIWYG editor's dependency
  * (tiptap) awaits approval; the stored value is the same `RichDoc` either way.
  */
-type Locale = "fa" | "en";
-
 const rowKey = () => newSectionId("b_");
 
-function rowsOf(value: LocalizedRich | null | undefined, locale: Locale): BlockRow[] {
+function rowsOf(value: LocalizedRich | null | undefined, locale: TextLocale): BlockRow[] {
     return toRows(value?.[locale], () => rowKey());
 }
 
@@ -35,9 +35,15 @@ export function RichTextControl({ field, value, onChange, sectionId, disabled }:
     const t = useTranslations("composer.editor.fields.rich");
     const editor = useTranslations("composer.editor");
     const id = fieldId(sectionId, field);
-    const [locale, setLocale] = useState<Locale>("fa");
-    const [rows, setRows] = useState<BlockRow[]>(() => rowsOf(value, "fa"));
+    const { locale } = useContentLocale();
+    const [rows, setRows] = useState<BlockRow[]>(() => rowsOf(value, locale));
     const [error, setError] = useState<string | null>(null);
+    const [shownLocale, setShownLocale] = useState(locale);
+    /** A language switch drops the other language's draft error. */
+    if (shownLocale !== locale) {
+        setShownLocale(locale);
+        setError(null);
+    }
     const editing = useRef(false);
     /** While a text here has focus, outside value changes do not overwrite what is being typed. */
     const typing = {
@@ -49,9 +55,12 @@ export function RichTextControl({ field, value, onChange, sectionId, disabled }:
         },
     };
 
-    /** Adopt outside changes (undo, a reload, the other language) unless the merchant is typing here. */
+    /** Adopt outside changes (undo, a reload) unless the merchant is typing here; a language switch always. */
+    const lastLocale = useRef(locale);
     useEffect(() => {
-        if (!editing.current) setRows(rowsOf(value, locale));
+        const switched = lastLocale.current !== locale;
+        lastLocale.current = locale;
+        if (switched || !editing.current) setRows(rowsOf(value, locale));
     }, [value, locale]);
 
     const commit = (next: BlockRow[]) => {
@@ -94,26 +103,6 @@ export function RichTextControl({ field, value, onChange, sectionId, disabled }:
                         {editor("fields.chars", { count, max: definition.maxChars })}
                     </span>
                 </span>
-            }
-            end={
-                <ToggleGroup
-                    value={locale}
-                    onValueChange={(next) => {
-                        if (!next) return;
-                        editing.current = false;
-                        setError(null);
-                        setLocale(next);
-                    }}
-                    label={editor("topbar.contentLocale")}
-                    className="rounded-control bg-muted p-0.5"
-                >
-                    <Toggle value="fa" label={editor("fields.fa")} className="h-6 min-w-9">
-                        {editor("topbar.fa")}
-                    </Toggle>
-                    <Toggle value="en" label={editor("fields.enOptional")} className="h-6 min-w-9">
-                        EN
-                    </Toggle>
-                </ToggleGroup>
             }
         >
             <fieldset aria-labelledby={`${id}-label`} className="flex min-w-0 flex-col gap-2">

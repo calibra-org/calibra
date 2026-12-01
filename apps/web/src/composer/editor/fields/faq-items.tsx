@@ -1,90 +1,86 @@
 "use client";
 
-import { checkPlainText, type FaqItem, type FaqItemsField, FAQ_ITEMS_MAX, newSectionId, TEXT_LIMITS } from "@calibra/composer";
-import { Plus, Trash2 } from "lucide-react";
+import {
+    type FaqItem,
+    type FaqItemsField,
+    FAQ_ITEMS_MAX,
+    type LocalizedText,
+    newSectionId,
+    shownText,
+    TEXT_LIMITS,
+    textIn,
+} from "@calibra/composer";
+import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useContentLocale } from "../i18n/context";
+import { LocalizedInput, TranslationTag } from "../i18n/localized-input";
+import type { LocalizedRule } from "../i18n/model";
 import type { FieldControlProps } from "../registries";
-import { buttonClasses, cn, Collapsible, fieldClasses, FOCUS_RING, Toggle, ToggleGroup } from "../ui";
+import { useEditorStore } from "../state/context";
+import { buttonClasses, cn, FOCUS_RING, useToast } from "../ui";
 
 import { SortableList } from "./footer/sortable";
 import { FieldShell, fieldId } from "./kit";
+import { ListRow } from "./list/list-row";
 
 /**
  * Questions and answers (`faq_items`, docs/pages.md §7.4): a drag-and-drop list of collapsible rows
- * (the footer fields' `SortableList`), each a one-line question and a multi-line answer, Persian
- * first with English behind the row's fa / en switch. Drafts stay local while a text breaks the
- * package's plain-text rule and are committed as soon as every item is valid; an empty question or
- * answer is allowed while writing (the shop skips an item without both).
- *
- * This is the documented fallback for the one-language-at-a-time list rows of the editor's
- * localized-field abstraction: the stored value is identical, so when that lands only each row's
- * body changes.
+ * (the footer fields' `SortableList` with the shared `ListRow`), each a one-line question and a multi-line answer in the
+ * editor's content language (the top bar's فا / EN switch), through the editor's localized inputs:
+ * a text is judged by the package's plain-text rules as it is typed and only a valid one is stored;
+ * the other languages are written in the translations view. An empty question or answer is allowed
+ * while writing (the shop skips an item without both).
  */
-type Locale = "fa" | "en";
+const QUESTION_RULE: LocalizedRule = { maxLength: TEXT_LIMITS.faqQuestion };
 
-const ANSWER_NEWLINES = (field: FaqItemsField) => Math.min(field.maxAnswerNewlines, TEXT_LIMITS.faqAnswerNewlines);
-
-function questionOk(text: string): boolean {
-    return checkPlainText(text, { maxLength: TEXT_LIMITS.faqQuestion }).ok;
+function answerRule(field: FaqItemsField): LocalizedRule {
+    return {
+        maxLength: TEXT_LIMITS.faqAnswer,
+        multiline: true,
+        maxNewlines: Math.min(field.maxAnswerNewlines, TEXT_LIMITS.faqAnswerNewlines),
+    };
 }
 
-function answerOk(text: string, field: FaqItemsField): boolean {
-    return checkPlainText(text, { maxLength: TEXT_LIMITS.faqAnswer, multiline: true, maxNewlines: ANSWER_NEWLINES(field) }).ok;
-}
+const asText = (value: unknown): LocalizedText =>
+    value && typeof value === "object" && !Array.isArray(value) ? { fa: "", ...(value as Partial<LocalizedText>) } : { fa: "" };
 
-/** The value to store, or `null` while some text is invalid (English dropped when empty). */
-export function committableFaq(items: readonly FaqItem[], field: FaqItemsField): FaqItem[] | null {
-    const out: FaqItem[] = [];
-    for (const item of items) {
-        const texts = [item.q.fa, item.q.en ?? ""];
-        const answers = [item.a.fa, item.a.en ?? ""];
-        if (!texts.every(questionOk) || !answers.every((text) => answerOk(text, field))) return null;
-        const q = item.q.en?.trim() ? { fa: item.q.fa.trim(), en: item.q.en.trim() } : { fa: item.q.fa.trim() };
-        const a = item.a.en?.trim() ? { fa: item.a.fa.trim(), en: item.a.en.trim() } : { fa: item.a.fa.trim() };
-        out.push({ id: item.id, q, a });
-    }
-    return out;
-}
-
-function toDraft(value: unknown): FaqItem[] {
-    return Array.isArray(value) ? (value as FaqItem[]).map((item) => ({ ...item, q: { ...item.q }, a: { ...item.a } })) : [];
+/** The stored items, each with both texts present (a text cleared in every language is `{ fa: "" }`). */
+export function toFaqItems(value: unknown): FaqItem[] {
+    if (!Array.isArray(value)) return [];
+    return value
+        .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+        .map((item) => ({ id: String(item.id), q: asText(item.q), a: asText(item.a) }));
 }
 
 export function FaqItemsControl({ field, value, onChange, sectionId, disabled }: FieldControlProps<FaqItem[] | null>) {
     const definition = field as FaqItemsField;
     const t = useTranslations("composer.editor.fields.faq");
-    const editor = useTranslations("composer.editor");
+    const tToast = useTranslations("composer.editor.toast");
+    const content = useContentLocale();
+    const store = useEditorStore();
+    const toast = useToast();
     const id = fieldId(sectionId, field);
-    const [items, setItems] = useState<FaqItem[]>(() => toDraft(value));
+    const [items, setItems] = useState<FaqItem[]>(() => toFaqItems(value));
     const [open, setOpen] = useState<string | null>(null);
-    const [locale, setLocale] = useState<Locale>("fa");
-    const editing = useRef(false);
-    /** While a text here has focus, outside value changes do not overwrite what is being typed. */
-    const typing = {
-        onFocus: () => {
-            editing.current = true;
-        },
-        onBlur: () => {
-            editing.current = false;
-        },
-    };
+    const lastSent = useRef<unknown>(value);
     const max = Math.min(definition.max, FAQ_ITEMS_MAX);
+    const answerRuleOf = answerRule(definition);
 
-    /** Adopt outside changes (undo, a reload) unless the merchant is typing here. */
+    /** Adopt outside changes (undo, the canvas, the translations view); our own echo is skipped. */
     useEffect(() => {
-        if (!editing.current) setItems(toDraft(value));
+        if (value !== lastSent.current) setItems(toFaqItems(value));
     }, [value]);
 
     const commit = (next: FaqItem[]) => {
         setItems(next);
-        const stored = committableFaq(next, definition);
-        if (stored) onChange(stored);
+        lastSent.current = next;
+        onChange(next);
     };
 
-    const setText = (itemId: string, part: "q" | "a", text: string) =>
-        commit(items.map((item) => (item.id === itemId ? { ...item, [part]: { ...item[part], [locale]: text } } : item)));
+    const setText = (itemId: string, part: "q" | "a", next: LocalizedText | null) =>
+        commit(items.map((item) => (item.id === itemId ? { ...item, [part]: next ?? { fa: "" } } : item)));
 
     const add = () => {
         const item: FaqItem = { id: newSectionId("q_"), q: { fa: "" }, a: { fa: "" } };
@@ -92,134 +88,97 @@ export function FaqItemsControl({ field, value, onChange, sectionId, disabled }:
         setOpen(item.id);
     };
 
-    const label = (item: FaqItem, index: number) =>
-        (locale === "en" ? item.q.en : item.q.fa)?.trim() || item.q.fa.trim() || t("untitled", { number: index + 1 });
+    const label = (item: FaqItem, index: number) => shownText(item.q, content.locale) || t("untitled", { number: index + 1 });
 
     return (
-        <FieldShell
-            id={id}
-            field={field}
-            as="heading"
-            hint={t("count", { count: items.length, max })}
-            end={
-                <ToggleGroup
-                    value={locale}
-                    onValueChange={(next) => next && setLocale(next)}
-                    label={editor("topbar.contentLocale")}
-                    className="rounded-control bg-muted p-0.5"
-                >
-                    <Toggle value="fa" label={editor("fields.fa")} className="h-6 min-w-9">
-                        {editor("topbar.fa")}
-                    </Toggle>
-                    <Toggle value="en" label={editor("fields.enOptional")} className="h-6 min-w-9">
-                        EN
-                    </Toggle>
-                </ToggleGroup>
-            }
-        >
-            <fieldset aria-labelledby={`${id}-label`} className="flex min-w-0 flex-col gap-2">
-                <SortableList
-                    id={`${id}-list`}
-                    items={items}
-                    keyOf={(item) => item.id}
-                    labelOf={(item) => t("move", { question: label(item, items.indexOf(item)) })}
-                    onMove={commit}
-                    disabled={disabled}
-                    className="flex flex-col gap-2"
-                >
-                    {(item, index, row) => {
-                        const q = (locale === "en" ? item.q.en : item.q.fa) ?? "";
-                        const a = (locale === "en" ? item.a.en : item.a.fa) ?? "";
-                        const qBad = !questionOk(q);
-                        const aBad = !answerOk(a, definition);
-                        return (
-                            <div
-                                ref={row.rowProps.ref}
-                                style={row.rowProps.style}
+        <FieldShell id={id} field={field} as="heading" hint={t("count", { count: items.length, max })}>
+            <SortableList
+                id={`${id}-list`}
+                items={items}
+                keyOf={(item) => item.id}
+                labelOf={(item) => t("move", { question: label(item, items.indexOf(item)) })}
+                onMove={commit}
+                disabled={disabled}
+                className="gap-0.5"
+            >
+                {(item, index, sortable) => {
+                    const shown = shownText(item.q, content.locale);
+                    const answer = shownText(item.a, content.locale);
+                    const untranslated = content.locales.filter(
+                        (locale) =>
+                            locale !== content.locale &&
+                            ((textIn(item.q, content.locale) && !textIn(item.q, locale)) ||
+                                (textIn(item.a, content.locale) && !textIn(item.a, locale))),
+                    );
+                    return (
+                        <ListRow
+                            key={item.id}
+                            sortable={sortable}
+                            leading={<CircleHelp aria-hidden="true" className="size-4" />}
+                            title={<bdi>{label(item, index)}</bdi>}
+                            titleMuted={!shown || !textIn(item.q, content.locale)}
+                            meta={answer ? <bdi>{answer}</bdi> : null}
+                            end={<TranslationTag missing={untranslated} />}
+                            open={open === item.id}
+                            onOpenChange={(next) => setOpen(next ? item.id : null)}
+                            toggleLabel={t("edit", { question: label(item, index) })}
+                            testId="composer-faq-item"
+                        >
+                            <LocalizedInput
+                                id={`${id}-${item.id}-q`}
+                                value={item.q}
+                                onChange={(next) => setText(item.id, "q", next as LocalizedText | null)}
+                                rule={QUESTION_RULE}
+                                label={t("question")}
+                                placeholder={t("question")}
+                                disabled={disabled}
+                                enterKeyHint="next"
+                                translate={sectionId ? { sectionId, textKey: `${field.key}:${index}:q` } : undefined}
+                            />
+                            <LocalizedInput
+                                id={`${id}-${item.id}-a`}
+                                value={item.a}
+                                onChange={(next) => setText(item.id, "a", next as LocalizedText | null)}
+                                rule={answerRuleOf}
+                                rows={4}
+                                label={t("answer")}
+                                placeholder={t("answer")}
+                                disabled={disabled}
+                                translate={sectionId ? { sectionId, textKey: `${field.key}:${index}:a` } : undefined}
+                            />
+                            <button
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => {
+                                    commit(items.filter((other) => other.id !== item.id));
+                                    toast({
+                                        title: t("removed"),
+                                        action: { label: tToast("undo"), onClick: () => store.undo() },
+                                    });
+                                }}
                                 className={cn(
-                                    "flex items-stretch gap-1 rounded-tile border border-divider bg-surface p-1",
-                                    row.dragging && "z-10 shadow-float",
+                                    "flex h-8 items-center gap-1.5 self-start rounded-control px-2 text-body-sm text-danger-ink hover:bg-danger-soft",
+                                    FOCUS_RING,
                                 )}
-                                data-testid="composer-faq-item"
                             >
-                                {row.handle}
-                                <Collapsible
-                                    open={open === item.id}
-                                    onOpenChange={(next) => setOpen(next ? item.id : null)}
-                                    className="min-w-0 flex-1"
-                                    label={
-                                        <span className={cn("block truncate text-body-sm", !q.trim() && "text-muted-foreground")}>
-                                            {label(item, index)}
-                                        </span>
-                                    }
-                                >
-                                    <div className="flex flex-col gap-2 pb-2">
-                                        <input
-                                            type="text"
-                                            value={q}
-                                            dir={locale === "en" ? "ltr" : "rtl"}
-                                            lang={locale}
-                                            disabled={disabled}
-                                            autoComplete="off"
-                                            enterKeyHint="next"
-                                            aria-label={t("question")}
-                                            aria-invalid={qBad || undefined}
-                                            placeholder={t("question")}
-                                            maxLength={TEXT_LIMITS.faqQuestion}
-                                            onChange={(event) => setText(item.id, "q", event.target.value)}
-                                            {...typing}
-                                            className={fieldClasses({ invalid: qBad, className: "h-11" })}
-                                        />
-                                        <textarea
-                                            value={a}
-                                            dir={locale === "en" ? "ltr" : "rtl"}
-                                            lang={locale}
-                                            disabled={disabled}
-                                            rows={4}
-                                            enterKeyHint="enter"
-                                            aria-label={t("answer")}
-                                            aria-invalid={aBad || undefined}
-                                            placeholder={t("answer")}
-                                            maxLength={TEXT_LIMITS.faqAnswer}
-                                            onChange={(event) => setText(item.id, "a", event.target.value)}
-                                            {...typing}
-                                            className={fieldClasses({ invalid: aBad, className: "min-h-24 py-2 leading-6" })}
-                                        />
-                                        {qBad || aBad ? (
-                                            <p role="alert" className="text-caption text-danger-ink">
-                                                {t("invalid")}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                </Collapsible>
-                                <button
-                                    type="button"
-                                    aria-label={t("remove", { question: label(item, index) })}
-                                    title={t("remove", { question: label(item, index) })}
-                                    disabled={disabled}
-                                    onClick={() => commit(items.filter((other) => other.id !== item.id))}
-                                    className={cn(
-                                        "grid size-9 shrink-0 place-items-center self-start rounded-control text-muted-foreground hover:bg-danger-soft hover:text-danger-ink",
-                                        FOCUS_RING,
-                                    )}
-                                >
-                                    <Trash2 aria-hidden="true" className="size-4" />
-                                </button>
-                            </div>
-                        );
-                    }}
-                </SortableList>
+                                <Trash2 aria-hidden="true" className="size-4" />
+                                {t("remove", { question: label(item, index) })}
+                            </button>
+                        </ListRow>
+                    );
+                }}
+            </SortableList>
+            {items.length < max && !disabled ? (
                 <button
                     type="button"
-                    disabled={disabled || items.length >= max}
                     onClick={add}
-                    className={buttonClasses({ variant: "outline", size: "sm", className: "self-start" })}
+                    className={cn(buttonClasses({ variant: "outline", size: "sm" }), "gap-1.5 self-start")}
                     data-testid="composer-faq-add"
                 >
                     <Plus aria-hidden="true" className="size-4" />
                     {t("add")}
                 </button>
-            </fieldset>
+            ) : null}
         </FieldShell>
     );
 }

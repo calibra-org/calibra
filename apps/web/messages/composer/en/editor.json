@@ -202,7 +202,8 @@
             "move": "Move \"{question}\"",
             "remove": "Remove \"{question}\"",
             "add": "Add a question",
-            "invalid": "This text can't hold HTML tags or control characters, or be longer than allowed"
+            "edit": "Edit “{question}”",
+            "removed": "Question removed"
         },
         "rich": {
             "help": "Each row is a heading, a paragraph, a quote or a list (one item per line). Drag rows to reorder them",
@@ -478,7 +479,10 @@
             "slide_cta": "Button text",
             "item_title": "Title",
             "item_body": "Line",
-            "column_title": "Title"
+            "column_title": "Title",
+            "question": "Question {n}",
+            "faq_question": "Question",
+            "faq_answer": "Answer"
         }
     },
     "pages": {
