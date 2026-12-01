@@ -124,7 +124,7 @@ All period math (`startOfQuarter`, `endOfHalfYear`, …) is calendar-agnostic: b
 
 Storage values are **always ASCII** regardless of calendar — Jalali is encoded as `1405-02-30`,
 not `۱۴۰۵-۰۲-۳۰`. Persian digits only appear at the display layer (via `toPersianDigits` from
-`@calibra/shared/digits`) when `locale === "fa"`.
+`@raayti/shared/digits`) when `locale === "fa"`.
 
 ## Parser grammar (tried in order)
 

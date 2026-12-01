@@ -1,5 +1,5 @@
-import { toPersianDigits } from "@calibra/shared/digits";
-import type { Locale } from "@calibra/shared/i18n";
+import { toPersianDigits } from "@raayti/shared/digits";
+import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

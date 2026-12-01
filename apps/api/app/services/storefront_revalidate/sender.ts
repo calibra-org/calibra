@@ -80,7 +80,7 @@ function classify(status: number): DeliveryOutcome {
 
 /**
  * POST one signed revalidation to the web receiver. Body: `{ id, tenant_slug, tags }`; header
- * `x-calibra-signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`. Signed at send time,
+ * `x-raayti-signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`. Signed at send time,
  * so a retry hours later still lands inside the receiver's ±300 s window (the `id` stays the same,
  * so the receiver's replay guard drops a duplicate of a POST that did land). Never throws.
  */

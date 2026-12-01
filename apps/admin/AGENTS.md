@@ -1,6 +1,6 @@
 # apps/admin
 
-Next.js 16 admin panel for the storefront. App Router, Tailwind v4, next-intl (Persian default + English secondary). Talks to [`apps/api`](../api) via [`@calibra/sdk`](../../packages/sdk); shares the `cn()` helper and locale registry with the storefront through [`@calibra/shared`](../../packages/shared).
+Next.js 16 admin panel for the storefront. App Router, Tailwind v4, next-intl (Persian default + English secondary). Talks to [`apps/api`](../api) via [`@raayti/sdk`](../../packages/sdk); shares the `cn()` helper and locale registry with the storefront through [`@raayti/shared`](../../packages/shared).
 
 **Component library: shadcn/ui** (New York style). The admin uses shadcn primitives for speed and consistency with operator-tooling conventions. The storefront does NOT — it stays Tailwind-only.
 
@@ -35,7 +35,7 @@ apps/admin/
 │   │   └── DataTable.tsx             # generic header + rows wrapper around shadcn Table
 │   ├── lib/
 │   │   ├── api.ts                    # `apiServer()` — locale-aware SDK client
-│   │   ├── utils.ts                  # shadcn `cn` re-export (sources from @calibra/shared)
+│   │   ├── utils.ts                  # shadcn `cn` re-export (sources from @raayti/shared)
 │   │   └── i18n/                     # routing, navigation, request loader
 │   ├── middleware.ts                 # next-intl locale middleware
 │   └── styles/globals.css            # shadcn design tokens (HSL) + tw-animate-css
@@ -48,31 +48,31 @@ apps/admin/
 ## shadcn conventions
 
 - **Add components via the CLI**: `npx shadcn@latest add <name>` (e.g. `add dialog`, `add sheet`, `add dropdown-menu`). The CLI writes into `src/components/ui/` and resolves `cn` from `#/lib/utils`. The first run may ask about Tailwind v4 — accept the v4 setup.
-- **`cn` is centralised**: `src/lib/utils.ts` re-exports `cn` from `@calibra/shared` so workspace tailwind-merge config stays single-sourced. Never let the CLI redefine `cn` locally.
+- **`cn` is centralised**: `src/lib/utils.ts` re-exports `cn` from `@raayti/shared` so workspace tailwind-merge config stays single-sourced. Never let the CLI redefine `cn` locally.
 - **HSL CSS variables**: `globals.css` uses the canonical shadcn HSL token set (`--background`, `--foreground`, `--card`, `--primary`, …) plus the sidebar group. Don't add OKLCH or oklch-style tokens — shadcn components assume HSL.
 - **Dark mode**: `useThemePreference` (`#/lib/use-theme-preference`) holds Light / Dark / System (the default); the account menu and the signed-out pages' `ThemeToggle` both use it. Explicit choices set `.dark` on `<html>`; System renders `data-theme="system"`, which `globals.css` resolves via `prefers-color-scheme` so first paint is right with no boot script. Use `dark:` utilities and `@variant theme-dark` for token blocks — never a bare `.dark` selector, which misses the System branch.
 
 ## App conventions
 
-- **Path alias.** `#/*` resolves to `src/*`. Always import `cn` from `#/lib/utils` (the shadcn convention) — internally it re-exports from `@calibra/shared`.
+- **Path alias.** `#/*` resolves to `src/*`. Always import `cn` from `#/lib/utils` (the shadcn convention) — internally it re-exports from `@raayti/shared`.
 - **Locale-aware navigation.** Always import `Link`, `redirect`, `useRouter`, `usePathname`, `getPathname` from `#/lib/i18n/navigation`. Never the bare `next/link` / `next/navigation` equivalents.
 - **`setRequestLocale(locale)`** at the top of every server component under `[locale]` (page, layout). Required by next-intl's static optimization.
 - **Persian default.** `localePrefix: "as-needed"` keeps `/dashboard` etc. as Persian routes; English lives under `/en/dashboard`. Update `messages/fa.json` first; treat English as a translation.
 - **RTL is automatic.** Tailwind v4 logical utilities (`ms-*` / `me-*` / `text-start`) flip per direction; never hand-write `mr-2` / `pl-4`.
 - **API calls forward locale.** Use `apiServer()` in server components — it reads `useLocale()` and passes it to `createApiClient` as the `locale` option, which the SDK sends as `Accept-Language`. Localized error messages and validator output flow back automatically.
-- **Typed admin client.** `(await apiServer()).admin` is an `openapi-fetch` client typed against `admin.v1.yaml`. Paths, params, request bodies, and response shapes are all inferred — `await api.admin.GET("/api/v1/admin/orders/{id}", { params: { path: { id } } })`. Pull schema types via `AdminSchemas["schemas"]["…"]` from `@calibra/sdk` when you need to name a response shape. Non-2xx responses throw `BackendError`.
+- **Typed admin client.** `(await apiServer()).admin` is an `openapi-fetch` client typed against `admin.v1.yaml`. Paths, params, request bodies, and response shapes are all inferred — `await api.admin.GET("/api/v1/admin/orders/{id}", { params: { path: { id } } })`. Pull schema types via `AdminSchemas["schemas"]["…"]` from `@raayti/sdk` when you need to name a response shape. Non-2xx responses throw `BackendError`.
 - **Server-rendered page data goes through `lib/server-repos.ts`.** Server pages never call `apiServer()` directly — they import `listProducts`, `getOrder`, etc. from `#/lib/server-repos`. Those functions call the SDK and adapt the response into the camelCase view types in `#/lib/types`. When a server-rendered screen needs a new endpoint, add a function to `server-repos.ts` rather than putting the SDK call in the page.
 - **Client-side reactive data goes through `lib/queries/`** (TanStack Query). The dashboard fetches client-side so each widget streams in independently with its own skeleton and Refresh button. Hooks live in `lib/queries/<resource>.ts` and call the same-origin proxy at `/api/admin/...` (see below) — never the AdonisJS origin directly, and never the SDK from the browser. The `QueryClientProvider` is mounted only inside the `(authenticated)` layout, so the login page stays out of the React Query bundle.
 - **Every new list page composes its server query as a `TableViewQuery`** via [`#/lib/table-view`](src/lib/table-view) — the FE twin of the server primitive. Build one `TableViewQuery` object from the toolbar state (sort, facets, date chips), pass it to the list-query hook (`useOrdersList`, `useCustomersList`, …) which forwards it to the SDK as `filter[]=field:op:value&filterOr[]=…&sort[]=field:dir&page=&limit=`. The date-picker primitive plugs in via `dateFilterValueToTableViewFilter(field, value)`. Don't reach back to per-facet param-keys on the SDK — the unified grammar is the contract.
   - Use server-repos when the data shapes the initial paint (SEO, no-flash render, server-only secrets).
   - Use `lib/queries/` when the widget benefits from focus revalidation, a manual refresh, or per-widget loading states.
 - **Same-origin admin proxy.** `src/app/api/admin/[...path]/route.ts` is a GET-only route handler that reads the `admin_session` cookie server-side, attaches `Authorization: Bearer …` and `Accept-Language`, and forwards to `/api/v1/admin/<path>` on the AdonisJS origin. The bearer never reaches client JavaScript. Upstream 401/403 clears the session cookie so the next render bounces to `/login`. Mutations (POST/PATCH/DELETE) aren't proxied yet — keep using server actions or server-repos for writes.
-- **Auth is a real bearer token.** Login posts to `/api/v1/auth/login` via `loginAction`, asserts the returned user has `role: "admin"` (every admin account is an owner of the shop), and stores `{ token, userId, email, displayName }` JSON in the `admin_session` cookie (httpOnly). `apiServer()` reads the cookie via `getSession()` and forwards the token as `Authorization: Bearer …`. Dev logins are the demo shops' owners (`admin@bulk.calibra.dev` on aurora, `admin@<slug>.calibra.dev` elsewhere, all `Passw0rd1!`).
+- **Auth is a real bearer token.** Login posts to `/api/v1/auth/login` via `loginAction`, asserts the returned user has `role: "admin"` (every admin account is an owner of the shop), and stores `{ token, userId, email, displayName }` JSON in the `admin_session` cookie (httpOnly). `apiServer()` reads the cookie via `getSession()` and forwards the token as `Authorization: Bearer …`. Dev logins are the demo shops' owners (`admin@bulk.raayti.dev` on aurora, `admin@<slug>.raayti.dev` elsewhere, all `Passw0rd1!`).
 - **Owners only.** Every admin account is an owner of the shop and can do everything; there are no staff, roles, permissions, invitations or permission-gated UI (`requireSession` also bounces a token whose `/auth/me` says `is_shop_owner: false`). Never add a role check or a hidden-for-some button. Owners are added and removed in the platform console, not here.
 
 ## Overlays driven by a target
 
-A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@calibra/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.
+A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@raayti/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.
 
 ```tsx
 <OverlayTarget target={editing} identity={(row) => row.id}>
@@ -88,7 +88,7 @@ Any setting that controls display order is set by dragging rows via `<SortableLi
 
 ## Third-party providers show their logo
 
-Third-party providers (payment gateways, SMS providers, carriers, any integration a screen names) always appear with `<ProviderLogo>` from `#/components/ui/provider-logo` beside the name: list rows, cards, detail headers, segmented controls, select options, filter options. Pass the provider's machine code (`gateway.code`, the SMS driver id, a delivery's `provider`). The logo is decorative next to visible text; pass `alt` only when it stands alone. Calibra's own options (COD, bank transfer, the platform account, the mock gateway) resolve to icons, and unknown codes render a monogram, so it is always safe to render.
+Third-party providers (payment gateways, SMS providers, carriers, any integration a screen names) always appear with `<ProviderLogo>` from `#/components/ui/provider-logo` beside the name: list rows, cards, detail headers, segmented controls, select options, filter options. Pass the provider's machine code (`gateway.code`, the SMS driver id, a delivery's `provider`). The logo is decorative next to visible text; pass `alt` only when it stands alone. Raayti's own options (COD, bank transfer, the platform account, the mock gateway) resolve to icons, and unknown codes render a monogram, so it is always safe to render.
 
 A new integration adds its official logo to `packages/shared/src/provider-logos/logos/` (the one registry the panels and the storefront share), a row in `logos/SOURCES.md` (source URL and retrieval date), and an entry in `packages/shared/src/provider-logos/index.ts`. Logos are bundled locally. Never hotlink a provider's asset or add a `next/image` remote pattern for it.
 
@@ -101,7 +101,7 @@ A new integration adds its official logo to `packages/shared/src/provider-logos/
 
 ## List pages fill the viewport
 
-A list / table / grid page (products, orders, reviews, media, the taxonomy workbenches, …) renders its root as `<FillPage>` from `@calibra/panel-kit` instead of a `<section className="flex flex-col …">`. On a screen at least `md` wide and 40rem tall, `<main>` stops scrolling (it switches to a flex column through `:has([data-fill-page])`) and the page gets exactly the height left under the banner and top bar: title, tabs and toolbar keep their natural height, the table card takes the rest, the rows scroll inside it under a sticky header, and the pager stays pinned at the card's foot. There is one vertical scrollbar, and it belongs to the table. Below that size the page scrolls as a document.
+A list / table / grid page (products, orders, reviews, media, the taxonomy workbenches, …) renders its root as `<FillPage>` from `@raayti/panel-kit` instead of a `<section className="flex flex-col …">`. On a screen at least `md` wide and 40rem tall, `<main>` stops scrolling (it switches to a flex column through `:has([data-fill-page])`) and the page gets exactly the height left under the banner and top bar: title, tabs and toolbar keep their natural height, the table card takes the rest, the rows scroll inside it under a sticky header, and the pager stays pinned at the card's foot. There is one vertical scrollbar, and it belongs to the table. Below that size the page scrolls as a document.
 
 - **The grid does it for you.** `DataTable` (data-grid) and the simple `DataTable` carry the fill classes; make them a **direct child** of `<FillPage>`. A wrapper in between breaks the flex chain — give it `fillGrowClass` or drop it. Any other growing child (a card around a hand-rolled list) uses `fillGrowClass`, its scroller `fillScrollClass`, a `StableHeight` frame `fillFrameClass`. A broken chain degrades to page scroll, never to clipped content.
 - **Short lists keep the full card.** The card always fills the height (empty space under three rows), so the pager sits in the same place on every page and page size. `StableHeight` still freezes / eases the rows while a view loads; in fill mode its reserved floor is overridden because the flex height already keeps the pager still.
@@ -116,8 +116,8 @@ docker build -f apps/admin/Dockerfile \
     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com \
     --build-arg NEXT_PUBLIC_ADMIN_ROOT=admin.example.com \
     --build-arg NEXT_PUBLIC_CONSOLE_URL=https://console.example.com \
-    -t calibra-admin .
-docker run -p 3001:3001 calibra-admin
+    -t raayti-admin .
+docker run -p 3001:3001 raayti-admin
 ```
 
 `NEXT_PUBLIC_*` values are inlined at build time — passing them to `docker run` does nothing. The production stack lives in [`deploy/`](../../deploy).

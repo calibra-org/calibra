@@ -14,7 +14,7 @@ import Redis from "ioredis";
 const G = globalThis;
 
 /** Process-wide state: the client, the error throttle and the counters `/api/health` can read. */
-const STATE = (G.__calibraCacheRedis ??= {
+const STATE = (G.__raaytiCacheRedis ??= {
     client: undefined,
     createdAt: 0,
     override: undefined,
@@ -31,7 +31,7 @@ export function key(suffix) {
     return `${PREFIX}${suffix}`;
 }
 
-/** The counters (`calibra_web_cache_redis_errors_total` and friends) for the metrics follow-up. */
+/** The counters (`raayti_web_cache_redis_errors_total` and friends) for the metrics follow-up. */
 export function metrics() {
     return STATE.metrics;
 }

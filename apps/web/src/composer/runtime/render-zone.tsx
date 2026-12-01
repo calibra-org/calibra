@@ -1,5 +1,5 @@
 import "server-only";
-import { type SectionInstance, SITE_SCOPE, zoneSections } from "@calibra/composer";
+import { type SectionInstance, SITE_SCOPE, zoneSections } from "@raayti/composer";
 import { Suspense, type ReactNode } from "react";
 
 import { renderPlan } from "./plan";

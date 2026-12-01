@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
  * the matching `.dark` class on `<html>` directly — no inline boot script, no React 19 warning,
  * no FOUC.
  */
-export const THEME_COOKIE = "calibra-console-theme";
+export const THEME_COOKIE = "raayti-console-theme";
 
 export type ResolvedTheme = "light" | "dark";
 

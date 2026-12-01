@@ -186,12 +186,12 @@ test.group("/api/v1/storefront/placements", (group) => {
         const own = await makeBanner(image);
         const foreign = await createOtherTenantBanner();
 
-        const mine = await client.get(URL).header("X-Calibra-Tenant", TEST_TENANT_SLUG);
+        const mine = await client.get(URL).header("X-Raayti-Tenant", TEST_TENANT_SLUG);
         assert.deepEqual(
             placement(mine.body(), "home_hero").banners.map((row) => row.id),
             [Number(own.id)],
         );
-        const theirs = await client.get(URL).header("X-Calibra-Tenant", OTHER_TENANT_SLUG);
+        const theirs = await client.get(URL).header("X-Raayti-Tenant", OTHER_TENANT_SLUG);
         theirs.assertStatus(200);
         theirs.assertAgainstApiSpec();
         assert.deepEqual(

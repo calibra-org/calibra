@@ -1,5 +1,5 @@
-import { isBrandColor } from "@calibra/composer";
-import type { TemplateManifest, ThemeSettings } from "@calibra/composer";
+import { isBrandColor } from "@raayti/composer";
+import type { TemplateManifest, ThemeSettings } from "@raayti/composer";
 
 import SettingsService from "#services/settings_service";
 import { BRANDING_GROUP } from "#services/storefront_branding_service";

@@ -1,7 +1,7 @@
 "use client";
 
-import { FillPage, OverlayTarget } from "@calibra/panel-kit";
-import type { Locale } from "@calibra/shared/i18n";
+import { FillPage, OverlayTarget } from "@raayti/panel-kit";
+import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";

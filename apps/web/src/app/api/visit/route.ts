@@ -41,7 +41,7 @@ function signed(payload: object): { params: { header: { [BEACON_SIGNATURE_HEADER
  *   TTFB, device-classified the same way and forwarded to `POST /storefront/vitals`.
  *
  * Both keep the visitor cookie (`<id>.<mac>`: an id this server minted, `beacon-guard.ts`), and the
- * forward is signed for the API (`x-calibra-beacon`), which refuses anything else. Same-origin JSON
+ * forward is signed for the API (`x-raayti-beacon`), which refuses anything else. Same-origin JSON
  * only, and a per-address budget a minute. Nothing third-party, and the API never sees an IP, the UA
  * (beyond a bot re-check) or the referrer URL.
  *

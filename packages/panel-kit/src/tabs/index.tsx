@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import {
     type ComponentProps,
     type CSSProperties,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useId, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";

@@ -1,9 +1,9 @@
-# Calibra production edge — one Caddy in front of every app on the VPS.
+# Raayti production edge — one Caddy in front of every app on the VPS.
 #
-#   api.{$CALIBRA_DOMAIN}            → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
-#   console.{$CALIBRA_DOMAIN}        → platform:3002  (control plane)
-#   *.admin.{$CALIBRA_DOMAIN}        → admin:3001     (per-shop admin panel)
-#   *.shops.{$CALIBRA_DOMAIN}        → web:3000       (per-shop storefront)
+#   api.{$RAAYTI_DOMAIN}             → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
+#   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
+#   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (per-shop admin panel)
+#   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront)
 #   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
 #
 # Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
@@ -13,7 +13,7 @@
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
-#             apex, *.domain, *.admin.domain, *.shops.domain).
+#             apex, *.domain, *.admin.domain, shop apex, *.shop-domain).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
 
 {
@@ -110,7 +110,7 @@
 	# A browser holding a Composer editor cookie gets private renders (the draft). Next replaces any
 	# Vary a page sets, so the edge appends `Vary: Cookie` after the response is built: no shared
 	# cache may ever key an editor render the same as a shopper's.
-	@composer_editor header_regexp Cookie (?:^|;\s*)(?:(?:__Host-)?calibra_editor|__prerender_bypass)=
+	@composer_editor header_regexp Cookie (?:^|;\s*)(?:(?:__Host-)?raayti_editor|__prerender_bypass)=
 	header @composer_editor {
 		+Vary Cookie
 		defer
@@ -124,7 +124,7 @@
 
 # ---------------------------------------------------------------------------- sites
 
-api.{$CALIBRA_DOMAIN} {
+api.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import block-internal
@@ -150,7 +150,7 @@ api.{$CALIBRA_DOMAIN} {
 	}
 }
 
-console.{$CALIBRA_DOMAIN} {
+console.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import no-framing
@@ -161,7 +161,7 @@ console.{$CALIBRA_DOMAIN} {
 	reverse_proxy platform:3002
 }
 
-*.admin.{$CALIBRA_DOMAIN} {
+*.admin.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import no-framing
@@ -178,22 +178,29 @@ console.{$CALIBRA_DOMAIN} {
 	reverse_proxy admin:3001
 }
 
-*.shops.{$CALIBRA_DOMAIN} {
+*.{$RAAYTI_SHOP_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import storefront
 }
 
 # The apex and www have no product yet — send them to the console login until a marketing site exists.
-{$CALIBRA_DOMAIN}, www.{$CALIBRA_DOMAIN} {
+{$RAAYTI_DOMAIN}, www.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
-	redir https://console.{$CALIBRA_DOMAIN}{uri} 302
+	redir https://console.{$RAAYTI_DOMAIN}{uri} 302
+}
+
+# The shop domain's apex and www are not shops — send them to the platform apex.
+{$RAAYTI_SHOP_DOMAIN}, www.{$RAAYTI_SHOP_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	redir https://{$RAAYTI_DOMAIN}{uri} 302
 }
 
 # Opt-in extra sites (observability UIs, a marketing site, …): drop `*.caddy` files into caddy/sites/.
 import /etc/caddy/sites/*.caddy
 
-# Custom shop domains (CNAME → <slug>.shops.{$CALIBRA_DOMAIN}). Certificates are issued on the first
+# Custom shop domains (CNAME → <slug>.{$RAAYTI_SHOP_DOMAIN}). Certificates are issued on the first
 # handshake, only after /internal/tls/ask approves the host. Needs inbound :80 (HTTP-01) or :443
 # (TLS-ALPN-01) reachable from the CA — see RUNBOOK.md §Custom domains.
 https:// {

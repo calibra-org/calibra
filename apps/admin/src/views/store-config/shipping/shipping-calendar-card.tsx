@@ -1,7 +1,7 @@
 "use client";
 
-import { formatDeliveryWeekday } from "@calibra/shared/delivery-estimate";
-import type { Locale } from "@calibra/shared/i18n";
+import { formatDeliveryWeekday } from "@raayti/shared/delivery-estimate";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 

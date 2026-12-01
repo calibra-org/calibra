@@ -1,4 +1,4 @@
-import { coerceLink, type LinkRef, type LinkValue, linkRef } from "@calibra/links";
+import { coerceLink, type LinkRef, type LinkValue, linkRef } from "@raayti/links";
 import { z } from "zod";
 
 import { normalizeEmail, normalizePhone } from "./contact";

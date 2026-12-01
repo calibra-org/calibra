@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
  * - a root whose content comes from transient state keeps that content through its exit.
  *
  * Call sites drive overlays with `useOverlay` (`ui/overlay.ts`); these are the primitives' safety net.
- * The operator panels carry the same helpers in `@calibra/panel-kit` (`lib/motion.ts`); `apps/web`
+ * The operator panels carry the same helpers in `@raayti/panel-kit` (`lib/motion.ts`); `apps/web`
  * may not import that package, so the storefront keeps its own copy.
  */
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
-import type { EntityRef } from "@calibra/composer";
+import type { EntityRef } from "@raayti/composer";
 import { Check, ChevronsUpDown, FolderTree, LayoutList, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";

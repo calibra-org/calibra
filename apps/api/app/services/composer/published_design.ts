@@ -1,6 +1,6 @@
 import cache from "@adonisjs/cache/services/main";
-import { normalizeDesign, validateDocument } from "@calibra/composer";
-import type { DesignDocument, TemplateManifest } from "@calibra/composer";
+import { normalizeDesign, validateDocument } from "@raayti/composer";
+import type { DesignDocument, TemplateManifest } from "@raayti/composer";
 
 import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";

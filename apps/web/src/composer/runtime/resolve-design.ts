@@ -1,6 +1,6 @@
 import "server-only";
-import { defaultDesign, normalizeDesign } from "@calibra/composer";
-import { manifestFor } from "@calibra/composer/registry";
+import { defaultDesign, normalizeDesign } from "@raayti/composer";
+import { manifestFor } from "@raayti/composer/registry";
 import { draftMode, headers } from "next/headers";
 import { cache } from "react";
 

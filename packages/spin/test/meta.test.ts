@@ -14,7 +14,7 @@ describe("meta forward-migration", () => {
         return {
             slug: "legacy",
             branch: "spin/legacy",
-            composeProject: "calibra-spin-legacy",
+            composeProject: "raayti-spin-legacy",
             worktreePath: "/repo/.claude/worktrees/legacy",
             ports: {
                 db: base,

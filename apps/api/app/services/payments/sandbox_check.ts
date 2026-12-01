@@ -180,11 +180,11 @@ export async function runSandboxCheck(options: SandboxCheckOptions): Promise<San
             {
                 amount,
                 amountUnit: unit,
-                callbackUrl: options.callbackUrl ?? "https://example.com/calibra-sandbox-callback",
+                callbackUrl: options.callbackUrl ?? "https://example.com/raayti-sandbox-callback",
                 orderRef: attemptRef,
                 attemptRef,
-                description: "Calibra sandbox check",
-                shopName: "Calibra",
+                description: "Raayti sandbox check",
+                shopName: "Raayti",
             },
             ctx,
         );

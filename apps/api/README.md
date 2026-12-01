@@ -1,4 +1,4 @@
-# @calibra/api
+# @raayti/api
 
 AdonisJS 6 backend. Postgres + Lucid. Serves the storefront and admin panel via `/api/v1/*`.
 
@@ -16,9 +16,9 @@ just api-wait        # (optional) waits until /health returns 200
 Run the API directly against a local Postgres:
 
 ```sh
-pnpm --filter @calibra/api dev
-pnpm --filter @calibra/api migration:run
-pnpm --filter @calibra/api db:seed
+pnpm --filter @raayti/api dev
+pnpm --filter @raayti/api migration:run
+pnpm --filter @raayti/api db:seed
 curl http://localhost:3333/api/v1/products | jq
 ```
 

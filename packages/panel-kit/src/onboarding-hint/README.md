@@ -5,7 +5,7 @@ Tier-3 dismissable hint banner. Two variants:
 - `inline` (default) — compact muted strip with an icon + title + description, dismiss `X` on the inline-end.
 - `card` — hero card with primary CTA + larger icon.
 
-Dismissal persists via localStorage under `calibra.hints.<id>`. Once dismissed the component renders nothing. Use `resetHint(id)` from this module to imperatively un-dismiss (admin "show hints again" toggle).
+Dismissal persists via localStorage under `raayti.hints.<id>`. Once dismissed the component renders nothing. Use `resetHint(id)` from this module to imperatively un-dismiss (admin "show hints again" toggle).
 
 ```tsx
 <OnboardingHint

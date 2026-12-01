@@ -1,8 +1,8 @@
 "use client";
 
-import { TimePicker } from "@calibra/panel-kit/date-picker";
-import { formatDeliveryDay, formatDeliveryRange } from "@calibra/shared/delivery-estimate";
-import type { Locale } from "@calibra/shared/i18n";
+import { TimePicker } from "@raayti/panel-kit/date-picker";
+import { formatDeliveryDay, formatDeliveryRange } from "@raayti/shared/delivery-estimate";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 

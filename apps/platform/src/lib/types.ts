@@ -1,4 +1,4 @@
-import type { PlatformSchemas } from "@calibra/sdk";
+import type { PlatformSchemas } from "@raayti/sdk";
 
 type S = PlatformSchemas["schemas"];
 

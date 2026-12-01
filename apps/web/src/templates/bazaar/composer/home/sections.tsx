@@ -1,4 +1,4 @@
-import type { SectionInstance } from "@calibra/composer";
+import type { SectionInstance } from "@raayti/composer";
 import { Sparkles, Star, ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -49,7 +49,7 @@ import {
 
 /**
  * The bazaar home's non-banner sections as Composer renderers. Each reads its settings (validated by
- * `@calibra/composer`, defaults = the hand-written home) and renders today's components; the data
+ * `@raayti/composer`, defaults = the hand-written home) and renders today's components; the data
  * still comes from the admin-managed sources through the shared per-request loaders. A section with
  * nothing to show renders nothing for shoppers and, in the editor's frame, a placeholder that says
  * why ("pick a collection"), so the merchant can still see and select it. Merchant text is marked

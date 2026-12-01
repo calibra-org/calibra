@@ -28,8 +28,8 @@ test.group("GET /api/v1/account/downloads", (group) => {
     });
 
     test("returns only the customer's own active entitlements", async ({ client, assert }) => {
-        const { user, customer } = await createCustomer("dl@calibra.dev");
-        const { customer: other } = await createCustomer("other-dl@calibra.dev");
+        const { user, customer } = await createCustomer("dl@raayti.dev");
+        const { customer: other } = await createCustomer("other-dl@raayti.dev");
 
         const active = await CustomerDownload.create({
             customerId: customer.id,
@@ -65,7 +65,7 @@ test.group("GET /api/v1/account/downloads", (group) => {
     });
 
     test("returns a stub signed URL for an owned download", async ({ client, assert }) => {
-        const { user, customer } = await createCustomer("dl-url@calibra.dev");
+        const { user, customer } = await createCustomer("dl-url@raayti.dev");
         const grant = await CustomerDownload.create({
             customerId: customer.id,
             productId: 100,

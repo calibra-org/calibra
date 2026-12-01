@@ -1,8 +1,8 @@
 "use client";
 
-import { cn } from "@calibra/shared";
-import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { cn } from "@raayti/shared";
+import type { Locale } from "@raayti/shared/i18n";
 import { Boxes, ExternalLink, Eye, Save, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

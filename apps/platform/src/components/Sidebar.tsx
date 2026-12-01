@@ -17,7 +17,7 @@ const NAV = [
     { href: "/settings", key: "settings", icon: Settings2, exact: false },
 ] as const;
 
-const STORAGE_KEY = "calibra-console-sidebar-collapsed";
+const STORAGE_KEY = "raayti-console-sidebar-collapsed";
 
 /**
  * The console's route list — shared by the desktop rail and the phone drawer so both stay in step.

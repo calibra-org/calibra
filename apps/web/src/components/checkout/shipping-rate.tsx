@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { CalendarClock, PackageCheck, Store, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";

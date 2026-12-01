@@ -18,7 +18,7 @@ import { registerUpgrade } from "./commands/upgrade";
 import { registerUrl } from "./commands/url";
 
 /**
- * `@calibra/spin` CLI root. This module runs `parseAsync` on import, so both the `bin/spin` shim
+ * `@raayti/spin` CLI root. This module runs `parseAsync` on import, so both the `bin/spin` shim
  * and the `scripts/spin.mjs` repo entrypoint just need to `import` the built `dist/cli.js`. Command
  * groups are registered by `register*` functions; the single top-level `.catch` is the global
  * exit-code-1 funnel (individual commands set their own exit codes for the agent contract).
@@ -51,7 +51,7 @@ const program = new Command();
 
 program
     .name("spin")
-    .description(pkg.description ?? "Calibra developer-local stack orchestrator")
+    .description(pkg.description ?? "Raayti developer-local stack orchestrator")
     .version(pkg.version, "-v, --version", "print the spin version")
     .showHelpAfterError();
 

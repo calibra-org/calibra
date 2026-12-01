@@ -28,7 +28,7 @@ import type {
  *   POST /v1.1/payment/inquiry { id, order_id } → 200 { status, track_id, amount, payment, verify }
  *   errors → 4xx { error_code, error_message } (`53` cannot verify, `54` verify window expired, `52` inquiry found nothing)
  *
- * `order_id` is the Calibra attempt id (`attemptRef`) — unique per try, and echoed back to verify.
+ * `order_id` is the Raayti attempt id (`attemptRef`) — unique per try, and echoed back to verify.
  * Payment statuses: `1` unpaid, `2` failed, `3` error, `4` blocked, `5` returned to payer,
  * `6` system reversal, `7` cancelled, `8` sent to bank, `10` awaiting verify, `100` verified,
  * `101` already verified, `200` settled. The v1.1 API has no refund endpoint.

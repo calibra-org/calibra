@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, Minus } from "../icons";

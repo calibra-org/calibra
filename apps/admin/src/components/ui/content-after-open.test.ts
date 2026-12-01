@@ -1,4 +1,4 @@
-import { useContentAfterOpen } from "@calibra/panel-kit/motion";
+import { useContentAfterOpen } from "@raayti/panel-kit/motion";
 import { act, createElement, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

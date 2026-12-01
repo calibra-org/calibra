@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import { useEnterAnimatedOpen } from "../lib/motion";

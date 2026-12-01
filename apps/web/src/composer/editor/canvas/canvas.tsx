@@ -1,6 +1,5 @@
 "use client";
 
-import { checkPlainText, type LocalizedText, type SectionInstance, type TextField, pageView } from "@calibra/composer";
 import {
     DndContext,
     type DragEndEvent,
@@ -11,6 +10,7 @@ import {
     useSensor,
     useSensors,
 } from "@dnd-kit/core";
+import { checkPlainText, type LocalizedText, type SectionInstance, type TextField, pageView } from "@raayti/composer";
 import { Lock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {

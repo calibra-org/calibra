@@ -1,5 +1,5 @@
-import type { ThemeSettings } from "@calibra/composer";
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import type { ThemeSettings } from "@raayti/composer";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";

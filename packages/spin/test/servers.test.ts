@@ -7,7 +7,7 @@ describe("queueWorkerArgs", () => {
         expect(QUEUE_WORKER_QUEUES).toEqual(["default", "imports", "exports", "messages"]);
         expect(queueWorkerArgs()).toEqual([
             "--filter",
-            "@calibra/api",
+            "@raayti/api",
             "exec",
             "node",
             "ace",

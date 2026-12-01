@@ -5,7 +5,7 @@ import ComposerSession from "#models/composer_session";
 import { hashToken, looksLikeToken, mintToken, sha256 } from "#services/composer/tokens";
 
 /**
- * Editor sessions (the shop-side `__Host-calibra_editor` cookie holds the raw `ces_` token). A
+ * Editor sessions (the shop-side `__Host-raayti_editor` cookie holds the raw `ces_` token). A
  * session dies 60 minutes after its last request (rolling) and 8 hours after it started, whichever
  * comes first, or when revoked (exit, logout, password change, owner removed). `last_seen_at` is written at
  * most once a minute.

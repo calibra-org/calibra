@@ -323,14 +323,14 @@ test.group("GET /api/v1/admin/orders (TableView grammar)", (group) => {
         assert.notInclude(ids, Number(big.id));
     });
 
-    test("filter[]=billing_email:ilike:%@calibra.dev matches a substring", async ({ client, assert }) => {
+    test("filter[]=billing_email:ilike:%@raayti.dev matches a substring", async ({ client, assert }) => {
         const admin = await adminUser();
         const product = await createTaxableProduct({ regularPrice: 500_000 });
         const a = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 500_000 });
         const b = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 500_000 });
         const Order = (await import("#models/order")).default;
         const aRow = await Order.findOrFail(Number(a.id));
-        aRow.billingEmail = "buyer@calibra.dev";
+        aRow.billingEmail = "buyer@raayti.dev";
         await aRow.save();
         const bRow = await Order.findOrFail(Number(b.id));
         bRow.billingEmail = "buyer@example.com";
@@ -338,7 +338,7 @@ test.group("GET /api/v1/admin/orders (TableView grammar)", (group) => {
 
         const res = await client
             .get("/api/v1/admin/orders")
-            .qs({ "filter[]": "billing_email:ilike:%@calibra.dev" })
+            .qs({ "filter[]": "billing_email:ilike:%@raayti.dev" })
             .loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();

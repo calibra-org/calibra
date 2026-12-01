@@ -1,5 +1,5 @@
 /**
- * `@calibra/links`: the shop's link model, shared by the API (validation, tenant checks, search),
+ * `@raayti/links`: the shop's link model, shared by the API (validation, tenant checks, search),
  * the storefront (rendering, the Composer's link field) and the admin (its link picker). Pure: no
  * React, no DOM, no Node-only APIs.
  */

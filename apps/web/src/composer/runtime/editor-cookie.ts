@@ -5,14 +5,14 @@
  * the prefix and `Secure` — never in production. Pure: the proxy, the route handlers and the tests
  * share it.
  */
-export const EDITOR_COOKIE_SECURE = "__Host-calibra_editor";
-export const EDITOR_COOKIE_INSECURE = "calibra_editor";
+export const EDITOR_COOKIE_SECURE = "__Host-raayti_editor";
+export const EDITOR_COOKIE_INSECURE = "raayti_editor";
 
 /** Rolling lifetime the shop re-sets on every editor response (the API enforces idle + 8h absolute). */
 export const EDITOR_COOKIE_MAX_AGE = 60 * 60;
 
 /** The editor's interface language (`fa` | `en`, the admin's), set by `/__editor/start`. */
-export const EDITOR_UI_LOCALE_COOKIE = "calibra_editor_ui";
+export const EDITOR_UI_LOCALE_COOKIE = "raayti_editor_ui";
 
 /** The editor interface language from the cookie value: `en` or the Persian default. */
 export function editorUiLocale(value: string | undefined): "fa" | "en" {
@@ -20,7 +20,7 @@ export function editorUiLocale(value: string | undefined): "fa" | "en" {
 }
 
 /** The request header that marks a render as the editor's canvas frame (set by the proxy only). */
-export const COMPOSER_FRAME_HEADER = "x-calibra-composer";
+export const COMPOSER_FRAME_HEADER = "x-raayti-composer";
 
 /** The query parameter the canvas iframe loads the real page with (`?_cmp=frame`). */
 export const FRAME_PARAM = "_cmp";
@@ -29,7 +29,7 @@ export const FRAME_PARAM = "_cmp";
 export const FRAME_VERSION_PARAM = "_cmpv";
 
 /** The request header carrying the previewed version id (set by the proxy only, always overwritten). */
-export const COMPOSER_VERSION_HEADER = "x-calibra-composer-version";
+export const COMPOSER_VERSION_HEADER = "x-raayti-composer-version";
 
 /**
  * Next's Draft Mode cookie. `/__editor/start` turns Draft Mode on for the shop host, which makes every
@@ -63,13 +63,13 @@ export function editorCookie(secure: boolean, maxAge = EDITOR_COOKIE_MAX_AGE): E
  * the plain dev one (and the scheme of the expected `Origin`). A production build is always secure:
  * `x-forwarded-proto` is a request header (Next even fills in `http` when it is missing), so it never
  * downgrades the cookie there. Only outside production, or with the explicit local-only opt-out
- * `CALIBRA_EDITOR_INSECURE_COOKIE=1` (a production build served over plain HTTP on a laptop), does
+ * `RAAYTI_EDITOR_INSECURE_COOKIE=1` (a production build served over plain HTTP on a laptop), does
  * the edge's `x-forwarded-proto` decide.
  */
 export function isSecureRequest(
     forwardedProto: string | null,
     production = process.env.NODE_ENV === "production",
-    allowInsecure = process.env.CALIBRA_EDITOR_INSECURE_COOKIE === "1",
+    allowInsecure = process.env.RAAYTI_EDITOR_INSECURE_COOKIE === "1",
 ): boolean {
     if (production && !allowInsecure) return true;
     if (forwardedProto) return forwardedProto.split(",")[0]!.trim() === "https";

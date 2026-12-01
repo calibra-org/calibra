@@ -9,7 +9,7 @@ import { runWithTenant } from "#services/tenant_context";
 import env from "#start/env";
 
 /**
- * Proves the drag-and-drop reorder service is tenant-isolated under the runtime role `calibra_app`
+ * Proves the drag-and-drop reorder service is tenant-isolated under the runtime role `raayti_app`
  * (NOBYPASSRLS) — the production posture the superuser HTTP suite cannot reach. Tenant A's reorder
  * sees only A's gateways, rejects B's id, and never touches B's rows.
  */
@@ -48,7 +48,7 @@ async function seedGateways(tenantId: number, codes: string[]): Promise<number[]
     return (rows as Array<{ id: number }>).map((row) => Number(row.id));
 }
 
-/** Runs `fn` on the `calibra_app` connection with tenant `tenantId` set, like a real request. */
+/** Runs `fn` on the `raayti_app` connection with tenant `tenantId` set, like a real request. */
 function asTenant<T>(tenantId: number, fn: () => Promise<T>): Promise<T> {
     return db.connection(APP_CONNECTION).transaction(async (trx) => {
         await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
@@ -56,17 +56,17 @@ function asTenant<T>(tenantId: number, fn: () => Promise<T>): Promise<T> {
     });
 }
 
-test.group("Reorder tenant isolation (calibra_app)", (group) => {
+test.group("Reorder tenant isolation (raayti_app)", (group) => {
     let aIds: number[];
     let bIds: number[];
 
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         await su
@@ -83,8 +83,8 @@ test.group("Reorder tenant isolation (calibra_app)", (group) => {
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });

@@ -3,8 +3,8 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import { pageView } from "@calibra/composer";
 import { useDraggable } from "@dnd-kit/core";
+import { pageView } from "@raayti/composer";
 import {
     Check,
     ChevronDown,

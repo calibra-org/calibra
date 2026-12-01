@@ -1,4 +1,4 @@
-import { addDays, isoToWallTime, SHOP_TIME_ZONE, todayIn, wallTimeToIso } from "@calibra/shared/date-time";
+import { addDays, isoToWallTime, SHOP_TIME_ZONE, todayIn, wallTimeToIso } from "@raayti/shared/date-time";
 
 /**
  * Pure helpers for the marketing schedule fields (a deal's window): an ISO instant split into the

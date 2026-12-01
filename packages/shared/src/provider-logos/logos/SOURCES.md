@@ -1,6 +1,6 @@
 # Provider logo sources
 
-Official brand marks of the third-party providers Calibra names: the operator panels (gateways, SMS, carriers) and the storefront footer (social networks, trust seals). Every file is a local copy; nothing is hotlinked. SVGs were trimmed by hand: the square brand mark was kept, the wordmark, editor metadata, `<style>` blocks and clip paths were removed, and the viewBox was tightened to the mark. Colours are the provider's own.
+Official brand marks of the third-party providers Raayti names: the operator panels (gateways, SMS, carriers) and the storefront footer (social networks, trust seals). Every file is a local copy; nothing is hotlinked. SVGs were trimmed by hand: the square brand mark was kept, the wordmark, editor metadata, `<style>` blocks and clip paths were removed, and the viewBox was tightened to the mark. Colours are the provider's own.
 
 A new integration adds its file here, a row below, and an entry in `../index.ts`.
 
@@ -35,4 +35,4 @@ A new integration adds its file here, a row below, and an entry in `../index.ts`
 | `samandehi.logo.png` | Samandehi (نشان ملی ثبت رسانه‌های دیجیتال) | https://web.archive.org/web/20190624074223id_/https://logo.samandehi.ir/logo.aspx?id=1000011&p=nbpdlymalymalymalymanbpdnbpd | 2026-12-01 | The live host sits behind a JS challenge; the archived official image (same artwork Digikala self-hosts), trimmed: 113×138. |
 | `ecunion.logo.png` | Ecunion (اتحادیه کشوری کسب‌وکارهای مجازی) | https://ecunion.ir/bundles/pouyasoft/home/img/namad.png | 2026-12-01 | The official member badge from ecunion.ir, trimmed: 93×125. Ecunion publishes no seal image endpoint; shops host it themselves. |
 
-Calibra's own options (`cod`, `bank_transfer`, `mock`, `platform`, `log`, `smtp`) have no logo. The panels draw icons from `@calibra/panel-kit/icons` for them instead.
+Raayti's own options (`cod`, `bank_transfer`, `mock`, `platform`, `log`, `smtp`) have no logo. The panels draw icons from `@raayti/panel-kit/icons` for them instead.

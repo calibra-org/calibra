@@ -1,7 +1,7 @@
 "use client";
 
-import { readSeal, type SealProvider, sealVerifyUrl, type TrustSeal, type TrustSealsField } from "@calibra/composer";
-import { providerName } from "@calibra/shared/provider-logos";
+import { readSeal, type SealProvider, sealVerifyUrl, type TrustSeal, type TrustSealsField } from "@raayti/composer";
+import { providerName } from "@raayti/shared/provider-logos";
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";

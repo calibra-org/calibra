@@ -1,6 +1,6 @@
 "use client";
 
-import { boostOf, createPaletteMemory } from "@calibra/shared/palette-memory";
+import { boostOf, createPaletteMemory } from "@raayti/shared/palette-memory";
 import { useTranslations } from "next-intl";
 import { createElement, useDeferredValue, useMemo, useState } from "react";
 
@@ -17,8 +17,8 @@ import { useTenants } from "#/lib/queries";
 
 import { baseId, COMMAND_GROUPS, type CommandTools, type ConsoleMemory, type RememberedKind, rootCommands } from "./commands";
 
-/** The console palette's per-device memory, under `calibra.platform.palette:<userId>`. */
-const memoryStore = createPaletteMemory<RememberedKind>("calibra.platform.palette");
+/** The console palette's per-device memory, under `raayti.platform.palette:<userId>`. */
+const memoryStore = createPaletteMemory<RememberedKind>("raayti.platform.palette");
 
 interface CommandMenuProps {
     open: boolean;

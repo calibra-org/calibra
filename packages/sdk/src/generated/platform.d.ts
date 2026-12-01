@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Provision a new shop
-         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL (and creates its subscription) and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
+         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.raayti.com` URL (and creates its subscription) and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
          */
         post: operations["platformTenantsStore"];
         delete?: never;
@@ -1766,7 +1766,7 @@ export interface components {
         /**
          * Money
          * Format: int64
-         * @description Monetary amount in Rial minor units. Calibra stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
+         * @description Monetary amount in Rial minor units. Raayti stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
          * @example 259000000
          * @example 0
          * @example 1
@@ -1936,7 +1936,7 @@ export interface components {
             db_tier: "shared" | "dedicated";
             /** @example IRR */
             currency_code: string;
-            /** @example aurora.shops.calibra.app */
+            /** @example aurora.raayti.com */
             primary_domain: string | null;
             plan: {
                 id: number;
@@ -2029,7 +2029,7 @@ export interface components {
             created_at: string;
             /**
              * @description CNAME target for a custom domain.
-             * @example aurora.shops.calibra.app
+             * @example aurora.raayti.com
              */
             cname_target?: string;
         };
@@ -2105,7 +2105,7 @@ export interface components {
             temporary_password: string;
             /**
              * Format: uri
-             * @example https://aurora.admin.calibra.app
+             * @example https://aurora.admin.raayti.ir
              */
             admin_url: string;
         };
@@ -2125,7 +2125,7 @@ export interface components {
             /**
              * Format: uri
              * @description The tenant's admin panel URL to open with the impersonation token.
-             * @example https://aurora.admin.calibra.app
+             * @example https://aurora.admin.raayti.ir
              */
             admin_url: string;
         };
@@ -3674,7 +3674,7 @@ export interface operations {
                 "application/json": {
                     /**
                      * Format: email
-                     * @example platform@calibra.dev
+                     * @example platform@raayti.dev
                      */
                     email: string;
                     /** @example Passw0rd1! */
@@ -3853,7 +3853,7 @@ export interface operations {
                             } | null;
                             /**
                              * Format: uri
-                             * @example https://aurora.shops.calibra.app
+                             * @example https://aurora.raayti.com
                              */
                             shop_url: string;
                             owner_credentials: components["schemas"]["PlatformProvisionedOwner"];

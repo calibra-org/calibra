@@ -257,18 +257,6 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@calibra/links':
-        specifier: workspace:*
-        version: link:../../packages/links
-      '@calibra/panel-kit':
-        specifier: workspace:*
-        version: link:../../packages/panel-kit
-      '@calibra/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@calibra/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@dnd-kit/core':
         specifier: 'catalog:'
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -284,6 +272,18 @@ importers:
       '@hookform/resolvers':
         specifier: 'catalog:'
         version: 7.0.9(@standard-schema/spec@1.1.0)(@vinejs/vine@4.4.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(joi@18.3.2)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
+      '@raayti/links':
+        specifier: workspace:*
+        version: link:../../packages/links
+      '@raayti/panel-kit':
+        specifier: workspace:*
+        version: link:../../packages/panel-kit
+      '@raayti/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@raayti/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@radix-ui/react-slot':
         specifier: 'catalog:'
         version: 1.5.0(@types/react@19.3.3)(react@19.3.1)
@@ -384,12 +384,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@calibra/typescript-config':
-        specifier: workspace:*
-        version: link:../../toolings/typescript
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.1
+      '@raayti/typescript-config':
+        specifier: workspace:*
+        version: link:../../toolings/typescript
       '@tailwindcss/postcss':
         specifier: 'catalog:'
         version: 4.3.5
@@ -483,18 +483,18 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: 3.1179.0
         version: 3.1179.0
-      '@calibra/composer':
-        specifier: workspace:*
-        version: link:../../packages/composer
-      '@calibra/links':
-        specifier: workspace:*
-        version: link:../../packages/links
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
       '@mohammadxali/jalaali-js':
         specifier: 2.0.0-preview.0
         version: 2.0.0-preview.0
+      '@raayti/composer':
+        specifier: workspace:*
+        version: link:../../packages/composer
+      '@raayti/links':
+        specifier: workspace:*
+        version: link:../../packages/links
       '@sentry/node':
         specifier: ^11.20.0
         version: 11.20.0
@@ -583,15 +583,6 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@calibra/panel-kit':
-        specifier: workspace:*
-        version: link:../../packages/panel-kit
-      '@calibra/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@calibra/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@dnd-kit/core':
         specifier: 'catalog:'
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -607,6 +598,15 @@ importers:
       '@hookform/resolvers':
         specifier: 'catalog:'
         version: 7.0.9(@standard-schema/spec@1.1.0)(@vinejs/vine@4.4.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(joi@18.3.2)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
+      '@raayti/panel-kit':
+        specifier: workspace:*
+        version: link:../../packages/panel-kit
+      '@raayti/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@raayti/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@radix-ui/react-slot':
         specifier: 'catalog:'
         version: 1.5.0(@types/react@19.3.3)(react@19.3.1)
@@ -656,12 +656,12 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@calibra/typescript-config':
-        specifier: workspace:*
-        version: link:../../toolings/typescript
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.1
+      '@raayti/typescript-config':
+        specifier: workspace:*
+        version: link:../../toolings/typescript
       '@tailwindcss/postcss':
         specifier: 'catalog:'
         version: 4.3.5
@@ -692,18 +692,6 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@calibra/composer':
-        specifier: workspace:*
-        version: link:../../packages/composer
-      '@calibra/links':
-        specifier: workspace:*
-        version: link:../../packages/links
-      '@calibra/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@calibra/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@dnd-kit/core':
         specifier: 'catalog:'
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -716,6 +704,18 @@ importers:
       '@dnd-kit/utilities':
         specifier: 'catalog:'
         version: 3.2.2(react@19.3.1)
+      '@raayti/composer':
+        specifier: workspace:*
+        version: link:../../packages/composer
+      '@raayti/links':
+        specifier: workspace:*
+        version: link:../../packages/links
+      '@raayti/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@raayti/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -747,7 +747,7 @@ importers:
         specifier: 'catalog:'
         version: 6.2.3
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@tailwindcss/postcss':
@@ -786,14 +786,14 @@ importers:
 
   packages/composer:
     dependencies:
-      '@calibra/links':
+      '@raayti/links':
         specifier: workspace:*
         version: link:../links
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':
@@ -811,7 +811,7 @@ importers:
 
   packages/links:
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':
@@ -832,7 +832,7 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@calibra/shared':
+      '@raayti/shared':
         specifier: workspace:*
         version: link:../shared
       '@radix-ui/react-slot':
@@ -860,7 +860,7 @@ importers:
         specifier: 'catalog:'
         version: 4.1.0
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':
@@ -882,7 +882,7 @@ importers:
         specifier: 'catalog:'
         version: 0.17.0
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':
@@ -916,7 +916,7 @@ importers:
         specifier: 'catalog:'
         version: 3.7.1
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':
@@ -944,7 +944,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@calibra/typescript-config':
+      '@raayti/typescript-config':
         specifier: workspace:*
         version: link:../../toolings/typescript
       '@types/node':

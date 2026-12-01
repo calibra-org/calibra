@@ -1,6 +1,6 @@
 import "server-only";
-import type { StorefrontSchemas } from "@calibra/sdk";
-import type { Locale } from "@calibra/shared/i18n";
+import type { StorefrontSchemas } from "@raayti/sdk";
+import type { Locale } from "@raayti/shared/i18n";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { isNotFound } from "#/lib/errors";

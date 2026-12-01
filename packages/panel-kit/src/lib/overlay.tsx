@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 

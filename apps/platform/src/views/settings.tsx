@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem, StickyActionBar } from "@calibra/panel-kit";
+import { SegmentedControl, SegmentedControlItem, StickyActionBar } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 

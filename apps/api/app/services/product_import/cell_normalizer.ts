@@ -2,7 +2,7 @@
  * Cell normalization for the importer's parse pipeline. Mirrors the logic in
  * `packages/shared/src/digits.ts` + `jalali.ts` so the API can run independently of the shared
  * package (AdonisJS' `ts-exec` loader does not currently transpile workspace TS in node_modules).
- * If the api ever consumes `@calibra/shared` directly, drop this file and re-export from there.
+ * If the api ever consumes `@raayti/shared` directly, drop this file and re-export from there.
  */
 
 import { isValidJalaaliDate, toGregorian } from "@mohammadxali/jalaali-js";

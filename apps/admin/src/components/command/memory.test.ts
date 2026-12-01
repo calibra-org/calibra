@@ -1,4 +1,4 @@
-import { createPaletteMemory } from "@calibra/shared/palette-memory";
+import { createPaletteMemory } from "@raayti/shared/palette-memory";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { boostOf, readMemory, rememberRun } from "./memory";
@@ -43,12 +43,12 @@ describe("palette memory", () => {
     });
 
     it("survives corrupt storage", () => {
-        localStorage.setItem("calibra.admin.palette:1", "{not json");
+        localStorage.setItem("raayti.admin.palette:1", "{not json");
         expect(readMemory(1)).toEqual({ recent: [], uses: {} });
     });
 
     it("keeps each panel's namespace apart", () => {
-        const console = createPaletteMemory("calibra.platform.palette");
+        const console = createPaletteMemory("raayti.platform.palette");
         console.remember(1, "x", { kind: "shop", id: "shop:7", title: "Aurora" });
         expect(console.read(1).recent.map((r) => r.id)).toEqual(["shop:7"]);
         expect(readMemory(1).recent).toEqual([]);

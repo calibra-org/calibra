@@ -1,4 +1,4 @@
-import type { IconItem, SectionInstance } from "@calibra/composer";
+import type { IconItem, SectionInstance } from "@raayti/composer";
 import { Layers, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";

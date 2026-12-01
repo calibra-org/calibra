@@ -6,14 +6,14 @@ import { expect, test } from "@playwright/test";
  * concrete surface gives us full confidence in the primitive's wiring (URL round-trip, instant
  * commit, operator menu, granularity tabs, free-text input, range mode).
  *
- * NOTE: tests assume the bulk seed has run (`admin@bulk.calibra.dev` / `Passw0rd1!`). The
+ * NOTE: tests assume the bulk seed has run (`admin@bulk.raayti.dev` / `Passw0rd1!`). The
  * webServer in playwright.config wires that up automatically in dev; CI runs against a seeded
  * preview spin per packages/spin/README.md.
  */
 
 async function login(page: import("@playwright/test").Page) {
     await page.goto("/en/login");
-    await page.getByLabel(/email/i).fill("admin@bulk.calibra.dev");
+    await page.getByLabel(/email/i).fill("admin@bulk.raayti.dev");
     await page.getByLabel(/password/i).fill("Passw0rd1!");
     await page.getByRole("button", { name: /sign in|log in/i }).click();
     await page.waitForURL(/\/dashboard/);

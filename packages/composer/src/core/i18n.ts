@@ -1,4 +1,4 @@
-import { coerceLink, type LinkLabel, MAX_LINK_LABEL } from "@calibra/links";
+import { coerceLink, type LinkLabel, MAX_LINK_LABEL } from "@raayti/links";
 
 import { type FieldDefinition, TEXT_LIMITS } from "./fields";
 import type { LocalizedText, MessageKey, TextLocale } from "./types";

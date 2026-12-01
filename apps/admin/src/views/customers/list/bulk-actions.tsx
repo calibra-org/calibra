@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@raayti/panel-kit";
 import { useState } from "react";
 
 import { ConfirmDialog } from "#/components/ui/alert-dialog";

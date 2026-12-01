@@ -1,4 +1,4 @@
-import { fold, match, rank, terms } from "@calibra/shared/fuzzy";
+import { fold, match, rank, terms } from "@raayti/shared/fuzzy";
 import { describe, expect, it } from "vitest";
 
 const titles = (items: { item: { title: string } }[]) => items.map((r) => r.item.title);

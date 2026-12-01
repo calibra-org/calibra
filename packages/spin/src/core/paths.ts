@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
  *    from one worktree is visible from another. State is kept **in-repo** (not in a home dir) on
  *    purpose: it survives `--remove`, lets `git worktree add` see an empty target dir, and works
  *    from inside a worktree.
- *  - **PACKAGE_ROOT** — the installed `@calibra/spin` directory, located by walking up from this
+ *  - **PACKAGE_ROOT** — the installed `@raayti/spin` directory, located by walking up from this
  *    module to its `package.json`. Used to resolve the shipped `templates/` and `config/` dirs
  *    regardless of which `dist/` entry (cli, agent server, tui) is executing.
  */
@@ -39,7 +39,7 @@ function findPackageRoot(): string {
         if (existsSync(candidate)) {
             try {
                 const pkg = JSON.parse(readFileSync(candidate, "utf8")) as { name?: string };
-                if (pkg.name === "@calibra/spin") return dir;
+                if (pkg.name === "@raayti/spin") return dir;
             } catch {
                 /* Unreadable/partial package.json — keep walking up. */
             }
@@ -72,9 +72,9 @@ export const STATE_DIR = join(MAIN_REPO_ROOT, ".claude/spin");
  * root once (`spin trust`) is permanent — `--purge` never rotates the CA and a new slug
  * doesn't mean a new browser warning.
  */
-export const SHARED_CADDY_CA_DIR = join(homedir(), ".calibra/caddy-ca");
+export const SHARED_CADDY_CA_DIR = join(homedir(), ".raayti/caddy-ca");
 
-/** Installed `@calibra/spin` package directory — anchor for shipped `templates/` + `config/`. */
+/** Installed `@raayti/spin` package directory — anchor for shipped `templates/` + `config/`. */
 export const PACKAGE_ROOT = findPackageRoot();
 
 /** Shipped `{{TOKEN}}` templates (Caddyfile, env files, observability config). */

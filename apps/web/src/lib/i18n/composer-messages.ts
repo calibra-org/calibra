@@ -1,4 +1,4 @@
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 type Catalog = Record<string, unknown>;
 

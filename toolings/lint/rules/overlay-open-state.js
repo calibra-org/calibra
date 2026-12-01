@@ -12,7 +12,7 @@
  *
  * Drive such overlays with the payload controller instead: `useOverlay()` in the bazaar
  * (`templates/bazaar/ui/overlay.ts`) or `OverlayTarget` / `useOverlayTarget()` in
- * `@calibra/panel-kit/motion`. Both keep the payload until the exit animation has finished.
+ * `@raayti/panel-kit/motion`. Both keep the payload until the exit animation has finished.
  *
  * Only a capitalized JSX element (a component) is checked; `<details open>` and other intrinsic
  * elements are HTML, not overlays. An element that also carries `inline` (Base UI's inline

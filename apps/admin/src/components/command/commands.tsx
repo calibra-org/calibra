@@ -1,8 +1,8 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
-import { rank } from "@calibra/shared/fuzzy";
-import type { Locale } from "@calibra/shared/i18n";
+import type { AdminSchemas } from "@raayti/sdk";
+import { rank } from "@raayti/shared/fuzzy";
+import type { Locale } from "@raayti/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

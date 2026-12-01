@@ -1,4 +1,4 @@
-import { IMPORT_FIELDS } from "@calibra/shared/import-fields";
+import { IMPORT_FIELDS } from "@raayti/shared/import-fields";
 
 /**
  * Canonical column-preset profiles for the export wizard's "bulk action" row above the column

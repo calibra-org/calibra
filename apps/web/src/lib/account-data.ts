@@ -1,5 +1,5 @@
 import "server-only";
-import type { StorefrontSchemas } from "@calibra/sdk";
+import type { StorefrontSchemas } from "@raayti/sdk";
 import { cache } from "react";
 
 import type { OrderTab, OrderTabCounts } from "#/lib/account-orders";

@@ -42,7 +42,7 @@ const HALF_LIFE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Creates a palette memory stored under `${namespace}:${userId}` in `localStorage` (for example
- * `calibra.admin.palette`). Every read and write tolerates missing, full or corrupt storage.
+ * `raayti.admin.palette`). Every read and write tolerates missing, full or corrupt storage.
  */
 export function createPaletteMemory<Kind extends string = string>(namespace: string): PaletteMemoryStore<Kind> {
     const storageKey = (userId: number | string) => `${namespace}:${userId}`;

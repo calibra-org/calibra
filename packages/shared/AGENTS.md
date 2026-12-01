@@ -6,20 +6,20 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 ## Public surface
 
-- Top-level (`import { … } from "@calibra/shared"`):
+- Top-level (`import { … } from "@raayti/shared"`):
     - `cn(...inputs)` — Tailwind class composer (`clsx` + `tailwind-merge`). Used in both apps.
     - `createCn({ text, shadow, radius })` — a `cn()` that knows a design system's custom theme scales (plain `tailwind-merge` reads an unknown `text-<name>` as a colour and drops the real colour class). The storefront's bazaar template builds its `cn` with it.
-- Subpath (`import { … } from "@calibra/shared/i18n"`):
+- Subpath (`import { … } from "@raayti/shared/i18n"`):
     - `locales`, `Locale`, `isLocale`, `directionFor` — shared locale registry. `defaultLocale` is intentionally **not** exported; each app picks its own.
-- Subpath `@calibra/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
-- Subpath `@calibra/shared/category-icons` — `suggestCategoryIcons`, `defaultCategoryIcon`, `iconsMatchingKeyword`, `CATEGORY_ICON_KEYWORDS`: the fa/en category-name → lucide icon vocabulary behind the admin icon picker's suggestions/search and the storefront's default category icons.
-- Subpath `@calibra/shared/palette-memory` — `createPaletteMemory(namespace)` + `boostOf`: per-device palette recents and frecency, one namespace per panel.
+- Subpath `@raayti/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
+- Subpath `@raayti/shared/category-icons` — `suggestCategoryIcons`, `defaultCategoryIcon`, `iconsMatchingKeyword`, `CATEGORY_ICON_KEYWORDS`: the fa/en category-name → lucide icon vocabulary behind the admin icon picker's suggestions/search and the storefront's default category icons.
+- Subpath `@raayti/shared/palette-memory` — `createPaletteMemory(namespace)` + `boostOf`: per-device palette recents and frecency, one namespace per panel.
 
-- Subpath `@calibra/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.
+- Subpath `@raayti/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.
 
-- Subpath `@calibra/shared/date-time` — the headless logic behind every date / time picker (panel-kit's dialog pickers, the Composer editor's date-time field): Jalali ↔ Gregorian days (`isoDayToParts`, `partsToIsoDay`, `monthLength`, `monthGrid`), the WAI-ARIA grid keyboard (`moveFocus`), forgiving 24h time parsing (`parseTime` — Persian digits, `1430`, `9`), shop-zone wall time ↔ UTC instants (`wallTimeToIso`, `isoToWallTime`, `todayIn`, `SHOP_TIME_ZONE`), display (`formatDay` «۱۰ آذر ۱۴۰۵», `formatDateTime` «۱۰ آذر ۱۴۰۵، ۱۴:۳۰», `monthTitle`, `weekdayHeaders`), `dayPresets` and `windowProblem`. Values stay ASCII (`YYYY-MM-DD`, `HH:MM`, ISO instants); Persian digits are display-only. Tests: `pnpm --filter @calibra/shared test`.
+- Subpath `@raayti/shared/date-time` — the headless logic behind every date / time picker (panel-kit's dialog pickers, the Composer editor's date-time field): Jalali ↔ Gregorian days (`isoDayToParts`, `partsToIsoDay`, `monthLength`, `monthGrid`), the WAI-ARIA grid keyboard (`moveFocus`), forgiving 24h time parsing (`parseTime` — Persian digits, `1430`, `9`), shop-zone wall time ↔ UTC instants (`wallTimeToIso`, `isoToWallTime`, `todayIn`, `SHOP_TIME_ZONE`), display (`formatDay` «۱۰ آذر ۱۴۰۵», `formatDateTime` «۱۰ آذر ۱۴۰۵، ۱۴:۳۰», `monthTitle`, `weekdayHeaders`), `dayPresets` and `windowProblem`. Values stay ASCII (`YYYY-MM-DD`, `HH:MM`, ISO instants); Persian digits are display-only. Tests: `pnpm --filter @raayti/shared test`.
 
-- Subpath `@calibra/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
+- Subpath `@raayti/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
 
 That's it. Everything else stays in the consuming app.
 
@@ -42,6 +42,6 @@ If the duplication ever genuinely hurts (3+ apps, same exact button), revisit th
 
 ## Invariants
 
-- **Source-only distribution.** No `build` step, no generated `dist/`. Both Next.js apps consume raw TypeScript via `transpilePackages: ["@calibra/shared"]`. Fast dev loop, no version-mismatch tax.
-- **Zero React component exports.** Enforce at PR time. The only exception is a future logic-shaped React hook (e.g. `useCurrencyFormatter`) — those go in a `@calibra/shared/hooks` subpath, not the root.
+- **Source-only distribution.** No `build` step, no generated `dist/`. Both Next.js apps consume raw TypeScript via `transpilePackages: ["@raayti/shared"]`. Fast dev loop, no version-mismatch tax.
+- **Zero React component exports.** Enforce at PR time. The only exception is a future logic-shaped React hook (e.g. `useCurrencyFormatter`) — those go in a `@raayti/shared/hooks` subpath, not the root.
 - **No Tailwind class strings in source.** Since this package doesn't ship components, it shouldn't reference Tailwind utilities at all. If you ever add a class string here, you're probably adding a component — stop and put it in the consuming app instead.

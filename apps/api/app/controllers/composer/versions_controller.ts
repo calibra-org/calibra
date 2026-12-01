@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { normalizeDesign, validateDocument } from "@calibra/composer";
+import { normalizeDesign, validateDocument } from "@raayti/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";

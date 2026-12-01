@@ -61,10 +61,10 @@ test.group("withJobTenantContext", (group) => {
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         await su

@@ -41,16 +41,16 @@ export function parseExistsOutput(output: string): SeedProbe {
 
 /**
  * Ask Postgres whether any tenant row exists. Runs as the container superuser over the local
- * socket, so RLS cannot hide rows the way it would on the `calibra_app` connection. A tenant is the
+ * socket, so RLS cannot hide rows the way it would on the `raayti_app` connection. A tenant is the
  * root of every seeded graph, so no tenants means nothing usable was seeded.
  */
 async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
     const result = await composeExec(compose, "db", [
         "psql",
         "-U",
-        "calibra",
+        "raayti",
         "-d",
-        "calibra",
+        "raayti",
         "-tAc",
         "select exists(select 1 from tenants)",
     ]);
@@ -60,10 +60,10 @@ async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
 
 /**
  * Multi-tenant DB bring-up. The two RLS roles must exist before the first migration:
- *  1. `db:bootstrap-roles` (superuser) creates `calibra_app` (NOBYPASSRLS) + `calibra_admin` (BYPASSRLS).
- *  2. migrations run as `calibra_admin` so they own the schema.
- *  3. the seeder runs as `calibra_admin` (BYPASSRLS) so it can write across every tenant — running
- *     it on the default `calibra_app` connection would silently return zero rows under RLS and
+ *  1. `db:bootstrap-roles` (superuser) creates `raayti_app` (NOBYPASSRLS) + `raayti_admin` (BYPASSRLS).
+ *  2. migrations run as `raayti_admin` so they own the schema.
+ *  3. the seeder runs as `raayti_admin` (BYPASSRLS) so it can write across every tenant — running
+ *     it on the default `raayti_app` connection would silently return zero rows under RLS and
  *     leave every shop looking empty (indistinguishable from a tenancy bug).
  *
  * Seeding is gated on the database's own contents (see {@link decideSeed}); `--connection=postgres_admin`

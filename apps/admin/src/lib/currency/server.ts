@@ -1,5 +1,5 @@
 import "server-only";
-import type { MoneyFormatConfig } from "@calibra/shared/money";
+import type { MoneyFormatConfig } from "@raayti/shared/money";
 
 import { apiServer } from "#/lib/api";
 import { FALLBACK_MONEY_CONFIG, toMoneyFormatConfig } from "#/lib/currency/config";

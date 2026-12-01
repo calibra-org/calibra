@@ -1,6 +1,6 @@
 import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
-import { coerceLink, type LinkValue } from "@calibra/links";
+import { coerceLink, type LinkValue } from "@raayti/links";
 import { DateTime } from "luxon";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -141,7 +141,7 @@ async function categoryPhotos(categoryId: number | null, limit: number): Promise
 
 /** Writes generated artwork through the media pipeline and records it as a library image. */
 async function ingestArtwork(png: Buffer, name: string, alt: string): Promise<Media> {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "calibra-demo-banner-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "raayti-demo-banner-"));
     const file = path.join(dir, `${name}.png`);
     try {
         await fs.writeFile(file, png);

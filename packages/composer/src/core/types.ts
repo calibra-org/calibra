@@ -1,4 +1,4 @@
-import type { LinkValue } from "@calibra/links";
+import type { LinkValue } from "@raayti/links";
 
 /**
  * The Composer's data model: a template's **design** (theme + every composable page) is one JSON
@@ -39,7 +39,7 @@ export interface Slide {
     id: string;
     image: MediaRef;
     mobile_image?: MediaRef | null;
-    /** A structured link (`@calibra/links`); legacy string links are read into one. */
+    /** A structured link (`@raayti/links`); legacy string links are read into one. */
     link: LinkValue | null;
     alt: LocalizedText;
     title?: LocalizedText | null;

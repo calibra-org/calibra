@@ -22,7 +22,7 @@ properties:
     legal_company_name_fa:
         type: [string, "null"]
         description: Persian legal company name as registered with the National Tax Administration.
-        examples: ["شرکت آزمایشی کلیربا"]
+        examples: ["شرکت آزمایشی رایتی"]
     vat_taxpayer_status:
         type: [string, "null"]
         description: Optional VAT taxpayer status code (free-text, 20 chars).

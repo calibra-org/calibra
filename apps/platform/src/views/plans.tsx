@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";

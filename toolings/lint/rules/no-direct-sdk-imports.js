@@ -8,14 +8,14 @@
  * stray untranslated strings, which is exactly the kind of bug review misses.
  *
  * Only the factories are restricted. Importing types, envelopes, or `BackendError` from
- * `@calibra/sdk` carries no client and no locale, so those imports are left alone — the package is
+ * `@raayti/sdk` carries no client and no locale, so those imports are left alone — the package is
  * the correct source for them. The wrappers themselves are exempted in `.oxlintrc.json`.
  */
 
 /** The factory functions that mint a configured HTTP client. */
 const CLIENT_FACTORIES = new Set(["createApiClient", "createStorefrontClient"]);
 
-const isSdk = (source) => source === "@calibra/sdk" || source.startsWith("@calibra/sdk/");
+const isSdk = (source) => source === "@raayti/sdk" || source.startsWith("@raayti/sdk/");
 
 export default {
     meta: {

@@ -38,8 +38,8 @@ test.group("Platform billing settings", (group) => {
                 reminder_offsets: [7, -3, 0],
                 bank_card_number: "6037-9912-3456-7890",
                 bank_iban: "ir12 0170 0000 0012 3456 7890 12",
-                seller_legal_name: "Calibra",
-                reply_to_email: "billing@calibra.dev",
+                seller_legal_name: "Raayti",
+                reply_to_email: "billing@raayti.dev",
             });
         res.assertStatus(200);
         res.assertAgainstApiSpec();

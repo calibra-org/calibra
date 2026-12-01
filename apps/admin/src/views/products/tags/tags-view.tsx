@@ -1,7 +1,7 @@
 "use client";
 
-import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
-import type { Locale } from "@calibra/shared/i18n";
+import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 

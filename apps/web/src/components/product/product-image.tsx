@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { ImageOff } from "lucide-react";
 import Image from "next/image";
 

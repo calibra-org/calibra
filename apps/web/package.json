@@ -1,5 +1,5 @@
 {
-    "name": "@calibra/web",
+    "name": "@raayti/web",
     "version": "0.0.0",
     "private": true,
     "type": "module",
@@ -12,14 +12,14 @@
     },
     "dependencies": {
         "@base-ui/react": "catalog:",
-        "@calibra/composer": "workspace:*",
-        "@calibra/links": "workspace:*",
-        "@calibra/sdk": "workspace:*",
-        "@calibra/shared": "workspace:*",
         "@dnd-kit/core": "catalog:",
         "@dnd-kit/modifiers": "catalog:",
         "@dnd-kit/sortable": "catalog:",
         "@dnd-kit/utilities": "catalog:",
+        "@raayti/composer": "workspace:*",
+        "@raayti/links": "workspace:*",
+        "@raayti/sdk": "workspace:*",
+        "@raayti/shared": "workspace:*",
         "@tanstack/react-query": "catalog:",
         "embla-carousel-autoplay": "catalog:",
         "embla-carousel-react": "catalog:",
@@ -32,7 +32,7 @@
         "web-vitals": "catalog:"
     },
     "devDependencies": {
-        "@calibra/typescript-config": "workspace:*",
+        "@raayti/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",

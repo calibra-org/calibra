@@ -10,7 +10,7 @@ import { requirePort } from "./ports";
 /**
  * Health probes shared by the pipeline's readiness waits, the diagnostics commands, and the
  * snapshot. The tenant-aware variant ({@link probeTenantViaCaddy}) is the net-new piece that
- * closes calibra's multi-tenant blind spot: doctor sends a real tenant `Host` through Caddy, so a
+ * closes raayti's multi-tenant blind spot: doctor sends a real tenant `Host` through Caddy, so a
  * broken cert-issuance / host-resolution / routing path fails the probe instead of passing green.
  */
 
@@ -39,7 +39,7 @@ export async function probeHttp(url: string, acceptStatus: number[] = [200, 204]
 }
 
 function spinHost(meta: SpinMeta, subdomain: string): string {
-    return subdomain === "" ? `${meta.slug}.calibra.localhost` : `${subdomain}.${meta.slug}.calibra.localhost`;
+    return subdomain === "" ? `${meta.slug}.raayti.localhost` : `${subdomain}.${meta.slug}.raayti.localhost`;
 }
 
 /**
@@ -65,7 +65,7 @@ export async function probeViaCaddy(
 }
 
 /**
- * Probe a per-tenant host (`<tenant>.<app>.<slug>.calibra.localhost`) through Caddy. Catches
+ * Probe a per-tenant host (`<tenant>.<app>.<slug>.raayti.localhost`) through Caddy. Catches
  * multi-tenant cert/route/host-resolution failure that an apex-only probe would miss. Any
  * **2xx or 3xx** counts as reachable — the app commonly answers a tenant route with a redirect
  * (next-intl locale, auth), which still proves the cert + Host resolution + routing all work; only
@@ -78,7 +78,7 @@ export async function probeTenantViaCaddy(
     path = "/",
 ): Promise<boolean> {
     const caddyHttps = requirePort(meta, "caddyHttps");
-    const host = `${tenantSlug}.${app}.${meta.slug}.calibra.localhost`;
+    const host = `${tenantSlug}.${app}.${meta.slug}.raayti.localhost`;
     const status = await curlStatus([
         "--insecure",
         "--resolve",
@@ -140,7 +140,7 @@ export async function waitForPostgresReady(compose: ComposeOptions, port: number
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         if (await isPortListening(port)) {
-            const check = await composeExec(compose, "db", ["pg_isready", "-U", "calibra", "-d", "calibra"]);
+            const check = await composeExec(compose, "db", ["pg_isready", "-U", "raayti", "-d", "raayti"]);
             if (check.ok) return;
         }
         await sleep(1000);

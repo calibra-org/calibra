@@ -3,12 +3,12 @@
     "editable": true,
     "graphTooltip": 0,
     "id": null,
-    "title": "Calibra — cache & queue",
-    "uid": "calibra-cache-queue",
+    "title": "Raayti — cache & queue",
+    "uid": "raayti-cache-queue",
     "version": 1,
     "schemaVersion": 39,
     "timezone": "",
-    "tags": ["calibra", "cache", "queue"],
+    "tags": ["raayti", "cache", "queue"],
     "time": { "from": "now-1h", "to": "now" },
     "refresh": "30s",
     "panels": [
@@ -38,7 +38,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "calibra:cache_hit_ratio:5m",
+                    "expr": "raayti:cache_hit_ratio:5m",
                     "legendFormat": "{{tag}}",
                     "refId": "A"
                 }
@@ -62,7 +62,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "sum by (tag) (rate(calibra_cache_operations_total[5m])) or vector(0)",
+                    "expr": "sum by (tag) (rate(raayti_cache_operations_total[5m])) or vector(0)",
                     "legendFormat": "{{tag}}",
                     "refId": "A"
                 }
@@ -82,7 +82,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "sum by (tag) (rate(calibra_cache_operations_total{outcome=\"invalidate\"}[5m])) or vector(0)",
+                    "expr": "sum by (tag) (rate(raayti_cache_operations_total{outcome=\"invalidate\"}[5m])) or vector(0)",
                     "legendFormat": "{{tag}}",
                     "refId": "A"
                 }
@@ -113,7 +113,7 @@
             "options": { "reduceOptions": { "calcs": ["last"], "fields": "/.*/", "values": false } },
             "targets": [
                 {
-                    "expr": "calibra_queue_jobs_active",
+                    "expr": "raayti_queue_jobs_active",
                     "legendFormat": "{{queue}}",
                     "refId": "A"
                 }
@@ -133,7 +133,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "sum by (queue) (rate(calibra_queue_jobs_total{outcome=\"completed\"}[5m])) or vector(0)",
+                    "expr": "sum by (queue) (rate(raayti_queue_jobs_total{outcome=\"completed\"}[5m])) or vector(0)",
                     "legendFormat": "{{queue}}",
                     "refId": "A"
                 }
@@ -153,7 +153,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(calibra_queue_job_duration_seconds_bucket[5m])))",
+                    "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(raayti_queue_job_duration_seconds_bucket[5m])))",
                     "legendFormat": "{{queue}}",
                     "refId": "A"
                 }
@@ -185,7 +185,7 @@
             "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
             "targets": [
                 {
-                    "expr": "calibra:queue_failure_ratio:5m",
+                    "expr": "raayti:queue_failure_ratio:5m",
                     "legendFormat": "{{queue}}",
                     "refId": "A"
                 }

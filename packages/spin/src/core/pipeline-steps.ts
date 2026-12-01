@@ -97,7 +97,7 @@ export function pipelineSteps(): PipelineStep[] {
         },
         {
             name: "sdkBuild",
-            describe: () => "Build @calibra/sdk",
+            describe: () => "Build @raayti/sdk",
             run: (ctx) => ensureSdkBuild(ctx.meta),
         },
         {

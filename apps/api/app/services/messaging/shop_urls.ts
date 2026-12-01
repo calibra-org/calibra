@@ -21,7 +21,7 @@ export async function shopIdentity(tenantId: bigint | number): Promise<ShopIdent
     return {
         id: Number(tenantId),
         slug: String(row?.slug ?? "shop"),
-        name: String(row?.name ?? "Calibra"),
+        name: String(row?.name ?? "Raayti"),
         primaryLocale: String(row?.primary_locale ?? "fa"),
     };
 }
@@ -41,7 +41,7 @@ export async function storefrontUrlFor(shop: ShopIdentity): Promise<string> {
         .select("domain")
         .first();
     if (domain?.domain) return `https://${String(domain.domain)}`;
-    return `https://${shop.slug}.calibra.app`;
+    return `https://${shop.slug}.raayti.com`;
 }
 
 /** Shop-admin origin (reuses the impersonation/owner-invite template). */

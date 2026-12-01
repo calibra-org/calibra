@@ -1,6 +1,6 @@
 "use client";
 
-import type { LinkValue } from "@calibra/links";
+import type { LinkValue } from "@raayti/links";
 
 import type { FieldControlProps } from "../registries";
 

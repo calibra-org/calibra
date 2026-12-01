@@ -29,7 +29,7 @@ export type ScopedTagKind = "product" | "reviews";
  * cache handlers never write it to Redis and serve it for a minute (`apps/web/cache/quota.mjs`, same
  * string). Anyone can ask for endless unknown slugs, so those answers must not fill the shared store.
  */
-export const LOCAL_ONLY_TAG = "calibra:local-only";
+export const LOCAL_ONLY_TAG = "raayti:local-only";
 
 /** Whether a string is a valid shop slug (or the build placeholder). */
 export function isTenantSlug(slug: string): boolean {

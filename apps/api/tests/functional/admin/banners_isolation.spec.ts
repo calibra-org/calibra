@@ -10,7 +10,7 @@ import env from "#start/env";
 
 /**
  * Database-level proof that `banners` / `banner_translations` are tenant-isolated under the runtime
- * role `calibra_app` (NOBYPASSRLS) — the production posture the superuser HTTP suite cannot reach.
+ * role `raayti_app` (NOBYPASSRLS) — the production posture the superuser HTTP suite cannot reach.
  */
 const APP_CONNECTION = "banners_isolation_app";
 const TENANT_A = 900_041;
@@ -62,17 +62,17 @@ function asTenant<T>(tenantId: number, fn: () => Promise<T>): Promise<T> {
     });
 }
 
-test.group("Banners tenant isolation (calibra_app)", (group) => {
+test.group("Banners tenant isolation (raayti_app)", (group) => {
     let aId: number;
     let bId: number;
 
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         await su
@@ -87,8 +87,8 @@ test.group("Banners tenant isolation (calibra_app)", (group) => {
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });

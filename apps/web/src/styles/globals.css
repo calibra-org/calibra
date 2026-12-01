@@ -6,7 +6,7 @@
 
 /*
  * Storefront design tokens — the single source of every colour, radius, shadow, and type role a
- * component uses (`calibra/semantic-tokens` bans raw palette utilities).
+ * component uses (`raayti/semantic-tokens` bans raw palette utilities).
  *
  * Layers, lowest → highest: `background` (the page canvas) < `surface` (cards, panels) < `raised`
  * (popovers, sheets, sticky bars); `muted` is a recessed well (image tiles, chips, quiet fills) and

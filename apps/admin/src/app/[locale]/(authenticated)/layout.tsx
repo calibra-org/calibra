@@ -1,4 +1,4 @@
-import { fillHostClass } from "@calibra/panel-kit/fill-page";
+import { fillHostClass } from "@raayti/panel-kit/fill-page";
 import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";

@@ -10,7 +10,7 @@ import {
     type TextLocale,
     textIn,
     type TranslatableText,
-} from "@calibra/composer";
+} from "@raayti/composer";
 import { ArrowLeftRight, CheckCircle2, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";

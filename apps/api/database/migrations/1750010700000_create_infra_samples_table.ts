@@ -4,7 +4,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
  * Compact time series behind the console's Infrastructure section (global control-plane table, no
  * RLS, no surrogate key). One narrow row per metric per sampler tick: `key` names the metric
  * (`host.cpu_pct`, `queue.depth`, …), `labels` disambiguates multi-series metrics
- * (`{"queue":"imports"}`, `{"container":"calibra-api-1"}`) and stays NULL for single-series ones.
+ * (`{"queue":"imports"}`, `{"container":"raayti-api-1"}`) and stays NULL for single-series ones.
  *
  * Reads are always `key = ? AND ts >= ?` → the `(key, ts)` b-tree. The retention purge deletes by
  * `ts` alone, which the BRIN index serves for a few kilobytes because rows arrive in time order.

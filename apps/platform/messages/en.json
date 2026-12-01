@@ -9,7 +9,7 @@
         "cancelled": "Move cancelled. {item} returned to position {position}."
     },
     "Site": {
-        "name": "Calibra Console",
+        "name": "Raayti Console",
         "tagline": "Operators console"
     },
     "Common": {

@@ -109,7 +109,7 @@ function sign(body, timestamp = Math.floor(Date.now() / 1000), secret = SECRET) 
 async function deliver(body, signature) {
     const res = await fetch(`${BASE}/internal/revalidate`, {
         method: "POST",
-        headers: { "content-type": "application/json", ...(signature === null ? {} : { "x-calibra-signature": signature }) },
+        headers: { "content-type": "application/json", ...(signature === null ? {} : { "x-raayti-signature": signature }) },
         body,
     });
     return res.status;
@@ -137,7 +137,7 @@ check(
 const tenantName = async (shop) => {
     const api = args.api ?? null;
     if (!api) return null;
-    const res = await fetch(`${api}/api/v1/storefront/tenant`, { headers: { "x-calibra-tenant": shop } });
+    const res = await fetch(`${api}/api/v1/storefront/tenant`, { headers: { "x-raayti-tenant": shop } });
     if (!res.ok) return null;
     const { data } = await res.json();
     return data.branding?.name ?? data.name;
@@ -181,7 +181,7 @@ const again = await page(A);
 check(`${A} is warm again right after`, again.calls.length === 0);
 const replay = await fetch(`${BASE}/internal/revalidate`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-calibra-signature": bustSig },
+    headers: { "content-type": "application/json", "x-raayti-signature": bustSig },
     body: bustBody,
 });
 const replayed = await page(A);
@@ -214,8 +214,8 @@ if (nextDir) {
                 /__prerender_bypass=[^;]*;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i.test(c),
         ),
     );
-    const withEditor = await page(A, "/", `__prerender_bypass=${bypass}; calibra_editor=ces_probe`);
-    const withEditor2 = await page(A, "/", `__prerender_bypass=${bypass}; calibra_editor=ces_probe`);
+    const withEditor = await page(A, "/", `__prerender_bypass=${bypass}; raayti_editor=ces_probe`);
+    const withEditor2 = await page(A, "/", `__prerender_bypass=${bypass}; raayti_editor=ces_probe`);
     check(
         "next to a made-up editor cookie (no signed scope), Draft Mode does NOT bypass the cache",
         withEditor.calls.length === 0 && withEditor2.calls.length === 0,
@@ -229,7 +229,7 @@ if (nextDir) {
 if (args.api && args["admin-email"] && args["admin-password"] && args["admin-origin"]) {
     const login = await fetch(`${args.api}/api/v1/auth/login`, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json", "x-calibra-tenant": A },
+        headers: { "content-type": "application/json", accept: "application/json", "x-raayti-tenant": A },
         body: JSON.stringify({ email: args["admin-email"], password: args["admin-password"] }),
     });
     const token = login.ok ? ((await login.json()).token?.value ?? null) : null;
@@ -242,7 +242,7 @@ if (args.api && args["admin-email"] && args["admin-password"] && args["admin-ori
                 "content-type": "application/json",
                 accept: "application/json",
                 authorization: `Bearer ${token}`,
-                "x-calibra-tenant": A,
+                "x-raayti-tenant": A,
             },
             body: JSON.stringify({ page: "home" }),
         });
@@ -261,8 +261,8 @@ if (args.api && args["admin-email"] && args["admin-password"] && args["admin-ori
             });
             const cookies = start.setCookie;
             const draft = cookies.find((c) => c.startsWith("__prerender_bypass="));
-            const editor = cookies.find((c) => /^(?:__Host-)?calibra_editor=ces_/.test(c));
-            const scope = cookies.find((c) => c.startsWith("calibra_editor_scope="));
+            const editor = cookies.find((c) => /^(?:__Host-)?raayti_editor=ces_/.test(c));
+            const scope = cookies.find((c) => c.startsWith("raayti_editor_scope="));
             check(
                 "/__editor/start turns Draft Mode on next to the editor cookie",
                 start.status === 200 && Boolean(draft) && Boolean(editor) && Boolean(scope),

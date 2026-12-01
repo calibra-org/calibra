@@ -97,6 +97,6 @@ export function bannerStatus(banner: BannerStatusInput, now: Date): BannerStatus
 /**
  * A banner link: an internal path (`/category/phones?sort=newest`, never `//host` — that is
  * protocol-relative) or an absolute `http(s)` URL. The Composer's rule, shared with every design
- * link (`@calibra/composer`), so a legacy banner adopted into a design keeps a valid link.
+ * link (`@raayti/composer`), so a legacy banner adopted into a design keeps a valid link.
  */
-export { normalizeLink as normalizeBannerLink } from "@calibra/composer";
+export { normalizeLink as normalizeBannerLink } from "@raayti/composer";

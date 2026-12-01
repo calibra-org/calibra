@@ -1,8 +1,8 @@
-import { logoUrl, providerBrand } from "@calibra/shared/provider-logos";
+import { logoUrl, providerBrand } from "@raayti/shared/provider-logos";
 
 /**
  * Official carrier logos keyed by the API's `carrier.code`, from the shared third-party logo
- * registry (`@calibra/shared/provider-logos`). Iran Post's Pishtaz and Sefareshi services share the
+ * registry (`@raayti/shared/provider-logos`). Iran Post's Pishtaz and Sefareshi services share the
  * national post's mark. Codes without a logo (the shop's own courier, pickup, `other`) render the
  * template's icon instead.
  */

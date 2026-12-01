@@ -6,7 +6,7 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
  * impersonation banner only exist end-to-end against the API. Point it at the spin:
  *
  *   BASE_URL=http://aurora.admin.localhost:13654 ADMIN_PORT=13654 \
- *   ADMIN_API_BASE_URL=http://localhost:13653 pnpm --filter @calibra/admin test:e2e tenant
+ *   ADMIN_API_BASE_URL=http://localhost:13653 pnpm --filter @raayti/admin test:e2e tenant
  *
  * Chromium resolves `*.localhost` to loopback, so `aurora.admin.localhost:<port>` reaches the dev
  * server with the right `Host` for the middleware to resolve the tenant. The dev server must run
@@ -16,7 +16,7 @@ const PORT = process.env.ADMIN_PORT ?? "13654";
 const ROOT = process.env.ADMIN_ROOT ?? "admin.localhost";
 const API = process.env.ADMIN_API_BASE_URL ?? "http://localhost:13653";
 const PASSWORD = process.env.ADMIN_LOGIN_PASSWORD ?? "Passw0rd1!";
-const PLATFORM_EMAIL = process.env.PLATFORM_LOGIN_EMAIL ?? "platform@calibra.dev";
+const PLATFORM_EMAIL = process.env.PLATFORM_LOGIN_EMAIL ?? "platform@raayti.dev";
 
 const shop = (slug: string, path = "/"): string => `http://${slug}.${ROOT}:${PORT}${path}`;
 const apex = (path = "/"): string => `http://localhost:${PORT}${path}`;
@@ -39,18 +39,18 @@ test.describe("admin — multi-tenant host resolution", () => {
     });
 
     test("aurora's admin logs in and reaches the dashboard", async ({ page }) => {
-        await login(page, "aurora", "admin@bulk.calibra.dev");
+        await login(page, "aurora", "admin@bulk.raayti.dev");
         await expect(page).toHaveURL(/aurora\..*\/dashboard/);
         await expect(page.getByText(/ناشناخته|Unknown shop/i)).toHaveCount(0);
     });
 
     test("mehr's admin logs in on its own host", async ({ page }) => {
-        await login(page, "mehr", "admin@mehr.calibra.dev");
+        await login(page, "mehr", "admin@mehr.raayti.dev");
         await expect(page).toHaveURL(/mehr\..*\/dashboard/);
     });
 
     test("an Aurora session is rejected on the Mehr host (RULE A)", async ({ page, context }) => {
-        await login(page, "aurora", "admin@bulk.calibra.dev");
+        await login(page, "aurora", "admin@bulk.raayti.dev");
         const cookies = await context.cookies();
         const session = cookies.find((c) => c.name === SESSION_COOKIE);
         expect(session).toBeTruthy();
@@ -64,7 +64,7 @@ test.describe("admin — multi-tenant host resolution", () => {
 
 test.describe("admin — branding self-serve", () => {
     test("editing the accent color saves and persists", async ({ page }) => {
-        await login(page, "aurora", "admin@bulk.calibra.dev");
+        await login(page, "aurora", "admin@bulk.raayti.dev");
         await page.goto(shop("aurora", "/branding"));
 
         const accent = page.getByTestId("branding-color-accent");
@@ -97,10 +97,10 @@ async function mintImpersonation(request: APIRequestContext): Promise<{ token: s
     const token = (await grant.json()).data.token.value as string;
 
     const me = await request.get(`${API}/api/v1/auth/me`, {
-        headers: { authorization: `Bearer ${token}`, "x-calibra-tenant": "aurora" },
+        headers: { authorization: `Bearer ${token}`, "x-raayti-tenant": "aurora" },
     });
     const body = await me.json();
-    return { token, userId: Number(body.user.id), email: body.user.email ?? "support@calibra.dev" };
+    return { token, userId: Number(body.user.id), email: body.user.email ?? "support@raayti.ir" };
 }
 
 test.describe("admin — impersonation banner", () => {

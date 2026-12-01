@@ -33,7 +33,7 @@ interface MigrationTotals {
  * **Never deletes local files** unless `--delete-local` is passed — and even then only after the
  * tenant's row updates have committed, so a rolled-back tenant keeps its files.
  *
- * Runs per-tenant via `forEachTenant` (RLS-scoped on `calibra_app`, like a request), because the
+ * Runs per-tenant via `forEachTenant` (RLS-scoped on `raayti_app`, like a request), because the
  * variant presets are per-tenant settings.
  *
  *   node ace media:migrate-to-object-storage --dry-run         # measure only: no uploads, no writes

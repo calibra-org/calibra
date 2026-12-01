@@ -181,7 +181,7 @@ async function main() {
     const upstream = await fetchJson<SajaddpRow[]>(`${SAJADDP_BASE}/cities-filtered.json`);
     const wikidata = await fetchJson<{ results: { bindings: SparqlBinding[] } }>(
         `${WIKIDATA_SPARQL}?query=${encodeURIComponent(WIKIDATA_QUERY)}`,
-        { headers: { Accept: "application/sparql-results+json", "User-Agent": "calibra-dataset-build/1.0" } },
+        { headers: { Accept: "application/sparql-results+json", "User-Agent": "raayti-dataset-build/1.0" } },
     );
 
     const countyName = new Map(counties.map((county) => [county.id, county.name.trim()]));

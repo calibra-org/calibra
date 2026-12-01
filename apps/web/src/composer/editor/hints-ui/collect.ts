@@ -8,7 +8,7 @@ import {
     type TemplateManifest,
     pageView,
     sectionPathOf,
-} from "@calibra/composer";
+} from "@raayti/composer";
 
 import { same } from "../state/delta";
 

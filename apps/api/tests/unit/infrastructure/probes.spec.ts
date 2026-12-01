@@ -78,8 +78,8 @@ test.group("Infrastructure / host parsing", () => {
 
 test.group("Infrastructure / Docker parsing", () => {
     test("image refs split into image + tag", ({ assert }) => {
-        assert.deepEqual(splitImage("registry.local:5000/calibra-api:abc123"), {
-            image: "registry.local:5000/calibra-api",
+        assert.deepEqual(splitImage("registry.local:5000/raayti-api:abc123"), {
+            image: "registry.local:5000/raayti-api",
             tag: "abc123",
         });
         assert.deepEqual(splitImage("postgres@sha256:dead"), { image: "postgres", tag: null });
@@ -120,16 +120,16 @@ test.group("Infrastructure / Docker parsing", () => {
                     JSON.stringify([
                         {
                             Id: "a".repeat(64),
-                            Names: ["/calibra-api-1"],
-                            Image: "reg/calibra-api:sha1",
+                            Names: ["/raayti-api-1"],
+                            Image: "reg/raayti-api:sha1",
                             State: "running",
                             Status: "Up 1 hour (healthy)",
                             Labels: { "com.docker.compose.service": "api", "org.opencontainers.image.revision": "sha1" },
                         },
                         {
                             Id: "b".repeat(64),
-                            Names: ["/calibra-ops-1"],
-                            Image: "reg/calibra-api:sha1",
+                            Names: ["/raayti-ops-1"],
+                            Image: "reg/raayti-api:sha1",
                             State: "exited",
                             Labels: {},
                         },
@@ -159,7 +159,7 @@ test.group("Infrastructure / Docker parsing", () => {
         cleanup(() => new Promise<void>((resolve) => server.close(() => resolve())));
         const { port } = server.address() as AddressInfo;
 
-        const rows = await readContainers(`http://127.0.0.1:${port}`, "calibra");
+        const rows = await readContainers(`http://127.0.0.1:${port}`, "raayti");
         assert.lengthOf(rows, 2);
         const api = rows.find((r) => r.service === "api")!;
         assert.equal(api.tag, "sha1");
@@ -169,7 +169,7 @@ test.group("Infrastructure / Docker parsing", () => {
         assert.isNull(rows.find((r) => r.state === "exited")!.cpu_ratio);
         assert.notInclude(JSON.stringify(rows), "leak-me");
         assert.isTrue(seen.every((line) => line.startsWith("GET ")));
-        assert.include(decodeURIComponent(seen[0]), '"com.docker.compose.project=calibra"');
+        assert.include(decodeURIComponent(seen[0]), '"com.docker.compose.project=raayti"');
         assert.notExists(seen.find((line) => line.includes(`${"b".repeat(64)}/stats`)));
     });
 });
@@ -279,13 +279,13 @@ test.group("Infrastructure / memo, thresholds, bucket", (group) => {
     test("bucket description never carries credentials", ({ assert }) => {
         const out = describeBucket({
             endpoint: "https://AKIA:secret@s3.ir-thr-at1.arvanstorage.ir",
-            bucket: "calibra-media",
-            publicUrl: "https://cdn.example.com/calibra-media",
+            bucket: "raayti-media",
+            publicUrl: "https://cdn.example.com/raayti-media",
         });
         assert.deepEqual(out, {
             provider: "arvan",
             endpoint_host: "s3.ir-thr-at1.arvanstorage.ir",
-            bucket: "calibra-media",
+            bucket: "raayti-media",
             public_host: "cdn.example.com",
         });
     });

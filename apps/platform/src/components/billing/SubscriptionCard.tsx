@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 

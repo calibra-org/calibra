@@ -1,4 +1,4 @@
-import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

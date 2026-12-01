@@ -1,7 +1,7 @@
-name: calibra-api
+name: raayti-api
 
 # Per-spin infrastructure. Brought up by `scripts/spin.mjs` with COMPOSE_PROJECT_NAME set to
-# `calibra-spin-<slug>` so each spin gets its own isolated set of containers + volumes. Every
+# `raayti-spin-<slug>` so each spin gets its own isolated set of containers + volumes. Every
 # port is parameterised from the spin's deterministic port block — see `allocatePorts()`.
 #
 # Layout:
@@ -19,16 +19,16 @@ services:
         image: postgres:17-alpine
         restart: unless-stopped
         environment:
-            POSTGRES_USER: ${DB_USER:-calibra}
-            POSTGRES_PASSWORD: ${DB_PASSWORD:-calibra}
-            POSTGRES_DB: ${DB_DATABASE:-calibra}
+            POSTGRES_USER: ${DB_USER:-raayti}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-raayti}
+            POSTGRES_DB: ${DB_DATABASE:-raayti}
         ports:
             - "${DB_PORT:-5432}:5432"
         volumes:
             - db_data:/var/lib/postgresql/data
             - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
         healthcheck:
-            test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-calibra} -d ${DB_DATABASE:-calibra}"]
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-raayti} -d ${DB_DATABASE:-raayti}"]
             interval: 5s
             timeout: 5s
             retries: 10
@@ -39,7 +39,7 @@ services:
         ports:
             - "${PGADMIN_PORT:-5050}:80"
         environment:
-            PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@calibra.dev}
+            PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@raayti.dev}
             PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
             PGADMIN_CONFIG_SERVER_MODE: "False"
             PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
@@ -112,8 +112,8 @@ services:
         ports:
             - "${MINIO_PORT:-9000}:9000"
         environment:
-            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-calibra}
-            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-calibra-minio-secret}
+            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-raayti}
+            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-raayti-minio-secret}
         volumes:
             - minio_data:/data
         healthcheck:
@@ -134,9 +134,9 @@ services:
             minio:
                 condition: service_healthy
         environment:
-            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-calibra}
-            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-calibra-minio-secret}
-            MEDIA_BUCKET: ${MEDIA_BUCKET:-calibra-media}
+            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-raayti}
+            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-raayti-minio-secret}
+            MEDIA_BUCKET: ${MEDIA_BUCKET:-raayti-media}
         entrypoint: ["/bin/sh", "-c"]
         command:
             - >-

@@ -190,7 +190,7 @@ test.group("Eligibility — each reason", () => {
             items: items(),
             itemsTotal: 1_000_000,
             otherAppliedCouponIds: [],
-            customer: { customerId: null, email: "vip@calibra.com" },
+            customer: { customerId: null, email: "vip@raayti.com" },
             globalRedemptionCount: 0,
             perUserRedemptionCount: 0,
             now: NOW,

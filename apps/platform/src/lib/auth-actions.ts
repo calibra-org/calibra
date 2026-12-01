@@ -1,6 +1,6 @@
 "use server";
 
-import { BackendError, createApiClient } from "@calibra/sdk";
+import { BackendError, createApiClient } from "@raayti/sdk";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 

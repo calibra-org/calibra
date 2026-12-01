@@ -9,8 +9,8 @@ import {
     shownText,
     TEXT_LIMITS,
     textIn,
-} from "@calibra/composer";
-import { type LinkValue, MAX_LINK_LABEL, UNSAFE_IN_LINK } from "@calibra/links";
+} from "@raayti/composer";
+import { type LinkValue, MAX_LINK_LABEL, UNSAFE_IN_LINK } from "@raayti/links";
 import { AlertTriangle, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * Proves the Composer editor is lazy: a shopper downloads ZERO editor bytes. Against a production
- * build (`pnpm --filter @calibra/web build && start`), Playwright opens the home, a product and a
+ * build (`pnpm --filter @raayti/web build && start`), Playwright opens the home, a product and a
  * category as a shopper, collects every JavaScript response and fails if any contains the editor
- * sentinel (`__calibra_composer_editor__`, exported by the shell and the frame agent) or dnd-kit's
+ * sentinel (`__raayti_composer_editor__`, exported by the shell and the frame agent) or dnd-kit's
  * `DndContext`. With admin credentials it then runs the real handoff and asserts the editor DOES load
  * the sentinel (so the check is alive). It also lists which built chunks carry the sentinel.
  *
  * ```sh
  * node apps/web/scripts/composer-bundle-check.mjs --shop http://electro.shops.localhost:3000 \
- *     [--admin http://electro.admin.localhost:3001 --email admin@electro.calibra.dev --password 'Passw0rd1!']
+ *     [--admin http://electro.admin.localhost:3001 --email admin@electro.raayti.dev --password 'Passw0rd1!']
  * ```
  */
 import { chromium } from "@playwright/test";
@@ -17,7 +17,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-const SENTINEL = "__calibra_composer_editor__";
+const SENTINEL = "__raayti_composer_editor__";
 const DND_MARKER = "DndContext";
 
 const { values: args } = parseArgs({

@@ -32,7 +32,7 @@ import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
 import { useActionRunner } from "#/lib/use-action";
 
 /** A guest's typed address survives the OTP sign-in reload here, then goes into their address book. */
-const GUEST_DRAFT_KEY = "calibra:checkout-address";
+const GUEST_DRAFT_KEY = "raayti:checkout-address";
 
 function readStash(): AddressDraft | null {
     try {

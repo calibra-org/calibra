@@ -33,7 +33,7 @@ test.group("AdminActionPerformed", (group) => {
 
     test("listener writes an admin_audit_log row when the event fires", async ({ assert }) => {
         const actor = await User.create({
-            email: "audit-listener@calibra.dev",
+            email: "audit-listener@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "admin",
             locale: "fa",

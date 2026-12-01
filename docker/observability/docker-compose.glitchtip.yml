@@ -1,5 +1,5 @@
 # Per-spin GlitchTip (Sentry-protocol). The api forwards thrown exceptions via `@sentry/node`
-# pointed at this instance; thrown errors surface at `errors.<slug>.calibra.localhost` within
+# pointed at this instance; thrown errors surface at `errors.<slug>.raayti.localhost` within
 # seconds. DSN auto-provisioning is on the roadmap — for now the operator registers + creates
 # org/project + copies the DSN once per spin (see packages/spin/README.md).
 #
@@ -14,7 +14,7 @@ services:
         restart: unless-stopped
         environment:
             SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
-            DATABASE_URL: postgres://calibra:calibra@db:5432/glitchtip
+            DATABASE_URL: postgres://raayti:raayti@db:5432/glitchtip
             REDIS_URL: redis://redis:6379/1
             DEFAULT_FROM_EMAIL: ${GLITCHTIP_DEFAULT_FROM_EMAIL}
             # Open registration so the first-time setup can create the spin admin without
@@ -47,7 +47,7 @@ services:
         command: ./bin/run-celery-with-beat.sh
         environment:
             SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
-            DATABASE_URL: postgres://calibra:calibra@db:5432/glitchtip
+            DATABASE_URL: postgres://raayti:raayti@db:5432/glitchtip
             REDIS_URL: redis://redis:6379/1
             DEFAULT_FROM_EMAIL: ${GLITCHTIP_DEFAULT_FROM_EMAIL}
             EMAIL_URL: smtp://mailpit:1025

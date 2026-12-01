@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { parseRecentSearches, pushRecentSearch, RECENT_SEARCHES_KEY } from "./recent-searches";
 
 /** Fired on this tab when the list changes (the `storage` event only reaches OTHER tabs). */
-const CHANGE_EVENT = "calibra:recent-searches";
+const CHANGE_EVENT = "raayti:recent-searches";
 const EMPTY: string[] = [];
 
 function readRaw(): string | null {

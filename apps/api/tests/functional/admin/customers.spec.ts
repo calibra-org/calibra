@@ -6,7 +6,7 @@ import { truncatePhase03Tables } from "#tests/helpers/db";
 
 async function createAdmin() {
     const user = await User.create({
-        email: "admin@calibra.dev",
+        email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",
@@ -42,15 +42,15 @@ test.group("/api/v1/admin/customers", (group) => {
     });
 
     test("non-admin user gets 403", async ({ client }) => {
-        const { user } = await createPlainCustomer("nope@calibra.dev");
+        const { user } = await createPlainCustomer("nope@raayti.dev");
         const response = await client.get("/api/v1/admin/customers").withGuard("api").loginAs(user);
         response.assertStatus(403);
     });
 
     test("admin can list and search customers", async ({ client, assert }) => {
         const admin = await createAdmin();
-        await createPlainCustomer("alice@calibra.dev");
-        await createPlainCustomer("bob@calibra.dev");
+        await createPlainCustomer("alice@raayti.dev");
+        await createPlainCustomer("bob@raayti.dev");
 
         const list = await client.get("/api/v1/admin/customers").withGuard("api").loginAs(admin);
         list.assertStatus(200);
@@ -62,13 +62,13 @@ test.group("/api/v1/admin/customers", (group) => {
         search.assertStatus(200);
         search.assertAgainstApiSpec();
         const matched = search.body().data as Array<{ user: { email: string } | null }>;
-        assert.isTrue(matched.some((row) => row.user?.email === "alice@calibra.dev"));
+        assert.isTrue(matched.some((row) => row.user?.email === "alice@raayti.dev"));
     });
 
     test("admin can create a customer with admin role", async ({ client, assert }) => {
         const admin = await createAdmin();
         const response = await client.post("/api/v1/admin/customers").withGuard("api").loginAs(admin).json({
-            email: "new-admin@calibra.dev",
+            email: "new-admin@raayti.dev",
             password: "Passw0rd1!",
             first_name: "New",
             last_name: "Admin",
@@ -77,13 +77,13 @@ test.group("/api/v1/admin/customers", (group) => {
         });
         response.assertStatus(201);
         response.assertAgainstApiSpec();
-        const created = await User.findBy("email", "new-admin@calibra.dev");
+        const created = await User.findBy("email", "new-admin@raayti.dev");
         assert.equal(created?.role, "admin");
     });
 
     test("soft-delete cascades to users.deleted_at", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const { user, customer } = await createPlainCustomer("del@calibra.dev");
+        const { user, customer } = await createPlainCustomer("del@raayti.dev");
 
         const response = await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
         response.assertStatus(204);
@@ -118,8 +118,8 @@ test.group("/api/v1/admin/customers", (group) => {
 
     test("counts endpoint returns tab buckets + summary aggregates", async ({ client, assert }) => {
         const admin = await createAdmin();
-        await createPlainCustomer("a@calibra.dev");
-        await createPlainCustomer("b@calibra.dev");
+        await createPlainCustomer("a@raayti.dev");
+        await createPlainCustomer("b@raayti.dev");
         await Customer.create({ firstName: "Guest", lastName: "One", countryDefault: "IR" });
 
         const response = await client.get("/api/v1/admin/customers/counts").withGuard("api").loginAs(admin);
@@ -144,7 +144,7 @@ test.group("/api/v1/admin/customers", (group) => {
 
     test("stats endpoint returns lifetime metrics (zeros when no orders)", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const { customer } = await createPlainCustomer("stats@calibra.dev");
+        const { customer } = await createPlainCustomer("stats@raayti.dev");
 
         const response = await client.get(`/api/v1/admin/customers/${customer.id}/stats`).withGuard("api").loginAs(admin);
         response.assertStatus(200);
@@ -165,8 +165,8 @@ test.group("/api/v1/admin/customers", (group) => {
 
     test("list endpoint with include_stats=true returns lifetime fields populated", async ({ client, assert }) => {
         const admin = await createAdmin();
-        await createPlainCustomer("s1@calibra.dev");
-        await createPlainCustomer("s2@calibra.dev");
+        await createPlainCustomer("s1@raayti.dev");
+        await createPlainCustomer("s2@raayti.dev");
 
         const response = await client
             .get("/api/v1/admin/customers")
@@ -194,7 +194,7 @@ test.group("/api/v1/admin/customers", (group) => {
          * list does not include the admin's row.
          */
         const admin = await createAdmin();
-        await createPlainCustomer("regular@calibra.dev");
+        await createPlainCustomer("regular@raayti.dev");
 
         const tabs = ["any", "account", "guest", "new"] as const;
         for (const tab of tabs) {
@@ -233,7 +233,7 @@ test.group("/api/v1/admin/customers", (group) => {
          * revenue-tier seeding lives in the bulk seeder; this is the lightweight invariant.
          */
         const admin = await createAdmin();
-        await createPlainCustomer("noorders@calibra.dev");
+        await createPlainCustomer("noorders@raayti.dev");
 
         const response = await client
             .get("/api/v1/admin/customers")
@@ -248,7 +248,7 @@ test.group("/api/v1/admin/customers", (group) => {
 
     test("list endpoint accepts tab=trashed and returns soft-deleted rows only", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const { customer } = await createPlainCustomer("trash@calibra.dev");
+        const { customer } = await createPlainCustomer("trash@raayti.dev");
         const del = await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
         del.assertStatus(204);
 
@@ -257,7 +257,7 @@ test.group("/api/v1/admin/customers", (group) => {
         const visibleEmails = (visible.body() as { data: Array<{ user: { email: string } | null }> }).data.map(
             (r) => r.user?.email,
         );
-        assert.notInclude(visibleEmails, "trash@calibra.dev");
+        assert.notInclude(visibleEmails, "trash@raayti.dev");
 
         const trashed = await client
             .get("/api/v1/admin/customers")
@@ -269,12 +269,12 @@ test.group("/api/v1/admin/customers", (group) => {
         const trashedEmails = (trashed.body() as { data: Array<{ user: { email: string } | null }> }).data.map(
             (r) => r.user?.email,
         );
-        assert.include(trashedEmails, "trash@calibra.dev");
+        assert.include(trashedEmails, "trash@raayti.dev");
     });
 
     test("restore endpoint clears deleted_at on customer + user", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const { user, customer } = await createPlainCustomer("restorable@calibra.dev");
+        const { user, customer } = await createPlainCustomer("restorable@raayti.dev");
         await client.delete(`/api/v1/admin/customers/${customer.id}`).withGuard("api").loginAs(admin);
 
         const restore = await client.post(`/api/v1/admin/customers/${customer.id}/restore`).withGuard("api").loginAs(admin);

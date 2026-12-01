@@ -21,10 +21,10 @@ const BATCH = 500;
 
 /**
  * Email suffix that tags every user inserted by this seeder. Used as the idempotency marker on
- * subsequent runs and as the deletion scope for `--reset`. Demo seeders use `@calibra.dev`, so the
+ * subsequent runs and as the deletion scope for `--reset`. Demo seeders use `@raayti.dev`, so the
  * two datasets never collide.
  */
-const BULK_EMAIL_DOMAIN = "@bulk.calibra.dev";
+const BULK_EMAIL_DOMAIN = "@bulk.raayti.dev";
 
 /**
  * SKU prefix that tags every product inserted by this seeder. Demo SKUs use uppercase 3-letter
@@ -89,7 +89,7 @@ const REVIEW_OF_ORDERS_RATIO = 0.6;
 /**
  * Realistic Iranian e-commerce dataset generator. Produces:
  *
- *   - `users` shopper users (`role: customer`) tagged with `@bulk.calibra.dev` — never admins: a
+ *   - `users` shopper users (`role: customer`) tagged with `@bulk.raayti.dev` — never admins: a
  *     shop's only admin accounts are its owners, created by provisioning
  *   - one `customers` row per user, 1–3 addresses each, IR profile + valid `national_id`
  *     checksum on ~70% of customers
@@ -103,7 +103,7 @@ const REVIEW_OF_ORDERS_RATIO = 0.6;
  *   - `reviews` product reviews tied to completed orders so `verified` is meaningful
  *
  * Idempotent — re-running with no flags changes zero rows. Use `--reset` to wipe just the bulk
- * dataset (the demo seeders' `@calibra.dev` users and non-`BULK-` products are untouched).
+ * dataset (the demo seeders' `@raayti.dev` users and non-`BULK-` products are untouched).
  *
  * Default volumes target a mature merchant snapshot: **100,000 products / 500,000 users /
  * 100,000 orders / 60,000 reviews**. Orders and reviews derive from the resolved
@@ -349,10 +349,10 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
      * affected — the demo seeders' rows are untouched.
      */
     private async reset(): Promise<void> {
-        console.log("Resetting bulk dataset (rows tagged BULK-*  / @bulk.calibra.dev)…");
+        console.log("Resetting bulk dataset (rows tagged BULK-*  / @bulk.raayti.dev)…");
         const tid = this.tenantId;
 
-        /** Shoppers only: a shop owner on the bulk domain (aurora's `admin@bulk.calibra.dev`) is never wiped. */
+        /** Shoppers only: a shop owner on the bulk domain (aurora's `admin@bulk.raayti.dev`) is never wiped. */
         const bulkUsersQuery = this.client
             .from("users")
             .select("id")
@@ -1287,7 +1287,7 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
                 size_bytes: saved.sizeBytes,
                 width: saved.width,
                 height: saved.height,
-                alt: `Calibra mock ${idx + 1}`,
+                alt: `Raayti mock ${idx + 1}`,
                 title: file,
                 filename: file,
                 attributes: { variants: saved.variants },
@@ -1886,11 +1886,11 @@ const PERSIAN_REVIEW_SAMPLES = [
 ];
 
 /**
- * Brand roster seeded by the bulk seeder. Mix of marquee internationals and Calibra's own house
+ * Brand roster seeded by the bulk seeder. Mix of marquee internationals and Raayti's own house
  * brand so the storefront / admin pages have realistic-looking brand chips out of the box.
  */
 const BULK_BRANDS: Array<{ fa: string; en: string; slugFa: string; slugEn: string }> = [
-    { fa: "کلیربا", en: "Calibra", slugFa: "brand-calibra", slugEn: "brand-calibra" },
+    { fa: "رایتی", en: "Raayti", slugFa: "brand-raayti", slugEn: "brand-raayti" },
     { fa: "سامسونگ", en: "Samsung", slugFa: "brand-samsung", slugEn: "brand-samsung" },
     { fa: "اپل", en: "Apple", slugFa: "brand-apple", slugEn: "brand-apple" },
     { fa: "شیائومی", en: "Xiaomi", slugFa: "brand-xiaomi", slugEn: "brand-xiaomi" },

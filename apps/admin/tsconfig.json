@@ -1,5 +1,5 @@
 {
-    "extends": "@calibra/typescript-config/nextjs.json",
+    "extends": "@raayti/typescript-config/nextjs.json",
     "compilerOptions": {
         "paths": {
             "#/*": ["./src/*"]

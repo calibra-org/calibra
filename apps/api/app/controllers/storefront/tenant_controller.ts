@@ -10,7 +10,7 @@ import { toStorefrontTenant } from "#transformers/storefront_tenant_transformer"
 export default class StorefrontTenantController {
     /**
      * GET /api/v1/storefront/tenant — public profile + branding for the tenant resolved from the
-     * request (`X-Calibra-Tenant` header → `Host`). The storefront fetches this once per request
+     * request (`X-Raayti-Tenant` header → `Host`). The storefront fetches this once per request
      * and injects the palette as CSS custom properties before first paint (RULE B), reads
      * `template_key` to detect a misrouted host (RULE C), and renders name/tagline/logo from
      * `branding`. Suspended/missing tenants never reach here — `tenant_context_middleware` already

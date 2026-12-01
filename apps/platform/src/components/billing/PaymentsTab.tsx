@@ -1,6 +1,6 @@
 "use client";
 
-import { fillGrowClass } from "@calibra/panel-kit";
+import { fillGrowClass } from "@raayti/panel-kit";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";

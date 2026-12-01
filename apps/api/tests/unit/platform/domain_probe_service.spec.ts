@@ -12,7 +12,7 @@ import {
 const NOW = new Date("2026-11-28T12:00:00Z");
 const OLD = new Date("2026-10-01T00:00:00Z");
 const YOUNG = new Date("2026-11-28T00:00:00Z");
-const TARGET = "aurora.shops.calibra.app";
+const TARGET = "aurora.raayti.com";
 
 function dnsError(code: string) {
     return Object.assign(new Error(code), { code });

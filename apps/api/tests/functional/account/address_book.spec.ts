@@ -52,7 +52,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("saves label, plaque, unit, city and map seam; recipient defaults to the owner", async ({ client, assert }) => {
-        const { user } = await createShopper("book-fields@calibra.dev");
+        const { user } = await createShopper("book-fields@raayti.dev");
         const { province, city } = await tehranWithCity();
 
         const response = await client
@@ -79,7 +79,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("a different recipient can be given", async ({ client, assert }) => {
-        const { user } = await createShopper("book-recipient@calibra.dev");
+        const { user } = await createShopper("book-recipient@raayti.dev");
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -92,7 +92,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("a city outside the chosen province is refused", async ({ client, assert }) => {
-        const { user } = await createShopper("book-city@calibra.dev");
+        const { user } = await createShopper("book-city@raayti.dev");
         const { province } = await tehranWithCity();
         const isfahan = await Region.findByOrFail("code", "IR-10");
         const elsewhere = await Region.query().where("parent_id", Number(isfahan.id)).firstOrFail();
@@ -106,7 +106,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("postcode and phone errors come back in the request's language", async ({ client, assert }) => {
-        const { user } = await createShopper("book-errors@calibra.dev");
+        const { user } = await createShopper("book-errors@raayti.dev");
         const { province } = await tehranWithCity();
 
         const fa = await client
@@ -139,7 +139,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("saving an exact duplicate returns the existing address with 200", async ({ client, assert }) => {
-        const { user } = await createShopper("book-dupe@calibra.dev");
+        const { user } = await createShopper("book-dupe@raayti.dev");
         const { province } = await tehranWithCity();
         const first = await client
             .post("/api/v1/account/addresses")
@@ -159,7 +159,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test(`refuses a ${ADDRESS_BOOK_LIMIT + 1}th address`, async ({ client, assert }) => {
-        const { user, customer } = await createShopper("book-limit@calibra.dev");
+        const { user, customer } = await createShopper("book-limit@raayti.dev");
         const { province } = await tehranWithCity();
         await CustomerAddress.createMany(
             Array.from({ length: ADDRESS_BOOK_LIMIT }, (_, i) => ({
@@ -187,8 +187,8 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("set-default moves the default and lists it first; another shopper gets 404", async ({ client, assert }) => {
-        const { user } = await createShopper("book-default@calibra.dev");
-        const { user: other } = await createShopper("book-default-other@calibra.dev", "+989129998877");
+        const { user } = await createShopper("book-default@raayti.dev");
+        const { user: other } = await createShopper("book-default-other@raayti.dev", "+989129998877");
         const { province } = await tehranWithCity();
         const home = await client
             .post("/api/v1/account/addresses")
@@ -224,8 +224,8 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("another shopper cannot update or delete my address", async ({ client }) => {
-        const { user } = await createShopper("book-owner@calibra.dev");
-        const { user: other } = await createShopper("book-intruder@calibra.dev", "+989120001122");
+        const { user } = await createShopper("book-owner@raayti.dev");
+        const { user: other } = await createShopper("book-intruder@raayti.dev", "+989120001122");
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")
@@ -244,7 +244,7 @@ test.group("Address book — fields, defaults and limits", (group) => {
     });
 
     test("patch updates plaque, unit and label", async ({ client, assert }) => {
-        const { user } = await createShopper("book-patch@calibra.dev");
+        const { user } = await createShopper("book-patch@raayti.dev");
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")
@@ -270,7 +270,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
     });
 
     test("saves an address without a plaque or unit", async ({ client, assert }) => {
-        const { user } = await createShopper("no-plaque@calibra.dev");
+        const { user } = await createShopper("no-plaque@raayti.dev");
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -298,7 +298,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
         client,
         assert,
     }) => {
-        const { user } = await createShopper("self@calibra.dev");
+        const { user } = await createShopper("self@raayti.dev");
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -314,7 +314,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
     });
 
     test("a nameless profile takes the supplied name once and stores it on the customer", async ({ client, assert }) => {
-        const { user, customer } = await createShopper("nameless@calibra.dev");
+        const { user, customer } = await createShopper("nameless@raayti.dev");
         customer.firstName = "";
         customer.lastName = "";
         await customer.save();
@@ -345,7 +345,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
     });
 
     test("a nameless profile with no name supplied is refused with a translated error", async ({ client, assert }) => {
-        const { user, customer } = await createShopper("nameless-refused@calibra.dev");
+        const { user, customer } = await createShopper("nameless-refused@raayti.dev");
         customer.firstName = "";
         customer.lastName = "";
         await customer.save();
@@ -369,7 +369,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
     });
 
     test("another recipient still needs a name and mobile", async ({ client, assert }) => {
-        const { user } = await createShopper("other-recipient@calibra.dev");
+        const { user } = await createShopper("other-recipient@raayti.dev");
         const { province } = await tehranWithCity();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -399,7 +399,7 @@ test.group("Address book — 'I'm the recipient' and optional plaque", (group) =
     });
 
     test("patch with recipient_is_self switches the recipient back to the owner", async ({ client, assert }) => {
-        const { user } = await createShopper("patch-self@calibra.dev");
+        const { user } = await createShopper("patch-self@raayti.dev");
         const { province } = await tehranWithCity();
         const created = await client
             .post("/api/v1/account/addresses")

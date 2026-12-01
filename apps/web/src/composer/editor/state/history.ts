@@ -1,4 +1,4 @@
-import type { DesignDocument } from "@calibra/composer";
+import type { DesignDocument } from "@raayti/composer";
 
 /**
  * Undo / redo as snapshots: documents are tiny and immutable (structural sharing), so a snapshot per

@@ -1,6 +1,6 @@
 "use client";
 
-import { shownText, type TextLocale, type TranslatableText } from "@calibra/composer";
+import { shownText, type TextLocale, type TranslatableText } from "@raayti/composer";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
 

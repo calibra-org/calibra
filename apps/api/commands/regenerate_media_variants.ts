@@ -12,7 +12,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  *
  * **Runs per-tenant.** Media is tenant-scoped (RLS + per-tenant `media` settings), and the command
  * has no request context. Tenant ids are discovered on `postgres_admin` (BYPASSRLS), then each
- * tenant's scan runs on the default (`calibra_app`) connection in a transaction that sets the
+ * tenant's scan runs on the default (`raayti_app`) connection in a transaction that sets the
  * `app.current_tenant` GUC (`SET LOCAL` via `set_config(..., true)`), inside `runWithTenant`. The
  * body therefore rides the fail-closed runtime role exactly like a request — RLS scopes
  * `Media.query()` to that tenant and `SettingsService.all("media")` resolves its presets (a body on

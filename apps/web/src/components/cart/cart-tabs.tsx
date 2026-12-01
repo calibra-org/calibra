@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { Bookmark, ShoppingCart } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 

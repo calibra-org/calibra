@@ -18,8 +18,8 @@ export const THEME_OPTIONS = [
 ] as const;
 
 /** Local mirrors of the lib/theme.ts cookie name — kept here because this is a client module. */
-const COOKIE_NAME = "calibra-console-theme";
-const STORAGE_KEY = "calibra-console-theme-pref";
+const COOKIE_NAME = "raayti-console-theme";
+const STORAGE_KEY = "raayti-console-theme-pref";
 
 /**
  * Suspend every CSS transition while the `.dark` class flips. Without this, each `transition-colors`

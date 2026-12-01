@@ -1,6 +1,6 @@
 import "server-only";
-import type { StorefrontSchemas } from "@calibra/sdk";
-import { isLocale, type Locale } from "@calibra/shared/i18n";
+import type { StorefrontSchemas } from "@raayti/sdk";
+import { isLocale, type Locale } from "@raayti/shared/i18n";
 import { getLocale } from "next-intl/server";
 import { locale as rootLocale, tenant as rootTenant } from "next/root-params";
 import { cache } from "react";
@@ -109,7 +109,7 @@ async function routeScope(): Promise<{ tenant: TenantKey; locale: Locale } | nul
 /**
  * This request's shop and locale: the explicit arguments of every cached public loader. A bazaar
  * render reads its route params; a default-template render reads the shop the proxy validated
- * (`x-calibra-tenant-data`); a route handler or editor route (outside the proxy) resolves it from the
+ * (`x-raayti-tenant-data`); a route handler or editor route (outside the proxy) resolves it from the
  * Host. `null` when the request names no active shop.
  */
 const publicScope = cache(async (): Promise<{ tenant: TenantKey; locale: Locale } | null> => {

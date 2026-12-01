@@ -11,7 +11,7 @@ test.group("POST /api/v1/auth/register", (group) => {
 
     test("happy path returns token and creates a linked user + customer", async ({ client, assert }) => {
         const response = await client.post("/api/v1/auth/register").json({
-            email: "test@calibra.dev",
+            email: "test@raayti.dev",
             password: "Passw0rd1!",
             first_name: "علی",
             last_name: "احمدی",
@@ -21,7 +21,7 @@ test.group("POST /api/v1/auth/register", (group) => {
         response.assertStatus(201);
         response.assertAgainstApiSpec();
         response.assertBodyContains({
-            user: { email: "test@calibra.dev", role: "customer" },
+            user: { email: "test@raayti.dev", role: "customer" },
             customer: { first_name: "علی", last_name: "احمدی" },
             token: { type: "bearer" },
         });
@@ -30,7 +30,7 @@ test.group("POST /api/v1/auth/register", (group) => {
         assert.match(body.token.value, /^oat_/);
         assert.exists(body.token.expires_at);
 
-        const user = await User.findBy("email", "test@calibra.dev");
+        const user = await User.findBy("email", "test@raayti.dev");
         assert.exists(user);
         const customer = await Customer.findBy("user_id", user!.id);
         assert.exists(customer);
@@ -39,14 +39,14 @@ test.group("POST /api/v1/auth/register", (group) => {
 
     test("rejects a duplicate email with 422", async ({ client }) => {
         await client.post("/api/v1/auth/register").json({
-            email: "dup@calibra.dev",
+            email: "dup@raayti.dev",
             password: "Passw0rd1!",
             first_name: "X",
             last_name: "Y",
         });
 
         const response = await client.post("/api/v1/auth/register").json({
-            email: "dup@calibra.dev",
+            email: "dup@raayti.dev",
             password: "Passw0rd1!",
             first_name: "X",
             last_name: "Y",
@@ -56,7 +56,7 @@ test.group("POST /api/v1/auth/register", (group) => {
 
     test("rejects a weak password with 422", async ({ client }) => {
         const response = await client.post("/api/v1/auth/register").json({
-            email: "weak@calibra.dev",
+            email: "weak@raayti.dev",
             password: "shortone",
             first_name: "X",
             last_name: "Y",
@@ -66,7 +66,7 @@ test.group("POST /api/v1/auth/register", (group) => {
 
     test("normalizes the phone on save", async ({ client, assert }) => {
         const response = await client.post("/api/v1/auth/register").json({
-            email: "phone@calibra.dev",
+            email: "phone@raayti.dev",
             password: "Passw0rd1!",
             first_name: "X",
             last_name: "Y",
@@ -74,7 +74,7 @@ test.group("POST /api/v1/auth/register", (group) => {
         });
         response.assertStatus(201);
         response.assertAgainstApiSpec();
-        const user = await User.findByOrFail("email", "phone@calibra.dev");
+        const user = await User.findByOrFail("email", "phone@raayti.dev");
         const customer = await Customer.findByOrFail("user_id", user.id);
         assert.equal(customer.phone, "+989125551212");
     });

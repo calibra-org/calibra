@@ -35,7 +35,7 @@ function mediaPattern(): { protocol: "http" | "https"; hostname: string; port?: 
  * behave like Next's in-process caches. `next dev` keeps Next's own handlers.
  */
 const sharedCache: Pick<NextConfig, "cacheHandler" | "cacheHandlers" | "cacheMaxMemorySize"> =
-    process.env.NODE_ENV === "production" && process.env.CALIBRA_CACHE_HANDLERS !== "0"
+    process.env.NODE_ENV === "production" && process.env.RAAYTI_CACHE_HANDLERS !== "0"
         ? {
               cacheHandler: path.resolve(import.meta.dirname, "cache/isr-handler.mjs"),
               cacheHandlers: {
@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
      * Skew protection across replicas during a rolling deploy: a browser holding the previous build's
      * chunks gets a hard navigation instead of a broken client transition. The image tag is the id.
      */
-    deploymentId: process.env.CALIBRA_TAG || undefined,
+    deploymentId: process.env.RAAYTI_TAG || undefined,
     /**
      * `standalone` produces a self-contained server bundle in `.next/standalone/` — required for
      * the Dockerfile here. Do not switch back without rewriting it.
@@ -82,19 +82,19 @@ const nextConfig: NextConfig = {
         catalog: { stale: 60, revalidate: 300, expire: 3600 },
         reference: { stale: 3600, revalidate: 86400, expire: 604800 },
     },
-    /** `@calibra/shared` ships as raw TS source — Next compiles it like a local file (the SDK ships a built `dist`). */
-    transpilePackages: ["@calibra/shared"],
+    /** `@raayti/shared` ships as raw TS source — Next compiles it like a local file (the SDK ships a built `dist`). */
+    transpilePackages: ["@raayti/shared"],
     /**
      * Allow dev-server requests from the per-spin Caddy hostnames. Next's `*` matches exactly one
      * dot-less label, so every depth needs its own pattern:
-     * - `web.<spin>.calibra.localhost` → `*.*.calibra.localhost`
-     * - `<shop>.web.<spin>.calibra.localhost` → `*.*.*.calibra.localhost`
+     * - `web.<spin>.raayti.localhost` → `*.*.raayti.localhost`
+     * - `<shop>.web.<spin>.raayti.localhost` → `*.*.*.raayti.localhost`
      * - `<shop>.shops.localhost` (direct dev-server access, no Caddy) → `*.shops.localhost`
      */
     allowedDevOrigins: [
-        "*.calibra.localhost",
-        "*.*.calibra.localhost",
-        "*.*.*.calibra.localhost",
+        "*.raayti.localhost",
+        "*.*.raayti.localhost",
+        "*.*.*.raayti.localhost",
         "*.shops.localhost",
         ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
             .map((s) => s.trim())

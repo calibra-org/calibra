@@ -11,9 +11,9 @@
  * literal without expressions. A dynamic `type={kind}` is not flagged (nothing to read statically).
  *
  * Use instead: operator panels — `DatePicker` / `DateTimePicker` / `TimePicker` from
- * `@calibra/panel-kit/date-picker` (the admin's `IsoDateField` for coupon-style days); the Composer
- * editor — `fields/date-time/date-time-field.tsx`. All sit on `@calibra/shared/date-time`.
- * A justified exception carries `// oxlint-disable-next-line calibra/no-native-date-input -- <reason>`.
+ * `@raayti/panel-kit/date-picker` (the admin's `IsoDateField` for coupon-style days); the Composer
+ * editor — `fields/date-time/date-time-field.tsx`. All sit on `@raayti/shared/date-time`.
+ * A justified exception carries `// oxlint-disable-next-line raayti/no-native-date-input -- <reason>`.
  */
 
 const NATIVE_TYPES = new Set(["date", "datetime-local", "time", "month", "week"]);
@@ -51,7 +51,7 @@ export default {
         type: "problem",
         docs: { description: "Use the shared dialog date / time pickers instead of a native date or time input." },
         messages: {
-            native: "Native `type=\"{{type}}\"` shows the browser's Gregorian / AM-PM control in the laptop's zone. Use `DatePicker` / `DateTimePicker` / `TimePicker` (`@calibra/panel-kit/date-picker`) in the panels, or the Composer's `DateTimeField` in the editor.",
+            native: "Native `type=\"{{type}}\"` shows the browser's Gregorian / AM-PM control in the laptop's zone. Use `DatePicker` / `DateTimePicker` / `TimePicker` (`@raayti/panel-kit/date-picker`) in the panels, or the Composer's `DateTimeField` in the editor.",
         },
         schema: [],
     },

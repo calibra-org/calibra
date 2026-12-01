@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
@@ -24,7 +24,7 @@ import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type ProvisionInput, usePlans, useProvisionTenant } from "#/lib/queries";
 import type { ProvisionedTenant } from "#/lib/types";
 
-const SHOP_SUFFIX = "shops.calibra.app";
+const SHOP_SUFFIX = "raayti.com";
 
 /**
  * Slug suggestion from the shop name: lowercase ASCII letters and digits joined by single hyphens.

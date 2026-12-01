@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
-import { pageView } from "@calibra/composer";
+import { pageView } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,7 +18,7 @@ import { Button, cn, FOCUS_RING } from "../ui";
  * slot on the first section while it is open. The positioner re-mounts per step, so every step
  * re-measures its anchor.
  */
-const STORAGE_KEY = "calibra.composer.tour.v1";
+const STORAGE_KEY = "raayti.composer.tour.v1";
 const STEPS = ["select", "insert", "outline", "publish"] as const;
 type Step = (typeof STEPS)[number];
 

@@ -1,8 +1,8 @@
 # `DatePicker` · `DateTimePicker` · `TimePicker`
 
-Tier-3 date / time fields for both operator panels. Each is a form-height trigger that opens a **Dialog** (never a popover — calendar-in-dialog rule) and speaks the operator's calendar: Jalali with Persian digits under `fa`, Gregorian under `en`. All logic (month grids, Jalali conversion, keyboard moves, time parsing, shop-zone wall time) is the headless [`@calibra/shared/date-time`](../../../shared/src/date-time.ts); this folder is only the token-driven UI.
+Tier-3 date / time fields for both operator panels. Each is a form-height trigger that opens a **Dialog** (never a popover — calendar-in-dialog rule) and speaks the operator's calendar: Jalali with Persian digits under `fa`, Gregorian under `en`. All logic (month grids, Jalali conversion, keyboard moves, time parsing, shop-zone wall time) is the headless [`@raayti/shared/date-time`](../../../shared/src/date-time.ts); this folder is only the token-driven UI.
 
-Native `<input type="date|datetime-local|time|month">` is a lint error in the apps (`calibra/no-native-date-input`) — use these.
+Native `<input type="date|datetime-local|time|month">` is a lint error in the apps (`raayti/no-native-date-input`) — use these.
 
 | Field | Value in / out | Dialog |
 |---|---|---|
@@ -11,7 +11,7 @@ Native `<input type="date|datetime-local|time|month">` is a lint error in the ap
 | `TimePicker` | `HH:MM` or `null` (`24:00` with `allowEndOfDay`) | `TimeSelect`; Apply commits |
 
 ```tsx
-import { DatePicker, DateTimePicker, TimePicker } from "@calibra/panel-kit/date-picker";
+import { DatePicker, DateTimePicker, TimePicker } from "@raayti/panel-kit/date-picker";
 
 <DatePicker label={t("dueAt")} value={dueAt || null} onChange={(d) => setDueAt(d ?? "")} min={today} />
 <DateTimePicker label={t("until")} value={until} onChange={setUntil} defaultTime="23:59" />

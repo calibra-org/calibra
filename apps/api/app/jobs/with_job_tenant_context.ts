@@ -8,11 +8,11 @@ import { maybeTenantContext, runWithTenant } from "#services/tenant_context";
  *
  * The worker process has no request, so `currentTenantId()`/`currentTrx()` would throw and a bare
  * `withTenantTransaction` would fall back to a context-less `db.transaction` — writes would land
- * without `tenant_id` and reads would be RLS-filtered to zero rows under `calibra_app`. This:
+ * without `tenant_id` and reads would be RLS-filtered to zero rows under `raayti_app`. This:
  *
  *  1. **Discovers** the owning row's `tenant_id` on `postgres_admin` (BYPASSRLS) — the only way to
  *     read a per-tenant row before any GUC is set.
- *  2. Runs the body on the **default (`calibra_app`) connection** in a transaction that issues
+ *  2. Runs the body on the **default (`raayti_app`) connection** in a transaction that issues
  *     `SET LOCAL app.current_tenant`, inside {@link runWithTenant}. The body therefore rides the
  *     fail-closed runtime role exactly like a request: RLS scopes every read/write to the tenant
  *     (NOT BYPASSRLS — a body on `postgres_admin` would see *every* tenant's rows, e.g. matching a

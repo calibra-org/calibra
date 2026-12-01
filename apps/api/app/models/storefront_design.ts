@@ -1,6 +1,6 @@
 import { belongsTo, column } from "@adonisjs/lucid/orm";
 import type { BelongsTo } from "@adonisjs/lucid/types/relations";
-import type { DesignDocument } from "@calibra/composer";
+import type { DesignDocument } from "@raayti/composer";
 
 import { StorefrontDesignSchema } from "#database/schema";
 import StorefrontDesignVersion from "#models/storefront_design_version";

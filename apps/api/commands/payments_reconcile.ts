@@ -12,7 +12,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  * `--dry-run` only lists what is stranded (no PSP calls, no metrics, no Sentry).
  *
  * **Runs per-tenant** via {@link forEachTenant} (fail-closed runtime role + GUC). The
- * `calibra_payment_stranded_orders` gauge is refreshed per gateway code with whatever is still
+ * `raayti_payment_stranded_orders` gauge is refreshed per gateway code with whatever is still
  * stranded after remediation, so an alert on `> 0` clears on its own once reconcile catches up.
  *
  * Schedule via the host cron every 5 minutes.

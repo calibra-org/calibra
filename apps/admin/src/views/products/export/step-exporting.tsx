@@ -1,7 +1,7 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
-import type { Locale } from "@calibra/shared/i18n";
+import { toPersianDigits } from "@raayti/shared/digits";
+import type { Locale } from "@raayti/shared/i18n";
 import { ChevronRight, Minimize2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -35,7 +35,7 @@ test.group("/api/v1/admin/products/import — auth", (group) => {
     });
 
     test("non-admin user cannot reach the template endpoint", async ({ client }) => {
-        const customer = await createCustomer("nope@calibra.dev");
+        const customer = await createCustomer("nope@raayti.dev");
         const response = await client.get("/api/v1/admin/products/import/template").withGuard("api").loginAs(customer);
         response.assertStatus(403);
     });
@@ -46,8 +46,8 @@ test.group("/api/v1/admin/products/import — auth", (group) => {
     });
 
     test("a second admin cannot see another admin's import (Bouncer: 403)", async ({ client }) => {
-        const owner = await createImportAdmin("owner-admin@calibra.dev");
-        const intruder = await createImportAdmin("intruder-admin@calibra.dev");
+        const owner = await createImportAdmin("owner-admin@raayti.dev");
+        const intruder = await createImportAdmin("intruder-admin@raayti.dev");
         const upload = await uploadFile(client, owner, BASE_CSV, "owned.csv");
         upload.assertStatus(201);
         const importId = upload.body().data.id;

@@ -135,7 +135,7 @@ test.group("Stock availability / one definition", (group) => {
             );
             assert.equal(summarizeStockStatuses(statuses), sql.rows[0].status, statuses.join(","));
         }
-        const fn = await db.rawQuery("SELECT calibra_inventory_stock_status(true, 0, 'yes', 'instock') AS s");
+        const fn = await db.rawQuery("SELECT raayti_inventory_stock_status(true, 0, 'yes', 'instock') AS s");
         assert.equal(fn.rows[0].s, "onbackorder");
     });
 

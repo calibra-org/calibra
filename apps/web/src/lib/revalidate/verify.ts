@@ -3,12 +3,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 /**
  * Signature checks for the API → storefront revalidation webhook (`POST /internal/revalidate`).
  * The API signs `t + "." + rawBody` with HMAC-SHA256 under the shared `STOREFRONT_REVALIDATE_SECRET`
- * and sends `x-calibra-signature: t=<unix seconds>,v1=<hex>` (the scheme of the API's PSP signatures).
+ * and sends `x-raayti-signature: t=<unix seconds>,v1=<hex>` (the scheme of the API's PSP signatures).
  * Pure: the clock is an argument, so the window and the replay guard are unit-tested.
  */
 
 /** The request header carrying the signature. */
-export const SIGNATURE_HEADER = "x-calibra-signature";
+export const SIGNATURE_HEADER = "x-raayti-signature";
 
 /** How far (seconds) a signed timestamp may sit from this server's clock, either way. */
 export const SIGNATURE_WINDOW_SECONDS = 300;

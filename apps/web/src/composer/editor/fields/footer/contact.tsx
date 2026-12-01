@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizeEmail, normalizePhone, type PhonesField } from "@calibra/composer";
+import { normalizeEmail, normalizePhone, type PhonesField } from "@raayti/composer";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

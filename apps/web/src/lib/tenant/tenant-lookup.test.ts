@@ -17,7 +17,7 @@ const shop = (slug: string) => ({ status: "ok", tenant: { slug } as StorefrontTe
 describe("tenant lookup cache", () => {
     beforeEach(() => {
         clearTenantLookup();
-        delete (globalThis as { __calibraCacheLedger?: unknown }).__calibraCacheLedger;
+        delete (globalThis as { __raaytiCacheLedger?: unknown }).__raaytiCacheLedger;
     });
 
     test("an active shop is reused for a minute, a miss for ten seconds", () => {
@@ -40,7 +40,7 @@ describe("tenant lookup cache", () => {
 
     test("a bust of the shop in the shared ledger (another replica's webhook) is a miss", () => {
         rememberTenant("electro", shop("electro"), 100);
-        (globalThis as { __calibraCacheLedger?: unknown }).__calibraCacheLedger = {
+        (globalThis as { __raaytiCacheLedger?: unknown }).__raaytiCacheLedger = {
             expiredAt: (tags: string[]) => (tags.includes("t:electro") ? 150 : 0),
         };
         assert.equal(cachedTenant("electro", 200), undefined);

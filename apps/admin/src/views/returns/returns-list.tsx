@@ -1,7 +1,7 @@
 "use client";
 
-import { FillPage } from "@calibra/panel-kit";
-import type { Locale } from "@calibra/shared/i18n";
+import { FillPage } from "@raayti/panel-kit";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 

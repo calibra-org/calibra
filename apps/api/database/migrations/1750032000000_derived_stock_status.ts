@@ -19,7 +19,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
  * product sits in exactly one bucket.
  */
 const ROW_STATUS_FN = `
-CREATE OR REPLACE FUNCTION calibra_inventory_stock_status(
+CREATE OR REPLACE FUNCTION raayti_inventory_stock_status(
     p_manage boolean, p_quantity integer, p_backorders text, p_status text
 ) RETURNS text LANGUAGE sql IMMUTABLE AS $$
     SELECT CASE
@@ -31,17 +31,17 @@ CREATE OR REPLACE FUNCTION calibra_inventory_stock_status(
 $$;`;
 
 const ROW_STATUS_TRIGGER = `
-CREATE OR REPLACE FUNCTION calibra_inventory_items_derive_status() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION raayti_inventory_items_derive_status() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    NEW.stock_status := calibra_inventory_stock_status(NEW.manage_stock, NEW.stock_quantity, NEW.backorders, NEW.stock_status);
+    NEW.stock_status := raayti_inventory_stock_status(NEW.manage_stock, NEW.stock_quantity, NEW.backorders, NEW.stock_status);
     RETURN NEW;
 END $$;
 CREATE TRIGGER inventory_items_derive_status
     BEFORE INSERT OR UPDATE ON inventory_items
-    FOR EACH ROW EXECUTE FUNCTION calibra_inventory_items_derive_status();`;
+    FOR EACH ROW EXECUTE FUNCTION raayti_inventory_items_derive_status();`;
 
 const PRODUCT_STATUS_FN = `
-CREATE OR REPLACE FUNCTION calibra_product_stock_status(p_id bigint) RETURNS text LANGUAGE sql STABLE AS $$
+CREATE OR REPLACE FUNCTION raayti_product_stock_status(p_id bigint) RETURNS text LANGUAGE sql STABLE AS $$
     SELECT CASE
         WHEN bool_or(i.stock_status = 'instock') IS NOT FALSE THEN 'instock'
         WHEN bool_or(i.stock_status = 'onbackorder') THEN 'onbackorder'
@@ -50,11 +50,11 @@ CREATE OR REPLACE FUNCTION calibra_product_stock_status(p_id bigint) RETURNS tex
       FROM inventory_items i
      WHERE i.product_id = p_id
 $$;
-CREATE OR REPLACE FUNCTION calibra_product_restamp_stock_status(p_id bigint) RETURNS void LANGUAGE sql AS $$
+CREATE OR REPLACE FUNCTION raayti_product_restamp_stock_status(p_id bigint) RETURNS void LANGUAGE sql AS $$
     UPDATE products p
-       SET stock_status = calibra_product_stock_status(p.id)
+       SET stock_status = raayti_product_stock_status(p.id)
      WHERE p.id = p_id
-       AND p.stock_status IS DISTINCT FROM calibra_product_stock_status(p.id);
+       AND p.stock_status IS DISTINCT FROM raayti_product_stock_status(p.id);
 $$;`;
 
 /**
@@ -62,22 +62,22 @@ $$;`;
  * list), so the update trigger compares OLD and NEW instead.
  */
 const PRODUCT_STATUS_TRIGGERS = `
-CREATE OR REPLACE FUNCTION calibra_inventory_items_restamp_product() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION raayti_inventory_items_restamp_product() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF TG_OP IN ('UPDATE', 'DELETE') THEN PERFORM calibra_product_restamp_stock_status(OLD.product_id); END IF;
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN PERFORM raayti_product_restamp_stock_status(OLD.product_id); END IF;
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.product_id IS DISTINCT FROM OLD.product_id) THEN
-        PERFORM calibra_product_restamp_stock_status(NEW.product_id);
+        PERFORM raayti_product_restamp_stock_status(NEW.product_id);
     END IF;
     RETURN NULL;
 END $$;
 CREATE TRIGGER inventory_items_restamp_product_on_write
     AFTER INSERT OR DELETE ON inventory_items
-    FOR EACH ROW EXECUTE FUNCTION calibra_inventory_items_restamp_product();
+    FOR EACH ROW EXECUTE FUNCTION raayti_inventory_items_restamp_product();
 CREATE TRIGGER inventory_items_restamp_product_on_change
     AFTER UPDATE ON inventory_items
     FOR EACH ROW
     WHEN (OLD.stock_status IS DISTINCT FROM NEW.stock_status OR OLD.product_id IS DISTINCT FROM NEW.product_id)
-    EXECUTE FUNCTION calibra_inventory_items_restamp_product();`;
+    EXECUTE FUNCTION raayti_inventory_items_restamp_product();`;
 
 export default class extends BaseSchema {
     async up() {
@@ -93,8 +93,8 @@ export default class extends BaseSchema {
             /** Backfill: repair drifted managed rows, then stamp every product once, before the triggers and index. */
             await db.rawQuery(`
                 UPDATE inventory_items
-                   SET stock_status = calibra_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status)
-                 WHERE stock_status IS DISTINCT FROM calibra_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status)`);
+                   SET stock_status = raayti_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status)
+                 WHERE stock_status IS DISTINCT FROM raayti_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status)`);
             await db.rawQuery(`
                 UPDATE products p
                    SET stock_status = s.status
@@ -108,7 +108,7 @@ export default class extends BaseSchema {
             await db.rawQuery(PRODUCT_STATUS_TRIGGERS);
             await db.rawQuery(`
                 ALTER TABLE inventory_items ADD CONSTRAINT inventory_items_stock_status_derived
-                CHECK (stock_status = calibra_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status))`);
+                CHECK (stock_status = raayti_inventory_stock_status(manage_stock, stock_quantity, backorders, stock_status))`);
             await db.rawQuery(`
                 ALTER TABLE products ADD CONSTRAINT products_stock_status_check
                 CHECK (stock_status IN ('instock', 'outofstock', 'onbackorder'))`);
@@ -121,11 +121,11 @@ export default class extends BaseSchema {
         this.schema.raw("DROP TRIGGER IF EXISTS inventory_items_restamp_product_on_write ON inventory_items");
         this.schema.raw("DROP TRIGGER IF EXISTS inventory_items_derive_status ON inventory_items");
         this.schema.raw("ALTER TABLE inventory_items DROP CONSTRAINT IF EXISTS inventory_items_stock_status_derived");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_inventory_items_restamp_product()");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_inventory_items_derive_status()");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_product_restamp_stock_status(bigint)");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_product_stock_status(bigint)");
-        this.schema.raw("DROP FUNCTION IF EXISTS calibra_inventory_stock_status(boolean, integer, text, text)");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_inventory_items_restamp_product()");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_inventory_items_derive_status()");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_product_restamp_stock_status(bigint)");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_product_stock_status(bigint)");
+        this.schema.raw("DROP FUNCTION IF EXISTS raayti_inventory_stock_status(boolean, integer, text, text)");
         this.schema.raw("DROP INDEX IF EXISTS products_stock_status_idx");
         this.schema.alterTable("products", (table) => {
             table.dropColumn("stock_status");

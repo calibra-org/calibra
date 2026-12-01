@@ -6,7 +6,7 @@ import {
     type DesignDocument,
     type Issue,
     type TemplateManifest,
-} from "@calibra/composer";
+} from "@raayti/composer";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 

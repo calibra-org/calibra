@@ -54,15 +54,15 @@ test.group("Domain metric helpers", (group) => {
         recordCacheMiss("catalog:products:list:xyz:fa");
         recordCacheMiss("admin:reports:top-products:30:10:fa");
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_cache_operations_total{tag="catalog:products",outcome="hit"} 2');
-        assert.include(body, 'calibra_cache_operations_total{tag="catalog:products",outcome="miss"} 1');
-        assert.include(body, 'calibra_cache_operations_total{tag="admin:reports",outcome="miss"} 1');
+        assert.include(body, 'raayti_cache_operations_total{tag="catalog:products",outcome="hit"} 2');
+        assert.include(body, 'raayti_cache_operations_total{tag="catalog:products",outcome="miss"} 1');
+        assert.include(body, 'raayti_cache_operations_total{tag="admin:reports",outcome="miss"} 1');
     });
 
     test("recordCacheInvalidate maps per-id tags back to closed-set buckets", async ({ assert }) => {
         recordCacheInvalidate(["catalog:products", "catalog:product:42", "catalog:product:43"]);
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_cache_operations_total{tag="catalog:products",outcome="invalidate"} 3');
+        assert.include(body, 'raayti_cache_operations_total{tag="catalog:products",outcome="invalidate"} 3');
     });
 
     test("recordPaymentAttempt + recordPaymentPhase emit a per-gateway counter and histogram", async ({ assert }) => {
@@ -72,10 +72,10 @@ test.group("Domain metric helpers", (group) => {
         recordPaymentPhase("zarinpal", "init", 0.42);
         recordPaymentPhase("zarinpal", "callback", 1.2);
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_payment_attempts_total{gateway="zarinpal",status="verified"} 1');
-        assert.include(body, 'calibra_payment_attempts_total{gateway="cod",status="verified"} 1');
-        assert.include(body, 'calibra_payment_attempt_duration_seconds_count{gateway="zarinpal",phase="init"} 1');
-        assert.include(body, 'calibra_payment_attempt_duration_seconds_sum{gateway="zarinpal",phase="init"} 0.420000');
+        assert.include(body, 'raayti_payment_attempts_total{gateway="zarinpal",status="verified"} 1');
+        assert.include(body, 'raayti_payment_attempts_total{gateway="cod",status="verified"} 1');
+        assert.include(body, 'raayti_payment_attempt_duration_seconds_count{gateway="zarinpal",phase="init"} 1');
+        assert.include(body, 'raayti_payment_attempt_duration_seconds_sum{gateway="zarinpal",phase="init"} 0.420000');
     });
 
     test("recordOrderTransition labels from/to/outcome correctly", async ({ assert }) => {
@@ -83,8 +83,8 @@ test.group("Domain metric helpers", (group) => {
         recordOrderTransition("pending", "cancelled", "applied");
         recordOrderTransition("completed", "draft", "rejected");
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_order_transitions_total{from="draft",to="pending",outcome="applied"} 1');
-        assert.include(body, 'calibra_order_transitions_total{from="completed",to="draft",outcome="rejected"} 1');
+        assert.include(body, 'raayti_order_transitions_total{from="draft",to="pending",outcome="applied"} 1');
+        assert.include(body, 'raayti_order_transitions_total{from="completed",to="draft",outcome="rejected"} 1');
     });
 
     test("recordOrderFinalized buckets by currency", async ({ assert }) => {
@@ -92,8 +92,8 @@ test.group("Domain metric helpers", (group) => {
         recordOrderFinalized("IRR");
         recordOrderFinalized("USD");
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_orders_finalized_total{currency="IRR"} 2');
-        assert.include(body, 'calibra_orders_finalized_total{currency="USD"} 1');
+        assert.include(body, 'raayti_orders_finalized_total{currency="IRR"} 2');
+        assert.include(body, 'raayti_orders_finalized_total{currency="USD"} 1');
     });
 
     test("recordInventoryMovement + recordInventoryOversellAttempt", async ({ assert }) => {
@@ -103,9 +103,9 @@ test.group("Domain metric helpers", (group) => {
         recordInventoryOversellAttempt();
         recordInventoryOversellAttempt();
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_inventory_movements_total{kind="reservation"} 1');
-        assert.include(body, 'calibra_inventory_movements_total{kind="sale"} 1');
-        assert.include(body, "calibra_inventory_oversell_attempts_total 2");
+        assert.include(body, 'raayti_inventory_movements_total{kind="reservation"} 1');
+        assert.include(body, 'raayti_inventory_movements_total{kind="sale"} 1');
+        assert.include(body, "raayti_inventory_oversell_attempts_total 2");
     });
 
     test("recordAuthEvent emits each outcome bucket", async ({ assert }) => {
@@ -114,9 +114,9 @@ test.group("Domain metric helpers", (group) => {
         recordAuthEvent("login_fail");
         recordAuthEvent("token_invalid");
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_auth_events_total{outcome="login_success"} 1');
-        assert.include(body, 'calibra_auth_events_total{outcome="login_fail"} 2');
-        assert.include(body, 'calibra_auth_events_total{outcome="token_invalid"} 1');
+        assert.include(body, 'raayti_auth_events_total{outcome="login_success"} 1');
+        assert.include(body, 'raayti_auth_events_total{outcome="login_fail"} 2');
+        assert.include(body, 'raayti_auth_events_total{outcome="token_invalid"} 1');
     });
 
     test("recordRateLimitThrottled buckets per limiter name", async ({ assert }) => {
@@ -124,8 +124,8 @@ test.group("Domain metric helpers", (group) => {
         recordRateLimitThrottled("login_email");
         recordRateLimitThrottled("login_email");
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_rate_limit_throttled_total{limiter="auth"} 1');
-        assert.include(body, 'calibra_rate_limit_throttled_total{limiter="login_email"} 2');
+        assert.include(body, 'raayti_rate_limit_throttled_total{limiter="auth"} 1');
+        assert.include(body, 'raayti_rate_limit_throttled_total{limiter="login_email"} 2');
     });
 
     test("recordImportRows + recordExportRows ignore zero/negative increments", async ({ assert }) => {
@@ -134,10 +134,10 @@ test.group("Domain metric helpers", (group) => {
         recordExportRows("processed", 10);
         recordExportRows("error", -5);
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_imports_rows_total{outcome="processed"} 50');
-        assert.include(body, 'calibra_imports_rows_total{outcome="error"} 0');
-        assert.include(body, 'calibra_exports_rows_total{outcome="processed"} 10');
-        assert.include(body, 'calibra_exports_rows_total{outcome="error"} 0');
+        assert.include(body, 'raayti_imports_rows_total{outcome="processed"} 50');
+        assert.include(body, 'raayti_imports_rows_total{outcome="error"} 0');
+        assert.include(body, 'raayti_exports_rows_total{outcome="processed"} 10');
+        assert.include(body, 'raayti_exports_rows_total{outcome="error"} 0');
     });
 
     test("setQueueDepth + recordQueueJobOutcome emit both gauges and counters", async ({ assert }) => {
@@ -146,19 +146,19 @@ test.group("Domain metric helpers", (group) => {
         recordQueueJobOutcome("imports", "completed", 1.5);
         recordQueueJobOutcome("imports", "failed", 12.3);
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_queue_jobs_active{queue="imports"} 42');
-        assert.include(body, 'calibra_queue_jobs_active{queue="exports"} 0');
-        assert.include(body, 'calibra_queue_jobs_total{queue="imports",outcome="completed"} 1');
-        assert.include(body, 'calibra_queue_jobs_total{queue="imports",outcome="failed"} 1');
-        assert.include(body, 'calibra_queue_job_duration_seconds_count{queue="imports"} 2');
+        assert.include(body, 'raayti_queue_jobs_active{queue="imports"} 42');
+        assert.include(body, 'raayti_queue_jobs_active{queue="exports"} 0');
+        assert.include(body, 'raayti_queue_jobs_total{queue="imports",outcome="completed"} 1');
+        assert.include(body, 'raayti_queue_jobs_total{queue="imports",outcome="failed"} 1');
+        assert.include(body, 'raayti_queue_job_duration_seconds_count{queue="imports"} 2');
     });
 
     test("setSseClients emits a per-channel gauge", async ({ assert }) => {
         setSseClients("imports", 3);
         setSseClients("exports", 1);
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_sse_clients{channel="imports"} 3');
-        assert.include(body, 'calibra_sse_clients{channel="exports"} 1');
+        assert.include(body, 'raayti_sse_clients{channel="imports"} 3');
+        assert.include(body, 'raayti_sse_clients{channel="exports"} 1');
     });
 
     test("recordHttpRequest writes a counter + histogram pair", async ({ assert }) => {
@@ -189,7 +189,7 @@ test.group("Domain metric helpers", (group) => {
 
     test("counters with no value still render a baseline zero", async ({ assert }) => {
         const body = await metricsRegistry.render();
-        assert.include(body, 'calibra_payment_attempts_total{gateway="zarinpal",status="initiated"} 0');
-        assert.include(body, 'calibra_auth_events_total{outcome="login_success"} 0');
+        assert.include(body, 'raayti_payment_attempts_total{gateway="zarinpal",status="initiated"} 0');
+        assert.include(body, 'raayti_auth_events_total{outcome="login_success"} 0');
     });
 });

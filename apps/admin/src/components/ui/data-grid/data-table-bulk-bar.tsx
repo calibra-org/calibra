@@ -5,7 +5,7 @@ import {
     useEnterAnimatedOpen,
     useFrozenWhileClosing,
     useReservedScrollSpace,
-} from "@calibra/panel-kit";
+} from "@raayti/panel-kit";
 import { createContext, useContext, useEffect } from "react";
 
 import { X } from "#/icons";

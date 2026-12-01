@@ -1,6 +1,6 @@
 "use client";
 
-import type { ThemeSettings } from "@calibra/composer";
+import type { ThemeSettings } from "@raayti/composer";
 import { useEffect, useRef } from "react";
 
 import { bazaarThemeFromSettings } from "#/templates/bazaar/lib/tokens";

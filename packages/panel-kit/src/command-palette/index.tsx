@@ -2,7 +2,7 @@
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import {
     type ComponentProps,
     type KeyboardEvent,

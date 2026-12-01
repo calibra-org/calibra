@@ -18,7 +18,7 @@ test.group("auth rate limiter", (group) => {
                 await client
                     .post("/api/v1/auth/login")
                     .header("X-Forwarded-For", "203.0.113.10")
-                    .json({ email: "missing@calibra.dev", password: "wrong" }),
+                    .json({ email: "missing@raayti.dev", password: "wrong" }),
             );
         }
         const lastFiveStatuses = responses.slice(0, 5).map((r) => r.status());

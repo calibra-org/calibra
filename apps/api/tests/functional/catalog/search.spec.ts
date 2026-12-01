@@ -82,7 +82,7 @@ async function reindex(engine: FakeSearchEngine, tenantId: number): Promise<void
 
 function searchNames(client: ApiClient, q: string, tenant?: string) {
     const req = client.get(`/api/v1/products?search=${encodeURIComponent(q)}`).header("Accept-Language", "en");
-    return tenant ? req.header("X-Calibra-Tenant", tenant) : req;
+    return tenant ? req.header("X-Raayti-Tenant", tenant) : req;
 }
 
 function names(body: { data: Array<{ name: string }> }): string[] {
@@ -156,7 +156,7 @@ test.group("Storefront search — Meilisearch engine", (group) => {
             "a request for shop B queries shop B's index only",
         );
 
-        const suggestB = await client.get("/api/v1/search/suggest?q=headphones").header("X-Calibra-Tenant", OTHER_TENANT_SLUG);
+        const suggestB = await client.get("/api/v1/search/suggest?q=headphones").header("X-Raayti-Tenant", OTHER_TENANT_SLUG);
         suggestB.assertStatus(200);
         assert.deepEqual(
             suggestB.body().data.products.map((p: { id: number }) => p.id),

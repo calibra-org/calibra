@@ -12,7 +12,7 @@ import { makeDraftOrder } from "#tests/helpers/orders";
 import { resetPhase08 } from "#tests/helpers/payments";
 
 async function createAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@calibra.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "A", lastName: "U", countryDefault: "IR" });
     return user;
 }
@@ -50,7 +50,7 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
     });
 
     test("non-admin → 403", async ({ client }) => {
-        const user = await User.create({ email: "nope@calibra.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+        const user = await User.create({ email: "nope@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
         await Customer.create({ userId: user.id, firstName: "C", lastName: "U", countryDefault: "IR" });
         const response = await client.get("/api/v1/admin/payment-attempts").withGuard("api").loginAs(user);
         response.assertStatus(403);

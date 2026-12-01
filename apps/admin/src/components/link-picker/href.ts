@@ -1,4 +1,4 @@
-import { type LinkTarget, type LinkValue, linkKey, normalizeExternal, stableHref } from "@calibra/links";
+import { type LinkTarget, type LinkValue, linkKey, normalizeExternal, stableHref } from "@raayti/links";
 
 /**
  * Pure helpers for turning a picked link into text the admin can store or show. No React, so the

@@ -57,7 +57,7 @@ async function serveClientAsset(pathname: string, res: ServerResponse): Promise<
         res.end(body);
     } catch {
         res.statusCode = 404;
-        res.end("client bundle not built; run `pnpm --filter @calibra/spin build`");
+        res.end("client bundle not built; run `pnpm --filter @raayti/spin build`");
     }
 }
 
@@ -184,7 +184,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, opts: AgentOpti
      */
     if (path === "/api/caddy/ask") {
         const domain = (url.searchParams.get("domain") ?? "").toLowerCase();
-        const ok = domain === `${opts.slug}.calibra.localhost` || domain.endsWith(`.${opts.slug}.calibra.localhost`);
+        const ok = domain === `${opts.slug}.raayti.localhost` || domain.endsWith(`.${opts.slug}.raayti.localhost`);
         res.statusCode = ok ? 200 : 403;
         res.end(ok ? "ok" : "denied");
         return;

@@ -1,5 +1,5 @@
-import { match, rank, terms } from "@calibra/shared/fuzzy";
-import type { PaletteMemory, Remembered } from "@calibra/shared/palette-memory";
+import { match, rank, terms } from "@raayti/shared/fuzzy";
+import type { PaletteMemory, Remembered } from "@raayti/shared/palette-memory";
 
 import { lifecycleActionFor, type ShopActionRequest, type ShopTarget } from "#/components/shop/ShopActionDialogs";
 import {

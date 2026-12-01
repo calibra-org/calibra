@@ -493,7 +493,7 @@ The rule "at least 2 products before inferring an interest" follows NN/g: users 
 | Wishlist add | `wishlist_items` | 3 | 30 days | Profile |
 | "Notify me" (price drop / back in stock) | `product_alerts` | 3 | 30 days | Profile; a W8 seed |
 | Purchase | <ul><li>`orders` + `order_line_items`: statuses `on_hold`, `processing` and `completed`, never staff orders (§4.3)</li><li>For guests, a list of their own purchases on the device</li></ul> | 5 | 60 days | Complements, affinity. **Excluded** from W8 and from substitute widgets for 60 days |
-| Recent search (Phase 1) | On the device (`calibra:recent-searches`, the last 8), sent as seeds | 1 per mapped category | 7 days | Category affinity only |
+| Recent search (Phase 1) | On the device (`raayti:recent-searches`, the last 8), sent as seeds | 1 per mapped category | 7 days | Category affinity only |
 | View reached through a recommendation click | `analytics_events` joined to a click in `rec_events`: same session, same product, within 10 minutes | × 0.25 | — | Co-view baskets; never a harness target (§4.4, §7.1) |
 | Staff device, staff order | Flagged at collection (§5.4) | Excluded | — | — |
 | "Not interested" | New: on the device for guests, in the account for members | Hard exclude | — | Filters |
@@ -960,13 +960,13 @@ Most of what recommendations need is already stored. Phase 0 adds:
 |---|---|---|
 | Product views (all visitors) | `analytics_events.path`, normalized: `/product/<slug>`, with all-digit segments turned into `:id`; one row per pageview, kept 90 days | **Add `product_id`** (Phase 0). <ul><li>The product page's beacon carries the id the page already knows.</li><li>The ingest checks it against the shop.</li><li>Beacons without it are resolved from the raw path before normalization.</li><li>A backfill covers slugs that aren't all digits.</li></ul> |
 | Product views (members) | `recently_viewed_products` (newest 50 per customer, one row per product) | none |
-| Product views (a guest's browser) | `localStorage["calibra.recently_viewed"]` (30 entries, `{id, at}`) | none; sent as seeds in a POST body (§6.6) |
+| Product views (a guest's browser) | `localStorage["raayti.recently_viewed"]` (30 entries, `{id, at}`) | none; sent as seeds in a POST body (§6.6) |
 | Carts | `carts`, `cart_items` (current state; guests keyed by `cart_token`) | none. Co-cart uses current and abandoned carts; removed items are lost, which is acceptable **[I]** |
 | Orders | `orders`, `order_line_items` | **Add `placed_by_staff`** (Phase 0, §5.4) |
 | Prices | `products` (regular price, sale price, sale window), `deals` | **New `product_price_changes`** (Phase 0): one row per change of a product's regular or effective price. Nothing records price history today |
 | Wishlist, alerts | `wishlist_items`, `product_alerts` | none |
 | Merchant picks | `product_upsells` (shown as "similar picks"), `product_cross_sells` (shown as "goes with") | Relabel in the admin; the PDP stops merging them into one list |
-| Search queries | Not stored. Each device keeps its last 8 searches (`calibra:recent-searches`) | Sent as seeds from Phase 1, never stored; aggregate `search_terms_daily` in Phase 2 |
+| Search queries | Not stored. Each device keeps its last 8 searches (`raayti:recent-searches`) | Sent as seeds from Phase 1, never stored; aggregate `search_terms_daily` in Phase 2 |
 | Recommendation impressions | — | Counted per widget into `rec_daily`, from the page-hide beacon (Phase 0) |
 | Recommendation clicks, and cart adds from a recommendation | — | `rec_events` (Phase 0) |
 | Add-to-cart count per visit | — | `analytics_sessions.cart_adds` (Phase 0), from the page-hide beacon |
@@ -1219,7 +1219,7 @@ Where the code goes **[I]**:
   - Data access goes through models, `currentTrx()` or `withTenantTransaction()`, never a bare `db` query on a tenant table. Under the runtime role such a query returns zero rows in production, even when tests pass (`apps/api/AGENTS.md`, "Multi-tenancy").
   - `apps/api/app/jobs/recs_*_job.ts`, registered in `apps/api/start/schedules.ts`.
   - Controllers under `storefront/` and `admin/`.
-  - The OpenAPI spec in `docs/api/reference/openapi/**`, then `pnpm --filter @calibra/sdk codegen`.
+  - The OpenAPI spec in `docs/api/reference/openapi/**`, then `pnpm --filter @raayti/sdk codegen`.
 - **Web:**
   - `apps/web/src/app/api/recs/route.ts`.
   - `apps/web/src/templates/bazaar/recs/*`: the island, the provider, the sections and the no-flash head script.
@@ -1321,7 +1321,7 @@ Embeddings cost a new image, a model of about 280 MB, 0.5–1 GB of RAM on the s
 
 - **A package and an image of its own.**
   - The embedder is its own workspace package, with its own Dockerfile target on `node:24.14.0-bookworm-slim` (glibc). The API, worker and scheduler images stay exactly as they are.
-  - Adding `@huggingface/transformers` 4.3.2 to `apps/api` would put its dependencies into every API image through `pnpm --filter @calibra/api deploy --prod` (`apps/api/Dockerfile`):
+  - Adding `@huggingface/transformers` 4.3.2 to `apps/api` would put its dependencies into every API image through `pnpm --filter @raayti/api deploy --prod` (`apps/api/Dockerfile`):
     - `onnxruntime-node` 1.30.0: about 301 MB unpacked, with binaries for every OS, and an install script;
     - `sharp`;
     - a nightly `onnxruntime-web` build.
@@ -1335,7 +1335,7 @@ Embeddings cost a new image, a model of about 280 MB, 0.5–1 GB of RAM on the s
   - In 1.30.0 and 1.31.1, `libonnxruntime.so.1` links `libc.so.6` and `ld-linux-x86-64.so.2` and requires `GLIBC_2.28`. We read the ELF headers on 2026-12-01.
   - ONNX Runtime's Node package ships prebuilt Linux binaries for x64 and arm64 only (its README, inside the [npm package](https://www.npmjs.com/package/onnxruntime-node)).
   - Users report transformers.js failing on Node Alpine images ([Hugging Face forum](https://discuss.huggingface.co/t/huggingface-transformers-library-wont-run-under-node-alpine/112570)).
-- **The model is baked into the image in CI.** CI runs outside Iran and records the model's SHA-256 and licence. It pushes the image to `CALIBRA_REGISTRY`, the registry production already pulls from. Nothing is downloaded at runtime: Hugging Face is unreliable from Iran **[I]**.
+- **The model is baked into the image in CI.** CI runs outside Iran and records the model's SHA-256 and licence. It pushes the image to `RAAYTI_REGISTRY`, the registry production already pulls from. Nothing is downloaded at runtime: Hugging Face is unreliable from Iran **[I]**.
 - **Threads.** ONNX Runtime defaults to one thread per physical core, so we set the count explicitly and the worker never starves the database ([ORT threading](https://onnxruntime.ai/docs/performance/tune-performance/threading.html)).
 - **Jobs.** `embed_products(tenant, ids[])` runs in batches of 32 and is idempotent.
   - The `content_hash` is checked **before** a job is queued. The `listing-prices` job re-stamps prices every minute and imports touch thousands of rows, so neither may flood the queue.
@@ -1371,7 +1371,7 @@ All jobs follow the existing pattern:
 - a `Job` class;
 - a lock per shop through `@adonisjs/lock`;
 - registration in `apps/api/start/schedules.ts` with a stable id, Tehran time;
-- per-shop work under `forEachTenant` on the `calibra_app` role, so row-level security applies.
+- per-shop work under `forEachTenant` on the `raayti_app` role, so row-level security applies.
 
 `audience-rollup` runs on `postgres_admin`, which bypasses RLS (`apps/api/app/services/audience/rollup.ts`). Recommendation jobs do not copy that, and each one gets a two-tenant isolation test.
 
@@ -1517,7 +1517,7 @@ House rules every new or changed endpoint follows (`apps/api/AGENTS.md`):
 
    Public sections render in the cached shell through `'use cache: remote'` loaders, tagged `t:{slug}:recs[:{id}]` plus the catalog or deals tags.
 2. **A section is personal** when any input comes from the shopper: cookies, session, customer, browser storage or cart.
-   - Personal data never enters a cache scope or a shared cache key. The existing lint `calibra/no-request-api-in-cache` covers the server side.
+   - Personal data never enters a cache scope or a shared cache key. The existing lint `raayti/no-request-api-in-cache` covers the server side.
    - The island calls `POST /api/recs`, a route handler, with `PRIVATE_NO_STORE`. Seeds travel in the request body, never in a URL, so no access log sees them: not Caddy's, and not a CDN edge's.
 3. **Every personal section has a public fallback** rendered in the shell, under the fallback's own title.
    - The island swaps in the personal variant only when it meets the widget's minimum (§4.1) **and fills the fallback's item count**. Otherwise the fallback simply stays.
@@ -1611,9 +1611,9 @@ sequenceDiagram
 Composer rules that apply ([`packages/composer/AGENTS.md`](../packages/composer/AGENTS.md), [`apps/web/docs/composer.md`](../apps/web/docs/composer.md)):
 
 - **Registration.** A new type needs a `SectionDefinition`, its key in the zone's `accepts`, and a renderer in `registry.ts`. `registry.test.ts` fails until all three exist.
-- **The island gets plain props.** The server renderer reads the section's settings and passes plain values to the client island, because no `"use client"` module outside the editor may import `@calibra/composer` (lint `calibra/composer-client-import`).
+- **The island gets plain props.** The server renderer reads the section's settings and passes plain values to the client island, because no `"use client"` module outside the editor may import `@raayti/composer` (lint `raayti/composer-client-import`).
 - **Copy** goes into `messages/composer/{fa,en}/sections-*.json`.
-- **Build.** Rebuild the package with `pnpm --filter @calibra/composer build`.
+- **Build.** Rebuild the package with `pnpm --filter @raayti/composer build`.
 - **The default composition gains no section in Phases 0–1.**
   - A `personalize` setting changes no parity screenshot. A fresh browser has no seeds, so it sees the fallback, which is today's section.
   - The best-seller data change (W15) does change rail contents. The parity baseline is recaptured deliberately in Phase 0.
@@ -1659,7 +1659,7 @@ Composer rules that apply ([`packages/composer/AGENTS.md`](../packages/composer/
 **Isolation.**
 
 - Every new table has `tenant_id` and FORCE RLS.
-- Jobs run per shop under `forEachTenant` on the `calibra_app` role, each with a two-tenant isolation test (§6.4). Any fleet-level read (the platform console) uses `postgres_admin` and returns aggregates only.
+- Jobs run per shop under `forEachTenant` on the `raayti_app` role, each with a two-tenant isolation test (§6.4). Any fleet-level read (the platform console) uses `postgres_admin` and returns aggregates only.
 - Every recommendation query also states `tenant_id = $1`. This is defence in depth, and it also helps the planner.
 - Cache keys and Redis keys include the tenant id, and web tags are per shop.
 - **Shared across shops:** model weights (read-only), tuning values, and bandit priors per tier (aggregates).
@@ -1894,7 +1894,7 @@ Gartner found that 38% of customers would stop doing business with a brand whose
   - The cabinet approved it on 23 Tir 1403 (July 2024), and it went back to commission by October 2024 ([Tabnak](https://www.tabnak.ir/fa/news/1266116/بازمانده-دولت-دوازدهم-مامور-اجرای-لایحه-رازآلود-در-دولت-چهاردهم)).
   - We found no evidence that it has been enacted. **Re-check rc.majlis.ir before launch.**
 - **eNamad.** We found no privacy or personalization obligation in the eNamad requirements ([Zoomit guide](https://www.zoomit.ir/howto/178304-how-to-register-for-enamad/)). That is an absence of evidence, not proof.
-- **Product implication [I].** The Iranian floor is thin, so we design to the stricter EU bar (§8.4). It future-proofs us, and visible controls set Calibra shops apart: Digikala's public privacy notice describes no recommendation controls ([Digikala Mag](https://www.digikala.com/mag/حریم-خصوصی/)).
+- **Product implication [I].** The Iranian floor is thin, so we design to the stricter EU bar (§8.4). It future-proofs us, and visible controls set Raayti shops apart: Digikala's public privacy notice describes no recommendation controls ([Digikala Mag](https://www.digikala.com/mag/حریم-خصوصی/)).
 
 ### 8.4 GDPR and the EU as the reference bar
 
@@ -1917,7 +1917,7 @@ Gartner found that 38% of customers would stop doing business with a brand whose
     - PR-2 and PR-13;
     - the exclusion of staff devices;
     - the 90-day retention of `rec_events`.
-- **The shop's privacy page**, if Calibra provides a template (Q5): a Recommendations paragraph covering purposes, signals, retention, controls, and no sharing across shops.
+- **The shop's privacy page**, if Raayti provides a template (Q5): a Recommendations paragraph covering purposes, signals, retention, controls, and no sharing across shops.
 - **The admin:** a short merchant-facing explanation next to the personal-mode switch and, in Phase 1, the Recommendations settings.
 - **The merchant terms (Q3):** a line saying that personal mode may be switched on for a random share of visitors and measured against a holdout, with results pooled across shops.
 
@@ -2038,7 +2038,7 @@ Phases 0 and 1 together are about 46–53 days, roughly ten weeks for one engine
 | Q2 | Then: run that worker on the production host (≈ 1 GB RAM, 2 threads, at night), or on a second small box? | The host is 4 vCPU / 8 GB and also runs Postgres, Redis, Meilisearch, the API and the storefront | The same host at night for up to ~200 shops; a second box after that |
 | Q3 | **Answered 2026-12-01: yes, default on; merchants tweak it in their shop settings** — see D-Q3. May personal mode be on by default: first for a random 20% of shops, then for the rest? That comes with a 10% visitor holdout, results pooled across shops, a switch for merchants, and a line in the merchant terms | Without default-on there is no pooled read (§7.3). Without the holdout there is no honest measure of the gain (§7.2). No data crosses shops; only the assignment and the aggregates are shared | Yes |
 | Q4 | **Answered 2026-12-01: no platform keyword list for now** (categories differ per shop and can't be known upfront) — see D-Q4. Ship a **platform keyword list that flags sensitive categories automatically**? Merchants could extend it, and override it only through a confirmation | Law (ECL Art. 58) and trust (PR-7). Shops share no category tree, so a default list can only match category names. A hard lock would switch personalization off across a whole specialist shop (a baby-goods store) | Yes, with the confirmed override |
-| Q5 | ~~Does Calibra provide, or want to provide, a shop privacy-page template we can extend with a Recommendations paragraph?~~ **Answered 2026-12-01: no** — see D-Q5 | Transparency (PR-4) and ECL Art. 59(a) | — |
+| Q5 | ~~Does Raayti provide, or want to provide, a shop privacy-page template we can extend with a Recommendations paragraph?~~ **Answered 2026-12-01: no** — see D-Q5 | Transparency (PR-4) and ECL Art. 59(a) | — |
 | Q6 | Does any current or near-term shop sell to EU residents, or mainly to children? **EU part answered 2026-12-01: no EU customers at all** — see D-Q6; **children part answered: no shop sells mainly to children** | The Phase 0 rollout skips children-focused shops, which also default to off (PR-8). Consent mode (PR-15) waits for an EU-facing shop | Tell us which shops. The children switch ships in Phase 1 |
 
 ### 10.2 Decision log
@@ -2048,8 +2048,8 @@ Phases 0 and 1 together are about 46–53 days, roughly ten weeks for one engine
 | D-Q3 | Personalization is ON by default for every shop (rollout order per §7.3 still applies: random 20% first, then all, with the 10% visitor holdout); shop owners can tweak or switch it off in their shop settings | Decided by the owner, 2026-12-01 | Default-on enables the pooled measurement; owners keep control | Merchant feedback or results that argue otherwise |
 | D-Q4 | No automatic sensitive-category keyword list for now; sensitive-category handling is left out of scope | Decided by the owner, 2026-12-01 | Each shop's categories differ and can't be known upfront | A shop or legal requirement asks for it |
 | D-Q6b | No shop sells mainly to children; the children-focused default-off switch (PR-8) is not needed now | Decided by the owner, 2026-12-01 | No such shops | Such a shop onboards |
-| D-Q5 | No Calibra-provided shop privacy-page template; transparency is carried by the in-widget "Why am I seeing these?" explanation and the shopper controls only (P1.8 drops its privacy-page paragraph) | Decided by the owner, 2026-12-01 | Not needed for Calibra's shops | A legal requirement or a shop request |
-| D-Q6 | No EU-facing shops: consent mode (PR-15) is not built | Decided by the owner, 2026-12-01 | Calibra has no EU customers at all | A shop starts selling to EU residents |
+| D-Q5 | No Raayti-provided shop privacy-page template; transparency is carried by the in-widget "Why am I seeing these?" explanation and the shopper controls only (P1.8 drops its privacy-page paragraph) | Decided by the owner, 2026-12-01 | Not needed for Raayti's shops | A legal requirement or a shop request |
+| D-Q6 | No EU-facing shops: consent mode (PR-15) is not built | Decided by the owner, 2026-12-01 | Raayti has no EU customers at all | A shop starts selling to EU residents |
 | D1 | No dedicated vector database | Decided | 10³–10⁴ products per shop; precomputed lists; a new stateful service is not justified | A shop needs live filtered ANN beyond Postgres |
 | D2 | If embeddings ever ship, they are a plain `bytea` column in Postgres (768 × float16, inline), with the arithmetic in our own code; no extension and no ANN index. pgvector, compiled into our Alpine image, is a later trigger | Decided (dormant until D24's gate) | Nothing queries vectors in SQL; native RLS; no image change; avoids collation drift | A shop above ~20,000 sellable products, or semantic search in SQL |
 | D3 | Model bake-off: mE5-base (default unless beaten), mE5-small, BGE-M3, gte-multilingual-base, arctic-embed-m-v2.0, EmbeddingGemma after a licence review; int8 vs fp32. Hakim (closed weights) and jina (non-commercial) are excluded | Phase 3; needs Q1 | Licence safety, CPU, Persian evidence | The gate opens, or a licence-cleared Persian model appears |
@@ -2150,7 +2150,7 @@ Revision 1 (commit `c04569f8`) was reviewed twice: once for statistics and machi
 | SYS-M3 | The "same-size swap" is not guaranteed | Accepted | Swap only when the personal list fills the fallback's count; header slots are reserved in both variants | §6.8 |
 | SYS-M4 | Impression beacons will crowd out pageview beacons | Accepted | Verified the 240-per-minute budget per address. One observer per page; impressions ride the page-hide beacon | §5.3 |
 | SYS-M5 | The privacy claims are overstated | Accepted | Together with ML-H7: `rec_events` kept 90 days without a visitor hash, POST requests, PR-3 rewritten | §5.5, §8.1 |
-| SYS-M6 | Some job paths bypass RLS | Accepted | Verified that `audience-rollup` runs on `postgres_admin`. Recommendation jobs run per shop on `calibra_app`, with two-tenant tests | §6.4, §6.11 |
+| SYS-M6 | Some job paths bypass RLS | Accepted | Verified that `audience-rollup` runs on `postgres_admin`. Recommendation jobs run per shop on `raayti_app`, with two-tenant tests | §6.4, §6.11 |
 | SYS-M7 | Details of the best-seller fix | Accepted with a correction | Cash-on-delivery and bank-transfer orders move to `on_hold` at checkout (`submit_controller.ts`). So `on_hold` counts, and `pending` (online payments not yet confirmed) doesn't. The reindex is a one-off, and the hourly cache life is dropped | §4.3 |
 | SYS-M8 | Nightly cache busts will hit most shops | Accepted | A diff of displayed ids with hysteresis, and `revalidateTag(tag, "max")` for `recs` tags (verified in the Next 16.4 docs) | §6.4 |
 | SYS-M9 | A new endpoint where the existing payload would do | Accepted | Neighbour ids join the product detail, like `related_product_ids` | §6.7 |

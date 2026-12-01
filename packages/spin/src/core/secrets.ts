@@ -22,13 +22,13 @@ export interface SpinSecrets {
 /** Fixed local Postgres roles for the two-role RLS split (see apps/api/config/database.ts). */
 export const DB_ROLES = {
     /** Runtime app role — NOBYPASSRLS, RLS always enforced. */
-    app: { user: "calibra_app", password: "calibra_app" },
+    app: { user: "raayti_app", password: "raayti_app" },
     /** Migration/seed role — BYPASSRLS. */
-    admin: { user: "calibra_admin", password: "calibra_admin" },
+    admin: { user: "raayti_admin", password: "raayti_admin" },
     /** Container superuser — only `db:bootstrap-roles` uses it. */
-    superuser: { user: "calibra", password: "calibra" },
+    superuser: { user: "raayti", password: "raayti" },
     /** The database name. */
-    database: "calibra",
+    database: "raayti",
 } as const;
 
 /**
@@ -38,9 +38,9 @@ export const DB_ROLES = {
  * anonymous object *read*, no listing) by the one-shot `minio-init` compose service.
  */
 export const MINIO = {
-    user: "calibra",
-    password: "calibra-minio-secret",
-    bucket: "calibra-media",
+    user: "raayti",
+    password: "raayti-minio-secret",
+    bucket: "raayti-media",
     region: "us-east-1",
 } as const;
 

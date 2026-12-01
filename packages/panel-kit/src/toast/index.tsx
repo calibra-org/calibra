@@ -1,7 +1,7 @@
 "use client";
 
 import { Toast as BaseToast } from "@base-ui/react/toast";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { BAZAAR_THEME } from "@calibra/composer/bazaar";
+import { BAZAAR_THEME } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

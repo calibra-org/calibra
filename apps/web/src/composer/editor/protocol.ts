@@ -6,7 +6,7 @@
  */
 
 /** Marker string present in every editor chunk; the bundle check fails if a shopper ever loads it. */
-export const EDITOR_SENTINEL = "__calibra_composer_editor__";
+export const EDITOR_SENTINEL = "__raayti_composer_editor__";
 
 export interface SectionRect {
     id: string;
@@ -91,7 +91,7 @@ export type ShellMessage =
     | { kind: "device"; device: "mobile" | "desktop" }
     | { kind: "text-rules"; rules: TextRule[] };
 
-const CHANNEL = "calibra-composer";
+const CHANNEL = "raayti-composer";
 
 type Envelope<T> = { channel: typeof CHANNEL; message: T };
 

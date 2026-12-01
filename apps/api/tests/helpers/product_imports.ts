@@ -36,7 +36,7 @@ export async function truncateImportTables(): Promise<void> {
 }
 
 /** Provision an admin user the importer endpoints will accept. */
-export async function createImportAdmin(email: string = "importer-admin@calibra.dev"): Promise<User> {
+export async function createImportAdmin(email: string = "importer-admin@raayti.dev"): Promise<User> {
     return User.create({
         email,
         passwordHash: "Passw0rd1!",
@@ -51,7 +51,7 @@ export async function createImportAdmin(email: string = "importer-admin@calibra.
  * support. The temp dir is process-scoped so file names don't collide across parallel suites.
  */
 export async function writeTempCsv(name: string, contents: string): Promise<string> {
-    const dir = join(tmpdir(), "calibra-import-tests");
+    const dir = join(tmpdir(), "raayti-import-tests");
     await mkdir(dir, { recursive: true });
     const path = join(dir, `${Date.now()}-${name}`);
     await writeFile(path, contents, "utf-8");

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Hint } from "@calibra/composer";
+import type { Hint } from "@raayti/composer";
 import {
     createContext,
     type ReactNode,
@@ -27,7 +27,7 @@ import { collectHints, dismissKey, type PageHints, sectionHintView, type Section
  * its hints stay the same, so a surface showing one section's hints re-renders only when those
  * change (`useSectionHints`).
  */
-const STORAGE_KEY = "calibra.composer.dismissedHints";
+const STORAGE_KEY = "raayti.composer.dismissedHints";
 
 function readDismissed(): Set<string> {
     try {

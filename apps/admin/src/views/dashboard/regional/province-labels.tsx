@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 import { IRAN_COUNTRY_PROVINCES } from "#/vendor/iran-map";
 import { LABEL_GROUPS, TEXT_LABELS } from "#/vendor/iran-map/labels";

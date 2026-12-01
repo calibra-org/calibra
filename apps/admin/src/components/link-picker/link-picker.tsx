@@ -1,6 +1,6 @@
 "use client";
 
-import { type LinkTarget, type LinkValue, linkRef } from "@calibra/links";
+import { type LinkTarget, type LinkValue, linkRef } from "@raayti/links";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, useMemo, useState } from "react";
 

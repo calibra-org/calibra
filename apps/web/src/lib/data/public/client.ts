@@ -1,6 +1,6 @@
 import "server-only";
-import { type ApiClient, createApiClient } from "@calibra/sdk";
-import type { Locale } from "@calibra/shared/i18n";
+import { type ApiClient, createApiClient } from "@raayti/sdk";
+import type { Locale } from "@raayti/shared/i18n";
 
 import { shellFixture } from "./fixtures";
 import { isTenantSlug } from "./tags";
@@ -40,7 +40,7 @@ const shellFetch: typeof fetch = async (input) => {
 };
 
 /**
- * The only cookie-free SDK client: the shop (`X-Calibra-Tenant: <slug>`) and the locale
+ * The only cookie-free SDK client: the shop (`X-Raayti-Tenant: <slug>`) and the locale
  * (`Accept-Language`) come from the arguments, and nothing else is sent — no bearer token, no cart
  * cookie, no request header of any kind. It reads no request API, so it is safe inside
  * `'use cache'` scopes, whose entries are shared by every shopper of that shop. Personal reads go
@@ -59,7 +59,7 @@ export function publicApi(tenant: TenantKey, locale: Locale): ApiClient {
     return createApiClient({
         baseUrl: apiBase(),
         locale,
-        headers: { "x-calibra-tenant": tenant.slug },
+        headers: { "x-raayti-tenant": tenant.slug },
         fetch: timed,
     });
 }

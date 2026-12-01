@@ -4,7 +4,7 @@ import {
     GENERIC_CATEGORY_ICON,
     iconsMatchingKeyword,
     suggestCategoryIcons,
-} from "@calibra/shared/category-icons";
+} from "@raayti/shared/category-icons";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";

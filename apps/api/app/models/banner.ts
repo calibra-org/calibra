@@ -1,6 +1,6 @@
 import { belongsTo, column, hasMany } from "@adonisjs/lucid/orm";
 import type { BelongsTo, HasMany } from "@adonisjs/lucid/types/relations";
-import type { LinkValue } from "@calibra/links";
+import type { LinkValue } from "@raayti/links";
 
 import { BannerSchema } from "#database/schema";
 import BannerTranslation from "#models/banner_translation";
@@ -10,7 +10,7 @@ import Media from "#models/media";
 export default class Banner extends BannerSchema {
     static table = "banners";
 
-    /** The structured link (`@calibra/links`); `link_url` is the raw legacy fallback. */
+    /** The structured link (`@raayti/links`); `link_url` is the raw legacy fallback. */
     @column({ prepare: (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value)) })
     declare link: LinkValue | null;
 

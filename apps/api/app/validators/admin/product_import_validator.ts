@@ -8,7 +8,7 @@ import vine from "@vinejs/vine";
 
 /**
  * Mapping JSON: `{ csv_header: field_key | null }`. We can't constrain the field-key set tightly
- * at the validator layer (it's enumerated in `@calibra/shared/import-fields`); the runner does the
+ * at the validator layer (it's enumerated in `@raayti/shared/import-fields`); the runner does the
  * deep validation against the catalogue and emits a per-row error if a header maps to an unknown
  * field.
  */

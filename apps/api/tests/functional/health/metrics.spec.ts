@@ -15,21 +15,21 @@ import { resetMetrics } from "#middleware/metrics_middleware";
 const EXPECTED_METRIC_NAMES = [
     "http_requests_total",
     "http_request_duration_seconds",
-    "calibra_cache_operations_total",
-    "calibra_queue_jobs_active",
-    "calibra_queue_jobs_total",
-    "calibra_queue_job_duration_seconds",
-    "calibra_order_transitions_total",
-    "calibra_orders_finalized_total",
-    "calibra_payment_attempts_total",
-    "calibra_payment_attempt_duration_seconds",
-    "calibra_inventory_movements_total",
-    "calibra_inventory_oversell_attempts_total",
-    "calibra_auth_events_total",
-    "calibra_rate_limit_throttled_total",
-    "calibra_imports_rows_total",
-    "calibra_exports_rows_total",
-    "calibra_sse_clients",
+    "raayti_cache_operations_total",
+    "raayti_queue_jobs_active",
+    "raayti_queue_jobs_total",
+    "raayti_queue_job_duration_seconds",
+    "raayti_order_transitions_total",
+    "raayti_orders_finalized_total",
+    "raayti_payment_attempts_total",
+    "raayti_payment_attempt_duration_seconds",
+    "raayti_inventory_movements_total",
+    "raayti_inventory_oversell_attempts_total",
+    "raayti_auth_events_total",
+    "raayti_rate_limit_throttled_total",
+    "raayti_imports_rows_total",
+    "raayti_exports_rows_total",
+    "raayti_sse_clients",
     "nodejs_eventloop_lag_seconds",
     "nodejs_heap_size_used_bytes",
     "nodejs_heap_size_total_bytes",
@@ -89,10 +89,10 @@ test.group("Prometheus /metrics endpoint", (group) => {
     test("seeds zero-valued series so dashboards don't render 'no data' on cold spins", async ({ client, assert }) => {
         const response = await client.get("/metrics");
         const body = response.text();
-        assert.include(body, 'calibra_payment_attempts_total{gateway="zarinpal",status="initiated"} 0');
-        assert.include(body, 'calibra_auth_events_total{outcome="login_success"} 0');
-        assert.include(body, 'calibra_rate_limit_throttled_total{limiter="auth"} 0');
-        assert.include(body, 'calibra_inventory_movements_total{kind="sale"} 0');
+        assert.include(body, 'raayti_payment_attempts_total{gateway="zarinpal",status="initiated"} 0');
+        assert.include(body, 'raayti_auth_events_total{outcome="login_success"} 0');
+        assert.include(body, 'raayti_rate_limit_throttled_total{limiter="auth"} 0');
+        assert.include(body, 'raayti_inventory_movements_total{kind="sale"} 0');
     });
 
     test("samples node runtime gauges on every scrape", async ({ client, assert }) => {

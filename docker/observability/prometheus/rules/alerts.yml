@@ -7,10 +7,10 @@
 #   - warn   — interesting but not necessarily urgent; track during business hours
 
 groups:
-  - name: calibra_api
+  - name: raayti_api
     rules:
       - alert: ApiHighErrorRate
-        expr: calibra:api_error_ratio:5m > 0.05
+        expr: raayti:api_error_ratio:5m > 0.05
         for: 5m
         labels:
           severity: page
@@ -19,7 +19,7 @@ groups:
           description: "Current ratio: {{ $value | humanizePercentage }}"
 
       - alert: ApiLatencyP95High
-        expr: calibra:api_latency_p95:5m > 1
+        expr: raayti:api_latency_p95:5m > 1
         for: 10m
         labels:
           severity: warn
@@ -27,13 +27,13 @@ groups:
           summary: "p95 latency above 1s on {{ $labels.route }}"
           description: "p95 = {{ $value | humanizeDuration }}"
 
-  - name: calibra_business
+  - name: raayti_business
     rules:
       - alert: PaymentGatewayDown
         expr: |
-          calibra:payment_success_ratio:5m < 0.5
+          raayti:payment_success_ratio:5m < 0.5
           and on(gateway)
-          sum by (gateway) (rate(calibra_payment_attempts_total[5m])) > 0
+          sum by (gateway) (rate(raayti_payment_attempts_total[5m])) > 0
         for: 10m
         labels:
           severity: page
@@ -42,7 +42,7 @@ groups:
           description: "Verified ratio (5m): {{ $value | humanizePercentage }}"
 
       - alert: QueueBacklogGrowing
-        expr: max_over_time(calibra:queue_pending:gauge[10m]) > 1000
+        expr: max_over_time(raayti:queue_pending:gauge[10m]) > 1000
         for: 5m
         labels:
           severity: page
@@ -51,7 +51,7 @@ groups:
           description: "Backlog: {{ $value }}"
 
       - alert: QueueFailureRatioHigh
-        expr: calibra:queue_failure_ratio:5m > 0.25
+        expr: raayti:queue_failure_ratio:5m > 0.25
         for: 10m
         labels:
           severity: warn
@@ -59,7 +59,7 @@ groups:
           summary: "Queue {{ $labels.queue }} > 25% failures over 5m"
 
       - alert: InventoryOversellAttempt
-        expr: increase(calibra_inventory_oversell_attempts_total[5m]) > 0
+        expr: increase(raayti_inventory_oversell_attempts_total[5m]) > 0
         for: 0m
         labels:
           severity: warn
@@ -68,7 +68,7 @@ groups:
           description: "Increase: {{ $value }}"
 
       - alert: AuthBruteForce
-        expr: rate(calibra_auth_events_total{outcome="login_fail"}[1m]) > 5
+        expr: rate(raayti_auth_events_total{outcome="login_fail"}[1m]) > 5
         for: 2m
         labels:
           severity: warn
@@ -76,14 +76,14 @@ groups:
           summary: "Login failure rate > 5/sec for 2m — possible brute force"
 
       - alert: RateLimitThrottlingSpike
-        expr: rate(calibra_rate_limit_throttled_total[1m]) > 10
+        expr: rate(raayti_rate_limit_throttled_total[1m]) > 10
         for: 5m
         labels:
           severity: warn
         annotations:
           summary: "Limiter {{ $labels.limiter }} throttling > 10/s"
 
-  - name: calibra_runtime
+  - name: raayti_runtime
     rules:
       - alert: EventLoopLagHigh
         expr: nodejs_eventloop_lag_seconds > 0.2
@@ -95,7 +95,7 @@ groups:
           description: "Lag: {{ $value | humanizeDuration }}"
 
       - alert: HeapNearLimit
-        expr: calibra:heap_used_ratio:gauge > 0.9
+        expr: raayti:heap_used_ratio:gauge > 0.9
         for: 10m
         labels:
           severity: warn

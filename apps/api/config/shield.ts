@@ -13,7 +13,7 @@ import env from "#start/env";
  *   log (`report-to` header points at `/csp-report`, wire that up before flipping
  *   `reportOnly: false`).
  * - **HSTS off in dev, on in prod-shaped envs.** Local http:// must keep working;
- *   `includeSubDomains` covers the `*.calibra.com` storefront and any tenant-prefix
+ *   `includeSubDomains` covers the `*.raayti.com` storefront and any tenant-prefix
  *   admin subdomain once they exist.
  * - **X-Frame DENY.** The admin and storefront never run inside an iframe.
  * - **X-Content-Type-Options nosniff.** Cheapest defense against a misconfigured

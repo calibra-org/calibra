@@ -15,7 +15,7 @@ let counter = 0;
 
 /** Fresh absolute temp path ending in `name`. */
 export async function tempPath(name: string): Promise<string> {
-    const dir = join(tmpdir(), "calibra-xlsx-tests");
+    const dir = join(tmpdir(), "raayti-xlsx-tests");
     await mkdir(dir, { recursive: true });
     counter++;
     return join(dir, `${process.pid}-${Date.now()}-${counter}-${name}`);

@@ -1,7 +1,7 @@
 "use client";
 
-import { type ConstraintReason, findSection, type Slide, type SlidesField } from "@calibra/composer";
-import { slidesFieldOf } from "@calibra/composer/bazaar";
+import { type ConstraintReason, findSection, type Slide, type SlidesField } from "@raayti/composer";
+import { slidesFieldOf } from "@raayti/composer/bazaar";
 
 import type { EditorApi } from "../../state/api";
 import type { EditorStore } from "../../state/store";

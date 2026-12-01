@@ -1,6 +1,6 @@
 title: StorefrontTenant
 description: >
-    Public profile + branding for the tenant resolved from the request (`X-Calibra-Tenant` header →
+    Public profile + branding for the tenant resolved from the request (`X-Raayti-Tenant` header →
     `Host`). The storefront fetches this once per request to render the shop: `branding` drives the
     runtime theme, `template_key` selects the rendering codebase (a misrouted host fails loudly),
     and `currency` is the tenant's stored currency code. Suspended/missing tenants never reach this

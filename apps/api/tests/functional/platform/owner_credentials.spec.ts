@@ -9,7 +9,7 @@ import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from 
  * the owner's existing sessions.
  */
 async function ownerLogin(client: import("@japa/api-client").ApiClient, slug: string, email: string, password: string) {
-    return client.post("/api/v1/auth/login").header("X-Calibra-Tenant", slug).json({ email, password });
+    return client.post("/api/v1/auth/login").header("X-Raayti-Tenant", slug).json({ email, password });
 }
 
 test.group("Platform owner credentials", (group) => {
@@ -46,7 +46,7 @@ test.group("Platform owner credentials", (group) => {
         const bearer = (login.body() as { token: { value: string } }).token.value;
         const me = await client
             .get("/api/v1/auth/me")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .header("Authorization", `Bearer ${bearer}`);
         me.assertStatus(200);
         const access = me.body() as Record<string, unknown>;
@@ -148,7 +148,7 @@ test.group("Platform owner credentials", (group) => {
 
         const reset = await client
             .post("/api/v1/auth/password/reset")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .json({ token: plain, password: "BrandNew-Passw0rd!", password_confirmation: "BrandNew-Passw0rd!" });
         reset.assertStatus(200);
         const login = await ownerLogin(client, slug, `${slug}@owner.test`, "BrandNew-Passw0rd!");
@@ -156,7 +156,7 @@ test.group("Platform owner credentials", (group) => {
 
         const again = await client
             .post("/api/v1/auth/password/reset")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .json({ token: plain, password: "Another-Passw0rd!", password_confirmation: "Another-Passw0rd!" });
         assert.equal(again.status(), 422);
     });
@@ -192,7 +192,7 @@ test.group("Platform owner credentials", (group) => {
 
         const me = await client
             .get("/api/v1/auth/me")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .header("Authorization", `Bearer ${oldToken}`);
         me.assertStatus(401);
 

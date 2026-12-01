@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type * as React from "react";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {

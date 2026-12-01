@@ -1,7 +1,7 @@
 "use client";
 
-import { useDirection } from "@calibra/panel-kit/direction-provider";
-import type { Locale } from "@calibra/shared/i18n";
+import { useDirection } from "@raayti/panel-kit/direction-provider";
+import type { Locale } from "@raayti/shared/i18n";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 

@@ -59,7 +59,7 @@ test.group("cart lifecycle", (group) => {
     });
 
     test("authenticated request creates a customer-linked cart on first hit", async ({ client, assert }) => {
-        const { user, customer } = await createCustomer("auth-cart@calibra.dev");
+        const { user, customer } = await createCustomer("auth-cart@raayti.dev");
         const response = await client.get("/api/v1/cart").withGuard("api").loginAs(user);
         response.assertStatus(200);
         response.assertAgainstApiSpec();
@@ -70,7 +70,7 @@ test.group("cart lifecycle", (group) => {
 
     test("logging in merges an anonymous cart into the customer cart by summing quantities", async ({ client, assert }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
-        const { user, customer } = await createCustomer("merge@calibra.dev");
+        const { user, customer } = await createCustomer("merge@raayti.dev");
 
         /** Step 1: while logged in, seed the customer cart with quantity 2. */
         const customerSeed = await client

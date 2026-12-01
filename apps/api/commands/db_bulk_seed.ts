@@ -10,7 +10,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  * resolved customer count, so shrinking `--users` proportionally shrinks the downstream
  * volumes without manual math.
  *
- * The seeder is idempotent and tags every row it inserts (`@bulk.calibra.dev` users, `BULK-*`
+ * The seeder is idempotent and tags every row it inserts (`@bulk.raayti.dev` users, `BULK-*`
  * SKUs) so a second invocation is a no-op. Always opt-in — not chained into the default
  * `db:seed` orchestrator. Reserve for screens that need realistic scale (catalog pagination,
  * dashboard charts, list-view perf tests).
@@ -124,7 +124,7 @@ export default class DbBulkSeed extends BaseCommand {
                 name: `Bulk Tenant ${suffix - 1}`,
                 planKey: "starter",
                 currencyCode: "IRR",
-                ownerEmail: `owner@${slug}.calibra.dev`,
+                ownerEmail: `owner@${slug}.raayti.dev`,
                 ownerPassword: "Passw0rd1!",
             });
             ids.push(result.id);

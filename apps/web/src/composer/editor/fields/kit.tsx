@@ -1,6 +1,6 @@
 "use client";
 
-import type { FieldDefinition } from "@calibra/composer";
+import type { FieldDefinition } from "@raayti/composer";
 import type { ReactNode } from "react";
 
 import { useLabel } from "../a11y/labels";

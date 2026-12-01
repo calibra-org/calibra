@@ -17,7 +17,7 @@ import { key, metrics, reportError } from "./redis.mjs";
 const G = globalThis;
 
 /** The tag a loader adds to an entry that must never be shared (e.g. a cached "not found"). */
-export const LOCAL_ONLY_TAG = "calibra:local-only";
+export const LOCAL_ONLY_TAG = "raayti:local-only";
 
 /** How long a local-only entry is served. */
 export const LOCAL_ONLY_TTL_MS = 60_000;
@@ -26,8 +26,8 @@ const HOUR_MS = 3_600_000;
 
 /** The per-process store of local-only entries: small and separate, so a flood of them never evicts the L1. */
 export function localOnlyStore() {
-    G.__calibraCacheLocalOnly ??= new ByteLru(8 * 1024 * 1024);
-    return G.__calibraCacheLocalOnly;
+    G.__raaytiCacheLocalOnly ??= new ByteLru(8 * 1024 * 1024);
+    return G.__raaytiCacheLocalOnly;
 }
 
 /** A local-only entry if it is still young enough, else `undefined` (and it is dropped). */

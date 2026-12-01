@@ -11,13 +11,13 @@ server.errorHandler(() => import("#exceptions/handler"));
 
 server.use([
     () => import("#middleware/request_id_middleware"),
-    /** One access-log line + `X-Calibra-Cache` / `Server-Timing` per request; wraps the tenant commit. */
+    /** One access-log line + `X-Raayti-Cache` / `Server-Timing` per request; wraps the tenant commit. */
     () => import("#middleware/access_log_middleware"),
     () => import("#middleware/container_bindings_middleware"),
     () => import("#middleware/force_json_response_middleware"),
     () => import("#middleware/detect_user_locale_middleware"),
     /**
-     * Tenant context resolves the request's tenant (X-Calibra-Tenant header → Host) and opens a
+     * Tenant context resolves the request's tenant (X-Raayti-Tenant header → Host) and opens a
      * transaction with the `app.current_tenant` GUC set, so RLS isolates every downstream query.
      * Mounted before metrics so Phase 2 can label metrics by tenant.
      */

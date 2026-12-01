@@ -8,7 +8,7 @@
  * exactly the kind of duplication that drifts: one page ends up with a stale key after a rename and
  * nobody notices until a locale renders a raw message id.
  */
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 

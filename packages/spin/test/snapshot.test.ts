@@ -10,7 +10,7 @@ function makeMeta(): SpinMeta {
     return {
         slug: "demo",
         branch: "spin/demo",
-        composeProject: "calibra-spin-demo",
+        composeProject: "raayti-spin-demo",
         worktreePath: "/repo/.claude/worktrees/demo",
         ports: layoutFromBase(13044),
         appKey: "a".repeat(64),
@@ -28,12 +28,12 @@ describe("serviceUrl (pure, no probing)", () => {
     const caddyHttps = layoutFromBase(13044).caddyHttps;
 
     it("routes Caddy-fronted services to their https host", () => {
-        expect(serviceUrl(meta, serviceById("grafana")!)).toBe(`https://grafana.demo.calibra.localhost:${caddyHttps}/`);
-        expect(serviceUrl(meta, serviceById("api")!)).toBe(`https://api.demo.calibra.localhost:${caddyHttps}/`);
+        expect(serviceUrl(meta, serviceById("grafana")!)).toBe(`https://grafana.demo.raayti.localhost:${caddyHttps}/`);
+        expect(serviceUrl(meta, serviceById("api")!)).toBe(`https://api.demo.raayti.localhost:${caddyHttps}/`);
     });
 
     it("uses the apex for the spin agent and the dashboard for caddy", () => {
-        expect(serviceUrl(meta, serviceById("agent")!)).toBe(`https://demo.calibra.localhost:${caddyHttps}/`);
+        expect(serviceUrl(meta, serviceById("agent")!)).toBe(`https://demo.raayti.localhost:${caddyHttps}/`);
         expect(serviceUrl(meta, serviceById("caddy")!)).toBe(dashboardUrl(meta));
     });
 
@@ -48,10 +48,10 @@ describe("snapshotHasFailure", () => {
     const baseSnapshot = {
         slug: "demo",
         branch: "spin/demo",
-        composeProject: "calibra-spin-demo",
+        composeProject: "raayti-spin-demo",
         worktreePath: "/x",
         worktreeExists: true,
-        dashboardUrl: "https://demo.calibra.localhost:1/",
+        dashboardUrl: "https://demo.raayti.localhost:1/",
         profile: "full" as const,
         ports: layoutFromBase(13044),
         services: [

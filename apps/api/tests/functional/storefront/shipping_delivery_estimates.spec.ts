@@ -157,7 +157,7 @@ test.group("Provisioned shops — titles and calendars stay per tenant", (group)
         const estimateFor = async (slug: string, locale = "fa") => {
             const response = await client
                 .get("/api/v1/storefront/shipping-estimate")
-                .header("X-Calibra-Tenant", slug)
+                .header("X-Raayti-Tenant", slug)
                 .header("Accept-Language", locale)
                 .qs({ region_id: 1 });
             response.assertStatus(200);

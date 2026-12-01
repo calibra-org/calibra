@@ -19,13 +19,13 @@ export async function ensureInstall(meta: SpinMeta): Promise<void> {
 }
 
 /**
- * (Re)build `@calibra/sdk` before the apps boot. The Next apps import the SDK's built output, so a
+ * (Re)build `@raayti/sdk` before the apps boot. The Next apps import the SDK's built output, so a
  * missing dist 500s on SSR — but a **stale** dist is worse and silent: a dist built before a client
  * was added (e.g. the Phase-5 `platform` client) leaves `api.platform` undefined, so the platform
  * login throws a generic "sign-in failed". The build is fast (tsdown), so we always rebuild rather
  * than skip on existence — correctness beats the few seconds saved.
  */
 export async function ensureSdkBuild(meta: SpinMeta): Promise<void> {
-    log.step("sdk: pnpm --filter @calibra/sdk build");
-    await run("pnpm", ["--filter", "@calibra/sdk", "build"], { cwd: meta.worktreePath });
+    log.step("sdk: pnpm --filter @raayti/sdk build");
+    await run("pnpm", ["--filter", "@raayti/sdk", "build"], { cwd: meta.worktreePath });
 }

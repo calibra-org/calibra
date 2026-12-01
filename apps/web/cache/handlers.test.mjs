@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
 
-import CalibraRouteCache, { entryTags, packEnvelope, renderStartedAt, unpackEnvelope } from "./isr-handler.mjs";
+import RaaytiRouteCache, { entryTags, packEnvelope, renderStartedAt, unpackEnvelope } from "./isr-handler.mjs";
 import { ByteLru, l1 } from "./l1.mjs";
 import {
     claimDelivery,
@@ -339,43 +339,43 @@ describe("route (ISR) handler", () => {
     });
 
     test("a shell stored by one replica is served by another, keyed by build id", async () => {
-        const a = new CalibraRouteCache({ serverDistDir: "/nonexistent/server" });
+        const a = new RaaytiRouteCache({ serverDistDir: "/nonexistent/server" });
         await a.set("/bazaar/electro/fa", page("t:electro,t:electro:catalog"), {
             cacheControl: { revalidate: 300, expire: 3600 },
         });
         assert.ok(entryKeys().some((k) => k.startsWith("next:isr:") && k.endsWith("/bazaar/electro/fa")));
         switchReplica();
-        const b = new CalibraRouteCache({ serverDistDir: "/nonexistent/server" });
+        const b = new RaaytiRouteCache({ serverDistDir: "/nonexistent/server" });
         const hit = await b.get("/bazaar/electro/fa");
         assert.equal(hit.value.html, "<p>shell</p>");
         assert.deepEqual(hit.cacheControl, { revalidate: 300, expire: 3600 });
     });
 
     test("a bust through revalidateTag on one replica makes the shell a miss on the other; other shops stay", async () => {
-        const a = new CalibraRouteCache({});
+        const a = new RaaytiRouteCache({});
         await a.set("/bazaar/electro/fa", page("t:electro,t:electro:catalog"), {});
         await a.set("/bazaar/aurora/fa", page("t:aurora,t:aurora:catalog"), {});
         await new Promise((r) => setTimeout(r, 2));
         await a.revalidateTag(["t:electro:catalog"], { expire: 0 });
         switchReplica();
-        const b = new CalibraRouteCache({});
+        const b = new RaaytiRouteCache({});
         assert.equal(await b.get("/bazaar/electro/fa"), null);
         assert.equal((await b.get("/bazaar/aurora/fa")).value.html, "<p>shell</p>");
     });
 
     test("a bust that lands while a render runs leaves its shell stale (stamped at the read, not the store)", async () => {
-        const a = new CalibraRouteCache({});
+        const a = new RaaytiRouteCache({});
         assert.equal(await a.get("/race"), null);
         await new Promise((r) => setTimeout(r, 3));
         await write(["t:race:design"]);
         await new Promise((r) => setTimeout(r, 3));
         await a.set("/race", page("t:race,t:race:design"), {});
         switchReplica();
-        assert.equal(await new CalibraRouteCache({}).get("/race"), null);
+        assert.equal(await new RaaytiRouteCache({}).get("/race"), null);
     });
 
     test("a busted shell in L1 falls through to the fresh shell another replica stored", async () => {
-        const b = new CalibraRouteCache({});
+        const b = new RaaytiRouteCache({});
         await b.set("/bazaar/electro/fa", page("t:electro,t:electro:design"), {});
         const [stored] = entryKeys();
         await new Promise((r) => setTimeout(r, 2));
@@ -401,11 +401,11 @@ describe("route (ISR) handler", () => {
     });
 
     test("Redis down: misses and no-ops, no throw", async () => {
-        const a = new CalibraRouteCache({});
+        const a = new RaaytiRouteCache({});
         fake.down = true;
         await a.set("/x", page("t:s"), {});
         switchReplica();
-        assert.equal(await new CalibraRouteCache({}).get("/x"), null);
+        assert.equal(await new RaaytiRouteCache({}).get("/x"), null);
     });
 });
 
@@ -420,14 +420,14 @@ describe("shared store guards (security review findings 1, 2, 7)", () => {
 
     test("a lost ledger (evicted `next:tags`) makes every entry written before it a miss on every replica", async () => {
         const handler = createUseCacheHandler({ namespace: "uc", shared: true });
-        const route = new CalibraRouteCache({});
+        const route = new RaaytiRouteCache({});
         await handler.set("k", pendingEntry("pre-loss", ["t:electro", "t:electro:deals"], Date.now() - 5));
         await route.set("/bazaar/electro/fa/deals", page("t:electro,t:electro:deals"), {});
         fake.hashes.delete("next:tags");
         switchReplica();
         await handler.refreshTags();
         assert.equal(await handler.get("k", []), undefined);
-        assert.equal(await new CalibraRouteCache({}).get("/bazaar/electro/fa/deals"), null);
+        assert.equal(await new RaaytiRouteCache({}).get("/bazaar/electro/fa/deals"), null);
         assert.ok(fake.hashes.get("next:tags").get(EPOCH_FIELD));
     });
 
@@ -450,7 +450,7 @@ describe("shared store guards (security review findings 1, 2, 7)", () => {
     });
 
     test("a not-found render is served locally for a minute and never written to Redis", async () => {
-        const a = new CalibraRouteCache({});
+        const a = new RaaytiRouteCache({});
         await a.set("/bazaar/electro/fa/product/nope", page("t:electro,t:electro:catalog", 404), {});
         assert.deepEqual(entryKeys(), []);
         assert.equal((await a.get("/bazaar/electro/fa/product/nope")).value.status, 404);
@@ -458,7 +458,7 @@ describe("shared store guards (security review findings 1, 2, 7)", () => {
         slot.storedAt -= LOCAL_ONLY_TTL_MS + 1;
         assert.equal(await a.get("/bazaar/electro/fa/product/nope"), null);
         switchReplica();
-        assert.equal(await new CalibraRouteCache({}).get("/bazaar/electro/fa/product/nope"), null);
+        assert.equal(await new RaaytiRouteCache({}).get("/bazaar/electro/fa/product/nope"), null);
     });
 
     test("a loader entry tagged local-only (a cached 'no such slug') never reaches Redis", async () => {

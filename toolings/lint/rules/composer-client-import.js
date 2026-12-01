@@ -1,5 +1,5 @@
 /**
- * `@calibra/composer` (validator, commands, manifests, zod) never reaches a shopper. It runs in
+ * `@raayti/composer` (validator, commands, manifests, zod) never reaches a shopper. It runs in
  * server components (the rendering runtime) and in the lazy editor. A `"use client"` module outside
  * `apps/web/src/composer/editor/**` (excluded through `.oxlintrc.json`) must not import it, because
  * that module ships to every shopper who renders it. Type-only imports are erased and stay allowed.
@@ -15,7 +15,7 @@ function isClientModule(program) {
 export default {
     meta: {
         type: "problem",
-        docs: { description: "Client modules outside the lazy editor must not import `@calibra/composer`." },
+        docs: { description: "Client modules outside the lazy editor must not import `@raayti/composer`." },
         messages: {
             forbidden:
                 '`{{source}}` in a "use client" module would ship the Composer package to shoppers. Use it in a server component, or inside `src/composer/editor/**` (lazy).',
@@ -26,7 +26,7 @@ export default {
         const check = (node) => {
             const source = node.source?.value;
             if (!client || typeof source !== "string") return;
-            if (source !== "@calibra/composer" && !source.startsWith("@calibra/composer/")) return;
+            if (source !== "@raayti/composer" && !source.startsWith("@raayti/composer/")) return;
             if (node.importKind === "type" || node.exportKind === "type") return;
             context.report({ node, messageId: "forbidden", data: { source } });
         };

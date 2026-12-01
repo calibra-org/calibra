@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_ITEM_LIMITS, type IconItem, type IconItemsField, type LocalizedText, shownText, textIn } from "@calibra/composer";
+import { ICON_ITEM_LIMITS, type IconItem, type IconItemsField, type LocalizedText, shownText, textIn } from "@raayti/composer";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

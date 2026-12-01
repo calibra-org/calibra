@@ -57,6 +57,6 @@ export class ByteLru {
 /** The process-wide L1 every handler shares. */
 export function l1() {
     const mb = Number(process.env.CACHE_L1_MB);
-    G.__calibraCacheL1 ??= new ByteLru((Number.isFinite(mb) && mb > 0 ? mb : 64) * 1024 * 1024);
-    return G.__calibraCacheL1;
+    G.__raaytiCacheL1 ??= new ByteLru((Number.isFinite(mb) && mb > 0 ? mb : 64) * 1024 * 1024);
+    return G.__raaytiCacheL1;
 }

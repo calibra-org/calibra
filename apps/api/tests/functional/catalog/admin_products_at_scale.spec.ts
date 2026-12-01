@@ -90,8 +90,8 @@ test.group("Admin products list — bulk-seeded scale", (group) => {
             .from("users")
             .select("email")
             .where("role", "admin")
-            .where("email", "like", "%@bulk.calibra.dev")
-            .whereNot("email", "admin@bulk.calibra.dev")) as Array<{ email: string }>;
+            .where("email", "like", "%@bulk.raayti.dev")
+            .whereNot("email", "admin@bulk.raayti.dev")) as Array<{ email: string }>;
         assert.deepEqual(rows, []);
     });
 

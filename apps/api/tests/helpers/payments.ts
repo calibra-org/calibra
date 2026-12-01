@@ -36,7 +36,7 @@ export async function resetPhase08(): Promise<void> {
     bank.settings = {
         ...(bank.settings as Record<string, unknown>),
         iban: "IR000000000000000001",
-        account_name: "Calibra",
+        account_name: "Raayti",
     };
     await bank.save();
     const cod = await PaymentGateway.findByOrFail("code", "cod");

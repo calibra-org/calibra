@@ -1,5 +1,5 @@
-import type { LocalizedText, Slide } from "@calibra/composer";
-import { liveSlides, sectionWidth } from "@calibra/composer/bazaar";
+import type { LocalizedText, Slide } from "@raayti/composer";
+import { liveSlides, sectionWidth } from "@raayti/composer/bazaar";
 import { getTranslations } from "next-intl/server";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";

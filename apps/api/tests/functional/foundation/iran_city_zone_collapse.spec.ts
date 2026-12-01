@@ -43,7 +43,7 @@ test.group("collapseIranCityZones (migration 1750012300000)", (group) => {
         const ahvaz = await cityNamed("IR-07", "اهواز");
         const tehran = await cityNamed("IR-24", "تهران");
 
-        const user = await User.create({ email: "zone@calibra.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+        const user = await User.create({ email: "zone@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
         const customer = await Customer.create({ userId: user.id, firstName: "م", lastName: "ر", countryDefault: "IR" });
         const base = {
             customerId: customer.id,

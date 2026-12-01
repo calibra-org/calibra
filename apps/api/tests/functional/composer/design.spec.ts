@@ -1,7 +1,7 @@
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
-import type { DesignDocument } from "@calibra/composer";
 import { test } from "@japa/runner";
+import type { DesignDocument } from "@raayti/composer";
 
 import { bootstrapRoles } from "#services/db_roles";
 import {
@@ -486,7 +486,7 @@ test.group("Composer edit lock", (group) => {
     test("writes need a tab id", async ({ client }) => {
         const mina = await createOwner();
         const session = await startSession(client, mina);
-        (await client.post("/api/v1/composer/lock").header("X-Calibra-Editor", session).json({})).assertStatus(400);
+        (await client.post("/api/v1/composer/lock").header("X-Raayti-Editor", session).json({})).assertStatus(400);
     });
 });
 
@@ -494,10 +494,10 @@ test.group("Composer row-level security", (group) => {
     /** The production NOBYPASSRLS role the checks below switch to: a fresh test server (CI) has none until it is created. */
     group.setup(async () => {
         await bootstrapRoles(db.connection(), {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
     });
     group.each.setup(async () => {
@@ -509,7 +509,7 @@ test.group("Composer row-level security", (group) => {
         await useTemplate("default");
     });
 
-    test("calibra_app sees no Composer rows without the tenant GUC or under another tenant", async ({ client, assert }) => {
+    test("raayti_app sees no Composer rows without the tenant GUC or under another tenant", async ({ client, assert }) => {
         const { editor } = await editorFor(client);
         await readyToWrite(editor);
         (await editor.post("/api/v1/composer/publish", { base_revision: 0 })).assertStatus(201);
@@ -523,8 +523,8 @@ test.group("Composer row-level security", (group) => {
         for (const table of tables) {
             const counts = await db.transaction(async (trx) => {
                 /** Grants follow the deploy's role bootstrap; the test database is migrated by the superuser. */
-                await trx.rawQuery(`GRANT SELECT ON ${table} TO calibra_app`);
-                await trx.rawQuery("SET LOCAL ROLE calibra_app");
+                await trx.rawQuery(`GRANT SELECT ON ${table} TO raayti_app`);
+                await trx.rawQuery("SET LOCAL ROLE raayti_app");
                 await trx.rawQuery("SELECT set_config('app.current_tenant', '', true)");
                 const none = await trx.rawQuery(`SELECT count(*)::int AS count FROM ${table}`);
                 await trx.rawQuery("SELECT set_config('app.current_tenant', '100093', true)");

@@ -11,7 +11,7 @@ test.group("POST /api/v1/auth/logout", (group) => {
 
     test("revokes the current bearer token", async ({ client, assert }) => {
         const user = await User.create({
-            email: "logout@calibra.dev",
+            email: "logout@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",

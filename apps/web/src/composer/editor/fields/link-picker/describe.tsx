@@ -1,6 +1,6 @@
 "use client";
 
-import { LINK_KINDS, type LinkKind, type LinkTarget, type LinkValue, linkKey, resolveHref } from "@calibra/links";
+import { LINK_KINDS, type LinkKind, type LinkTarget, type LinkValue, linkKey, resolveHref } from "@raayti/links";
 import {
     BadgeCheck,
     ExternalLink,

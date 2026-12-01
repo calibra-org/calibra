@@ -1,7 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { canonicalJson, defaultDesign, normalizeDesign, validateDesign } from "@calibra/composer";
-import type { DesignDocument, Issue, TemplateManifest } from "@calibra/composer";
-import { manifestFor } from "@calibra/composer/registry";
+import { canonicalJson, defaultDesign, normalizeDesign, validateDesign } from "@raayti/composer";
+import type { DesignDocument, Issue, TemplateManifest } from "@raayti/composer";
+import { manifestFor } from "@raayti/composer/registry";
 import { DateTime } from "luxon";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";

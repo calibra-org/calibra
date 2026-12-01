@@ -9,11 +9,11 @@ import { isShopOwner } from "#services/shop_owner";
 import { maybeTenantId } from "#services/tenant_context";
 
 /** The header the shop's editor BFF forwards the editor session token in. */
-export const EDITOR_HEADER = "x-calibra-editor";
+export const EDITOR_HEADER = "x-raayti-editor";
 
 /**
  * Authenticates storefront Composer requests (`/api/v1/composer/*` except the handoff exchange)
- * with the editor session from `X-Calibra-Editor`, re-checked on EVERY request:
+ * with the editor session from `X-Raayti-Editor`, re-checked on EVERY request:
  *
  * 1. the session exists in THIS tenant (RLS + explicit filter), is not revoked, idle-expired or past
  *    its 8-hour cap → else 401 `E_COMPOSER_SESSION`;

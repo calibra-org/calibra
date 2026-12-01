@@ -30,7 +30,7 @@ export default async function DesignSystemOverviewPage({ params }: { params: Pro
     return (
         <div className="flex flex-col gap-8">
             <header className="flex flex-col gap-2">
-                <h1 className="font-semibold text-3xl">Calibra Admin Design System</h1>
+                <h1 className="font-semibold text-3xl">Raayti Admin Design System</h1>
                 <p className="max-w-2xl text-muted-foreground">
                     Every primitive in the admin lives behind one of {PRIMITIVES.length} entries below. Tier 2 primitives wrap
                     Base UI parts directly; tier 3 composes them into reusable structural patterns; tier 4 ties primitives to API

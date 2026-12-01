@@ -5,7 +5,7 @@ import { storefrontConfig } from "#config/storefront";
 import { verifyRevalidateSignature } from "#services/storefront_revalidate/signature";
 
 /** The header the storefront signs a forwarded beacon with: `t=<unix seconds>,v1=<hex HMAC-SHA256>`. */
-export const BEACON_SIGNATURE_HEADER = "x-calibra-beacon";
+export const BEACON_SIGNATURE_HEADER = "x-raayti-beacon";
 
 /**
  * Guards the Audience ingestion endpoints (`POST /storefront/visits`, `POST /storefront/vitals`):

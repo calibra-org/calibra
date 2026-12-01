@@ -1,6 +1,6 @@
 "use client";
 
-import { type LocalizedText, pageView, TEXT_LIMITS, type TextareaField, type TextField } from "@calibra/composer";
+import { type LocalizedText, pageView, TEXT_LIMITS, type TextareaField, type TextField } from "@raayti/composer";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 

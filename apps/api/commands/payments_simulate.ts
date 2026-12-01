@@ -112,7 +112,7 @@ export default class PaymentsSimulate extends BaseCommand {
                 region_id: regionId,
                 postcode: "1234567890",
                 phone: "+989121234567",
-                email: "simulate@calibra.dev",
+                email: "simulate@raayti.dev",
             },
             payment_gateway_id: gatewayId,
         });
@@ -324,7 +324,7 @@ class ShopperSession {
                 "Content-Type": "application/json",
                 Accept: "application/json",
                 "Accept-Language": "fa",
-                "X-Calibra-Tenant": this.tenant,
+                "X-Raayti-Tenant": this.tenant,
                 ...(this.cookie ? { Cookie: this.cookie } : {}),
                 ...headers,
             },

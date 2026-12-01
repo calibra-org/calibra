@@ -6,7 +6,7 @@ import env from "#start/env";
 /**
  * When the spin runs in observability mode it also tees ndjson to a per-spin file
  * (`<worktree>/.spin/logs/api.ndjson`). Promtail bind-mounts that path and ships every line
- * to Loki with `service=calibra-api` + `spin=<slug>` labels. The file target stays inert in
+ * to Loki with `service=raayti-api` + `spin=<slug>` labels. The file target stays inert in
  * production and tests where `DEV_OBSERVABILITY` is unset.
  */
 const spinLogPath = env.get("DEV_OBSERVABILITY") ? env.get("SPIN_API_LOG_PATH") : undefined;

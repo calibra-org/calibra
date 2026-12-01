@@ -1,5 +1,5 @@
 /** localStorage key for the shopper's recent searches (per shop origin). */
-export const RECENT_SEARCHES_KEY = "calibra:recent-searches";
+export const RECENT_SEARCHES_KEY = "raayti:recent-searches";
 /** How many recent searches are kept. */
 export const RECENT_SEARCHES_MAX = 8;
 

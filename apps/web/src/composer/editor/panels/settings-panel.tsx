@@ -1,7 +1,7 @@
 "use client";
 
-import { findSection } from "@calibra/composer";
-import type { FieldDefinition, SectionInstance } from "@calibra/composer";
+import { findSection } from "@raayti/composer";
+import type { FieldDefinition, SectionInstance } from "@raayti/composer";
 import { ArrowLeft, CloudCheck, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createElement, memo, type ReactNode, useEffect, useRef, useState } from "react";
