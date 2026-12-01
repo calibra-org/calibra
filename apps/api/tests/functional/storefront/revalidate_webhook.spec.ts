@@ -60,7 +60,7 @@ async function ensureOtherTenant(): Promise<void> {
             updated_at: now,
         })
         .onConflict("id")
-        .ignore();
+        .merge(["slug", "name", "template_key", "status"]);
 }
 
 async function inTenantTransaction(
