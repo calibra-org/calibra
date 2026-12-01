@@ -15,7 +15,7 @@ import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { Copy, Eye, FolderTree, RotateCcw, Sparkles, Star, Trash2, Wand2 } from "#/icons";
+import { Copy, Eye, FolderTree, RotateCcw, Star, Trash2, Wand2 } from "#/icons";
 import {
     type CatalogVisibility,
     useBulkUpdateProducts,
@@ -24,7 +24,7 @@ import {
     useRestoreProducts,
     useTrashProducts,
 } from "#/lib/products/mutations";
-import type { ProductStatus, StockStatus } from "#/lib/types";
+import type { ProductStatus } from "#/lib/types";
 
 import { BulkCategoryDialog } from "./bulk-category-dialog";
 
@@ -37,18 +37,17 @@ interface BulkActionsProps {
 
 const STATUS_VALUES: ProductStatus[] = ["publish", "draft", "pending", "private"];
 const VISIBILITY_VALUES: CatalogVisibility[] = ["visible", "catalog", "search", "hidden"];
-const STOCK_VALUES: StockStatus[] = ["instock", "outofstock", "onbackorder"];
 
 /**
  * Floating bulk-action pill rendered when ≥1 row is selected. Active-rows mode wires status,
- * visibility, stock, featured, category, duplicate, and trash. Trash-tab mode swaps the
+ * visibility, featured, category, duplicate, and trash. There is no bulk stock-status action:
+ * availability is derived from each product's quantities (set them in the stock editor). Trash-tab mode swaps the
  * destructive actions for Restore + Delete permanently.
  */
 export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkActionsProps) {
     const t = useTranslations("Products.list");
     const statusT = useTranslations("ProductStatus");
     const visibilityT = useTranslations("Products.list.filters.visibilityOption");
-    const stockT = useTranslations("StockStatus");
     const ids = Array.from(selectedIds, (raw) => Number(raw)).filter((n) => Number.isFinite(n));
     const [trashOpen, setTrashOpen] = useState(false);
     const [forceOpen, setForceOpen] = useState(false);
@@ -65,7 +64,6 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
             status: ProductStatus;
             featured: boolean;
             catalogVisibility: CatalogVisibility;
-            stockStatus: StockStatus;
         }>,
         successKey: "bulkStatusChanged" | "bulkFailed" = "bulkStatusChanged",
     ) => {
@@ -200,29 +198,6 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
                                 {VISIBILITY_VALUES.map((value) => (
                                     <DropdownMenuItem key={value} onClick={() => void runUpdate({ catalogVisibility: value })}>
                                         {visibilityT(value)}
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={(props) => (
-                                    <Button
-                                        {...props}
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
-                                    >
-                                        <Sparkles className="size-3.5" aria-hidden="true" />
-                                        {t("bulk.setStock")}
-                                    </Button>
-                                )}
-                            />
-                            <DropdownMenuContent align="center" className="min-w-40">
-                                {STOCK_VALUES.map((value) => (
-                                    <DropdownMenuItem key={value} onClick={() => void runUpdate({ stockStatus: value })}>
-                                        {stockT(value)}
                                     </DropdownMenuItem>
                                 ))}
                             </DropdownMenuContent>

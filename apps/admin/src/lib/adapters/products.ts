@@ -1,6 +1,6 @@
 import type { AdminSchemas } from "@calibra/sdk";
 
-import type { AdminProduct, LocalizedString, MoneyMinor, ProductStatus, TaxonomyRef } from "#/lib/types";
+import type { AdminProduct, LocalizedString, MoneyMinor, ProductStatus, StockStatus, TaxonomyRef } from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminProduct = Schemas["AdminProduct"];
@@ -19,6 +19,21 @@ const VIEW_PRODUCT_STATUS_MAP: Record<string, ProductStatus> = {
     private: "private",
     archived: "draft",
 };
+
+const STOCK_STATUS_FROM_API: Record<string, StockStatus> = {
+    in_stock: "instock",
+    out_of_stock: "outofstock",
+    on_backorder: "onbackorder",
+};
+
+/**
+ * The product's availability as the API stamps it (`stock_status`: in_stock / out_of_stock /
+ * on_backorder), the same value the list's stock filter and its counts read, so a row's badge always
+ * agrees with the filter that listed it. Unknown or missing reads as in stock (unmanaged).
+ */
+export function toStockStatus(value: string | null | undefined): StockStatus {
+    return STOCK_STATUS_FROM_API[value ?? ""] ?? "instock";
+}
 
 function dup(value: string | null | undefined): LocalizedString {
     const safe = typeof value === "string" ? value : "";
@@ -55,17 +70,9 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
     const tags = toTaxonomyRefs(p.tags);
     const brands = toTaxonomyRefs(p.brands);
 
-    /**
-     * Stock status is derived from the inventory aggregate, not whatever string the per-row
-     * stock_status column happens to hold (rows go stale; the rollup is the source of truth).
-     * Out-of-stock the moment the rollup is 0, low when the API flagged it, otherwise in stock.
-     */
     const stockQuantity = inventory?.total ?? null;
     const lowStock = inventory?.low_stock === true;
-    const stockStatus: AdminProduct["stockStatus"] =
-        stockQuantity !== null && stockQuantity <= 0
-            ? "outofstock"
-            : ((inventory?.locations?.[0]?.stock_status as AdminProduct["stockStatus"] | undefined) ?? "instock");
+    const stockStatus = toStockStatus(p.stock_status);
     const manageStock = inventory?.locations?.[0]?.manage_stock === true;
 
     return {

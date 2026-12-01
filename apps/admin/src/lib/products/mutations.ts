@@ -143,7 +143,6 @@ export interface BulkUpdatePayload {
     status?: ProductStatus;
     featured?: boolean;
     catalogVisibility?: CatalogVisibility;
-    stockStatus?: StockStatus;
     categoryId?: number;
     brandId?: number | null;
     /** Replace tags with the passed array; for add/remove use the dedicated tag mutation. */
@@ -160,7 +159,7 @@ export function useBulkUpdateProducts() {
     const locale = useLocale() as Locale;
 
     return useMutation<unknown, Error, BulkUpdatePayload>({
-        mutationFn: ({ ids, status, featured, catalogVisibility, stockStatus, categoryId, brandId, tagIds }) =>
+        mutationFn: ({ ids, status, featured, catalogVisibility, categoryId, brandId, tagIds }) =>
             apiMutate<unknown>("POST", "products/batch", {
                 locale,
                 body: {
@@ -169,14 +168,13 @@ export function useBulkUpdateProducts() {
                         ...(status !== undefined ? { status } : {}),
                         ...(featured !== undefined ? { featured } : {}),
                         ...(catalogVisibility !== undefined ? { catalog_visibility: catalogVisibility } : {}),
-                        ...(stockStatus !== undefined ? { stock_status: stockStatus } : {}),
                         ...(categoryId !== undefined ? { category_ids: [categoryId] } : {}),
                         ...(brandId !== undefined ? { brand_ids: brandId === null ? [] : [brandId] } : {}),
                         ...(tagIds !== undefined ? { tag_ids: tagIds } : {}),
                     })),
                 },
             }),
-        onMutate: async ({ ids, status, featured, catalogVisibility, stockStatus }) => {
+        onMutate: async ({ ids, status, featured, catalogVisibility }) => {
             /**
              * Optimistic patch so cell-level toggles (visibility / featured / status) feel
              * instant. Save the per-key snapshot so `onError` can roll back exactly the rows
@@ -200,7 +198,6 @@ export function useBulkUpdateProducts() {
                                       ...(status !== undefined ? { status } : {}),
                                       ...(featured !== undefined ? { featured } : {}),
                                       ...(catalogVisibility !== undefined ? { catalogVisibility } : {}),
-                                      ...(stockStatus !== undefined ? { stockStatus } : {}),
                                   }
                                 : row,
                         ),
