@@ -3915,7 +3915,7 @@ export interface paths {
         };
         /**
          * Edit stock
-         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows; a missing row is created. A tracked row's status is derived from its quantity and backorders, so a `stock_status` that contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
+         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows, and the row's tracking, backorders and low-stock threshold; a missing row is created. A tracked row's status is derived from its quantity and backorders, so a `stock_status` that contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
          */
         patch: operations["adminProductInventoryUpdate"];
         trace?: never;
@@ -15558,6 +15558,9 @@ export interface operations {
                         stock_quantity?: number;
                         /** @enum {string} */
                         stock_status?: "instock" | "outofstock" | "onbackorder";
+                        /** @enum {string} */
+                        backorders?: "no" | "notify" | "yes";
+                        low_stock_threshold?: number | null;
                     }[];
                 };
             };

@@ -324,6 +324,71 @@ test.group("Stock availability / admin stock editor", (group) => {
         await resetWithFoundation();
     });
 
+    test("quick edit's stock settings round-trip through the ledger and back into the list row", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const listRow = async () => {
+            const response = await client
+                .get("/api/v1/admin/products")
+                .qs({ ids: String(product.id) })
+                .withGuard("api")
+                .loginAs(admin);
+            response.assertStatus(200);
+            response.assertAgainstApiSpec();
+            return response.body().data[0] as {
+                stock_status: string;
+                inventory: { locations: Array<Record<string, unknown>> };
+            };
+        };
+
+        const saved = await client
+            .patch(`/api/v1/admin/products/${product.id}/inventory`)
+            .loginAs(admin)
+            .json({ items: [{ variation_id: null, stock_quantity: 0, backorders: "notify", low_stock_threshold: 4 }] });
+        saved.assertStatus(200);
+        saved.assertAgainstApiSpec();
+        assert.include(saved.body().data[0], {
+            stock_quantity: 0,
+            backorders: "notify",
+            low_stock_threshold: 4,
+            stock_status: "onbackorder",
+        });
+
+        /** The quantity went through the ledger, not a bare column write. */
+        const movements = await db
+            .from("inventory_movements")
+            .join("inventory_items", "inventory_items.id", "inventory_movements.inventory_item_id")
+            .where("inventory_items.product_id", Number(product.id))
+            .select("inventory_movements.kind", "inventory_movements.quantity_delta");
+        assert.deepEqual(
+            movements.map((row) => [row.kind, Number(row.quantity_delta)]),
+            [["adjustment", -100]],
+        );
+
+        let row = await listRow();
+        assert.equal(row.stock_status, "on_backorder");
+        assert.include(row.inventory.locations[0], { manage_stock: true, backorders: "notify", low_stock_threshold: 4 });
+
+        /** Tracking off with the owner's status, then cleared threshold + tracking back on. */
+        await client
+            .patch(`/api/v1/admin/products/${product.id}/inventory`)
+            .loginAs(admin)
+            .json({ items: [{ variation_id: null, manage_stock: false, stock_status: "outofstock" }] })
+            .then((response) => response.assertStatus(200));
+        row = await listRow();
+        assert.equal(row.stock_status, "out_of_stock");
+        assert.include(row.inventory.locations[0], { manage_stock: false, stock_status: "outofstock" });
+
+        await client
+            .patch(`/api/v1/admin/products/${product.id}/inventory`)
+            .loginAs(admin)
+            .json({ items: [{ variation_id: null, manage_stock: true, stock_quantity: 12, low_stock_threshold: null }] })
+            .then((response) => response.assertStatus(200));
+        row = await listRow();
+        assert.equal(row.stock_status, "in_stock");
+        assert.include(row.inventory.locations[0], { manage_stock: true, stock_quantity: 12, low_stock_threshold: null });
+    });
+
     test("a tracked row refuses a contradicting status; an untracked row takes the owner's pick", async ({ client, assert }) => {
         const admin = await UserFactory.apply("admin").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });

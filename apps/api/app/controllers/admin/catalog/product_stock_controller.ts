@@ -24,6 +24,8 @@ const inventoryValidator = vine.compile(
                     manage_stock: vine.boolean().optional(),
                     stock_quantity: vine.number().min(0).max(10_000_000).withoutDecimals().optional(),
                     stock_status: vine.enum(STOCK_STATUSES).optional(),
+                    backorders: vine.enum(["no", "notify", "yes"] as const).optional(),
+                    low_stock_threshold: vine.number().min(0).max(10_000_000).withoutDecimals().nullable().optional(),
                 }),
             )
             .minLength(1)
@@ -49,7 +51,9 @@ function serializeInventory(row: InventoryItem) {
  *
  * - `GET|PATCH /admin/products/:id/inventory` — every inventory row (product-level and per
  *   variation). Quantities go through the inventory ledger (`InventoryService.setQuantity`, one
- *   `adjustment` movement per change, row-locked) so a sale racing the edit can't be lost. A row
+ *   `adjustment` movement per change, row-locked) so a sale racing the edit can't be lost; tracking,
+ *   backorders and the low-stock threshold are plain row settings (the admin stock editor and the
+ *   products list's quick edit both write through here). A row
  *   that tracks stock has no status of its own: the database derives it from the quantity and
  *   backorders, so a `stock_status` sent for one is refused (422 `E_STOCK_STATUS_DERIVED`) unless it
  *   already matches. A row that doesn't track stock takes its status directly. A row is created on
@@ -112,10 +116,11 @@ export default class ProductStockController {
                     );
                 }
                 row.useTransaction(trx);
-                if (entry.manage_stock !== undefined && entry.manage_stock !== row.manageStock) {
-                    row.manageStock = entry.manage_stock;
-                    await row.save();
-                }
+                /** Tracking, backorders and the threshold land first, so the quantity below derives against them. */
+                if (entry.manage_stock !== undefined) row.manageStock = entry.manage_stock;
+                if (entry.backorders !== undefined) row.backorders = entry.backorders;
+                if (entry.low_stock_threshold !== undefined) row.lowStockThreshold = entry.low_stock_threshold;
+                if (row.$isDirty) await row.save();
                 if (row.manageStock && entry.stock_quantity !== undefined) {
                     await service.setQuantity(
                         { productId: product.id, variationId },
