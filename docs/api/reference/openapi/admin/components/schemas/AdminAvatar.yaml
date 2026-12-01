@@ -1,0 +1,10 @@
+title: AdminAvatar
+description: >
+    A user's profile photo as three square WebP renditions in the media bucket (public, immutable
+    URLs). Pick the one closest to the rendered size times the device pixel ratio.
+type: object
+properties:
+    small: { type: string, format: uri, description: "64 × 64 px." }
+    medium: { type: string, format: uri, description: "128 × 128 px." }
+    large: { type: string, format: uri, description: "256 × 256 px." }
+required: [small, medium, large]

@@ -285,7 +285,7 @@ export async function processMedia(
 }
 
 /** Write one object to the media bucket with immutable public caching. */
-async function putObject(key: string, object: EncodedObject): Promise<void> {
+export async function putObject(key: string, object: EncodedObject): Promise<void> {
     await drive.use(MEDIA_DISK).put(key, object.bytes, {
         contentType: object.mime ?? "application/octet-stream",
         contentDisposition: contentDispositionFor(object.mime),

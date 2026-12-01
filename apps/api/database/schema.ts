@@ -4225,8 +4225,10 @@ export class TenantSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'isShopOwner', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['avatar', 'createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'isShopOwner', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare avatar: any | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()
