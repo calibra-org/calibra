@@ -52,7 +52,7 @@ function slots() {
  * border width. Colour, background and shadow utilities are excluded — those may differ by state.
  */
 const LAYOUT_CLASS =
-    /^(font-(?!sans|mono)|p[xytrbse]?-|m[xytrbse]?-|-m[xytrbse]?-|h-|w-|min-w-|max-w-|gap-|leading-|tracking-|text-(xs|sm|base|lg|\[)|border(-[0-9]|$))/;
+    /^(font-(?!sans|mono)|p[xytrbse]?-|m[xytrbse]?-|-m[xytrbse]?-|h-|w-|min-w-|max-w-|gap-|leading-|tracking-|text-(xs|sm|base|lg|micro|meta|ui|body|\[)|border(-[0-9]|$))/;
 
 function layoutClasses(element: Element | null): string[] {
     return (element?.className ?? "")
@@ -68,20 +68,20 @@ describe("CountTabs", () => {
         for (const slot of slots()) {
             expect(slot).not.toBeNull();
             expect(slot?.dataset.state).toBe("pending");
-            expect(slot?.textContent).toBe("(–)");
+            expect(slot?.textContent).toBe("–");
         }
     });
 
     it("keeps the last known counts when the counts go undefined", () => {
         render({ any: 12, pending: 3, completed: 0 });
-        expect(slots().map((slot) => slot?.textContent)).toEqual(["(12)", "(3)", "(0)"]);
+        expect(slots().map((slot) => slot?.textContent)).toEqual(["12", "3", "0"]);
 
         render(undefined, "pending");
         expect(slots().map((slot) => slot?.dataset.state)).toEqual(["ready", "ready", "ready"]);
-        expect(slots().map((slot) => slot?.textContent)).toEqual(["(12)", "(3)", "(0)"]);
+        expect(slots().map((slot) => slot?.textContent)).toEqual(["12", "3", "0"]);
 
         render({ any: 13, pending: 4 }, "pending");
-        expect(slots().map((slot) => slot?.textContent)).toEqual(["(13)", "(4)", "(0)"]);
+        expect(slots().map((slot) => slot?.textContent)).toEqual(["13", "4", "0"]);
     });
 
     it("gives active and inactive tabs (and their count slots) identical layout classes", () => {

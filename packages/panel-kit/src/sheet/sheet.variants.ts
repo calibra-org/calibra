@@ -1,8 +1,10 @@
-import { tv, type VariantProps } from "tailwind-variants";
+import { type VariantProps } from "tailwind-variants";
+
+import { tv } from "../lib/tv";
 
 export type SheetSide = "start" | "end" | "top" | "bottom";
 
-/** Width presets for `start` / `end` sheets. `lg` (28rem) is the default and matches the historic `max-w-md` cap. */
+/** Width presets for `start` / `end` sheets (spec §6.9): 400 / 480 (default `md`) / 560 / 640px. */
 export type SheetSize = "sm" | "md" | "lg" | "xl" | "full";
 
 /**
@@ -10,10 +12,10 @@ export type SheetSize = "sm" | "md" | "lg" | "xl" | "full";
  * subtracts the top layer's width) without duplicating the scale.
  */
 export const SHEET_SIZE_WIDTH: Record<SheetSize, string> = {
-    sm: "20rem",
-    md: "24rem",
-    lg: "28rem",
-    xl: "32rem",
+    sm: "25rem",
+    md: "30rem",
+    lg: "35rem",
+    xl: "40rem",
     full: "none",
 };
 

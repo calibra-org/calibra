@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en.json";
 import fa from "../../messages/fa.json";
 
-import { NotificationCountBadge } from "./NotificationBell";
+import { NotificationDot } from "./NotificationBell";
 import { accountInitials } from "./UserAvatar";
 
 /**
- * The top bar's pieces that carry rules: the bell badge (one digit or `9+`, localized digits,
- * decorative so the button's label carries the real count) and the avatar initials.
+ * The top bar's pieces that carry rules: the bell's unread dot (decorative, no number, so the
+ * button's label carries the real count) and the avatar initials.
  */
 vi.mock("#/views/orders/list/order-preview-sheet-definition", () => ({ orderPreviewSheet: { useSheet: () => ({}) } }));
 vi.mock("#/lib/i18n/navigation", () => ({
@@ -38,22 +38,17 @@ afterEach(() => {
     container.remove();
 });
 
-describe("NotificationCountBadge", () => {
+describe("NotificationDot", () => {
     it("renders nothing when nothing is unread", () => {
-        act(() => root.render(<NotificationCountBadge count={0} locale="fa" />));
+        act(() => root.render(<NotificationDot count={0} />));
         expect(container.querySelector("[data-testid=notification-badge]")).toBeNull();
     });
 
-    it("caps at 9+ in Persian digits and stays hidden from assistive tech", () => {
-        act(() => root.render(<NotificationCountBadge count={40} locale="fa" />));
-        const badge = container.querySelector("[data-testid=notification-badge]")!;
-        expect(badge.textContent).toBe("۹+");
-        expect(badge.getAttribute("aria-hidden")).toBe("true");
-    });
-
-    it("spells out a single digit", () => {
-        act(() => root.render(<NotificationCountBadge count={4} locale="en" />));
-        expect(container.querySelector("[data-testid=notification-badge]")!.textContent).toBe("4");
+    it("is a decorative dot with no number, however many are unread", () => {
+        act(() => root.render(<NotificationDot count={40} />));
+        const dot = container.querySelector("[data-testid=notification-badge]")!;
+        expect(dot.textContent).toBe("");
+        expect(dot.getAttribute("aria-hidden")).toBe("true");
     });
 });
 

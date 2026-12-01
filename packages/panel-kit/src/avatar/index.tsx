@@ -1,6 +1,7 @@
 import { Avatar as BaseAvatar } from "@base-ui/react/avatar";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export function Avatar({ className, ...props }: ComponentProps<typeof BaseAvatar.Root>) {
     return (

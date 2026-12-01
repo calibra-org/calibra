@@ -73,7 +73,7 @@ export function Stepper({ current, farthest, onStepClick }: StepperProps): React
                                 className={cn(
                                     "flex min-w-0 items-center gap-2 rounded-md text-start text-sm outline-none transition-colors",
                                     "focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                                    clickable ? "cursor-pointer hover:text-primary" : "cursor-default",
+                                    clickable ? "cursor-pointer hover:text-link" : "cursor-default",
                                     status === "upcoming" ? "text-muted-foreground" : "text-foreground",
                                 )}
                             >
@@ -81,7 +81,7 @@ export function Stepper({ current, farthest, onStepClick }: StepperProps): React
                                     className={cn(
                                         "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums transition-colors",
                                         status === "current" && "bg-primary text-primary-foreground",
-                                        status === "complete" && "bg-primary/15 text-primary",
+                                        status === "complete" && "bg-primary/15 text-link",
                                         status === "upcoming" && "bg-muted text-muted-foreground",
                                     )}
                                 >

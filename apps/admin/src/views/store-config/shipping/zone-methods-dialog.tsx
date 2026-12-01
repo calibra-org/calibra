@@ -244,7 +244,7 @@ function ZoneMethodRow({
                     <Button
                         type="button"
                         size="sm"
-                        variant="default"
+                        variant="destructive"
                         tone="danger"
                         isLoading={remove.isPending}
                         onClick={() =>
@@ -395,7 +395,14 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                 <Button type="button" variant="ghost" size="sm" onClick={onDone} disabled={update.isPending}>
                     {commonT("cancel")}
                 </Button>
-                <Button type="button" size="sm" onClick={save} isLoading={update.isPending} disabled={stepError || transitError}>
+                <Button
+                    variant="primary"
+                    type="button"
+                    size="sm"
+                    onClick={save}
+                    isLoading={update.isPending}
+                    disabled={stepError || transitError}
+                >
                     {commonT("save")}
                 </Button>
             </div>

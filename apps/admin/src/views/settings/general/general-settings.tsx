@@ -370,7 +370,7 @@ function GeneralSaveBar({
                 <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
                     {t("discard")}
                 </Button>
-                <Button type="submit" disabled={!canSave} isLoading={isPending}>
+                <Button variant="primary" type="submit" disabled={!canSave} isLoading={isPending}>
                     {tRoot("save")}
                 </Button>
             </div>

@@ -250,7 +250,7 @@ export function OverviewView() {
                         action={
                             <Link
                                 href="/tenants"
-                                className="inline-flex items-center gap-1 text-primary text-sm underline-offset-4 hover:underline"
+                                className="inline-flex items-center gap-1 text-link text-sm underline-offset-4 hover:underline"
                             >
                                 {t("viewAll")}
                                 <ChevronEnd className="size-3.5" aria-hidden="true" />

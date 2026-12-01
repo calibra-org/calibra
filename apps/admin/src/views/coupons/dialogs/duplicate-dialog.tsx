@@ -83,7 +83,7 @@ export function DuplicateCouponDialog({ open, onOpenChange, sourceCoupon, source
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         {t("cancel")}
                     </Button>
-                    <Button onClick={submit} disabled={blocked || code.length < 2 || create.isPending}>
+                    <Button variant="primary" onClick={submit} disabled={blocked || code.length < 2 || create.isPending}>
                         {t("duplicate")}
                     </Button>
                 </DialogFooter>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useDirection } from "@base-ui/react/direction-provider";
-import { cn } from "@raayti/shared";
 import {
     type CalendarSystem,
     type DayBounds,
@@ -20,6 +19,7 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { IconButton } from "../button";
 import { ChevronEnd, ChevronStart } from "../icons";
+import { cn } from "../lib/cn";
 
 export interface CalendarMonthProps {
     calendar: CalendarSystem;

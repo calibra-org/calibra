@@ -741,7 +741,7 @@ function RegenerateDialog({
                     <Button type="button" variant="outline" onClick={onClose}>
                         {t("cancel")}
                     </Button>
-                    <Button type="button" onClick={onConfirm} disabled={busy || createCount === 0}>
+                    <Button variant="primary" type="button" onClick={onConfirm} disabled={busy || createCount === 0}>
                         {t("confirm")}
                     </Button>
                 </DialogFooter>
@@ -866,7 +866,7 @@ function SetPriceDialog({
                     <Button type="button" variant="outline" onClick={onClose}>
                         {t("cancel")}
                     </Button>
-                    <Button type="button" disabled={!canApply} onClick={() => void onApply(compute)}>
+                    <Button variant="primary" type="button" disabled={!canApply} onClick={() => void onApply(compute)}>
                         {t("apply", { count: changeableRows.length })}
                     </Button>
                 </DialogFooter>
@@ -1016,6 +1016,7 @@ function SkuGeneratorDialog({
                         {t("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         type="button"
                         disabled={busy || result.collisions.length > 0 || selected.length === 0}
                         onClick={() => void onApply(result.skuByVariationId)}

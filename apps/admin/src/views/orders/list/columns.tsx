@@ -117,7 +117,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                         <Link
                             prefetch={false}
                             href={`/orders/${order.id}` as never}
-                            className="font-medium text-foreground hover:text-primary hover:underline"
+                            className="font-medium text-foreground hover:text-link hover:underline"
                         >
                             #{formatOrderNumber(order.orderNumber, ctx.locale)}
                         </Link>

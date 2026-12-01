@@ -78,7 +78,7 @@ export function ReturnsList() {
                         header: t("columns.number"),
                         card: "title",
                         cell: (row) => (
-                            <Link href={`/returns/${row.id}`} className="font-semibold text-primary hover:underline">
+                            <Link href={`/returns/${row.id}`} className="font-semibold text-link hover:underline">
                                 {t("number", { number: formatNumber(row.return_number, locale) })}
                             </Link>
                         ),

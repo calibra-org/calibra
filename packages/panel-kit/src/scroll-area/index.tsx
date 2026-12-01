@@ -1,8 +1,9 @@
 "use client";
 
 import { ScrollArea as BaseScrollArea } from "@base-ui/react/scroll-area";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface ScrollAreaProps extends ComponentProps<typeof BaseScrollArea.Root> {
     /** Render a horizontal scrollbar in addition to the vertical one. Off by default. */
@@ -36,7 +37,7 @@ export function ScrollArea({ className, viewportClassName, horizontal = false, c
                      * instead of scrolling. Inheriting the cap keeps a root-level `max-h-*` working.
                      */
                     "size-full max-h-[inherit] rounded-[inherit] outline-none transition-[color,box-shadow]",
-                    "focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "focus-visible:ring-2 focus-visible:ring-ring/40",
                     viewportClassName,
                 )}
             >

@@ -1,10 +1,10 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Info } from "../icons";
+import { cn } from "../lib/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../tooltip";
 
@@ -63,7 +63,7 @@ export function HelperTooltip({ children, side = "top", learnMore, iconClassName
                             href={learnMore.href}
                             target="_blank"
                             rel="noreferrer noopener"
-                            className="self-start text-primary underline-offset-2 hover:underline"
+                            className="self-start text-link underline-offset-2 hover:underline"
                         >
                             {learnMore.label}
                         </a>

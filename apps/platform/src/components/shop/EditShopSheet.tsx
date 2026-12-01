@@ -78,7 +78,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("cancel")}
                         </Button>
-                        <Button type="submit" form="edit-shop" disabled={!dirty} isLoading={update.isPending}>
+                        <Button variant="primary" type="submit" form="edit-shop" disabled={!dirty} isLoading={update.isPending}>
                             {tc("save")}
                         </Button>
                     </div>

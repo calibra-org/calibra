@@ -204,6 +204,7 @@ function LifecycleDialog({
                         {tc("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         tone={destructive ? "danger" : undefined}
                         disabled={!valid}
                         isLoading={transition.isPending}
@@ -318,7 +319,12 @@ function MaintenanceDialog({ open, shop, onClose }: { open: boolean; shop: ShopT
                     <Button variant="outline" disabled={transition.isPending} onClick={onClose}>
                         {tc("cancel")}
                     </Button>
-                    <Button tone={enabled ? "warning" : undefined} isLoading={transition.isPending} onClick={submit}>
+                    <Button
+                        variant="primary"
+                        tone={enabled ? "warning" : undefined}
+                        isLoading={transition.isPending}
+                        onClick={submit}
+                    >
                         {enabled ? t("maintenanceOn") : t("maintenanceOff")}
                     </Button>
                 </>
@@ -394,7 +400,7 @@ function ImpersonateDialog({ open, shop, onClose }: { open: boolean; shop: ShopT
                     <Button variant="outline" disabled={impersonate.isPending} onClick={onClose}>
                         {tc("cancel")}
                     </Button>
-                    <Button disabled={!valid} isLoading={impersonate.isPending} onClick={submit}>
+                    <Button variant="primary" disabled={!valid} isLoading={impersonate.isPending} onClick={submit}>
                         {t("confirm")}
                     </Button>
                 </>

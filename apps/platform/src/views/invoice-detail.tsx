@@ -128,7 +128,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     actions={
                         <>
                             {inv.can.record_payment ? (
-                                <Button onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
+                                <Button variant="primary" onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
                                     <Wallet className="size-4" aria-hidden="true" />
                                     {t("recordPayment")}
                                 </Button>
@@ -161,7 +161,8 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                 </Button>
                             ) : null}
                             {inv.can.issue ? (
-                                <Button onClick={() => setConfirm("issue")}>
+                                // oxlint-disable-next-line raayti/single-primary-action -- "Issue" shows only on a draft, "Record payment" only once it is issued; never both
+                                <Button variant="primary" onClick={() => setConfirm("issue")}>
                                     <FileText className="size-4" aria-hidden="true" />
                                     {t("issue")}
                                 </Button>

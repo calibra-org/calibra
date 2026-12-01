@@ -49,7 +49,7 @@ export function CategoryIconField({ value, categoryName, locale, onChange }: Cat
                     className={
                         value === null
                             ? "grid size-12 shrink-0 place-items-center rounded-md border border-dashed bg-muted/40 text-muted-foreground"
-                            : "grid size-12 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"
+                            : "grid size-12 shrink-0 place-items-center rounded-md bg-primary/10 text-link"
                     }
                 >
                     {value !== null ? (

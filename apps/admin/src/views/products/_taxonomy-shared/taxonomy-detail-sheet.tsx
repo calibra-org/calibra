@@ -187,7 +187,6 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
                     locale={locale}
                     submitting={update.isPending}
                     onDraftChange={setDraft}
-                    onCreateNew={() => undefined}
                     onSave={onSave}
                     onDelete={() => draft !== null && confirmDelete.request(draft.name[locale])}
                     onClose={onClose}

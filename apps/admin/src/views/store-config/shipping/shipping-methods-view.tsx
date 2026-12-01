@@ -94,7 +94,7 @@ export function ShippingMethodsView() {
                         { href: "/shipping/methods", labelKey: "methods" },
                     ]}
                 />
-                <Button size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
+                <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t("add")}
                 </Button>

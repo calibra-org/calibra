@@ -88,7 +88,7 @@ export function DealsView() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <Button size="sm" className="gap-1.5" onClick={() => setAdding(true)}>
+                    <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setAdding(true)}>
                         <Plus aria-hidden="true" className="size-4" />
                         {t("add")}
                     </Button>

@@ -44,7 +44,7 @@ export function AudienceCard() {
         <Card className="h-full">
             <CardHeader className="flex items-center justify-between pb-2">
                 <div className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-primary">
+                    <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-link">
                         <MousePointerClick className="size-4" aria-hidden="true" />
                     </span>
                     <div>

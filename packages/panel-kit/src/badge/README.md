@@ -5,21 +5,23 @@ Tier-2 status / label pill. The visual primitive for every short labelled state 
 ## API
 
 ```tsx
-<Badge>Default</Badge>
-<Badge tone="success">Active</Badge>
-<Badge variant="outline" tone="danger">Cancelled</Badge>
-<Badge variant="secondary" tone="warning" dot>Pending</Badge>
+<Badge>Guest</Badge>                                  {/* neutral label (the default) */}
+<Badge tone="danger">Out of stock</Badge>             {/* attention pill */}
+<Badge variant="outline" tone="success" dot>Active</Badge> {/* status pill */}
+<Badge variant="primary">3</Badge>                    {/* filled count — notification dots only */}
 <Badge asChild><Link href="/orders/123">#10042</Link></Badge>
 ```
 
+Calm by default (spec `apps/admin/docs/design-system.md` §6.7): colour lives in a 6px dot or a faint tint, never a solid fill.
+
 | `variant` | `tone="default"` | `tone="info" / "success" / "warning" / "danger"` |
 |---|---|---|
-| `default` | brand primary fill | tone fill + tone foreground |
-| `secondary` | secondary surface | tone-tinted surface (`tone/15`) + tone text |
-| `outline` | input-bordered, foreground text | tone-tinted border + tone text |
-| `destructive` | shortcut for `default` + `danger` | (prefer `default` + `tone="danger"`) |
+| `secondary` (**default**) | neutral label: grey fill, muted text, `rounded-sm` | **attention pill**: `tone/10` tint (`/14` dark) + tone text, `rounded-full` |
+| `outline` | hairline, foreground text | hairline + tone text |
+| `primary` | filled violet count (notification dot only); `default` is its deprecated alias | tone fill |
+| `destructive` | the danger attention pill | — |
 
-`dot`: when `true`, prepends a 6px coloured dot — kept the same hue regardless of variant so tone reads on the dot, not the badge fill.
+`dot`: the **status pill** — hairline outline, plain foreground text, a leading 6px dot in the tone colour, no fill. What `StatusBadge` renders. All badges are 20px tall, `text-meta`.
 
 ## Notes
 

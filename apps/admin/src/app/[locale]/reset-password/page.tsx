@@ -63,7 +63,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                             </div>
                             <h1 className="font-semibold text-lg">{t("invalidTitle")}</h1>
                             <p className="text-balance text-muted-foreground text-sm">{t("invalidLink")}</p>
-                            <Button asChild className="mt-2 w-full">
+                            <Button variant="primary" asChild className="mt-2 w-full">
                                 <Link href="/login">{t("backToLogin")}</Link>
                             </Button>
                         </CardContent>

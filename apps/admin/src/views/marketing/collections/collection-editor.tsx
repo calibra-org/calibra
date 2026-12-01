@@ -188,7 +188,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                 title={collection === null ? t("newTitle") : collection.title}
                 subtitle={t("subtitle")}
                 actions={
-                    <Button size="sm" onClick={submit} disabled={!canSave}>
+                    <Button variant="primary" size="sm" onClick={submit} disabled={!canSave}>
                         {t("save")}
                     </Button>
                 }

@@ -153,7 +153,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                             prefetch={false}
                             href={`/products/${product.id}` as never}
                             title={product.name[ctx.locale] || undefined}
-                            className="truncate text-start font-medium text-foreground hover:text-primary hover:underline"
+                            className="truncate text-start font-medium text-foreground hover:text-link hover:underline"
                         >
                             {/** `<bdi>` isolates a mixed-script name for shaping while the link keeps the page's alignment. */}
                             <bdi>{product.name[ctx.locale] || `#${product.id}`}</bdi>
@@ -612,7 +612,7 @@ function TaxonomyChip({ term, kind, onOpen }: TaxonomyChipProps) {
         >
             <Badge
                 variant="outline"
-                className="max-w-full cursor-pointer truncate font-normal transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                className="max-w-full cursor-pointer truncate font-normal transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-link"
             >
                 {term.name || `#${term.id}`}
             </Badge>

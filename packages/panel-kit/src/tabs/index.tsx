@@ -1,7 +1,6 @@
 "use client";
 
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
-import { cn } from "@raayti/shared";
 import {
     type ComponentProps,
     type CSSProperties,
@@ -12,6 +11,8 @@ import {
     useImperativeHandle,
     useState,
 } from "react";
+
+import { cn } from "../lib/cn";
 
 import { type TabsVariant, tabs } from "./tabs.variants";
 

@@ -224,7 +224,7 @@ function ModeCard({ icon, title, description, example, result, badge, selected, 
             )}
         >
             <div className="flex items-center gap-2">
-                <span className="text-primary">{icon}</span>
+                <span className="text-link">{icon}</span>
                 <span className="font-medium text-foreground text-sm">{title}</span>
                 {badge !== undefined ? <span className="ms-auto">{badge}</span> : null}
             </div>
@@ -299,7 +299,7 @@ function ConvertDialog({
                     <Button type="button" variant="outline" onClick={onClose}>
                         {t("cancel")}
                     </Button>
-                    <Button type="button" onClick={onConfirm} disabled={busy}>
+                    <Button variant="primary" type="button" onClick={onConfirm} disabled={busy}>
                         {t("confirm")}
                     </Button>
                 </DialogFooter>

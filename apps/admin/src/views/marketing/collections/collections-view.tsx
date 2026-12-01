@@ -65,7 +65,7 @@ export function CollectionsView() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <Button size="sm" className="gap-1.5" asChild>
+                    <Button variant="primary" size="sm" className="gap-1.5" asChild>
                         <Link href={"/marketing/collections/new" as never}>
                             <Plus aria-hidden="true" className="size-4" />
                             {t("add")}

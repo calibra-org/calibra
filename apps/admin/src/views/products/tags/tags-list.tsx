@@ -4,12 +4,13 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Badge } from "#/components/ui/badge";
+import { CountTabs } from "#/components/CountTabs";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
-import { Pencil, Search, Trash2, X } from "#/icons";
+import { Pencil, Search, Tag as TagIcon, Trash2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -83,15 +84,17 @@ export function TagsList({
     ];
 
     return (
-        <div className={workbenchListClass}>
-            <Toolbar
-                search={search}
-                onSearchChange={onSearchChange}
-                filter={filter}
-                onFilterChange={onFilterChange}
-                filters={filters}
-                locale={locale}
-            />
+        <div className={cn(workbenchListClass, "gap-0 p-0")}>
+            <div className="flex flex-col gap-2 border-border border-b px-3 pt-1 pb-2">
+                <CountTabs
+                    tabs={filters}
+                    value={filter}
+                    onChange={onFilterChange}
+                    locale={locale}
+                    aria-label={tToolbar("filtersLabel")}
+                />
+                <SearchField search={search} onSearchChange={onSearchChange} />
+            </div>
 
             <BulkSelectionBar
                 count={selectedIds.size}
@@ -108,11 +111,11 @@ export function TagsList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalTags={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "rounded-xl border border-border/60")}>
-                    <table className="w-full text-sm">
+                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                    <table className="w-full text-ui">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-                                <th className="w-10 px-3 py-2">
+                            <tr className="h-8 border-border border-b text-meta text-muted-foreground">
+                                <th className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
@@ -139,8 +142,8 @@ export function TagsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-px whitespace-nowrap px-2 py-2 text-end font-medium sm:w-32 sm:px-3">
-                                    {tTable("actions")}
+                                <th className="w-px whitespace-nowrap pe-4">
+                                    <span className="sr-only">{tTable("actions")}</span>
                                 </th>
                             </tr>
                         </thead>
@@ -148,72 +151,64 @@ export function TagsList({
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
+                                const name = row.name[locale] || tTable("untitled");
                                 return (
                                     <tr
                                         key={row.id}
+                                        aria-selected={isActive || undefined}
                                         className={cn(
-                                            "group border-border/40 border-b transition-colors last:border-b-0",
-                                            isActive ? "bg-primary/5" : "hover:bg-muted/40",
-                                            isSelected && "bg-primary/10",
+                                            "group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
                                         )}
                                     >
-                                        <td className="w-10 px-3 py-2">
+                                        <td className="w-10 ps-4 pe-2">
                                             <Checkbox
-                                                aria-label={tToolbar("selectRow", {
-                                                    name: row.name[locale] || tTable("untitled"),
-                                                })}
+                                                aria-label={tToolbar("selectRow", { name })}
                                                 checked={isSelected}
                                                 onCheckedChange={() => onToggleSelected(row.id)}
                                             />
                                         </td>
-                                        <td className="px-3 py-2">
+                                        <td className="max-w-0 px-3">
                                             <button
                                                 type="button"
                                                 onClick={() => onSelectRow(row.id)}
-                                                className={cn(
-                                                    "block max-w-full truncate text-start font-medium",
-                                                    isActive ? "text-primary" : "text-foreground hover:text-primary",
-                                                )}
+                                                title={name}
+                                                className="block max-w-full truncate rounded-sm text-start font-medium text-foreground outline-none underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                                             >
-                                                {row.name[locale] || tTable("untitled")}
+                                                {name}
                                             </button>
                                         </td>
-                                        <td className="hidden px-3 py-2 sm:table-cell">
+                                        <td className="hidden max-w-0 px-3 sm:table-cell">
                                             <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
-                                        <td className="px-3 py-2 text-end">
-                                            <ProductCountPill count={row.productCount} locale={locale} />
+                                        <td className="px-3 text-end text-muted-foreground tabular-nums">
+                                            {formatNumber(row.productCount, locale)}
                                         </td>
-                                        <td className="w-px whitespace-nowrap px-2 py-2 text-end sm:w-32 sm:px-3">
+                                        <td className="w-px whitespace-nowrap pe-4 ps-2 text-end">
+                                            {/** Row actions stay out of the way until the row is hovered or focused (spec §4.6); touch shows them. */}
                                             <div
                                                 className={cn(
-                                                    "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
-                                                    "group-focus-within:opacity-100 group-hover:opacity-100",
+                                                    "inline-flex items-center gap-0.5 opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100",
+                                                    "group-focus-within/row:opacity-100 group-hover/row:opacity-100",
                                                     isActive && "opacity-100",
                                                 )}
                                             >
                                                 <IconButton
                                                     type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    aria-label={tTable("editAria", {
-                                                        name: row.name[locale] || tTable("untitled"),
-                                                    })}
+                                                    size="xs"
+                                                    aria-label={tTable("editAria", { name })}
                                                     onClick={() => onEdit(row.id)}
                                                 >
-                                                    <Pencil className="size-3.5" aria-hidden="true" />
+                                                    <Pencil aria-hidden="true" />
                                                 </IconButton>
                                                 <IconButton
                                                     type="button"
-                                                    variant="ghost"
-                                                    size="sm"
+                                                    size="xs"
                                                     tone="danger"
-                                                    aria-label={tTable("deleteAria", {
-                                                        name: row.name[locale] || tTable("untitled"),
-                                                    })}
+                                                    aria-label={tTable("deleteAria", { name })}
                                                     onClick={() => onDelete(row.id)}
                                                 >
-                                                    <Trash2 className="size-3.5" aria-hidden="true" />
+                                                    <Trash2 aria-hidden="true" />
                                                 </IconButton>
                                             </div>
                                         </td>
@@ -230,93 +225,34 @@ export function TagsList({
     );
 }
 
-interface ToolbarProps {
-    search: string;
-    onSearchChange: (value: string) => void;
-    filter: TagFilterMode;
-    onFilterChange: (value: TagFilterMode) => void;
-    filters: { key: TagFilterMode; label: string; count: number }[];
-    locale: Locale;
-}
-
-function Toolbar({ search, onSearchChange, filter, onFilterChange, filters, locale }: ToolbarProps) {
+function SearchField({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
     const t = useTranslations("Tags.toolbar");
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-60 flex-1">
-                <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    className="h-9 ps-9"
-                />
-                {search.length > 0 && (
-                    <button
-                        type="button"
-                        aria-label={t("clearSearch")}
-                        onClick={() => onSearchChange("")}
-                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                        <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-                {filters.map((entry) => {
-                    const active = filter === entry.key;
-                    return (
-                        <button
-                            key={entry.key}
-                            type="button"
-                            onClick={() => onFilterChange(entry.key)}
-                            className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
-                                active
-                                    ? "border-primary/40 bg-primary/10 text-primary"
-                                    : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-                            )}
-                            aria-pressed={active}
-                        >
-                            <span>{entry.label}</span>
-                            <Badge
-                                variant="secondary"
-                                className={cn(
-                                    "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                    active && "bg-primary/15 text-primary",
-                                )}
-                            >
-                                {formatNumber(entry.count, locale)}
-                            </Badge>
-                        </button>
-                    );
-                })}
-            </div>
+        <div className="relative w-full sm:w-60">
+            <Search
+                className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+            />
+            <Input
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchPlaceholder")}
+                className="h-7 ps-8 pe-8"
+            />
+            {search.length > 0 && (
+                <IconButton
+                    type="button"
+                    size="xs"
+                    tooltip={false}
+                    aria-label={t("clearSearch")}
+                    onClick={() => onSearchChange("")}
+                    className="absolute end-0.5 top-1/2 -translate-y-1/2"
+                >
+                    <X aria-hidden="true" />
+                </IconButton>
+            )}
         </div>
-    );
-}
-
-interface ProductCountPillProps {
-    count: number;
-    locale: Locale;
-}
-
-function ProductCountPill({ count, locale }: ProductCountPillProps) {
-    if (count === 0) {
-        return (
-            <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-border/60 bg-muted/40 px-2 text-[11px] text-muted-foreground tabular-nums">
-                {formatNumber(0, locale)}
-            </span>
-        );
-    }
-    return (
-        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-primary tabular-nums">
-            {formatNumber(count, locale)}
-        </span>
     );
 }
 
@@ -330,10 +266,14 @@ interface FooterCountProps {
 function FooterCount({ visible, total, locale, t }: FooterCountProps) {
     if (total === 0) return null;
     if (visible === total) {
-        return <p className="text-muted-foreground text-xs">{t("footerCount.total", { total: formatNumber(total, locale) })}</p>;
+        return (
+            <p className="border-border border-t px-4 py-2 text-meta text-muted-foreground">
+                {t("footerCount.total", { total: formatNumber(total, locale) })}
+            </p>
+        );
     }
     return (
-        <p className="text-muted-foreground text-xs">
+        <p className="border-border border-t px-4 py-2 text-meta text-muted-foreground">
             {t("footerCount.partial", {
                 visible: formatNumber(visible, locale),
                 total: formatNumber(total, locale),
@@ -349,28 +289,13 @@ interface EmptyListProps {
 
 function EmptyList({ hasSearch, totalTags }: EmptyListProps): ReactNode {
     const t = useTranslations("Tags.emptyList");
-    if (totalTags === 0 && !hasSearch) {
-        return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
-                    <Search className="size-5" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <h3 className="font-medium text-foreground">{t("empty.title")}</h3>
-                    <p className="max-w-sm text-muted-foreground text-sm">{t("empty.description")}</p>
-                </div>
-            </div>
-        );
-    }
+    const copy = totalTags === 0 && !hasSearch ? "empty" : "noResults";
     return (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
-                <Search className="size-5" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h3 className="font-medium text-foreground">{t("noResults.title")}</h3>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("noResults.description")}</p>
-            </div>
-        </div>
+        <EmptyState
+            icon={copy === "empty" ? TagIcon : Search}
+            title={t(`${copy}.title`)}
+            description={t(`${copy}.description`)}
+            className="flex-1"
+        />
     );
 }

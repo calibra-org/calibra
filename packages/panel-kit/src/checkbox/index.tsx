@@ -1,10 +1,10 @@
 "use client";
 
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, Minus } from "../icons";
+import { cn } from "../lib/cn";
 
 export interface CheckboxProps extends ComponentProps<typeof BaseCheckbox.Root> {}
 
@@ -19,10 +19,10 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
             data-slot="checkbox"
             className={cn(
                 /** Lock width + height with explicit min/max so a flex parent can't squash the box to a sliver. */
-                "peer inline-grid size-4 min-h-4 min-w-4 shrink-0 basis-4 place-items-center rounded-[4px] border border-foreground/30 bg-field shadow-xs outline-none transition-[color,box-shadow,background-color,border-color]",
+                "peer inline-grid size-4 min-h-4 min-w-4 shrink-0 basis-4 place-items-center rounded-sm border border-foreground/30 bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:border-foreground/60",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                "disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
+                "disabled:cursor-not-allowed disabled:opacity-60",
                 "data-[checked]:border-primary data-[checked]:bg-primary data-[checked]:text-primary-foreground",
                 "data-[indeterminate]:border-primary data-[indeterminate]:bg-primary data-[indeterminate]:text-primary-foreground",
                 className,

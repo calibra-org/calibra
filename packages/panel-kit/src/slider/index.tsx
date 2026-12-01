@@ -1,8 +1,9 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { type ComponentProps, useMemo } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface SliderProps extends ComponentProps<typeof SliderPrimitive.Root> {}
 

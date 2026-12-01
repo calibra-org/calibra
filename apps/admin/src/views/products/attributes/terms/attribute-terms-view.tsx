@@ -319,7 +319,8 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button type="button" onClick={startNew}>
+                    {/** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */}
+                    <Button variant={draft === null ? "primary" : "outline"} type="button" onClick={startNew}>
                         <Plus className="size-4" aria-hidden="true" />
                         {t("addTerm")}
                     </Button>

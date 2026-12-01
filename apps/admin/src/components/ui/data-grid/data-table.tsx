@@ -1230,7 +1230,11 @@ const SCROLL_VIEWPORT_STYLE = { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MA
 const VIRTUALIZE_MIN_ROWS = 60;
 
 /** px twins of `DENSITY_CLASSES[*].row` — the virtualizer's first guess before it measures. */
-const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 64, cozy: 56, compact: 44 };
+const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 52, cozy: 44, compact: 36 };
+/** Row-height class → its density's content clamp, so a body row can size its clamp from the class it already gets. */
+const CLAMP_BY_ROW_CLASS: ReadonlyMap<string, string> = new Map(
+    Object.values(DENSITY_CLASSES).map((entry) => [entry.row, entry.clamp] as const),
+);
 const DEFAULT_MAX_WIDTH = 640;
 /** Width of a column that declares none (TanStack's own default). */
 const DEFAULT_WIDTH = 150;
@@ -1414,7 +1418,7 @@ function DraggableHeader<TData extends RowData>({
                      * ties — without that bump, body sticky cells with z-index 11 used to paint
                      * OVER the non-pinned header during vertical scroll.
                      */
-                    "relative sticky top-0 z-[15] overflow-hidden text-start text-xs",
+                    "relative sticky top-0 z-[15] h-8 overflow-hidden py-0 text-start font-medium text-meta text-muted-foreground",
                     HEADER_SURFACE_CLASS,
                     "group/header",
                     sticky?.className,
@@ -1681,6 +1685,8 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
     stickyPlan,
 }: BodyRowProps<TData>) {
     const visibleCellCount = cells.length;
+    /** The content clamp that matches the row's density (36px content at cozy / comfortable, 28px at compact). */
+    const clampClass = CLAMP_BY_ROW_CLASS.get(rowHeightClass) ?? DENSITY_CLASSES.cozy.clamp;
     /** Windowed rows of every kind register with the virtualizer, so an open editor is measured too. */
     const windowProps = {
         ref: measureRef,
@@ -1742,7 +1748,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                 "bg-card outline-none transition-colors focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 "group/row hover:bg-muted",
                 onRowOpen !== undefined && "cursor-pointer",
-                isSelected && "bg-accent",
+                isSelected && "bg-selected hover:bg-selected",
             )}
             onClick={(event) => {
                 if (onRowOpen === undefined) return;
@@ -1770,11 +1776,8 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                             cellClass,
                             /** Clip overflow so a too-wide cell never spills into its neighbour (content truncates). */
                             "overflow-hidden",
-                            /** Mirror of the header pseudo-divider — same opacity so header + body grid read as one. */
-                            "relative before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-foreground/8 before:content-['']",
-                            "first:before:hidden",
-                            /** Start-pinned cells sit flush with the row gutter — no leading divider. */
-                            placement?.side === "start" && "before:hidden",
+                            /** No column dividers in the body (spec §4.6): rows read as hairline-separated lines. */
+                            "relative",
                             sticky?.className,
                             /** Select-column padding overrides for the checkbox column. */
                             cell.column.id === "select" && "!px-2 min-w-12 overflow-visible",
@@ -1787,7 +1790,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                          * content, so no column can grow its row. Long text belongs on one line with an
                          * ellipsis (`truncate` + `title`), and the full text in the row's detail sheet.
                          */}
-                        <div data-slot="data-grid-cell" className={CELL_CLAMP_CLASS}>
+                        <div data-slot="data-grid-cell" className={cn(CELL_CLAMP_CLASS, clampClass)}>
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </div>
                     </TableCell>

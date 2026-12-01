@@ -1,10 +1,10 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { formatTime, formatTimeValue, localizeDigits, minuteSteps, parseTime, timeValueToParts } from "@raayti/shared/date-time";
 import { useId, useState } from "react";
 
 import { Input } from "../input";
+import { cn } from "../lib/cn";
 
 export interface TimeSelectProps {
     /** `HH:MM` (24h), or `null`. */

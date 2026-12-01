@@ -286,7 +286,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
                         <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
                             {t("cancelConfirm.keep")}
                         </Button>
-                        <Button variant="default" tone="danger" onClick={handleCancel} disabled={cancelling}>
+                        <Button variant="outline" tone="danger" onClick={handleCancel} disabled={cancelling}>
                             {cancelling ? <Spinner /> : null}
                             {t("cancelConfirm.confirm")}
                         </Button>

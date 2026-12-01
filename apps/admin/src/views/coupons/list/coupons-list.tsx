@@ -354,7 +354,7 @@ export function CouponsListClient() {
                                 {t("exportCsv")}
                             </a>
                         </Button>
-                        <Button asChild>
+                        <Button variant="primary" asChild>
                             <Link href="/coupons/new">
                                 <Plus className="me-2 size-4" aria-hidden="true" />
                                 {t("newCoupon")}

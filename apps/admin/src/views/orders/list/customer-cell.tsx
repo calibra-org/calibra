@@ -77,7 +77,7 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
                         <Link
                             prefetch={false}
                             href={`/customers/${order.customerId}` as never}
-                            className="text-primary hover:underline"
+                            className="text-link hover:underline"
                         >
                             {t("openCustomer")}
                         </Link>

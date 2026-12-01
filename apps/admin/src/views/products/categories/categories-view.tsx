@@ -395,7 +395,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button type="button" onClick={() => handleAddChild(null)}>
+                    {/** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */}
+                    <Button variant={draft === null ? "primary" : "outline"} type="button" onClick={() => handleAddChild(null)}>
                         <Plus className="size-4" aria-hidden="true" />
                         {t("addCategory")}
                     </Button>
@@ -576,7 +577,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                             className={cn(
                                 "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
                                 active
-                                    ? "border-primary/40 bg-primary/10 text-primary"
+                                    ? "border-primary/40 bg-primary/10 text-link"
                                     : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
                             )}
                             aria-pressed={active}
@@ -586,7 +587,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                                 variant="secondary"
                                 className={cn(
                                     "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                    active && "bg-primary/15 text-primary",
+                                    active && "bg-primary/15 text-link",
                                 )}
                             >
                                 <TabCount
@@ -733,7 +734,7 @@ function EmptyTreeState({ onCreate, hasSearch }: EmptyTreeStateProps) {
     const t = useTranslations("Categories.emptyTree");
     return (
         <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                 {hasSearch ? (
                     <Search className="size-5" aria-hidden="true" />
                 ) : (

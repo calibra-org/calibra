@@ -70,6 +70,14 @@ apps/admin/
 - **Auth is a real bearer token.** Login posts to `/api/v1/auth/login` via `loginAction`, asserts the returned user has `role: "admin"` (every admin account is an owner of the shop), and stores `{ token, userId, email, displayName }` JSON in the `admin_session` cookie (httpOnly). `apiServer()` reads the cookie via `getSession()` and forwards the token as `Authorization: Bearer …`. Dev logins are the demo shops' owners (`admin@bulk.raayti.dev` on aurora, `admin@<slug>.raayti.dev` elsewhere, all `Passw0rd1!`).
 - **Owners only.** Every admin account is an owner of the shop and can do everything; there are no staff, roles, permissions, invitations or permission-gated UI (`requireSession` also bounces a token whose `/auth/me` says `is_shop_owner: false`). Never add a role check or a hidden-for-some button. Owners are added and removed in the platform console, not here.
 
+## Design system: one primary per view
+
+The look of this panel — tokens, type scale, density, the action hierarchy and component rules — is specified in [`docs/design-system.md`](docs/design-system.md). The rules that bite while writing code:
+
+- **`<Button>` defaults to `secondary`.** A filled violet button is written `variant="primary"` on purpose, and a view has at most one (`raayti/single-primary-action`; overlays are their own scope). The top bar, sidebar and empty states hold none (`raayti/no-primary-in-chrome`). The dev-only `PrimaryActionAudit` warns in the console when a rendered view shows more than one.
+- **Every page header is `PageHeader`** (`#/components/PageHeader`): `title`, `subtitle`, `back`, `help`, `badges`, `overflow`, `actions` (secondary, `sm`) and the single `primaryAction` (`variant="primary" size="sm"`), last at the inline end. A workbench swaps its primary with the inspector commit instead of showing two.
+- **Text sizes are the scale** (`text-micro` 11, `text-meta` 12, `text-ui` 13, `text-body` 14, `text-heading` 16, `text-page` 18, `text-kpi` 22), not `text-sm` / `text-2xl`. Accent text is `text-link`, never `text-primary`; selection is `bg-selected`, never a ring.
+
 ## Overlays driven by a target
 
 A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@raayti/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.
@@ -107,7 +115,7 @@ A list / table / grid page (products, orders, reviews, media, the taxonomy workb
 - **Short lists keep the full card.** The card always fills the height (empty space under three rows), so the pager sits in the same place on every page and page size. `StableHeight` still freezes / eases the rows while a view loads; in fill mode its reserved floor is overridden because the flex height already keeps the pager still.
 - **The bulk bar docks in the card**, just above the pager, instead of floating over the viewport.
 - **Documents keep page scroll.** Dashboards, analytics reports, settings forms, detail pages and wizards stay plain pages — never wrap them in `<FillPage>`.
-- **Rows are one fixed height.** Every data-grid row is exactly its density's height (64 / 56 / 44px): each cell's content sits in a 40px clamp, so a column can never grow its row. Text is one line with `truncate` and a `title`; a second muted line (an SKU, a relative date) is the most a cell holds. Long text — a review body, a note, a message — shows as a one-line excerpt, and the full content opens in a detail sheet on row click (`onRowOpen`), mounted through `OverlayTarget` like the reviews detail sheet.
+- **Rows are one fixed height.** Every data-grid row is exactly its density's height (`comfortable` 52 / `cozy` 44, the default / `compact` 36px): each cell's content sits in a 36px clamp (28px at compact), so a column can never grow its row. Text is one line with `truncate` and a `title`; a second muted line (an SKU, a relative date) is the most a cell holds, and only at cozy and comfortable. Long text — a review body, a note, a message — shows as a one-line excerpt, and the full content opens in a detail sheet on row click (`onRowOpen`), mounted through `OverlayTarget` like the reviews detail sheet.
 
 ## Pages (Online store → Pages)
 

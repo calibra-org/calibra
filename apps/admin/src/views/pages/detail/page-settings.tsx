@@ -386,6 +386,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                                     {t("discard")}
                                 </Button>
                                 <Button
+                                    variant="primary"
                                     type="button"
                                     isLoading={update.isPending}
                                     disabled={blocked}
@@ -398,9 +399,10 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             </>
                         ) : null}
                         {!trashed && page.composable ? (
+                            // oxlint-disable-next-line raayti/single-primary-action -- swaps with Save: primary only while the form is pristine, when Save is hidden
                             <Button
                                 type="button"
-                                variant={dirty ? "outline" : "default"}
+                                variant={dirty ? "outline" : "primary"}
                                 onClick={() => actions.editInComposer(page.id)}
                                 data-testid="page-edit-in-composer"
                             >

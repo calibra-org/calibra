@@ -304,6 +304,7 @@ export function PageCreate() {
                     {t("create")}
                 </Button>
                 <Button
+                    variant="primary"
                     disabled={!composable || (submitted && blocked)}
                     isLoading={pendingAction === "design"}
                     onClick={() => void submit(true)}

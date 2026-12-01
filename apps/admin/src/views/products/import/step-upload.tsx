@@ -145,7 +145,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <span
                         className={cn(
                             "flex size-12 items-center justify-center rounded-full transition-colors",
-                            isDragActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                            isDragActive ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
                         )}
                     >
                         {picked !== null && isUploading ? (

@@ -183,6 +183,11 @@
 
     --accent: var(--background-elevated);
     --accent-foreground: var(--foreground-base);
+    /** Design-system tokens shared with the admin (apps/admin/docs/design-system.md §2.4); values stay console-violet. */
+    --secondary-hover: var(--color-gray-200);
+    --selected: var(--color-brand-100);
+    --link: var(--color-brand-700);
+    --faint: var(--foreground-disabled);
 
     --destructive: var(--danger-h);
     --destructive-foreground: 0 0% 100%;
@@ -275,6 +280,10 @@
 
     --accent: var(--background-elevated);
     --accent-foreground: var(--foreground-base);
+    --secondary-hover: var(--color-gray-200);
+    --selected: var(--color-brand-100);
+    --link: var(--color-brand-600);
+    --faint: var(--foreground-disabled);
 
     --destructive: var(--danger-h);
     --destructive-foreground: var(--color-gray-50);
@@ -346,6 +355,11 @@
     --color-dialog: hsl(var(--dialog));
     --color-dialog-foreground: hsl(var(--dialog-foreground));
     --color-field: hsl(var(--field));
+    --color-secondary-hover: hsl(var(--secondary-hover));
+    --color-selected: hsl(var(--selected));
+    --color-link: hsl(var(--link));
+    --color-faint: hsl(var(--faint));
+    --color-foreground-heading: hsl(var(--foreground-heading));
     --color-primary: hsl(var(--primary));
     --color-primary-foreground: hsl(var(--primary-foreground));
     --color-secondary: hsl(var(--secondary));
@@ -456,6 +470,27 @@
 }
 
 /**
+ * Type scale — the same names and values as `apps/admin` (spec §3), because the shared panel-kit
+ * primitives size their text with them. Plain `@theme` so Persian can retune the line heights.
+ */
+@theme {
+    --text-micro: 0.6875rem;
+    --text-micro--line-height: 1rem;
+    --text-meta: 0.75rem;
+    --text-meta--line-height: 1rem;
+    --text-ui: 0.8125rem;
+    --text-ui--line-height: 1.25rem;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.25rem;
+    --text-heading: 1rem;
+    --text-heading--line-height: 1.5rem;
+    --text-page: 1.125rem;
+    --text-page--line-height: 1.625rem;
+    --text-kpi: 1.375rem;
+    --text-kpi--line-height: 1.75rem;
+}
+
+/**
  * `--font-sans` is intentionally NOT declared inside `@theme inline` — Tailwind v4 inlines
  * `@theme` values into the generated utility classes, which would freeze `.font-sans` at the
  * Inter-first stack and prevent Persian's `html[lang="fa"]` override from ever winning. Defining
@@ -468,6 +503,13 @@
 
 html[lang="fa"] {
     --font-sans: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --text-micro--line-height: 1.125rem;
+    --text-meta--line-height: 1.25rem;
+    --text-ui--line-height: 1.375rem;
+    --text-body--line-height: 1.5rem;
+    --text-heading--line-height: 1.625rem;
+    --text-page--line-height: 1.75rem;
+    --text-kpi--line-height: 1.875rem;
 }
 
 @layer base {
@@ -487,6 +529,11 @@ html[lang="fa"] {
         font-family: var(--font-sans);
         /** No horizontal page scroll — console chrome is column-bounded; runaway X scroll is always a bug. `clip`, not `hidden`: `hidden` turns <body> into a scroll container that never scrolls (the viewport does), which silently breaks every `position: sticky` descendant such as the console sidebar. */
         overflow-x: clip;
+    }
+    /** The UI default is `text-ui` (13px), on `body` only so `rem` keeps its 16px root. */
+    body {
+        font-size: var(--text-ui);
+        line-height: var(--text-ui--line-height);
     }
     /**
      * Keyboard focus fallback for interactive elements that don't style their own: a brand ring on

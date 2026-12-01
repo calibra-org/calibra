@@ -1,11 +1,11 @@
 "use client";
 
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
-import { cn } from "@raayti/shared";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { ChevronDown, ChevronUp } from "../icons";
+import { cn } from "../lib/cn";
 
 export interface NumberFieldProps {
     id?: string;
@@ -97,9 +97,9 @@ export function NumberField({
             <BaseNumberField.Group
                 data-slot="number-field-group"
                 className={cn(
-                    "group/number-field flex h-9 w-full items-stretch overflow-hidden rounded-md border border-input bg-field text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                    "group/number-field flex h-8 w-full items-stretch overflow-hidden rounded-md border border-input bg-field text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
                     "hover:border-ring/40",
-                    "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40",
+                    "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20",
                     ariaInvalid === true && "border-destructive ring-destructive/20",
                     disabled === true && "pointer-events-none cursor-not-allowed opacity-50",
                 )}
@@ -115,7 +115,7 @@ export function NumberField({
                 />
                 {suffix !== undefined && (
                     <span
-                        className="pointer-events-none flex shrink-0 items-center border-input border-s px-2 text-muted-foreground text-xs"
+                        className="pointer-events-none flex shrink-0 items-center border-input border-s px-2 text-meta text-muted-foreground"
                         aria-hidden="true"
                     >
                         {suffix}

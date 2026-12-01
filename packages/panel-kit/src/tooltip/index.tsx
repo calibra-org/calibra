@@ -1,9 +1,9 @@
 "use client";
 
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
+import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
 export function TooltipProvider(props: ComponentProps<typeof BaseTooltip.Provider>) {
@@ -33,7 +33,7 @@ export function TooltipContent({
                 <BaseTooltip.Popup
                     data-slot="tooltip-content"
                     className={cn(
-                        "rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-popover dark:border dark:border-border dark:bg-popover dark:text-popover-foreground",
+                        "rounded-md bg-foreground px-2 py-1 text-background text-meta shadow-popover dark:border dark:border-border dark:bg-popover dark:text-popover-foreground",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}

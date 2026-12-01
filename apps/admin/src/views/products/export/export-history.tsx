@@ -89,7 +89,7 @@ export function ExportHistory(): React.JSX.Element {
                     title={t("empty")}
                     description={t("emptyDescription")}
                     action={
-                        <Button asChild>
+                        <Button variant="primary" asChild>
                             <Link href={"/products/export" as never}>
                                 <Plus className="size-4" aria-hidden />
                                 {t("emptyCta")}

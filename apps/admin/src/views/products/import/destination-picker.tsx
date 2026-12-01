@@ -121,7 +121,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                 <XCircle className="size-4" aria-hidden />
                                 {t("dontImport")}
                             </span>
-                            {value === null ? <Check className="size-4 text-primary" aria-hidden /> : null}
+                            {value === null ? <Check className="size-4 text-link" aria-hidden /> : null}
                         </button>
                     </li>
                     {grouped.map(([group, fields]) => (
@@ -147,7 +147,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                             {tType(field.type)}
                                         </Badge>
                                     </span>
-                                    {value === field.key ? <Check className="size-4 text-primary" aria-hidden /> : null}
+                                    {value === field.key ? <Check className="size-4 text-link" aria-hidden /> : null}
                                 </button>
                             ))}
                         </li>

@@ -239,7 +239,7 @@ export function CategoryTreeRowView({
                     {row.category.icon && row.category.imageUrl ? (
                         <span
                             title={row.category.icon}
-                            className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"
+                            className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-link"
                         >
                             <CategoryIconGlyph name={row.category.icon} className="size-3.5" />
                         </span>
@@ -381,7 +381,7 @@ function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
     if ((url === null || url.length === 0) && icon !== null) {
         return (
             <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link"
                 title={icon}
                 aria-hidden="true"
             >

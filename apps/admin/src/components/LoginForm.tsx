@@ -71,7 +71,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                 </p>
             )}
 
-            <Button type="submit" className="mt-1" disabled={pending || state.ok}>
+            <Button variant="primary" type="submit" className="mt-1" disabled={pending || state.ok}>
                 {pending || state.ok ? "…" : t("submit")}
             </Button>
         </form>

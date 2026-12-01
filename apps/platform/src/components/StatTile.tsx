@@ -70,7 +70,7 @@ export interface StatTileProps {
 
 const CHIP: Record<StatTone, string> = {
     default: "bg-muted text-muted-foreground",
-    accent: "bg-primary/15 text-primary",
+    accent: "bg-primary/15 text-link",
     danger: "bg-danger/12 text-danger",
     warning: "bg-warning/15 text-warning",
 };

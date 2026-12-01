@@ -57,14 +57,16 @@ export function CustomizeShopForm({
 }
 
 /**
- * Label + icon below `lg`, icon-only square above it: both storefront actions share this so they
- * collapse together and keep the top bar's one control height.
+ * Icon + label from `lg`, an icon-only 28px square below it: both storefront actions share this so
+ * they collapse together and keep the top bar's one `sm` control height. Ghost, never primary (spec
+ * §5.1 (2): the top bar holds no primary).
  */
-const STOREFRONT_ACTION_CLASS = "h-9 gap-2 px-3 has-[>svg]:px-3 max-lg:w-9 max-lg:px-0 max-lg:has-[>svg]:px-0";
+const STOREFRONT_ACTION_CLASS = "max-lg:w-7 max-lg:px-0 max-lg:has-[>svg]:px-0 pointer-coarse:max-lg:w-8";
 
 /**
- * The top bar's "Customize shop" button, the primary storefront action (every admin account is an
- * owner, so it always shows). Icon-only below `lg`, with the label as its tooltip.
+ * The top bar's "Customize shop" button (every admin account is an owner, so it always shows). A quiet
+ * ghost like every top-bar control, so the page's own primary stays the one loud action. Icon-only
+ * below `lg`, with the label as its tooltip.
  */
 export function CustomizeShopButton() {
     const t = useTranslations("Composer");
@@ -75,7 +77,8 @@ export function CustomizeShopButton() {
                     render={
                         <Button
                             type="submit"
-                            variant="default"
+                            variant="ghost"
+                            size="sm"
                             aria-label={t("customize")}
                             className={STOREFRONT_ACTION_CLASS}
                             data-testid="topbar-customize-shop"
@@ -110,7 +113,7 @@ export function ViewShopButton({ storefrontUrl, className }: { storefrontUrl: st
                         rel="noopener"
                         aria-label={t("viewShopLabel")}
                         data-testid="topbar-view-shop"
-                        className={cn(buttonVariants({ variant: "ghost" }), STOREFRONT_ACTION_CLASS, className)}
+                        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), STOREFRONT_ACTION_CLASS, className)}
                     >
                         <Store className="size-4" aria-hidden="true" />
                         <span className="max-lg:hidden">{t("viewShop")}</span>

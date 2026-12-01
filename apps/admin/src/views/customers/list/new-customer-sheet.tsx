@@ -99,6 +99,7 @@ export function NewCustomerSheet() {
                     <div className="text-muted-foreground text-sm">{t("new.successBody")}</div>
                     <div className="flex gap-2 pt-2">
                         <Button
+                            variant="primary"
                             onClick={() => {
                                 router.push({ pathname: "/customers/[id]", params: { id: String(successId) } } as never);
                             }}
@@ -185,7 +186,7 @@ export function NewCustomerSheet() {
                         <Button type="button" variant="outline" onClick={close} disabled={isSubmitting}>
                             {t("new.cancel")}
                         </Button>
-                        <Button type="submit" disabled={isSubmitting}>
+                        <Button variant="primary" type="submit" disabled={isSubmitting}>
                             {t("new.create")}
                         </Button>
                     </SheetFooter>

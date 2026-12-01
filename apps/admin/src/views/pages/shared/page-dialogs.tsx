@@ -101,6 +101,7 @@ export function PageConfirmShell({
                         {cancelLabel}
                     </Button>
                     <Button
+                        variant="primary"
                         type="button"
                         tone={tone}
                         isLoading={pending}

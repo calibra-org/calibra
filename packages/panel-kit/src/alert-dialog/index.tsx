@@ -1,11 +1,11 @@
 "use client";
 
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
-import { cn } from "@raayti/shared";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Button } from "../button";
 import { MODAL_BACKDROP_CLASS, MODAL_POPUP_CLASS } from "../dialog/dialog.parts";
+import { cn } from "../lib/cn";
 import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 
@@ -89,7 +89,7 @@ export function AlertDialogTitle({ className, ...props }: ComponentProps<typeof 
     return (
         <BaseAlertDialog.Title
             data-slot="alert-dialog-title"
-            className={cn("font-semibold text-lg leading-snug", className)}
+            className={cn("font-semibold text-foreground-heading text-heading", className)}
             {...props}
         />
     );
@@ -100,7 +100,7 @@ export function AlertDialogDescription({ className, ...props }: ComponentProps<t
     return (
         <BaseAlertDialog.Description
             data-slot="alert-dialog-description"
-            className={cn("text-muted-foreground text-sm", className)}
+            className={cn("text-body text-muted-foreground", className)}
             {...props}
         />
     );
@@ -140,10 +140,10 @@ export interface ConfirmDialogProps {
 }
 
 function confirmButtonProps(tone: NonNullable<ConfirmDialogProps["tone"]>) {
-    if (tone === "danger") return { variant: "default" as const, tone: "danger" as const };
-    if (tone === "warning") return { variant: "default" as const, tone: "warning" as const };
+    if (tone === "danger") return { variant: "primary" as const, tone: "danger" as const };
+    if (tone === "warning") return { variant: "primary" as const, tone: "warning" as const };
     if (tone === "neutral") return { variant: "secondary" as const };
-    return { variant: "default" as const };
+    return { variant: "primary" as const };
 }
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {

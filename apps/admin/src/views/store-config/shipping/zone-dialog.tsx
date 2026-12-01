@@ -139,7 +139,7 @@ export function ZoneDialog({
                     <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button type="button" onClick={save} isLoading={pending} disabled={!dirty}>
+                    <Button variant="primary" type="button" onClick={save} isLoading={pending} disabled={!dirty}>
                         {commonT("save")}
                     </Button>
                 </>

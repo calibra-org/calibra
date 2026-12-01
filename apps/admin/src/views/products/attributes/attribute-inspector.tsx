@@ -90,7 +90,7 @@ function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
     const t = useTranslations("Attributes.inspector.empty");
     return (
         <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
                 <Settings2 className="size-6" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">
@@ -236,7 +236,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                                     setSlugTouched(false);
                                     onDraftChange({ ...draft, code: slugifyAscii(draft.nameDraft[locale] ?? "") });
                                 }}
-                                className="inline-flex items-center gap-1 text-primary text-xs hover:underline"
+                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
                                 <Wand2 className="size-3" aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
@@ -307,6 +307,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         {t("buttons.cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         type="submit"
                         disabled={
                             submitting || draft.nameDraft[locale]?.trim().length === 0 || (isNew && draft.code.length === 0)

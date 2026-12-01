@@ -170,7 +170,7 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
                 <button
                     type="button"
                     onClick={onCopyFromBilling}
-                    className="inline-flex w-fit items-center gap-1 text-primary text-xs hover:underline"
+                    className="inline-flex w-fit items-center gap-1 text-link text-xs hover:underline"
                 >
                     <Copy className="size-3" aria-hidden="true" />
                     {tAction("copyBilling")}
@@ -248,7 +248,7 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
                 <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
                     {tAction("cancel")}
                 </Button>
-                <Button type="submit" size="sm" disabled={isSaving || !isDirty}>
+                <Button variant="primary" type="submit" size="sm" disabled={isSaving || !isDirty}>
                     {tAction("save")}
                 </Button>
             </div>

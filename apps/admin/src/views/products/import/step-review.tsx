@@ -237,6 +237,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                 }
                 primary={
                     <Button
+                        variant="primary"
                         onClick={handleStart}
                         disabled={startLoading || pending || importCount === 0}
                         className="min-w-40 tabular-nums"

@@ -59,6 +59,7 @@
         "tagline": "Commerce admin panel"
     },
     "Nav": {
+        "main": "Main navigation",
         "overview": "Overview",
         "catalog": "Catalog",
         "sales": "Sales",
@@ -2092,7 +2093,8 @@
                 "all": "All",
                 "popular": "Popular",
                 "unused": "Unused"
-            }
+            },
+            "filtersLabel": "Filter tags"
         },
         "bulk": {
             "selected": "{count, plural, one {# tag selected} other {# tags selected}}",
@@ -2154,8 +2156,10 @@
                 "cta": "Add a new tag",
                 "tip1": "Click any row to edit it in place.",
                 "tip2": "Use the language toggle to author both fa and en at once.",
-                "tip3": "Bulk-delete from the list when cleaning up unused tags."
-            }
+                "tip3": "Bulk-delete from the list when cleaning up unused tags.",
+                "idle": "Select a tag to edit, or add one from the header."
+            },
+            "newTitle": "New tag"
         },
         "deleteDialog": {
             "title": "Delete this tag?",

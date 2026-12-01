@@ -319,7 +319,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         </CardContent>
                     </Card>
 
-                    <Button onClick={submit} disabled={create.isPending}>
+                    <Button variant="primary" onClick={submit} disabled={create.isPending}>
                         {t("place")}
                     </Button>
                 </aside>

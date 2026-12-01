@@ -1,6 +1,7 @@
-import { cn } from "@raayti/shared";
 import { Slot } from "@radix-ui/react-slot";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 import { type BadgeVariants, badgeVariants } from "./badge.variants";
 

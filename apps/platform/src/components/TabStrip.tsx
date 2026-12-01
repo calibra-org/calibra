@@ -130,7 +130,7 @@ export function TabStrip<T extends string>({
                                     format={(count) => formatChipCount(count, locale)}
                                     className={cn(
                                         "rounded px-1 font-normal text-[11px] leading-4",
-                                        active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                                        active ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
                                         counts[item.key] === 0 && "opacity-60",
                                     )}
                                 />

@@ -1,9 +1,9 @@
 "use client";
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
-import { cn } from "@raayti/shared";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
+import { cn } from "../lib/cn";
 import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
@@ -88,7 +88,7 @@ export function SheetContent({
     className,
     style,
     side = "end",
-    size = "lg",
+    size = "md",
     width,
     backdropClassName,
     stackIndex,
@@ -143,7 +143,10 @@ export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             data-slot="sheet-header"
-            className={cn("grid grid-cols-[minmax(0,1fr)] gap-1.5 p-4 text-start group-data-[with-close]/sheet:pe-14", className)}
+            className={cn(
+                "grid min-h-12 grid-cols-[minmax(0,1fr)] content-center gap-0.5 border-border border-b px-4 py-3 text-start group-data-[with-close]/sheet:pe-12",
+                className,
+            )}
             {...props}
         />
     );
@@ -154,7 +157,7 @@ export function SheetFooter({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             data-slot="sheet-footer"
-            className={cn("mt-auto flex flex-col gap-2 p-4 sm:flex-row sm:justify-end", className)}
+            className={cn("mt-auto flex flex-col gap-2 border-border border-t px-4 py-3 sm:flex-row sm:justify-end", className)}
             {...props}
         />
     );
@@ -165,7 +168,7 @@ export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetP
     return (
         <SheetPrimitive.Title
             data-slot="sheet-title"
-            className={cn("font-semibold text-foreground text-lg leading-snug tracking-tight", className)}
+            className={cn("font-semibold text-body text-foreground", className)}
             {...props}
         />
     );
@@ -176,7 +179,7 @@ export function SheetDescription({ className, ...props }: ComponentProps<typeof 
     return (
         <SheetPrimitive.Description
             data-slot="sheet-description"
-            className={cn("text-muted-foreground text-sm", className)}
+            className={cn("text-meta text-muted-foreground", className)}
             {...props}
         />
     );

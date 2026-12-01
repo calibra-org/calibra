@@ -607,7 +607,7 @@ function OptionRow({ id, option, active, current, onHover, onPick, onDrill }: Op
             )}
         >
             <OptionBody option={option} />
-            {current ? <Check className="size-4 shrink-0 text-primary" aria-label={t("selected")} /> : null}
+            {current ? <Check className="size-4 shrink-0 text-link" aria-label={t("selected")} /> : null}
             {drillTarget ? (
                 <IconButton
                     type="button"
@@ -836,7 +836,7 @@ function ExternalForm({ initial, onBack, onApply, onClose, className }: External
                     <Button type="button" variant="outline" size="sm" onClick={onBack}>
                         {t("back")}
                     </Button>
-                    <Button type="button" size="sm" onClick={apply}>
+                    <Button variant="primary" type="button" size="sm" onClick={apply}>
                         {t("apply")}
                     </Button>
                 </div>

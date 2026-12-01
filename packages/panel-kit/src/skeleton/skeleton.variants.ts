@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "../lib/tv";
 
 /**
  * Single shimmer style for every skeleton. The moving highlight lives in `.skeleton-shimmer`

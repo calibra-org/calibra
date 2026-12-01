@@ -424,7 +424,13 @@ function DialogFooter({
             <Button variant="outline" disabled={pending} onClick={onCancel}>
                 {tc("cancel")}
             </Button>
-            <Button tone={danger ? "danger" : undefined} disabled={disabled} isLoading={pending} onClick={onConfirm}>
+            <Button
+                variant="primary"
+                tone={danger ? "danger" : undefined}
+                disabled={disabled}
+                isLoading={pending}
+                onClick={onConfirm}
+            >
                 {label}
             </Button>
         </div>

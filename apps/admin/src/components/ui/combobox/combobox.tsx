@@ -173,7 +173,7 @@ export function Combobox({
                                                 }}
                                             >
                                                 <span className="grid size-4 shrink-0 place-items-center" aria-hidden="true">
-                                                    {isSelected && <Check className="size-3 text-primary" aria-hidden="true" />}
+                                                    {isSelected && <Check className="size-3 text-link" aria-hidden="true" />}
                                                 </span>
                                                 {opt.imageUrl !== undefined && opt.imageUrl !== null && (
                                                     // oxlint-disable-next-line nextjs/no-img-element -- lazy-loaded thumbnail of an arbitrary URL

@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -14,6 +15,7 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
@@ -270,25 +272,27 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
     }, []);
 
     return (
-        <FillPage className="gap-5">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">
-                        {t("subtitleStats", {
-                            total: formatNumber(stats.total, locale),
-                            attachments: formatNumber(stats.totalAttachments, locale),
-                            unused: formatNumber(stats.unused, locale),
-                        })}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button type="button" onClick={startNew}>
-                        <Plus className="size-4" aria-hidden="true" />
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitleStats", {
+                    total: formatNumber(stats.total, locale),
+                    attachments: formatNumber(stats.totalAttachments, locale),
+                    unused: formatNumber(stats.unused, locale),
+                })}
+                help={<TagsHelp />}
+                primaryAction={
+                    /**
+                     * The workbench swaps its primary instead of stacking two (spec §5.1 (4)): "Add tag" is
+                     * the primary while the inspector is idle; while it creates or edits, its commit is the
+                     * primary and this demotes to an outline.
+                     */
+                    <Button variant={draft === null ? "primary" : "outline"} size="sm" type="button" onClick={startNew}>
+                        <Plus aria-hidden="true" />
                         {t("addTag")}
                     </Button>
-                </div>
-            </header>
+                }
+            />
 
             <div className={workbenchGridClass}>
                 <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
@@ -298,7 +302,6 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                         locale={locale}
                         submitting={submitting}
                         onDraftChange={setDraft}
-                        onCreateNew={startNew}
                         onSave={handleSave}
                         onDelete={handleDelete}
                         onClose={handleCloseInspector}
@@ -462,4 +465,19 @@ function filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale }: F
     const comparator = SORT_COMPARATORS[sortKey];
     const sorted = [...filtered].sort((a, b) => comparator(a, b, locale));
     return sortDir === "asc" ? sorted : sorted.reverse();
+}
+
+/** The page's how-to (what used to fill the idle inspector), one click away beside the title. */
+function TagsHelp() {
+    const t = useTranslations("Tags.inspector.empty");
+    return (
+        <HelperTooltip side="bottom">
+            <span className="flex flex-col gap-1.5">
+                <span>{t("subtitle")}</span>
+                <span>{t("tip1")}</span>
+                <span>{t("tip2")}</span>
+                <span>{t("tip3")}</span>
+            </span>
+        </HelperTooltip>
+    );
 }

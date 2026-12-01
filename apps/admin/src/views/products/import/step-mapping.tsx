@@ -202,7 +202,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                     </Button>
                 }
                 primary={
-                    <Button onClick={handleContinue} disabled={previewLoading || !checklist.canContinue}>
+                    <Button variant="primary" onClick={handleContinue} disabled={previewLoading || !checklist.canContinue}>
                         {t("continueToReview")}
                         {previewLoading ? <Spinner /> : <ArrowEnd aria-hidden />}
                     </Button>
@@ -313,7 +313,7 @@ function RowStatus({
     } else if (origin === "suggested") {
         icon = <Sparkles className="size-3.5 shrink-0" aria-hidden />;
         text = t("suggested");
-        tone = "text-primary";
+        tone = "text-link";
     } else if (origin === "preset") {
         icon = <History className="size-3.5 shrink-0" aria-hidden />;
         text = t("preset");

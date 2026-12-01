@@ -76,7 +76,7 @@ export function ReturnDetail({ id }: { id: number }) {
                     </span>
                 }
                 subtitle={
-                    <Link href={`/orders/${row.order_id}`} className="text-primary hover:underline">
+                    <Link href={`/orders/${row.order_id}`} className="text-link hover:underline">
                         {t("forOrder", { number: formatNumber(row.order_number ?? row.order_id, locale) })}
                     </Link>
                 }
@@ -200,7 +200,7 @@ export function ReturnDetail({ id }: { id: number }) {
                                     {actions.map((kind) => (
                                         <Button
                                             key={kind}
-                                            variant={kind === "reject" ? "outline" : "default"}
+                                            variant={returnActionVariant(kind, actions)}
                                             tone={kind === "reject" ? "danger" : undefined}
                                             disabled={action.isPending}
                                             onClick={() => run(kind)}
@@ -223,7 +223,7 @@ export function ReturnDetail({ id }: { id: number }) {
                         </CardHeader>
                         <CardContent className="text-sm">
                             {row.customer ? (
-                                <Link href={`/customers/${row.customer.id}`} className="font-medium text-primary hover:underline">
+                                <Link href={`/customers/${row.customer.id}`} className="font-medium text-link hover:underline">
                                     {row.customer.name || "—"}
                                 </Link>
                             ) : (
@@ -263,4 +263,13 @@ export function ReturnDetail({ id }: { id: number }) {
             </div>
         </div>
     );
+}
+
+/**
+ * One primary per view (design-system spec §5.1): the first forward action is the primary, the other
+ * forward actions are secondary, and Reject is a danger outline.
+ */
+function returnActionVariant(kind: string, actions: readonly string[]): "primary" | "secondary" | "outline" {
+    if (kind === "reject") return "outline";
+    return actions.find((candidate) => candidate !== "reject") === kind ? "primary" : "secondary";
 }

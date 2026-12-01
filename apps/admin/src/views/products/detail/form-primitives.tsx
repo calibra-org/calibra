@@ -1,11 +1,11 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { Info } from "lucide-react";
 import type React from "react";
 
 import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
+import { cn } from "#/lib/utils";
 
 export interface FieldProps {
     id: string;
@@ -75,7 +75,7 @@ export function ToggleRow({ id, title, icon, checked, onChange, compact, span }:
                 checked && "border-primary/40 bg-primary/5",
             )}
         >
-            <span className={cn("shrink-0 text-muted-foreground", checked && "text-primary")}>{icon}</span>
+            <span className={cn("shrink-0 text-muted-foreground", checked && "text-link")}>{icon}</span>
             <span className="min-w-0 flex-1 truncate font-medium text-foreground text-xs">{title}</span>
             <Switch id={id} checked={checked} onCheckedChange={onChange} />
         </label>

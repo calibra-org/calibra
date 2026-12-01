@@ -9,13 +9,27 @@ interface SwatchSpec {
 }
 
 const SURFACE_SWATCHES: SwatchSpec[] = [
-    { label: "background", classes: "bg-background text-foreground border border-border", note: "Page background" },
+    { label: "sidebar", classes: "bg-sidebar text-sidebar-foreground border border-border", note: "App frame (Ink in dark)" },
+    { label: "background", classes: "bg-background text-foreground border border-border", note: "Canvas (Cloud in light)" },
     { label: "card", classes: "bg-card text-card-foreground border border-border", note: "Card surface" },
     { label: "popover", classes: "bg-popover text-popover-foreground border border-border", note: "Floating popover" },
-    { label: "muted", classes: "bg-muted text-muted-foreground border border-border", note: "Secondary surface" },
+    { label: "muted", classes: "bg-muted text-muted-foreground border border-border", note: "Quiet fill" },
     { label: "accent", classes: "bg-accent text-accent-foreground border border-border", note: "Hover surface" },
-    { label: "primary", classes: "bg-primary text-primary-foreground", note: "Brand action" },
-    { label: "secondary", classes: "bg-secondary text-secondary-foreground", note: "Neutral action" },
+    { label: "selected", classes: "bg-selected text-foreground border border-border", note: "Selected row / item" },
+    { label: "primary", classes: "bg-primary text-primary-foreground", note: "Fills only: the one primary" },
+    { label: "secondary", classes: "bg-secondary text-secondary-foreground", note: "The default button" },
+];
+
+const TEXT_SWATCHES: SwatchSpec[] = [
+    {
+        label: "foreground-heading",
+        classes: "bg-card text-foreground-heading border border-border",
+        note: "Headings, KPI values",
+    },
+    { label: "foreground", classes: "bg-card text-foreground border border-border", note: "Body text" },
+    { label: "muted-foreground", classes: "bg-card text-muted-foreground border border-border", note: "Secondary text" },
+    { label: "faint", classes: "bg-card text-faint border border-border", note: "Placeholders, kbd hints" },
+    { label: "link", classes: "bg-card text-link border border-border", note: "Accent text (never text-primary)" },
 ];
 
 const STATUS_SWATCHES: SwatchSpec[] = [
@@ -38,13 +52,13 @@ const TINT_SWATCHES: SwatchSpec[] = [
 ];
 
 const TYPE_SCALE = [
-    { class: "text-xs", label: "text-xs (0.75rem)" },
-    { class: "text-sm", label: "text-sm (0.875rem)" },
-    { class: "text-base", label: "text-base (1rem)" },
-    { class: "text-lg", label: "text-lg (1.125rem)" },
-    { class: "text-xl", label: "text-xl (1.25rem)" },
-    { class: "text-2xl", label: "text-2xl (1.5rem)" },
-    { class: "text-3xl", label: "text-3xl (1.875rem)" },
+    { class: "text-micro", label: "11px · digits and kbd only" },
+    { class: "text-meta", label: "12px · meta, headers, badges" },
+    { class: "text-ui", label: "13px · the default" },
+    { class: "text-body", label: "14px · reading copy, card titles" },
+    { class: "text-heading", label: "16px · dialog / section titles" },
+    { class: "text-page", label: "18px · page h1" },
+    { class: "text-kpi", label: "22px · stat values" },
 ];
 
 const RADIUS_SCALE = [
@@ -62,14 +76,15 @@ export default async function TokensPage({ params }: { params: Promise<{ locale:
     return (
         <div className="flex flex-col gap-8">
             <header>
-                <h1 className="font-semibold text-3xl">Tokens</h1>
-                <p className="mt-1 text-muted-foreground">
-                    Every semantic Tailwind utility the admin uses. Per DESIGN_SYSTEM.md §3.1, code references colours through
-                    these utilities only — never the raw palette steps.
+                <h1 className="font-semibold text-foreground-heading text-page">Tokens</h1>
+                <p className="mt-1 text-muted-foreground text-ui">
+                    Every semantic Tailwind utility the admin uses (values: docs/design-system.md §2–§4). Code references colours
+                    through these utilities only — never the raw palette steps.
                 </p>
             </header>
 
             <SwatchGrid title="Surfaces" swatches={SURFACE_SWATCHES} />
+            <SwatchGrid title="Text" swatches={TEXT_SWATCHES} />
             <SwatchGrid title="Status tones" swatches={STATUS_SWATCHES} />
             <SwatchGrid title="Tone tints (10% surface + matching foreground)" swatches={TINT_SWATCHES} />
 
@@ -99,7 +114,7 @@ export default async function TokensPage({ params }: { params: Promise<{ locale:
 
             <Card title="Shadows">
                 <div className="flex flex-wrap items-center gap-6 p-4">
-                    {["shadow-xs", "shadow-sm", "shadow-md", "shadow-lg", "shadow-xl", "shadow-2xl"].map((s) => (
+                    {["shadow-popover", "shadow-modal"].map((s) => (
                         <div key={s} className="flex flex-col items-center gap-2">
                             <div className={`size-20 rounded-md bg-card ${s}`} />
                             <code className="text-muted-foreground text-xs">{s}</code>

@@ -238,7 +238,7 @@ function FiltersRailItemCount({
         <span
             data-part="count"
             className={cn(
-                "grid min-w-4 place-items-center rounded-sm bg-primary/12 px-1 text-[10px] text-primary tabular-nums",
+                "grid min-w-4 place-items-center rounded-sm bg-primary/12 px-1 text-[10px] text-link tabular-nums",
                 className,
             )}
         >

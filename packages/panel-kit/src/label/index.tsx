@@ -1,5 +1,6 @@
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface LabelProps extends ComponentProps<"label"> {
     /** Render a required marker (`*`) after the label text. */
@@ -19,7 +20,7 @@ export function Label({ className, required, optional, children, ...props }: Lab
         <label
             data-slot="label"
             className={cn(
-                "flex select-none items-center gap-2 font-medium text-sm leading-none",
+                "flex select-none items-center gap-2 font-medium text-ui",
                 "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
                 className,
             )}
@@ -31,7 +32,7 @@ export function Label({ className, required, optional, children, ...props }: Lab
                     *
                 </span>
             )}
-            {optional !== undefined && <span className="text-muted-foreground text-xs">({optional})</span>}
+            {optional !== undefined && <span className="text-meta text-muted-foreground">({optional})</span>}
         </label>
     );
 }

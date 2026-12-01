@@ -1,22 +1,23 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronEnd } from "../icons";
+import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
 /** Shared row geometry + highlight for every item kind (plain, checkbox, radio, submenu trigger). */
 const ITEM_CLASS = cn(
-    "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-1.5 outline-none",
+    "flex h-7 cursor-pointer select-none items-center gap-2 rounded-md px-2 text-ui outline-none pointer-coarse:h-9",
+    "[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:shrink-0",
     "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-    "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+    "data-[disabled]:pointer-events-none data-[disabled]:opacity-60",
 );
 
 /** Shared popup surface for the root menu and submenus. */
 const POPUP_CLASS = cn(
-    "min-w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-popover outline-none",
+    "min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground text-ui shadow-popover outline-none",
     FLOATING_MOTION_CLASS,
 );
 
@@ -90,7 +91,7 @@ export function DropdownMenuLabel({ className, ...props }: ComponentProps<"div">
     return (
         <div
             data-slot="dropdown-menu-label"
-            className={cn("px-2.5 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide", className)}
+            className={cn("flex h-6 items-center px-2 font-medium text-meta text-muted-foreground", className)}
             {...props}
         />
     );
@@ -114,7 +115,7 @@ export function DropdownMenuGroupLabel({ className, ...props }: ComponentProps<t
     return (
         <Menu.GroupLabel
             data-slot="dropdown-menu-group-label"
-            className={cn("px-2.5 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide", className)}
+            className={cn("flex h-6 items-center px-2 font-medium text-meta text-muted-foreground", className)}
             {...props}
         />
     );
@@ -126,7 +127,7 @@ export function DropdownMenuShortcut({ className, ...props }: ComponentProps<"kb
     return (
         <kbd
             data-slot="dropdown-menu-shortcut"
-            className={cn("ms-auto ps-4 font-sans text-muted-foreground text-xs tracking-widest", className)}
+            className={cn("ms-auto ps-4 font-sans text-faint text-micro tabular-nums", className)}
             {...props}
         />
     );

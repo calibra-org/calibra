@@ -1,7 +1,6 @@
 "use client";
 
 import type { LinkTarget, LinkValue } from "@raayti/links";
-import { cn } from "@raayti/shared";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
@@ -18,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover
 import { ALLOWED_LINK_HREF, linkDisplayText, normalizeLinkHref } from "#/components/ui/rich-text-link";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote } from "#/icons";
+import { cn } from "#/lib/utils";
 
 const SANITIZER_OPTIONS = {
     ALLOWED_TAGS: ["p", "br", "strong", "em", "ul", "ol", "li", "h2", "h3", "blockquote", "a", "code", "pre"],
@@ -57,7 +57,7 @@ const CONTENT_CLASS = cn(
     "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5",
     "[&_li]:my-0.5 [&_li_p]:my-0 [&_li]:marker:text-muted-foreground",
     "[&_blockquote]:my-2 [&_blockquote]:border-border [&_blockquote]:border-s-2 [&_blockquote]:ps-3 [&_blockquote]:text-muted-foreground",
-    "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2",
+    "[&_a]:text-link [&_a]:underline [&_a]:underline-offset-2",
     "[&>*:first-child]:mt-0",
 );
 
@@ -435,7 +435,7 @@ function LinkControl({ editor, active }: LinkControlProps) {
                             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
                                 {t("linkCancel")}
                             </Button>
-                            <Button type="button" size="sm" onClick={apply}>
+                            <Button variant="primary" type="button" size="sm" onClick={apply}>
                                 {t("linkApply")}
                             </Button>
                         </div>

@@ -2,8 +2,9 @@
 
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { cn } from "@raayti/shared";
 import { type ComponentProps, createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+
+import { cn } from "../lib/cn";
 
 type SegmentedControlVariant = "neutral" | "primary";
 type SegmentedControlSize = "sm" | "md";
@@ -13,24 +14,17 @@ const AppearanceContext = createContext<{ variant: SegmentedControlVariant; size
     size: "sm",
 });
 
-/** Track height per size — `sm` matches `h-8` toolbar controls, `md` the `h-9` inputs and buttons. */
-const TRACK_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-8", md: "h-9" };
+/** Track height per size — `sm` (28px) matches the toolbar's `sm` controls, `md` (32px) the form inputs and buttons. */
+const TRACK_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-7", md: "h-8" };
 const ITEM_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-full px-2.5", md: "h-full px-3" };
 
-const TRACK_CLASS: Record<SegmentedControlVariant, string> = {
-    neutral: "border-input bg-field",
-    primary: "border-input bg-muted",
-};
-
-const INDICATOR_CLASS: Record<SegmentedControlVariant, string> = {
-    neutral: "bg-accent shadow-xs",
-    primary: "bg-primary shadow-xs",
-};
-
-const ITEM_CHECKED_CLASS: Record<SegmentedControlVariant, string> = {
-    neutral: "data-[checked]:bg-accent data-[checked]:text-accent-foreground",
-    primary: "data-[checked]:bg-primary data-[checked]:text-primary-foreground",
-};
+/**
+ * One look (spec §6.2): a muted track with the selected segment lifted onto a card-coloured pill with a
+ * hairline. A selection is never violet — the `primary` variant is deprecated and renders the same.
+ */
+const TRACK_CLASS = "border-transparent bg-muted";
+const INDICATOR_CLASS = "border border-border bg-card dark:bg-accent";
+const ITEM_CHECKED_CLASS = "data-[checked]:bg-card data-[checked]:text-foreground dark:data-[checked]:bg-accent";
 
 export interface SegmentedControlProps<TValue extends string> extends Omit<
     ComponentProps<typeof BaseRadioGroup>,
@@ -39,9 +33,9 @@ export interface SegmentedControlProps<TValue extends string> extends Omit<
     /** The selected segment. A segmented control always has exactly one selected value. */
     value: TValue;
     onValueChange: (value: TValue) => void;
-    /** `neutral` (accent pill on the page background) or `primary` (brand pill on a muted track). */
+    /** @deprecated Both values render the neutral look; a selected segment is never violet. */
     variant?: SegmentedControlVariant;
-    /** `sm` (default, 32px) for toolbars of `h-8` controls, `md` (36px) beside `h-9` inputs. */
+    /** `sm` (default, 28px) for toolbars of `sm` controls, `md` (32px) beside form inputs. */
     size?: SegmentedControlSize;
     className?: string;
     children: ReactNode;
@@ -113,7 +107,7 @@ export function SegmentedControl<TValue extends string>({
                 onValueChange={(next) => onValueChange(next as TValue)}
                 className={cn(
                     "group/segmented relative isolate inline-flex w-fit contain-paint max-w-full items-center gap-0.5 rounded-md border p-0.5",
-                    TRACK_CLASS[variant],
+                    TRACK_CLASS,
                     TRACK_SIZE_CLASS[size],
                     className,
                 )}
@@ -125,7 +119,7 @@ export function SegmentedControl<TValue extends string>({
                     className={cn(
                         "pointer-events-none absolute top-0 left-0 -z-10 rounded-[5px] opacity-0 group-data-[ready]/segmented:opacity-100",
                         "group-data-[ready]/segmented:transition-[translate,width] group-data-[ready]/segmented:duration-(--duration-regular) group-data-[ready]/segmented:ease-out motion-reduce:transition-none!",
-                        INDICATOR_CLASS[variant],
+                        INDICATOR_CLASS,
                     )}
                 />
                 {children}
@@ -143,18 +137,18 @@ export interface SegmentedControlItemProps extends Omit<ComponentProps<typeof Ba
  * One segment. Text segments take a short label; icon-only segments must pass `aria-label`.
  */
 export function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps) {
-    const { variant, size } = useContext(AppearanceContext);
+    const { size } = useContext(AppearanceContext);
     return (
         <BaseRadio.Root
             data-slot="segmented-control-item"
             className={cn(
-                "inline-flex min-w-0 shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] font-medium text-muted-foreground text-xs outline-none",
+                "inline-flex min-w-0 shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] font-medium text-muted-foreground text-ui outline-none",
                 "transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out motion-reduce:transition-none",
-                "not-data-[checked]:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                "not-data-[checked]:hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 "[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
                 ITEM_SIZE_CLASS[size],
-                ITEM_CHECKED_CLASS[variant],
+                ITEM_CHECKED_CLASS,
                 /** Once the sliding pill is placed it carries the fill; the item's own fill is the pre-hydration fallback. */
                 "group-data-[ready]/segmented:data-[checked]:bg-transparent",
                 className,

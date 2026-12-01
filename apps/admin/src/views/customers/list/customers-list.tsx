@@ -385,6 +385,7 @@ export function CustomersListClient() {
                 actions={
                     <div className="flex items-center gap-2">
                         <Button
+                            variant="primary"
                             onClick={() => openNewCustomer(NEW_ENTITY)}
                             onPointerEnter={prefetchNewCustomer}
                             onFocus={prefetchNewCustomer}

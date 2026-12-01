@@ -292,7 +292,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
             ) : null}
 
             <footer className="flex flex-wrap items-center justify-end gap-2">
-                <Button onClick={onBackToList}>
+                <Button variant="primary" onClick={onBackToList}>
                     <PackagePlus className="size-4" aria-hidden />
                     {t("actions.viewProducts")}
                 </Button>
@@ -322,7 +322,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                         <Button variant="ghost" onClick={() => setConfirmRollback(false)}>
                             {t("rollback.keep")}
                         </Button>
-                        <Button variant="default" tone="danger" onClick={handleRollback} disabled={rollbackPending}>
+                        <Button variant="outline" tone="danger" onClick={handleRollback} disabled={rollbackPending}>
                             {rollbackPending ? <Spinner /> : <Undo2 aria-hidden />}
                             {t("rollback.cta")}
                         </Button>

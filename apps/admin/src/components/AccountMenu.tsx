@@ -98,11 +98,11 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                 data-testid="account-menu-trigger"
                 aria-label={t("accountMenu", { name: name ?? email })}
                 className={cn(
-                    "grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors motion-reduce:transition-none",
-                    "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[popup-open]:bg-accent",
+                    "grid size-7 shrink-0 place-items-center rounded-full outline-none transition-colors motion-reduce:transition-none pointer-coarse:size-8",
+                    "hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 data-[popup-open]:bg-accent",
                 )}
             >
-                <UserAvatar image={image} displayName={displayName} email={email} px={28} className="size-7 text-xs" />
+                <UserAvatar image={image} displayName={displayName} email={email} px={24} className="size-6 text-micro" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-72 max-w-[calc(100vw-1.5rem)] p-1.5">
                 <div className="flex items-center gap-3 px-2 pt-1.5 pb-2.5">

@@ -78,7 +78,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
                 {exportRow.is_downloadable && downloadUrl !== null ? (
                     <div className="mt-6 flex flex-wrap items-center gap-2">
-                        <Button asChild size="lg">
+                        <Button variant="primary" asChild size="lg">
                             <a
                                 href={downloadUrl}
                                 download={

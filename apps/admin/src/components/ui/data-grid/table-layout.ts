@@ -1,5 +1,5 @@
 import type { StickyConfig } from "./sticky-columns";
-import type { DataTableDensity } from "./types";
+import { type DataTableDensity, DEFAULT_DENSITY } from "./types";
 
 /**
  * One table's whole view preference, persisted under a single `localStorage` key
@@ -38,7 +38,7 @@ export interface LayoutDefaults {
 }
 
 export function defaultTableLayout(defaults: LayoutDefaults = {}): TableLayout {
-    return { order: [], widths: {}, visible: { ...defaults.visible }, density: defaults.density ?? "comfortable" };
+    return { order: [], widths: {}, visible: { ...defaults.visible }, density: defaults.density ?? DEFAULT_DENSITY };
 }
 
 export function layoutStorageKey(id: string): string {

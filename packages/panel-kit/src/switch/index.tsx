@@ -1,8 +1,9 @@
 "use client";
 
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface SwitchProps extends ComponentProps<typeof BaseSwitch.Root> {}
 
@@ -20,9 +21,9 @@ export function Switch({ className, ...props }: SwitchProps) {
         <BaseSwitch.Root
             data-slot="switch"
             className={cn(
-                "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent outline-none transition-colors",
-                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                "disabled:cursor-not-allowed disabled:opacity-50",
+                "peer inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent outline-none transition-colors duration-150",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
+                "disabled:cursor-not-allowed disabled:opacity-60",
                 "data-[checked]:bg-primary data-[unchecked]:bg-muted-foreground/40 dark:data-[unchecked]:bg-muted-foreground/35",
                 className,
             )}
@@ -31,8 +32,8 @@ export function Switch({ className, ...props }: SwitchProps) {
             <BaseSwitch.Thumb
                 data-slot="switch-thumb"
                 className={cn(
-                    "pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform dark:data-[checked]:bg-foreground dark:data-[unchecked]:bg-foreground/70",
-                    "data-[checked]:translate-x-4 data-[unchecked]:translate-x-0 rtl:data-[checked]:-translate-x-4",
+                    "pointer-events-none block size-3 rounded-full bg-white shadow-sm ring-0 transition-transform dark:data-[unchecked]:bg-foreground/70",
+                    "data-[checked]:translate-x-3 data-[unchecked]:translate-x-0 rtl:data-[checked]:-translate-x-3",
                 )}
             />
         </BaseSwitch.Root>

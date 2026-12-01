@@ -332,7 +332,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
-                    <Button type="submit" disabled={isStub || !formState.isDirty} isLoading={update.isPending}>
+                    <Button variant="primary" type="submit" disabled={isStub || !formState.isDirty} isLoading={update.isPending}>
                         {t("save")}
                     </Button>
                 </div>

@@ -177,7 +177,7 @@ export function BrandsList({
                                                     onClick={() => onSelectRow(row.id)}
                                                     className={cn(
                                                         "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-primary" : "text-foreground hover:text-primary",
+                                                        isActive ? "text-link" : "text-foreground hover:text-link",
                                                     )}
                                                 >
                                                     {row.name[locale] || tTable("untitled")}
@@ -283,7 +283,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, filters, loca
                             className={cn(
                                 "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
                                 active
-                                    ? "border-primary/40 bg-primary/10 text-primary"
+                                    ? "border-primary/40 bg-primary/10 text-link"
                                     : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
                             )}
                             aria-pressed={active}
@@ -293,7 +293,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, filters, loca
                                 variant="secondary"
                                 className={cn(
                                     "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                    active && "bg-primary/15 text-primary",
+                                    active && "bg-primary/15 text-link",
                                 )}
                             >
                                 {formatNumber(entry.count, locale)}
@@ -342,7 +342,7 @@ function ProductCountPill({ count, locale }: ProductCountPillProps) {
         );
     }
     return (
-        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-primary tabular-nums">
+        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-link tabular-nums">
             {formatNumber(count, locale)}
         </span>
     );
@@ -380,7 +380,7 @@ function EmptyList({ hasSearch, totalBrands }: EmptyListProps): ReactNode {
     if (totalBrands === 0 && !hasSearch) {
         return (
             <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -392,7 +392,7 @@ function EmptyList({ hasSearch, totalBrands }: EmptyListProps): ReactNode {
     }
     return (
         <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                 <Search className="size-5" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">

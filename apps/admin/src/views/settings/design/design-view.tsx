@@ -55,7 +55,7 @@ export function DesignView() {
                         </SegmentedControl>
                     </div>
                     <CustomizeShopForm page={page} className="flex flex-wrap items-center gap-3">
-                        <Button type="submit" disabled={!composable} data-testid="design-open-editor">
+                        <Button variant="primary" type="submit" disabled={!composable} data-testid="design-open-editor">
                             <Palette className="size-4" aria-hidden="true" />
                             {t("design.open")}
                         </Button>

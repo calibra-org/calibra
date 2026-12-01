@@ -25,7 +25,7 @@ export function PrintToolbar({ orderId }: { orderId: number }) {
                     {t("backToOrder")}
                 </Link>
             </Button>
-            <Button onClick={() => window.print()}>
+            <Button variant="primary" onClick={() => window.print()}>
                 <Printer className="size-4" aria-hidden="true" />
                 {t("print")}
             </Button>

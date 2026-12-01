@@ -1,5 +1,6 @@
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface TextareaProps extends ComponentProps<"textarea"> {}
 
@@ -9,11 +10,11 @@ export function Textarea({ className, ...props }: TextareaProps) {
         <textarea
             data-slot="textarea"
             className={cn(
-                "flex min-h-20 w-full min-w-0 rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
-                "placeholder:text-muted-foreground/70",
+                "flex min-h-16 w-full min-w-0 rounded-md border border-input bg-field px-2.5 py-1.5 text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:text-base",
+                "placeholder:text-faint",
                 "hover:border-ring/40",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60",
                 "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
                 className,
             )}

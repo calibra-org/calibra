@@ -166,7 +166,7 @@ export function NewShopView() {
                                 })}{" "}
                                 <Link
                                     href={`/billing/invoices/${created.setup_invoice.id}`}
-                                    className="text-primary hover:underline"
+                                    className="text-link hover:underline"
                                 >
                                     {t("viewInvoice")}
                                 </Link>
@@ -183,7 +183,7 @@ export function NewShopView() {
                     inviteEmail={form.owner_email || null}
                 />
                 <div className="flex justify-center gap-2">
-                    <Button asChild>
+                    <Button variant="primary" asChild>
                         <Link href={`/tenants/${created.id}`}>{t("viewDetail")}</Link>
                     </Button>
                     {created.setup_invoice ? (
@@ -414,7 +414,8 @@ export function NewShopView() {
                     <Button type="button" variant="ghost" onClick={() => router.push("/tenants")}>
                         {tc("cancel")}
                     </Button>
-                    <Button type="submit" isLoading={provision.isPending}>
+                    {/* oxlint-disable-next-line raayti/single-primary-action -- the form submit and the success view's "View shop" never render together */}
+                    <Button variant="primary" type="submit" isLoading={provision.isPending}>
                         <Store className="size-4" aria-hidden="true" />
                         {t("submit")}
                     </Button>

@@ -2,7 +2,6 @@
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@raayti/shared";
 import {
     type ComponentProps,
     type KeyboardEvent,
@@ -19,6 +18,7 @@ import {
 
 import { MODAL_BACKDROP_CLASS } from "../dialog/dialog.parts";
 import { AlertTriangle, ChevronEnd, CornerDownLeft, Search, X } from "../icons";
+import { cn } from "../lib/cn";
 import { useContentAfterOpen } from "../lib/motion";
 import { useFrozenChildren } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
@@ -300,7 +300,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                                 <button
                                                     type="button"
                                                     onClick={error.onRetry}
-                                                    className="font-medium text-primary text-xs hover:underline"
+                                                    className="font-medium text-link text-xs hover:underline"
                                                 >
                                                     {error.retry}
                                                 </button>
@@ -322,7 +322,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                         <button
                                             type="button"
                                             onClick={error.onRetry}
-                                            className="font-medium text-primary hover:underline"
+                                            className="font-medium text-link hover:underline"
                                         >
                                             {error.retry}
                                         </button>

@@ -193,6 +193,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
 
             <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-xs">
                 <Button
+                    variant="primary"
                     onClick={handleContinue}
                     disabled={!canStart}
                     size="lg"
@@ -478,7 +479,7 @@ function ChipToggle({
             onClick={() => onCheckedChange(!checked)}
             className={cn(
                 "rounded-full border px-3 py-1 text-sm transition-colors",
-                checked ? "border-primary bg-primary/15 text-primary" : "hover:bg-accent",
+                checked ? "border-primary bg-primary/15 text-link" : "hover:bg-accent",
             )}
         >
             {label}

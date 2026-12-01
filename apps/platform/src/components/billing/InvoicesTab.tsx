@@ -67,7 +67,7 @@ export function InvoicesTab() {
                         />
                     </Field>
                 </dl>
-                <Button className="ms-auto" onClick={() => setDialog({ kind: "new" })}>
+                <Button variant="primary" className="ms-auto" onClick={() => setDialog({ kind: "new" })}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t("new")}
                 </Button>

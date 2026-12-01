@@ -34,7 +34,7 @@ export function StockView() {
             id: "name",
             header: t("table.productVariation"),
             cell: (r) => (
-                <Link href={`/products/${r.product_id}` as never} className="text-primary hover:underline">
+                <Link href={`/products/${r.product_id}` as never} className="text-link hover:underline">
                     {r.name || "—"}
                 </Link>
             ),

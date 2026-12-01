@@ -63,7 +63,7 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
             )}
             {state.ok && <output className="text-success text-sm">{t("success")}</output>}
 
-            <Button type="submit" className="mt-1" disabled={pending || state.ok}>
+            <Button variant="primary" type="submit" className="mt-1" disabled={pending || state.ok}>
                 {pending || state.ok ? "…" : t("submit")}
             </Button>
         </form>

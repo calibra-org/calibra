@@ -1,4 +1,5 @@
 import { fillHostClass } from "@raayti/panel-kit/fill-page";
+import { PrimaryActionAudit } from "@raayti/panel-kit/primary-action-audit";
 import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
@@ -80,7 +81,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                                 shop={shop}
                                             />
                                             <main
-                                                className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6 dark:bg-transparent ${fillHostClass}`}
+                                                className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:px-6 md:py-5 ${fillHostClass}`}
                                             >
                                                 {children}
                                             </main>
@@ -89,6 +90,8 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                 </div>
                                 <SheetsHost />
                                 <Toaster />
+                                {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
+                                <PrimaryActionAudit />
                             </CommandMenuProvider>
                         </ShopInfoProvider>
                     </MoneyFormatProvider>

@@ -257,7 +257,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                             <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
                             {t("backToFilter")}
                         </Button>
-                        <Button size="lg" onClick={handleStart} disabled={startLoading || previewLoading}>
+                        <Button variant="primary" size="lg" onClick={handleStart} disabled={startLoading || previewLoading}>
                             {startLoading ? <Spinner /> : <FileDown className="size-4" aria-hidden />}
                             {t("generate")}
                         </Button>

@@ -279,7 +279,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                         <Button variant="outline" onClick={() => setExpiryOpen(false)}>
                             {t("bulk.cancel")}
                         </Button>
-                        <Button onClick={applyExpiry} disabled={bulk.isPending || expiryDate === ""}>
+                        <Button variant="primary" onClick={applyExpiry} disabled={bulk.isPending || expiryDate === ""}>
                             {t("bulk.apply")}
                         </Button>
                     </DialogFooter>

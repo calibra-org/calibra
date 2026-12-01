@@ -124,7 +124,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                         href={`/products/${r.productId}` as never}
                         title={label}
                         onClick={(event) => event.stopPropagation()}
-                        className="flex min-w-0 items-center gap-2 text-sm hover:text-primary hover:underline"
+                        className="flex min-w-0 items-center gap-2 text-sm hover:text-link hover:underline"
                     >
                         <ProductThumb src={r.productImage} />
                         <bdi className="truncate">{label}</bdi>
@@ -165,7 +165,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 return (
                     <p dir="auto" title={excerpt} className="flex min-w-0 items-center gap-1.5 text-start text-sm">
                         {r.reply !== null && r.reply.length > 0 ? (
-                            <CornerDownRight className="size-3.5 shrink-0 text-primary" aria-label={ctx.t("detail.hasReply")} />
+                            <CornerDownRight className="size-3.5 shrink-0 text-link" aria-label={ctx.t("detail.hasReply")} />
                         ) : null}
                         <span className="truncate">
                             {r.title !== null && r.title.length > 0 ? <span className="font-semibold">{r.title} · </span> : null}

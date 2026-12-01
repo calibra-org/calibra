@@ -56,7 +56,7 @@ interface StatCardProps {
  * `--warning` / `--danger`) so dark mode inherits automatically.
  */
 const ICON_STYLES: Record<StatCardTone, string> = {
-    default: "bg-primary/12 text-primary",
+    default: "bg-primary/12 text-link",
     success: "bg-success/14 text-success",
     info: "bg-info/14 text-info",
     warning: "bg-warning/16 text-warning",

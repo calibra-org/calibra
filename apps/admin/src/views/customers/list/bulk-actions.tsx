@@ -159,6 +159,7 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                                     {t("bulk.cancel")}
                                 </Button>
                                 <Button
+                                    variant="primary"
                                     onClick={submitTags}
                                     disabled={tagsMutation.isPending || parseTagInput(tagInput).length === 0}
                                     isLoading={tagsMutation.isPending}

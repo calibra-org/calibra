@@ -178,7 +178,7 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
                             <Button type="button" variant="outline" onClick={handleCancel}>
                                 {t("buttons.cancel")}
                             </Button>
-                            <Button type="button" onClick={handleConfirm} disabled={!hasSelection(selectedIds)}>
+                            <Button variant="primary" type="button" onClick={handleConfirm} disabled={!hasSelection(selectedIds)}>
                                 {t("buttons.select")}
                             </Button>
                         </div>

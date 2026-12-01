@@ -116,7 +116,13 @@ export function StatusChangeControl({ orderId, current, labels, labelFor }: Stat
                     ))}
                 </SelectContent>
             </Select>
-            <Button size="sm" onClick={apply} disabled={pick === null || mutation.isPending} isLoading={mutation.isPending}>
+            <Button
+                variant="primary"
+                size="sm"
+                onClick={apply}
+                disabled={pick === null || mutation.isPending}
+                isLoading={mutation.isPending}
+            >
                 {labels.apply}
             </Button>
         </div>

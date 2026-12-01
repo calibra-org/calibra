@@ -197,7 +197,7 @@ export function ReviewDetailSheet({
                             <Link
                                 prefetch={false}
                                 href={`/products/${review.productId}` as never}
-                                className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-primary hover:underline"
+                                className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
                             >
                                 <ProductThumb src={review.productImage} />
                                 <bdi className="truncate">{product}</bdi>
@@ -210,7 +210,7 @@ export function ReviewDetailSheet({
                                     <Link
                                         prefetch={false}
                                         href={`/customers/${review.customerId}` as never}
-                                        className="w-fit max-w-full truncate hover:text-primary hover:underline"
+                                        className="w-fit max-w-full truncate hover:text-link hover:underline"
                                     >
                                         <bdi>{review.reviewerName}</bdi>
                                     </Link>
@@ -381,7 +381,7 @@ function ActionButton({ icon: Icon, onClick, tone, primary = false, children }: 
     return (
         <Button
             size="sm"
-            variant={primary ? "default" : "outline"}
+            variant={primary ? "primary" : "outline"}
             onClick={onClick}
             className={cn(tone === "danger" && "text-danger hover:text-danger")}
         >

@@ -72,7 +72,7 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
                         {t("cancel")}
                     </Button>
-                    <Button onClick={submit} disabled={submitting}>
+                    <Button variant="primary" onClick={submit} disabled={submitting}>
                         {t("apply")}
                     </Button>
                 </SheetFooter>

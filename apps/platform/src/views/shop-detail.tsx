@@ -335,7 +335,11 @@ function Header({
                 }
                 actions={
                     <>
-                        <Button disabled={shop.status !== "active"} onClick={() => onAction({ action: "impersonate", shop })}>
+                        <Button
+                            variant="primary"
+                            disabled={shop.status !== "active"}
+                            onClick={() => onAction({ action: "impersonate", shop })}
+                        >
                             <UserCheck className="size-4" aria-hidden="true" />
                             {t("impersonate")}
                         </Button>

@@ -32,7 +32,7 @@ export interface UseColumnStateOptions {
     id: string;
     /** Initial visibility per column id. */
     defaultColumnVisibility?: Record<string, boolean>;
-    /** Initial density. Defaults to `"comfortable"`. */
+    /** Initial density. Defaults to `"cozy"` (`DEFAULT_DENSITY`). */
     defaultDensity?: DataTableDensity;
     /**
      * The page's own pinning — what `stickyColumns` used to hard-code. Applies until the operator

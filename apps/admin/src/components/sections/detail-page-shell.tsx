@@ -70,10 +70,10 @@ export function DetailPageShell({
 }: DetailPageShellProps) {
     const hasSidebar = sidebarSections !== undefined && sidebarSections.length > 0;
     return (
-        <section className="flex flex-col gap-6">
+        <section className="flex max-w-[72rem] flex-col gap-5">
             <PageHeader title={title} subtitle={subtitle} actions={headerActions} />
             {banner}
-            <div className={hasSidebar ? "grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]" : "grid grid-cols-1 gap-6"}>
+            <div className={hasSidebar ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid grid-cols-1 gap-5"}>
                 <DraggableSectionGrid storageKey={`${storageKeyPrefix}.main`} sections={mainSections} labels={labels} />
                 {hasSidebar && (
                     <DraggableSectionGrid

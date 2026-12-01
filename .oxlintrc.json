@@ -40,6 +40,28 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**"],
+            "rules": {
+                "raayti/single-primary-action": "error"
+            }
+        },
+        {
+            "files": [
+                "apps/admin/src/components/Topbar.tsx",
+                "apps/admin/src/components/Sidebar.tsx",
+                "apps/admin/src/components/MobileNav.tsx",
+                "apps/admin/src/components/AccountMenu.tsx",
+                "apps/admin/src/components/composer/**",
+                "apps/platform/src/components/Topbar.tsx",
+                "apps/platform/src/components/Sidebar.tsx",
+                "apps/platform/src/components/UserMenu.tsx",
+                "packages/panel-kit/src/empty-state/**"
+            ],
+            "rules": {
+                "raayti/no-primary-in-chrome": "error"
+            }
+        },
+        {
             "files": ["apps/admin/src/icons/**"],
             "rules": {
                 "raayti/icons-via-proxy": "off"
@@ -207,7 +229,9 @@
                 "raayti/no-raw-spinner-icon": "off",
                 "raayti/overlay-open-state": "off",
                 "raayti/field-font-size": "off",
-                "raayti/no-native-date-input": "off"
+                "raayti/no-native-date-input": "off",
+                "raayti/single-primary-action": "off",
+                "raayti/no-primary-in-chrome": "off"
             }
         }
     ]

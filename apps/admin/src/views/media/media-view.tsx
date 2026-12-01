@@ -324,7 +324,7 @@ export function MediaView({ openId }: MediaViewProps) {
                         })}
                     </p>
                 </div>
-                <Button type="button" onClick={() => setUploadOpen(true)}>
+                <Button variant="primary" type="button" onClick={() => setUploadOpen(true)}>
                     <Upload className="size-4" aria-hidden="true" />
                     {t("addButton")}
                 </Button>

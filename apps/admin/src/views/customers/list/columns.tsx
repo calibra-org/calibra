@@ -28,7 +28,7 @@ import type { AdminCustomer } from "#/lib/types";
 function Initials({ first, last }: { first: string; last: string }) {
     const value = `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
     return (
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-primary text-xs ring-1 ring-primary/15">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-link text-xs ring-1 ring-primary/15">
             {value}
         </span>
     );

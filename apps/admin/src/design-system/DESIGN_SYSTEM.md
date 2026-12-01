@@ -150,7 +150,14 @@ Single-select → `Combobox`. Multi-select → `MultiCombobox`. Async + entity-s
 
 ### 3.10 All Buttons feel the same
 
-One `Button` primitive. Variants: `default`, `secondary`, `outline`, `ghost`, `link`, `destructive`. Tones (compound variant): `default`, `success`, `warning`, `danger`. Sizes: `xs`, `sm`, `md` (default), `lg`, `icon`. Loading via `isLoading` prop (keeps width, swaps children for `<Spinner />`, sets `aria-busy`, disables pointer events). `asChild` via Radix Slot for polymorphism. **All callers use this `Button`** — no inline `<button class="px-2 py-1 …">` in views.
+One `Button` primitive. The look, the action hierarchy and the one-primary rule live in the design-system spec, [`apps/admin/docs/design-system.md`](../../docs/design-system.md) §5; this section only records the API.
+
+- **Variants:** `primary` (the one main action of a view, opt-in), `secondary` (**the default**), `outline`, `ghost`, `link`, `destructive`. `default` is the deprecated name of `primary` (alias for one release; `raayti/single-primary-action` reports it with an autofix).
+- **Tones** (compound): `default`, `success`, `warning`, `danger`. `variant="primary" tone="danger"` equals `destructive`.
+- **Sizes:** `xs` 24px, `sm` 28px (top bar, page header, toolbars, card headers), `md` 32px (default: forms, dialog footers), `lg` 36px (signed-out pages and the onboarding wizard only), `icon` / `icon-sm` / `icon-xs` 32 / 28 / 24 squares. A coarse pointer moves each up one step.
+- `Button` writes `data-variant` (`primary`, `secondary`, …, or `destructive` / the tone for a toned fill) next to `data-slot="button"`; the dev-only `PrimaryActionAudit` and Playwright read it.
+- `IconButton` defaults to `ghost`. `ToggleButton` is the pressed / selected control (`aria-pressed`, `bg-selected`) — a selected state is never a primary.
+- Loading via `isLoading` (keeps width, overlays a `<Spinner />`, sets `aria-busy`, blocks pointer events). `asChild` via Radix Slot for polymorphism. **All callers use this `Button`** — no inline `<button class="px-2 py-1 …">` in views.
 
 ### 3.11 No `useEffect` for derived state
 
@@ -173,60 +180,45 @@ Any overlay that opens for a target (a row, a request, `"new"`) is mounted as `<
 
 ## 4. Token reference
 
-### Status accent tokens (the most-used semantic surface)
+The values — the Raayti brand ramp, the violet-cast neutral ramp, the semantic layer, the type scale, radii, shadows and density — are specified in [`apps/admin/docs/design-system.md`](../../docs/design-system.md) §2–§4 and defined once in `src/styles/globals.css`. Components read the semantic names below; `raayti/semantic-tokens` bans raw palette utilities.
 
-| Utility | Light value | Dark value |
-|--- |--- |--- |
-| `bg-success` / `text-success` | hsl(152 64% 38%) — emerald | hsl(151 50% 53%) — desaturated, light |
-| `text-success-foreground` | white | near-black |
-| `bg-warning` / `text-warning` | hsl(35 92% 50%) — amber | hsl(39 77% 60%) — desaturated, light |
-| `text-warning-foreground` | near-black | near-black |
-| `bg-danger` / `text-danger` | hsl(0 84% 60%) — rose | hsl(0 76% 69%) — desaturated, light |
-| `text-danger-foreground` | white | near-black |
-| `bg-info` / `text-info` | hsl(210 95% 55%) — sky | hsl(209 88% 66%) — desaturated, light |
-| `text-info-foreground` | white | near-black |
-| `bg-destructive` | (alias of danger) | (alias of danger) |
-| `text-destructive-foreground` | white | near-black |
+### Surfaces and text
 
-### Surface tokens
-
-Dark mode is a Linear-style ladder with even, small lightness steps: sidebar `#0e0f11` → canvas `#121316` → card `#17181b` → popover `#1c1d21` → dialog `#212226`, with `#26272c` as the hover / selected tint, quiet `#2a2b30` hairlines and `#323339` field strokes. Status tones in dark are light, desaturated text colours that sit on their own translucent tint (`bg-success/12 text-success`); solid tone fills take near-black text.
-
-
-| Utility | Resolves to |
+| Utility | Role |
 |--- |--- |
-| `bg-background` | page canvas (off-white light / `#121316` dark) |
-| `text-foreground` | body text (near-black light / soft off-white `#e6e7e9` dark) |
-| `bg-card` | card surface (slightly elevated) |
-| `text-card-foreground` | body text on a card |
-| `bg-popover` | floating popover / menu surface (a step above card) |
-| `bg-dialog` | dialogs, sheets, the command palette (top of the ladder; white in light) |
-| `bg-field` | form-field fill — the page tone in light, a translucent lift in dark |
-| `text-popover-foreground` | body text on a popover |
-| `bg-muted` | inactive / secondary surface |
-| `text-muted-foreground` | secondary text |
-| `bg-accent` | hover surface |
-| `text-accent-foreground` | text on a hover surface |
-| `bg-primary` | brand action (indigo-violet 232 60% 60%) |
-| `text-primary-foreground` | white text on primary |
-| `bg-secondary` | neutral action |
-| `text-secondary-foreground` | body text on secondary |
+| `bg-sidebar` | the greyest plane: the inverted-L app frame (Ink `#0B0A14` in dark) |
+| `bg-background` | the app canvas (Cloud `#F5F4FA` light) |
+| `bg-card` | cards, table cards, inspectors |
+| `bg-popover` / `bg-dialog` | menus and selects / dialogs, sheets, the command palette |
+| `bg-field` | input fill (white light, a translucent lift dark) |
+| `bg-muted` / `bg-secondary` | quiet fills (skeletons, kbd) / the secondary button |
+| `bg-accent` | hover fill; rows use `bg-accent/60` |
+| `bg-selected` | selected row, active inspector target, checked item — never a ring |
+| `text-foreground` / `text-foreground-heading` | body text / h1, dialog titles, KPI values |
+| `text-muted-foreground` | secondary text: meta, helper, table headers, inactive nav |
+| `text-faint` | tertiary: placeholders, kbd hints, decorative meta (under 4.5:1 by design) |
+| `text-link` | accent text: links, active-tab text, accent icons. **`text-primary` is never used for text** |
+| `bg-primary` / `text-primary-foreground` | fills only: the primary button, switch on, checkbox checked, progress |
 
-### Lines + rings
+### Lines and focus
 
-| Utility | Resolves to |
+| Utility | Role |
 |--- |--- |
-| `border-border` | the universal divider colour |
-| `border-input` | form-control border |
-| `ring-ring` | focus ring (brand-coloured) |
+| `border-border` | the hairline on every divider and card edge |
+| `border-input` | field strokes, outline buttons, checkboxes |
+| `outline-ring` / `ring-ring` | focus: buttons, tabs and links take a 2px outline with an offset; inputs `border-ring ring-2 ring-ring/20` |
 
-### Sidebar (admin chrome)
+### Status tones
 
-`bg-sidebar`, `text-sidebar-foreground`, `bg-sidebar-primary`, `bg-sidebar-accent`, `border-sidebar-border`, `ring-sidebar-ring`.
+`success`, `warning`, `danger`, `info` (and the `destructive` alias of `danger`), each with a `*-foreground`. Used muted only: a 6px dot, tone text, or a `/10` (light) `/14` (dark) tint. The only solid tone fill is the danger confirm button.
 
-### Charts
+### Type
 
-`stroke-chart-1`, `fill-chart-1` through `chart-5`.
+`text-micro` 11 · `text-meta` 12 · `text-ui` 13 (the default) · `text-body` 14 · `text-heading` 16 · `text-page` 18 · `text-kpi` 22, with taller Persian line heights. `cn()` (`@raayti/panel-kit/cn`) knows these names, so `text-ui text-muted-foreground` keeps both.
+
+### Sidebar and charts
+
+`bg-sidebar`, `text-sidebar-foreground`, `bg-sidebar-primary` (the Raayti Purple mark tile), `bg-sidebar-accent` (the neutral active item), `border-sidebar-border`. Charts: `chart-1` is the one brand series, `chart-2` the dashed comparison; the status, device and Web Vitals hex tokens keep their meaning palettes.
 
 ---
 
@@ -384,5 +376,8 @@ Same shape as above, plus:
 | RTL-safe logical utilities | `raayti/logical-utilities` | `warn` |
 | Import sort | `oxfmt` `sortImports` | on (applied by `pnpm format:fix`) |
 | Next.js + React rule sets | oxlint `nextjs` / `react` plugins | `correctness` at `error` |
+| At most one filled primary per module, outside overlays; `variant="default"` renamed | `raayti/single-primary-action` | `error` in both panels |
+| No primary in the chrome (top bar, sidebar, Composer entry, empty states) | `raayti/no-primary-in-chrome` | `error` |
+| At most one visible primary per view at runtime | `PrimaryActionAudit` (dev only, `@raayti/panel-kit/primary-action-audit`) + `tests/e2e/primary-actions.spec.ts` | warns in the console; e2e asserts silence |
 
 Run all checks: `pnpm lint` from the repo root.

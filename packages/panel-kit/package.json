@@ -18,6 +18,10 @@
             "types": "./src/lib/motion.ts",
             "import": "./src/lib/motion.ts"
         },
+        "./cn": {
+            "types": "./src/lib/cn.ts",
+            "import": "./src/lib/cn.ts"
+        },
         "./table": {
             "types": "./src/table.tsx",
             "import": "./src/table.tsx"

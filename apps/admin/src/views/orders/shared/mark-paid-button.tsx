@@ -72,7 +72,12 @@ export function MarkPaidButton({ order, size = "sm", className }: MarkPaidButton
                         <Button variant="ghost" onClick={() => setOpen(false)}>
                             {t("cancel")}
                         </Button>
-                        <Button onClick={onConfirm} disabled={markPaid.isPending} data-testid="mark-paid-confirm">
+                        <Button
+                            variant="primary"
+                            onClick={onConfirm}
+                            disabled={markPaid.isPending}
+                            data-testid="mark-paid-confirm"
+                        >
                             {t("confirm")}
                         </Button>
                     </AlertDialogFooter>

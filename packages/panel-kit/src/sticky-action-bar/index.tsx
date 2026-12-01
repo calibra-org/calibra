@@ -1,8 +1,8 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
+import { cn } from "../lib/cn";
 import { useEnterAnimatedOpen } from "../lib/motion";
 
 export interface StickyActionBarProps {
@@ -136,7 +136,7 @@ export function StickyActionBar({
             >
                 <div
                     className={cn(
-                        "flex items-center gap-3 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-sm shadow-xl backdrop-blur-sm",
+                        "flex items-center gap-3 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-ui shadow-popover backdrop-blur-sm",
                         className,
                     )}
                 >

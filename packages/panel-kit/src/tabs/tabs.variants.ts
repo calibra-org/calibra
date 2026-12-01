@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "../lib/tv";
 
 export type TabsVariant = "default" | "line" | "ghost";
 
@@ -15,13 +15,13 @@ export type TabsVariant = "default" | "line" | "ghost";
  */
 export const tabs = tv({
     slots: {
-        list: "relative inline-flex orientation-vertical:h-fit orientation-horizontal:min-h-9 w-fit orientation-vertical:flex-col items-center justify-start text-muted-foreground",
+        list: "relative inline-flex orientation-vertical:h-fit orientation-horizontal:min-h-8 w-fit orientation-vertical:flex-col items-center justify-start text-muted-foreground",
         trigger: [
-            "relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 font-medium text-sm outline-none",
+            "relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 font-medium text-ui outline-none",
             "transition-colors duration-(--duration-fast) ease-out motion-reduce:transition-none",
             "text-muted-foreground not-[[data-disabled]]:hover:text-foreground",
-            "focus-visible:ring-[3px] focus-visible:ring-ring/40",
-            "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+            "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2",
+            "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60",
             "orientation-vertical:w-full orientation-vertical:justify-start",
             "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         ].join(" "),
@@ -34,14 +34,14 @@ export const tabs = tv({
     variants: {
         variant: {
             default: {
-                list: "gap-1 rounded-lg bg-muted p-1",
-                trigger: "data-[active]:text-foreground",
+                list: "gap-0.5 rounded-md bg-muted p-0.5",
+                trigger: "h-6 data-[active]:text-foreground",
                 indicator:
-                    "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-md bg-background shadow-sm dark:bg-accent",
+                    "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-[5px] border border-border bg-card dark:bg-accent",
             },
             line: {
                 list: "gap-1 rounded-none bg-transparent",
-                trigger: "h-10 rounded-none px-3 pb-2 data-[active]:text-foreground",
+                trigger: "h-9 rounded-none px-2.5 data-[active]:text-foreground",
                 indicator: "bottom-[-1px] h-[2px] rounded-full bg-foreground",
             },
             ghost: {

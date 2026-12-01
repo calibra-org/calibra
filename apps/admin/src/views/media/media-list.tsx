@@ -83,7 +83,7 @@ export function MediaList({
         const key = isFiltering ? "noResults" : "empty";
         return (
             <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -156,7 +156,7 @@ export function MediaList({
                                                     onClick={() => onRowOpen(row)}
                                                     className={cn(
                                                         "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-primary" : "text-foreground hover:text-primary",
+                                                        isActive ? "text-link" : "text-foreground hover:text-link",
                                                     )}
                                                 >
                                                     {display}

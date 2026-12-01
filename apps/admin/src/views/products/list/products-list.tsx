@@ -523,7 +523,7 @@ export function ProductsList() {
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button onClick={() => router.push("/products/new" as never)}>
+                    <Button variant="primary" onClick={() => router.push("/products/new" as never)}>
                         <Plus className="size-4" aria-hidden="true" />
                         {t("addProduct")}
                     </Button>

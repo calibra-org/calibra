@@ -235,6 +235,7 @@ export function DataTableViewOptions({
                                 {rt("resetCancel")}
                             </Button>
                             <Button
+                                variant="primary"
                                 type="button"
                                 onClick={() => {
                                     onReset();

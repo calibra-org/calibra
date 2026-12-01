@@ -177,7 +177,7 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
                         <Button variant="outline" onClick={() => setConvertOpen(false)}>
                             {t("cancel")}
                         </Button>
-                        <Button onClick={onSubmitConvert} disabled={convert.isPending}>
+                        <Button variant="primary" onClick={onSubmitConvert} disabled={convert.isPending}>
                             {t("detail.convertToAccount")}
                         </Button>
                     </DialogFooter>

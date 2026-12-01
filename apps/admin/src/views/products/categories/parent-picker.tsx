@@ -151,7 +151,7 @@ function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionPr
                     /{slug}
                 </span>
             )}
-            {selected && <Check className="size-3.5 text-primary" aria-hidden="true" />}
+            {selected && <Check className="size-3.5 text-link" aria-hidden="true" />}
         </button>
     );
 }

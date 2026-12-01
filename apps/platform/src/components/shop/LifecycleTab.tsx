@@ -130,7 +130,7 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                     <Button
                         size="sm"
                         tone={primary === "suspend" ? "danger" : undefined}
-                        variant={primary === "suspend" ? "outline" : "default"}
+                        variant={primary === "suspend" ? "outline" : "primary"}
                         onClick={() => onAction({ action: primary, shop })}
                     >
                         {t(`menu_${primary}`)}

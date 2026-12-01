@@ -199,7 +199,13 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                         <Button variant="outline" onClick={() => requestClose(false)}>
                             {tc("cancel")}
                         </Button>
-                        <Button type="submit" form="plan-editor" disabled={!dirty && !creating} isLoading={save.isPending}>
+                        <Button
+                            variant="primary"
+                            type="submit"
+                            form="plan-editor"
+                            disabled={!dirty && !creating}
+                            isLoading={save.isPending}
+                        >
                             {tc("save")}
                         </Button>
                     </div>

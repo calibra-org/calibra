@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { cn } from "@raayti/shared";
 import type { Locale } from "@raayti/shared/i18n";
 import { Boxes, ExternalLink, Eye, Save, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,6 +26,7 @@ import { formatDate, formatWithPattern, getActiveDateTimeConfig } from "#/lib/fo
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateProduct, useUpdateProduct } from "#/lib/products/mutations";
 import { useProduct, useSlugAvailability } from "#/lib/products/queries";
+import { cn } from "#/lib/utils";
 
 import { ConflictDialog } from "./conflict-dialog";
 import { Field, ToggleRow } from "./form-primitives";
@@ -401,7 +401,13 @@ function SaveButton({ isNew, isMutating, onSave }: { isNew: boolean; isMutating:
     const isSubmitting = isFormSubmitting || isMutating;
 
     return (
-        <Button type="button" onClick={onSave} disabled={(!isDirty && !isNew) || isSubmitting} className="min-w-28">
+        <Button
+            variant="primary"
+            type="button"
+            onClick={onSave}
+            disabled={(!isDirty && !isNew) || isSubmitting}
+            className="min-w-28"
+        >
             {isSubmitting ? <Spinner size="sm" /> : <Save className="size-3.5" aria-hidden="true" />}
             {isNew ? t("actions.create") : t("actions.save")}
         </Button>

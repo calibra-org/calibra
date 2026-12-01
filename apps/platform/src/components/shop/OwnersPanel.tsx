@@ -138,13 +138,16 @@ function AddOwnerDialog({
             description={credentials ? undefined : t("addBody")}
             footer={
                 credentials ? (
-                    <Button onClick={() => onOpenChange(false)}>{t("done")}</Button>
+                    <Button variant="primary" onClick={() => onOpenChange(false)}>
+                        {t("done")}
+                    </Button>
                 ) : (
                     <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("cancel")}
                         </Button>
                         <Button
+                            variant="primary"
                             disabled={!valid}
                             isLoading={add.isPending}
                             data-testid="owners-add-confirm"
@@ -220,6 +223,7 @@ function RemoveOwnerDialog({
                         {tc("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         tone="danger"
                         isLoading={remove.isPending}
                         onClick={() =>

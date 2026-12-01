@@ -39,7 +39,7 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
                     {state.error}
                 </p>
             )}
-            <Button type="submit" className="mt-1" disabled={pending}>
+            <Button variant="primary" type="submit" className="mt-1" disabled={pending}>
                 {pending ? "…" : t("submit")}
             </Button>
         </form>

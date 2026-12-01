@@ -1,5 +1,6 @@
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 /**
  * When fill mode is active: at least `md` wide and 40rem (640px) tall. Below it a table squeezed

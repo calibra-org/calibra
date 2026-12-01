@@ -27,11 +27,12 @@ interface CountTabsProps<K extends string> {
 }
 
 /**
- * The admin's one status-tab strip with counts (orders, coupons, customers, products, reviews).
- * Line-variant tabs whose label is followed by a muted parenthetical count.
+ * The admin's one status-tab strip with counts (orders, coupons, customers, products, reviews,
+ * the taxonomy workbenches). Line-variant tabs (spec §6.2) whose label is followed by a faint
+ * `text-micro` count with no parentheses.
  *
  * Layout-stable by construction: the count slot is always rendered ({@link TabCount} shows a muted
- * `(–)` until the first count lands), counts are remembered across refetches
+ * `–` until the first count lands), counts are remembered across refetches
  * ({@link useStableCounts}), and the trigger keeps one font weight active or not — so switching tabs
  * or refetching counts never re-measures the strip.
  */
@@ -47,15 +48,15 @@ export function CountTabs<K extends string>({
     const counts = useStableCounts<K>(Object.fromEntries(tabs.map((tab) => [tab.key, tab.count])) as Partial<Record<K, number>>);
     return (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
-            <TabsList scrollable={scrollable} className={cn("gap-3 px-0", listClassName)}>
+            <TabsList scrollable={scrollable} className={cn("gap-4 px-0", listClassName)}>
                 {tabs.map((tab) => (
                     <TabsTrigger key={tab.key} value={tab.key} className="px-0">
                         <span>{tab.label}</span>
                         <TabCount
                             count={counts[tab.key]}
-                            format={(count) => `(${formatNumber(count, locale)})`}
-                            placeholder="(–)"
-                            className="ms-1 text-muted-foreground/80"
+                            format={(count) => formatNumber(count, locale)}
+                            placeholder="–"
+                            className="min-w-4 text-faint text-micro"
                         />
                     </TabsTrigger>
                 ))}

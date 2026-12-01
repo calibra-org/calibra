@@ -135,6 +135,7 @@ export function TaxRatesView() {
                         </SelectContent>
                     </Select>
                     <Button
+                        variant="primary"
                         size="sm"
                         className="gap-1.5"
                         onClick={() => setEditing("new")}
@@ -409,7 +410,7 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                     <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button type="submit" form="tax-rate-form" isLoading={pending}>
+                    <Button variant="primary" type="submit" form="tax-rate-form" isLoading={pending}>
                         {commonT("save")}
                     </Button>
                 </>

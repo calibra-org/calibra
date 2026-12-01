@@ -165,7 +165,7 @@ export function ShippingMethodDialog({
                     <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button type="submit" form={formId} isLoading={pending}>
+                    <Button variant="primary" type="submit" form={formId} isLoading={pending}>
                         {commonT("save")}
                     </Button>
                 </>

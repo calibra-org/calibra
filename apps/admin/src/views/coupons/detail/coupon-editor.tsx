@@ -9,7 +9,7 @@ import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
-import { Button, IconButton } from "#/components/ui/button";
+import { Button, IconButton, ToggleButton } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
     DropdownMenu,
@@ -626,7 +626,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                             </DropdownMenu>
                         )}
                         {dirty && (
-                            <Button type="button" onClick={onSave} disabled={saving || saveBlocked} size="sm">
+                            <Button variant="primary" type="button" onClick={onSave} disabled={saving || saveBlocked} size="sm">
                                 <Save className="me-2 size-4" aria-hidden="true" />
                                 {isNew ? t("dirtyBar.create") : t("dirtyBar.save")}
                             </Button>
@@ -879,15 +879,14 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
                 {(["percent", "fixed_cart", "fixed_product", "free_shipping"] as CouponDiscountType[]).map((type) => (
-                    <Button
+                    <ToggleButton
                         key={type}
-                        type="button"
-                        variant={form.discountType === type ? "default" : "outline"}
                         size="sm"
-                        onClick={() => update("discountType", type)}
+                        pressed={form.discountType === type}
+                        onPressedChange={() => update("discountType", type)}
                     >
                         {tList(`discountType.${type}`)}
-                    </Button>
+                    </ToggleButton>
                 ))}
             </div>
             <FieldError id="discount-type-error" message={errors.discountType} />

@@ -84,6 +84,7 @@ export function FiltersApply({ children, className }: { children?: ReactNode; cl
     const { state, actions } = useFilters();
     return (
         <Button
+            variant="primary"
             type="button"
             size="sm"
             className={cn("h-7 px-3 text-xs", className)}

@@ -11,15 +11,14 @@ import { cn } from "#/lib/utils";
  * can never push the column past the viewport.
  */
 export const workbenchGridClass =
-    "grid grid-cols-1 gap-5 xl:grid-cols-[360px_minmax(0,1fr)] xl:fill-page:min-h-0 xl:fill-page:flex-1 xl:fill-page:grid-rows-[minmax(0,1fr)]";
+    "grid grid-cols-1 gap-3 xl:grid-cols-[360px_minmax(0,1fr)] xl:fill-page:min-h-0 xl:fill-page:flex-1 xl:fill-page:grid-rows-[minmax(0,1fr)]";
 
 /**
  * The list card beside the inspector. On a `<FillPage>` at `xl` (two columns) the grid row takes the
  * height left under the page header and the card fills it; its {@link workbenchScrollClass} region
  * scrolls. Stacked (below `xl`) the inspector sits above the list, so the page scrolls instead.
  */
-export const workbenchListClass =
-    "flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm xl:fill-page:min-h-0";
+export const workbenchListClass = "flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 xl:fill-page:min-h-0";
 
 /**
  * The rows region of a workbench list: in two-column fill mode it takes the card's remaining height

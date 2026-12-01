@@ -1,10 +1,10 @@
 "use client";
 
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronsUpDown } from "../icons";
+import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 import { Spinner } from "../spinner";
 
@@ -40,11 +40,11 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
         <BaseSelect.Trigger
             data-slot="select-trigger"
             className={cn(
-                "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-field px-2.5 py-1 text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
                 "hover:border-ring/40",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                 "data-[popup-open]:border-ring",
-                "disabled:cursor-not-allowed disabled:opacity-50",
+                "disabled:cursor-not-allowed disabled:opacity-60",
                 className,
             )}
             {...props}
@@ -54,7 +54,7 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
                 {loading === true ? (
                     <Spinner className="text-muted-foreground" />
                 ) : (
-                    <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 )}
             </BaseSelect.Icon>
         </BaseSelect.Trigger>
@@ -81,7 +81,7 @@ export function SelectContent({ className, children, ...props }: ComponentProps<
                 <BaseSelect.Popup
                     data-slot="select-content"
                     className={cn(
-                        "max-h-80 w-(--anchor-width) max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-popover outline-none",
+                        "max-h-80 w-(--anchor-width) max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-popover outline-none",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}
@@ -100,7 +100,7 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
         <BaseSelect.Item
             data-slot="select-item"
             className={cn(
-                "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-sm py-1.5 ps-2 pe-2 text-sm outline-none",
+                "relative flex h-7 w-full cursor-pointer select-none items-center gap-2 rounded-md ps-2 pe-2 text-ui outline-none pointer-coarse:h-9",
                 "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
                 "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                 className,
@@ -136,7 +136,7 @@ export function SelectGroupLabel({ className, ...props }: ComponentProps<typeof 
     return (
         <BaseSelect.GroupLabel
             data-slot="select-group-label"
-            className={cn("px-2 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide", className)}
+            className={cn("flex h-6 items-center px-2 font-medium text-meta text-muted-foreground", className)}
             {...props}
         />
     );

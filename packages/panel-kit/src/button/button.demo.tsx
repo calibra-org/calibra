@@ -14,8 +14,8 @@ export function ButtonDemo() {
             <section className="flex flex-col gap-2">
                 <h3 className="font-medium text-sm">Variants</h3>
                 <div className="flex flex-wrap gap-2">
-                    <Button>Default</Button>
-                    <Button variant="secondary">Secondary</Button>
+                    <Button variant="primary">Primary</Button>
+                    <Button>Secondary (default)</Button>
                     <Button variant="outline">Outline</Button>
                     <Button variant="ghost">Ghost</Button>
                     <Button variant="link">Link</Button>
@@ -26,9 +26,15 @@ export function ButtonDemo() {
             <section className="flex flex-col gap-2">
                 <h3 className="font-medium text-sm">Tones (compounded with variant)</h3>
                 <div className="flex flex-wrap gap-2">
-                    <Button tone="success">Success</Button>
-                    <Button tone="warning">Warning</Button>
-                    <Button tone="danger">Danger</Button>
+                    <Button variant="primary" tone="success">
+                        Success
+                    </Button>
+                    <Button variant="primary" tone="warning">
+                        Warning
+                    </Button>
+                    <Button variant="primary" tone="danger">
+                        Danger
+                    </Button>
                     <Button variant="outline" tone="success">
                         Outline success
                     </Button>
@@ -66,7 +72,7 @@ export function ButtonDemo() {
                     <Button variant="outline" isLoading>
                         Always loading
                     </Button>
-                    <Button tone="danger" isLoading>
+                    <Button variant="primary" tone="danger" isLoading>
                         Saving…
                     </Button>
                 </div>

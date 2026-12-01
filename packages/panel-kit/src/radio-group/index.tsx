@@ -2,8 +2,9 @@
 
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 export interface RadioGroupProps extends ComponentProps<typeof BaseRadioGroup> {}
 
@@ -27,7 +28,7 @@ export function Radio({ className, children, ...props }: RadioProps) {
             className={cn(
                 "group relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:border-foreground/60",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 "data-[checked]:border-primary",
                 /** Expanded touch / click target on top of the visual circle. */
@@ -64,7 +65,7 @@ export function RadioCard({ className, children, ...props }: RadioProps) {
             className={cn(
                 "group flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-field px-3.5 py-3 text-start outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:bg-accent/40",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "data-[checked]:border-primary data-[checked]:bg-primary/5",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 className,

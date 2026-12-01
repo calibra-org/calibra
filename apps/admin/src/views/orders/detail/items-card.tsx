@@ -175,7 +175,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
 
             {dirtyCount > 0 && (
                 <div className="sticky bottom-2 z-10 mt-2 flex items-center justify-between rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm shadow-sm">
-                    <span className="text-primary">{tItems("dirtyBar", { count: dirtyCount })}</span>
+                    <span className="text-link">{tItems("dirtyBar", { count: dirtyCount })}</span>
                     <div className="flex items-center gap-2">
                         <Button size="sm" variant="ghost" onClick={onCancelAll}>
                             {tItems("cancelAll")}

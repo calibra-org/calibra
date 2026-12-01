@@ -94,7 +94,7 @@ function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
     const t = useTranslations("Brands.inspector.empty");
     return (
         <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
                 <BookmarkPlus className="size-6" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">
@@ -243,7 +243,7 @@ function InspectorForm({
                                     setSlugTouched(false);
                                     updateLocalized("slug", slugify(draft.name[locale] ?? ""), locale);
                                 }}
-                                className="inline-flex items-center gap-1 text-primary text-xs hover:underline"
+                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
                                 <Wand2 className="size-3" aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
@@ -287,7 +287,7 @@ function InspectorForm({
                 <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
+                <Button variant="primary" type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
                     <Save className="size-4" aria-hidden="true" />
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>

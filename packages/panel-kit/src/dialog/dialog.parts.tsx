@@ -1,9 +1,9 @@
 "use client";
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@raayti/shared";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 
+import { cn } from "../lib/cn";
 import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
@@ -41,7 +41,7 @@ DialogClose.displayName = "DialogClose";
 export interface DialogContentProps extends ComponentProps<typeof BaseDialog.Popup> {
     /** Hide the built-in × close affordance. Esc + backdrop click still close the dialog. */
     hideClose?: boolean;
-    /** Width cap. Default `md` (28rem). */
+    /** Width cap (spec §6.9): `sm` 400, `md` 480 (default), `lg` 640, `xl` 800px. */
     size?: "sm" | "md" | "lg" | "xl";
     /** Extra classes for the backdrop (scrim). */
     backdropClassName?: string;
@@ -50,10 +50,10 @@ export interface DialogContentProps extends ComponentProps<typeof BaseDialog.Pop
 }
 
 const SIZE_CLASS: Record<NonNullable<DialogContentProps["size"]>, string> = {
-    sm: "max-w-sm",
-    md: "max-w-lg",
-    lg: "max-w-2xl",
-    xl: "max-w-4xl",
+    sm: "max-w-[25rem]",
+    md: "max-w-[30rem]",
+    lg: "max-w-[40rem]",
+    xl: "max-w-[50rem]",
 };
 
 /**
@@ -84,7 +84,7 @@ export const MODAL_BACKDROP_CLASS = cn(
  */
 export const MODAL_POPUP_CLASS = cn(
     "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2rem)] flex-col gap-4 overflow-y-auto",
-    "group/dialog rounded-lg border border-border bg-dialog p-6 text-dialog-foreground shadow-modal outline-none",
+    "group/dialog rounded-xl border border-border bg-dialog p-5 text-dialog-foreground shadow-modal outline-none",
     "transition-[opacity,translate,scale] duration-(--duration-overlay) ease-overlay",
     "motion-reduce:transition-opacity motion-reduce:data-[starting-style]:translate-none motion-reduce:data-[starting-style]:scale-none motion-reduce:data-[ending-style]:translate-none motion-reduce:data-[ending-style]:scale-none",
     "data-[starting-style]:-translate-y-3 data-[starting-style]:scale-96 data-[starting-style]:opacity-0",
@@ -154,7 +154,11 @@ DialogFooter.displayName = "DialogFooter";
 
 export function DialogTitle({ className, ...props }: ComponentProps<typeof BaseDialog.Title>) {
     return (
-        <BaseDialog.Title data-slot="dialog-title" className={cn("font-semibold text-lg leading-snug", className)} {...props} />
+        <BaseDialog.Title
+            data-slot="dialog-title"
+            className={cn("font-semibold text-foreground-heading text-heading", className)}
+            {...props}
+        />
     );
 }
 DialogTitle.displayName = "DialogTitle";
@@ -163,7 +167,7 @@ export function DialogDescription({ className, ...props }: ComponentProps<typeof
     return (
         <BaseDialog.Description
             data-slot="dialog-description"
-            className={cn("text-muted-foreground text-sm", className)}
+            className={cn("text-body text-muted-foreground", className)}
             {...props}
         />
     );
@@ -209,7 +213,7 @@ export function DialogBody({ className, isLoading, children, ...props }: Compone
             data-slot="dialog-body"
             data-more-below={moreBelow ? "" : undefined}
             className={cn(
-                "-mx-6 -my-1 min-h-0 shrink overflow-y-auto px-6 py-1",
+                "-mx-5 -my-1 min-h-0 shrink overflow-y-auto px-5 py-1",
                 "data-[more-below]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]",
                 className,
             )}

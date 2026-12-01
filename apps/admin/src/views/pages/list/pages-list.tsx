@@ -189,14 +189,15 @@ export function PagesList() {
                             </Button>
                         ) : null}
                         {composable ? (
-                            <Button asChild>
+                            <Button variant="primary" asChild>
                                 <Link href={"/pages/new" as never}>
                                     <Plus className="me-2 size-4" aria-hidden="true" />
                                     {t("newPage")}
                                 </Link>
                             </Button>
                         ) : (
-                            <Button disabled>
+                            // oxlint-disable-next-line raayti/single-primary-action -- the disabled twin of the "New page" link, for templates that cannot be composed
+                            <Button variant="primary" disabled>
                                 <Plus className="me-2 size-4" aria-hidden="true" />
                                 {t("newPage")}
                             </Button>
@@ -215,7 +216,7 @@ export function PagesList() {
                     <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{t("notComposable.title")}</span>
                         <span className="text-muted-foreground">{t("notComposable.body")}</span>
-                        <Link href={"/design" as never} className="self-start font-medium text-primary hover:underline">
+                        <Link href={"/design" as never} className="self-start font-medium text-link hover:underline">
                             {t("notComposable.designLink")}
                         </Link>
                     </div>

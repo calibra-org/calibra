@@ -20,7 +20,7 @@ interface DetailHeaderProps {
 function Initials({ first, last }: { first: string; last: string }) {
     const value = `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
     return (
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-base text-primary ring-1 ring-primary/20">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-base text-link ring-1 ring-primary/20">
             {value}
         </span>
     );

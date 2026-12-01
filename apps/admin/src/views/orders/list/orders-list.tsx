@@ -470,7 +470,7 @@ export function OrdersList() {
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button onClick={() => router.push("/orders/new" as never)}>
+                    <Button variant="primary" onClick={() => router.push("/orders/new" as never)}>
                         <Plus className="size-4" aria-hidden="true" />
                         {t("newOrder")}
                     </Button>

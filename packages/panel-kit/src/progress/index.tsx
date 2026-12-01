@@ -1,5 +1,6 @@
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
 
 import { type ProgressIndicatorVariants, progressIndicator } from "./progress.variants";
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { Button } from "../button";
 import { Card, CardContent } from "../card";
 import { type LucideIcon, X } from "../icons";
+import { cn } from "../lib/cn";
 
 const STORAGE_PREFIX = "raayti.hints.";
 
@@ -104,12 +104,12 @@ export function OnboardingHint({
                     </button>
                 ) : null}
                 <CardContent className="flex flex-col items-start gap-4 pt-6 sm:flex-row sm:items-center">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-link">
                         <Icon className="size-6" aria-hidden="true" />
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <h3 className="font-semibold text-foreground text-sm">{title}</h3>
-                        <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
+                        <h3 className="font-semibold text-body text-foreground">{title}</h3>
+                        <p className="text-muted-foreground text-ui">{description}</p>
                     </div>
                     <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                         {cta !== undefined && (
@@ -122,7 +122,7 @@ export function OnboardingHint({
                                 href={learnMore.href}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="text-primary text-xs hover:underline"
+                                className="text-link text-meta hover:underline"
                             >
                                 {learnMore.label}
                             </a>
@@ -135,7 +135,7 @@ export function OnboardingHint({
 
     return (
         <div className={cn("relative flex items-start gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm", className)}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-link">
                 <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -144,7 +144,7 @@ export function OnboardingHint({
                 {(cta !== undefined || learnMore !== undefined) && (
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                         {cta !== undefined && (
-                            <button type="button" onClick={cta.onClick} className="text-primary text-xs hover:underline">
+                            <button type="button" onClick={cta.onClick} className="text-link text-meta hover:underline">
                                 {cta.label}
                             </button>
                         )}
@@ -153,7 +153,7 @@ export function OnboardingHint({
                                 href={learnMore.href}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="text-primary text-xs hover:underline"
+                                className="text-link text-meta hover:underline"
                             >
                                 {learnMore.label}
                             </a>

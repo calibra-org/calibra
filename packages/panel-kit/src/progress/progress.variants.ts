@@ -1,4 +1,6 @@
-import { tv, type VariantProps } from "tailwind-variants";
+import { type VariantProps } from "tailwind-variants";
+
+import { tv } from "../lib/tv";
 
 /** Progress bar indicator tones. Maps to semantic accent utilities — no raw colour names. */
 export const progressIndicator = tv({

@@ -63,7 +63,7 @@ export function BulkCategoryDialog({ open, onOpenChange, ids, onApplied }: BulkC
                     <Button variant="outline" onClick={() => close(false)}>
                         {t("cancel")}
                     </Button>
-                    <Button onClick={apply} disabled={!canApply} isLoading={mutation.isPending}>
+                    <Button variant="primary" onClick={apply} disabled={!canApply} isLoading={mutation.isPending}>
                         {t("apply")}
                     </Button>
                 </>

@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
+import { Button, IconButton, ToggleButton } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -84,7 +84,7 @@ export function DeliverySlotsDialog({
                     <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button type="submit" form={formId} isLoading={save.isPending} disabled={!query.data}>
+                    <Button variant="primary" type="submit" form={formId} isLoading={save.isPending} disabled={!query.data}>
                         {commonT("save")}
                     </Button>
                 </>
@@ -177,16 +177,9 @@ export function DeliverySlotsEditor({
                     {WEEKDAYS_SATURDAY_FIRST.map((day) => {
                         const on = draft.deliveryDays.includes(day);
                         return (
-                            <Button
-                                key={day}
-                                type="button"
-                                size="sm"
-                                variant={on ? "default" : "outline"}
-                                aria-pressed={on}
-                                onClick={() => toggleDay(day)}
-                            >
+                            <ToggleButton key={day} size="sm" pressed={on} onPressedChange={() => toggleDay(day)}>
                                 {t(`weekdays.${day}`)}
-                            </Button>
+                            </ToggleButton>
                         );
                     })}
                 </div>

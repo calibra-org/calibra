@@ -139,7 +139,7 @@ function DateTimeSaveBar({
                 <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
                     {t("discard")}
                 </Button>
-                <Button type="submit" disabled={!canSave} isLoading={isPending}>
+                <Button variant="primary" type="submit" disabled={!canSave} isLoading={isPending}>
                     {tRoot("save")}
                 </Button>
             </div>
@@ -266,7 +266,7 @@ function TokenLegend({ tokens, t }: { tokens: readonly string[]; t: (key: string
                 href={DOCS_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-block text-primary text-xs underline underline-offset-2"
+                className="mt-3 inline-block text-link text-xs underline underline-offset-2"
             >
                 {t("docsLink")}
             </a>

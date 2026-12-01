@@ -11,5 +11,14 @@ export type InspectorVariant = "card" | "plain";
  * visually identical across both surfaces and avoids a card-inside-a-sheet double border.
  */
 export function inspectorFormClassName(variant: InspectorVariant = "card"): string {
-    return cn("flex h-full flex-col gap-5", variant === "card" && "rounded-2xl border border-border/60 bg-card p-5 shadow-sm");
+    return cn("flex h-full flex-col gap-5", variant === "card" && "rounded-lg border border-border bg-card p-4");
+}
+
+/**
+ * The design-system inspector panel (spec §6.4), the shape the tag inspector uses: no padding of its
+ * own — its header (`h-11 px-4 border-b`), body (`p-4`) and footer (`px-4 py-3 border-t`) carry it.
+ * `card` is the 360px aside's hairline card; `plain` sits inside the detail sheet's own chrome.
+ */
+export function inspectorPanelClassName(variant: InspectorVariant = "card"): string {
+    return cn("flex h-full min-h-0 flex-col", variant === "card" && "rounded-lg border border-border bg-card");
 }

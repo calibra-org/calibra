@@ -155,7 +155,7 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
                 </div>
             </div>
             <div className="flex justify-end">
-                <Button type="submit" disabled={!isDirty || isSubmitting} isLoading={isSubmitting}>
+                <Button variant="primary" type="submit" disabled={!isDirty || isSubmitting} isLoading={isSubmitting}>
                     {t("save")}
                 </Button>
             </div>

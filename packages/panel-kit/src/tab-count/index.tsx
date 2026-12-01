@@ -1,7 +1,8 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { type ComponentProps, useState } from "react";
+
+import { cn } from "../lib/cn";
 
 /** A per-tab count map; a key that is missing or `undefined` is "not known yet". */
 export type TabCounts<K extends string> = Partial<Record<K, number | undefined>>;

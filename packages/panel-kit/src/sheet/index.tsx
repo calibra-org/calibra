@@ -71,7 +71,7 @@ function containsSheetContent(children: ReactNode): boolean {
  *   title={t("orders.editOrder")}
  *   description={t("orders.editOrderSubtitle")}
  *   trigger={<Button>{t("orders.edit")}</Button>}
- *   footer={<Button onClick={save}>{t("common.save")}</Button>}
+ *   footer={<Button variant="primary" onClick={save}>{t("common.save")}</Button>}
  *   isLoading={query.isPending}
  * >
  *   <OrderEditForm orderId={id} />

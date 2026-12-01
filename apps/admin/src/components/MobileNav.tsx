@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { SidebarNav } from "#/components/Sidebar";
+import { SidebarBrand, SidebarFooterNav, SidebarNav } from "#/components/Sidebar";
 import { IconButton } from "#/components/ui/button";
 import { SheetBody, SheetContent, SheetHeader, SheetRoot, SheetTitle } from "#/components/ui/sheet";
-import { Box, Menu } from "#/icons";
+import { Menu } from "#/icons";
 
 /**
  * Below `md` the sidebar rail is hidden, so the topbar shows this menu button instead. It opens the
@@ -14,13 +14,13 @@ import { Box, Menu } from "#/icons";
  */
 export function MobileNav() {
     const t = useTranslations("Topbar");
-    const siteT = useTranslations("Site");
     const [open, setOpen] = useState(false);
 
     return (
         <SheetRoot open={open} onOpenChange={setOpen}>
             <IconButton
                 variant="ghost"
+                size="sm"
                 className="shrink-0 md:hidden"
                 aria-label={t("openNavigation")}
                 aria-expanded={open}
@@ -30,15 +30,13 @@ export function MobileNav() {
             </IconButton>
             <SheetContent side="start" size="sm" className="bg-sidebar text-sidebar-foreground">
                 <SheetHeader className="border-sidebar-border border-b">
-                    <SheetTitle className="flex items-center gap-2 text-base">
-                        <span className="grid size-7 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                            <Box className="size-4" aria-hidden="true" />
-                        </span>
-                        {siteT("name")}
+                    <SheetTitle>
+                        <SidebarBrand />
                     </SheetTitle>
                 </SheetHeader>
                 <SheetBody className="p-0">
                     <SidebarNav onNavigate={() => setOpen(false)} />
+                    <SidebarFooterNav onNavigate={() => setOpen(false)} />
                 </SheetBody>
             </SheetContent>
         </SheetRoot>

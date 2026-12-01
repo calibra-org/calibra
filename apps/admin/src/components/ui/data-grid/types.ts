@@ -15,26 +15,31 @@ import type { DataGridFeatures } from "./features";
 
 /**
  * Comfort levels for row + cell padding, persisted per table id in `localStorage` under
- * `admin.dataTable.<id>.density`. Defaults to `comfortable`.
+ * `admin.dataTable.<id>.density`. Defaults to `cozy` (44px, design-system spec §4.6).
  */
 export type DataTableDensity = "compact" | "cozy" | "comfortable";
 
+/** The density a table starts in until the operator picks another. */
+export const DEFAULT_DENSITY: DataTableDensity = "cozy";
+
 /**
- * Row height + cell padding per density. Every density leaves the same 40px content box
- * ({@link CELL_CLAMP_CLASS}: one line, or a primary line over a muted second line), so each row is
- * exactly its density's height whatever its cells hold.
+ * Row height, cell padding and content clamp per density (spec §4.6): `comfortable` 52px, `cozy` 44px
+ * (the default), `compact` 36px. Cozy and comfortable leave a 36px content box (one line, or a primary
+ * line over a muted second line); compact a 28px one, so it holds one line only. Each row is exactly its
+ * density's height whatever its cells hold.
  */
-export const DENSITY_CLASSES: Record<DataTableDensity, { row: string; cell: string }> = {
-    comfortable: { row: "h-16", cell: "px-4 py-3" },
-    cozy: { row: "h-14", cell: "px-3.5 py-2" },
-    compact: { row: "h-11", cell: "px-3 py-0.5" },
+export const DENSITY_CLASSES: Record<DataTableDensity, { row: string; cell: string; clamp: string }> = {
+    comfortable: { row: "h-13", cell: "px-3 py-2", clamp: "max-h-9" },
+    cozy: { row: "h-11", cell: "px-3 py-1", clamp: "max-h-9" },
+    compact: { row: "h-9", cell: "px-3 py-1", clamp: "max-h-7" },
 };
 
 /**
- * The wrapper around every body cell's content: capped at the 40px content box and clipped, so no
- * column can grow its row. The clip margin keeps focus rings and badges' shadows intact.
+ * The wrapper around every body cell's content, capped at its density's content box
+ * ({@link DENSITY_CLASSES}`[density].clamp`) and clipped, so no column can grow its row. The clip
+ * margin keeps focus rings and badges' shadows intact.
  */
-export const CELL_CLAMP_CLASS = "max-h-10 overflow-clip [overflow-clip-margin:4px]";
+export const CELL_CLAMP_CLASS = "overflow-clip [overflow-clip-margin:4px]";
 
 /**
  * Sort direction the table emits to the server. `desc` is encoded as a leading hyphen in the

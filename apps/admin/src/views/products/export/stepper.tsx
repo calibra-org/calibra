@@ -39,7 +39,7 @@ export function Stepper({ current, farthest, onStepClick }: StepperProps): React
                                 "flex items-center gap-2 rounded-full px-1.5 py-1.5 text-sm transition-colors xl:px-3",
                                 status === "current" && "px-3",
                                 status === "current" && "bg-primary text-primary-foreground",
-                                status === "complete" && "bg-primary/15 text-primary hover:bg-primary/25",
+                                status === "complete" && "bg-primary/15 text-link hover:bg-primary/25",
                                 status === "upcoming" && "bg-muted text-muted-foreground",
                                 clickable && "cursor-pointer",
                             )}

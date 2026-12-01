@@ -1,7 +1,8 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { useState } from "react";
+
+import { cn } from "../lib/cn";
 
 import { monogramLetter, resolveProviderLogo } from "./registry";
 

@@ -1,4 +1,6 @@
-import { tv, type VariantProps } from "tailwind-variants";
+import { type VariantProps } from "tailwind-variants";
+
+import { tv } from "../lib/tv";
 
 /** Spinner sizing — kept independent of icon-size utilities so a button-internal spinner can pick its own scale. */
 export const spinnerVariants = tv({

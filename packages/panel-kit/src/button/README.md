@@ -14,16 +14,21 @@ Tier-2 UI primitive. Canonical clickable affordance for the admin. **Every actio
 
 ## Variants
 
+The action hierarchy is the design-system spec's (`apps/admin/docs/design-system.md` §5): **one primary per view**, the top bar holds none, and a bare `<Button>` is `secondary`.
+
 | `variant` | `tone="default"` | `tone="success" / "warning" / "danger"` |
 |---|---|---|
-| `default` (filled) | brand primary fill | semantic tone fill |
-| `secondary` (filled neutral) | secondary surface | (tone ignored — secondary is the only tone here) |
-| `outline` | input-border outline | tone-coloured outline + tone text |
-| `ghost` | transparent + hover accent | tone text + tone-tinted hover |
-| `link` | primary-coloured underline | tone-coloured underline |
-| `destructive` | shortcut for `default` + `danger` | (use `default` + `tone="danger"` instead) |
+| `primary` (opt-in) | the brand fill — the view's one main action, a dialog's confirm. Disabled, it renders as secondary | semantic tone fill (`danger` = a destructive confirm) |
+| `secondary` (**default**) | subtle neutral fill | tone text on the neutral fill |
+| `outline` | hairline outline, transparent | tone-coloured outline + tone text |
+| `ghost` | transparent + hover fill | tone text + tone-tinted hover |
+| `link` | `text-link` underline | tone-coloured underline |
+| `destructive` | the danger fill (`primary` + `danger`) | — |
+| `default` | **deprecated** alias of `primary` (one release) | — |
 
-Sizes: `xs` (28px) / `sm` (32px) / `md` (36px, default) / `lg` (40px) / `icon` (36×36px square).
+Sizes: `xs` (24px) / `sm` (28px — top bar, page header, toolbars) / `md` (32px, default — forms, dialog footers) / `lg` (36px — signed-out pages only) / `icon` (32) / `icon-sm` (28) / `icon-xs` (24). A coarse pointer moves each up one step. The rendered element carries `data-variant` (the rank) for the dev-only `PrimaryActionAudit`.
+
+`IconButton` defaults to `ghost`. `ToggleButton` is the pressed / selected control (`bg-selected`), never a primary.
 
 ## Loading state
 

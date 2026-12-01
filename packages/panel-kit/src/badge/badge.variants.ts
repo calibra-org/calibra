@@ -1,24 +1,34 @@
-import { tv, type VariantProps } from "tailwind-variants";
+import { type VariantProps } from "tailwind-variants";
+
+import { tv } from "../lib/tv";
 
 /**
- * Badge variants. Like {@link buttonVariants} the surface combines `variant` (filled vs outline
- * vs secondary) and `tone` (default vs semantic status). `dot` swaps the badge for a compact
- * coloured pill with a leading dot — useful for status columns in dense tables.
+ * Badge variants (spec: `apps/admin/docs/design-system.md` §6.7). Calm by default: colour lives in a
+ * 6px dot or a faint tint, never a solid fill.
+ *
+ * - `secondary` (**default**) — the neutral label / chip (guest, type, variants): grey fill, muted text.
+ *   With a `tone` it becomes the **attention pill** (out of stock, payment failed): a `/10` tint
+ *   (`/14` in dark) with tone text. At most one per row.
+ * - `dot` — the **status pill** `StatusBadge` renders: hairline outline, plain text, a leading 6px
+ *   dot in the tone colour, no fill.
+ * - `outline` — a hairline label; a tone only colours its text.
+ * - `primary` — the filled violet count (the notification dot). `default` is its deprecated alias.
+ * - `destructive` — shorthand for the danger attention pill (no longer a solid red slab).
  */
 export const badgeVariants = tv({
     base: [
-        "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-md border px-2 py-0.5 font-medium text-xs",
-        "transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+        "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-sm border px-1.5 font-medium text-meta",
+        "transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
         "[&>svg]:pointer-events-none [&>svg]:size-3",
     ],
     variants: {
         variant: {
+            primary: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+            /** @deprecated Renamed `primary`. Kept as an alias for one release. */
             default: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-            secondary: "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-            outline: "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-            destructive:
-                "border-transparent bg-destructive text-destructive-foreground focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+            secondary: "border-transparent bg-secondary text-muted-foreground [a&]:hover:bg-secondary-hover",
+            outline: "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+            destructive: "rounded-full border-transparent bg-danger/10 px-2 text-danger dark:bg-danger/14",
         },
         tone: {
             default: "",
@@ -28,25 +38,31 @@ export const badgeVariants = tv({
             danger: "",
         },
         dot: {
-            true: "gap-1.5 ps-1.5",
+            true: "gap-1.5 rounded-full border-border bg-transparent px-2 text-foreground",
             false: "",
         },
     },
     compoundVariants: [
-        { variant: "default", tone: "info", class: "bg-info text-info-foreground" },
-        { variant: "default", tone: "success", class: "bg-success text-success-foreground" },
-        { variant: "default", tone: "warning", class: "bg-warning text-warning-foreground" },
-        { variant: "default", tone: "danger", class: "bg-danger text-danger-foreground" },
-        { variant: "secondary", tone: "info", class: "bg-info/15 text-info" },
-        { variant: "secondary", tone: "success", class: "bg-success/15 text-success" },
-        { variant: "secondary", tone: "warning", class: "bg-warning/15 text-warning" },
-        { variant: "secondary", tone: "danger", class: "bg-danger/15 text-danger" },
-        { variant: "outline", tone: "info", class: "border-info/40 text-info" },
-        { variant: "outline", tone: "success", class: "border-success/40 text-success" },
-        { variant: "outline", tone: "warning", class: "border-warning/40 text-warning" },
-        { variant: "outline", tone: "danger", class: "border-danger/40 text-danger" },
+        { variant: ["primary", "default"], tone: "info", class: "bg-info text-info-foreground" },
+        { variant: ["primary", "default"], tone: "success", class: "bg-success text-success-foreground" },
+        { variant: ["primary", "default"], tone: "warning", class: "bg-warning text-warning-foreground" },
+        { variant: ["primary", "default"], tone: "danger", class: "bg-danger text-danger-foreground" },
+        {
+            variant: "secondary",
+            tone: ["info", "success", "warning", "danger"],
+            dot: false,
+            class: "rounded-full px-2",
+        },
+        { variant: "secondary", tone: "info", dot: false, class: "bg-info/10 text-info dark:bg-info/14" },
+        { variant: "secondary", tone: "success", dot: false, class: "bg-success/10 text-success dark:bg-success/14" },
+        { variant: "secondary", tone: "warning", dot: false, class: "bg-warning/10 text-warning dark:bg-warning/14" },
+        { variant: "secondary", tone: "danger", dot: false, class: "bg-danger/10 text-danger dark:bg-danger/14" },
+        { variant: "outline", tone: "info", dot: false, class: "text-info" },
+        { variant: "outline", tone: "success", dot: false, class: "text-success" },
+        { variant: "outline", tone: "warning", dot: false, class: "text-warning" },
+        { variant: "outline", tone: "danger", dot: false, class: "text-danger" },
     ],
-    defaultVariants: { variant: "default", tone: "default", dot: false },
+    defaultVariants: { variant: "secondary", tone: "default", dot: false },
 });
 
 export type BadgeVariants = VariantProps<typeof badgeVariants>;

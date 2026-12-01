@@ -155,7 +155,7 @@ export function AttributesList({
                                                     onClick={() => onSelectRow(row.id)}
                                                     className={cn(
                                                         "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-primary" : "text-foreground hover:text-primary",
+                                                        isActive ? "text-link" : "text-foreground hover:text-link",
                                                     )}
                                                 >
                                                     {rowName}
@@ -318,7 +318,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
     if (terms.length === 0) {
         return (
             // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
-            <Link href={`/products/attributes/${attributeId}` as any} className="text-primary text-xs hover:underline">
+            <Link href={`/products/attributes/${attributeId}` as any} className="text-link text-xs hover:underline">
                 {t("termsConfigureFor", { name: attributeName })}
             </Link>
         );
@@ -333,7 +333,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
                 </span>
             ))}
             {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
-            <Link href={`/products/attributes/${attributeId}` as any} className="text-primary hover:underline">
+            <Link href={`/products/attributes/${attributeId}` as any} className="text-link hover:underline">
                 ({t("termsConfigure")})
             </Link>
         </div>
@@ -347,7 +347,7 @@ interface TermCountPillProps {
 
 function TermCountPill({ count, locale }: TermCountPillProps) {
     return (
-        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-primary tabular-nums">
+        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-link tabular-nums">
             {formatNumber(count, locale)}
         </span>
     );
@@ -385,7 +385,7 @@ function EmptyList({ hasSearch, totalAttributes }: EmptyListProps): ReactNode {
     if (totalAttributes === 0 && !hasSearch) {
         return (
             <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -397,7 +397,7 @@ function EmptyList({ hasSearch, totalAttributes }: EmptyListProps): ReactNode {
     }
     return (
         <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                 <Search className="size-5" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">

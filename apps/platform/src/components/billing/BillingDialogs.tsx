@@ -197,6 +197,7 @@ function RecordPaymentSheet({
                 {tc("dismiss")}
             </Button>
             <Button
+                variant="primary"
                 onClick={() =>
                     onRestore({
                         action: "restore",
@@ -213,7 +214,13 @@ function RecordPaymentSheet({
             <Button variant="outline" disabled={record.isPending} onClick={() => onOpenChange(false)}>
                 {tc("cancel")}
             </Button>
-            <Button disabled={!valid || (duplicate !== null && !allowDuplicate)} isLoading={record.isPending} onClick={submit}>
+            {/* oxlint-disable-next-line raayti/single-primary-action -- the restore footer and the record footer are the two branches of one ternary */}
+            <Button
+                variant="primary"
+                disabled={!valid || (duplicate !== null && !allowDuplicate)}
+                isLoading={record.isPending}
+                onClick={submit}
+            >
                 {t("record")}
             </Button>
         </div>
@@ -512,7 +519,7 @@ function NewInvoiceSheet({
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("cancel")}
                         </Button>
-                        <Button disabled={!valid} isLoading={save.isPending} onClick={saveEdit}>
+                        <Button variant="primary" disabled={!valid} isLoading={save.isPending} onClick={saveEdit}>
                             {tc("save")}
                         </Button>
                     </div>
@@ -521,7 +528,7 @@ function NewInvoiceSheet({
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("dismiss")}
                         </Button>
-                        <Button asChild>
+                        <Button variant="primary" asChild>
                             <Link href={`/billing/invoices/${created.id}`} onClick={() => onOpenChange(false)}>
                                 {t("view")}
                             </Link>
@@ -532,7 +539,7 @@ function NewInvoiceSheet({
                         <Button variant="outline" disabled={!valid} isLoading={save.isPending} onClick={() => submit(false)}>
                             {t("saveDraft")}
                         </Button>
-                        <Button disabled={!valid} isLoading={save.isPending} onClick={() => submit(true)}>
+                        <Button variant="primary" disabled={!valid} isLoading={save.isPending} onClick={() => submit(true)}>
                             {t("issue")}
                         </Button>
                     </div>
@@ -716,7 +723,13 @@ function InvoiceReasonDialog({
                     <Button variant="outline" disabled={action.isPending} onClick={() => onOpenChange(false)}>
                         {tc("cancel")}
                     </Button>
-                    <Button tone="danger" disabled={reason.trim().length < 3} isLoading={action.isPending} onClick={submit}>
+                    <Button
+                        variant="primary"
+                        tone="danger"
+                        disabled={reason.trim().length < 3}
+                        isLoading={action.isPending}
+                        onClick={submit}
+                    >
                         {t(kind === "void" ? "void" : "markUncollectible")}
                     </Button>
                 </div>
@@ -775,7 +788,13 @@ function ReversePaymentDialog({
                     <Button variant="outline" disabled={reverse.isPending} onClick={() => onOpenChange(false)}>
                         {tc("cancel")}
                     </Button>
-                    <Button tone="danger" disabled={reason.trim().length < 3} isLoading={reverse.isPending} onClick={submit}>
+                    <Button
+                        variant="primary"
+                        tone="danger"
+                        disabled={reason.trim().length < 3}
+                        isLoading={reverse.isPending}
+                        onClick={submit}
+                    >
                         {t("reverse")}
                     </Button>
                 </div>

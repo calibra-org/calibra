@@ -13,7 +13,6 @@ import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, RotateCcw, Upload } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
-import { formatBadgeCount } from "#/lib/notification-badge";
 import { downloadOrderExport } from "#/lib/order-exports/api";
 import {
     type AdminNotification,
@@ -164,12 +163,13 @@ export function NotificationBell() {
                     <IconButton
                         {...props}
                         variant="ghost"
+                        size="sm"
                         className="relative"
                         data-testid="topbar-notifications"
                         aria-label={unread > 0 ? t("labelWithCount", { count: unread }) : t("label")}
                     >
-                        <Bell className="size-[1.125rem]" aria-hidden="true" />
-                        <NotificationCountBadge count={unread} locale={locale} />
+                        <Bell aria-hidden="true" />
+                        <NotificationDot count={unread} />
                     </IconButton>
                 )}
             />
@@ -178,11 +178,11 @@ export function NotificationBell() {
                 sideOffset={8}
                 aria-label={t("title")}
                 onKeyDown={handleListKeys}
-                className={cn("flex w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden p-0", POPUP_MAX_HEIGHT)}
+                className={cn("flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden p-0", POPUP_MAX_HEIGHT)}
             >
-                <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-border border-b px-4">
+                <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b px-4">
                     <div className="flex min-w-0 items-baseline gap-2">
-                        <h2 className="font-semibold text-sm">{t("title")}</h2>
+                        <h2 className="font-semibold text-ui">{t("title")}</h2>
                         {unread > 0 && (
                             <span className="truncate text-muted-foreground text-xs tabular-nums">
                                 {t("unread", { count: formatNumber(unread, locale) })}
@@ -267,23 +267,18 @@ export function NotificationBell() {
 }
 
 /**
- * The bell's unread pill: one digit or `9+` in the viewer's digits (kept LTR so `۹+` never flips to
- * `+۹`), on the ghost button's top inline-end corner. It reaches 2px past the button, well inside the
- * 56px bar's 10px slack, so nothing clips it; a ring in the bar's background colour lifts it off the
- * glyph. Capped at one digit so it is always the same small pill. Decorative: the button's label
- * carries the exact count.
+ * The bell's unread mark (spec §4.4): a 6px violet dot on the ghost button's top inline-end corner,
+ * never a number — the exact count lives in the button's accessible label and the popover header.
+ * Decorative, so it is hidden from assistive tech.
  */
-export function NotificationCountBadge({ count, locale }: { count: number; locale: Locale }) {
-    const text = formatBadgeCount(count, locale);
-    if (text === null) return null;
+export function NotificationDot({ count }: { count: number }) {
+    if (!Number.isFinite(count) || count <= 0) return null;
     return (
         <span
             aria-hidden="true"
             data-testid="notification-badge"
-            className="pointer-events-none absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-semibold text-[0.625rem] text-primary-foreground tabular-nums leading-none ring-2 ring-background"
-        >
-            <bdi dir="ltr">{text}</bdi>
-        </span>
+            className="pointer-events-none absolute end-1 top-1 size-1.5 rounded-full bg-primary ring-2 ring-background"
+        />
     );
 }
 

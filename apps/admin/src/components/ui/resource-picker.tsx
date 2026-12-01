@@ -302,7 +302,7 @@ function SingleResourcePicker({
                                         <button
                                             type="button"
                                             onClick={() => void create()}
-                                            className="flex w-full items-center gap-2 border-border border-t px-3 py-1.5 text-start text-primary text-sm hover:bg-accent"
+                                            className="flex w-full items-center gap-2 border-border border-t px-3 py-1.5 text-start text-link text-sm hover:bg-accent"
                                         >
                                             <Plus className="size-3.5" aria-hidden="true" />
                                             {t("create", { name: query.trim() })}

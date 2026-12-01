@@ -67,7 +67,7 @@ export function ProductsView() {
             id: "name",
             header: t("table.productTitle"),
             cell: (r) => (
-                <Link href={`/products/${r.product_id}` as never} className="text-primary hover:underline">
+                <Link href={`/products/${r.product_id}` as never} className="text-link hover:underline">
                     {r.name || "—"}
                 </Link>
             ),

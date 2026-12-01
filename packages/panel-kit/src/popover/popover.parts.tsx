@@ -1,9 +1,9 @@
 "use client";
 
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
+import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
 export function PopoverRoot(props: ComponentProps<typeof BasePopover.Root>) {
@@ -53,7 +53,7 @@ export function PopoverContent({
                 <BasePopover.Popup
                     data-slot="popover-content"
                     className={cn(
-                        "min-w-44 rounded-md border border-border bg-popover p-2 text-popover-foreground text-sm shadow-popover outline-none",
+                        "min-w-44 rounded-lg border border-border bg-popover p-2 text-popover-foreground text-ui shadow-popover outline-none",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}

@@ -103,7 +103,7 @@ export function PlansView() {
                             <Switch checked={url.archived} onCheckedChange={(v) => void setUrl({ archived: v || null })} />
                             {t("showArchived")}
                         </label>
-                        <Button onClick={() => openSheet("plan:new")}>
+                        <Button variant="primary" onClick={() => openSheet("plan:new")}>
                             <Plus className="size-4" aria-hidden="true" />
                             {t("newPlan")}
                         </Button>

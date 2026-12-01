@@ -72,7 +72,7 @@ export function TaxClassesView() {
         <>
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
-                <Button size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
+                <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t("add")}
                 </Button>
@@ -230,7 +230,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
                     <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button type="submit" form="tax-class-form" isLoading={pending}>
+                    <Button variant="primary" type="submit" form="tax-class-form" isLoading={pending}>
                         {commonT("save")}
                     </Button>
                 </>

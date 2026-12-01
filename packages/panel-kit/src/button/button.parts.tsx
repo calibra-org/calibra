@@ -1,13 +1,13 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import { Slot } from "@radix-ui/react-slot";
 import { type ComponentProps, type ReactNode, useCallback, useState } from "react";
 
+import { cn } from "../lib/cn";
 import { Spinner } from "../spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip";
 
-import { type ButtonVariants, buttonVariants } from "./button.variants";
+import { buttonRank, type ButtonVariants, buttonVariants } from "./button.variants";
 
 export interface ButtonRootProps extends Omit<ComponentProps<"button">, "disabled">, ButtonVariants {
     /** Render as the child element (Radix Slot). Use to compose with `<Link>`, `<a>`, etc. */
@@ -43,6 +43,8 @@ export function ButtonRoot({
 }: ButtonRootProps) {
     const Comp = asChild ? Slot : "button";
     const effectiveDisabled = disabled || isLoading;
+    /** `data-variant` carries the rank (`primary`, `secondary`, …) for the primary-action audit and e2e. */
+    const rank = buttonRank(variant, tone);
     /**
      * Radix Slot requires exactly one React-element child. When `asChild` is true we therefore
      * pass `children` through unchanged — loading state is incompatible with `asChild` (you can't
@@ -54,6 +56,7 @@ export function ButtonRoot({
         return (
             <Comp
                 data-slot="button"
+                data-variant={rank}
                 disabled={effectiveDisabled}
                 aria-busy={isLoading || undefined}
                 className={cn(buttonVariants({ variant, tone, size }), className)}
@@ -66,6 +69,7 @@ export function ButtonRoot({
     return (
         <Comp
             data-slot="button"
+            data-variant={rank}
             type={type ?? "button"}
             disabled={effectiveDisabled}
             aria-busy={isLoading || undefined}
@@ -86,7 +90,7 @@ ButtonRoot.displayName = "ButtonRoot";
 export interface IconButtonProps extends Omit<ButtonRootProps, "size"> {
     /** Required — `IconButton` has no visible label, so screen readers depend on this. It is also the tooltip text. */
     "aria-label": string;
-    /** Square size: `icon` 36px (default), `sm` 32px for table rows, `xs` 28px for dense toolbars and inline chips. */
+    /** Square size: `icon` 32px (default), `sm` 28px for the top bar, headers and toolbars, `xs` 24px for table rows and inline chips. */
     size?: "icon" | "sm" | "xs";
     /** Show `aria-label` as a hover/focus tooltip. Defaults to `true`; pass `false` where a visible label already sits beside it. */
     tooltip?: boolean;
@@ -97,23 +101,25 @@ const ICON_SIZE = { icon: "icon", sm: "icon-sm", xs: "icon-xs" } as const;
 /**
  * Square button for icon-only affordances: a real square hit area at every size (never the text
  * button's padding collapsed to the glyph), a required `aria-label` that doubles as the tooltip, and
- * quiet ghost styling — ghost icons rest muted and lift to the foreground on hover; a `danger` ghost
+ * quiet ghost styling by default — ghost icons rest muted and lift to the foreground on hover; a `danger` ghost
  * rests muted too and only turns red on hover/focus, so a row of actions doesn't shout.
  */
 export function IconButton({
     size = "icon",
     tooltip = true,
+    variant = "ghost",
     "aria-label": ariaLabel,
     children,
     className,
     ...props
 }: IconButtonProps) {
-    const ghost = props.variant === "ghost";
+    const ghost = variant === "ghost";
     const quiet = ghost && (props.tone === undefined || props.tone === "default");
     const quietDanger = ghost && props.tone === "danger";
     const button = (
         <ButtonRoot
             {...props}
+            variant={variant}
             size={ICON_SIZE[size]}
             aria-label={ariaLabel}
             className={cn(
@@ -182,10 +188,7 @@ export function ToggleButton({
             variant={variant}
             aria-pressed={effectivePressed}
             data-state={effectivePressed ? "on" : "off"}
-            className={cn(
-                effectivePressed && "bg-accent text-accent-foreground data-[state=on]:border-accent-foreground/20",
-                className,
-            )}
+            className={cn(effectivePressed && "border-input bg-selected text-foreground hover:bg-selected", className)}
             onClick={handleClick}
         >
             {children}

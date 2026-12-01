@@ -74,7 +74,7 @@ export function MediaToolbar({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={cn("h-9 gap-1.5", bulkMode && "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10")}
+                    className={cn("h-9 gap-1.5", bulkMode && "border-primary/40 bg-primary/5 text-link hover:bg-primary/10")}
                     onClick={() => onBulkModeChange(!bulkMode)}
                     aria-pressed={bulkMode}
                 >

@@ -29,7 +29,7 @@ export function DesignCard() {
             data-testid="dashboard-design-card"
         >
             <div className="flex min-w-0 flex-1 items-start gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-link">
                     <Palette className="size-5" aria-hidden="true" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">

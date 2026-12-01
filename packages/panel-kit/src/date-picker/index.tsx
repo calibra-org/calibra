@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@raayti/shared";
 import {
     type CalendarSystem,
     calendarForLocale,
@@ -24,6 +23,7 @@ import { type ReactNode, useState } from "react";
 import { Button, IconButton } from "../button";
 import { DialogContent, DialogFooter, DialogHeader, DialogRoot, DialogTitle } from "../dialog";
 import { CalendarDays, Clock, X } from "../icons";
+import { cn } from "../lib/cn";
 
 import { CalendarMonth } from "./calendar-month";
 import { TimeSelect } from "./time-select";
@@ -73,8 +73,8 @@ function PickerTrigger({
                 aria-describedby={ariaDescribedBy}
                 onClick={onOpen}
                 className={cn(
-                    "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-field ps-3 text-start text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
-                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "flex h-8 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-field ps-2.5 text-start text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
+                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     "data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/30",
                     "disabled:pointer-events-none disabled:opacity-50",
                     onClear !== null && text ? "pe-9" : "pe-3",
@@ -377,6 +377,7 @@ export function DateTimePicker({
                             {t("cancel")}
                         </Button>
                         <Button
+                            variant="primary"
                             type="button"
                             disabled={staged === null}
                             onClick={() => {
@@ -470,6 +471,7 @@ export function TimePicker({
                             {t("cancel")}
                         </Button>
                         <Button
+                            variant="primary"
                             type="button"
                             disabled={staged === null}
                             onClick={() => {

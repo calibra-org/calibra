@@ -100,7 +100,7 @@ export function TermsList({
                         onClick={() => onSelectRow(row.id)}
                         className={cn(
                             "block max-w-full truncate text-start font-medium",
-                            isActive ? "text-primary" : "text-foreground hover:text-primary",
+                            isActive ? "text-link" : "text-foreground hover:text-link",
                         )}
                     >
                         {labelOf(row)}
@@ -326,7 +326,7 @@ function EmptyList({ hasSearch, totalTerms }: EmptyListProps): ReactNode {
     if (totalTerms === 0 && !hasSearch) {
         return (
             <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -338,7 +338,7 @@ function EmptyList({ hasSearch, totalTerms }: EmptyListProps): ReactNode {
     }
     return (
         <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
                 <Search className="size-5" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">

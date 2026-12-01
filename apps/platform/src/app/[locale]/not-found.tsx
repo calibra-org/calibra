@@ -9,7 +9,7 @@ export default async function NotFound() {
             <div className="flex flex-col items-center gap-3">
                 <span className="font-semibold text-4xl">404</span>
                 <p className="text-muted-foreground text-sm">{t("message")}</p>
-                <Link href="/" className="text-primary text-sm underline-offset-4 hover:underline">
+                <Link href="/" className="text-link text-sm underline-offset-4 hover:underline">
                     {t("home")}
                 </Link>
             </div>

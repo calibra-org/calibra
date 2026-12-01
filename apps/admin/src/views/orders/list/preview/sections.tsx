@@ -154,7 +154,7 @@ function CustomerSection({ order }: { order: AdminOrder }) {
                 order.customerId !== null ? (
                     <Link
                         href={`/customers/${order.customerId}` as never}
-                        className="inline-flex items-center gap-0.5 text-primary hover:underline"
+                        className="inline-flex items-center gap-0.5 text-link hover:underline"
                     >
                         {t("viewCustomer")}
                         <ArrowUpRight className="size-3 rtl:-scale-x-100" aria-hidden="true" />
@@ -467,7 +467,7 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
                     {tracking !== null ? (
                         <span className="inline-flex items-center gap-1">
                             {trackingUrl !== null ? (
-                                <a href={trackingUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                                <a href={trackingUrl} target="_blank" rel="noreferrer" className="text-link hover:underline">
                                     <LtrValue className="font-mono text-xs">{tracking}</LtrValue>
                                 </a>
                             ) : (

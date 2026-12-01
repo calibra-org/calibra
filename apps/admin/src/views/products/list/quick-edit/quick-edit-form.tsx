@@ -193,6 +193,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                         {t("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         type="submit"
                         size="sm"
                         disabled={mutation.isPending}

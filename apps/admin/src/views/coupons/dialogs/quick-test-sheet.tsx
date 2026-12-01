@@ -198,7 +198,7 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={test.isPending}>
                         {t("close")}
                     </Button>
-                    <Button onClick={submit} disabled={test.isPending || items.length === 0}>
+                    <Button variant="primary" onClick={submit} disabled={test.isPending || items.length === 0}>
                         {t("runTest")}
                     </Button>
                 </SheetFooter>

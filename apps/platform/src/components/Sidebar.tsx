@@ -67,7 +67,7 @@ export function SidebarNav({
                                 aria-hidden="true"
                             />
                         ) : null}
-                        <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-primary")} aria-hidden="true" />
+                        <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-link")} aria-hidden="true" />
                         {!collapsed ? <span className="relative z-10 truncate">{t(key)}</span> : null}
                     </Link>
                 );

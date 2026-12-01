@@ -216,7 +216,7 @@ export function ImportHistory(): React.JSX.Element {
                                     {tRollback("keep")}
                                 </Button>
                                 <Button
-                                    variant="default"
+                                    variant="outline"
                                     tone="danger"
                                     disabled={rollbackingId !== null}
                                     onClick={() => handleRollback(row)}

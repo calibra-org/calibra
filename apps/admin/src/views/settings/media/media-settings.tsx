@@ -145,7 +145,7 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
-                    <Button type="submit" disabled={!canSave} isLoading={update.isPending}>
+                    <Button variant="primary" type="submit" disabled={!canSave} isLoading={update.isPending}>
                         {tRoot("save")}
                     </Button>
                 </div>

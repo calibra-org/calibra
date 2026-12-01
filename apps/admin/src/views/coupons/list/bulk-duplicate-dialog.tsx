@@ -110,7 +110,7 @@ export function BulkDuplicateDialog({ open, onOpenChange, ids, onDone, t }: Bulk
                     <Button variant="outline" onClick={() => close(false)}>
                         {t("bulk.cancel")}
                     </Button>
-                    <Button onClick={submit} isLoading={mutation.isPending} disabled={mutation.isPending}>
+                    <Button variant="primary" onClick={submit} isLoading={mutation.isPending} disabled={mutation.isPending}>
                         {t("bulk.duplicate")}
                     </Button>
                 </>

@@ -212,6 +212,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                         {t("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         onClick={submit}
                         disabled={request === null || create.isPending || (visible.length > 0 && creatable === 0)}
                     >

@@ -125,7 +125,7 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                     <Button variant="outline" onClick={onClose} disabled={update.isPending}>
                         {t("cancel")}
                     </Button>
-                    <Button onClick={save} disabled={update.isPending || price === null || inverted || tooHigh}>
+                    <Button variant="primary" onClick={save} disabled={update.isPending || price === null || inverted || tooHigh}>
                         {t("save")}
                     </Button>
                 </SheetFooter>

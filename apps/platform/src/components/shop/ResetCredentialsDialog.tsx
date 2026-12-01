@@ -41,13 +41,16 @@ export function ResetCredentialsDialog({
             description={credentials ? undefined : t("body")}
             footer={
                 credentials ? (
-                    <Button onClick={() => onOpenChange(false)}>{t("done")}</Button>
+                    <Button variant="primary" onClick={() => onOpenChange(false)}>
+                        {t("done")}
+                    </Button>
                 ) : (
                     <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("cancel")}
                         </Button>
                         <Button
+                            variant="primary"
                             tone="danger"
                             disabled={!valid}
                             isLoading={reset.isPending}

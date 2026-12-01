@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
+import { IconButton, ToggleButton } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
@@ -74,16 +74,9 @@ export function ShippingCalendarCard() {
                             {WEEKDAYS_SATURDAY_FIRST.map((day) => {
                                 const on = days.pending.includes(day);
                                 return (
-                                    <Button
-                                        key={day}
-                                        type="button"
-                                        size="sm"
-                                        variant={on ? "default" : "outline"}
-                                        aria-pressed={on}
-                                        onClick={() => toggleDay(day)}
-                                    >
+                                    <ToggleButton key={day} size="sm" pressed={on} onPressedChange={() => toggleDay(day)}>
                                         {dayT(String(day))}
-                                    </Button>
+                                    </ToggleButton>
                                 );
                             })}
                         </div>

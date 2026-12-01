@@ -1,12 +1,12 @@
 "use client";
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 
 import { X } from "../icons";
 
+import { cn } from "./cn";
 import { useFrozenWhileClosing } from "./motion";
 
 /**
@@ -64,17 +64,17 @@ export function OverlayCloseButton({ className, label, size = "md", ...props }: 
         <BaseDialog.Close
             aria-label={text}
             className={cn(
-                "absolute end-3 top-3 inline-flex items-center justify-center rounded-md",
-                size === "md" ? "size-9" : "size-8",
+                "absolute inline-flex size-7 items-center justify-center rounded-md",
+                size === "md" ? "end-2.5 top-2.5" : "end-3.5 top-3.5",
                 "border border-transparent bg-transparent text-muted-foreground outline-none",
-                "transition-colors duration-(--duration-fast) hover:bg-muted hover:text-foreground motion-reduce:transition-none",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "transition-colors duration-150 hover:bg-accent hover:text-foreground hover:duration-0 motion-reduce:transition-none",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "disabled:pointer-events-none disabled:opacity-50",
                 className,
             )}
             {...props}
         >
-            <X className={size === "md" ? "size-5" : "size-4"} aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
         </BaseDialog.Close>
     );
 }

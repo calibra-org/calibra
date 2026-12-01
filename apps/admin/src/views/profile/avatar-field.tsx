@@ -307,6 +307,7 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                         {t("cancel")}
                     </Button>
                     <Button
+                        variant="primary"
                         type="button"
                         onClick={() => void save()}
                         isLoading={saving}

@@ -1,9 +1,9 @@
 "use client";
 
 import { PreviewCard as BasePreviewCard } from "@base-ui/react/preview-card";
-import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
+import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
 export function HoverCard(props: ComponentProps<typeof BasePreviewCard.Root>) {
@@ -29,7 +29,7 @@ export function HoverCardContent({ className, sideOffset = 6, align = "center", 
                 <BasePreviewCard.Popup
                     data-slot="hover-card-content"
                     className={cn(
-                        "min-w-56 rounded-md border border-border bg-popover p-3 text-popover-foreground text-sm shadow-popover outline-none",
+                        "min-w-56 rounded-lg border border-border bg-popover p-3 text-popover-foreground text-ui shadow-popover outline-none",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}

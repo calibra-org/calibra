@@ -20,7 +20,7 @@ export function DialogActions({ onCancel, onApply, canApply, labels }: DialogAct
             <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
                 {labels.cancel}
             </Button>
-            <Button type="button" size="sm" onClick={onApply} disabled={!canApply}>
+            <Button variant="primary" type="button" size="sm" onClick={onApply} disabled={!canApply}>
                 {labels.apply}
             </Button>
         </div>

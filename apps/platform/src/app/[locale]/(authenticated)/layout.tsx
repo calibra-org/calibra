@@ -1,4 +1,5 @@
 import { fillHostClass } from "@raayti/panel-kit/fill-page";
+import { PrimaryActionAudit } from "@raayti/panel-kit/primary-action-audit";
 import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
@@ -45,6 +46,8 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                             </main>
                         </div>
                     </div>
+                    {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
+                    <PrimaryActionAudit />
                 </CommandProvider>
             </QueryProvider>
         </NuqsAdapter>

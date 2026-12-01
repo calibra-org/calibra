@@ -1,11 +1,11 @@
 "use client";
 
 import { Toast as BaseToast } from "@base-ui/react/toast";
-import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { CheckCircle2, Info, TriangleAlert, X, XCircle } from "../icons";
+import { cn } from "../lib/cn";
 import { Spinner } from "../spinner";
 
 /** Single app-wide toast manager. Import it from anywhere to enqueue notifications. */
@@ -15,7 +15,7 @@ export type ToastTone = "success" | "error" | "warning" | "info" | "loading";
 
 /**
  * Optional action button rendered inside the toast. When set on `data.action`, the toast renders
- * a filled primary button beneath its description; clicking it fires `onAction` and closes the
+ * a quiet secondary button beneath its description (a toast never adds a page primary); clicking it fires `onAction` and closes the
  * toast automatically.
  */
 export interface ToastAction {
@@ -74,7 +74,7 @@ function ToastList({ closeLabel }: ToasterProps) {
                         swipeDirection={["down", "left", "right"]}
                         className={cn(
                             "absolute end-0 bottom-0 box-border w-full cursor-default select-none",
-                            "rounded-xl border border-border bg-popover bg-clip-padding p-4 text-popover-foreground shadow-modal outline-none",
+                            "rounded-lg border border-border bg-popover bg-clip-padding p-3 text-popover-foreground shadow-popover outline-none",
                             "z-[calc(1090-var(--toast-index))]",
                             "[--gap:0.625rem] [--peek:0.625rem]",
                             "[--scale:calc(max(0,1-(var(--toast-index)*0.1)))]",
@@ -108,12 +108,10 @@ function ToastList({ closeLabel }: ToasterProps) {
                         >
                             <span className="col-start-1 row-start-1 flex shrink-0 self-start pt-px">{toneIcon(tone)}</span>
                             <div className="col-start-2 row-start-1 flex min-w-0 flex-col">
-                                {t.title !== undefined && (
-                                    <BaseToast.Title className="font-semibold text-foreground text-sm leading-5" />
-                                )}
+                                {t.title !== undefined && <BaseToast.Title className="font-medium text-foreground text-ui" />}
                                 {t.description !== undefined && (
                                     <BaseToast.Description
-                                        className={cn("text-muted-foreground text-sm leading-5", t.title !== undefined && "mt-1")}
+                                        className={cn("text-muted-foreground text-ui", t.title !== undefined && "mt-0.5")}
                                     />
                                 )}
                                 {action !== undefined && (
@@ -125,7 +123,7 @@ function ToastList({ closeLabel }: ToasterProps) {
                                         }}
                                         className={cn(
                                             "mt-3 inline-flex max-w-max items-center justify-center rounded-md px-2.5 py-1",
-                                            "bg-primary font-medium text-primary-foreground text-xs hover:bg-primary/90",
+                                            "bg-secondary font-medium text-secondary-foreground text-meta hover:bg-secondary-hover",
                                             "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
                                         )}
                                     >

@@ -162,7 +162,7 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
                     <Button variant="ghost" size="sm" disabled={update.isPending} onClick={() => setDraft(saved)}>
                         {t("discard")}
                     </Button>
-                    <Button size="sm" isLoading={update.isPending} onClick={save}>
+                    <Button variant="primary" size="sm" isLoading={update.isPending} onClick={save}>
                         {tc("save")}
                     </Button>
                 </div>
@@ -315,7 +315,7 @@ function ReminderFields({ draft, set, errors }: FormProps) {
                         : "border-input text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                 )}
             >
-                {on ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : null}
+                {on ? <Check className="size-3.5 text-link" aria-hidden="true" /> : null}
                 {label}
             </button>
         );

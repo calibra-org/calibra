@@ -221,7 +221,7 @@ export function TenantsListView() {
                 title={t("title")}
                 description={t("subtitle")}
                 actions={
-                    <Button onClick={() => router.push("/tenants/new")}>
+                    <Button variant="primary" onClick={() => router.push("/tenants/new")}>
                         <Store className="size-4" aria-hidden="true" />
                         {t("newShop")}
                     </Button>
