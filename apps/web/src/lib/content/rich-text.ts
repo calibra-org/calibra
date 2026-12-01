@@ -2,7 +2,7 @@ import type { RichBlock, RichDoc, RichRun } from "@raayti/composer";
 import type { LinkValue } from "@raayti/links";
 import { createElement, Fragment, type ReactNode } from "react";
 
-import { blockHasText, headingAnchor } from "./rich-model";
+import { blockShows, headingAnchor } from "./rich-model";
 
 /**
  * Structured rich text (`RichDoc`, the `rich_text` field) as React, for every template. No markup is
@@ -24,6 +24,7 @@ export interface RichTextClasses {
     ul?: string;
     ol?: string;
     li?: string;
+    hr?: string;
     link?: string;
 }
 
@@ -34,6 +35,17 @@ export interface RichTextProps {
     hrefOf: (link: LinkValue) => string | null;
     renderLink: (props: { href: string; className?: string; children: ReactNode; key: string }) => ReactNode;
     classes: RichTextClasses;
+    /**
+     * Composer edit mode only: the setting this text renders (`<section id>:<field>`). The root then
+     * carries what the canvas frame needs to edit the text in place (the document it shows, its
+     * classes, anchor prefix and language), and an empty sibling slot the frame mounts its editor in
+     * (`data-cmp-rich-slot`), so React's own nodes are never rewritten. Shoppers never get it.
+     */
+    editKey?: string;
+    /** With `editKey`: the language of the document shown (`""` when nothing is written yet). */
+    docLocale?: string;
+    /** With `editKey`: what the root shows when the document has no blocks (the empty-section placeholder). */
+    empty?: ReactNode;
 }
 
 const h = createElement;
@@ -61,6 +73,8 @@ function block(item: RichBlock, index: number, props: RichTextProps): ReactNode 
             return h("p", { key, className: classes.p }, ...runs(item.runs, `b${index}`, props));
         case "quote":
             return h("blockquote", { key, className: classes.quote }, ...runs(item.runs, `b${index}`, props));
+        case "hr":
+            return h("hr", { key, className: classes.hr });
         case "ul":
         case "ol":
             return h(
@@ -77,9 +91,24 @@ function block(item: RichBlock, index: number, props: RichTextProps): ReactNode 
 
 /** The document's blocks (empty ones skipped) inside one root element. */
 export function RichText(props: RichTextProps): ReactNode {
+    const shown = props.doc.blocks.filter(blockShows);
+    const blocks = props.doc.blocks.map((item, index) => (blockShows(item) ? block(item, index, props) : null));
+    if (!props.editKey) return h("div", { className: props.classes.root }, blocks);
     return h(
-        "div",
-        { className: props.classes.root },
-        props.doc.blocks.map((item, index) => (blockHasText(item) ? block(item, index, props) : null)),
+        Fragment,
+        null,
+        h(
+            "div",
+            {
+                className: props.classes.root,
+                "data-cmp-rich": props.editKey,
+                "data-cmp-rich-doc": JSON.stringify(props.doc),
+                "data-cmp-rich-classes": JSON.stringify(props.classes),
+                "data-cmp-rich-prefix": props.anchorPrefix,
+                "data-cmp-rich-locale": props.docLocale ?? "",
+            },
+            shown.length > 0 ? blocks : props.empty,
+        ),
+        h("div", { "data-cmp-rich-slot": props.editKey }),
     );
 }

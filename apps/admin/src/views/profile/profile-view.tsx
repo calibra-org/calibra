@@ -20,6 +20,8 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { ProxyError } from "#/lib/queries/api-client";
 import { type AdminProfile, useChangePassword, useProfile, useUpdateProfile } from "#/lib/queries/profile";
 
+import { AvatarField } from "./avatar-field";
+
 const detailsSchema = z.object({
     display_name: z.string().trim().max(120),
     email: z.string().trim().email(),
@@ -58,7 +60,12 @@ export function ProfileView() {
         <section className="mx-auto flex max-w-3xl flex-col gap-6">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <Card title={t("details.title")} description={t("details.description")} isLoading={profile.isPending}>
-                {profile.data !== undefined && <DetailsForm profile={profile.data} />}
+                {profile.data !== undefined && (
+                    <div className="grid gap-5">
+                        <AvatarField profile={profile.data} />
+                        <DetailsForm profile={profile.data} />
+                    </div>
+                )}
                 {profile.isError && <p className="text-danger text-sm">{t("loadFailed")}</p>}
             </Card>
             <Card title={t("password.title")} description={t("password.description")}>

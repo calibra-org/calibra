@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 
 import { IconButton } from "#/components/ui/button";
+import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import type { SortState } from "#/components/ui/data-grid/types";
@@ -39,7 +40,7 @@ export interface PageColumnContext {
 }
 
 /**
- * The Pages list columns: the title with its address under it, the display status (plus the
+ * The Pages list columns: the selection checkbox (bulk actions; `x` toggles the focused row), the title with its address under it, the display status (plus the
  * unpublished-changes dot), the last update, and the row menu. Rows are one fixed height; the title
  * and address each truncate to one line. There is no order column: pages have no manual order.
  */
@@ -57,6 +58,33 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
     );
 
     return [
+        {
+            id: "select",
+            header: ({ table }) => {
+                const all = table.getIsAllPageRowsSelected();
+                const some = table.getIsSomePageRowsSelected();
+                return (
+                    <Checkbox
+                        aria-label={t("bulk.selectAll")}
+                        checked={all}
+                        indeterminate={!all && some}
+                        onCheckedChange={(value) => table.toggleAllPageRowsSelected(value === true)}
+                    />
+                );
+            },
+            cell: ({ row }) => (
+                <Checkbox
+                    aria-label={t("bulk.selectRow", { title: pageTitle(row.original.title, locale) })}
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(value) => row.toggleSelected(value === true)}
+                    onClick={(event) => event.stopPropagation()}
+                    data-testid="page-row-select"
+                />
+            ),
+            enableSorting: false,
+            enableHiding: false,
+            size: 44,
+        },
         {
             id: "title",
             header: t("table.title"),

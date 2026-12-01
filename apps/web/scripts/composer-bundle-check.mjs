@@ -19,6 +19,8 @@ import { parseArgs } from "node:util";
 
 const SENTINEL = "__raayti_composer_editor__";
 const DND_MARKER = "DndContext";
+/** ProseMirror's own view class: present in any bundle that carries tiptap (the in-place rich-text writer). */
+const TIPTAP_MARKER = "ProseMirror-focused";
 
 const { values: args } = parseArgs({
     options: {
@@ -91,7 +93,9 @@ try {
         pages.push([name, await scriptsOf(page, new URL(href, shop).toString())]);
     }
     for (const [name, scripts] of pages) {
-        const leaks = scripts.filter((s) => s.body.includes(SENTINEL) || s.body.includes(DND_MARKER));
+        const leaks = scripts.filter(
+            (s) => s.body.includes(SENTINEL) || s.body.includes(DND_MARKER) || s.body.includes(TIPTAP_MARKER),
+        );
         check(
             leaks.length === 0,
             `shopper ${name}: ${scripts.length} scripts, no editor code${leaks.length ? ` (leaked: ${leaks.map((l) => l.url).join(", ")})` : ""}`,

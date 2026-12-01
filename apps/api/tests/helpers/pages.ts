@@ -153,3 +153,25 @@ export async function pageAuditCount(action: string): Promise<number> {
     const rows = await db.from("admin_audit_log").where("action", action).where("entity_kind", "shop_page").count("* as total");
     return Number(rows[0]!.total);
 }
+
+/** Marks a page as published (a version row + the pointer), past the editor. */
+export async function markPublished(pageId: number, visible = true): Promise<void> {
+    const admin = db.connection("postgres_admin");
+    const now = DateTime.utc().toSQL()!;
+    const [version] = (await admin
+        .table("shop_page_versions")
+        .insert({
+            tenant_id: TEST_TENANT_ID,
+            page_id: pageId,
+            number: 1,
+            document: JSON.stringify({ schema: 1, template: "bazaar", page: { zones: { main: [] }, settings: {} } }),
+            document_hash: "1".repeat(64),
+            source: "publish",
+            created_at: now,
+        })
+        .returning("id")) as Array<{ id: number }>;
+    await admin
+        .from("shop_pages")
+        .where("id", pageId)
+        .update({ published_version_id: Number(version!.id), published_at: now, visible });
+}

@@ -1,0 +1,11 @@
+title: AdminPageBulkResult
+type: object
+required: [action, results, succeeded, failed]
+properties:
+    action: { type: string, enum: [trash, restore, hide, show, delete, duplicate] }
+    results:
+        type: array
+        description: One item per requested id, in request order.
+        items: { $ref: "./AdminPageBulkItem.yaml" }
+    succeeded: { type: integer }
+    failed: { type: integer }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import {
     EDITOR_SENTINEL,
@@ -15,7 +15,14 @@ import {
     type SectionRect,
 } from "../protocol";
 
+import { inWriter, richBus, richKeyAt } from "./rich/bus";
 import { applyTextLimit } from "./text-limit";
+
+/** The in-place rich-text writers (tiptap): loaded only when the page holds a formatted text. */
+const RichHost = lazy(() => import("./rich/host"));
+const loadRichHost = () => void import("./rich/host");
+
+const hasRichText = () => document.querySelector("[data-cmp-rich]") !== null;
 
 export { EDITOR_SENTINEL };
 
@@ -26,7 +33,9 @@ export { EDITOR_SENTINEL };
  * in place, and applies the shell's patches without a server round trip: order (CSS `order`),
  * removed and hidden-on-this-device sections (its own stylesheet), inline texts (in the text node
  * React rendered, so React keeps owning it), attribute-mirrored settings (`data-setting-<key>`, a
- * section width), the theme (one swap per animation frame). What it cannot
+ * section width), the theme (one swap per animation frame). Formatted texts (`rich_text`) are
+ * written in place: a click on one starts its writer (`rich/`, tiptap, loaded lazily), which sends
+ * structured documents to the shell and shows the shell's patched values. What it cannot
  * show (a section it never rendered, a text that falls back to the template's copy, an order its
  * layout cannot express) it reports as `stale`, and the shell re-renders the page once the change is
  * saved. Every patch stays applied across such a server render (re-applied after each DOM change), so
@@ -250,14 +259,17 @@ function agentCss(
             `${keys.map((key) => `${key}:hover`).join(",")}{box-shadow:0 0 0 2px color-mix(in oklab, var(--color-accent) 35%, transparent)}`,
         );
     }
+    /** A plain text being edited in place gets a ring; the rich-text writer (`.ProseMirror`) stays chrome-free. */
     out.push(
-        `[${ATTR}] [contenteditable]{outline:none;box-shadow:0 0 0 2px var(--color-accent);background:color-mix(in oklab, var(--color-accent) 8%, transparent)}`,
+        `[${ATTR}] [contenteditable]:not(.ProseMirror){outline:none;box-shadow:0 0 0 2px var(--color-accent);background:color-mix(in oklab, var(--color-accent) 8%, transparent)}`,
     );
     return out.join("\n");
 }
 
 export default function FrameAgent({ page, locale }: { page: string; locale: string }) {
     const router = useRouter();
+    /** The agent runs in the browser only (`ssr: false`), so the page is there to look at. */
+    const [richPresent, setRichPresent] = useState(hasRichText);
 
     useEffect(() => {
         let hover: string | null = null;
@@ -378,6 +390,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                 } else texts.set(entry.key, entry.value);
             }
             for (const entry of patch.attrs ?? []) attrs.set(`${entry.id}:${entry.key}`, entry);
+            for (const entry of patch.riches ?? []) richBus.setValue(entry.key, entry.value);
             if (!reapply()) complete = false;
             if (patch.orders || patch.hidden) restyle();
             else report();
@@ -436,8 +449,25 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             hover = null;
             post({ kind: "hover", id: null });
         };
+        /** A click on a formatted text starts writing it in place (where the click landed); `true` when it did. */
+        const startRich = (event: MouseEvent, section: Element | null): boolean => {
+            const key = richKeyAt(event.target);
+            if (!key || !section) return false;
+            const id = section.getAttribute(ATTR)!;
+            if (!key.startsWith(`${id}:`)) return false;
+            if (richBus.get().editing?.key === key) return true;
+            if (!richBus.start(key, { x: event.clientX, y: event.clientY })) return false;
+            event.preventDefault();
+            if (editing) finishEditing(true);
+            if (id !== selected) post({ kind: "select", id });
+            return true;
+        };
+
         const onClick = (event: MouseEvent) => {
             if (editing && event.target instanceof Node && editing.element.contains(event.target)) return;
+            /** The writer's floating chrome handles its own clicks. */
+            if (event.target instanceof Element && event.target.closest("[data-cmp-rich-chrome]")) return;
+            if (startRich(event, sectionAt(event.target))) return;
             const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
             if (link) {
                 event.preventDefault();
@@ -456,6 +486,8 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             post({ kind: "select", id });
         };
         const onKeyDown = (event: KeyboardEvent) => {
+            /** Keys inside an in-place writer are the writer's (its own Esc, its menus). */
+            if (inWriter(event.target)) return;
             /** Esc with focus inside the frame (and no text being edited) clears the selection, like Esc in the shell. */
             if (!editing && event.key === "Escape" && selected) {
                 post({ kind: "select", id: null });
@@ -502,6 +534,8 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     const changed = selected !== message.selected;
                     if (changed && editing) finishEditing(true);
                     selected = message.selected;
+                    const writing = richBus.get().editing?.key;
+                    if (changed && writing && (!selected || !writing.startsWith(`${selected}:`))) richBus.stop();
                     if (changed) restyle();
                     break;
                 }
@@ -545,6 +579,22 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     rules = new Map(message.rules.map((rule) => [rule.key, rule.maxLength]));
                     restyle();
                     break;
+                case "rich-rules":
+                    richBus.setRules(message.rules);
+                    if (message.rules.length > 0) setRichPresent(true);
+                    break;
+                case "rich-link-set":
+                    richBus.answerLink(message);
+                    break;
+                case "rich-stop":
+                    richBus.stop();
+                    break;
+                case "rich-focus": {
+                    const root = document.querySelector(`[data-cmp-rich="${CSS.escape(message.key)}"]`);
+                    root?.scrollIntoView({ block: "center" });
+                    richBus.start(message.key, null);
+                    break;
+                }
             }
         };
 
@@ -554,9 +604,23 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
          */
         let mutationFrame = 0;
         const observer = new MutationObserver((records) => {
+            let rendered = false;
             for (const record of records) {
                 /** The merchant's own typing is not a render. */
                 if (record.type === "characterData" && !editing?.element.contains(record.target)) noteRenderChange(record.target);
+                if (
+                    !inWriter(record.target) &&
+                    !(record.target instanceof Element && record.target.matches("style[data-cmp-rich-style]"))
+                )
+                    rendered = true;
+            }
+            /** The page changed outside the writers (a render landed): they re-find their mount points. */
+            if (rendered) {
+                richBus.touchDom();
+                if (hasRichText()) {
+                    loadRichHost();
+                    setRichPresent(true);
+                }
             }
             if (mutationFrame) return;
             mutationFrame = requestAnimationFrame(() => {
@@ -588,6 +652,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         post({ kind: "ready", page, locale, sections: first, locked: firstLocked });
 
         return () => {
+            richBus.reset();
             observer.disconnect();
             resize.disconnect();
             unblock();
@@ -607,5 +672,14 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         };
     }, [router, page, locale]);
 
-    return <span hidden data-editor={EDITOR_SENTINEL} />;
+    return (
+        <>
+            <span hidden data-editor={EDITOR_SENTINEL} />
+            {richPresent ? (
+                <Suspense fallback={null}>
+                    <RichHost locale={locale} post={post} />
+                </Suspense>
+            ) : null}
+        </>
+    );
 }

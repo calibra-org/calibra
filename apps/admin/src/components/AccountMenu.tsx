@@ -18,10 +18,13 @@ import {
 import { LogOut, Monitor, Moon, Store, Sun, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
 import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { useProfile } from "#/lib/queries/profile";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import type { ThemePreference } from "#/lib/theme-preference";
 import { useThemePreference } from "#/lib/use-theme-preference";
 import { cn } from "#/lib/utils";
+
+import { UserAvatar } from "./UserAvatar";
 
 /** The language choices, each named in its own language (a Persian reader finds «فارسی» in an English UI). */
 const LANGUAGES: readonly { locale: Locale; label: string }[] = [
@@ -35,20 +38,6 @@ const THEMES: readonly { value: ThemePreference; icon: typeof Sun }[] = [
     { value: "system", icon: Monitor },
 ];
 
-/**
- * Up to two initials for the avatar: the first letters of the name's first two words, or the first
- * letter of the email's local part when the name is empty or is the email itself.
- */
-export function accountInitials(displayName: string, email: string): string {
-    const name = displayName.trim();
-    const source = name.length > 0 && !name.includes("@") ? name : (email.split("@")[0] ?? "");
-    const words = source.split(/[\s._-]+/).filter(Boolean);
-    const letters = (name.includes("@") || name.length === 0 ? words.slice(0, 1) : words.slice(0, 2)).map((word) =>
-        Array.from(word)[0]?.toLocaleUpperCase(),
-    );
-    return letters.join("") || "?";
-}
-
 interface AccountMenuProps {
     displayName: string;
     email: string;
@@ -57,12 +46,13 @@ interface AccountMenuProps {
 }
 
 /**
- * The top bar's account menu: an initials avatar that opens who is signed in (name, email, shop),
+ * The top bar's account menu: the owner's avatar (profile photo; initials until it loads or when
+ * there is none) that opens who is signed in (name, email, shop),
  * the profile link, "View shop" (the bar hides its own button on phones), language and theme as
  * radio groups, and sign out. Language and theme live here rather than as top-level buttons, so the
  * bar keeps only the actions an owner reaches for every day.
  */
-export function AccountMenu({ displayName, email, shopName, storefrontUrl }: AccountMenuProps) {
+export function AccountMenu({ displayName: sessionName, email: sessionEmail, shopName, storefrontUrl }: AccountMenuProps) {
     const t = useTranslations("Topbar");
     const themeT = useTranslations("Theme");
     const locale = useLocale() as Locale;
@@ -70,7 +60,14 @@ export function AccountMenu({ displayName, email, shopName, storefrontUrl }: Acc
     const router = useRouter();
     const { theme, setTheme } = useThemePreference();
     const [signingOut, startSignOut] = useTransition();
-    const initials = accountInitials(displayName, email);
+    /**
+     * The session cookie seeds name + email for the first paint; the profile query (shared with the
+     * Profile page, so an upload or a rename there shows here at once) adds the photo.
+     */
+    const profile = useProfile();
+    const email = profile.data?.email ?? sessionEmail;
+    const displayName = profile.data ? (profile.data.display_name ?? email) : sessionName;
+    const image = profile.data?.avatar ?? null;
     const name = displayName.trim() && !displayName.includes("@") ? displayName.trim() : null;
     const shopHref = storefrontHomeUrl(storefrontUrl);
 
@@ -105,11 +102,11 @@ export function AccountMenu({ displayName, email, shopName, storefrontUrl }: Acc
                     "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[popup-open]:bg-accent",
                 )}
             >
-                <Initials initials={initials} className="size-7 text-xs" />
+                <UserAvatar image={image} displayName={displayName} email={email} px={28} className="size-7 text-xs" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-72 max-w-[calc(100vw-1.5rem)] p-1.5">
                 <div className="flex items-center gap-3 px-2 pt-1.5 pb-2.5">
-                    <Initials initials={initials} className="size-10 text-sm" />
+                    <UserAvatar image={image} displayName={displayName} email={email} px={40} className="size-10 text-sm" />
                     <div className="flex min-w-0 flex-col">
                         {name !== null && <span className="truncate font-medium text-sm">{name}</span>}
                         <bdi
@@ -184,20 +181,5 @@ export function AccountMenu({ displayName, email, shopName, storefrontUrl }: Acc
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
-    );
-}
-
-/** The initials disc: brand-tinted, the same in the trigger and the menu header. */
-function Initials({ initials, className }: { initials: string; className?: string }) {
-    return (
-        <span
-            aria-hidden="true"
-            className={cn(
-                "grid shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-primary ring-1 ring-primary/20 ring-inset",
-                className,
-            )}
-        >
-            {initials}
-        </span>
     );
 }

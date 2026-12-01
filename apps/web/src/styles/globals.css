@@ -169,6 +169,11 @@
     max-width: 100%;
     height: auto;
 }
+.rich-text hr {
+    border: 0;
+    border-block-start: 1px solid var(--color-border);
+    margin-block: 1.6em;
+}
 .rich-text blockquote {
     border-inline-start: 1px solid var(--color-border-strong);
     padding-inline-start: 1em;

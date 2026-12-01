@@ -1,10 +1,11 @@
 "use client";
 
-import type { AdminSchemas } from "@raayti/sdk";
-import type { Locale } from "@raayti/shared/i18n";
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AdminSchemas } from "@calibra/sdk";
+import type { Locale } from "@calibra/shared/i18n";
+import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { patchListForBulk, tabOfListKey } from "#/lib/pages/bulk";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
@@ -135,6 +136,28 @@ export function usePageReferences(id: number | null, enabled = true) {
     });
 }
 
+/**
+ * The references of several pages at once (the bulk trash / delete confirms), sharing each page's
+ * cache entry with {@link usePageReferences}. `references` maps an id to its list, `undefined`
+ * while that one loads.
+ */
+export function useManyPageReferences(ids: readonly number[], enabled: boolean) {
+    const locale = useLocale() as Locale;
+    return useQueries({
+        queries: ids.map((id) => ({
+            queryKey: [...ROOT, "references", { locale, id }],
+            queryFn: ({ signal }: { signal: AbortSignal }) =>
+                apiGet<{ data: PageReference[] }>(`pages/${id}/references`, { locale, signal }),
+            enabled: enabled && isPageId(id),
+            staleTime: 0,
+        })),
+        combine: (results) => ({
+            references: new Map(ids.map((id, index) => [id, results[index]?.data?.data] as const)),
+            isLoading: results.some((result) => result.isPending && result.fetchStatus !== "idle"),
+        }),
+    });
+}
+
 function invalidatePages(qc: QueryClient) {
     return qc.invalidateQueries({ queryKey: ROOT });
 }
@@ -223,6 +246,44 @@ export function useDeletePage() {
     return useMutation<void, Error, number>({
         mutationFn: (id) => apiMutate<void>("DELETE", `pages/${id}/permanent`, { locale }),
         onSuccess: () => void invalidatePages(qc),
+    });
+}
+
+export type AdminPageBulk = Schemas["AdminPageBulk"];
+export type AdminPageBulkResult = Schemas["AdminPageBulkResult"];
+export type AdminPageBulkItem = Schemas["AdminPageBulkItem"];
+
+/**
+ * One action on many pages (`POST pages/bulk`). Optimistic: every cached list page is patched at
+ * once (rows change in place or leave their tab, `meta.total` follows) and rolled back if the
+ * request fails. The answer is per page, so once it lands the lists, counts and details refetch:
+ * a page the API skipped snaps back to the server's truth.
+ */
+export function useBulkPages() {
+    const locale = useLocale() as Locale;
+    const qc = useQueryClient();
+    return useMutation<
+        AdminPageBulkResult,
+        Error,
+        AdminPageBulk,
+        { snapshot: Array<[readonly unknown[], ListEnvelope | undefined]> }
+    >({
+        mutationFn: async (body) => (await apiMutate<{ data: AdminPageBulkResult }>("POST", "pages/bulk", { locale, body })).data,
+        onMutate: async ({ action, ids }) => {
+            const listKey = [...ROOT, "list"];
+            await qc.cancelQueries({ queryKey: listKey });
+            const snapshot = qc.getQueriesData<ListEnvelope>({ queryKey: listKey });
+            const selected = new Set(ids);
+            for (const [key, value] of snapshot) {
+                if (value === undefined) continue;
+                qc.setQueryData<ListEnvelope>(key, patchListForBulk(value, tabOfListKey(key), action, selected));
+            }
+            return { snapshot };
+        },
+        onError: (_error, _body, context) => {
+            for (const [key, value] of context?.snapshot ?? []) qc.setQueryData(key, value);
+        },
+        onSettled: () => invalidatePages(qc),
     });
 }
 

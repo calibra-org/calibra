@@ -67,6 +67,16 @@ async function render(node: ReactNode) {
             </NextIntlClientProvider>,
         );
     });
+    /**
+     * The dialog mounts in a portal after its open transition starts, which can take longer than a
+     * fixed tick on a cold run; wait for it to exist rather than for an arbitrary delay.
+     */
+    await vi.waitFor(
+        () => {
+            if (document.body.querySelector("[role=dialog], [role=alertdialog]") === null) throw new Error("dialog not mounted");
+        },
+        { timeout: 3000, interval: 10 },
+    );
     await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
     });

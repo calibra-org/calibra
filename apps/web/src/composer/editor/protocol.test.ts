@@ -23,6 +23,49 @@ test("accepts well-formed messages in the channel envelope", () => {
     assert.deepEqual(parseFrameMessage(envelope({ kind: "stale" })), { kind: "stale" });
 });
 
+test("rich-text messages carry structured documents only, checked both ways", () => {
+    const doc = { v: 1, blocks: [{ t: "p", runs: [{ text: "سلام " }, { text: "دنیا", marks: ["b"] }] }] };
+    const commit = { kind: "rich-commit", id: "s_rich_0001", field: "body", locale: "fa", doc, boundary: true };
+    assert.deepEqual(parseFrameMessage(envelope(commit)), commit);
+    assert.deepEqual(parseFrameMessage(envelope({ ...commit, doc: null })), { ...commit, doc: null });
+    for (const bad of [
+        { ...commit, doc: "<p>hi</p>" },
+        { ...commit, doc: [doc] },
+        { ...commit, boundary: "yes" },
+        { ...commit, id: 1 },
+    ]) {
+        assert.equal(parseFrameMessage(envelope(bad)), null);
+    }
+    assert.deepEqual(parseFrameMessage(envelope({ kind: "rich-history", action: "undo" })), {
+        kind: "rich-history",
+        action: "undo",
+    });
+    assert.equal(parseFrameMessage(envelope({ kind: "rich-history", action: "drop" })), null);
+    const box = { top: 1, left: 2, width: 3, height: 4 };
+    assert.ok(parseFrameMessage(envelope({ kind: "rich-link", key: "a:body", box, link: null })));
+    assert.equal(parseFrameMessage(envelope({ kind: "rich-link", key: "a:body", box: { top: "1" } })), null);
+    assert.ok(parseFrameMessage(envelope({ kind: "rich-editing", key: null })));
+
+    const riches = [
+        { key: "a:body", value: { fa: doc } },
+        { key: "b:body", value: null },
+    ];
+    assert.deepEqual(parseShellMessage(envelope({ kind: "patch", patch: { riches } })), { kind: "patch", patch: { riches } });
+    assert.equal(parseShellMessage(envelope({ kind: "patch", patch: { riches: [{ key: "a:body", value: "<b>" }] } })), null);
+    const rules = [{ key: "a:body", maxBlocks: 200, maxChars: 20000 }];
+    assert.deepEqual(parseShellMessage(envelope({ kind: "rich-rules", rules })), { kind: "rich-rules", rules });
+    assert.equal(
+        parseShellMessage(envelope({ kind: "rich-rules", rules: [{ key: "a:body", maxBlocks: 0, maxChars: 1 }] })),
+        null,
+    );
+    const link = { v: 1, kind: "shop_page", id: 4 };
+    assert.ok(parseShellMessage(envelope({ kind: "rich-link-set", key: "a:body", action: "set", link, label: "Terms" })));
+    assert.equal(parseShellMessage(envelope({ kind: "rich-link-set", key: "a:body", action: "set" })), null);
+    assert.ok(parseShellMessage(envelope({ kind: "rich-link-set", key: "a:body", action: "cancel" })));
+    assert.ok(parseShellMessage(envelope({ kind: "rich-focus", key: "a:body" })));
+    assert.deepEqual(parseShellMessage(envelope({ kind: "rich-stop" })), { kind: "rich-stop" });
+});
+
 test("a patch's mirrored settings need a safe key and a string value", () => {
     const attrs = [{ id: "d_hero", key: "width", value: "full" }];
     assert.deepEqual(parseShellMessage(envelope({ kind: "patch", patch: { attrs } })), { kind: "patch", patch: { attrs } });

@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { apiGet, apiMutate, apiUpload } from "#/lib/queries/api-client";
 import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
@@ -246,9 +246,8 @@ export function useBulkDeleteMedia() {
 }
 
 /**
- * Multipart upload through the same-origin admin proxy. `apiMutate` only serialises JSON bodies,
- * so we hit the proxy directly with FormData here — the proxy forwards the raw body upstream.
- * CSRF is stamped from the same cookie {@link apiMutate} reads.
+ * Multipart upload through the same-origin admin proxy via {@link apiUpload} (XHR, so the dropzone
+ * gets a real per-file progress event; CSRF stamped like {@link apiMutate}).
  */
 export interface UploadMediaInput {
     file: File;
@@ -260,20 +259,9 @@ export function useUploadMedia() {
     const locale = useLocale() as Locale;
     return useMutation<AdminMedia, Error, UploadMediaInput>({
         mutationFn: async ({ file, onProgress }) => {
-            const csrf = readCsrfToken();
-            if (csrf === undefined) throw new Error("missing_csrf");
             const body = new FormData();
             body.append("file", file);
-            const payload = await uploadWithProgress({
-                url: "/api/admin/media",
-                body,
-                headers: {
-                    "accept-language": locale,
-                    accept: "application/json",
-                    "x-csrf-token": csrf,
-                },
-                onProgress,
-            });
+            const payload = await apiUpload<MediaResourceEnvelope>("media", body, { locale, onProgress });
             return toAdminMedia(payload.data);
         },
         onSuccess: (created) => {
@@ -291,50 +279,6 @@ export function useUploadMedia() {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
             void queryClient.invalidateQueries({ queryKey: MONTHS_KEY });
         },
-    });
-}
-
-function readCsrfToken(): string | undefined {
-    if (typeof document === "undefined") return undefined;
-    const match = document.cookie.match(/(?:^|;\s*)admin_csrf=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : undefined;
-}
-
-interface UploadArgs {
-    url: string;
-    body: FormData;
-    headers: Record<string, string>;
-    onProgress?: (percent: number) => void;
-}
-
-/**
- * Wrap `XMLHttpRequest` so we get a real progress event — `fetch` exposes a `ReadableStream` for
- * the response but not the upload, and the dropzone needs a per-file progress bar.
- */
-function uploadWithProgress({ url, body, headers, onProgress }: UploadArgs): Promise<MediaResourceEnvelope> {
-    return new Promise<MediaResourceEnvelope>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url);
-        for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
-        xhr.upload.addEventListener("progress", (event) => {
-            if (!event.lengthComputable || onProgress === undefined) return;
-            const percent = Math.round((event.loaded / event.total) * 100);
-            onProgress(percent);
-        });
-        xhr.addEventListener("load", () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-                try {
-                    resolve(JSON.parse(xhr.responseText) as MediaResourceEnvelope);
-                } catch (err) {
-                    reject(err instanceof Error ? err : new Error("parse_error"));
-                }
-                return;
-            }
-            reject(new Error(`upload_failed_${xhr.status}`));
-        });
-        xhr.addEventListener("error", () => reject(new Error("network_error")));
-        xhr.addEventListener("abort", () => reject(new Error("aborted")));
-        xhr.send(body);
     });
 }
 

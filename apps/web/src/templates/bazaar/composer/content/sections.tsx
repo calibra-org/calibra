@@ -97,6 +97,7 @@ function proseClasses(locale: string): RichTextClasses {
             locale === "fa" ? "list-[persian]" : "list-decimal",
         ),
         li: "ps-1",
+        hr: "my-8 border-0 border-t border-divider",
         link: cn("rounded-control font-medium text-accent-ink underline underline-offset-4 hover:no-underline", FOCUS_RING),
     };
 }
@@ -130,8 +131,17 @@ function Toc({ entries, label }: { entries: { id: string; text: string }[]; labe
 function RichTextSection(props: Props) {
     const { section, settings, context } = props;
     const t = useTranslations("bazaar.pages");
-    const picked = richDocFor(settings.body, context.locale);
-    if (!picked) return empty(props);
+    const found = richDocFor(settings.body, context.locale);
+    /**
+     * In the editor an empty text still renders its (empty) editable root, holding the placeholder:
+     * clicking it starts writing in place.
+     */
+    if (!found && !context.edit) return null;
+    const picked = found ?? {
+        doc: { v: 1 as const, blocks: [] },
+        locale: context.locale === "en" ? "en" : "fa",
+        fallback: false,
+    };
     const prefix = `${section.id}-`;
     const toc = settings.toc === true ? richToc(picked.doc, prefix) : [];
     const body = (
@@ -145,6 +155,9 @@ function RichTextSection(props: Props) {
                 </ShopLink>
             )}
             classes={proseClasses(picked.locale)}
+            editKey={context.edit ? `${section.id}:body` : undefined}
+            docLocale={found ? picked.locale : ""}
+            empty={context.edit ? <Empty section={section} /> : null}
         />
     );
     return (

@@ -12,7 +12,7 @@ import type { PageReference } from "#/lib/queries/pages";
 import { cn } from "#/lib/utils";
 
 /** The name of the place a link lives in: the footer, a fixed design page, or another page's title. */
-function useGroupName(): (group: ReferenceGroup) => string {
+export function useGroupName(): (group: ReferenceGroup) => string {
     const t = useTranslations("Pages.references");
     const locale = useLocale() as Locale;
     return (group) => {

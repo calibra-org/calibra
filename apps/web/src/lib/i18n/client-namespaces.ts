@@ -11,6 +11,11 @@
 export const BAZAAR_CLIENT_MESSAGES = {
     /** Root layout: what every bazaar page's client parts use (toasts, dialogs, cards, action errors). */
     root: ["bazaar.common", "product", "errors"],
+    /**
+     * Root layout, the Composer's canvas frame only (an editor session): the frame agent and its
+     * in-place rich-text writer speak `composer.*`. Shoppers never get it.
+     */
+    editorFrame: ["composer"],
     /** `(shop)`: the header, search, deliver-to, account menu, footer, bottom nav; hearts on every card. */
     shop: ["bazaar.shell", "delivery", "accountNav", "wishlist"],
     /** `(focus)`: the minimal checkout / sign-in header. */
