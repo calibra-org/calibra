@@ -44,7 +44,9 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                     <>
                         <Card>
                             <CardHeader className="items-center pb-4 text-center">
-                                <CardTitle className="text-heading">{isInvite ? t("inviteTitle") : t("title")}</CardTitle>
+                                <CardTitle className="text-heading">
+                                    <h1>{isInvite ? t("inviteTitle") : t("title")}</h1>
+                                </CardTitle>
                                 <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
                             </CardHeader>
                             <CardContent>

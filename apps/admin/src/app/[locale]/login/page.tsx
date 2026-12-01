@@ -36,7 +36,10 @@ export default async function LoginPage({ params }: PageProps) {
 
                 <Card>
                     <CardHeader className="items-center pb-4 text-center">
-                        <CardTitle className="text-heading">{t("title")}</CardTitle>
+                        <CardTitle className="text-heading">
+                            {/** The page's one heading (preflight resets h1 to the card title's size). */}
+                            <h1>{t("title")}</h1>
+                        </CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent>

@@ -574,7 +574,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                     >
                         <GripVertical className="size-3.5 cursor-grab text-muted-foreground" aria-hidden />
                         <span className="flex-1 truncate">{safeFieldLabel(tField, key)}</span>
-                        <bdi dir="ltr" className="font-mono text-faint text-micro">
+                        <bdi dir="ltr" className="font-mono text-micro text-muted-foreground">
                             {key}
                         </bdi>
                         <IconButton
@@ -606,7 +606,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                                 className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
                             >
                                 <span>{safeFieldLabel(tField, key)}</span>
-                                <bdi dir="ltr" className="font-mono text-faint text-micro">
+                                <bdi dir="ltr" className="font-mono text-micro text-muted-foreground">
                                     {key}
                                 </bdi>
                             </button>
