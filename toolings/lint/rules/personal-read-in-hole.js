@@ -7,8 +7,9 @@
  * someone visits, signed in, through the right navigation.
  *
  * The read belongs inside a hole: `ShopperHole` / `LiveHole` (`#/lib/live-hole`), or any component
- * rendered under `<Suspense>`. The rule flags, in the route component's own body and in
- * `generateMetadata` (never in nested functions, so the render callback of a hole is fine):
+ * rendered under `<Suspense>`. The rule flags, in the route component's own body (never in nested
+ * functions, so the render callback of a hole is fine; not in `generateMetadata` either, which Next
+ * streams once the page has a hole, e.g. an order's number in the tab title):
  *
  * - calls to the storefront's personal loaders (`#/lib/data`, `#/lib/account-data`,
  *   `#/lib/page-models/*`) and to `cookies()` / `headers()` / `connection()`;
@@ -82,13 +83,9 @@ function streamedBySegmentLoading(filename) {
     return existsSync(join(dirname(filename), "loading.tsx"));
 }
 
-/** The route-level functions whose own bodies render outside any hole. */
+/** The route component: the default export, whose own body renders outside any hole. */
 function isRouteFunction(node) {
-    const parent = node.parent;
-    if (parent?.type === "ExportDefaultDeclaration") return true;
-    if (node.type === "FunctionDeclaration" && node.id?.name === "generateMetadata")
-        return parent?.type === "ExportNamedDeclaration";
-    return false;
+    return node.parent?.type === "ExportDefaultDeclaration";
 }
 
 export default {

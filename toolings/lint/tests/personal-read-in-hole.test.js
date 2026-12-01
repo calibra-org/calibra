@@ -39,6 +39,10 @@ ruleTester.run("personal-read-in-hole", rule, {
                    export default async function CartPage({ searchParams }) { const q = await searchParams; return [q, await loadCart()]; }`,
             filename: CART_PAGE,
         },
+        /** Metadata streams once the page has a hole (Next validates it on its own). */
+        `import { getAccountOrder } from "#/lib/account-data";
+         export async function generateMetadata() { return { title: (await getAccountOrder(1)).number }; }
+         export default function Page() { return null; }`,
         /** A type-only import never calls anything. */
         `import type { getMe } from "#/lib/data";
          export default function Page() { return null; }`,
@@ -54,13 +58,6 @@ ruleTester.run("personal-read-in-hole", rule, {
             code: `import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
                    export default async function OrdersPage() { return Promise.all([getOrderTabCounts(), getAccountOrders("all", 1)]); }`,
             errors: [{ messageId: "personal" }, { messageId: "personal" }],
-        },
-        {
-            /** Metadata resolves outside every hole too. */
-            code: `import { getAccountOrder } from "#/lib/account-data";
-                   export async function generateMetadata({ params }) { return { title: (await getAccountOrder(1)).number }; }
-                   export default function Page() { return null; }`,
-            errors: [{ messageId: "personal", data: { name: "getAccountOrder" } }],
         },
         {
             code: `import { cookies } from "next/headers";
