@@ -104,7 +104,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
                         >
                             <bdi>{title}</bdi>
                         </Link>
-                        <span className="block truncate text-muted-foreground text-xs" title={path}>
+                        <span className="block truncate text-muted-foreground text-meta" title={path}>
                             <bdi dir="ltr">{path}</bdi>
                         </span>
                     </div>
@@ -124,7 +124,10 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             header: sortableHeader("updated_at", t("table.updated")),
             size: 160,
             cell: ({ row }) => (
-                <span className="truncate text-muted-foreground text-xs" title={formatDateTime(row.original.updated_at, locale)}>
+                <span
+                    className="truncate text-muted-foreground text-meta"
+                    title={formatDateTime(row.original.updated_at, locale)}
+                >
                     {formatDate(row.original.updated_at, locale)}
                 </span>
             ),
@@ -138,7 +141,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
                     <span className="text-muted-foreground">—</span>
                 ) : (
                     <span
-                        className="truncate text-muted-foreground text-xs"
+                        className="truncate text-muted-foreground text-meta"
                         title={formatDateTime(row.original.published_at, locale)}
                     >
                         {formatDate(row.original.published_at, locale)}

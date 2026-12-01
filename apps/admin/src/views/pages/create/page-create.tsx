@@ -14,21 +14,8 @@ import { Label } from "#/components/ui/label";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
-import {
-    ArrowLeft,
-    FileText,
-    Info,
-    Lock,
-    MessageSquare,
-    Palette,
-    Phone,
-    ReceiptText,
-    Sparkles,
-    Store,
-    Truck,
-    Undo2,
-} from "#/icons";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { FileText, Info, Lock, MessageSquare, Palette, Phone, ReceiptText, Sparkles, Store, Truck, Undo2 } from "#/icons";
+import { useRouter } from "#/lib/i18n/navigation";
 import {
     autoSlug,
     pageErrorCode,
@@ -148,22 +135,40 @@ export function PageCreate() {
     );
 
     return (
-        <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <section className="flex w-full max-w-4xl flex-col gap-5">
             <PageHeader
+                back={{ href: "/pages", label: t("back") }}
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <Button variant="ghost" asChild>
-                        <Link href={"/pages" as never}>
-                            <ArrowLeft className="me-2 size-4 rtl:rotate-180" aria-hidden="true" />
-                            {t("back")}
-                        </Link>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!composable || (submitted && blocked)}
+                        isLoading={pendingAction === "create"}
+                        onClick={() => void submit(false)}
+                        data-testid="page-create"
+                    >
+                        {t("create")}
+                    </Button>
+                }
+                primaryAction={
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={!composable || (submitted && blocked)}
+                        isLoading={pendingAction === "design"}
+                        onClick={() => void submit(true)}
+                        data-testid="page-create-design"
+                    >
+                        <Palette aria-hidden="true" />
+                        {t("createAndDesign")}
                     </Button>
                 }
             />
 
             {!composable ? (
-                <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-sm">
+                <div role="note" className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-ui">
                     <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
                     <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{tp("notComposable.title")}</span>
@@ -199,23 +204,15 @@ export function PageCreate() {
                                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                                         <span className="flex items-center gap-2">
                                             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                            <span className="truncate font-medium text-sm">{tp(`presetNames.${item.key}`)}</span>
+                                            <span className="truncate font-medium text-ui">{tp(`presetNames.${item.key}`)}</span>
                                         </span>
-                                        <span className="line-clamp-2 text-muted-foreground text-xs">
+                                        <span className="line-clamp-2 text-muted-foreground text-meta">
                                             {t(`presets.${item.key}`)}
                                         </span>
                                         {item.legal || item.exists ? (
                                             <span className="flex flex-wrap gap-1 pt-0.5">
-                                                {item.legal ? (
-                                                    <Badge variant="outline" className="text-[0.7rem]">
-                                                        {t("legalBadge")}
-                                                    </Badge>
-                                                ) : null}
-                                                {item.exists ? (
-                                                    <Badge variant="secondary" className="text-[0.7rem]">
-                                                        {t("existsBadge")}
-                                                    </Badge>
-                                                ) : null}
+                                                {item.legal ? <Badge variant="outline">{t("legalBadge")}</Badge> : null}
+                                                {item.exists ? <Badge variant="secondary">{t("existsBadge")}</Badge> : null}
                                             </span>
                                         ) : null}
                                     </span>
@@ -225,7 +222,7 @@ export function PageCreate() {
                     </RadioGroup>
                 )}
                 {preset?.legal ? (
-                    <p className="mt-3 flex items-start gap-2 text-muted-foreground text-xs">
+                    <p className="mt-3 flex items-start gap-2 text-muted-foreground text-meta">
                         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         {t("legalHint")}
                     </p>
@@ -251,7 +248,7 @@ export function PageCreate() {
                             data-testid="page-title-fa"
                         />
                         {errors.titleFa !== undefined || (submitted && titleMissing) ? (
-                            <span role="alert" className="text-danger text-xs">
+                            <span role="alert" className="text-danger text-meta">
                                 {errors.titleFa ?? t("titleRequired")}
                             </span>
                         ) : null}
@@ -271,7 +268,9 @@ export function PageCreate() {
                             onChange={(event) => setTitleEn(event.target.value)}
                             data-testid="page-title-en"
                         />
-                        <span className={errors.titleEn !== undefined ? "text-danger text-xs" : "text-muted-foreground text-xs"}>
+                        <span
+                            className={errors.titleEn !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}
+                        >
                             {errors.titleEn ?? (titleEn.trim() !== "" ? t("titleEnLiveHint") : t("titleEnHint"))}
                         </span>
                     </div>
@@ -289,31 +288,6 @@ export function PageCreate() {
                     </div>
                 </div>
             </Card>
-
-            <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button variant="outline" asChild>
-                    <Link href={"/pages" as never}>{t("cancel")}</Link>
-                </Button>
-                <Button
-                    variant="outline"
-                    disabled={!composable || (submitted && blocked)}
-                    isLoading={pendingAction === "create"}
-                    onClick={() => void submit(false)}
-                    data-testid="page-create"
-                >
-                    {t("create")}
-                </Button>
-                <Button
-                    variant="primary"
-                    disabled={!composable || (submitted && blocked)}
-                    isLoading={pendingAction === "design"}
-                    onClick={() => void submit(true)}
-                    data-testid="page-create-design"
-                >
-                    <Palette className="me-2 size-4" aria-hidden="true" />
-                    {t("createAndDesign")}
-                </Button>
-            </div>
         </section>
     );
 }

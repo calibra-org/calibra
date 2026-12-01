@@ -45,7 +45,7 @@ export function VisibilitySection({
             <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <Label htmlFor={id}>{t("label")}</Label>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-meta">
                         {visibilityHint({ trashed, neverPublished, shown: pending }, t)}
                     </span>
                 </div>
@@ -58,13 +58,13 @@ export function VisibilitySection({
                 />
             </div>
             {pending && places > 0 && !trashed ? (
-                <p className="flex items-start gap-2 text-muted-foreground text-xs">
+                <p className="flex items-start gap-2 text-muted-foreground text-meta">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                     {t("hideWarning", { count: places })}
                 </p>
             ) : null}
             {showFooterTip ? (
-                <div className="flex flex-col gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2.5 text-sm">
+                <div className="flex flex-col gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2.5 text-ui">
                     <span>{t("footerTip")}</span>
                     <CustomizeShopForm page="home">
                         <Button type="submit" variant="outline" size="sm" className="gap-2">

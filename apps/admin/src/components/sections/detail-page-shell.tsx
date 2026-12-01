@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { PageHeader } from "#/components/PageHeader";
+import { PageHeader, type PageHeaderBack } from "#/components/PageHeader";
 import { DraggableSectionGrid, type SectionSpec } from "#/components/sections/draggable-section-grid";
 
 export interface DetailPageShellLabels {
@@ -22,6 +22,10 @@ export interface DetailPageShellProps {
      * `More`. Actions live in the header by convention — no sticky bottom bar.
      */
     headerActions?: ReactNode;
+    /** A back arrow before the title (passed through to `PageHeader`). */
+    back?: PageHeaderBack;
+    /** At most two status pills after the title (passed through to `PageHeader`). */
+    badges?: ReactNode;
     /** Optional banner rendered between the header and the grid (e.g. `Trashed` / `Locked`). */
     banner?: ReactNode;
     /**
@@ -62,6 +66,8 @@ export function DetailPageShell({
     title,
     subtitle,
     headerActions,
+    back,
+    badges,
     banner,
     mainSections,
     sidebarSections,
@@ -71,7 +77,7 @@ export function DetailPageShell({
     const hasSidebar = sidebarSections !== undefined && sidebarSections.length > 0;
     return (
         <section className="flex max-w-[72rem] flex-col gap-5">
-            <PageHeader title={title} subtitle={subtitle} actions={headerActions} />
+            <PageHeader back={back} title={title} subtitle={subtitle} badges={badges} actions={headerActions} />
             {banner}
             <div className={hasSidebar ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid grid-cols-1 gap-5"}>
                 <DraggableSectionGrid storageKey={`${storageKeyPrefix}.main`} sections={mainSections} labels={labels} />

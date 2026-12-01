@@ -123,7 +123,7 @@ export function ReferencesNotice({ tone, children }: { tone: "warning" | "danger
         <div
             role="note"
             className={cn(
-                "flex items-start gap-2 rounded-md border px-3 py-2 text-sm",
+                "flex items-start gap-2 rounded-md border px-3 py-2 text-ui",
                 tone === "danger" ? "border-danger/30 bg-danger/5" : "border-warning/30 bg-warning/10",
             )}
         >
@@ -152,7 +152,7 @@ function ReferencesBlock({
     const t = useTranslations("Pages.references");
     if (isLoading) {
         return (
-            <p className="flex items-center gap-2 text-muted-foreground text-sm">
+            <p className="flex items-center gap-2 text-muted-foreground text-ui">
                 <Spinner className="size-4" />
                 {t("checking")}
             </p>
