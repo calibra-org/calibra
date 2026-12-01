@@ -59,6 +59,8 @@ export interface LinkKindMap {
     brand: { id: number };
     tag: { id: number };
     collection: { id: number };
+    /** A merchant-made content page (`shop_pages`), by id so a slug rename never breaks the link. */
+    shop_page: { id: number };
     deals: Record<never, never>;
     page: { key: PageKey };
     search: { query: string; filters?: SearchFilters };
@@ -84,7 +86,7 @@ export type LinkValue = { [K in LinkKind]: { kind: K } & LinkKindMap[K] & LinkBa
 export type LinkOf<K extends LinkKind> = Extract<LinkValue, { kind: K }>;
 
 /** Kinds that point at a tenant row by id (validated for tenant ownership on the server). */
-export const ENTITY_KINDS = ["product", "category", "brand", "tag", "collection"] as const;
+export const ENTITY_KINDS = ["product", "category", "brand", "tag", "collection", "shop_page"] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
 export function isEntityKind(kind: string): kind is EntityKind {
@@ -126,6 +128,7 @@ export function linkKey(link: LinkValue): string {
         case "brand":
         case "tag":
         case "collection":
+        case "shop_page":
             return refKey(link.kind, link.id);
         case "deals":
             return "deals";
