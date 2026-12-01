@@ -1,4 +1,4 @@
-import type { DesignDocument, SectionInstance, TemplateManifest } from "@calibra/composer";
+import { type DesignDocument, pageView, type SectionInstance, type TemplateManifest } from "@calibra/composer";
 
 import type { FramePatch, PatchText } from "../protocol";
 
@@ -124,8 +124,9 @@ function sectionDelta(
 export function frameDelta(previous: DesignDocument, next: DesignDocument, page: string, manifest: TemplateManifest): FrameDelta {
     if (previous === next) return EMPTY;
     let render = previous.theme !== next.theme && !same(previous.theme.identity, next.theme.identity);
-    const before = previous.pages[page];
-    const after = next.pages[page];
+    /** What the frame shows: the page's own zones plus the site-wide ones (the footer). */
+    const before = pageView(previous, page);
+    const after = pageView(next, page);
     if (!before || !after) return { patch: {}, render: render || before !== after };
     if (before.settings !== after.settings && !same(before.settings, after.settings)) render = true;
 
@@ -156,7 +157,7 @@ export function frameDelta(previous: DesignDocument, next: DesignDocument, page:
 
 /** The whole optimistic view of a page, sent to a freshly loaded frame (it rendered the last SAVED draft). */
 export function fullPatch(doc: DesignDocument, page: string, manifest: TemplateManifest): FramePatch {
-    const zones = doc.pages[page]?.zones ?? {};
+    const zones = pageView(doc, page)?.zones ?? {};
     const orders = Object.entries(zones).map(([zone, sections]) => ({ zone, ids: sections.map((section) => section.id) }));
     const sections = Object.values(zones).flat();
     const hidden = sections.map((section) => ({

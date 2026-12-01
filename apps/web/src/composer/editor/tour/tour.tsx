@@ -1,6 +1,7 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
+import { pageView } from "@calibra/composer";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -101,7 +102,7 @@ export function Tour() {
         if (!demo) return;
         const { doc, page, manifest } = store.getState();
         const zone = manifest.pages[page]?.zones.find((candidate) => !candidate.locked && candidate.accepts.length > 0);
-        const first = zone ? doc.pages[page]?.zones[zone.key]?.[0] : undefined;
+        const first = zone ? pageView(doc, page)?.zones[zone.key]?.[0] : undefined;
         if (!first) return;
         store.hover(first.id);
         /** Re-measure once the slot is drawn. */

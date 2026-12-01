@@ -75,11 +75,17 @@ function sections(): SectionRect[] {
     });
 }
 
-/** The shop chrome the merchant cannot edit: the first page header and the footer. */
+/**
+ * The shop chrome the merchant cannot edit: the first page header, and the footer of a template
+ * whose footer is not composable (a footer holding a site-wide Composer zone is made of ordinary,
+ * selectable sections instead).
+ */
 function locked(): LockedRect[] {
     const out: LockedRect[] = [];
     const header = document.querySelector("body header");
-    const footer = document.querySelector('footer[data-shell="footer"]') ?? document.querySelector("body footer");
+    const shellFooter = document.querySelector('footer[data-shell="footer"]') ?? document.querySelector("body footer");
+    const footer =
+        shellFooter?.querySelector(`[${ATTR}]`) || shellFooter?.querySelector("[data-footer-zone]") ? null : shellFooter;
     const headerBox = header ? unionOf([header]) : null;
     const footerBox = footer ? unionOf([footer]) : null;
     if (headerBox) out.push({ zone: "header", ...headerBox });

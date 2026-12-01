@@ -1,6 +1,6 @@
 "use client";
 
-import { checkPlainText, type LocalizedText, type SectionInstance, type TextField } from "@calibra/composer";
+import { checkPlainText, type LocalizedText, type SectionInstance, type TextField, pageView } from "@calibra/composer";
 import {
     DndContext,
     type DragEndEvent,
@@ -118,7 +118,7 @@ export function Canvas({
     const toast = useToast();
     const device = useEditor((s) => s.device);
     /** This page's composition only: a theme change elsewhere in the document does not re-render the canvas. */
-    const composition = useEditor((s) => s.doc.pages[s.page]);
+    const composition = useEditor((s) => pageView(s.doc, s.page));
     const page = useEditor((s) => s.page);
     const manifest = useEditor((s) => s.manifest);
     const selection = useEditor((s) => s.selection);

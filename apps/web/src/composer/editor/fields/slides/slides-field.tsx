@@ -1,6 +1,6 @@
 "use client";
 
-import { type ConstraintReason, type Slide, type SlidesField as SlidesFieldDefinition } from "@calibra/composer";
+import { type ConstraintReason, type Slide, type SlidesField as SlidesFieldDefinition, pageView } from "@calibra/composer";
 import { slideStatus } from "@calibra/composer/bazaar";
 import {
     type Announcements,
@@ -197,7 +197,7 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
 
 function findType(store: ReturnType<typeof useEditorStore>, sectionId: string): string | null {
     const { doc, page } = store.getState();
-    for (const list of Object.values(doc.pages[page]?.zones ?? {})) {
+    for (const list of Object.values(pageView(doc, page)?.zones ?? {})) {
         const found = list.find((section) => section.id === sectionId);
         if (found) return found.type;
     }

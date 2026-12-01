@@ -1,4 +1,4 @@
-import { canonicalJson, type DesignDocument, type SectionInstance, type TemplateManifest } from "@calibra/composer";
+import { canonicalJson, type DesignDocument, type SectionInstance, SITE_SCOPE, type TemplateManifest } from "@calibra/composer";
 
 /**
  * What a publish would change, for the publish dialog (pure): per page, the sections added,
@@ -45,17 +45,21 @@ function lcs(a: string[], b: string[]): Set<string> {
     return kept;
 }
 
-/** A page's sections in render order, zone by zone, each tagged with its zone. */
+/** The composition and zones of a scope: a page's own (site zones excluded), or the site's. */
+function scopeOf(doc: DesignDocument | null, manifest: TemplateManifest, scope: string) {
+    if (scope === SITE_SCOPE) return { composition: doc?.site, zones: manifest.site?.zones ?? [] };
+    return { composition: doc?.pages[scope], zones: (manifest.pages[scope]?.zones ?? []).filter((zone) => !zone.site) };
+}
+
+/** A scope's sections in render order, zone by zone, each tagged with its zone. */
 function ordered(
     doc: DesignDocument | null,
     manifest: TemplateManifest,
-    page: string,
+    scope: string,
 ): { zone: string; section: SectionInstance }[] {
-    const composition = doc?.pages[page];
+    const { composition, zones } = scopeOf(doc, manifest, scope);
     if (!composition) return [];
-    return (manifest.pages[page]?.zones ?? []).flatMap((zone) =>
-        (composition.zones[zone.key] ?? []).map((section) => ({ zone: zone.key, section })),
-    );
+    return zones.flatMap((zone) => (composition.zones[zone.key] ?? []).map((section) => ({ zone: zone.key, section })));
 }
 
 const hiddenKey = (section: SectionInstance) =>
@@ -73,10 +77,12 @@ export function summarizeChanges(
     const base: DesignDocument = before ?? {
         ...after,
         pages: Object.fromEntries(Object.entries(manifest.pages).map(([key, page]) => [key, page.defaultComposition()])),
+        site: manifest.site ? manifest.site.defaultComposition() : after.site,
     };
     const pages: PageChanges[] = [];
     let total = 0;
-    for (const page of Object.keys(manifest.pages)) {
+    /** Every page, then the site-wide regions (the footer) once, under {@link SITE_SCOPE}. */
+    for (const page of [...Object.keys(manifest.pages), ...(manifest.site ? [SITE_SCOPE] : [])]) {
         const was = ordered(base, manifest, page);
         const now = ordered(after, manifest, page);
         const wasById = new Map(was.map((entry) => [entry.section.id, entry]));
@@ -99,7 +105,9 @@ export function summarizeChanges(
         const visibility = common
             .filter((entry) => hiddenKey(entry.section) !== hiddenKey(wasById.get(entry.section.id)!.section))
             .map((entry) => entry.section);
-        const settings = canonicalJson(after.pages[page]?.settings ?? {}) !== canonicalJson(base.pages[page]?.settings ?? {});
+        const settings =
+            canonicalJson(scopeOf(after, manifest, page).composition?.settings ?? {}) !==
+            canonicalJson(scopeOf(base, manifest, page).composition?.settings ?? {});
         const count = added.length + removed.length + moved.length + edited.length + visibility.length + Number(settings);
         if (count > 0) pages.push({ page, added, removed, moved, edited, visibility, settings });
         total += count;

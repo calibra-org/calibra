@@ -1,5 +1,6 @@
 "use client";
 
+import { pageView } from "@calibra/composer";
 import type { SectionDefinition } from "@calibra/composer";
 import { ArrowLeft, Ban, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -101,7 +102,7 @@ function useBack(point: InsertionPoint | null): () => void {
     useEffect(() => {
         if (!point) return;
         const state = store.getState();
-        const list = state.doc.pages[state.page]?.zones[point.zone] ?? [];
+        const list = pageView(state.doc, state.page)?.zones[point.zone] ?? [];
         neighbour.current = (list[point.index] ?? list[point.index - 1])?.id ?? null;
     }, [point, store]);
     return () => {

@@ -30,6 +30,29 @@ test("an unchanged draft has nothing to publish", () => {
     assert.deepEqual(summarizeChanges(doc, structuredClone(doc), BAZAAR_MANIFEST), { theme: false, pages: [], total: 0 });
 });
 
+test("a footer change is listed once, under the site, whichever page it was made on", () => {
+    const before = design();
+    const after = apply(
+        before,
+        { op: "move", page: "product", id: "d_footer_seals", zone: "footer", index: 0 },
+        { op: "hide", page: "listing", id: "d_footer_promises", device: "mobile", hidden: true },
+    );
+    const summary = summarizeChanges(before, after, BAZAAR_MANIFEST);
+    assert.deepEqual(
+        summary.pages.map((page) => page.page),
+        ["site"],
+    );
+    assert.deepEqual(
+        summary.pages[0]!.moved.map((section) => section.id),
+        ["d_footer_seals"],
+    );
+    assert.deepEqual(
+        summary.pages[0]!.visibility.map((section) => section.id),
+        ["d_footer_promises"],
+    );
+    assert.equal(summary.total, 2);
+});
+
 test("one drag is one move, however many sections it shifts", () => {
     const before = design();
     const after = apply(before, { op: "move", page: "home", id: "d_trust_strip", zone: "main", index: 0 });
