@@ -445,9 +445,15 @@ test.group("dev:demo-shop · adaptive fetcher", (group) => {
             sleeps,
             events,
         );
+        const before = Date.now();
         assert.deepEqual(await fetcher.json("https://api.example/x", "api/x.json"), { ok: 1 });
         assert.equal(fetcher.stats.backoffs, 1);
-        assert.isAtLeast(sleeps[0]!, 7000);
+        /**
+         * The pool pauses until an absolute deadline (`now + Retry-After`) and then sleeps whatever is
+         * left of it, so real milliseconds that pass between the 429 and the sleep shorten the sleep,
+         * not the pause. Assert the deadline the sleep reaches, not the raw sleep length.
+         */
+        assert.isAtLeast(Date.now() - before + sleeps[0]!, 7000);
         assert.isTrue(events.some((e) => e.includes("concurrency 2")));
         assert.deepEqual(await fetcher.json("https://api.example/x", "api/x.json"), { ok: 1 });
         assert.equal(fetcher.stats.network, 2);
