@@ -15,6 +15,8 @@ ruleTester.run("composer-lazy-boundary", rule, {
         { code: 'import EditorShell from "#/composer/editor/shell";', errors: [{ messageId: "forbidden" }] },
         { code: 'import { createEditorStore } from "../editor/state/store";', errors: [{ messageId: "forbidden" }] },
         { code: 'import { DndContext } from "@dnd-kit/core";', errors: [{ messageId: "forbidden" }] },
+        { code: 'import { useEditor } from "@tiptap/react";', errors: [{ messageId: "forbidden" }] },
+        { code: 'import StarterKit from "@tiptap/starter-kit";', errors: [{ messageId: "forbidden" }] },
         { code: 'export * from "#/composer/editor/protocol";', errors: [{ messageId: "forbidden" }] },
     ],
 });
