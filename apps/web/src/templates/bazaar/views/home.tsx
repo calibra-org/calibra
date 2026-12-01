@@ -25,7 +25,7 @@ const HOME_EAGER_SECTIONS = 5;
  */
 export function HomeView({ design, context }: { design: ResolvedDesign; context: HomeContext }) {
     return (
-        <div className="shop-grid gap-y-5 py-3 lg:gap-y-8 lg:py-6">
+        <div className="shop-grid gap-y-5 pb-3 lg:gap-y-8 lg:pb-6">
             <h1 className="sr-only">{context.shell.brand.name}</h1>
             <Zone
                 page="home"

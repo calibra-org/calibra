@@ -420,7 +420,9 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
  */
 @utility shop-grid {
     --shop-gutter: 1rem;
+    --shop-grid-top: 0.75rem;
     display: grid;
+    padding-block-start: var(--shop-grid-top);
     grid-template-columns:
         [full-start] minmax(var(--shop-gutter), 1fr)
         [content-start] min(100% - 2 * var(--shop-gutter), var(--container-shop) - 2 * var(--shop-gutter))
@@ -429,6 +431,7 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 
     @media (width >= 64rem) {
         --shop-gutter: 1.5rem;
+        --shop-grid-top: 1.5rem;
     }
 
     & > :not([data-section]),
@@ -438,6 +441,11 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 
     & > [data-section] > [data-setting-width="full"] {
         grid-column: full;
+    }
+
+    /* A full-width opener sits flush under the header, like Digikala's hero (no strip of page above it). */
+    & > [data-section]:first-of-type > [data-setting-width="full"]:first-child {
+        margin-block-start: calc(-1 * var(--shop-grid-top));
     }
 }
 
@@ -479,6 +487,20 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 @utility bleed-ps {
     [data-setting-width="full"] & {
         padding-inline-start: var(--bleed-inset);
+    }
+}
+
+/*
+ * Hero copy edge to edge: at the container's inner edge on phones, and clear of the desktop arrow
+ * that sits there (`start-4` + a 2.5rem button), the same 3.5rem the contained hero leaves.
+ */
+@utility bleed-ps-arrows {
+    [data-setting-width="full"] & {
+        padding-inline-start: var(--bleed-inset);
+
+        @media (width >= 64rem) {
+            padding-inline-start: calc(var(--bleed-inset) + 3.5rem);
+        }
     }
 }
 
