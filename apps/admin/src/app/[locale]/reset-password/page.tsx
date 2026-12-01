@@ -33,7 +33,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
     const isInvite = invite === "1";
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-muted/40 px-4 py-12">
+        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
             <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
                 <ThemeToggle />
                 <LocaleSwitch />
@@ -42,9 +42,9 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                 <AuthBrand />
                 {token ? (
                     <>
-                        <Card className="border-border/70 shadow-md">
+                        <Card>
                             <CardHeader className="items-center pb-4 text-center">
-                                <CardTitle className="text-xl">{isInvite ? t("inviteTitle") : t("title")}</CardTitle>
+                                <CardTitle className="text-heading">{isInvite ? t("inviteTitle") : t("title")}</CardTitle>
                                 <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -56,13 +56,13 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                         </Button>
                     </>
                 ) : (
-                    <Card className="border-border/70 shadow-md">
+                    <Card>
                         <CardContent className="flex flex-col items-center gap-3 py-2 text-center" role="alert">
                             <div className="grid size-11 place-items-center rounded-full bg-danger/10 text-danger">
                                 <TriangleAlert className="size-5" aria-hidden="true" />
                             </div>
-                            <h1 className="font-semibold text-lg">{t("invalidTitle")}</h1>
-                            <p className="text-balance text-muted-foreground text-sm">{t("invalidLink")}</p>
+                            <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>
+                            <p className="text-balance text-muted-foreground text-ui">{t("invalidLink")}</p>
                             <Button variant="primary" asChild className="mt-2 w-full">
                                 <Link href="/login">{t("backToLogin")}</Link>
                             </Button>

@@ -7,12 +7,13 @@ export function AuthBrand() {
     const site = useTranslations("Site");
     return (
         <div className="flex flex-col items-center gap-3 text-center">
-            <div className="grid size-12 place-items-center rounded-xl border border-border/80 bg-card shadow-sm">
-                <Box className="size-5 text-foreground" aria-hidden="true" />
+            {/** Placeholder mark tinted Raayti Purple (as in the sidebar) until the owner supplies the logo SVGs. */}
+            <div className="grid size-10 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <Box className="size-5" aria-hidden="true" />
             </div>
             <div className="flex flex-col items-center gap-0.5">
-                <span className="font-semibold text-base leading-tight">{site("name")}</span>
-                <span className="text-muted-foreground text-xs">{site("tagline")}</span>
+                <span className="font-semibold text-body text-foreground-heading">{site("name")}</span>
+                <span className="text-meta text-muted-foreground">{site("tagline")}</span>
             </div>
         </div>
     );

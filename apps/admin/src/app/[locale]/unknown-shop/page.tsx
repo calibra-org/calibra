@@ -27,7 +27,7 @@ export default async function UnknownShopPage({ params }: PageProps) {
     const t = await getTranslations("UnknownShop");
 
     return (
-        <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-muted/40 px-4 py-12">
+        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
             <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
                 <ThemeToggle />
                 <LocaleSwitch />
@@ -35,18 +35,18 @@ export default async function UnknownShopPage({ params }: PageProps) {
 
             <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
                 <div className="flex flex-col items-center gap-3 text-center">
-                    <div className="grid size-12 place-items-center rounded-xl border border-border/80 bg-card shadow-sm">
+                    <div className="grid size-10 place-items-center rounded-lg border border-border bg-card">
                         <Store className="size-5 text-foreground" aria-hidden="true" />
                     </div>
                 </div>
 
-                <Card className="border-border/70 shadow-md backdrop-blur-sm">
+                <Card>
                     <CardHeader className="items-center text-center">
-                        <CardTitle className="text-xl">{t("title")}</CardTitle>
+                        <CardTitle className="text-heading">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-center text-muted-foreground text-sm leading-relaxed">{t("hint")}</p>
+                        <p className="text-center text-muted-foreground text-ui leading-relaxed">{t("hint")}</p>
                     </CardContent>
                 </Card>
             </div>
