@@ -1,6 +1,7 @@
 "use client";
 
 import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { formatDateTime as formatShopDateTime } from "@calibra/shared/date-time";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -117,7 +118,7 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                             {shop.maintenance_message ? <p className="mt-1">{shop.maintenance_message}</p> : null}
                             {shop.maintenance_until ? (
                                 <p className="text-muted-foreground text-xs">
-                                    {t("maintenanceUntilLabel", { date: formatDateTime(shop.maintenance_until, locale) })}
+                                    {t("maintenanceUntilLabel", { date: formatShopDateTime(shop.maintenance_until, locale) })}
                                 </p>
                             ) : null}
                         </div>

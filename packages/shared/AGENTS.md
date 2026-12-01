@@ -17,6 +17,8 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@calibra/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.
 
+- Subpath `@calibra/shared/date-time` — the headless logic behind every date / time picker (panel-kit's dialog pickers, the Composer editor's date-time field): Jalali ↔ Gregorian days (`isoDayToParts`, `partsToIsoDay`, `monthLength`, `monthGrid`), the WAI-ARIA grid keyboard (`moveFocus`), forgiving 24h time parsing (`parseTime` — Persian digits, `1430`, `9`), shop-zone wall time ↔ UTC instants (`wallTimeToIso`, `isoToWallTime`, `todayIn`, `SHOP_TIME_ZONE`), display (`formatDay` «۱۰ آذر ۱۴۰۵», `formatDateTime` «۱۰ آذر ۱۴۰۵، ۱۴:۳۰», `monthTitle`, `weekdayHeaders`), `dayPresets` and `windowProblem`. Values stay ASCII (`YYYY-MM-DD`, `HH:MM`, ISO instants); Persian digits are display-only. Tests: `pnpm --filter @calibra/shared test`.
+
 - Subpath `@calibra/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
 
 That's it. Everything else stays in the consuming app.

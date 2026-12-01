@@ -1,0 +1,23 @@
+{
+    "placeholder": "تعیین نشده",
+    "clearValue": "پاک کردن {label}",
+    "previousMonth": "ماه قبل",
+    "nextMonth": "ماه بعد",
+    "clear": "پاک کردن",
+    "cancel": "انصراف",
+    "apply": "تأیید",
+    "time": "ساعت (۲۴ ساعته)",
+    "hour": "ساعت",
+    "minute": "دقیقه",
+    "timePlaceholder": "مثلاً ۱۴:۳۰",
+    "invalidTime": "ساعت را ۲۴ ساعته بنویسید، مثل ۰۹:۰۰ یا ۱۴:۳۰.",
+    "nothing": "یک روز و ساعت انتخاب کنید",
+    "tehranTime": "به وقت تهران",
+    "preset": {
+        "now": "اکنون",
+        "today": "امروز",
+        "tomorrow": "فردا",
+        "next_week": "یک هفته بعد",
+        "end_of_month": "پایان ماه"
+    }
+}

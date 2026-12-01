@@ -108,6 +108,22 @@ function setInput(input: HTMLInputElement, value: string) {
     });
 }
 
+/** Opens a `TimePicker` by its trigger id, types `value` into its dialog and applies it. */
+async function pickTime(id: string, value: string) {
+    await act(async () => {
+        container.querySelector<HTMLButtonElement>(`#${id}`)!.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const dialog = document.querySelector<HTMLElement>("[role='dialog']")!;
+    setInput(dialog.querySelector<HTMLInputElement>("input")!, value);
+    await act(async () => {
+        Array.from(dialog.querySelectorAll("button"))
+            .find((b) => b.textContent === "Apply")!
+            .click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
 describe("DeliverySlotsEditor", () => {
     it("renders one sortable row per window with Saturday-first weekday chips", () => {
         render("fa", vi.fn());
@@ -156,26 +172,26 @@ describe("DeliverySlotsEditor", () => {
         ]);
     });
 
-    it("blocks Save while a window ends before it starts, and says why on the row", () => {
+    it("blocks Save while a window ends before it starts, and says why on the row", async () => {
         const onSubmit = vi.fn();
         render("en", onSubmit);
-        setInput(container.querySelector<HTMLInputElement>("#slots-end-0")!, "08:00");
+        await pickTime("slots-end-0", "08:00");
         submit();
         expect(onSubmit).not.toHaveBeenCalled();
         expect(container.textContent).toContain("A window must end after it starts.");
-        setInput(container.querySelector<HTMLInputElement>("#slots-end-0")!, "12:00");
+        await pickTime("slots-end-0", "12:00");
         submit();
         expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
-    it("sends the whole calendar document", () => {
+    it("sends the whole calendar document", async () => {
         const onSubmit = vi.fn();
         render("en", onSubmit);
         const friday = Array.from(container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")).find(
             (chip) => chip.textContent === "Friday",
         )!;
         act(() => friday.click());
-        setInput(container.querySelector<HTMLInputElement>("#slots-cutoff")!, "11:30");
+        await pickTime("slots-cutoff", "۱۱:۳۰");
         setInput(container.querySelector<HTMLInputElement>("#slots-ahead")!, "10");
         submit();
         expect(onSubmit.mock.calls[0]![0]).toMatchObject({

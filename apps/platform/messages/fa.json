@@ -433,7 +433,32 @@
     "PanelKit": {
         "close": "بستن",
         "increment": "افزایش",
-        "decrement": "کاهش"
+        "decrement": "کاهش",
+        "datePicker": {
+            "pickDate": "انتخاب تاریخ",
+            "pickDateTime": "انتخاب تاریخ و ساعت",
+            "pickTime": "انتخاب ساعت",
+            "previousMonth": "ماه قبل",
+            "nextMonth": "ماه بعد",
+            "clear": "پاک کردن",
+            "cancel": "انصراف",
+            "apply": "تأیید",
+            "time": "ساعت (۲۴ ساعته)",
+            "hour": "ساعت",
+            "minute": "دقیقه",
+            "timePlaceholder": "مثلاً ۱۴:۳۰",
+            "invalidTime": "ساعت را ۲۴ ساعته بنویسید، مثل ۰۹:۰۰ یا ۱۴:۳۰.",
+            "endOfDay": "پایان روز (۲۴:۰۰)",
+            "nothingPicked": "هنوز چیزی انتخاب نشده",
+            "tehranTime": "به وقت تهران",
+            "preset": {
+                "now": "اکنون",
+                "today": "امروز",
+                "tomorrow": "فردا",
+                "next_week": "یک هفته بعد",
+                "end_of_month": "پایان ماه"
+            }
+        }
     },
     "Toasts": {
         "shopSaved": "فروشگاه به‌روزرسانی شد",
@@ -991,13 +1016,6 @@
         "in_jobs": "درون‌ریزی/برون‌بری در ۷ روز اخیر: {failed} ناموفق، {partial} ناقص",
         "in_limit": "{limit}: {used} از {cap}",
         "in_noCaps": "این پلن سقفی ندارد."
-    },
-    "DateInput": {
-        "placeholder": "انتخاب تاریخ",
-        "previousMonth": "ماه قبل",
-        "nextMonth": "ماه بعد",
-        "today": "امروز",
-        "clear": "پاک کردن تاریخ"
     },
     "Infra": {
         "title": "زیرساخت",

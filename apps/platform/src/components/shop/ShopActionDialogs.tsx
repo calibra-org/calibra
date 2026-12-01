@@ -1,6 +1,7 @@
 "use client";
 
 import { OverlayTarget } from "@calibra/panel-kit";
+import { DateTimePicker } from "@calibra/panel-kit/date-picker";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 
@@ -274,20 +275,13 @@ function LifecycleDialog({
 }
 
 /** `datetime-local` value (local wall time) ↔ ISO. */
-function toLocalInput(iso: string | null | undefined): string {
-    if (!iso) return "";
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 function MaintenanceDialog({ open, shop, onClose }: { open: boolean; shop: ShopTarget; onClose: () => void }) {
     const t = useTranslations("Lifecycle");
     const tc = useTranslations("Common");
     const transition = useLifecycleTransition();
     const [enabled, setEnabled] = useState(!(shop.maintenance_mode ?? false));
     const [message, setMessage] = useState(shop.maintenance_message ?? "");
-    const [until, setUntil] = useState(toLocalInput(shop.maintenance_until));
+    const [until, setUntil] = useState<string | null>(shop.maintenance_until ?? null);
     const [formError, setFormError] = useState<string | null>(null);
 
     function submit() {
@@ -299,7 +293,7 @@ function MaintenanceDialog({ open, shop, onClose }: { open: boolean; shop: ShopT
                     action: "maintenance",
                     enabled,
                     message: enabled ? message.trim() || null : null,
-                    until: enabled && until ? new Date(until).toISOString() : null,
+                    until: enabled ? until : null,
                 },
             },
             {
@@ -348,13 +342,12 @@ function MaintenanceDialog({ open, shop, onClose }: { open: boolean; shop: ShopT
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="maintenance-until">{t("maintenanceUntil")}</Label>
-                    <Input
+                    <DateTimePicker
                         id="maintenance-until"
-                        type="datetime-local"
-                        dir="ltr"
+                        label={t("maintenanceUntil")}
                         value={until}
                         disabled={!enabled}
-                        onChange={(e) => setUntil(e.target.value)}
+                        onChange={setUntil}
                     />
                     <span className="text-muted-foreground text-xs">{t("maintenanceUntilHint")}</span>
                 </div>

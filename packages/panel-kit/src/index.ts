@@ -16,6 +16,7 @@ export * from "./button";
 export * from "./card";
 export * from "./checkbox";
 export * from "./command-palette";
+export * from "./date-picker";
 export * from "./dialog";
 export * from "./direction-provider";
 export * from "./dropdown-menu";

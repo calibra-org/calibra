@@ -1,5 +1,6 @@
 "use client";
 
+import { TimePicker } from "@calibra/panel-kit/date-picker";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
@@ -235,32 +236,29 @@ export function DeliverySlotsEditor({
                                                     <Label htmlFor={`${formId}-start-${index}`} className="text-xs">
                                                         {t("startsAt")}
                                                     </Label>
-                                                    <Input
+                                                    <TimePicker
                                                         id={`${formId}-start-${index}`}
-                                                        type="time"
-                                                        dir="ltr"
+                                                        label={t("startsAt")}
                                                         className="w-28"
-                                                        value={w.startsAt}
-                                                        aria-invalid={shown[w.key] !== undefined}
-                                                        onChange={(e) => patchWindow(w.key, { startsAt: e.target.value })}
+                                                        value={w.startsAt || null}
+                                                        clearable={false}
+                                                        invalid={shown[w.key] !== undefined}
+                                                        onChange={(next) => patchWindow(w.key, { startsAt: next ?? "" })}
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-1">
                                                     <Label htmlFor={`${formId}-end-${index}`} className="text-xs">
                                                         {t("endsAt")}
                                                     </Label>
-                                                    <Input
+                                                    <TimePicker
                                                         id={`${formId}-end-${index}`}
-                                                        type="time"
-                                                        dir="ltr"
+                                                        label={t("endsAt")}
                                                         className="w-28"
-                                                        value={w.endsAt === "24:00" ? "23:59" : w.endsAt}
-                                                        aria-invalid={shown[w.key] !== undefined}
-                                                        onChange={(e) =>
-                                                            patchWindow(w.key, {
-                                                                endsAt: e.target.value === "23:59" ? "24:00" : e.target.value,
-                                                            })
-                                                        }
+                                                        value={w.endsAt || null}
+                                                        allowEndOfDay
+                                                        clearable={false}
+                                                        invalid={shown[w.key] !== undefined}
+                                                        onChange={(next) => patchWindow(w.key, { endsAt: next ?? "" })}
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-1">
@@ -341,27 +339,13 @@ export function DeliverySlotsEditor({
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor={`${formId}-cutoff`}>{t("cutoff")}</Label>
-                    <div className="flex items-center gap-1">
-                        <Input
-                            id={`${formId}-cutoff`}
-                            type="time"
-                            dir="ltr"
-                            value={draft.sameDayCutoff ?? ""}
-                            aria-invalid={shown.cutoff !== undefined}
-                            onChange={(e) => patch({ sameDayCutoff: e.target.value === "" ? null : e.target.value })}
-                        />
-                        {draft.sameDayCutoff !== null ? (
-                            <IconButton
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={t("clearCutoff")}
-                                onClick={() => patch({ sameDayCutoff: null })}
-                            >
-                                <X aria-hidden="true" />
-                            </IconButton>
-                        ) : null}
-                    </div>
+                    <TimePicker
+                        id={`${formId}-cutoff`}
+                        label={t("cutoff")}
+                        value={draft.sameDayCutoff}
+                        invalid={shown.cutoff !== undefined}
+                        onChange={(next) => patch({ sameDayCutoff: next })}
+                    />
                     <span className="text-muted-foreground text-xs">{t("cutoffHelp")}</span>
                 </div>
                 <div className="flex flex-col gap-1.5">

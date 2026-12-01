@@ -7,14 +7,12 @@ import {
     adoptable,
     altFromFilename,
     fileProblem,
-    fromLocalInput,
     legacyPlacementOf,
     MAX_IMAGE_BYTES,
     moveSlide,
     newSlide,
     patchSlide,
     removeSlide,
-    toLocalInput,
     windowProblem,
 } from "./model";
 
@@ -68,11 +66,7 @@ test("patch removes keys set to undefined; remove drops by id", () => {
     assert.deepEqual(removeSlide(patched, a.id), [b]);
 });
 
-test("schedule inputs round-trip through local time", () => {
-    const iso = "2026-12-01T08:30:00.000Z";
-    assert.equal(fromLocalInput(toLocalInput(iso)), iso);
-    assert.equal(toLocalInput(null), "");
-    assert.equal(fromLocalInput(""), null);
+test("a schedule's end must come after its start", () => {
     assert.equal(windowProblem("2026-12-02T00:00:00Z", "2026-12-01T00:00:00Z"), "order");
     assert.equal(windowProblem("2026-12-01T00:00:00Z", null), null);
 });

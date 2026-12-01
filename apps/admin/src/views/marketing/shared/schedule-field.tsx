@@ -1,16 +1,16 @@
 "use client";
 
+import { TimePicker } from "@calibra/panel-kit/date-picker";
 import { useTranslations } from "next-intl";
 
-import { Input } from "#/components/ui/input";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
 import type { ScheduleValue } from "./schedule";
 
 /**
- * A schedule bound: the shared calendar picker (Jalali under `fa`, on the panel-kit date field) for
- * the day plus a native `time` input for the hour — the admin's date-time pattern; panel-kit has no
- * time primitive, so the time input stays a plain `Input`.
+ * A schedule bound: the shared calendar picker (Jalali under `fa`) for the day plus panel-kit's
+ * dialog `TimePicker` (24h, Persian digits) for the hour. Both read the shop's zone (Tehran), see
+ * `schedule.ts`.
  */
 export function ScheduleField({
     id,
@@ -35,15 +35,14 @@ export function ScheduleField({
                 aria-invalid={invalid || undefined}
                 onChange={(date) => onChange({ date, time: date === "" ? "" : value.time || "00:00" })}
             />
-            <Input
+            <TimePicker
                 id={id}
-                type="time"
-                dir="ltr"
-                aria-label={t("time", { label })}
+                label={t("time", { label })}
                 className="w-28"
-                value={value.time}
+                value={value.time || null}
+                clearable={false}
                 disabled={value.date === ""}
-                onChange={(event) => onChange({ ...value, time: event.target.value })}
+                onChange={(time) => onChange({ ...value, time: time ?? "" })}
             />
         </div>
     );

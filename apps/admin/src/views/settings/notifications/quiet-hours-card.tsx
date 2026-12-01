@@ -1,11 +1,11 @@
 "use client";
 
+import { TimePicker } from "@calibra/panel-kit/date-picker";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Spinner } from "#/components/ui/spinner";
 import { toast } from "#/components/ui/toast";
@@ -68,14 +68,13 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                         <Label htmlFor="quiet-hours-start" className="text-sm">
                             {t("start")}
                         </Label>
-                        <Input
+                        <TimePicker
                             id="quiet-hours-start"
-                            type="time"
-                            dir="ltr"
-                            step={60}
+                            label={t("start")}
                             value={start}
+                            clearable={false}
                             disabled={!enabled}
-                            onChange={(event) => setStart(event.target.value)}
+                            onChange={(next) => setStart(next ?? "")}
                             className="w-32"
                         />
                     </div>
@@ -83,14 +82,13 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                         <Label htmlFor="quiet-hours-end" className="text-sm">
                             {t("end")}
                         </Label>
-                        <Input
+                        <TimePicker
                             id="quiet-hours-end"
-                            type="time"
-                            dir="ltr"
-                            step={60}
+                            label={t("end")}
                             value={end}
+                            clearable={false}
                             disabled={!enabled}
-                            onChange={(event) => setEnd(event.target.value)}
+                            onChange={(next) => setEnd(next ?? "")}
                             className="w-32"
                         />
                     </div>

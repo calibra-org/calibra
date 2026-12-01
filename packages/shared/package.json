@@ -49,10 +49,15 @@
         "./delivery-estimate": {
             "types": "./src/delivery-estimate.ts",
             "import": "./src/delivery-estimate.ts"
+        },
+        "./date-time": {
+            "types": "./src/date-time.ts",
+            "import": "./src/date-time.ts"
         }
     },
     "scripts": {
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "test": "vitest --run"
     },
     "dependencies": {
         "@mohammadxali/jalaali-js": "catalog:",

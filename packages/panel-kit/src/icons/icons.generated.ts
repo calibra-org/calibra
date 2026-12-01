@@ -58,6 +58,7 @@ export {
     CircleDashed,
     CircleDot,
     CircleSlash,
+    Clock,
     Code,
     Columns3,
     Command,
