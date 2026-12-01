@@ -2,7 +2,8 @@ operationId: adminProductInventoryUpdate
 summary: Edit stock
 description: >
     Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment`
-    movements under a row lock) or the status of untracked rows; a missing row is created. A
+    movements under a row lock) or the status of untracked rows, and the row's tracking,
+    backorders and low-stock threshold; a missing row is created. A
     tracked row's status is derived from its quantity and backorders, so a `stock_status` that
     contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold
     out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock
@@ -36,6 +37,8 @@ requestBody:
                                 stock_status:
                                     type: string
                                     enum: [instock, outofstock, onbackorder]
+                                backorders: { type: string, enum: [no, notify, "yes"] }
+                                low_stock_threshold: { type: [integer, "null"], minimum: 0 }
 
 responses:
     "200":

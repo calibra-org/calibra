@@ -21,6 +21,16 @@ export type LocalizedString = Record<Locale, string>;
 export type ProductStatus = "draft" | "publish" | "private" | "pending";
 export type ProductType = "simple" | "variable" | "grouped" | "external";
 export type StockStatus = "instock" | "outofstock" | "onbackorder";
+export type Backorders = "no" | "notify" | "yes";
+
+/** One inventory row's editable settings, as the stock endpoint returns them. */
+export interface ProductStockRow {
+    manageStock: boolean;
+    stockQuantity: number;
+    stockStatus: StockStatus;
+    backorders: Backorders;
+    lowStockThreshold: number | null;
+}
 
 export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
 
@@ -52,6 +62,12 @@ export interface AdminProduct {
     stockStatus: StockStatus;
     manageStock: boolean;
     lowStock: boolean;
+    /**
+     * The product-level inventory row (`variation_id` null) that quick edit reads and writes, or
+     * `null` when the product has none (unmanaged, or a variable product whose stock lives on its
+     * variations).
+     */
+    stockRow: ProductStockRow | null;
     featured: boolean;
     /** Whether the requesting admin has starred this product (per-user favourite). */
     isFavorite: boolean;

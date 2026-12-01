@@ -20,6 +20,7 @@ import { toast } from "#/components/ui/toast";
 import { Link } from "#/lib/i18n/navigation";
 import { type CatalogVisibility, useQuickEditProduct } from "#/lib/products/mutations";
 import { useBrandsList } from "#/lib/products/queries";
+import { quickEditStockEdit } from "#/lib/products/quick-edit-stock";
 import type { AdminProduct, ProductStatus, StockStatus } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { Field, ToggleRow } from "#/views/products/detail/form-primitives";
@@ -78,11 +79,12 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
         salePriceMinor: product.salePrice,
         saleStartsAt: product.saleStartsAt,
         saleEndsAt: product.saleEndsAt,
-        manageStock: product.manageStock,
-        stockQuantity: product.stockQuantity,
-        stockStatus: product.stockStatus,
-        lowStockThreshold: null,
-        backorders: "no",
+        /** Stock fields edit the product-level inventory row (see `canEditStock`). */
+        manageStock: product.stockRow?.manageStock ?? false,
+        stockQuantity: product.stockRow ? product.stockRow.stockQuantity : null,
+        stockStatus: product.stockRow?.stockStatus ?? product.stockStatus,
+        lowStockThreshold: product.stockRow?.lowStockThreshold ?? null,
+        backorders: product.stockRow?.backorders ?? "no",
         featured: product.featured,
         categoryIdsCsv: formatIdList(product.categoryIds),
         tagIdsCsv: formatIdList(product.tagIds),
@@ -98,6 +100,8 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
     } = useForm<QuickEditValues>({ defaultValues, resolver: zodResolver(quickEditSchema) });
 
     const manageStock = watch("manageStock");
+    /** A variable product's stock lives on its variations: edit it on the product page instead. */
+    const canEditStock = product.type !== "variable";
     const watchedStatus = watch("status");
 
     const onSubmit = handleSubmit(async (values) => {
@@ -125,6 +129,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     categoryIds: parseIdList(values.categoryIdsCsv),
                     tagIds: parseIdList(values.tagIdsCsv),
                     brandId: values.brandId,
+                    stock: canEditStock ? quickEditStockEdit(defaultValues, values) : null,
                 },
             });
             toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
@@ -370,7 +375,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     )}
                 />
 
-                {manageStock && (
+                {canEditStock && manageStock && (
                     <Controller
                         control={control}
                         name="lowStockThreshold"
@@ -393,7 +398,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     />
                 )}
 
-                {manageStock && (
+                {canEditStock && manageStock && (
                     <Controller
                         control={control}
                         name="backorders"
@@ -419,64 +424,73 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     />
                 )}
 
-                <Controller
-                    control={control}
-                    name="manageStock"
-                    render={({ field }) => (
-                        <ToggleRow
-                            id="manageStock"
-                            span="col-span-12 md:col-span-4"
-                            title={t("manageStock")}
-                            description={t("manageStockHint")}
-                            icon={<Boxes className="size-4" aria-hidden="true" />}
-                            checked={field.value}
-                            onChange={field.onChange}
-                        />
-                    )}
-                />
-
-                {manageStock ? (
-                    <Controller
-                        control={control}
-                        name="stockQuantity"
-                        render={({ field }) => (
-                            <Field
-                                id="stockQuantity"
-                                label={t("stockQuantity")}
-                                error={errors.stockQuantity?.message}
-                                span="col-span-6 md:col-span-4"
-                            >
-                                <NumberField
-                                    id="stockQuantity"
-                                    value={field.value}
-                                    onValueChange={field.onChange}
-                                    nullable
-                                    min={0}
+                {canEditStock ? (
+                    <>
+                        <Controller
+                            control={control}
+                            name="manageStock"
+                            render={({ field }) => (
+                                <ToggleRow
+                                    id="manageStock"
+                                    span="col-span-12 md:col-span-4"
+                                    title={t("manageStock")}
+                                    description={t("manageStockHint")}
+                                    icon={<Boxes className="size-4" aria-hidden="true" />}
+                                    checked={field.value}
+                                    onChange={field.onChange}
                                 />
-                            </Field>
+                            )}
+                        />
+
+                        {manageStock ? (
+                            <Controller
+                                control={control}
+                                name="stockQuantity"
+                                render={({ field }) => (
+                                    <Field
+                                        id="stockQuantity"
+                                        label={t("stockQuantity")}
+                                        error={errors.stockQuantity?.message}
+                                        span="col-span-6 md:col-span-4"
+                                    >
+                                        <NumberField
+                                            id="stockQuantity"
+                                            value={field.value}
+                                            onValueChange={field.onChange}
+                                            nullable
+                                            min={0}
+                                        />
+                                    </Field>
+                                )}
+                            />
+                        ) : (
+                            <Controller
+                                control={control}
+                                name="stockStatus"
+                                render={({ field }) => (
+                                    <Field id="stockStatus" label={t("stockStatus")} span="col-span-6 md:col-span-4">
+                                        <Select
+                                            value={field.value}
+                                            onValueChange={(value) => field.onChange(value as StockStatus)}
+                                        >
+                                            <SelectTrigger id="stockStatus">
+                                                <SelectValue>{stockT(field.value)}</SelectValue>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {STOCK_STATUSES.map((status) => (
+                                                    <SelectItem key={status} value={status}>
+                                                        {stockT(status)}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                )}
+                            />
                         )}
-                    />
+                    </>
                 ) : (
-                    <Controller
-                        control={control}
-                        name="stockStatus"
-                        render={({ field }) => (
-                            <Field id="stockStatus" label={t("stockStatus")} span="col-span-6 md:col-span-4">
-                                <Select value={field.value} onValueChange={(value) => field.onChange(value as StockStatus)}>
-                                    <SelectTrigger id="stockStatus">
-                                        <SelectValue>{stockT(field.value)}</SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {STOCK_STATUSES.map((status) => (
-                                            <SelectItem key={status} value={status}>
-                                                {stockT(status)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        )}
-                    />
+                    <p className="col-span-12 text-xs text-muted-foreground md:col-span-8">{t("variableStockHint")}</p>
                 )}
 
                 <Controller
