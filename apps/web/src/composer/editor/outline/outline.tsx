@@ -1,6 +1,6 @@
 "use client";
 
-import { pageView } from "@calibra/composer";
+import { pageDefinitionOf, pageView } from "@calibra/composer";
 import type { SectionInstance, ZoneDefinition } from "@calibra/composer";
 import {
     type Announcements,
@@ -51,7 +51,7 @@ import { useFlip } from "./use-flip";
 function rovingId(state: EditorState): string | null {
     const zones = pageView(state.doc, state.page)?.zones ?? {};
     let first: string | null = null;
-    for (const zone of state.manifest.pages[state.page]?.zones ?? []) {
+    for (const zone of pageDefinitionOf(state.manifest, state.page)?.zones ?? []) {
         if (zone.locked) continue;
         for (const section of zones[zone.key] ?? []) {
             if (section.id === state.selection) return section.id;
@@ -109,7 +109,7 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
     const composition = useEditor((s) => pageView(s.doc, s.page));
     const ui = useEditorUi();
     const hints = useHints();
-    const definition = manifest.pages[page];
+    const definition = pageDefinitionOf(manifest, page);
     const zones = composition?.zones ?? {};
     if (!definition) return null;
     const total = Object.values(zones).reduce((sum, list) => sum + list.length, 0);

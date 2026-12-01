@@ -10,7 +10,7 @@ export interface EditorRoute {
     method: "GET" | "PUT" | "POST" | "DELETE";
     /** Matched against the path after `/api/editor/`. */
     pattern: RegExp;
-    /** The API path (`$1` replaced by the first capture). */
+    /** The API path (`$1` / `$2` replaced by the first / second capture). */
     upstream: string;
     body: EditorBodyKind;
     /** Largest accepted body in bytes. */
@@ -22,6 +22,11 @@ export interface EditorRoute {
 }
 
 const JSON_LIMIT = 300 * 1024;
+/** A content page's draft: its document budget (192 KB) plus the request envelope. */
+export const PAGE_JSON_LIMIT = 220 * 1024;
+/** A content page id or version id in a path. */
+const ID = "([1-9]\\d{0,17})";
+const page = (rest: string) => new RegExp(`^pages/${ID}${rest}$`);
 const MEDIA_LIMIT = 10 * 1024 * 1024;
 const TABLE_QUERY = ["page", "limit", "sort[]", "filter[]"];
 
@@ -39,6 +44,47 @@ export const EDITOR_ROUTES: readonly EditorRoute[] = [
         method: "POST",
         pattern: /^versions\/(\d{1,18})\/restore$/,
         upstream: "/api/v1/composer/versions/$1/restore",
+        body: "json",
+        limit: 4096,
+    },
+    { method: "GET", pattern: /^pages$/, upstream: "/api/v1/composer/pages", body: "none", limit: 0 },
+    { method: "POST", pattern: /^pages$/, upstream: "/api/v1/composer/pages", body: "json", limit: 2048 },
+    { method: "GET", pattern: page("/design"), upstream: "/api/v1/composer/pages/$1/design", body: "none", limit: 0 },
+    {
+        method: "PUT",
+        pattern: page("/design"),
+        upstream: "/api/v1/composer/pages/$1/design",
+        body: "json",
+        limit: PAGE_JSON_LIMIT,
+    },
+    {
+        method: "POST",
+        pattern: page("/design/discard"),
+        upstream: "/api/v1/composer/pages/$1/design/discard",
+        body: "json",
+        limit: 4096,
+    },
+    { method: "POST", pattern: page("/publish"), upstream: "/api/v1/composer/pages/$1/publish", body: "json", limit: 4096 },
+    { method: "DELETE", pattern: page("/schedule"), upstream: "/api/v1/composer/pages/$1/schedule", body: "none", limit: 0 },
+    {
+        method: "GET",
+        pattern: page("/versions"),
+        upstream: "/api/v1/composer/pages/$1/versions",
+        body: "none",
+        limit: 0,
+        query: TABLE_QUERY,
+    },
+    {
+        method: "GET",
+        pattern: page(`/versions/${ID}`),
+        upstream: "/api/v1/composer/pages/$1/versions/$2",
+        body: "none",
+        limit: 0,
+    },
+    {
+        method: "POST",
+        pattern: page(`/versions/${ID}/restore`),
+        upstream: "/api/v1/composer/pages/$1/versions/$2/restore",
         body: "json",
         limit: 4096,
     },
@@ -97,7 +143,7 @@ export function matchEditorRoute(method: string, path: string): { route: EditorR
     for (const route of EDITOR_ROUTES) {
         if (route.method !== method) continue;
         const match = route.pattern.exec(path);
-        if (match) return { route, upstream: route.upstream.replace("$1", match[1] ?? "") };
+        if (match) return { route, upstream: route.upstream.replace("$1", match[1] ?? "").replace("$2", match[2] ?? "") };
     }
     return null;
 }

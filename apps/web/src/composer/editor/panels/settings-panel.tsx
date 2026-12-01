@@ -1,6 +1,6 @@
 "use client";
 
-import { findSection } from "@calibra/composer";
+import { findSection, pageDefinitionOf } from "@calibra/composer";
 import type { FieldDefinition, SectionInstance } from "@calibra/composer";
 import { ArrowLeft, CloudCheck, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import { SectionIcon } from "../gallery/section-icon";
 import type { HintTone, ShownHint } from "../hints-ui/collect";
 import { FieldHint, HintList, HintSummary } from "../hints-ui/hint-list";
 import { useSectionHintView } from "../hints-ui/use-hints";
+import { ContactSources } from "../pages-ui/contact-sources";
 import { fieldControl } from "../registries";
 import { useEditor } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
@@ -143,7 +144,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
     }
 
     const definition = section ? manifest.sections[section.type] : undefined;
-    const fields = target.kind === "page" ? (manifest.pages[pageKey]?.settings ?? []) : (definition?.settings ?? []);
+    const fields = target.kind === "page" ? (pageDefinitionOf(manifest, pageKey)?.settings ?? []) : (definition?.settings ?? []);
     const values = section ? section.settings : pageSettings;
     const shown = visibleFields(fields, values);
     const content = shown.filter((field) => (field.group ?? "content") === "content");
@@ -183,6 +184,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                     ))}
                 </Group>
             ) : null}
+            {section?.type === "bazaar.contact_details" ? <ContactSources /> : null}
             {content.length === 0 && section ? (
                 <p className="rounded-control bg-muted px-3 py-2.5 text-body-sm leading-6 text-muted-foreground">
                     {appearance.length === 0 ? t("noSettings") : t("managed")}

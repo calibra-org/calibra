@@ -1,3 +1,4 @@
+import { formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -14,8 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: (messages.shell as { title?: string } | undefined)?.title ?? "" };
 }
 
-const PAGES = new Set(["home", "product", "listing"]);
-
 /**
  * `/__editor` — the Composer editor. Without a valid editor session (validated by the API: session,
  * shop, owner) this is the plain 404, so a shopper learns nothing about the route. With one, it
@@ -28,7 +27,7 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
     const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
     return (
         <EditorShellMount
-            page={page && PAGES.has(page) ? page : "home"}
+            page={formatDesignTarget(parseDesignTarget(page) ?? { kind: "fixed", key: "home" })}
             locale={locale}
             shopName={session.shop_name}
             userId={session.user.id}
