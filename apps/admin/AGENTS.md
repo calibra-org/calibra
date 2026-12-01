@@ -27,8 +27,9 @@ apps/admin/
 │   ├── components/
 │   │   ├── ui/                       # shadcn primitives (button, card, badge, input, table, …)
 │   │   ├── Sidebar.tsx               # icon nav, group highlights
-│   │   ├── Topbar.tsx                # search + notifications + user + locale switch
-│   │   ├── LocaleSwitch.tsx          # fa ↔ en toggle
+│   │   ├── Topbar.tsx                # search · View shop + Customize · bell · account menu
+│   │   ├── AccountMenu.tsx           # avatar menu: who/shop, profile, language, theme, sign out
+│   │   ├── LocaleSwitch.tsx          # fa ↔ en toggle (signed-out pages only)
 │   │   ├── StatCard.tsx              # KPI tile with delta (wraps shadcn Card)
 │   │   ├── StatusBadge.tsx           # tone-coloured status pill
 │   │   └── DataTable.tsx             # generic header + rows wrapper around shadcn Table
@@ -49,7 +50,7 @@ apps/admin/
 - **Add components via the CLI**: `npx shadcn@latest add <name>` (e.g. `add dialog`, `add sheet`, `add dropdown-menu`). The CLI writes into `src/components/ui/` and resolves `cn` from `#/lib/utils`. The first run may ask about Tailwind v4 — accept the v4 setup.
 - **`cn` is centralised**: `src/lib/utils.ts` re-exports `cn` from `@calibra/shared` so workspace tailwind-merge config stays single-sourced. Never let the CLI redefine `cn` locally.
 - **HSL CSS variables**: `globals.css` uses the canonical shadcn HSL token set (`--background`, `--foreground`, `--card`, `--primary`, …) plus the sidebar group. Don't add OKLCH or oklch-style tokens — shadcn components assume HSL.
-- **Dark mode**: `ThemeToggle` offers Light / Dark / System (the default). Explicit choices set `.dark` on `<html>`; System renders `data-theme="system"`, which `globals.css` resolves via `prefers-color-scheme` so first paint is right with no boot script. Use `dark:` utilities and `@variant theme-dark` for token blocks — never a bare `.dark` selector, which misses the System branch.
+- **Dark mode**: `useThemePreference` (`#/lib/use-theme-preference`) holds Light / Dark / System (the default); the account menu and the signed-out pages' `ThemeToggle` both use it. Explicit choices set `.dark` on `<html>`; System renders `data-theme="system"`, which `globals.css` resolves via `prefers-color-scheme` so first paint is right with no boot script. Use `dark:` utilities and `@variant theme-dark` for token blocks — never a bare `.dark` selector, which misses the System branch.
 
 ## App conventions
 

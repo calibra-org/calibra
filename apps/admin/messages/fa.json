@@ -101,13 +101,19 @@
         "signOut": "خروج",
         "account": "حساب کاربری",
         "profile": "پروفایل",
-        "settings": "تنظیمات"
+        "settings": "تنظیمات",
+        "accountMenu": "حساب کاربری: {name}",
+        "language": "زبان",
+        "viewShop": "مشاهده فروشگاه",
+        "viewShopLabel": "مشاهده فروشگاه (در زبانهٔ تازه باز می‌شود)",
+        "viewShopHint": "فروشگاه را همان‌طور که مشتری‌ها می‌بینند در زبانهٔ تازه باز می‌کند"
     },
     "Theme": {
         "toggle": "تغییر تم",
         "light": "روشن",
         "dark": "تیره",
-        "system": "بر اساس سیستم"
+        "system": "بر اساس سیستم",
+        "label": "پوسته"
     },
     "Common": {
         "switchLocale": "English",
@@ -5500,7 +5506,7 @@
     },
     "Notifications": {
         "label": "اعلان‌ها",
-        "labelWithCount": "اعلان‌ها، {count} خوانده‌نشده",
+        "labelWithCount": "اعلان‌ها، {count, number} خوانده‌نشده",
         "title": "اعلان‌ها",
         "unread": "{count} خوانده‌نشده",
         "markAllRead": "خواندن همه",

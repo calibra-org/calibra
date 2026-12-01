@@ -20,7 +20,7 @@ export function MobileNav() {
     return (
         <SheetRoot open={open} onOpenChange={setOpen}>
             <IconButton
-                variant="outline"
+                variant="ghost"
                 className="shrink-0 md:hidden"
                 aria-label={t("openNavigation")}
                 aria-expanded={open}
