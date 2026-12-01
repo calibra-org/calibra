@@ -2,6 +2,7 @@ import { checkField, emptyRefs, settingsDefaults } from "./fields";
 import { newSectionId } from "./ids";
 import {
     pageDefinitionOf,
+    pageLimits,
     SITE_SCOPE,
     type SectionDefinition,
     sectionDefinitionOf,
@@ -73,7 +74,7 @@ function scopeKey(manifest: TemplateManifest, page: string, zone: string): strin
 
 /** The section cap of the scope that owns `zone`. */
 function scopeMax(manifest: TemplateManifest, page: string, zone: string): number {
-    return isSiteZone(manifest, page, zone) ? (manifest.site?.maxSections ?? 0) : manifest.limits.maxSectionsPerPage;
+    return isSiteZone(manifest, page, zone) ? (manifest.site?.maxSections ?? 0) : pageLimits(manifest, page).maxSectionsPerPage;
 }
 
 /** Can a section of `definition` live in this page + zone at all (ignoring counts)? */

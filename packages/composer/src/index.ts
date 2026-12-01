@@ -17,3 +17,5 @@ export * from "./core/scope";
 export * from "./core/social";
 export * from "./core/seals";
 export * from "./core/contact";
+export * from "./core/rich";
+export * from "./core/page";

@@ -1,5 +1,5 @@
 import { type PageDefinition, pageDefinitionOf, sectionDefinitionOf, type TemplateManifest } from "./manifest";
-import type { DesignDocument, MessageKey, SectionInstance, ThemeSettings } from "./types";
+import type { DesignDocument, LocalizedText, MessageKey, SectionInstance, ThemeSettings } from "./types";
 
 /**
  * Best-practice guidance. Hints run only in the editor (never on the server, never for shoppers)
@@ -38,10 +38,25 @@ export interface Hint {
 
 export type HintRule = (ctx: HintContext) => Hint | null;
 
+/** The display status of a content page (`shop_pages`), as the API derives it. */
+export type PageDisplayStatus = "draft" | "published" | "hidden" | "scheduled" | "trashed";
+
+/** What the editor knows about the content page it has open (its meta lives on the page row). */
+export interface ContentPageMeta {
+    title: LocalizedText;
+    /** The SEO description per locale (`fa: ""` when none). */
+    seoDescription: LocalizedText;
+    /** The preset the page was created from (`terms`…), or `null`. */
+    preset: string | null;
+    displayStatus: PageDisplayStatus;
+}
+
 export interface PageHintContext {
     page: string;
     composition: DesignDocument["pages"][string];
     theme: ThemeSettings;
+    /** Set when the page is a merchant content page (`CONTENT_PAGE`). */
+    contentPage?: ContentPageMeta;
 }
 
 export type PageHintRule = (ctx: PageHintContext) => Hint | null;
@@ -90,6 +105,7 @@ export function runHints(
     manifest: TemplateManifest,
     page: string,
     refs: HintRefs = NO_REFS,
+    context: { contentPage?: ContentPageMeta } = {},
 ): { sections: SectionHints[]; page: Hint[] } {
     const definition: PageDefinition | undefined = pageDefinitionOf(manifest, page);
     const composition = doc.pages[page];
@@ -105,7 +121,7 @@ export function runHints(
         });
     }
     const pageHints = (definition.hints ?? [])
-        .map((rule) => rule({ page, composition, theme: doc.theme }))
+        .map((rule) => rule({ page, composition, theme: doc.theme, contentPage: context.contentPage }))
         .filter((hint): hint is Hint => hint !== null);
     return { sections, page: pageHints };
 }

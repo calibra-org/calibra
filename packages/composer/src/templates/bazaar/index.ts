@@ -1,6 +1,8 @@
 import { ownMap, type PageDefinition, type TemplateManifest } from "../../core/manifest";
 
 import { BANNER_SECTIONS } from "./banners";
+import { CONTENT_SECTIONS } from "./content";
+import { CONTENT_PAGE_DEFINITION } from "./content-page";
 import { BAZAAR_SITE, FOOTER_SECTIONS, FOOTER_ZONE } from "./footer";
 import { HOME_PAGE, HOME_SECTIONS } from "./home";
 import { LISTING_PAGE, LISTING_SECTIONS } from "./listing";
@@ -8,7 +10,7 @@ import { PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
 import { BAZAAR_THEME } from "./theme";
 
 const sections = ownMap(
-    [...BANNER_SECTIONS, ...HOME_SECTIONS, ...PRODUCT_SECTIONS, ...LISTING_SECTIONS, ...FOOTER_SECTIONS].map(
+    [...BANNER_SECTIONS, ...HOME_SECTIONS, ...PRODUCT_SECTIONS, ...LISTING_SECTIONS, ...FOOTER_SECTIONS, ...CONTENT_SECTIONS].map(
         (definition) => [definition.type, definition] as const,
     ),
 );
@@ -27,6 +29,7 @@ export const BAZAAR_MANIFEST: TemplateManifest = {
     ]),
     sections,
     site: BAZAAR_SITE,
+    contentPage: CONTENT_PAGE_DEFINITION,
     limits: { maxSectionsPerPage: 25, maxDocumentBytes: 262_144 },
 };
 
@@ -43,6 +46,22 @@ export {
     slideStatus,
     slidesFieldOf,
 } from "./banners";
+export {
+    CONTACT_DETAILS,
+    CONTACT_NOTE_MAX,
+    CONTENT_MAIN_ACCEPTS,
+    CONTENT_REUSED,
+    CONTENT_SECTIONS,
+    FAQ,
+    FAQ_TITLE_MAX,
+    PAGE_HEADING,
+    PAGE_HEADING_INTRO_MAX,
+    PAGE_HEADING_TITLE_MAX,
+    RICH_TEXT,
+    SPACER,
+} from "./content";
+export { CONTENT_PAGE_DEFINITION } from "./content-page";
+export { CONTENT_PRESETS, contentPreset } from "./content-presets";
 export {
     BAZAAR_SITE,
     DEFAULT_FOOTER_COLUMNS,

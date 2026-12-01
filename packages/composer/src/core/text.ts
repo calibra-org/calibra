@@ -64,3 +64,20 @@ export function checkPlainText(raw: string, rule: PlainTextRule): PlainTextResul
     if ([...value].length > rule.maxLength) return { ok: false, code: "text_too_long", params: { max: rule.maxLength } };
     return { ok: true, value };
 }
+
+export type RichRunResult = { ok: true; value: string; length: number } | { ok: false; code: "text_html" | "text_control_chars" };
+
+/**
+ * Checks one run of rich text (a stretch of a paragraph with the same marks and link). The same
+ * refusals as {@link checkPlainText} (markup-looking text, control and bidi-override characters)
+ * but it **never trims, collapses spaces or touches the edges**: the spaces at a run's edges are
+ * part of the sentence (`"Hello "` + bold `"world"`). A newline is refused (one paragraph is one
+ * block); tabs become spaces and invisible characters are stripped. `length` counts code points.
+ */
+export function checkRichRun(raw: string): RichRunResult {
+    if (HTML_LIKE.test(raw)) return { ok: false, code: "text_html" };
+    if (BIDI_OVERRIDE.test(raw)) return { ok: false, code: "text_control_chars" };
+    const value = raw.replace(/\t/g, " ").replace(INVISIBLE, "");
+    if (CONTROL.test(value) || /[\n\r\u2028\u2029]/.test(value)) return { ok: false, code: "text_control_chars" };
+    return { ok: true, value, length: [...value].length };
+}

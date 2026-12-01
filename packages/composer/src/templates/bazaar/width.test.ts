@@ -38,7 +38,8 @@ describe("section width field", () => {
             .filter((definition) => definition.settings.some((field) => field.key === "width"))
             .map((definition) => definition.type)
             .sort();
-        expect(carriers).toEqual(["bazaar.hero", "bazaar.image_banner"]);
+        /** `rich_text` reuses it as the reading width: contained is the reading column, full the page container. */
+        expect(carriers).toEqual(["bazaar.hero", "bazaar.image_banner", "bazaar.rich_text"]);
     });
 
     it("the shipped default composition keeps today's contained hero", () => {

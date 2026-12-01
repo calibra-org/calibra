@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { normalizeEmail, normalizePhone } from "./contact";
 import { isValidId } from "./ids";
+import { checkRichDoc, type FaqItem, type LocalizedRich } from "./rich";
 import { isSealProvider, readSeal, type SealProvider, type TrustSeal } from "./seals";
 import { isSocialNetwork, normalizeSocial, type SocialLink, type SocialNetwork } from "./social";
 import { checkPlainText } from "./text";
@@ -190,6 +191,26 @@ export interface TrustSealsField extends FieldBase {
     providers: SealProvider[];
 }
 
+/**
+ * Structured rich text, one document per locale (`LocalizedRich`, see `rich.ts`): headings,
+ * paragraphs, quotes and lists with bold, italic and structured links. No markup is stored.
+ */
+export interface RichTextField extends FieldBase {
+    kind: "rich_text";
+    /** Blocks per locale (a definition may only lower {@link RICH_TEXT_LIMITS.maxBlocks}). */
+    maxBlocks: number;
+    /** Characters per locale (a definition may only lower {@link RICH_TEXT_LIMITS.maxChars}). */
+    maxChars: number;
+}
+
+/** Questions and answers (`FaqItem[]`), reordered by drag and drop. */
+export interface FaqItemsField extends FieldBase {
+    kind: "faq_items";
+    max: number;
+    /** Line breaks an answer may hold (a definition may only lower {@link TEXT_LIMITS.faqAnswerNewlines}). */
+    maxAnswerNewlines: number;
+}
+
 export type FieldDefinition =
     | TextField
     | TextareaField
@@ -209,7 +230,9 @@ export type FieldDefinition =
     | PhonesField
     | EmailField
     | SocialLinksField
-    | TrustSealsField;
+    | TrustSealsField
+    | RichTextField
+    | FaqItemsField;
 
 export type FieldKind = FieldDefinition["kind"];
 
@@ -223,7 +246,16 @@ export const TEXT_LIMITS = {
     slideCta: 40,
     slideAlt: 200,
     columnTitle: 40,
+    faqQuestion: 200,
+    faqAnswer: 2000,
+    faqAnswerNewlines: 20,
 };
+
+/** Hard caps of the `rich_text` kind, per locale. */
+export const RICH_TEXT_LIMITS = { maxBlocks: 200, maxChars: 20_000 };
+
+/** Hard cap of the `faq_items` kind. */
+export const FAQ_ITEMS_MAX = 40;
 
 /** The default value of a field (what a new section and an invalid stored value get). */
 export function fieldDefault(field: FieldDefinition): unknown {
@@ -246,7 +278,10 @@ export function fieldDefault(field: FieldDefinition): unknown {
         case "trust_seals":
             return [];
         case "link_columns":
+        case "faq_items":
             return [];
+        case "rich_text":
+            return null;
         case "email":
             return null;
         case "collection":
@@ -400,6 +435,93 @@ function checkLinkColumns(
     return columns;
 }
 
+/**
+ * A `rich_text` value: one {@link checkRichDoc} per locale (unknown locale keys dropped), the links
+ * recorded in `refs`. `null` when no locale holds anything.
+ */
+function checkRichText(
+    field: RichTextField,
+    raw: unknown,
+    path: (string | number)[],
+    refs: CollectedRefs,
+    errors: Issue[],
+): LocalizedRich | null {
+    if (raw === null) return null;
+    if (typeof raw !== "object" || Array.isArray(raw)) {
+        errors.push(issue("rich_text_invalid", path));
+        return null;
+    }
+    const limits = {
+        maxBlocks: Math.min(field.maxBlocks, RICH_TEXT_LIMITS.maxBlocks),
+        maxChars: Math.min(field.maxChars, RICH_TEXT_LIMITS.maxChars),
+    };
+    const out: LocalizedRich = {};
+    for (const locale of ["fa", "en"] as const) {
+        const value = (raw as Record<string, unknown>)[locale];
+        const doc = checkRichDoc(value, [...path, locale], {
+            limits,
+            errors,
+            link: (rawLink, at) => {
+                const before = errors.length;
+                const link = checkLink(rawLink, at, refs, errors);
+                if (link === null && errors.length === before) errors.push(issue("link_invalid", at));
+                return link;
+            },
+        });
+        if (doc) out[locale] = doc;
+    }
+    return out.fa || out.en ? out : null;
+}
+
+const faqItemShape = z.object({
+    id: z.string(),
+    q: localizedShape.nullable().optional(),
+    a: localizedShape.nullable().optional(),
+});
+
+/**
+ * A `faq_items` value: at most `max` items, each with a valid unique id, a single-line question
+ * (200) and a multi-line answer (2000 characters, `maxAnswerNewlines` line breaks). Either may be
+ * empty while the merchant writes (the storefront skips an item without both).
+ */
+function checkFaqItems(field: FaqItemsField, raw: unknown, path: (string | number)[], errors: Issue[]): FaqItem[] {
+    if (!Array.isArray(raw)) {
+        errors.push(issue("setting_invalid", path));
+        return [];
+    }
+    const max = Math.min(field.max, FAQ_ITEMS_MAX);
+    if (raw.length > max) errors.push(issue("faq_too_many", path, { max }));
+    const ids = new Set<string>();
+    const items: FaqItem[] = [];
+    raw.slice(0, max).forEach((item, index) => {
+        const at = [...path, index];
+        const parsed = faqItemShape.safeParse(item);
+        if (!parsed.success) {
+            errors.push(issue("faq_item_invalid", at));
+            return;
+        }
+        if (!isValidId(parsed.data.id)) {
+            errors.push(issue("bad_id", [...at, "id"]));
+            return;
+        }
+        if (ids.has(parsed.data.id)) {
+            errors.push(issue("duplicate_id", [...at, "id"]));
+            return;
+        }
+        ids.add(parsed.data.id);
+        const q = checkLocalized(parsed.data.q ?? null, [...at, "q"], TEXT_LIMITS.faqQuestion, {}, errors);
+        const a = checkLocalized(
+            parsed.data.a ?? null,
+            [...at, "a"],
+            TEXT_LIMITS.faqAnswer,
+            { multiline: true, maxNewlines: Math.min(field.maxAnswerNewlines, TEXT_LIMITS.faqAnswerNewlines) },
+            errors,
+        );
+        items.push({ id: parsed.data.id, q: q ?? { fa: "" }, a: a ?? { fa: "" } });
+    });
+    return items;
+}
+
 /** One localized text: each locale through the plain-text rules; empty `en` is dropped. */
 function checkLocalized(
     raw: unknown,
@@ -483,6 +605,10 @@ export function checkField(
         }
         case "link_columns":
             return done(checkLinkColumns(field, raw, path, refs, errors));
+        case "rich_text":
+            return done(checkRichText(field, raw, path, refs, errors));
+        case "faq_items":
+            return done(checkFaqItems(field, raw, path, errors));
         case "phones": {
             if (!Array.isArray(raw)) {
                 errors.push(issue("setting_invalid", path));
