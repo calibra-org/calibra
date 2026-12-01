@@ -86,11 +86,11 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                             format={money.format}
                             locale={locale}
                         />
-                        {tooHigh ? <p className="text-destructive text-xs">{t("priceTooHigh")}</p> : null}
+                        {tooHigh ? <p className="text-destructive text-meta">{t("priceTooHigh")}</p> : null}
                     </div>
                     <ScheduleField id="deal-start" label={t("startsAt")} value={start} onChange={setStart} />
                     <ScheduleField id="deal-end" label={t("endsAt")} value={end} invalid={inverted} onChange={setEnd} />
-                    {inverted ? <p className="text-destructive text-xs">{t("invertedWindow")}</p> : null}
+                    {inverted ? <p className="text-destructive text-meta">{t("invertedWindow")}</p> : null}
                     <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                         <div className="grid gap-1.5">
                             <Label htmlFor="deal-cap">{t("cap")}</Label>
@@ -116,7 +116,7 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                         </div>
                     </div>
                     {deal.quantity_sold > 0 ? (
-                        <p className="text-muted-foreground text-xs">
+                        <p className="text-muted-foreground text-meta">
                             {t("soldSoFar", { sold: formatNumber(deal.quantity_sold, locale) })}
                         </p>
                     ) : null}
@@ -152,7 +152,7 @@ export function PricePreview({
     if (regular === null) return null;
     return (
         <p
-            className="flex flex-wrap items-center gap-1.5 text-muted-foreground text-xs tabular-nums"
+            className="flex flex-wrap items-center gap-1.5 text-muted-foreground text-meta tabular-nums"
             data-testid="deal-price-preview"
         >
             <span className="line-through">{format(regular)}</span>

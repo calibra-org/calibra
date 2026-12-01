@@ -83,13 +83,13 @@ export function DealsView() {
     };
 
     return (
-        <FillPage className="gap-5">
+        <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
-                actions={
-                    <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setAdding(true)}>
-                        <Plus aria-hidden="true" className="size-4" />
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
+                        <Plus aria-hidden="true" />
                         {t("add")}
                     </Button>
                 }
@@ -124,8 +124,8 @@ export function DealsView() {
                         header: t("columns.product"),
                         card: "title",
                         cell: (row) => (
-                            <div className="flex w-64 min-w-0 items-center gap-3 sm:w-72">
-                                <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
+                            <div className="flex w-64 min-w-0 items-center gap-2.5 sm:w-72">
+                                <div className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
                                     {row.product.image_url ? (
                                         // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
                                         <img src={row.product.image_url} alt="" className="size-full object-cover" />
@@ -133,11 +133,11 @@ export function DealsView() {
                                         <Package aria-hidden="true" className="size-4 text-muted-foreground" />
                                     )}
                                 </div>
-                                <div className="flex min-w-0 flex-col">
-                                    <span className="line-clamp-2 whitespace-normal font-medium">
+                                <div className="flex min-w-0 flex-col leading-[18px]">
+                                    <span className="truncate font-medium" title={row.product.name ?? undefined}>
                                         {row.product.name ?? `#${row.product.id}`}
                                     </span>
-                                    <span className="truncate text-muted-foreground text-xs">
+                                    <span className="truncate text-meta text-muted-foreground leading-4">
                                         {row.variation?.label ?? row.variation?.sku ?? row.product.sku ?? ""}
                                     </span>
                                 </div>
@@ -148,15 +148,13 @@ export function DealsView() {
                         id: "price",
                         header: t("columns.price"),
                         cell: (row) => (
-                            <div className="flex flex-col tabular-nums">
-                                <span className="font-semibold">{money.format(row.deal_price)}</span>
-                                <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                            <div className="flex flex-col whitespace-nowrap tabular-nums leading-[18px]">
+                                <span className="font-medium">{money.format(row.deal_price)}</span>
+                                <span className="flex items-center gap-1.5 text-meta text-muted-foreground leading-4">
                                     {row.regular_price !== null ? (
-                                        <span className="line-through">{money.format(row.regular_price)}</span>
+                                        <span className="text-faint line-through">{money.format(row.regular_price)}</span>
                                     ) : null}
-                                    <span className="whitespace-nowrap rounded bg-destructive/10 px-1 font-medium text-destructive">
-                                        {t("percentOff", { percent: formatNumber(row.discount_percent, locale) })}
-                                    </span>
+                                    <span>{t("percentOff", { percent: formatNumber(row.discount_percent, locale) })}</span>
                                 </span>
                             </div>
                         ),
@@ -165,7 +163,7 @@ export function DealsView() {
                         id: "window",
                         header: t("columns.window"),
                         cell: (row) => (
-                            <div className="flex flex-col whitespace-nowrap text-xs tabular-nums">
+                            <div className="flex flex-col whitespace-nowrap text-meta tabular-nums">
                                 <span>{formatDateTime(row.starts_at, locale)}</span>
                                 <span className="text-muted-foreground">{formatDateTime(row.ends_at, locale)}</span>
                             </div>
@@ -190,14 +188,15 @@ export function DealsView() {
                     {
                         id: "actions",
                         header: <span className="sr-only">{commonT("actions")}</span>,
-                        className: "w-24 text-end",
+                        className: "w-20 text-end",
                         pinned: "end",
                         card: "actions",
+                        revealOnHover: true,
                         cell: (row) => (
-                            <div className="flex justify-end gap-1">
+                            <div className="flex justify-end gap-0.5">
                                 <IconButton
                                     variant="ghost"
-                                    size="sm"
+                                    size="xs"
                                     aria-label={commonT("edit")}
                                     onClick={() => setEditing(row)}
                                 >
@@ -205,7 +204,7 @@ export function DealsView() {
                                 </IconButton>
                                 <IconButton
                                     variant="ghost"
-                                    size="sm"
+                                    size="xs"
                                     tone="danger"
                                     aria-label={commonT("delete")}
                                     onClick={() => setDeleting(row)}
@@ -250,20 +249,20 @@ function SoldCell({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
     const t = useTranslations("Marketing.deals");
     if (deal.quantity_cap === null) {
         return (
-            <span className="text-muted-foreground text-xs">
+            <span className="text-meta text-muted-foreground">
                 {t("soldUncapped", { sold: formatNumber(deal.quantity_sold, locale) })}
             </span>
         );
     }
     const percent = deal.sold_percent ?? 0;
     return (
-        <div className="flex flex-col gap-1">
-            <span className="text-xs tabular-nums">
+        <div className="flex flex-col gap-1.5">
+            <span className="text-meta tabular-nums">
                 {t("soldOfCap", { sold: formatNumber(deal.quantity_sold, locale), cap: formatNumber(deal.quantity_cap, locale) })}
             </span>
             <Progress
                 value={percent}
-                tone={percent >= 100 ? "danger" : percent >= 80 ? "warning" : "primary"}
+                className="h-1 bg-muted"
                 aria-label={t("soldPercent", { percent: formatNumber(percent, locale) })}
             />
         </div>
@@ -302,10 +301,10 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ deals_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-sm">{t("fallbackTitle")}</span>
-                <span className="text-muted-foreground text-xs">{t("fallbackBody")}</span>
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
+            <div className="flex min-w-0 flex-col">
+                <span className="font-medium text-ui">{t("fallbackTitle")}</span>
+                <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>
             </div>
             <Switch
                 checked={pending}
