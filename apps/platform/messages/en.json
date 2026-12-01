@@ -1017,13 +1017,6 @@
         "in_limit": "{limit}: {used} of {cap}",
         "in_noCaps": "The plan has no caps."
     },
-    "DateInput": {
-        "placeholder": "Pick a date",
-        "previousMonth": "Previous month",
-        "nextMonth": "Next month",
-        "today": "Today",
-        "clear": "Clear date"
-    },
     "Infra": {
         "title": "Infrastructure",
         "subtitle": "Server, containers, database, queues and storage — read-only, refreshed every 10 seconds.",
