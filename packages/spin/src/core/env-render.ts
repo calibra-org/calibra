@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { ensureSharedCaddyCa } from "./caddy-ca";
 import { DB_ROLES, DEMO_TENANTS, MINIO, servicesForProfile, type ServiceDef } from "./catalog";
 import type { SpinMeta } from "./meta";
-import { apiNdjsonLogFile, SHARED_CADDY_CA_DIR, spinLogDir } from "./paths";
+import { apiNdjsonLogFile, spinLogDir } from "./paths";
 import { effectivePort, requirePort } from "./ports";
 
 /**
@@ -465,7 +466,7 @@ export async function renderEdgeAndObsConfig(meta: SpinMeta): Promise<void> {
     await mkdir(join(configDir, "grafana/provisioning/dashboards"), { recursive: true });
     await mkdir(spinLogDir(meta.worktreePath), { recursive: true });
     await mkdir(join(meta.worktreePath, ".spin/data/promtail"), { recursive: true });
-    await mkdir(SHARED_CADDY_CA_DIR, { recursive: true });
+    await ensureSharedCaddyCa();
 
     await writeFile(join(configDir, "Caddyfile"), renderCaddyfile(meta));
     await writeFile(join(configDir, "prometheus.yml"), renderPrometheusConfig(meta));

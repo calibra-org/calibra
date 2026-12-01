@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { platform } from "node:os";
 import { join } from "node:path";
 
+import { CADDY_CA_IMAGE } from "../core/caddy-ca";
 import { capture, run } from "../core/exec";
 import { SHARED_CADDY_CA_DIR, STATE_DIR } from "../core/paths";
 import { log } from "../log";
@@ -20,9 +21,6 @@ import { log } from "../log";
  */
 
 const HOST_ROOT_CRT = join(SHARED_CADDY_CA_DIR, "root.crt");
-
-/** Image used only to read the root-owned CA back out of the shared mount. Already pulled by every spin. */
-const CA_READER_IMAGE = "caddy:2.8-alpine";
 
 function isWsl(): boolean {
     try {
@@ -58,7 +56,7 @@ async function readRootCa(): Promise<string> {
         "--rm",
         "-v",
         `${SHARED_CADDY_CA_DIR}:/ca:ro`,
-        CA_READER_IMAGE,
+        CADDY_CA_IMAGE,
         "cat",
         "/ca/root.crt",
     ]);

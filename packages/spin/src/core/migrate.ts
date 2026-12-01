@@ -6,6 +6,8 @@ import { type ComposeOptions, composeExec } from "./compose";
 import { run } from "./exec";
 import { writeMeta } from "./meta";
 import type { SpinMeta } from "./meta";
+import { DB_ROLES } from "./secrets";
+import { LOCAL_SLUG } from "./slug";
 
 /**
  * What the database itself says about seed data: `true` / `false` when the probe answered, `null`
@@ -48,14 +50,45 @@ async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
     const result = await composeExec(compose, "db", [
         "psql",
         "-U",
-        "raayti",
+        DB_ROLES.superuser.user,
         "-d",
-        "raayti",
+        DB_ROLES.database,
         "-tAc",
         "select exists(select 1 from tenants)",
     ]);
     if (!result.ok) return null;
     return parseExistsOutput(result.output);
+}
+
+/**
+ * Whether a failed `psql` login says the spin's database predates the Raayti rename: its volume was
+ * initialised with the old superuser and database names, so the current ones do not exist.
+ */
+export function isPreRenameDatabase(output: string): boolean {
+    return new RegExp(`(?:role|database) "${DB_ROLES.superuser.user}" does not exist`).test(output);
+}
+
+/**
+ * Stop with the fix instead of a role error from deep inside `db:bootstrap-roles`. A spin provisioned
+ * before the rename keeps its old compose project and volumes (they are pinned in its meta), so its
+ * Postgres has the old names until the developer converts it in place or purges it.
+ */
+async function assertDatabaseRenamed(meta: SpinMeta, compose: ComposeOptions): Promise<void> {
+    const result = await composeExec(compose, "db", [
+        "psql",
+        "-U",
+        DB_ROLES.superuser.user,
+        "-d",
+        DB_ROLES.database,
+        "-tAc",
+        "select 1",
+    ]);
+    if (result.ok || !isPreRenameDatabase(result.output)) return;
+    const purge = meta.slug === LOCAL_SLUG ? "`just spin-down --purge`" : `\`pnpm spin stop ${meta.slug} --purge\``;
+    throw new Error(
+        `spin "${meta.slug}" has a database created before the Raayti rename (${result.output.trim().split("\n").at(-1)}). ` +
+            `Convert it in place (docs/rebrand-raayti.md, "Local development migration") or wipe it with ${purge}, then start the spin again.`,
+    );
 }
 
 /**
@@ -71,6 +104,8 @@ async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
  */
 export async function ensureMigrationsAndSeed(meta: SpinMeta, compose: ComposeOptions): Promise<void> {
     const apiCwd = join(meta.worktreePath, "apps/api");
+
+    await assertDatabaseRenamed(meta, compose);
 
     log.step("db: bootstrap-roles");
     await run("node", ["ace", "db:bootstrap-roles"], { cwd: apiCwd });

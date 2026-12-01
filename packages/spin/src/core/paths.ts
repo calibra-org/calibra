@@ -74,6 +74,17 @@ export const STATE_DIR = join(MAIN_REPO_ROOT, ".claude/spin");
  */
 export const SHARED_CADDY_CA_DIR = join(homedir(), ".raayti/caddy-ca");
 
+/**
+ * Where the shared CA lived before the product was renamed. The first spin after the rename copies
+ * it into {@link SHARED_CADDY_CA_DIR} (see `ensureSharedCaddyCa`), so the root a developer already
+ * trusted keeps working.
+ */
+export const LEGACY_CADDY_CA_DIR = join(
+    homedir(),
+    /** rebrand-raayti:keep-next-line — the pre-rename directory name is the point of this constant. */
+    ".calibra/caddy-ca",
+);
+
 /** Installed `@raayti/spin` package directory — anchor for shipped `templates/` + `config/`. */
 export const PACKAGE_ROOT = findPackageRoot();
 
