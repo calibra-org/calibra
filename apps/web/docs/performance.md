@@ -1110,10 +1110,22 @@ With Cache Components on, `next dev` validates every page for instant navigation
 - **Guests never see an account shell**: the proxy answers `/account*` without a session cookie with a **307** to the sign-in (`lib/account-gate.ts`, tested), which also restores the status code §9.4 lost. The hole's redirect (a 200 + client redirect on a load, a router redirect on a navigation) only covers a cookie whose session has expired.
 - **Sign-in is all shell**: the OTP form reads `?next=` from `location.search` when the code is verified (`nextFromSearch`), and `SignedInRedirect` is an invisible hole that sends a signed-in shopper on.
 - **Link landings** (`/verify-email`, `/alerts/unsubscribe`) render their card in the shell and read the token in a `LiveHole` (fallback: the action button's height). **Review page**: the product is cached; name and email prefill come from `PdpViewerHole` (`ViewerReviewForm`, re-keyed when the viewer lands).
-- **Default template**: the root layout still blocks (§8.2 foundation, `instant = false`), but its pages are validated: account pages use `ShopperHole`, and the categories, collection and checkout pages got a `loading.tsx` like the other catalogue pages.
+- **Default template**: the root layout still blocks (§8.2 foundation, `instant = false`), but its pages are validated: the account layout no longer waits for the session (the rail renders at once, the name is a hole, like the bazaar frame), account pages use `ShopperHole`, and the categories, collection and checkout pages got a `loading.tsx` like the other catalogue pages.
 - `instant = false` was removed from every bazaar layout (account, cart, `(focus)`, verify-email, alerts/unsubscribe, product review). The remaining ones: the default root layout (above) and `/__editor` (reads its session cookies by design).
 
 ### 12.2 Regressions
 
 - `node apps/web/scripts/insights-crawl.mjs` (see the header and `apps/web/AGENTS.md`): every `page.tsx` of both trees, guest and shopper, hard load and client navigation; exit 1 on any insight. Run it in batches (`--only`, `--only-exact`) on a small machine: `next dev` keeps every compiled route in memory.
 - Lint `raayti/personal-read-in-hole`: a personal loader or `await searchParams` in a route component's body outside a hole (metadata may read it: Next streams it once the page has a hole), unless the page has its own `loading.tsx`.
+
+### 12.3 Results
+
+Crawled on 2026-12-01 against `next dev` (fa only), the API on a copy of the spin database, shopper `0935…162` with a cart, favourites, a list, alerts, 5 orders, 3 addresses and a return; both templates on the bazaar shop (`electro`, the default tree through the template preview cookie).
+
+| | before | after |
+|---|---|---|
+| distinct insights (hard load) | 60: 35 uncached data in a page, 9 runtime data (`searchParams`) in a page, 14 runtime and 2 uncached data in `generateMetadata()` | 0 |
+| visits (load + client navigation from `/` and from a sibling, guest + shopper, `/__editor` with an editor session) | 133 loads | 337, 0 insights |
+| hydration errors on bazaar pages with a cart button inside a hole | 11 pages | 0 |
+
+Two kinds appeared only once the account frame joined the shell and were fixed on the way: `usePathname()` URL data on the account `[id]` pages (fixed with the `generateStaticParams` placeholder) and the cart button's hydration mismatch inside a hole (its count renders after hydration). A production build lists every bazaar account page as partially prerendered (`◐`); a cookie-less `/account*` answers 307, an expired session lands on `/login?next=…` from the hole, a signed-in `/login?next=` goes on, and orders, an order, alerts, lists, a return and addresses render the shopper's data in both templates.
