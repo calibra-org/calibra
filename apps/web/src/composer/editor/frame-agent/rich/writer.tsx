@@ -6,6 +6,7 @@ import { coerceLink, type LinkValue, stableHref } from "@calibra/links";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import {
     Bold,
+    Check,
     Heading2,
     Heading3,
     Italic,
@@ -193,7 +194,7 @@ function selectionBox(editor: Editor): { top: number; left: number; width: numbe
 function place(box: { top: number; left: number; width: number; height: number }, size: { width: number; height: number }) {
     const margin = 8;
     const above = box.top - size.height - margin;
-    const top = above >= 72 ? above : box.top + box.height + margin;
+    const top = above >= margin ? above : box.top + box.height + margin;
     const left = Math.min(Math.max(margin, box.left + box.width / 2 - size.width / 2), window.innerWidth - size.width - margin);
     return { top, left };
 }
@@ -240,9 +241,9 @@ function outputOf(editor: Editor, rule: RichRule): WriterOutput {
     return out;
 }
 
-/** The selection toolbar's size: 32px buttons, 2px gaps, 4px padding, a 5px separator. */
+/** The selection toolbar's size: 28px buttons with 2px gaps, 3px padding, 9px separators. */
 function barSize(buttons: number, separators: number): { width: number; height: number } {
-    return { width: buttons * 34 + separators * 5 + 10, height: 42 };
+    return { width: buttons * 30 + separators * 9 + 6, height: 34 };
 }
 
 export function Writer({ mount, locale, linkAnswer, post }: Props) {
@@ -374,6 +375,9 @@ export function Writer({ mount, locale, linkAnswer, post }: Props) {
         if (!editing) {
             if (editor.isEditable) {
                 flush();
+                /** What stays on the page is the stored text (empty lines and edge spaces tidied), exactly what shoppers get. */
+                const out = rule ? outputOf(editor, rule) : null;
+                if (out && !out.issue) editor.commands.setContent(richToProseMirror(out.doc), { emitUpdate: false });
                 editor.setEditable(false, false);
                 if (editor.view.dom.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
             }
@@ -502,15 +506,48 @@ export function Writer({ mount, locale, linkAnswer, post }: Props) {
     const counts = output?.counts;
     const max = rule?.maxChars ?? 0;
     const nf = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US");
+    const finish = () => {
+        flush();
+        richBus.stop(key);
+    };
+    /**
+     * The only status the writer shows on the page: a problem, the cap once the text is close to it, or
+     * (English) that shoppers still read the Persian text. Quiet, under the text, never over content.
+     */
+    const nearCap = counts !== undefined && max > 0 && counts.chars >= max * 0.9;
+    const note = !writing ? null : output?.issue ? (
+        <p className="cmp-rw-note" data-tone="danger" role="alert">
+            {issues.has(output.issue.code) ? issues(output.issue.code, { max, min: 0 }) : issues("generic")}
+        </p>
+    ) : nearCap ? (
+        <p className="cmp-rw-note" data-tone="warning">
+            {t("nearLimit", { chars: nf.format(counts.chars), max: nf.format(max) })}
+        </p>
+    ) : missingOwn && counts?.chars === 0 ? (
+        <p className="cmp-rw-note">{t("fallbackNote")}</p>
+    ) : null;
 
     return (
         <>
-            {createPortal(<EditorContent editor={editor} />, mount.slot)}
+            {createPortal(
+                <>
+                    <EditorContent editor={editor} />
+                    {note}
+                </>,
+                mount.slot,
+            )}
             {writing
                 ? createPortal(
                       <div data-cmp-rich-chrome="" dir={locale === "en" ? "ltr" : "rtl"} lang={locale}>
                           {showBar ? (
-                              <SelectionBar editor={editor} view={view} onLink={requestLink} onStep={markStep} label={t} />
+                              <SelectionBar
+                                  editor={editor}
+                                  view={view}
+                                  onLink={requestLink}
+                                  onStep={markStep}
+                                  onDone={finish}
+                                  label={t}
+                              />
                           ) : null}
                           {menuOpen ? (
                               <BlockMenu
@@ -518,6 +555,7 @@ export function Writer({ mount, locale, linkAnswer, post }: Props) {
                                   choices={choices}
                                   active={active}
                                   title={t("menuTitle")}
+                                  hint={(choice) => t("blockHint", { keys: CHOICE_HINT[choice] })}
                                   emptyLabel={t("menuEmpty")}
                                   label={label}
                                   onHover={setMenuIndex}
@@ -528,36 +566,6 @@ export function Writer({ mount, locale, linkAnswer, post }: Props) {
                               />
                           ) : null}
                           {showPlus ? <PlusButton editor={editor} dir={dir} label={t("addBlock")} /> : null}
-                          <output className="cmp-rw-status" data-over={output?.issue ? "" : undefined}>
-                              {output?.issue ? (
-                                  <span>
-                                      {issues.has(output.issue.code)
-                                          ? issues(output.issue.code, { max, min: 0 })
-                                          : issues("generic")}
-                                  </span>
-                              ) : missingOwn && counts?.chars === 0 ? (
-                                  <span className="cmp-rw-status-note">{t("fallbackNote")}</span>
-                              ) : null}
-                              <span>
-                                  {t("counts", {
-                                      words: nf.format(counts?.words ?? 0),
-                                      chars: nf.format(counts?.chars ?? 0),
-                                      max: nf.format(max),
-                                  })}
-                              </span>
-                              <button
-                                  type="button"
-                                  className="cmp-rw-done"
-                                  onMouseDown={keepFocus}
-                                  onClick={() => {
-                                      flush();
-                                      richBus.stop(key);
-                                  }}
-                                  title={t("doneHint")}
-                              >
-                                  {t("done")}
-                              </button>
-                          </output>
                       </div>,
                       document.body,
                   )
@@ -596,6 +604,7 @@ function SelectionBar({
     view,
     onLink,
     onStep,
+    onDone,
     label,
 }: {
     editor: Editor;
@@ -603,6 +612,8 @@ function SelectionBar({
     onLink: () => void;
     /** Called before a format or block change (its own undo step). */
     onStep: () => void;
+    /** Ends writing (also Esc, or a click outside the text). */
+    onDone: () => void;
     label: (key: string) => string;
 }) {
     const act = (run: () => void) => () => {
@@ -610,7 +621,7 @@ function SelectionBar({
         run();
     };
     const heading = view.block === "h2" || view.block === "h3";
-    const position = place(selectionBox(editor), heading ? barSize(5, 0) : barSize(8, 1));
+    const position = place(selectionBox(editor), heading ? barSize(6, 1) : barSize(9, 2));
     return (
         <Toolbar.Root className="cmp-rw-bar" aria-label={label("toolbar")} style={{ top: position.top, left: position.left }}>
             {heading ? null : (
@@ -648,6 +659,10 @@ function SelectionBar({
                     </BarButton>
                 );
             })}
+            <Toolbar.Separator className="cmp-rw-sep" />
+            <BarButton label={label("doneHint")} onPress={onDone}>
+                <Check aria-hidden="true" />
+            </BarButton>
         </Toolbar.Root>
     );
 }
@@ -657,6 +672,7 @@ function BlockMenu({
     choices,
     active,
     title,
+    hint,
     emptyLabel,
     label,
     onHover,
@@ -666,25 +682,28 @@ function BlockMenu({
     choices: readonly BlockChoice[];
     active: number;
     title: string;
+    /** The Markdown shortcut of a choice, as a tooltip. */
+    hint: (choice: BlockChoice) => string;
     emptyLabel: string;
     label: (choice: BlockChoice) => string;
     onHover: (index: number) => void;
     onPick: (choice: BlockChoice) => void;
 }) {
+    /** Under the caret's line (never over it), aligned with the line's start; above it near the bottom. */
     const caret = editor.view.coordsAtPos(editor.state.selection.from);
-    const height = Math.min(336, 40 + choices.length * 44);
-    const below = caret.bottom + 6;
+    const line = editor.view.domAtPos(editor.state.selection.from).node;
+    const block = (line instanceof Element ? line : line.parentElement)?.closest("p, h2, h3, li") ?? editor.view.dom;
+    const lineBox = block.getBoundingClientRect();
+    const height = Math.min(280, 8 + Math.max(1, choices.length) * 34);
+    const below = Math.max(caret.bottom, lineBox.top + Math.min(lineBox.height, caret.bottom - lineBox.top)) + 6;
     const top = below + height > window.innerHeight - 8 ? Math.max(8, caret.top - 6 - height) : below;
-    const width = 240;
+    const width = 208;
     const rtl = getComputedStyle(editor.view.dom).direction === "rtl";
-    const start = rtl ? caret.right - width : caret.left;
+    const start = rtl ? lineBox.right - width : lineBox.left;
     const left = Math.min(Math.max(8, start), window.innerWidth - width - 8);
     const listId = `cmp-rw-menu-${editor.instanceId}`;
     return (
         <div className="cmp-rw-menu" style={{ top, left }} role="listbox" id={listId} aria-label={title}>
-            <div className="cmp-rw-menu-title" aria-hidden="true">
-                {title}
-            </div>
             {choices.length === 0 ? <div className="cmp-rw-empty">{emptyLabel}</div> : null}
             {choices.map((choice, index) => {
                 const Icon = CHOICE_ICON[choice];
@@ -699,12 +718,10 @@ function BlockMenu({
                         onMouseDown={keepFocus}
                         onMouseEnter={() => onHover(index)}
                         onClick={() => onPick(choice)}
+                        title={CHOICE_HINT[choice] ? hint(choice) : undefined}
                     >
-                        <span className="cmp-rw-item-icon">
-                            <Icon aria-hidden="true" />
-                        </span>
+                        <Icon aria-hidden="true" />
                         <span>{label(choice)}</span>
-                        {CHOICE_HINT[choice] ? <span className="cmp-rw-item-hint">{CHOICE_HINT[choice]}</span> : null}
                     </button>
                 );
             })}
@@ -715,9 +732,11 @@ function BlockMenu({
 function PlusButton({ editor, dir, label }: { editor: Editor; dir: "rtl" | "ltr"; label: string }) {
     const caret = editor.view.coordsAtPos(editor.state.selection.from);
     const root = editor.view.dom.getBoundingClientRect();
-    const size = 26;
+    const size = 24;
     const top = caret.top + (caret.bottom - caret.top) / 2 - size / 2;
-    const left = dir === "rtl" ? Math.min(window.innerWidth - size - 4, root.right + 14) : Math.max(4, root.left - size - 14);
+    const left = dir === "rtl" ? root.right + 8 : root.left - size - 8;
+    /** Only in a real gutter beside the text; with none, the line's placeholder ("type /") is the hint. */
+    if (left < 4 || left + size > window.innerWidth - 4) return null;
     return (
         <button
             type="button"

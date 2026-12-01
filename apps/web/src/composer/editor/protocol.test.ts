@@ -63,6 +63,7 @@ test("rich-text messages carry structured documents only, checked both ways", ()
     assert.equal(parseShellMessage(envelope({ kind: "rich-link-set", key: "a:body", action: "set" })), null);
     assert.ok(parseShellMessage(envelope({ kind: "rich-link-set", key: "a:body", action: "cancel" })));
     assert.ok(parseShellMessage(envelope({ kind: "rich-focus", key: "a:body" })));
+    assert.deepEqual(parseShellMessage(envelope({ kind: "rich-stop" })), { kind: "rich-stop" });
 });
 
 test("a patch's mirrored settings need a safe key and a string value", () => {
