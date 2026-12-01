@@ -16,8 +16,10 @@ import {
     internalPagePath,
     isPageIndex,
     loadPageIndex,
+    PAGE_INDEX_SIGNATURE_HEADER,
     type PageDecision,
     type PageIndex,
+    pageIndexSignature,
     REDIRECT_CACHE_CONTROL,
     resolvePageRequest,
     UNAVAILABLE_RETRY_AFTER,
@@ -95,8 +97,13 @@ async function fetchPageIndex(ref: string): Promise<PageIndex | null> {
     const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
     if (!base) return null;
     try {
+        const signature = await pageIndexSignature(ref, Math.floor(Date.now() / 1000));
         const res = await fetch(`${base}/api/v1/storefront/pages/index`, {
-            headers: { [TENANT_HEADER]: ref, accept: "application/json" },
+            headers: {
+                [TENANT_HEADER]: ref,
+                accept: "application/json",
+                ...(signature ? { [PAGE_INDEX_SIGNATURE_HEADER]: signature } : {}),
+            },
             cache: "no-store",
             signal: AbortSignal.timeout(5_000),
         });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { beforeEach, describe, test } from "node:test";
 
 import {
@@ -10,6 +11,8 @@ import {
     INDEX_STALE_MS,
     INDEX_TTL_MS,
     internalPagePath,
+    pageIndexSignature,
+    pageIndexSignedBody,
     isPageIndex,
     loadPageIndex,
     type PageIndex,
@@ -176,5 +179,19 @@ describe("page index cache", () => {
         assert.ok(!isPageIndex({ pages: [{ id: "1", slug: "x" }], redirects: {} }));
         assert.ok(!isPageIndex({ pages: [], redirects: { a: "1" } }));
         assert.ok(!isPageIndex(null));
+    });
+});
+
+describe("page index signature", () => {
+    test("is the API's HMAC-SHA256 over t + '.' + 'pages-index|' + ref, and absent without a secret", async () => {
+        const secret = "shared-secret-for-the-index-0123456789";
+        const header = await pageIndexSignature("electro", 1_796_000_000, secret);
+        const expected = createHmac("sha256", secret)
+            .update(`1796000000.${pageIndexSignedBody("electro")}`)
+            .digest("hex");
+        assert.equal(header, `t=1796000000,v1=${expected}`);
+        assert.equal(pageIndexSignedBody("electro"), "pages-index|electro");
+        assert.equal(await pageIndexSignature("electro", 1_796_000_000, ""), null);
+        assert.equal(await pageIndexSignature("electro", 1_796_000_000, "   "), null);
     });
 });

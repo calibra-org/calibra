@@ -34,6 +34,34 @@ export type PageDecision =
     /** The index is unreachable and nothing is cached: `503` with `Retry-After`. */
     | { kind: "unavailable" };
 
+/**
+ * The header the proxy signs its page index request with (`t=<unix s>,v1=<hex HMAC-SHA256>` over
+ * `t + "." + "pages-index|" + tenantRef`, key `STOREFRONT_REVALIDATE_SECRET`). The index lists every
+ * live page, unlisted (`noindex`) ones and old slugs included, so the API serves it only to the
+ * proxy when the secret is configured.
+ */
+export const PAGE_INDEX_SIGNATURE_HEADER = "x-calibra-pages-index";
+
+/** What the page index signature covers for a shop (`ref` is the tenant header's value). */
+export function pageIndexSignedBody(ref: string): string {
+    return `pages-index|${ref}`;
+}
+
+/** The page index signature header for `ref` at `nowSeconds`, or `null` without a secret (Web Crypto: proxy-safe). */
+export async function pageIndexSignature(
+    ref: string,
+    nowSeconds: number,
+    secret: string | undefined = process.env.STOREFRONT_REVALIDATE_SECRET,
+): Promise<string | null> {
+    const key = secret?.trim();
+    if (!key) return null;
+    const encoder = new TextEncoder();
+    const hmac = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const digest = await crypto.subtle.sign("HMAC", hmac, encoder.encode(`${nowSeconds}.${pageIndexSignedBody(ref)}`));
+    const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `t=${nowSeconds},v1=${hex}`;
+}
+
 /** `Cache-Control` of a slug redirect: browsers keep a bare 301 forever, so a rename-back loops a day at most. */
 export const REDIRECT_CACHE_CONTROL = "public, max-age=86400";
 
