@@ -9,7 +9,6 @@ import {
     type SectionInstance,
     type TextLocale,
     textIn,
-    translatableTexts,
     type TranslatableText,
 } from "@calibra/composer";
 import { ArrowLeftRight, CheckCircle2, Languages } from "lucide-react";

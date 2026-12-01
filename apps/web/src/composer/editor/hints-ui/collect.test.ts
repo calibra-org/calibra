@@ -113,13 +113,33 @@ test("once the merchant touches the section, the same single hint becomes a (cal
         page: "home",
         id: "s_row",
         key: "title",
-        value: { fa: "موبایل" },
+        value: { fa: "موبایل", en: "Phones" },
     });
     assert.ok(titled.ok);
     const list = collectHints(titled.doc, BAZAAR_MANIFEST, "home", warnings, new Set()).bySection.get("s_row");
     assert.deepEqual(
         list?.map((hint) => [hint.id, hint.tone]),
         [["empty_category", "warning"]],
+    );
+});
+
+test("a text in one language only adds a gentle translate tip after the section's own hint", () => {
+    const { doc, warnings } = withCategoryRow();
+    const titled = applyCommand(doc, BAZAAR_MANIFEST, {
+        op: "setting",
+        page: "home",
+        id: "s_row",
+        key: "title",
+        value: { fa: "موبایل" },
+    });
+    assert.ok(titled.ok);
+    const list = collectHints(titled.doc, BAZAAR_MANIFEST, "home", warnings, new Set()).bySection.get("s_row");
+    assert.deepEqual(
+        list?.map((hint) => [hint.id, hint.tone, hint.action?.kind]),
+        [
+            ["empty_category", "warning", "open_field"],
+            ["translation_missing", "tip", "translate"],
+        ],
     );
 });
 
