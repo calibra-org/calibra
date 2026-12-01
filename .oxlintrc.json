@@ -114,6 +114,17 @@
             }
         },
         {
+            "files": [
+                "apps/web/src/app/bazaar/**/page.tsx",
+                "apps/web/src/app/bazaar/**/layout.tsx",
+                "apps/web/src/app/\\[locale\\]/account/**/page.tsx",
+                "apps/web/src/app/\\[locale\\]/login/page.tsx"
+            ],
+            "rules": {
+                "calibra/personal-read-in-hole": "error"
+            }
+        },
+        {
             "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
             "rules": {
                 "calibra/bazaar-shop-link": "error"

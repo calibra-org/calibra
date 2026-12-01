@@ -1,6 +1,13 @@
+import { fileURLToPath } from "node:url";
+
 import rule from "../rules/personal-read-in-hole.js";
 
 import { ruleTester } from "./helpers.js";
+
+/** A real bazaar page with a `loading.tsx` beside it. */
+const CART_PAGE = fileURLToPath(
+    new URL("../../../apps/web/src/app/bazaar/[tenant]/[locale]/(shop)/cart/page.tsx", import.meta.url),
+);
 
 ruleTester.run("personal-read-in-hole", rule, {
     valid: [
@@ -26,6 +33,12 @@ ruleTester.run("personal-read-in-hole", rule, {
         /** Same names from another module are not the storefront's personal loaders. */
         `import { getMe } from "./fixtures";
          export default async function Page() { return getMe(); }`,
+        /** A page whose segment has a `loading.tsx` already streams into that boundary. */
+        {
+            code: `import { loadCart } from "#/lib/data";
+                   export default async function CartPage({ searchParams }) { const q = await searchParams; return [q, await loadCart()]; }`,
+            filename: CART_PAGE,
+        },
         /** A type-only import never calls anything. */
         `import type { getMe } from "#/lib/data";
          export default function Page() { return null; }`,

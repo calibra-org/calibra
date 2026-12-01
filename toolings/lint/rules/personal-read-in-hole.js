@@ -14,8 +14,12 @@
  *   `#/lib/page-models/*`) and to `cookies()` / `headers()` / `connection()`;
  * - `await searchParams` (runtime data; read it inside the hole instead).
  *
- * A route that must block on purpose says so with `export const instant = false` and is skipped.
+ * A route that must block on purpose says so with `export const instant = false` and is skipped. So
+ * is a page whose own segment has a `loading.tsx`: Next already streams it into that boundary, on a
+ * load and on every navigation into the segment (the cart, the checkout, the listings).
  */
+import { existsSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 /** Loaders that read the shopper's session, cart or account, by module. */
 const PERSONAL = {
@@ -72,11 +76,18 @@ function blocksOnPurpose(program) {
     return false;
 }
 
+/** Whether a `page.tsx` has a `loading.tsx` beside it (its segment's own `<Suspense>` boundary). */
+function streamedBySegmentLoading(filename) {
+    if (!filename || basename(filename) !== "page.tsx") return false;
+    return existsSync(join(dirname(filename), "loading.tsx"));
+}
+
 /** The route-level functions whose own bodies render outside any hole. */
 function isRouteFunction(node) {
     const parent = node.parent;
     if (parent?.type === "ExportDefaultDeclaration") return true;
-    if (node.type === "FunctionDeclaration" && node.id?.name === "generateMetadata") return parent?.type === "ExportNamedDeclaration";
+    if (node.type === "FunctionDeclaration" && node.id?.name === "generateMetadata")
+        return parent?.type === "ExportNamedDeclaration";
     return false;
 }
 
@@ -104,7 +115,7 @@ export default {
         const inRouteBody = () => stack.length > 0 && stack[stack.length - 1] === true;
         return {
             Program(node) {
-                skip = blocksOnPurpose(node);
+                skip = blocksOnPurpose(node) || streamedBySegmentLoading(context.physicalFilename ?? context.filename);
             },
             ImportDeclaration(node) {
                 if (node.importKind === "type") return;
@@ -131,7 +142,10 @@ export default {
                 const arg = node.argument;
                 const named = (n) =>
                     (n?.type === "Identifier" && n.name === "searchParams") ||
-                    (n?.type === "MemberExpression" && !n.computed && n.property.type === "Identifier" && n.property.name === "searchParams");
+                    (n?.type === "MemberExpression" &&
+                        !n.computed &&
+                        n.property.type === "Identifier" &&
+                        n.property.name === "searchParams");
                 const awaited =
                     named(arg) ||
                     (arg?.type === "CallExpression" &&
