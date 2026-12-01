@@ -10,6 +10,8 @@ export type ShortcutCommand =
     | "help"
     | "move-up"
     | "move-down"
+    | "move-left"
+    | "move-right"
     | "remove"
     | "duplicate"
     | "settings";
@@ -27,7 +29,15 @@ export interface KeyInput {
 }
 
 /** The keys that act on the selected section (never from inside the gallery: Delete there is not "delete the selection"). */
-const SECTION_COMMANDS = new Set<ShortcutCommand>(["move-up", "move-down", "remove", "duplicate", "settings"]);
+const SECTION_COMMANDS = new Set<ShortcutCommand>([
+    "move-up",
+    "move-down",
+    "move-left",
+    "move-right",
+    "remove",
+    "duplicate",
+    "settings",
+]);
 
 export function shortcutFor(input: KeyInput): ShortcutCommand | null {
     const command = keyCommand(input);
@@ -46,6 +56,9 @@ function keyCommand(input: KeyInput): ShortcutCommand | null {
     if (mod) return null;
     if (input.altKey && key === "ArrowUp") return "move-up";
     if (input.altKey && key === "ArrowDown") return "move-down";
+    /** Sideways moves: only where the section has a neighbour that way in its row (the handler decides). */
+    if (input.altKey && key === "ArrowLeft") return "move-left";
+    if (input.altKey && key === "ArrowRight") return "move-right";
     if (input.altKey) return null;
     if (key === "?") return "help";
     if (key === "Delete" || key === "Backspace") return "remove";

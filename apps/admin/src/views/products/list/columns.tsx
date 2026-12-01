@@ -29,10 +29,10 @@ export const productStatusTone: Record<ProductStatus, StatusTone> = {
     private: "info",
 };
 
-const _stockTone: Record<StockStatus, StatusTone> = {
-    instock: "success",
-    outofstock: "danger",
-    onbackorder: "warning",
+const STOCK_CHIP_CLASS: Record<StockStatus, string> = {
+    instock: "border-success/30 bg-success/10 text-success",
+    outofstock: "border-danger/30 bg-danger/10 text-danger",
+    onbackorder: "border-warning/30 bg-warning/10 text-warning",
 };
 
 interface ColumnContext {
@@ -46,7 +46,6 @@ interface ColumnContext {
     onRequestRemove: (target: RemoveProductTarget) => void;
     /** Opens the editable taxonomy detail sheet for a clicked category/tag/brand chip. */
     onOpenTaxonomy: (kind: TaxonomyKind, term: TaxonomyRef) => void;
-    lowStockThreshold: number;
     t: TFunction;
     statusT: TFunction;
     stockT: TFunction;
@@ -239,7 +238,6 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     quantity={row.original.stockQuantity}
                     stockStatus={row.original.stockStatus}
                     lowStock={row.original.lowStock}
-                    lowStockThreshold={ctx.lowStockThreshold}
                     locale={ctx.locale}
                     stockT={ctx.stockT}
                     t={ctx.t}
@@ -428,42 +426,31 @@ interface StockCellProps {
     quantity: number | null;
     stockStatus: StockStatus;
     lowStock: boolean;
-    lowStockThreshold: number;
     locale: Locale;
     stockT: TFunction;
     t: TFunction;
 }
 
 /**
- * Compact stock cell. Badge color is binary — green when there's stock, red when the rolled-up
- * total is 0. The"low stock"state lives *outside* the badge as a separate warning chip so the
- * primary in-stock signal stays unambiguously green; the operator scans down the column and
- * spots"warning next to in-stock"without re-reading every chip.
+ * Compact stock cell. The chip is the product's availability exactly as the stock filter reads it
+ * (`stockStatus`, derived by the API from the inventory rows: any variation in stock means in
+ * stock), so "Out of stock" in the filter and in the column can never disagree. The quantity is
+ * the summed tracked stock. "Low stock" lives *outside* the chip as a warning glyph, from the
+ * same rule as the low-stock filter (`lowStock`).
  *
- * ۱۸۱ موجود ← plain green chip
- * ۳ موجود ⚠ کم‌موجود ← green chip + amber warning chip beside it
+ * ۱۸۱ موجود ← green chip
+ * ۳ موجود ⚠ ← green chip + amber low-stock glyph
  * ۰ ناموجود ← red chip
  *
- * For products without an inventory row (`manage_stock=false` / untracked) the cell renders the
- * status-only chip without a quantity, since the number would always be `0` and read as out of
- * stock by mistake.
+ * For products without an inventory row (untracked) the chip has no quantity, since the number
+ * would always be `0` and read as out of stock by mistake.
  */
-export function StockCell({
-    quantity,
-    stockStatus: _stockStatus,
-    lowStock,
-    lowStockThreshold,
-    locale,
-    stockT,
-    t,
-}: StockCellProps) {
-    const tracked = quantity !== null;
-    const isOut = tracked && quantity <= 0;
-    const isLow = !isOut && tracked && (lowStock || (quantity ?? 0) <= lowStockThreshold);
-    const isInStock = !isOut;
-
-    const wrapCls = isInStock ? "border-success/30 bg-success/10 text-success" : "border-danger/30 bg-danger/10 text-danger";
-    const label = stockT(isInStock ? "instock" : "outofstock");
+export function StockCell({ quantity, stockStatus, lowStock, locale, stockT, t }: StockCellProps) {
+    /** A zero next to "In stock" / "Backorder" (untracked or backorderable stock) would read as sold out. */
+    const tracked = quantity !== null && (quantity > 0 || stockStatus === "outofstock");
+    const isLow = stockStatus === "instock" && lowStock;
+    const wrapCls = STOCK_CHIP_CLASS[stockStatus];
+    const label = stockT(stockStatus);
 
     return (
         <span className="inline-flex items-center gap-1.5">

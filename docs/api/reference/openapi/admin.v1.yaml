@@ -93,6 +93,8 @@ tags:
       description: Store configuration — the General (همگانی) tab, currency, store address, taxes & coupons.
     - name: Admin / Profile
       description: The signed-in admin's own identity fields and password.
+    - name: Admin / Shop
+      description: The shop the signed-in owner manages (name, live storefront URL).
     - name: Admin / Notifications
       description: The signed-in admin's notification bell (live updates over the `notifications/:tenantId/:userId` Transmit channel).
 
@@ -1012,6 +1014,11 @@ paths:
     /api/v1/admin/profile/password:
         post:
             $ref: "./admin/paths/profile/profile-password.post.yaml"
+    /api/v1/admin/shop:
+        get:
+            $ref: "./admin/paths/shop/shop.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/reviews/{id}/reply:
         post:
             $ref: "./admin/paths/catalog/reviews-id-reply.post.yaml"

@@ -5171,7 +5171,7 @@ export interface components {
             /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
             gallery_image_urls?: string[];
             /**
-             * @description Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load inventory.
+             * @description The product's availability, the same value the `stock_status` list filter reads: any in-stock inventory row wins, then backorder, else out of stock. A row that tracks stock is in stock while its quantity is above zero (backorder when backorders are allowed). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load it.
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;

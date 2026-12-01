@@ -9,6 +9,13 @@ import ProductAttributeTerm from "#models/product_attribute_term";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import {
+    defaultLowStockThreshold,
+    isStockStatus,
+    STOCK_STATUSES,
+    whereLowStock,
+    whereProductStockStatus,
+} from "#services/catalog/stock_availability";
+import {
     syncLinks,
     syncOrderedLinks,
     syncProductAttributeLinks,
@@ -19,8 +26,6 @@ import {
     withTransaction,
 } from "#services/catalog_writer";
 import { scheduleProductAlerts } from "#services/product_alerts";
-import { DEFAULT_LOW_STOCK_THRESHOLD } from "#services/settings_groups";
-import SettingsService from "#services/settings_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminProductsView } from "#table_views/admin/products";
 import { collection, resource } from "#transformers/api_envelope";
@@ -71,7 +76,7 @@ const adminProductsListTableViewValidator = adminProductsView.compileStrict({
         type: vine.string().trim().maxLength(40).optional(),
         status: vine.string().trim().maxLength(40).optional(),
         stock_status: csvList().optional(),
-        stock_level: vine.string().trim().maxLength(40).optional(),
+        stock_level: vine.enum(["instock", "low", "outofstock"] as const).optional(),
         favorites: vine.boolean().optional(),
         catalog_visibility: vine.enum(["visible", "catalog", "search", "hidden"] as const).optional(),
         featured: vine.boolean().optional(),
@@ -83,6 +88,8 @@ const adminProductsListTableViewValidator = adminProductsView.compileStrict({
         created_to: vine.string().trim().maxLength(40).optional(),
         ids: vine.string().trim().maxLength(2000).optional(),
         include: vine.string().trim().maxLength(120).optional(),
+        /** With `include=facet_counts`: only these facets (CSV of {@link FACET_COUNT_KEYS}); all when absent. */
+        facets: csvList().optional(),
     },
 });
 
@@ -123,12 +130,16 @@ export default class AdminProductsController {
      * - `on_sale=1` — schedule-aware on-sale predicate
      * - `has_image=1` — at least one row in product_images
      * - `created_from`, `created_to` — ISO date-only inclusive bounds
-     * - `stock_status` — single keyword whereIn against inventory_items
-     * - `stock_level=instock|low|outofstock` — aggregate over inventory_items
+     * - `stock_status` — product-level availability (`products.stock_status`, derived by the database
+     *   from the inventory rows: any row in stock → instock, else any on backorder → onbackorder,
+     *   else outofstock), multi-select; each product is in exactly one bucket
+     * - `stock_level=low` — products with a low-stock row; `instock` / `outofstock` are aliases of
+     *   `stock_status` kept for old links
      * - `featured=1` — featured-only
      * - `q=<needle>` — ILIKE on product_translations.name OR products.sku
      * - `ids=<csv>` — id whitelist (used by "export selected" + facet count callers)
-     * - `include=facet_counts` — adds a `facets` block to the response envelope
+     * - `include=facet_counts` — adds a `facets` block to the response envelope (`facets=<csv>`
+     *   narrows it to the listed facet keys)
      *
      * Sort is the TableView `sort[]=field:dir` grammar; `name` and `stock_quantity` use the
      * view's `sortRaw` hook to target joined-subquery ORDER BYs.
@@ -148,7 +159,8 @@ export default class AdminProductsController {
             .preload("tags", (q) => q.preload("translations"))
             .preload("brands", (q) => q.preload("translations"))
             .preload("inventoryItems");
-        this.applyListFilters(query, request);
+        const lowStockThreshold = await defaultLowStockThreshold();
+        this.applyListFilters(query, request, lowStockThreshold);
 
         /** Favourites is per-admin-user, so it needs `ctx.auth` (which applyListFilters — shared
          * with the user-agnostic facet-count subqueries — doesn't get). Narrow to the current
@@ -181,7 +193,7 @@ export default class AdminProductsController {
             .map((s) => s.trim())
             .filter(Boolean);
         if (includes.includes("facet_counts")) {
-            envelope.facets = await this.computeFacetCounts(request);
+            envelope.facets = await this.computeFacetCounts(request, lowStockThreshold, parsed.facets ?? []);
         }
 
         return envelope;
@@ -194,6 +206,7 @@ export default class AdminProductsController {
     private applyListFilters(
         query: ReturnType<typeof Product.query>,
         request: HttpContext["request"],
+        lowStockThreshold: number,
         skipFacet?: (typeof FACET_COUNT_KEYS)[number],
     ) {
         const withTrashed = truthy(request.input("with_trashed"));
@@ -253,33 +266,14 @@ export default class AdminProductsController {
         if (createdTo) query.where("created_at", "<=", `${String(createdTo)} 23:59:59.999`);
 
         if (skipFacet !== "stock_status") {
-            const stockStatuses = csvStrings(request.input("stock_status"));
-            if (stockStatuses.length > 0) {
-                query.whereIn("id", (sub) =>
-                    sub.select("product_id").from("inventory_items").whereIn("stock_status", stockStatuses),
-                );
-            }
+            whereProductStockStatus(query, csvStrings(request.input("stock_status")).filter(isStockStatus));
         }
 
         const stockLevel = request.input("stock_level");
-        if (stockLevel === "outofstock") {
-            query.whereIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").groupBy("product_id").havingRaw("SUM(stock_quantity) <= 0"),
-            );
-        } else if (stockLevel === "low") {
-            query.whereIn("id", (sub) =>
-                sub
-                    .select("product_id")
-                    .from("inventory_items")
-                    .where("manage_stock", true)
-                    .whereNotNull("low_stock_threshold")
-                    .where("stock_quantity", ">", 0)
-                    .whereRaw("stock_quantity <= low_stock_threshold"),
-            );
-        } else if (stockLevel === "instock") {
-            query.whereIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").groupBy("product_id").havingRaw("SUM(stock_quantity) > 0"),
-            );
+        if (stockLevel === "low") {
+            whereLowStock(query, lowStockThreshold);
+        } else if (stockLevel === "instock" || stockLevel === "outofstock") {
+            whereProductStockStatus(query, [stockLevel]);
         }
 
         const ids = String(request.input("ids", "")).trim();
@@ -302,13 +296,20 @@ export default class AdminProductsController {
         }
     }
 
-    private async computeFacetCounts(request: HttpContext["request"]): Promise<Record<string, Record<string, number>>> {
+    private async computeFacetCounts(
+        request: HttpContext["request"],
+        lowStockThreshold: number,
+        only: readonly string[],
+    ): Promise<Record<string, Record<string, number>>> {
         const result: Record<string, Record<string, number>> = {};
         for (const facet of FACET_COUNT_KEYS) {
+            if (only.length > 0 && !only.includes(facet)) continue;
             const sub = Product.query();
-            this.applyListFilters(sub, request, facet);
+            this.applyListFilters(sub, request, lowStockThreshold, facet);
             const rows = await this.facetCountRows(facet, sub);
             const bucket: Record<string, number> = {};
+            /** Stock statuses are a closed set: every bucket is present, so the counts add up to the total. */
+            if (facet === "stock_status") for (const status of STOCK_STATUSES) bucket[status] = 0;
             for (const row of rows) {
                 bucket[String(row.key)] = Number(row.count);
             }
@@ -331,10 +332,10 @@ export default class AdminProductsController {
         }
         if (facet === "stock_status") {
             return await currentTrx()
-                .from("inventory_items")
-                .whereIn("product_id", db.raw(`(${subSql})`))
+                .from("products")
+                .whereIn("id", db.raw(`(${subSql})`))
                 .groupBy("stock_status")
-                .select(db.raw("stock_status as key"), db.raw("COUNT(DISTINCT product_id)::int as count"));
+                .select(db.raw("stock_status as key"), db.raw("COUNT(*)::int as count"));
         }
         if (facet === "catalog_visibility") {
             return await currentTrx()
@@ -372,13 +373,14 @@ export default class AdminProductsController {
         const { request } = ctx;
         const totals: Record<string, number> = { any: 0, publish: 0, draft: 0, pending: 0, private: 0, trash: 0 };
 
+        const lowStockThreshold = await defaultLowStockThreshold();
         const baseAny = Product.query();
-        this.applyListFilters(baseAny, request);
+        this.applyListFilters(baseAny, request, lowStockThreshold);
         totals.any = await this.countQuery(baseAny);
 
         for (const status of ["publish", "draft", "pending", "private"] as const) {
             const q = Product.query();
-            this.applyListFilters(q, request);
+            this.applyListFilters(q, request, lowStockThreshold);
             q.where("status", status);
             totals[status] = await this.countQuery(q);
         }
@@ -941,13 +943,7 @@ export default class AdminProductsController {
      * single SQL hit serves every concurrent request until the operator updates the setting.
      */
     private async transformerOptions(): Promise<ProductTransformerOptions> {
-        const settings = new SettingsService();
-        const defaultLowStockThreshold = await settings.get<number>(
-            "inventory",
-            "low_stock_threshold_default",
-            DEFAULT_LOW_STOCK_THRESHOLD,
-        );
-        return { defaultLowStockThreshold };
+        return { defaultLowStockThreshold: await defaultLowStockThreshold() };
     }
 
     private async reload(id: bigint | number | string): Promise<Product | null> {

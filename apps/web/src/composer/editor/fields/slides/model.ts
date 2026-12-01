@@ -1,4 +1,4 @@
-import { checkPlainText, type LocalizedText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@calibra/composer";
+import { checkPlainText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@calibra/composer";
 
 /**
  * The slides editor's pure rules (tested in `model.test.ts`): building, ordering and patching slides,
@@ -81,29 +81,6 @@ export function patchSlide(slides: readonly Slide[], id: string, patch: Partial<
 
 export function removeSlide(slides: readonly Slide[], id: string): Slide[] {
     return slides.filter((slide) => slide.id !== id);
-}
-
-export type TextProblem = "required" | "too_long" | "html" | "control" | null;
-
-/** One locale of a slide text as the validator will judge it. */
-export function textProblem(raw: string, max: number, required: boolean): TextProblem {
-    if (raw.trim().length === 0) return required ? "required" : null;
-    const result = checkPlainText(raw, { maxLength: max });
-    if (result.ok) return null;
-    if (result.code === "text_html") return "html";
-    if (result.code === "text_too_long") return "too_long";
-    return "control";
-}
-
-/**
- * A localized text with one locale replaced. An empty optional text disappears (`null`); `en`
- * empty is dropped (it falls back to `fa`).
- */
-export function withLocale(current: LocalizedText | null | undefined, locale: "fa" | "en", raw: string): LocalizedText | null {
-    const fa = locale === "fa" ? raw.trim() : (current?.fa ?? "");
-    const en = locale === "en" ? raw.trim() : (current?.en ?? "");
-    if (!fa && !en) return null;
-    return en ? { fa, en } : { fa };
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

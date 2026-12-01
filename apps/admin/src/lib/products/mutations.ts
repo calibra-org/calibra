@@ -4,6 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import type { QuickEditStockEdit } from "#/lib/products/quick-edit-stock";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminProduct, MoneyMinor, ProductStatus, StockStatus } from "#/lib/types";
 
@@ -49,20 +50,28 @@ export interface QuickEditPayload {
     categoryIds: number[];
     tagIds: number[];
     brandId: number | null;
+    /**
+     * The stock part of the save (`quickEditStockEdit`), or null when it didn't change. Sent to
+     * `PATCH /admin/products/{id}/inventory` (the stock editor's endpoint), so quantities go
+     * through the inventory ledger, status is derived while stock is tracked, and back-in-stock
+     * alerts + cache busts fire exactly as from the product page.
+     */
+    stock?: QuickEditStockEdit | null;
 }
 
 /**
- * Persists a Quick Edit submission via `PATCH /admin/products/{id}`. Optimistically updates
- * the current list cache so the row reflects the new values immediately; on error we
- * invalidate to pull the server's authoritative state back.
+ * Persists a Quick Edit submission via `PATCH /admin/products/{id}`, then its stock edit (if any)
+ * via `PATCH /admin/products/{id}/inventory`. Optimistically updates the current list cache so the
+ * row reflects the new values immediately; on error we invalidate to pull the server's
+ * authoritative state back.
  */
 export function useQuickEditProduct() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
 
     return useMutation<{ data: unknown }, Error, { id: number; payload: QuickEditPayload }>({
-        mutationFn: ({ id, payload }) =>
-            apiMutate<{ data: unknown }>("PATCH", `products/${id}`, {
+        mutationFn: async ({ id, payload }) => {
+            const saved = await apiMutate<{ data: unknown }>("PATCH", `products/${id}`, {
                 locale,
                 body: {
                     status: payload.status,
@@ -88,7 +97,12 @@ export function useQuickEditProduct() {
                         },
                     ],
                 },
-            }),
+            });
+            if (payload.stock) {
+                await apiMutate<unknown>("PATCH", `products/${id}/inventory`, { locale, body: { items: [payload.stock] } });
+            }
+            return saved;
+        },
         onMutate: async ({ id, payload }) => {
             await queryClient.cancelQueries({ queryKey: ["admin", "products", "list"] });
             const previous = queryClient.getQueriesData<{ data: AdminProduct[] }>({ queryKey: ["admin", "products", "list"] });
@@ -109,9 +123,14 @@ export function useQuickEditProduct() {
                                       shortDescription: { fa: payload.shortDescription, en: payload.shortDescription },
                                       regularPrice: payload.regularPrice,
                                       salePrice: payload.salePrice,
-                                      manageStock: payload.manageStock,
-                                      stockQuantity: payload.stockQuantity,
-                                      stockStatus: payload.stockStatus,
+                                      /** Stock moves only with a stock edit; a tracked row's status comes back derived. */
+                                      ...(payload.stock
+                                          ? {
+                                                manageStock: payload.manageStock,
+                                                stockQuantity: payload.stockQuantity,
+                                                ...(payload.manageStock ? {} : { stockStatus: payload.stockStatus }),
+                                            }
+                                          : {}),
                                       featured: payload.featured,
                                       categoryIds: payload.categoryIds,
                                       tagIds: payload.tagIds,
@@ -131,7 +150,9 @@ export function useQuickEditProduct() {
                 queryClient.setQueryData(key as readonly unknown[], snapshot);
             }
         },
-        onSettled: () => {
+        onSettled: (_data, _error, { id }) => {
+            void queryClient.invalidateQueries({ queryKey: ["admin", "products", id, "inventory"] });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "products", id, "alerts"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
         },
@@ -143,7 +164,6 @@ export interface BulkUpdatePayload {
     status?: ProductStatus;
     featured?: boolean;
     catalogVisibility?: CatalogVisibility;
-    stockStatus?: StockStatus;
     categoryId?: number;
     brandId?: number | null;
     /** Replace tags with the passed array; for add/remove use the dedicated tag mutation. */
@@ -160,7 +180,7 @@ export function useBulkUpdateProducts() {
     const locale = useLocale() as Locale;
 
     return useMutation<unknown, Error, BulkUpdatePayload>({
-        mutationFn: ({ ids, status, featured, catalogVisibility, stockStatus, categoryId, brandId, tagIds }) =>
+        mutationFn: ({ ids, status, featured, catalogVisibility, categoryId, brandId, tagIds }) =>
             apiMutate<unknown>("POST", "products/batch", {
                 locale,
                 body: {
@@ -169,14 +189,13 @@ export function useBulkUpdateProducts() {
                         ...(status !== undefined ? { status } : {}),
                         ...(featured !== undefined ? { featured } : {}),
                         ...(catalogVisibility !== undefined ? { catalog_visibility: catalogVisibility } : {}),
-                        ...(stockStatus !== undefined ? { stock_status: stockStatus } : {}),
                         ...(categoryId !== undefined ? { category_ids: [categoryId] } : {}),
                         ...(brandId !== undefined ? { brand_ids: brandId === null ? [] : [brandId] } : {}),
                         ...(tagIds !== undefined ? { tag_ids: tagIds } : {}),
                     })),
                 },
             }),
-        onMutate: async ({ ids, status, featured, catalogVisibility, stockStatus }) => {
+        onMutate: async ({ ids, status, featured, catalogVisibility }) => {
             /**
              * Optimistic patch so cell-level toggles (visibility / featured / status) feel
              * instant. Save the per-key snapshot so `onError` can roll back exactly the rows
@@ -200,7 +219,6 @@ export function useBulkUpdateProducts() {
                                       ...(status !== undefined ? { status } : {}),
                                       ...(featured !== undefined ? { featured } : {}),
                                       ...(catalogVisibility !== undefined ? { catalogVisibility } : {}),
-                                      ...(stockStatus !== undefined ? { stockStatus } : {}),
                                   }
                                 : row,
                         ),

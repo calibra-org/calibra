@@ -103,13 +103,19 @@
         "signOut": "خروج",
         "account": "حساب کاربری",
         "profile": "پروفایل",
-        "settings": "تنظیمات"
+        "settings": "تنظیمات",
+        "accountMenu": "حساب کاربری: {name}",
+        "language": "زبان",
+        "viewShop": "مشاهده فروشگاه",
+        "viewShopLabel": "مشاهده فروشگاه (در زبانهٔ تازه باز می‌شود)",
+        "viewShopHint": "فروشگاه را همان‌طور که مشتری‌ها می‌بینند در زبانهٔ تازه باز می‌کند"
     },
     "Theme": {
         "toggle": "تغییر تم",
         "light": "روشن",
         "dark": "تیره",
-        "system": "بر اساس سیستم"
+        "system": "بر اساس سیستم",
+        "label": "پوسته"
     },
     "Common": {
         "switchLocale": "English",
@@ -1051,15 +1057,10 @@
                 "favorites": "علاقه‌مندی‌ها",
                 "onSale": "فقط با قیمت ویژه",
                 "featured": "فقط ویژه",
+                "lowStock": "کم‌موجود",
                 "hasImage": "دارای تصویر",
                 "visibility": "قابلیت دیدن",
-                "stockLevelLabel": "سطح موجودی",
                 "dateRange": "تاریخ ایجاد",
-                "stockLevel": {
-                    "instock": "موجود",
-                    "low": "کم‌موجود",
-                    "outofstock": "ناموجود"
-                },
                 "visibilityOption": {
                     "visible": "همه‌جا",
                     "catalog": "فقط فروشگاه",
@@ -1174,7 +1175,6 @@
                 "restore": "بازگردانی",
                 "deletePermanently": "حذف کامل",
                 "setVisibility": "تغییر قابلیت دیدن",
-                "setStock": "تغییر وضعیت موجودی",
                 "setFeatured": "تنظیم وضعیت ویژه",
                 "assignBrand": "تخصیص برند",
                 "assignTags": "تخصیص برچسب",
@@ -1218,6 +1218,7 @@
                 "currency": "تومان",
                 "manageStock": "مدیریت موجودی",
                 "manageStockHint": "موجودی را در سطح این محصول مدیریت کن",
+                "variableStockHint": "موجودی کالای چندنسخه‌ای برای هر نسخه جداگانه در صفحهٔ کالا تنظیم می‌شود.",
                 "stockQuantity": "تعداد موجودی",
                 "stockStatus": "وضعیت موجودی",
                 "lowStockThreshold": "آستانه کم‌موجود",
@@ -1857,9 +1858,10 @@
                 "noRows": "این کالا ردیف موجودی ندارد (موجودی آن مدیریت نمی‌شود).",
                 "productLevel": "کل کالا",
                 "variation": "نسخهٔ #{id}",
-                "soldOut": "ناموجود",
                 "untracked": "بدون شمارش",
                 "quantityFor": "تعداد موجودی {label}",
+                "statusFor": "وضعیت موجودی {label}",
+                "derivedHint": "وقتی موجودی شمارش می‌شود، وضعیت از روی تعداد (و پیش‌سفارش) تعیین می‌شود و دستی قابل تغییر نیست.",
                 "save": "ذخیرهٔ موجودی",
                 "saved": "موجودی ذخیره شد",
                 "saveError": "ذخیرهٔ موجودی انجام نشد.",
@@ -5503,7 +5505,7 @@
     },
     "Notifications": {
         "label": "اعلان‌ها",
-        "labelWithCount": "اعلان‌ها، {count} خوانده‌نشده",
+        "labelWithCount": "اعلان‌ها، {count, number} خوانده‌نشده",
         "title": "اعلان‌ها",
         "unread": "{count} خوانده‌نشده",
         "markAllRead": "خواندن همه",

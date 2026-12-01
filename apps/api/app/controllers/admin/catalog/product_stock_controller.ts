@@ -8,13 +8,12 @@ import ProductAlert from "#models/product_alert";
 import ProductVariation from "#models/product_variation";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { STOCK_STATUSES } from "#services/catalog/stock_availability";
 import InventoryService from "#services/inventory_service";
 import { scheduleProductAlerts } from "#services/product_alerts";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { adminProductAlertsView } from "#table_views/admin/product_alerts";
 import { AdminProductAlertTransformer } from "#transformers/product_alert_transformer";
-
-const STOCK_STATUSES = ["instock", "outofstock", "onbackorder"] as const;
 
 const inventoryValidator = vine.compile(
     vine.object({
@@ -25,6 +24,8 @@ const inventoryValidator = vine.compile(
                     manage_stock: vine.boolean().optional(),
                     stock_quantity: vine.number().min(0).max(10_000_000).withoutDecimals().optional(),
                     stock_status: vine.enum(STOCK_STATUSES).optional(),
+                    backorders: vine.enum(["no", "notify", "yes"] as const).optional(),
+                    low_stock_threshold: vine.number().min(0).max(10_000_000).withoutDecimals().nullable().optional(),
                 }),
             )
             .minLength(1)
@@ -50,9 +51,14 @@ function serializeInventory(row: InventoryItem) {
  *
  * - `GET|PATCH /admin/products/:id/inventory` — every inventory row (product-level and per
  *   variation). Quantities go through the inventory ledger (`InventoryService.setQuantity`, one
- *   `adjustment` movement per change, row-locked) so a sale racing the edit can't be lost; a row
- *   that doesn't track stock takes its status directly. A row is created on first edit. A variant
- *   that comes back from sold out wakes its back-in-stock alerts after the request commits.
+ *   `adjustment` movement per change, row-locked) so a sale racing the edit can't be lost; tracking,
+ *   backorders and the low-stock threshold are plain row settings (the admin stock editor and the
+ *   products list's quick edit both write through here). A row
+ *   that tracks stock has no status of its own: the database derives it from the quantity and
+ *   backorders, so a `stock_status` sent for one is refused (422 `E_STOCK_STATUS_DERIVED`) unless it
+ *   already matches. A row that doesn't track stock takes its status directly. A row is created on
+ *   first edit. Any row that comes back from sold out (a restock, a status pick, or switching stock
+ *   tracking) wakes the product's back-in-stock alerts after the request commits.
  * - `GET /admin/products/:id/alerts` — the product's alert subscriptions (TableView, masked
  *   recipients) plus how many are still waiting per type.
  */
@@ -67,7 +73,11 @@ export default class ProductStockController {
         const product = await this.findProduct(ctx.params.id);
         const { items } = await ctx.request.validateUsing(inventoryValidator);
         const service = new InventoryService();
-        let becameAvailable = false;
+        const wasOut = new Set(
+            (await InventoryItem.query().where("product_id", Number(product.id)).where("stock_status", "outofstock")).map((row) =>
+                Number(row.id),
+            ),
+        );
 
         await withTenantTransaction(async (trx) => {
             for (const entry of items) {
@@ -105,12 +115,12 @@ export default class ProductStockController {
                         { client: trx },
                     );
                 }
-                const wasOut = row.stockStatus === "outofstock";
                 row.useTransaction(trx);
-                if (entry.manage_stock !== undefined && entry.manage_stock !== row.manageStock) {
-                    row.manageStock = entry.manage_stock;
-                    await row.save();
-                }
+                /** Tracking, backorders and the threshold land first, so the quantity below derives against them. */
+                if (entry.manage_stock !== undefined) row.manageStock = entry.manage_stock;
+                if (entry.backorders !== undefined) row.backorders = entry.backorders;
+                if (entry.low_stock_threshold !== undefined) row.lowStockThreshold = entry.low_stock_threshold;
+                if (row.$isDirty) await row.save();
                 if (row.manageStock && entry.stock_quantity !== undefined) {
                     await service.setQuantity(
                         { productId: product.id, variationId },
@@ -118,15 +128,28 @@ export default class ProductStockController {
                         { kind: "manual", id: null },
                         trx,
                     );
-                    await row.refresh();
                 } else if (!row.manageStock && entry.stock_status !== undefined) {
                     row.stockStatus = entry.stock_status;
                     await row.save();
-                    /** Tracked quantities announce their own comeback from the ledger; a status flip doesn't. */
-                    if (wasOut && row.stockStatus !== "outofstock") becameAvailable = true;
+                }
+                await row.refresh();
+                if (row.manageStock && entry.stock_status !== undefined && entry.stock_status !== row.stockStatus) {
+                    throw new ShopperRuleException(
+                        "E_STOCK_STATUS_DERIVED",
+                        "Stock status follows the quantity while stock is tracked",
+                        422,
+                        { variation_id: variationId, stock_status: row.stockStatus },
+                    );
                 }
             }
         });
+
+        /** Derived transitions out of "sold out", whatever caused them (the ledger also announces its own). */
+        const nowAvailable = await InventoryItem.query()
+            .where("product_id", Number(product.id))
+            .whereNot("stock_status", "outofstock")
+            .select("id");
+        const becameAvailable = nowAvailable.some((row) => wasOut.has(Number(row.id)));
 
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         if (becameAvailable) await scheduleProductAlerts([product.id]);

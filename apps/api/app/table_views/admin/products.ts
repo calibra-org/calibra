@@ -4,7 +4,7 @@ import Product from "#models/product";
 
 /**
  * Admin products list view. Per-column filters and sort go through TableView; everything
- * relational (category/brand/tag pivots), aggregate (stock_level having clauses), or compound
+ * relational (category/brand/tag pivots), stock (stock_status / stock_level=low), or compound
  * (free-text search across translations+sku, facet_counts response shape, on-sale window
  * derived from sale_starts_at/sale_ends_at, has_image existence check) stays as top-level
  * controller-side predicates.

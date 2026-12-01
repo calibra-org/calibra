@@ -6,7 +6,7 @@ import { resolveCurrencyConfig } from "#services/currency_config_service";
 import { recordExportRows } from "#services/metrics/domain_metrics";
 import { publishExportEvent } from "#services/product_export/export_event_bus";
 import type { ExportableProduct } from "#services/product_export/export_field_resolver";
-import { buildExportQuery, type ExportFilters } from "#services/product_export/export_query_builder";
+import { buildExportQuery, type ExportFilters, withLowStockDefault } from "#services/product_export/export_query_builder";
 import { createExportSink, type EmitterOptions } from "#services/product_export/export_row_emitter";
 import { mintSignedUrl } from "#services/product_export/export_signed_url";
 import {
@@ -59,7 +59,7 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
         row.startedAt = DateTime.utc();
         await row.save();
 
-        const filters = (row.filters ?? {}) as ExportFilters;
+        const filters = await withLowStockDefault((row.filters ?? {}) as ExportFilters);
         const columns = row.columns ?? [];
         const formatOptions = (row.formatOptions ?? {}) as Partial<EmitterOptions> & {
             include_variations?: boolean;

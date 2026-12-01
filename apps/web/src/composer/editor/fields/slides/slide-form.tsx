@@ -1,26 +1,19 @@
 "use client";
 
-import type { LocalizedText, Slide, SlidesField } from "@calibra/composer";
+import type { LocalizedText, LocalizedValue, Slide, SlidesField } from "@calibra/composer";
 import { type SlideStatus, slideStatus } from "@calibra/composer/bazaar";
 import type { LinkValue } from "@calibra/links";
 import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
-import { Button, Field, Input, Switch, Toggle, ToggleGroup } from "../../ui";
+import { LocalizedInput } from "../../i18n/localized-input";
+import type { LocalizedRule } from "../../i18n/model";
+import { Button, Field, Input, Switch } from "../../ui";
 import { LinkField } from "../link-picker/link-field";
 
 import { ImageSlot } from "./image-slot";
-import {
-    fromLocalInput,
-    scheduleLabel,
-    SLIDE_TEXT,
-    type SlideTextKey,
-    textProblem,
-    toLocalInput,
-    windowProblem,
-    withLocale,
-} from "./model";
+import { fromLocalInput, scheduleLabel, SLIDE_TEXT, type SlideTextKey, toLocalInput, windowProblem } from "./model";
 
 export const STATUS_TONE: Record<SlideStatus, string> = {
     live: "bg-success-soft text-success-ink",
@@ -30,14 +23,16 @@ export const STATUS_TONE: Record<SlideStatus, string> = {
 };
 
 /**
- * One slide's settings: artwork (desktop + optional phone), link (the link picker), copy per
- * locale (alt text required in Persian), schedule and the on/off switch. Text keeps a local draft
- * while the merchant types and is committed only when the package would accept it (an empty
- * required alt shows an inline error instead of a refused write); typing in one field is one undo
- * step (`coalesce`).
+ * One slide's settings: artwork (desktop + optional phone), link (the link picker), copy in the
+ * editor's content language (the alt text required in some language; the other languages live in
+ * the translations view), schedule and the on/off switch. Text keeps a local draft while the
+ * merchant types and is written only when the package would accept it (an empty required alt shows
+ * an inline error instead of a refused write); typing in one field is one undo step (`coalesce`).
  */
 export function SlideForm({
     slide,
+    index,
+    sectionId,
     field,
     now,
     disabled,
@@ -45,6 +40,9 @@ export function SlideForm({
     onRemove,
 }: {
     slide: Slide;
+    /** The slide's position (its texts' keys in the translations view). */
+    index: number;
+    sectionId: string | null;
     field: SlidesField;
     /** The editor's clock for the status chip (the parent's, so render stays pure). */
     now: number;
@@ -55,7 +53,6 @@ export function SlideForm({
 }) {
     const t = useTranslations("composer.sections.slides_editor");
     const uiLocale = useLocale();
-    const [locale, setLocale] = useState<"fa" | "en">("fa");
     const status = slideStatus(slide, now);
     const has = (key: (typeof field.fields)[number]) => field.fields.includes(key);
     const copy: SlideTextKey[] = ["alt", ...(["title", "subtitle", "cta"] as const).filter((key) => has(key))];
@@ -100,40 +97,25 @@ export function SlideForm({
 
             <SlideLink slide={slide} disabled={disabled} onCommit={(link) => onPatch({ link })} />
 
-            <fieldset className="flex flex-col gap-3">
-                <legend className="sr-only">{t("language")}</legend>
-                <ToggleGroup<"fa" | "en">
-                    value={locale}
-                    onValueChange={(next) => next && setLocale(next)}
-                    label={t("language")}
-                    className="self-start rounded-control bg-muted p-0.5"
-                >
-                    <Toggle value="fa" label="فارسی">
-                        فارسی
-                    </Toggle>
-                    <Toggle value="en" label="English">
-                        English
-                    </Toggle>
-                </ToggleGroup>
+            <div className="flex flex-col gap-3">
                 {copy.map((key) => (
-                    <TextInput
-                        key={`${slide.id}:${key}:${locale}`}
+                    <SlideText
+                        key={key}
+                        slideId={slide.id}
+                        textKey={key}
                         label={t(key)}
-                        hint={key === "alt" ? t("alt_hint") : locale === "en" ? t("en_falls_back") : undefined}
-                        optional={key === "alt" && locale === "fa" ? undefined : t("optional")}
-                        value={(slide[key] as LocalizedText | null | undefined)?.[locale] ?? ""}
-                        max={SLIDE_TEXT[key]}
-                        required={key === "alt" && locale === "fa"}
-                        lang={locale}
+                        hint={key === "alt" ? t("alt_hint") : null}
+                        optional={key === "alt" ? undefined : t("optional")}
+                        value={slide[key] as LocalizedText | null | undefined}
                         disabled={disabled}
-                        onCommit={(raw) => {
-                            const next = withLocale(slide[key] as LocalizedText | null | undefined, locale, raw);
-                            if (key === "alt") onPatch({ alt: next ?? { fa: "" } }, `${slide.id}:alt:${locale}`);
-                            else onPatch({ [key]: next ?? undefined }, `${slide.id}:${key}:${locale}`);
+                        translate={sectionId ? { sectionId, textKey: `${field.key}:${index}:${key}` } : undefined}
+                        onCommit={(next) => {
+                            if (key === "alt") onPatch({ alt: (next as LocalizedText | null) ?? { fa: "" } }, `${slide.id}:alt`);
+                            else onPatch({ [key]: (next as LocalizedText | null) ?? undefined }, `${slide.id}:${key}`);
                         }}
                     />
                 ))}
-            </fieldset>
+            </div>
 
             {has("schedule") ? (
                 <Schedule
@@ -159,59 +141,51 @@ export function SlideForm({
     );
 }
 
-/** A text input that commits only acceptable values; external changes (undo) reset its draft. */
-function TextInput({
+/**
+ * One slide text in the editor's content language: the shared localized input (direction, checks,
+ * the missing-language tag that opens this text in the translations view). The alt text is
+ * required in at least one language.
+ */
+function SlideText({
+    slideId,
+    textKey,
     label,
     hint,
     optional,
     value,
-    max,
-    required,
-    lang,
     disabled,
+    translate,
     onCommit,
 }: {
+    slideId: string;
+    textKey: SlideTextKey;
     label: string;
-    hint?: string;
+    hint: string | null;
     optional?: string;
-    value: string;
-    max: number;
-    required: boolean;
-    lang: "fa" | "en";
+    value: LocalizedText | null | undefined;
     disabled: boolean;
-    onCommit: (value: string) => void;
+    translate?: { sectionId: string; textKey: string };
+    onCommit: (value: LocalizedValue | null) => void;
 }) {
-    const t = useTranslations("composer.sections.slides_editor");
-    const id = useId();
-    const [focused, setFocused] = useState(false);
-    const [state, setState] = useState({ draft: value, base: value });
-    if (state.base !== value && !focused) setState({ draft: value, base: value });
-    const draft = state.draft;
-    const problem = textProblem(draft, max, required);
-    const error = problem ? t(problem, { max }) : null;
+    const id = `${useId()}-${slideId}-${textKey}`;
+    const rule = useMemo<LocalizedRule>(() => ({ maxLength: SLIDE_TEXT[textKey], required: textKey === "alt" }), [textKey]);
     return (
-        <Field label={label} htmlFor={id} hint={hint} error={error} optional={optional}>
-            <Input
+        <div className="flex flex-col gap-1.5">
+            <label htmlFor={id} className="text-body-sm font-bold text-foreground">
+                {label}
+                {optional ? <span className="ms-1 font-normal text-muted-foreground">{optional}</span> : null}
+            </label>
+            <LocalizedInput
                 id={id}
-                type="text"
-                dir={lang === "en" ? "ltr" : "rtl"}
-                lang={lang}
-                value={draft}
+                value={value}
+                onChange={onCommit}
+                rule={rule}
+                hint={hint}
                 disabled={disabled}
-                invalid={problem !== null}
-                aria-describedby={`${id}-message`}
-                autoComplete="off"
-                enterKeyHint="done"
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                onChange={(event) => {
-                    const next = event.target.value;
-                    const ok = textProblem(next, max, required) === null;
-                    setState({ draft: next, base: ok ? next.trim() : state.base });
-                    if (ok) onCommit(next);
-                }}
+                translate={translate}
+                testId={`slide-text-${textKey}`}
             />
-        </Field>
+        </div>
     );
 }
 

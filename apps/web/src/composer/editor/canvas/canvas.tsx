@@ -45,7 +45,8 @@ import { SectionToolbar, TOOLBAR_HEIGHT } from "../toolbar/section-toolbar";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn, Spinner, useToast } from "../ui";
 
-import { autoScrollStep, type Box, dropTarget, framePlacement, seamAt, spanOf, toFrameY, toolbarTop } from "./geometry";
+import { flowDrop, flowSeam, flowsInline, moveSteps, type Seam, type Step } from "./flow";
+import { autoScrollStep, type Box, framePlacement, toolbarTop } from "./geometry";
 import { type FrameScroll, useFrameView } from "./use-frame-view";
 
 /**
@@ -80,7 +81,10 @@ interface DragStart {
     y: number;
 }
 
-type DropAt = { index: number; y: number | null };
+type DropAt = { index: number; seam: Seam | null };
+
+/** A stacked zone's arrows. */
+const STACKED_STEPS: { previous: Step; next: Step } = { previous: "up", next: "down" };
 
 function pointer(event: Event | null): { x: number; y: number } {
     if (!event) return { x: 0, y: 0 };
@@ -95,6 +99,28 @@ function pointer(event: Event | null): { x: number; y: number } {
 function edge(box: Pick<Box, "left" | "width">, side: "start" | "end", width: number, rtl: boolean): CSSProperties {
     const atLeft = (side === "start") !== rtl;
     return atLeft ? { left: Math.max(4, box.left) } : { right: Math.max(4, width - (box.left + box.width)) };
+}
+
+/**
+ * A seam (frame-document pixels) as an overlay line: a horizontal bar between rows, or a vertical
+ * bar between two neighbours of one row (a zone that lays sections side by side). `offset` is the
+ * frame scroll to subtract when drawing outside the scrolled layer.
+ */
+function seamStyle(seam: Seam, scale: number, offset = { x: 0, y: 0 }): CSSProperties {
+    if (seam.axis === "y") {
+        return {
+            transform: `translate3d(0, ${(seam.y - offset.y) * scale - 2}px, 0)`,
+            left: (seam.left - offset.x) * scale,
+            width: seam.width * scale,
+            height: 4,
+        };
+    }
+    return {
+        transform: `translate3d(${(seam.x - offset.x) * scale - 2}px, ${(seam.top - offset.y) * scale}px, 0)`,
+        left: 0,
+        width: 4,
+        height: seam.height * scale,
+    };
 }
 
 /** A frame-document box in layer pixels (the layer itself carries the scroll offset). */
@@ -374,25 +400,26 @@ export function Canvas({
 
     const hoverId = drag || stale ? null : (overlayHover ?? storeHover ?? lingering);
     const selectedBox = selection && !stale ? layerBox(selection) : null;
+    /** Which way the toolbar's arrows move the selection: sideways inside a row of side-by-side sections. */
+    const selectionSteps = (() => {
+        const located = selection ? sections.get(selection) : undefined;
+        if (!located) return STACKED_STEPS;
+        return moveSteps(zoneBoxes(located.zone), located.index, rtl);
+    })();
     const hoverBox = hoverId && hoverId !== selection ? layerBox(hoverId) : null;
     const flashBox = flash && !stale ? layerBox(flash.id) : null;
 
     /** The outline's drag: dim the section and draw where it would land. */
     const outlineLine = (() => {
         if (!outlineDrop) return null;
-        const boxes = zoneBoxes(outlineDrop.zone, outlineDrop.id);
-        const y = seamAt(boxes, outlineDrop.index);
-        const span = spanOf(boxes);
-        return y === null || !span ? null : { y: y * scale, left: span.left * scale, width: span.width * scale };
+        return flowSeam(zoneBoxes(outlineDrop.zone, outlineDrop.id), outlineDrop.index, rtl);
     })();
     /** While the gallery is open: the marker where the new section will land (the gallery sits beside the canvas). */
     const galleryPoint = ui.gallery.isOpen ? ui.gallery.payload : null;
     const insertMarker = (() => {
         if (!galleryPoint || stale) return null;
-        const boxes = zoneBoxes(galleryPoint.zone);
-        const y = seamAt(boxes, galleryPoint.index);
-        const span = spanOf(boxes);
-        return y === null || !span ? null : { frameY: y, y: y * scale, left: span.left * scale, width: span.width * scale };
+        const seam = flowSeam(zoneBoxes(galleryPoint.zone), galleryPoint.index, rtl);
+        return seam ? { seam, frameY: seam.axis === "y" ? seam.y : seam.top } : null;
     })();
     /** Once per opening: bring the marker into view when it is off screen (e.g. "add to the end" from the outline). */
     const markerShown = useRef(0);
@@ -421,11 +448,9 @@ export function Canvas({
         const zone = pageDefinitionOf(manifest, page)?.zones.find((z) => z.key === located.zone);
         if (!zone || zone.locked || zone.accepts.length === 0) return [];
         const boxes = zoneBoxes(located.zone);
-        const span = spanOf(boxes);
-        if (!span) return [];
         return [located.index, located.index + 1].flatMap((index) => {
-            const y = seamAt(boxes, index);
-            return y === null ? [] : [{ key: `${located.zone}:${index}`, zone: located.zone, index, y, span }];
+            const seam = flowSeam(boxes, index, rtl);
+            return seam ? [{ key: `${located.zone}:${index}`, zone: located.zone, index, seam }] : [];
         });
     };
     const slots =
@@ -588,9 +613,8 @@ export function Canvas({
                             {slots.map((slot) => (
                                 <InsertSlot
                                     key={slot.key}
-                                    y={slot.y * scale}
-                                    left={slot.span.left * scale}
-                                    width={slot.span.width * scale}
+                                    seam={slot.seam}
+                                    scale={scale}
                                     label={t("slot.addHere")}
                                     onEnter={() => setOverlayHover(hoverId)}
                                     onLeave={() => setOverlayHover(null)}
@@ -600,12 +624,13 @@ export function Canvas({
                             {insertMarker ? (
                                 <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute z-10 motion-popover"
-                                    style={{ top: insertMarker.y - 1.5, left: insertMarker.left, width: insertMarker.width }}
+                                    className="pointer-events-none absolute top-0 z-10 motion-popover"
+                                    style={seamStyle(insertMarker.seam, scale)}
                                     data-testid="composer-insert-marker"
+                                    data-axis={insertMarker.seam.axis}
                                 >
-                                    <div className="h-[3px] rounded-pill bg-accent ring-4 ring-accent/20" />
-                                    <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
+                                    <div className="size-full rounded-pill bg-accent ring-4 ring-accent/20" />
+                                    <div className="absolute inset-0 flex items-center justify-center">
                                         <span className="flex items-center gap-1 rounded-pill bg-accent px-2.5 py-1 text-caption font-bold whitespace-nowrap text-accent-foreground shadow-popover">
                                             <Plus aria-hidden="true" className="size-3.5" />
                                             {t("gallery.marker")}
@@ -615,12 +640,9 @@ export function Canvas({
                             ) : null}
                             {outlineLine ? (
                                 <div
-                                    className="absolute top-0 h-1 rounded-pill bg-accent transition-transform duration-100 ease-out"
-                                    style={{
-                                        transform: `translate3d(0, ${outlineLine.y - 2}px, 0)`,
-                                        left: outlineLine.left,
-                                        width: outlineLine.width,
-                                    }}
+                                    className="absolute top-0 rounded-pill bg-accent transition-transform duration-100 ease-out"
+                                    style={seamStyle(outlineLine, scale)}
+                                    data-axis={outlineLine.axis}
                                     data-testid="composer-outline-drop-line"
                                 />
                             ) : null}
@@ -635,6 +657,7 @@ export function Canvas({
                                 scale={scale}
                                 stage={stage}
                                 rtl={rtl}
+                                steps={selectionSteps}
                                 onEnter={() => setOverlayHover(null)}
                             />
                         ) : null}
@@ -646,6 +669,7 @@ export function Canvas({
                                 frame={frameEl}
                                 scroll={scroll}
                                 scale={scale}
+                                rtl={rtl}
                                 dropRef={dropRef}
                                 label={nameOf(sections.get(drag.id)?.section ?? drag.id)}
                                 icon={iconOf(sections.get(drag.id)?.section.type)}
@@ -745,6 +769,7 @@ function FloatingToolbar({
     scale,
     stage,
     rtl,
+    steps,
     onEnter,
 }: {
     id: string;
@@ -753,6 +778,7 @@ function FloatingToolbar({
     scale: number;
     stage: { width: number; height: number };
     rtl: boolean;
+    steps: { previous: Step; next: Step };
     onEnter: () => void;
 }) {
     const ref = useRef<HTMLDivElement | null>(null);
@@ -785,7 +811,7 @@ function FloatingToolbar({
             style={{ ...edge({ left: left - scroll.get().x * scale, width }, "end", stage.width, rtl), visibility: "hidden" }}
             onPointerEnter={onEnter}
         >
-            <SectionToolbar id={id} className="relative" />
+            <SectionToolbar id={id} className="relative" previousStep={steps.previous} nextStep={steps.next} />
         </div>
     );
 }
@@ -802,6 +828,7 @@ function DragLayer({
     frame,
     scroll,
     scale,
+    rtl,
     dropRef,
     label,
     icon,
@@ -812,15 +839,17 @@ function DragLayer({
     frame: HTMLIFrameElement | null;
     scroll: FrameScroll;
     scale: number;
+    rtl: boolean;
     dropRef: RefObject<DropAt | null>;
     label: string;
     icon: string | undefined;
 }) {
     const pointerRef = useRef({ x: start.x, y: start.y });
-    const [state, setState] = useState<{ x: number; y: number; target: DropAt | null; scrollY: number }>({
+    const [state, setState] = useState<{ x: number; y: number; target: DropAt | null; scrollX: number; scrollY: number }>({
         x: 0,
         y: 0,
         target: null,
+        scrollX: 0,
         scrollY: 0,
     });
 
@@ -830,13 +859,13 @@ function DragLayer({
         const snap = scroll.get();
         const x = pointerRef.current.x - overlay.left;
         const y = pointerRef.current.y - overlay.top;
-        const target = dropTarget(
-            zoneBoxes.current(start.zone, start.id),
-            toFrameY(y, { scrollX: snap.x, scrollY: snap.y, scale }),
-        );
+        /** The pointer in frame-document pixels: the drop follows it on both axes (rows of side-by-side sections). */
+        const target = flowDrop(zoneBoxes.current(start.zone, start.id), { x: x / scale + snap.x, y: y / scale + snap.y }, rtl, {
+            inline: flowsInline(zoneBoxes.current(start.zone)),
+        });
         dropRef.current = target;
-        setState({ x, y, target, scrollY: snap.y });
-    }, [overlayRef, scroll, zoneBoxes, start.zone, start.id, scale, dropRef]);
+        setState({ x, y, target, scrollX: snap.x, scrollY: snap.y });
+    }, [overlayRef, scroll, zoneBoxes, start.zone, start.id, scale, rtl, dropRef]);
 
     useLayoutEffect(() => {
         compute();
@@ -866,21 +895,17 @@ function DragLayer({
         return () => cancelAnimationFrame(raf);
     }, [frame, overlayRef, scale]);
 
-    const span = spanOf(zoneBoxes.current(start.zone));
-    const lineY = state.target?.y != null ? (state.target.y - state.scrollY) * scale : null;
+    const seam = state.target?.seam ?? null;
     return (
         <>
-            {lineY !== null && span ? (
+            {seam ? (
                 <div
                     className={cn(
-                        "absolute top-0 h-1 rounded-pill transition-transform duration-100 ease-out",
+                        "absolute top-0 rounded-pill transition-transform duration-100 ease-out",
                         state.target?.index === start.from ? "bg-muted-foreground/50" : "bg-accent",
                     )}
-                    style={{
-                        transform: `translate3d(0, ${lineY - 2}px, 0)`,
-                        left: (span.left - scroll.get().x) * scale,
-                        width: span.width * scale,
-                    }}
+                    style={seamStyle(seam, scale, { x: state.scrollX, y: state.scrollY })}
+                    data-axis={seam.axis}
                     data-testid="composer-drop-line"
                 />
             ) : null}
@@ -946,34 +971,44 @@ const Outline = memo(function Outline({
     );
 });
 
+/**
+ * The "+" between two sections, on their seam: a horizontal hit strip between rows, a vertical
+ * one between two side-by-side neighbours (so it never sits on a block's own content).
+ */
 function InsertSlot({
-    y,
-    left,
-    width,
+    seam,
+    scale,
     label,
     onClick,
     onEnter,
     onLeave,
 }: {
-    y: number;
-    left: number;
-    width: number;
+    seam: Seam;
+    scale: number;
     label: string;
     onClick: () => void;
     onEnter: () => void;
     onLeave: () => void;
 }) {
+    const across = seam.axis === "y";
+    const style: CSSProperties = across
+        ? { top: seam.y * scale - 14, left: seam.left * scale, width: seam.width * scale, height: 28 }
+        : { top: seam.top * scale, left: seam.x * scale - 14, width: 28, height: seam.height * scale };
     return (
         <div
-            className="group/slot pointer-events-auto absolute flex h-7 items-center justify-center"
-            style={{ top: y - 14, left, width }}
+            className="group/slot pointer-events-auto absolute flex items-center justify-center"
+            style={style}
             onPointerEnter={onEnter}
             onPointerLeave={onLeave}
             data-tour="insert"
+            data-axis={seam.axis}
         >
             <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-pill bg-accent opacity-0 transition-opacity duration-150 group-hover/slot:opacity-100 group-focus-within/slot:opacity-100"
+                className={cn(
+                    "absolute rounded-pill bg-accent opacity-0 transition-opacity duration-150 group-hover/slot:opacity-100 group-focus-within/slot:opacity-100",
+                    across ? "inset-x-0 top-1/2 h-0.5 -translate-y-1/2" : "inset-0 mx-auto w-0.5",
+                )}
             />
             <button
                 type="button"

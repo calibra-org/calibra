@@ -1,6 +1,15 @@
 import type { AdminSchemas } from "@calibra/sdk";
 
-import type { AdminProduct, LocalizedString, MoneyMinor, ProductStatus, TaxonomyRef } from "#/lib/types";
+import type {
+    AdminProduct,
+    Backorders,
+    LocalizedString,
+    MoneyMinor,
+    ProductStatus,
+    ProductStockRow,
+    StockStatus,
+    TaxonomyRef,
+} from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminProduct = Schemas["AdminProduct"];
@@ -20,6 +29,45 @@ const VIEW_PRODUCT_STATUS_MAP: Record<string, ProductStatus> = {
     archived: "draft",
 };
 
+const STOCK_STATUS_FROM_API: Record<string, StockStatus> = {
+    in_stock: "instock",
+    out_of_stock: "outofstock",
+    on_backorder: "onbackorder",
+};
+
+/**
+ * The product's availability as the API stamps it (`stock_status`: in_stock / out_of_stock /
+ * on_backorder), the same value the list's stock filter and its counts read, so a row's badge always
+ * agrees with the filter that listed it. Unknown or missing reads as in stock (unmanaged).
+ */
+export function toStockStatus(value: string | null | undefined): StockStatus {
+    return STOCK_STATUS_FROM_API[value ?? ""] ?? "instock";
+}
+
+interface SdkStockLocation {
+    location_id?: number | null;
+    stock_quantity?: number;
+    manage_stock?: boolean;
+    backorders?: string;
+    stock_status?: string;
+    low_stock_threshold?: number | null;
+}
+
+/** The product-level row among the inventory `locations` (the one without a warehouse), or null. */
+export function toProductStockRow(locations: SdkStockLocation[] | undefined): ProductStockRow | null {
+    const row = (locations ?? []).find((location) => location.location_id === null || location.location_id === undefined);
+    if (!row) return null;
+    const backorders: Backorders = row.backorders === "notify" || row.backorders === "yes" ? row.backorders : "no";
+    const status = row.stock_status;
+    return {
+        manageStock: row.manage_stock === true,
+        stockQuantity: Number(row.stock_quantity ?? 0),
+        stockStatus: status === "outofstock" || status === "onbackorder" ? status : "instock",
+        backorders,
+        lowStockThreshold: row.low_stock_threshold ?? null,
+    };
+}
+
 function dup(value: string | null | undefined): LocalizedString {
     const safe = typeof value === "string" ? value : "";
     return { fa: safe, en: safe };
@@ -38,7 +86,7 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
             inventory?: {
                 total?: number;
                 low_stock?: boolean;
-                locations?: { stock_status?: string; manage_stock?: boolean }[];
+                locations?: SdkStockLocation[];
             };
         }
     ).inventory;
@@ -55,18 +103,11 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
     const tags = toTaxonomyRefs(p.tags);
     const brands = toTaxonomyRefs(p.brands);
 
-    /**
-     * Stock status is derived from the inventory aggregate, not whatever string the per-row
-     * stock_status column happens to hold (rows go stale; the rollup is the source of truth).
-     * Out-of-stock the moment the rollup is 0, low when the API flagged it, otherwise in stock.
-     */
     const stockQuantity = inventory?.total ?? null;
     const lowStock = inventory?.low_stock === true;
-    const stockStatus: AdminProduct["stockStatus"] =
-        stockQuantity !== null && stockQuantity <= 0
-            ? "outofstock"
-            : ((inventory?.locations?.[0]?.stock_status as AdminProduct["stockStatus"] | undefined) ?? "instock");
-    const manageStock = inventory?.locations?.[0]?.manage_stock === true;
+    const stockStatus = toStockStatus(p.stock_status);
+    const stockRow = toProductStockRow(inventory?.locations);
+    const manageStock = stockRow?.manageStock === true;
 
     return {
         id: p.id,
@@ -86,6 +127,7 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
         stockStatus,
         manageStock,
         lowStock,
+        stockRow,
         featured: Boolean(p.featured),
         isFavorite: Boolean((p as { is_favorite?: boolean }).is_favorite),
         categories,

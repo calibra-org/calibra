@@ -4,7 +4,7 @@ description: >
     Paginated list of products. Sort + pagination + simple per-column filters go through the
     unified TableView wire grammar (`filter[]=field:op:value`, `sort[]=field:dir`, `page`,
     `limit`). The endpoint's bespoke surface — category/tag/brand pivot whereIn subqueries,
-    multi-column free-text search, stock_status/stock_level subquery / aggregate filters,
+    multi-column free-text search, stock_status / stock_level availability filters,
     has_image existence, on_sale schedule-aware window, soft-delete scope toggles, id
     whitelists, and the optional `include=facet_counts` response shape — stays as top-level
     params because they need bespoke whereIn / aggregate / response-shape semantics the v1
@@ -28,16 +28,21 @@ description: >
         - `q` — multi-column ILIKE across `product_translations.name` and `products.sku`.
         - `category`, `brand`, `tag` — multi-select: a comma-separated list of ids, `whereIn`
           through the respective pivot tables (`?category=5,8` matches either category).
-        - `stock_status` — multi-select: a comma-separated list of statuses, `whereIn` subquery
-          on inventory_items (`?stock_status=instock,onbackorder`).
-        - `stock_level` — aggregate having-clause grouping (instock / low / outofstock).
+        - `stock_status` — multi-select product-level availability
+          (`?stock_status=instock,onbackorder`). Derived by the database from the inventory rows:
+          any row in stock → instock, else any on backorder → onbackorder, else outofstock (no
+          rows → instock). Every product is in exactly one bucket.
+        - `stock_level=low` — products with a tracked row above zero and at or under its low-stock
+          threshold (else the shop default). `instock` / `outofstock` are aliases of `stock_status`.
         - `on_sale` — schedule-aware sale_starts_at / sale_ends_at window.
         - `has_image` — existence check on product_images.
         - `favorites` — narrows to the requesting admin's starred products (`product_favorites` pivot).
         - `with_trashed` / `only_trashed` — soft-delete scope.
         - `ids` — comma-separated id whitelist.
         - `include=facet_counts` — adds a `facets` block to the envelope; counts are computed
-          per facet with each facet temporarily skipped from the predicate set.
+          per facet with each facet temporarily skipped from the predicate set. The
+          `stock_status` block always carries all three statuses and adds up to the total.
+          `facets=<csv>` narrows the block to the listed facet keys.
 
 
     Legacy `?sort=` / `?perPage=` query params are silently dropped — use `sort[]=` and `limit`
@@ -58,7 +63,7 @@ parameters:
     - { name: tag, in: query, description: "Comma-separated tag ids (multi-select).", schema: { type: string } }
     - { name: brand, in: query, description: "Comma-separated brand ids (multi-select).", schema: { type: string } }
     - { name: on_sale, in: query, schema: { type: boolean } }
-    - { name: stock_status, in: query, description: "Comma-separated stock statuses (multi-select) from instock|outofstock|onbackorder.", schema: { type: string } }
+    - { name: stock_status, in: query, description: "Comma-separated product-level stock statuses (multi-select) from instock|outofstock|onbackorder.", schema: { type: string } }
     - { name: stock_level, in: query, schema: { type: string, enum: [instock, low, outofstock] } }
     - { name: catalog_visibility, in: query, schema: { type: string, enum: [visible, catalog, search, hidden] } }
     - { name: featured, in: query, schema: { type: boolean } }
@@ -74,6 +79,10 @@ parameters:
       schema:
           type: string
           description: 'CSV of product ids to narrow the result set.'
+    - name: facets
+      in: query
+      description: 'With `include=facet_counts`, only these facets (comma list of type, stock_status, category, brand, tag, catalog_visibility).'
+      schema: { type: string }
     - name: include
       in: query
       schema:

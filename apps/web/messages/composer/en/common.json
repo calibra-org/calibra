@@ -90,7 +90,8 @@
         "path_link_to_page": "This link goes to the address {path}. Link it to the page \"{title}\" so it survives a rename",
         "legal_page_not_linked": "\"{title}\" is published, but no link in your footer points to it",
         "link_unpublished": "This link points to a hidden or deleted page, so shoppers don't see it",
-        "link_missing": "What this link pointed to no longer exists"
+        "link_missing": "What this link pointed to no longer exists",
+        "translation_missing": "{count, plural, one {# text here isn't} other {# texts here aren't}} translated yet"
     },
     "shell": {
         "title": "Shop design",

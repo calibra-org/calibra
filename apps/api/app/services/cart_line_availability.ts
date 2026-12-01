@@ -1,6 +1,7 @@
 import type Product from "#models/product";
 import type ProductVariation from "#models/product_variation";
 import { PUBLIC_LINE_QUANTITY_CAP } from "#services/catalog/public_stock";
+import { summarizeStockStatuses, toStorefrontStockStatus } from "#services/catalog/stock_availability";
 import { dealQuantityLimit, loadDeals } from "#services/merchandising/deal_service";
 import { resolvePrice } from "#services/price_resolver";
 import { currentTrx } from "#services/tenant_context";
@@ -36,9 +37,9 @@ export interface LineAvailability {
 /**
  * Collapse a product's (or variation's) inventory rows into one stock status and quantity cap.
  * No row means unmanaged stock (Woo semantics: always in stock, uncapped). Any in-stock row wins,
- * then backorder. The cap is the summed quantity of rows that track stock and refuse backorders —
- * a managed row still flagged in stock with a non-positive quantity is treated as uncapped rather
- * than as zero, so a status/quantity mismatch never blocks a sale the shop has marked available.
+ * then backorder (`summarizeStockStatuses`, the product-level rule; the database derives each managed
+ * row's status from its quantity, so status and quantity cannot disagree). The cap is the summed
+ * quantity of rows that track stock and refuse backorders.
  * A tracked cap never exceeds {@link PUBLIC_LINE_QUANTITY_CAP}: the exact stock above it is private.
  * `sold_individually` caps every line at one.
  */
@@ -49,12 +50,7 @@ export function summarizeInventory(
     const individualCap = soldIndividually ? 1 : null;
     if (rows.length === 0) return { stockStatus: "in_stock", maxQuantity: individualCap };
 
-    const statuses = new Set(rows.map((row) => row.stock_status));
-    const stockStatus: LineStockStatus = statuses.has("instock")
-        ? "in_stock"
-        : statuses.has("onbackorder")
-          ? "on_backorder"
-          : "out_of_stock";
+    const stockStatus: LineStockStatus = toStorefrontStockStatus(summarizeStockStatuses(rows.map((row) => row.stock_status)));
     if (stockStatus === "out_of_stock") return { stockStatus, maxQuantity: 0 };
 
     const capped = rows.every((row) => row.manage_stock && row.backorders === "no");

@@ -61,7 +61,7 @@ async function pickProducts(count: number): Promise<{ id: number; regular: numbe
            FROM products p
           WHERE p.status = 'publish' AND p.deleted_at IS NULL AND p.type = 'simple'
             AND p.regular_price > 1000000 AND p.sale_price IS NULL
-            AND EXISTS (SELECT 1 FROM inventory_items i WHERE i.product_id = p.id AND i.stock_status = 'instock')
+            AND p.stock_status = 'instock'
           ORDER BY reviews DESC, p.id
           LIMIT 200`,
     )) as { rows: { id: string; regular_price: string; media_id: string | null; root: string | null }[] };

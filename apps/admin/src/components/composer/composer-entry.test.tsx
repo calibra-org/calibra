@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../messages/en.json";
 
-import { CustomizeShopButton, CustomizeShopForm } from "./customize-shop";
+import { CustomizeShopButton, CustomizeShopForm, ViewShopButton } from "./customize-shop";
 
 /**
  * The admin's Composer entry points: "Customize shop" is a form POST (never a fetch that could leak
@@ -67,5 +67,22 @@ describe("Customize shop", () => {
             form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
         });
         expect(csrf.value).toBe("csrf-123");
+    });
+});
+
+describe("View shop", () => {
+    it("opens the storefront origin the API resolved, in a new tab without an opener", () => {
+        render(<ViewShopButton storefrontUrl="https://volta.ir" />);
+        const link = container.querySelector<HTMLAnchorElement>("[data-testid=topbar-view-shop]")!;
+        expect(link.getAttribute("href")).toBe("https://volta.ir/");
+        expect(link.getAttribute("target")).toBe("_blank");
+        expect(link.getAttribute("rel")).toBe("noopener");
+        expect(link.getAttribute("aria-label")).toBe("View shop (opens in a new tab)");
+        expect(link.textContent).toContain("View shop");
+    });
+
+    it.each([null, "", "not a url", "javascript:alert(1)"])("renders nothing for %s", (storefrontUrl) => {
+        render(<ViewShopButton storefrontUrl={storefrontUrl} />);
+        expect(container.querySelector("[data-testid=topbar-view-shop]")).toBeNull();
     });
 });

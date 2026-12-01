@@ -103,13 +103,19 @@
         "signOut": "Sign out",
         "account": "Account",
         "profile": "Profile",
-        "settings": "Settings"
+        "settings": "Settings",
+        "accountMenu": "Account: {name}",
+        "language": "Language",
+        "viewShop": "View shop",
+        "viewShopLabel": "View shop (opens in a new tab)",
+        "viewShopHint": "Opens your live shop, as customers see it, in a new tab"
     },
     "Theme": {
         "toggle": "Toggle theme",
         "light": "Light",
         "dark": "Dark",
-        "system": "System"
+        "system": "System",
+        "label": "Theme"
     },
     "Common": {
         "switchLocale": "فارسی",
@@ -1051,15 +1057,10 @@
                 "favorites": "Favorites",
                 "onSale": "On sale only",
                 "featured": "Featured only",
+                "lowStock": "Low stock",
                 "hasImage": "Has image",
                 "visibility": "Visibility",
-                "stockLevelLabel": "Stock level",
                 "dateRange": "Created date",
-                "stockLevel": {
-                    "instock": "In stock",
-                    "low": "Low stock",
-                    "outofstock": "Out of stock"
-                },
                 "visibilityOption": {
                     "visible": "Everywhere",
                     "catalog": "Catalog only",
@@ -1174,7 +1175,6 @@
                 "restore": "Restore",
                 "deletePermanently": "Delete permanently",
                 "setVisibility": "Set visibility",
-                "setStock": "Set stock status",
                 "setFeatured": "Set featured",
                 "assignBrand": "Assign brand",
                 "assignTags": "Assign tags",
@@ -1218,6 +1218,7 @@
                 "currency": "Toman",
                 "manageStock": "Manage stock",
                 "manageStockHint": "Track stock at the product level",
+                "variableStockHint": "A variable product's stock is set per variation on the product page.",
                 "stockQuantity": "Stock quantity",
                 "stockStatus": "Stock status",
                 "lowStockThreshold": "Low-stock threshold",
@@ -1857,9 +1858,10 @@
                 "noRows": "This product has no inventory rows (stock isn't tracked).",
                 "productLevel": "Whole product",
                 "variation": "Version #{id}",
-                "soldOut": "Sold out",
                 "untracked": "Not tracked",
                 "quantityFor": "Stock quantity for {label}",
+                "statusFor": "Stock status for {label}",
+                "derivedHint": "While stock is tracked, the status follows the quantity (and backorders) and can't be set by hand.",
                 "save": "Save stock",
                 "saved": "Stock saved",
                 "saveError": "Couldn't save the stock.",

@@ -4,9 +4,11 @@ import { FIXED_DESIGN_PAGES } from "@calibra/shared/composer-target";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
 
-import { Button } from "#/components/ui/button";
-import { Palette } from "#/icons";
+import { Button, buttonVariants } from "#/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { Palette, Store } from "#/icons";
 import { getCsrfToken } from "#/lib/queries/api-client";
+import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { cn } from "#/lib/utils";
 
 /** The fixed pages the editor can open on; a content page opens as `page:<id>` (`parseDesignTarget`). */
@@ -54,23 +56,68 @@ export function CustomizeShopForm({
     );
 }
 
-/** The top bar's "Customize shop" button (every admin account is an owner, so it always shows). */
+/**
+ * Label + icon below `lg`, icon-only square above it: both storefront actions share this so they
+ * collapse together and keep the top bar's one control height.
+ */
+const STOREFRONT_ACTION_CLASS = "h-9 gap-2 px-3 has-[>svg]:px-3 max-lg:w-9 max-lg:px-0 max-lg:has-[>svg]:px-0";
+
+/**
+ * The top bar's "Customize shop" button, the primary storefront action (every admin account is an
+ * owner, so it always shows). Icon-only below `lg`, with the label as its tooltip.
+ */
 export function CustomizeShopButton() {
     const t = useTranslations("Composer");
     return (
-        <CustomizeShopForm>
-            <Button
-                type="submit"
-                variant="outline"
-                size="sm"
-                aria-label={t("customize")}
-                title={t("customizeHint")}
-                className={cn("gap-2 max-sm:px-2")}
-                data-testid="topbar-customize-shop"
-            >
-                <Palette className="size-4" aria-hidden="true" />
-                <span className="max-lg:hidden">{t("customize")}</span>
-            </Button>
+        <CustomizeShopForm className="flex">
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            type="submit"
+                            variant="default"
+                            aria-label={t("customize")}
+                            className={STOREFRONT_ACTION_CLASS}
+                            data-testid="topbar-customize-shop"
+                        >
+                            <Palette className="size-4" aria-hidden="true" />
+                            <span className="max-lg:hidden">{t("customize")}</span>
+                        </Button>
+                    }
+                />
+                <TooltipContent>{t("customizeHint")}</TooltipContent>
+            </Tooltip>
         </CustomizeShopForm>
+    );
+}
+
+/**
+ * "View shop": the live storefront in a new tab. `storefrontUrl` is the origin the API resolved
+ * (the shop's live custom domain, else its platform subdomain); nothing renders without one, so the
+ * link can never point at a guessed or hardcoded host.
+ */
+export function ViewShopButton({ storefrontUrl, className }: { storefrontUrl: string | null | undefined; className?: string }) {
+    const t = useTranslations("Topbar");
+    const href = storefrontHomeUrl(storefrontUrl);
+    if (href === null) return null;
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={t("viewShopLabel")}
+                        data-testid="topbar-view-shop"
+                        className={cn(buttonVariants({ variant: "ghost" }), STOREFRONT_ACTION_CLASS, className)}
+                    >
+                        <Store className="size-4" aria-hidden="true" />
+                        <span className="max-lg:hidden">{t("viewShop")}</span>
+                    </a>
+                }
+            />
+            <TooltipContent>{t("viewShopHint")}</TooltipContent>
+        </Tooltip>
     );
 }

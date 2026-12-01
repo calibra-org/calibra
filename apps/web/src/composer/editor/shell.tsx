@@ -3,7 +3,18 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { manifestFor } from "@calibra/composer/registry";
-import { CircleHelp, ExternalLink, History, Keyboard, ListTree, LogOut, MoreHorizontal, Rocket, Undo } from "lucide-react";
+import {
+    CircleHelp,
+    ExternalLink,
+    History,
+    Keyboard,
+    Languages,
+    ListTree,
+    LogOut,
+    MoreHorizontal,
+    Rocket,
+    Undo,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
@@ -16,6 +27,8 @@ import { CanvasImageDrop } from "./fields/slides";
 import { GalleryPanel, GallerySheet } from "./gallery/gallery";
 import { HintsProvider } from "./hints-ui/use-hints";
 import { HistoryButtons } from "./history-ui/history-buttons";
+import { EditorI18nProvider, useContentLocale, useOpenTranslations } from "./i18n/context";
+import { TranslationsView } from "./i18n/translations-view";
 import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
 import { OutlinePanel, OutlineSheet } from "./outline/outline";
 import { PageGoneDialog } from "./pages-ui/page-gone";
@@ -149,9 +162,11 @@ export default function EditorShell(props: ShellProps) {
         body = (
             <EditorProvider store={store}>
                 <EditorUiProvider>
-                    <HintsProvider>
-                        <Layout {...props} />
-                    </HintsProvider>
+                    <EditorI18nProvider>
+                        <HintsProvider>
+                            <Layout {...props} />
+                        </HintsProvider>
+                    </EditorI18nProvider>
                 </EditorUiProvider>
             </EditorProvider>
         );
@@ -170,14 +185,15 @@ interface Samples {
     category: { slug: string } | null;
 }
 
-function Layout({ shopName, locale }: ShellProps) {
+function Layout({ shopName }: ShellProps) {
     const store = useEditorStore();
     const ui = useEditorUi();
     const page = useEditor((s) => s.page);
     const pageId = useEditor((s) => s.pageTarget?.id ?? null);
     const selection = useEditor((s) => s.selection);
     const [samples, setSamples] = useState<Samples | null>(null);
-    const [contentLocale, setContentLocale] = useState<"fa" | "en">(locale === "en" ? "en" : "fa");
+    /** One content language for the canvas and every field (see `i18n/context.tsx`). */
+    const { locale: contentLocale, setLocale: setContentLocale } = useContentLocale();
     const onFrameKeyDown = useShortcuts();
     useFirstRunTour();
 
@@ -240,6 +256,7 @@ function Layout({ shopName, locale }: ShellProps) {
             <ShortcutsDialog />
             <DeleteDialog />
             <PageGoneDialog />
+            <TranslationsView />
             <Tour />
         </div>
     );
@@ -336,6 +353,7 @@ function TopBar({
         (s) => s.hasUnpublished || s.designHasUnpublished || s.saveState !== "saved" || s.pageTarget !== null,
     );
     const [discardOpen, setDiscardOpen] = useState(false);
+    const openTranslations = useOpenTranslations();
     const panels = registeredPanels();
 
     const exit = async () => {
@@ -446,6 +464,14 @@ function TopBar({
                                     </BaseMenu.Item>
                                 ))}
                                 <BaseMenu.Separator className="my-1 h-px bg-divider lg:hidden" />
+                                <BaseMenu.Item
+                                    className={menuItem}
+                                    onClick={() => openTranslations({ sectionId: null })}
+                                    data-testid="composer-translations-page"
+                                >
+                                    <Languages aria-hidden="true" className="size-4" />
+                                    {t("translations")}
+                                </BaseMenu.Item>
                                 <BaseMenu.Item className={menuItem} onClick={() => ui.setTourOpen(true)}>
                                     <CircleHelp aria-hidden="true" className="size-4" />
                                     {t("tour")}

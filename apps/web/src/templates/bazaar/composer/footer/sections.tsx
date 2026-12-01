@@ -5,7 +5,7 @@ import { logoUrl, providerBrand, providerName } from "@calibra/shared/provider-l
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import type { PageContext, SectionRenderer } from "#/composer/runtime/types";
@@ -13,7 +13,7 @@ import type { PageContext, SectionRenderer } from "#/composer/runtime/types";
 import { BADGE_ICON_NAMES } from "../../home/service-badges";
 import type { CategoryNode } from "../../lib/category-tree";
 import { cn } from "../../lib/cn";
-import { footerColumns, footerContact, footerSeals, footerSocial } from "../../lib/footer";
+import { footerColumns, footerContact, footerSeals, footerSocial, socialLayout } from "../../lib/footer";
 import { badgeItems, settingText } from "../../lib/home";
 import type { ShopBrand } from "../../shell/brand";
 import { FooterAccordion, FooterLinkItem } from "../../shell/footer-parts";
@@ -189,11 +189,15 @@ function SocialBlock({ section, settings, context }: BlockProps) {
     const title = settingText(settings.title, context.locale) ?? t("followUs");
     const headingId = `fs-${section.id}`;
     return (
-        <section aria-labelledby={headingId} className={NARROW}>
+        <section
+            aria-labelledby={headingId}
+            className={cn(NARROW, "lg:min-w-(--social-row)")}
+            style={socialLayout(profiles.length) as CSSProperties}
+        >
             <BlockTitle id={headingId} mark={editable(context, section.id, "title")}>
                 {title}
             </BlockTitle>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-[repeat(var(--social-cols),2.75rem)] gap-2 lg:flex lg:flex-nowrap lg:gap-1.5">
                 {profiles.map((profile) => {
                     const brand = providerBrand(profile.network);
                     const name = providerName(profile.network, context.locale) ?? profile.network;
@@ -206,11 +210,11 @@ function SocialBlock({ section, settings, context }: BlockProps) {
                                 aria-label={t("socialOn", { network: name })}
                                 title={name}
                                 className={cn(
-                                    "grid size-11 place-items-center rounded-full border border-divider text-muted-foreground transition-colors hover:border-accent hover:text-accent-ink",
+                                    "grid size-11 place-items-center rounded-full border border-divider text-muted-foreground transition-colors hover:border-accent hover:text-accent-ink lg:size-9",
                                     FOCUS_RING,
                                 )}
                             >
-                                {brand?.logo ? <MonoLogo src={logoUrl(brand.logo)} className="size-5" /> : null}
+                                {brand?.logo ? <MonoLogo src={logoUrl(brand.logo)} className="size-5 lg:size-4" /> : null}
                             </a>
                         </li>
                     );

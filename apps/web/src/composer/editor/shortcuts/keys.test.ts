@@ -43,6 +43,10 @@ test("section keys: Alt+arrows move, Delete removes, S opens settings, ⌘D dupl
     assert.equal(shortcutFor(key("ArrowUp", { altKey: true })), "move-up");
     assert.equal(shortcutFor(key("ArrowDown", { altKey: true })), "move-down");
     assert.equal(shortcutFor(key("ArrowDown")), null);
+    assert.equal(shortcutFor(key("ArrowLeft", { altKey: true })), "move-left");
+    assert.equal(shortcutFor(key("ArrowRight", { altKey: true })), "move-right");
+    assert.equal(shortcutFor(key("ArrowLeft")), null);
+    assert.equal(shortcutFor(key("ArrowLeft", { altKey: true, inGallery: true })), null);
     assert.equal(shortcutFor(key("Delete")), "remove");
     assert.equal(shortcutFor(key("s")), "settings");
     assert.equal(shortcutFor(key("d", { metaKey: true })), "duplicate");

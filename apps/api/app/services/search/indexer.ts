@@ -35,14 +35,13 @@ interface ProductRow {
 
 /**
  * One query per batch: the product with its names and slugs, the names of its brands, categories
- * and tags (every locale), whether a shopper can buy it, and whether it is listed at all (published,
- * not trashed). Unlisted rows come back so the caller can delete their documents.
+ * and tags (every locale), whether a shopper can buy it (the product-level `stock_status`), and
+ * whether it is listed at all (published, not trashed). Unlisted rows come back so the caller can delete their documents.
  */
 const PRODUCT_SQL = `
 SELECT p.id, p.sku, COALESCE(p.gtin, p.global_unique_id) AS gtin, p.featured, p.review_count,
        (p.status = 'publish' AND p.deleted_at IS NULL) AS listed,
-       (NOT EXISTS (SELECT 1 FROM inventory_items i WHERE i.product_id = p.id)
-        OR EXISTS (SELECT 1 FROM inventory_items i WHERE i.product_id = p.id AND i.stock_status IN ('instock', 'onbackorder'))) AS in_stock,
+       (p.stock_status <> 'outofstock') AS in_stock,
        (SELECT json_agg(json_build_object('l', t.locale, 'n', t.name, 's', t.slug)) FROM product_translations t WHERE t.product_id = p.id) AS translations,
        (SELECT array_agg(bt.name) FROM product_brand_links bl JOIN product_brand_translations bt ON bt.brand_id = bl.brand_id WHERE bl.product_id = p.id) AS brands,
        (SELECT array_agg(ct.name) FROM product_category_links cl JOIN product_category_translations ct ON ct.category_id = cl.category_id WHERE cl.product_id = p.id) AS categories,
