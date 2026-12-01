@@ -150,6 +150,68 @@ export class AnalyticsSessionSchema extends BaseModel {
   declare visitorHash: string
 }
 
+export class AnalyticsVitalSchema extends BaseModel {
+  static $columns = ['connection', 'device', 'id', 'metric', 'metricId', 'navType', 'occurredAt', 'pageType', 'path', 'rating', 'sessionId', 'target', 'tenantId', 'value', 'visitorHash'] as const
+  $columns = AnalyticsVitalSchema.$columns
+  @column()
+  declare connection: string | null
+  @column()
+  declare device: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metric: string
+  @column()
+  declare metricId: string
+  @column()
+  declare navType: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare pageType: string
+  @column()
+  declare path: string
+  @column()
+  declare rating: string
+  @column()
+  declare sessionId: bigint | number | null
+  @column()
+  declare target: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare value: number
+  @column()
+  declare visitorHash: string
+}
+
+export class AnalyticsVitalsDailySchema extends BaseModel {
+  static $columns = ['computedAt', 'day', 'dimension', 'good', 'key', 'metric', 'ni', 'p75', 'poor', 'samples', 'tenantId'] as const
+  $columns = AnalyticsVitalsDailySchema.$columns
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare dimension: string
+  @column()
+  declare good: number
+  @column()
+  declare key: string
+  @column()
+  declare metric: string
+  @column()
+  declare ni: number
+  @column({ columnName: 'p75' })
+  declare p75: number
+  @column()
+  declare poor: number
+  @column()
+  declare samples: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -3634,6 +3696,118 @@ export class ShippingZoneSchema extends BaseModel {
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class ShopPageSlugSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'pageId', 'slug', 'tenantId'] as const
+  $columns = ShopPageSlugSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare pageId: bigint | number
+  @column()
+  declare slug: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPageTranslationSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'locale', 'pageId', 'seoDescription', 'seoTitle', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = ShopPageTranslationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare pageId: bigint | number
+  @column()
+  declare seoDescription: string | null
+  @column()
+  declare seoTitle: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ShopPageVersionSchema extends BaseModel {
+  static $columns = ['createdAt', 'document', 'documentHash', 'id', 'note', 'number', 'pageId', 'publishedBy', 'restoredFromId', 'source', 'tenantId'] as const
+  $columns = ShopPageVersionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare document: any
+  @column()
+  declare documentHash: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare note: string | null
+  @column()
+  declare number: number
+  @column()
+  declare pageId: bigint | number
+  @column()
+  declare publishedBy: bigint | number | null
+  @column()
+  declare restoredFromId: bigint | number | null
+  @column()
+  declare source: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class ShopPageSchema extends BaseModel {
+  static $columns = ['createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'id', 'noindex', 'ogImageId', 'preset', 'publishedAt', 'publishedVersionId', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'slug', 'templateKey', 'tenantId', 'updatedAt', 'updatedBy', 'visible'] as const
+  $columns = ShopPageSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: bigint | number | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare draft: any
+  @column()
+  declare draftHash: string
+  @column()
+  declare draftRevision: number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare noindex: boolean
+  @column()
+  declare ogImageId: bigint | number | null
+  @column()
+  declare preset: string | null
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column()
+  declare publishedVersionId: bigint | number | null
+  @column()
+  declare scheduledBy: bigint | number | null
+  @column()
+  declare scheduledDocument: any | null
+  @column.dateTime()
+  declare scheduledPublishAt: DateTime | null
+  @column()
+  declare slug: string
+  @column()
+  declare templateKey: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedBy: bigint | number | null
+  @column()
+  declare visible: boolean
 }
 
 export class StorefrontDesignVersionSchema extends BaseModel {

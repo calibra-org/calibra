@@ -2,7 +2,8 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 import { type EntityKind, LINK_VERSION, type LinkValue, parseLinkInput } from "@calibra/links";
 
 /** Where a pasted slug of each kind is looked up (`<table>.<slug column>` → `<id column>`). */
-const SLUG_TABLES: Record<EntityKind, { table: string; id: string }> = {
+/** Kinds with a slug table at this migration's point in history (`shop_page` came later). */
+const SLUG_TABLES: Partial<Record<EntityKind, { table: string; id: string }>> = {
     product: { table: "product_translations", id: "product_id" },
     category: { table: "product_category_translations", id: "category_id" },
     brand: { table: "product_brand_translations", id: "brand_id" },
@@ -39,8 +40,8 @@ export default class extends BaseSchema {
                 const parsed = parseLinkInput(row.link_url);
                 if (parsed.type === "invalid") continue;
                 let link: LinkValue = parsed.link;
-                if (parsed.type === "lookup") {
-                    const spec = SLUG_TABLES[parsed.lookup];
+                const spec = parsed.type === "lookup" ? SLUG_TABLES[parsed.lookup] : undefined;
+                if (parsed.type === "lookup" && spec) {
                     const found = (await db
                         .from(spec.table)
                         .where("tenant_id", row.tenant_id)
