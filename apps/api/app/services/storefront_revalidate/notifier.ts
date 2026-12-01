@@ -5,7 +5,7 @@ import { storefrontConfig } from "#config/storefront";
 import { recordStorefrontRevalidate } from "#services/metrics/domain_metrics";
 import { TenantCoalescer } from "#services/tenant_coalescer";
 
-import { deliverRevalidation, revalidateEnabled, slugForTenant } from "./sender.js";
+import { clearTenantSlugs, deliverRevalidation, revalidateEnabled, slugForTenant } from "./sender.js";
 import { type StorefrontChange, type StorefrontTagKind, storefrontKindsByTenant, wireTags } from "./tags.js";
 
 /**
@@ -80,6 +80,7 @@ export function drainStorefrontRevalidation(): Promise<void> {
 /** Drop pending windows without sending (specs). */
 export function resetStorefrontRevalidation(): void {
     coalescer.clear();
+    clearTenantSlugs();
 }
 
 /** Tenant ids with a pending window (specs). */
