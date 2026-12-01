@@ -412,6 +412,8 @@ Option 1 was rehearsed end to end on a throwaway worktree spin provisioned by th
    UPDATE media SET alt = replace(alt, 'Calibra mock', 'Raayti mock') WHERE alt LIKE 'Calibra mock%';
    UPDATE product_translations SET description = replace(description, '/calibra-media/', '/raayti-media/')
      WHERE description LIKE '%/calibra-media/%';
+   UPDATE users SET avatar = replace(avatar::text, '/calibra-media/', '/raayti-media/')::jsonb
+     WHERE avatar::text LIKE '%/calibra-media/%';
    UPDATE settings SET value = replace(value::text, '.calibra.localhost', '.raayti.localhost')::jsonb
      WHERE value::text LIKE '%.calibra.localhost%';
    UPDATE tenant_domains SET domain = replace(domain, '.shops.calibra.app', '.raayti.com')
@@ -432,7 +434,7 @@ Option 1 was rehearsed end to end on a throwaway worktree spin provisioned by th
    COMMIT;
    SQL
    ```
-   `media.url` and `media.alt` are strings and `media.attributes` and `settings.value` are jsonb (migrations `1747100000000`, `1747100900000`). To confirm, scan every text and jsonb column:
+   `media.url` and `media.alt` are strings and `media.attributes`, `settings.value` and `users.avatar` (a staff profile photo) are jsonb (migrations `1747100000000`, `1747100900000`, `1750034500000`). To confirm, scan every text and jsonb column:
    ```sh
    docker exec -i $DB psql -U raayti -d raayti <<'SQL'
    DO $$ DECLARE r record; n bigint; BEGIN
