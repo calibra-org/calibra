@@ -16,8 +16,8 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { useLineQuantity } from "#/lib/client/use-cart";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { PriceBlock } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
@@ -117,9 +117,9 @@ function InCart({
             />
             <div className={cn("flex min-w-0 flex-col", compact && "max-lg:hidden")}>
                 <span className="text-body-sm text-muted-foreground">{t("inYourCart")}</span>
-                <Link href="/cart" className={cn("text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}>
+                <ShopLink href="/cart" className={cn("text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}>
                     {t("viewCart")}
-                </Link>
+                </ShopLink>
             </div>
             {quantity.error ? (
                 <p role="alert" className="sr-only">

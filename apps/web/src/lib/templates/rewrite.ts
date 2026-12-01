@@ -15,13 +15,15 @@ export function buildTemplateRewrite(input: {
     requestUrl: string;
     intlRewrite: string | null;
     template: Template;
+    /** The validated shop's slug: the `[tenant]` param of a per-tenant tree (bazaar). */
+    tenantSlug?: string | null;
     locales: readonly string[];
     defaultLocale: string;
 }): string | null {
     const target = new URL(input.intlRewrite ?? input.requestUrl, input.requestUrl);
     const first = target.pathname.split("/").find(Boolean) ?? "";
     const locale = input.locales.includes(first) ? first : input.defaultLocale;
-    const next = templatePathname(input.template, target.pathname, locale);
+    const next = templatePathname(input.template, target.pathname, locale, input.tenantSlug);
     if (next === target.pathname) return null;
     target.pathname = next;
     return target.toString();

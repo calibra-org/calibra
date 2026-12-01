@@ -7,7 +7,7 @@
         "build": "next build",
         "dev": "next dev",
         "start": "next start",
-        "test": "node --import ./tests/register-ts.mjs --test \"src/**/*.test.ts\"",
+        "test": "node --import ./tests/register-ts.mjs --test \"src/**/*.test.ts\" \"cache/*.test.mjs\"",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
@@ -23,11 +23,13 @@
         "@tanstack/react-query": "catalog:",
         "embla-carousel-autoplay": "catalog:",
         "embla-carousel-react": "catalog:",
+        "ioredis": "catalog:",
         "lucide-react": "catalog:",
         "next": "catalog:",
         "next-intl": "catalog:",
         "react": "catalog:",
-        "react-dom": "catalog:"
+        "react-dom": "catalog:",
+        "web-vitals": "catalog:"
     },
     "devDependencies": {
         "@calibra/typescript-config": "workspace:*",

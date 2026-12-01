@@ -40,8 +40,12 @@ export interface ResolvedDesign {
 export interface PageContext<Shell = unknown> {
     page: string;
     locale: string;
-    /** The server's clock for this request (countdowns render real time). */
-    now: number;
+    /**
+     * The clock for schedule decisions in the editor's draft renders only (a draft slide's
+     * window). Shopper renders leave it out: the API already applied every schedule, countdowns
+     * run on the browser's clock, and a cacheable render never reads the server's time.
+     */
+    now?: number;
     refs: ResolvedRefs;
     edit: EditState | null;
     shell: Shell;

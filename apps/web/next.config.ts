@@ -27,13 +27,61 @@ function mediaPattern(): { protocol: "http" | "https"; hostname: string; port?: 
     }
 }
 
+/**
+ * The shared cache handlers (docs/performance.md §8.8): route shells, `'use cache'` components and
+ * `'use cache: remote'` data, all checked against one Redis tag ledger, so a bust delivered to one
+ * replica reaches every replica. Wired into every production build (the standalone server freezes its
+ * config at build time); at runtime they use Redis only when `CACHE_REDIS_URL` is set and otherwise
+ * behave like Next's in-process caches. `next dev` keeps Next's own handlers.
+ */
+const sharedCache: Pick<NextConfig, "cacheHandler" | "cacheHandlers" | "cacheMaxMemorySize"> =
+    process.env.NODE_ENV === "production" && process.env.CALIBRA_CACHE_HANDLERS !== "0"
+        ? {
+              cacheHandler: path.resolve(import.meta.dirname, "cache/isr-handler.mjs"),
+              cacheHandlers: {
+                  default: path.resolve(import.meta.dirname, "cache/memory-handler.mjs"),
+                  remote: path.resolve(import.meta.dirname, "cache/remote-handler.mjs"),
+              },
+              /** Our handlers size their own in-process L1 (`CACHE_L1_MB`). */
+              cacheMaxMemorySize: 0,
+          }
+        : {};
+
 const nextConfig: NextConfig = {
+    ...sharedCache,
+    /**
+     * Skew protection across replicas during a rolling deploy: a browser holding the previous build's
+     * chunks gets a hard navigation instead of a broken client transition. The image tag is the id.
+     */
+    deploymentId: process.env.CALIBRA_TAG || undefined,
     /**
      * `standalone` produces a self-contained server bundle in `.next/standalone/` — required for
      * the Dockerfile here. Do not switch back without rewriting it.
      */
     output: "standalone",
     reactStrictMode: true,
+    /**
+     * Cache Components: `'use cache'` / `'use cache: remote'` loaders (`lib/data/public/*`) keyed by
+     * an explicit tenant + locale. Every root layout still opts out of instant rendering
+     * (`instant = false`) until the cached-shell phase (docs/performance.md §8.2, §8.10 P2).
+     */
+    cacheComponents: true,
+    /**
+     * Off on purpose: the "one shared App Shell per route" prefetch cannot apply behind the proxy's
+     * rewrite (each shop's shell is its own URL), and it slowed a cold first visit (docs/performance.md
+     * §8.1, S1). `ShopLink` decides prefetching instead.
+     */
+    partialPrefetching: false,
+    /**
+     * Owner decision: instant tag busts from the API after every write, plus a 5-minute safety TTL
+     * (`revalidate`). `stale` is how long the client router reuses an entry. `catalog` lists are
+     * capped further to the next sale / deal boundary (`boundaryLife`).
+     */
+    cacheLife: {
+        shop: { stale: 300, revalidate: 300, expire: 3600 },
+        catalog: { stale: 60, revalidate: 300, expire: 3600 },
+        reference: { stale: 3600, revalidate: 86400, expire: 604800 },
+    },
     /** `@calibra/shared` ships as raw TS source — Next compiles it like a local file (the SDK ships a built `dist`). */
     transpilePackages: ["@calibra/shared"],
     /**
@@ -89,6 +137,18 @@ const nextConfig: NextConfig = {
             { source: "/__editor", headers: noFraming },
             { source: "/__editor/:path*", headers: noFraming },
         ];
+    },
+    experimental: {
+        /**
+         * Router cache lifetimes (seconds), mirrored by `lib/client/router-freshness.ts`. A page the
+         * shopper navigated to, and a fully prefetched one (`ShopLink`), are reused for 5 min (the
+         * server's safety TTL), so a revisit renders from the client cache with no `loading.tsx`
+         * skeleton; older than a minute, it then refreshes quietly in place (`useQuietRefresh`; live
+         * pages such as the cart on every revisit). 30 s for visited pages left listings revisited
+         * between 30 s and 5 min on their grid skeleton (verification, docs/performance.md §11).
+         * Safe because the cart, the session and favourites are client state.
+         */
+        staleTimes: { dynamic: 300, static: 300 },
     },
     /** Pin Turbopack's root to this monorepo so a worktree nested under the main checkout never resolves the outer workspace. */
     turbopack: {

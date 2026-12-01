@@ -121,3 +121,104 @@ export function buildVisit(input: {
     if (isSuccess && orderKey && /^[A-Za-z0-9]{8,64}$/.test(orderKey)) payload.order_key = orderKey;
     return { kind: "record", payload };
 }
+
+/** What a vitals beacon (`k: "v"`, `lib/audience/vitals.ts`) posts. */
+export interface VitalsBeaconInput {
+    k?: unknown;
+    /** Queued metrics. */
+    m?: unknown;
+    /** `navigator.maxTouchPoints`. */
+    t?: unknown;
+    /** `navigator.webdriver`. */
+    wd?: unknown;
+    /** `navigator.connection.effectiveType`. */
+    c?: unknown;
+}
+
+export interface VitalsPayload {
+    visitor_id: string;
+    device: "mobile" | "tablet" | "desktop";
+    connection?: "slow-2g" | "2g" | "3g" | "4g";
+    user_agent: string;
+    metrics: Array<{ name: VitalName; value: number; id: string; path: string; nav?: VitalNav; target?: string }>;
+}
+
+export type VitalsDecision = { kind: "record"; payload: VitalsPayload } | { kind: "drop"; reason: string };
+
+type VitalName = "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+type VitalNav = "navigate" | "reload" | "back-forward" | "back-forward-cache" | "prerender" | "restore" | "soft-navigation";
+
+const VITAL_NAMES = new Set<string>(["LCP", "INP", "CLS", "FCP", "TTFB"]);
+const VITAL_NAVS = new Set<string>([
+    "navigate",
+    "reload",
+    "back-forward",
+    "back-forward-cache",
+    "prerender",
+    "restore",
+    "soft-navigation",
+]);
+const CONNECTIONS = new Set<string>(["slow-2g", "2g", "3g", "4g"]);
+
+/**
+ * Whether a beacon body is a vitals batch (`k: "v"`) rather than a pageview. Pageviews carry no
+ * `k`, so every beacon sent before vitals existed still reads as a pageview.
+ */
+export function isVitalsBeacon(body: unknown): body is VitalsBeaconInput {
+    return typeof body === "object" && body !== null && (body as { k?: unknown }).k === "v";
+}
+
+/**
+ * Decide what to do with a vitals batch: the same drops as a pageview (speculative loads, bots,
+ * automation), then keep only well-formed metrics (known name, finite non-negative value, the
+ * library's id shape, a site path), at most 20, with the device classified the same way as visits.
+ * The query string of each path is dropped here already.
+ */
+export function buildVitals(input: {
+    body: VitalsBeaconInput;
+    get: (name: string) => string | null;
+    visitorId: string;
+}): VitalsDecision {
+    const { body, get } = input;
+    if (isPrefetchRequest(get)) return { kind: "drop", reason: "prefetch" };
+    const userAgent = get("user-agent") ?? "";
+    if (isBotUserAgent(userAgent)) return { kind: "drop", reason: "bot" };
+    if (body.wd === true) return { kind: "drop", reason: "automation" };
+    if (!Array.isArray(body.m)) return { kind: "drop", reason: "invalid" };
+
+    const metrics: VitalsPayload["metrics"] = [];
+    for (const raw of body.m.slice(0, 20) as Array<Record<string, unknown>>) {
+        if (typeof raw !== "object" || raw === null) continue;
+        const { n, v, id, p, nav, t } = raw;
+        if (typeof n !== "string" || !VITAL_NAMES.has(n)) continue;
+        if (typeof v !== "number" || !Number.isFinite(v) || v < 0) continue;
+        if (typeof id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(id)) continue;
+        if (typeof p !== "string" || !p.startsWith("/") || p.length > 2048) continue;
+        const metric: VitalsPayload["metrics"][number] = {
+            name: n as VitalName,
+            value: v,
+            id,
+            path: p.split(/[?#]/)[0] || "/",
+        };
+        if (typeof nav === "string" && VITAL_NAVS.has(nav)) metric.nav = nav as VitalNav;
+        if (typeof t === "string" && t.trim()) metric.target = t.trim().slice(0, 160);
+        metrics.push(metric);
+    }
+    if (metrics.length === 0) return { kind: "drop", reason: "invalid" };
+
+    const visitor = classifyVisitor({
+        userAgent,
+        chUa: get("sec-ch-ua"),
+        chMobile: get("sec-ch-ua-mobile"),
+        chPlatform: get("sec-ch-ua-platform"),
+        touchPoints: finiteNumber(body.t),
+    });
+    const payload: VitalsPayload = {
+        visitor_id: input.visitorId,
+        device: visitor.device,
+        user_agent: userAgent.slice(0, 1024),
+        metrics,
+    };
+    if (typeof body.c === "string" && CONNECTIONS.has(body.c)) payload.connection = body.c as VitalsPayload["connection"];
+    return { kind: "record", payload };
+}

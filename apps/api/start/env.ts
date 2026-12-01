@@ -12,6 +12,14 @@ export default await Env.create(new URL("../", import.meta.url), {
     APP_NAME: Env.schema.string(),
     HOST: Env.schema.string({ format: "host" }),
     LOG_LEVEL: Env.schema.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]),
+    /**
+     * Per-request access log (`#middleware/access_log_middleware`). `ACCESS_LOG=false` silences the
+     * info line; `API_ACCESS_LOG_FILE` additionally appends one ndjson line per request to that file
+     * (`{ t, ms, url, method, route, status, tenant_id, cache, trx, request_id }`, the shape
+     * `apps/web/scripts/perf-measure.mjs --api-log` reads). Both off-path knobs for local measuring.
+     */
+    ACCESS_LOG: Env.schema.boolean.optional(),
+    API_ACCESS_LOG_FILE: Env.schema.string.optional(),
 
     /**
      * Postgres connection — matches the `docker-compose.yml` defaults out of the box.
@@ -86,6 +94,15 @@ export default await Env.create(new URL("../", import.meta.url), {
      * slug. Unset → the tenant's primary domain, else `https://{slug}.calibra.app`.
      */
     STOREFRONT_URL_TEMPLATE: Env.schema.string.optional(),
+    /**
+     * Storefront revalidation webhook (`config/storefront.ts`). `STOREFRONT_INTERNAL_URL` is the web
+     * app's base URL on the private network (`http://web:3000` in production, the spin's web port in
+     * dev); every public write POSTs the affected cache tags to `<url>/internal/revalidate`, signed
+     * with `STOREFRONT_REVALIDATE_SECRET` (shared with the web app). Either one unset → no webhook
+     * (the web's 5-minute safety TTL still applies).
+     */
+    STOREFRONT_INTERNAL_URL: Env.schema.string.optional(),
+    STOREFRONT_REVALIDATE_SECRET: Env.schema.string.optional(),
 
     /** Comma-separated origins allowed via CORS. Empty falls back to `*` in dev. */
     ALLOWED_ORIGINS: Env.schema.string.optional(),
@@ -201,6 +218,11 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     MEILISEARCH_HOST: Env.schema.string.optional(),
     MEILISEARCH_API_KEY: Env.schema.string.optional(),
+    /**
+     * Prefix for every storefront search index name (`<prefix>t<tenantId>_products`), so several
+     * environments (or a test run) can share one Meilisearch without touching each other's indexes.
+     */
+    MEILISEARCH_INDEX_PREFIX: Env.schema.string.optional(),
 
     /**
      * Media object storage — the S3-compatible bucket every product/brand/branding image and

@@ -2,7 +2,6 @@
 
 import { Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 
 import { useLocaleAlternate } from "#/components/layout/locale-alternate";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
@@ -18,16 +17,18 @@ export function LocaleSwitch({ className }: { className?: string }) {
     const t = useTranslations("bazaar.shell");
     const locale = useLocale();
     const pathname = usePathname();
-    const search = useSearchParams();
     const router = useRouter();
     const alternate = useLocaleAlternate();
     const target = locale === "fa" ? "en" : "fa";
-    const qs = search.toString();
     return (
         <button
             type="button"
             lang={target}
-            onClick={() => router.replace(alternate ?? `${pathname}${qs ? `?${qs}` : ""}`, { locale: target })}
+            onClick={() => {
+                /** Read at click time: reading the query string while rendering would take the footer out of the cached shell. */
+                const qs = window.location.search.replace(/^\?/, "");
+                router.replace(alternate ?? `${pathname}${qs ? `?${qs}` : ""}`, { locale: target });
+            }}
             className={buttonClasses({ variant: "ghost", size: "sm", className })}
         >
             <Languages aria-hidden="true" className="size-4" />

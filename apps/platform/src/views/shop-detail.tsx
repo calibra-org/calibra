@@ -23,6 +23,7 @@ import { OwnersPanel } from "#/components/shop/OwnersPanel";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
+import { SpeedTab } from "#/components/shop/SpeedTab";
 import { UsageTab } from "#/components/shop/UsageTab";
 import { StatTile } from "#/components/StatTile";
 import { bandLabel, healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
@@ -65,7 +66,7 @@ import { isEditableTarget } from "#/lib/keyboard";
 import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics, useTenantUsage } from "#/lib/queries";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 
-const TABS = ["overview", "billing", "health", "usage", "domains", "lifecycle", "access"] as const;
+const TABS = ["overview", "billing", "health", "usage", "speed", "domains", "lifecycle", "access"] as const;
 
 /** Trend delta for a tile: first → last point, localized; undefined when it can't be computed. */
 function trendOf(series: number[], locale: string, label: string) {
@@ -109,7 +110,7 @@ export function ShopDetailView({ id }: { id: string }) {
     };
 
     /**
-     * `1`–`7` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
+     * `1`–`8` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
      * a payment against the oldest open invoice and `I` starts a new invoice (both on the Billing tab).
      */
     useEffect(() => {
@@ -203,6 +204,7 @@ export function ShopDetailView({ id }: { id: string }) {
                 ) : null}
                 {tab === "health" ? <HealthTab id={id} /> : null}
                 {tab === "usage" ? <UsageTab id={id} /> : null}
+                {tab === "speed" ? <SpeedTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? (

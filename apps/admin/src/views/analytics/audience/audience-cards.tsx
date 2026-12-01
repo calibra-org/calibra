@@ -40,7 +40,7 @@ function useFormatters() {
 }
 
 /** Card chrome shared by every Audience card: title, optional subtitle, an action slot on the end edge. */
-function AudienceCard({
+export function AudienceCard({
     title,
     subtitle,
     action,

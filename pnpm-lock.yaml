@@ -123,6 +123,9 @@ catalogs:
     ink:
       specifier: ^8.0.0
       version: 8.0.0
+    ioredis:
+      specifier: 5.11.1
+      version: 5.11.1
     isomorphic-dompurify:
       specifier: ^4.9.0
       version: 4.9.0
@@ -210,6 +213,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    web-vitals:
+      specifier: 6.2.3
+      version: 6.2.3
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -719,6 +725,9 @@ importers:
       embla-carousel-react:
         specifier: 'catalog:'
         version: 8.6.0(react@19.3.1)
+      ioredis:
+        specifier: 'catalog:'
+        version: 5.11.1
       lucide-react:
         specifier: 'catalog:'
         version: 1.84.0(@types/react@19.3.3)(react@19.3.1)
@@ -734,6 +743,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      web-vitals:
+        specifier: 'catalog:'
+        version: 6.2.3
     devDependencies:
       '@calibra/typescript-config':
         specifier: workspace:*
@@ -9179,6 +9191,9 @@ packages:
     resolution: {integrity: sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==}
     engines: {node: '>= 8'}
 
+  web-vitals@6.2.3:
+    resolution: {integrity: sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A==}
+
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -17546,6 +17561,8 @@ snapshots:
       defaults: 1.0.4
 
   web-streams-polyfill@3.3.3: {}
+
+  web-vitals@6.2.3: {}
 
   webidl-conversions@8.0.1: {}
 

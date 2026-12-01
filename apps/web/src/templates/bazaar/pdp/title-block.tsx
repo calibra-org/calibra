@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 
 import type { CardDeal } from "#/lib/client/card-product";
 import { formatDecimal, formatNumber, localizeTextDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import type { CategoryCrumb } from "#/lib/page-models/product";
 import type { ReviewStats } from "#/lib/product-detail";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { PDP_SECTIONS, splitFeature } from "../lib/pdp";
 import { Countdown } from "../ui/countdown";
@@ -43,21 +43,21 @@ export function TitleBlock({
             <div className="flex min-h-10 items-center gap-2">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 text-body-sm">
                     {brand ? (
-                        <Link
+                        <ShopLink
                             href={brand.href}
                             className={cn("rounded-control font-bold text-accent-ink hover:underline", FOCUS_RING)}
                         >
                             {brand.name}
-                        </Link>
+                        </ShopLink>
                     ) : null}
                     {brand && category ? <ChevronForward className="size-3.5 text-border-strong" /> : null}
                     {category ? (
-                        <Link
+                        <ShopLink
                             href={category.href}
                             className={cn("rounded-control text-muted-foreground hover:text-accent-ink", FOCUS_RING)}
                         >
                             {category.name}
-                        </Link>
+                        </ShopLink>
                     ) : null}
                     {featured ? (
                         <span className="ms-2 rounded-pill bg-accent-soft px-2 py-0.5 text-caption font-bold text-accent-ink">
@@ -92,16 +92,16 @@ export function TitleBlock({
 
 /**
  * The time-limited deal strip (on sale with an end date): "special offer" and the countdown on the
- * accent deal band. Full-bleed on phones; renders nothing once the sale has ended.
+ * accent deal band. Full-bleed on phones. Whether the offer is live is the API's `on_sale` (the
+ * caller renders the strip only then); the countdown runs on the browser's clock, so a cached page
+ * never shows a stale remaining time, and the countdown drops out the moment the offer ends.
  */
 export function DealStrip({
     endsAt,
-    now,
     deal = null,
     className,
 }: {
     endsAt: string;
-    now: number;
     /** The live curated deal: its sold bar, the units left and the per-order limit ride on the strip. */
     deal?: Pick<CardDeal, "sold_percent" | "remaining" | "per_order_limit"> | null;
     className?: string;
@@ -109,7 +109,6 @@ export function DealStrip({
     const t = useTranslations("bazaar.pdp");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
-    if (!(Date.parse(endsAt) > now)) return null;
     const notes = [
         deal?.remaining !== null && deal?.remaining !== undefined
             ? tc("dealRemaining", { count: formatNumber(deal.remaining, locale) })
@@ -127,7 +126,7 @@ export function DealStrip({
             <div className="flex items-center gap-2">
                 <BadgePercent aria-hidden="true" className="size-5 fill-deal-foreground/25" />
                 <span className="flex-1 text-body font-black">{t("specialOffer")}</span>
-                <Countdown endsAt={endsAt} serverNow={now} tone="onDeal" size="md" />
+                <Countdown endsAt={endsAt} tone="onDeal" size="md" />
             </div>
             {deal?.sold_percent !== null && deal?.sold_percent !== undefined ? (
                 <SoldMeter percent={deal.sold_percent} tone="onDeal" />

@@ -1,0 +1,42 @@
+title: AudienceVitalsReport
+description: >
+    Real-user Web Vitals for one shop over a window of Tehran days: per metric the p75 with its
+    rating, the previous window's p75 and the rating counts; the same per device and per page type;
+    the ten worst pages (at least 5 Core Web Vitals samples); one p75 per metric per day; and the
+    thresholds. `exact` is true when the window lies inside the 30-day raw retention (p75 computed
+    from every sample); older windows use the sample-weighted mean of daily p75s. `rolled_up_at` is
+    when the window's newest daily rollup row was computed.
+type: object
+required:
+    [metrics, devices, page_types, pages, intervals, thresholds, exact, has_data, rolled_up_at, sample_rate, generated_at]
+properties:
+    metrics:
+        type: array
+        items: { $ref: "./VitalSummary.yaml" }
+    devices:
+        type: array
+        items: { $ref: "./VitalGroupRow.yaml" }
+    page_types:
+        type: array
+        items: { $ref: "./VitalGroupRow.yaml" }
+    pages:
+        type: array
+        items: { $ref: "./VitalPageRow.yaml" }
+    intervals:
+        type: array
+        items: { $ref: "./VitalIntervalPoint.yaml" }
+    thresholds:
+        type: array
+        items: { $ref: "./VitalThreshold.yaml" }
+    exact: { type: boolean }
+    has_data: { type: boolean }
+    rolled_up_at:
+        oneOf:
+            - type: "null"
+            - { type: string, format: date-time }
+    sample_rate:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: Share of visitors measured right now (1, or 0.25 above 10,000 pageviews a day).
+    generated_at: { type: string, format: date-time }

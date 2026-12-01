@@ -53,6 +53,7 @@ export default defineConfig({
 
     preloads: [
         () => import("#start/tenant_scope"),
+        () => import("#start/cache_hooks"),
         () => import("#start/routes"),
         () => import("#start/kernel"),
         () => import("#start/transmit"),

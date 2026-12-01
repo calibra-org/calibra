@@ -35,5 +35,17 @@ export const ON_SALE_SQL = `(${SALE_ACTIVE_SQL} OR ${HAS_LIVE_DEAL_SQL})`;
 /** The price a shopper pays right now: live deal → live sale → regular. */
 export const CURRENT_PRICE_SQL = `COALESCE(${HEADLINE_DEAL_PRICE_SQL}, CASE WHEN ${SALE_ACTIVE_SQL} THEN products.sale_price ELSE products.regular_price END)`;
 
+/**
+ * The denormalized current price (`products.current_price`, stamped by triggers on every price and
+ * deal write and re-stamped each minute at time boundaries; migration `1750015000000`). Sorts and
+ * range filters use it: an index instead of a correlated subquery per row, at the cost of being up to
+ * a minute behind a sale or deal opening / closing on its own. Cards still price through
+ * `resolvePrice()`.
+ */
+export const LISTED_PRICE_SQL = "products.current_price";
+
+/** {@link DISCOUNT_PERCENT_SQL} on the denormalized price. */
+export const LISTED_DISCOUNT_PERCENT_SQL = `(CASE WHEN products.regular_price > 0 THEN FLOOR((products.regular_price - ${LISTED_PRICE_SQL}) * 100.0 / products.regular_price) ELSE 0 END)`;
+
 /** Whole-percent discount of the current price against the regular price (0 when not discounted). */
 export const DISCOUNT_PERCENT_SQL = `(CASE WHEN products.regular_price > 0 THEN FLOOR((products.regular_price - ${CURRENT_PRICE_SQL}) * 100.0 / products.regular_price) ELSE 0 END)`;

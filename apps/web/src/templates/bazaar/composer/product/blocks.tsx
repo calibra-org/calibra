@@ -232,7 +232,6 @@ export function CollectionRail({
             icon={Sparkles}
             products={data.products}
             href={`/collections/${encodeURIComponent(data.collection.slug)}`}
-            now={context.now}
             variant={variant}
         />
     );

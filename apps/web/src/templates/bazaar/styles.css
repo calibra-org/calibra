@@ -1,7 +1,7 @@
 @import "tailwindcss" source(none);
 
 /*
- * Bazaar template stylesheet. Imported ONLY by `app/bazaar/[locale]/layout.tsx`; scans only the
+ * Bazaar template stylesheet. Imported ONLY by `app/bazaar/[tenant]/[locale]/layout.tsx`; scans only the
  * bazaar presentation (this folder + its route tree), so neither template ships the other's CSS.
  * Shared client hooks under `lib/client` carry no classes.
  */

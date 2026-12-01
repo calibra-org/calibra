@@ -1,7 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
-
+import { refreshServerRendered } from "#/actions/refresh-render";
 import { type ActionResult, fail, ok } from "#/actions/result";
 import type { AccountReview, ReturnRequest, ShopperProfile } from "#/lib/account-data";
 import type { ReturnReason } from "#/lib/account-orders";
@@ -35,7 +34,7 @@ export async function updateProfileFields(patch: ProfilePatch): Promise<ActionRe
     try {
         const api = await apiServer();
         const { data } = await api.storefront.PATCH("/api/v1/account/profile", { body });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -46,7 +45,7 @@ export async function requestEmailChange(email: string): Promise<ActionResult<Sh
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/account/profile/email", { body: { email: email.trim() } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -70,7 +69,7 @@ export async function cancelOrder(orderId: number, reason: string | null): Promi
             params: { path: { id: orderId } },
             body: { reason: reason?.trim() || null },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -82,7 +81,7 @@ export async function buyAgain(orderId: number): Promise<ActionResult<{ added: n
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/reorder", { body: { order_id: orderId } });
-        refresh();
+        await refreshServerRendered();
         return ok({ added: data!.reorder.added.length, skipped: data!.reorder.skipped.map((s) => s.name) });
     } catch (error) {
         return fail(error, "cart");
@@ -123,7 +122,7 @@ export async function createReturn(input: {
                 photos: input.photos,
             },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -134,7 +133,7 @@ export async function cancelReturn(returnId: number): Promise<ActionResult<null>
     try {
         const api = await apiServer();
         await api.storefront.POST("/api/v1/account/returns/{id}/cancel", { params: { path: { id: returnId } } });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -172,7 +171,7 @@ export async function createAccountReview(productId: number, input: ReviewInput)
         const { data } = await api.storefront.POST("/api/v1/account/reviews", {
             body: { product_id: productId, ...reviewBody(input) },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -186,7 +185,7 @@ export async function updateAccountReview(id: number, input: ReviewInput): Promi
             params: { path: { id } },
             body: reviewBody(input),
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -197,7 +196,7 @@ export async function deleteAccountReview(id: number): Promise<ActionResult<null
     try {
         const api = await apiServer();
         await api.storefront.DELETE("/api/v1/account/reviews/{id}", { params: { path: { id } } });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");

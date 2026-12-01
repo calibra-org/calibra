@@ -9,6 +9,7 @@ All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this direc
 ## Contents
 
 1. [Architecture](#architecture)
+    - [Storefront cache](#storefront-cache)
 2. [First-time server setup](#first-time-server-setup)
 3. [DNS](#dns)
 4. [TLS](#tls)
@@ -49,8 +50,33 @@ Data: `postgres` (17, volume `postgres_data`), `redis` (password, AOF, volume `r
 `api_storage` volume mounted at `/app/storage` in api + worker (uploads, import/export files).
 Postgres and Redis sit on the internal `data` network, which has no egress and no published ports.
 
-The Next apps call the API **server-side** at `https://api.<domain>`. Caddy carries a network alias
-for that name, so those calls never leave the box.
+The admin and console call the API **server-side** at `https://api.<domain>`. Caddy carries a
+network alias for that name, so those calls never leave the box. The storefront (`web`) calls it
+directly on the internal network (`http://api:3333`, `WEB_API_BASE_URL`).
+
+### Storefront cache
+
+Shop pages are prerendered shells cached per shop and URL (see `apps/web/docs/performance.md` §8).
+
+- `web` keeps its page/data cache in a dedicated `cache-redis` (`volatile-lru`, no persistence,
+  `CACHE_REDIS_MAXMEMORY`, `requirepass CACHE_REDIS_PASSWORD`). The two share their own internal `cache`
+  network; `web` is NOT on `data` (no Postgres, api Redis, Meilisearch or docker socket proxy). It is
+  never the api's `redis`: page shells are large, and under pressure they must evict each other, not
+  the api's keys. Every entry has a TTL, so eviction never touches the tag ledger (no TTL); if the
+  ledger is lost anyway (flush, misconfigured policy) a new ledger epoch makes every older entry a
+  miss. Not-found renders never reach Redis, and each shop may write at most `CACHE_SHOP_QUOTA_MB`
+  (default 64) of entries an hour. Every `web` replica shares it, so a page one replica rendered is
+  served by all of them.
+- After every write the api busts what it changed: a signed POST to `http://web:3000/internal/revalidate`
+  (`STOREFRONT_REVALIDATE_SECRET`, same value on api and web). One tag ledger in `cache-redis` carries the
+  bust to every replica. Caddy answers 404 for `/internal*` on every public host. Without the secret
+  pages refresh only on the 5-minute safety TTL.
+- `cache-redis` down is not an outage: each replica falls back to its own memory (slower first renders,
+  busts reach only the replica that got the webhook until it returns). The webhook answers 503 then, so
+  the api retries it.
+- Cart, checkout, account and the Composer editor are never cached (the editor runs in Next's Draft
+  Mode; Caddy appends `Vary: Cookie` for both the editor and the Draft Mode cookie).
+- Optimized images live on the `web_next_cache` volume.
 
 ## First-time server setup
 
@@ -184,6 +210,9 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
   password resets are never held. A queue of "held" SMS in the morning is expected, not an incident.
 - Mail requires STARTTLS in production (`SMTP_PORT=587`); `SMTP_SECURE=true` for implicit TLS on 465.
 - `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
+- `STOREFRONT_REVALIDATE_SECRET` (`openssl rand -hex 32`) turns on instant storefront cache busts; the
+  web image's build also needs `CALIBRA_TAG` (CI passes the git sha) for skew protection between
+  replicas during a deploy. See [Storefront cache](#storefront-cache).
 
 Secrets never go into git or into images. Keep an offline copy of `.env` in your password manager.
 The backup scripts do not copy it.
@@ -253,10 +282,13 @@ docker compose run --rm api node ace platform:operator:create --email=ops@<domai
 1. Pins `CALIBRA_TAG` and pulls the images.
 2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
 3. Runs `db:seed:system`, which is idempotent.
-4. Restarts api, worker, scheduler, apps and edge.
+4. Restarts api, worker, scheduler, apps, `cache-redis` and edge.
 5. Health-gates: API readiness (DB + Redis) and edge liveness for api + console.
 6. Records `.release` / `.release.previous`.
-7. If the health gate fails, it rolls back to the previous tag automatically.
+7. Warms the storefront: page shells are keyed by the build, so the new image renders every active
+   shop's home and listing once from inside `web` (best effort; a skipped warm-up only means slower
+   first visits).
+8. If the health gate fails, it rolls back to the previous tag automatically.
 
 Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTERM (2 min grace).
 
@@ -489,6 +521,13 @@ cached for 60 s, so a just-attached domain may need a minute.
 - **API horizontally on one box**: `docker compose up -d --scale api=2`. Caddy round-robins the
   replicas automatically. The api is stateless (sessions are bearer tokens; cache, limiter and SSE
   bus are in Redis; uploads are on the shared volume).
+- **Storefront horizontally**: `docker compose up -d --scale web=2`. Replicas share page shells, cached
+  data and cache busts through `cache-redis`; raise `CACHE_REDIS_MAXMEMORY` with the number of shops
+  (a page shell is about 150–300 KB compressed).
+- **CDN (ArvanCloud) in front of the shops**: cache only `/_next/static/*` (immutable, hashed),
+  `/_next/image*` (with the full query string as the key) and the media bucket. Bypass the CDN cache
+  for everything else: shop HTML is per shopper where it matters (cart, session holes) and is already
+  answered `private, no-store`; caching it at the edge would serve one shopper's page to another.
 - **Worker**: one container by default. For more throughput raise `worker.concurrency` in
   `apps/api/config/queue.ts` first. Running more workers (`--scale worker=2`) is safe for schedules:
   registration upserts by stable id, and `@boringnode/queue` claims each due schedule with

@@ -1,0 +1,35 @@
+operationId: storefrontVitalsStore
+summary: Record real-user Web Vitals (storefront BFF only)
+description: >
+    First-party speed measurement for the Audience report. The storefront's own server
+    (`/api/visit`, beacon kind `v`) forwards each page hide's batch of LCP / INP / CLS / FCP / TTFB
+    values — the browser never calls this. Stored per shop under RLS for 30 days, rolled up daily
+    (p75 + good / needs-improvement / poor counts). A shop above 10,000 pageviews a day keeps one
+    visitor in four (decided per visitor and day). Bots, sampled-out visitors and requests without a
+    shop are dropped silently; every accepted or dropped batch answers `204`.
+tags: [Tenant]
+security: []
+
+parameters:
+    - name: x-calibra-beacon
+      in: header
+      required: true
+      description: >
+          The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex
+          HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's
+          clock. Anything else is refused with 401; the public edge also refuses this path.
+      schema: { type: string, example: "t=1796000000,v1=0b6d…" }
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/AudienceVitalsInput.yaml" }
+
+responses:
+    "204":
+        description: Recorded, sampled out, or dropped as a bot.
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

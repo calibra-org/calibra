@@ -78,7 +78,7 @@ export function DealsView({
 }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
-    const endsAt = deals.ends_at ?? soonestSaleEnd(model.page.data, model.now);
+    const endsAt = deals.ends_at ?? soonestSaleEnd(model.page.data);
     const fixed = dealsFixed(deals.source);
     const tabs: LinkTab[] =
         deals.categories.length > 1
@@ -133,7 +133,7 @@ export function DealsView({
                         {endsAt ? (
                             <div className="flex shrink-0 flex-col items-end gap-1">
                                 <span className="text-caption opacity-85">{t("dealsEndsIn")}</span>
-                                <Countdown endsAt={endsAt} serverNow={model.now} tone="onDeal" size="sm" />
+                                <Countdown endsAt={endsAt} tone="onDeal" size="sm" />
                             </div>
                         ) : null}
                     </div>

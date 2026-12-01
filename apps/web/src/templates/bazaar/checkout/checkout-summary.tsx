@@ -8,7 +8,7 @@ import { useMoney } from "#/components/money";
 import { cartItemCount } from "#/lib/cart";
 import { CART_FIX_CODES, type CheckoutController, type CheckoutProblem } from "#/lib/client/use-checkout";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { SummaryRows } from "../cart/summary-rows";
 import { Amount } from "../ui/amount";
@@ -156,10 +156,10 @@ export function CheckoutSummary({
             <div className="space-y-4 lg:rounded-tile lg:border lg:border-divider lg:p-5">
                 <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-title-sm font-bold text-foreground">{t("yourOrder")}</h2>
-                    <Link href="/cart" className="text-body-sm font-bold text-accent-ink hover:underline">
+                    <ShopLink href="/cart" className="text-body-sm font-bold text-accent-ink hover:underline">
                         {tc("edit")}
                         <span className="sr-only"> ({tb("itemCount", { count, formatted: formatNumber(count, locale) })})</span>
-                    </Link>
+                    </ShopLink>
                 </div>
                 <SummaryRows
                     cart={checkout.cart}

@@ -1,17 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { saveAddress } from "#/actions/account";
-import {
-    acceptCurrentPrice,
-    loadDeliverySlots,
-    reloadCart,
-    selectDeliverySlot,
-    selectShippingRate,
-    setCartDestination,
-} from "#/actions/cart";
+import { acceptCurrentPrice, selectDeliverySlot, selectShippingRate, setCartDestination } from "#/actions/cart";
 import { type PlaceOrderInput, placeOrder, startCheckoutVerification } from "#/actions/checkout";
 import { chooseDeliverTo } from "#/actions/location";
 import type { ActionFailure } from "#/actions/result";
@@ -31,6 +24,7 @@ import { cartBlockers, lineIssues } from "#/lib/cart";
 import { defaultVerificationPhone, needsPhoneVerification, rememberAccountWelcome } from "#/lib/checkout-account";
 import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { isEmail, isSafeRedirect } from "#/lib/checkout-validation";
+import { bffUrl, useBffRead } from "#/lib/client/bff";
 import { useCheckoutVerification } from "#/lib/client/use-checkout-verification";
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -137,6 +131,10 @@ export function useCheckoutController({
     const ta = useTranslations("addresses");
     const router = useRouter();
     const run = useActionRunner();
+    const read = useBffRead();
+    const locale = useLocale();
+    /** Re-read the cart (`GET /api/cart`) after the API refused because something changed under the shopper. */
+    const reloadCart = useCallback(() => read<Cart | null>(bffUrl("/api/cart", locale)), [locale, read]);
 
     const [addresses, setAddresses] = useState<CustomerAddress[]>(initialAddresses);
     const [selected, setSelected] = useState<CustomerAddress | null>(() =>
@@ -207,11 +205,11 @@ export function useCheckoutController({
     const loadSlots = useCallback(() => {
         startSlot(async () => {
             setSlotsError(null);
-            const result = await run(() => loadDeliverySlots());
+            const result = await read<DeliverySlotCalendar>(bffUrl("/api/cart/delivery-slots", locale));
             if (result.ok) setCalendar(result.data);
             else setSlotsError(result.error);
         });
-    }, [run]);
+    }, [locale, read]);
 
     const refreshRates = useCallback(
         (region: number, code: string) => {
@@ -407,8 +405,8 @@ export function useCheckoutController({
         setProblem({ message: result.error, code: result.code, retryable: result.retryable });
         const recovery = recoveryFor(result.code);
         if (recovery !== null) {
-            const fresh = await run(() => reloadCart());
-            if (fresh.ok) setCart(fresh.data);
+            const fresh = await reloadCart();
+            if (fresh.ok && fresh.data) setCart(fresh.data);
         }
         if (recovery === "reload-slots") {
             loadSlots();
@@ -496,8 +494,8 @@ export function useCheckoutController({
                     return;
                 }
             }
-            const fresh = await run(() => reloadCart());
-            if (fresh.ok) setCart(fresh.data);
+            const fresh = await reloadCart();
+            if (fresh.ok && fresh.data) setCart(fresh.data);
             idempotencyKey.current = newKey();
             setProblem(null);
         });

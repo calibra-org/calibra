@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { AccountReview, AwaitingReview } from "#/lib/account-data";
 import type { PaginationMeta } from "#/lib/data";
 import { formatDate, localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AccountPage, ItemThumb } from "../account/parts";
 import { PendingReviewControls, WriteReviewButton } from "../account/review-form";
@@ -66,12 +66,12 @@ export function AccountReviewsView({
                             >
                                 <ItemThumb src={row.product.image_url} alt={row.product.name} size={72} />
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                    <Link
+                                    <ShopLink
                                         href={`/product/${row.product.id}`}
                                         className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                                     >
                                         {row.product.name}
-                                    </Link>
+                                    </ShopLink>
                                     <p className="text-body-sm text-muted-foreground">
                                         {t("fromOrder", { number: localDigits(row.order_number, locale) })}
                                         {row.delivered_at
@@ -98,12 +98,12 @@ export function AccountReviewsView({
                                 <ItemThumb src={review.product?.image_url ?? null} alt={review.product?.name ?? ""} size={56} />
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     {review.product ? (
-                                        <Link
+                                        <ShopLink
                                             href={`/product/${review.product.id}`}
                                             className="line-clamp-1 text-body font-medium text-foreground hover:text-accent-ink"
                                         >
                                             {review.product.name}
-                                        </Link>
+                                        </ShopLink>
                                     ) : null}
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Stars rating={review.rating} label={tr("ratingStar", { count: review.rating })} />

@@ -100,6 +100,7 @@ jobs:
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
                               echo "NEXT_PUBLIC_SHOPS_ROOT=shops.$DOMAIN"
                               echo "NEXT_PUBLIC_SITE_URL=https://shops.$DOMAIN"
+                              echo "CALIBRA_TAG=${{ github.sha }}"
                               ;;
                           caddy)
                               echo "CADDY_DNS_MODULE=${{ vars.CADDY_DNS_MODULE }}"

@@ -1,62 +1,89 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-
-import type { Cart } from "#/lib/data";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { keys } from "./keys";
-import type { ShopSession } from "./session";
+import { DEFAULT_STALE_MS, queryGcMs, shouldRefetchAfterHidden } from "./query-policy";
+import { onCartRevisit } from "./router-freshness";
+import { SessionSeed, type ShopSeed } from "./session-seed";
 
-/** What the server already knows at render time; seeds the client cache so nothing refetches on load. */
-export interface ShopSeed {
-    cart: Cart | null;
-    /** The default list's product ids, or `null` for a guest. */
-    favorites: number[] | null;
-    session: ShopSession | null;
-}
+export type { ShopSeed } from "./session-seed";
 
 /**
- * The storefront's query client. Reads are cheap and the server pushes fresh data on every
- * mutation (`refresh()` in the actions re-renders the layout, which re-seeds the cache), so queries
- * stay fresh for 30s, retry once, and never refetch just because the tab regained focus.
+ * The storefront's query client: one per page visit, shared by every client read.
+ *
+ * - Reads stay fresh for {@link DEFAULT_STALE_MS} (a hook may say longer: the cart, favourites and
+ *   session never go stale on their own, cities never at all) and unused entries are kept for
+ *   `DEFAULT_GC_MS`, so listings and rails come back intact after a long trip away (in the
+ *   browser; a server render's client never schedules a collection timer, see `queryGcMs`).
+ * - No refetch on window focus (a storm of reads every time the shopper switches apps); a refetch on
+ *   reconnect only for what is already stale. One retry.
+ * - Mutations never retry (a write is not idempotent from here) and never re-render the page: they
+ *   write their result into the cache.
  */
 export function createShopQueryClient(): QueryClient {
     return new QueryClient({
         defaultOptions: {
-            queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+            queries: {
+                staleTime: DEFAULT_STALE_MS,
+                gcTime: queryGcMs(typeof window === "undefined"),
+                retry: 1,
+                refetchOnWindowFocus: false,
+                refetchOnReconnect: true,
+            },
             mutations: { retry: 0 },
         },
     });
 }
 
-function seedCache(client: QueryClient, seed: ShopSeed): void {
-    client.setQueryData(keys.cart(), seed.cart);
-    client.setQueryData(keys.favorites(), seed.favorites);
-    client.setQueryData(keys.session(), seed.session);
+/**
+ * Re-read the cart when the tab comes back after being hidden for 5+ minutes (the shopper may have
+ * changed it in another tab), and when the cart page is revisited from the router cache (its prices
+ * and stock are live). One `GET /api/cart`, only while something on the page shows the cart.
+ */
+function useCartRefetchOnReturn(): void {
+    const client = useQueryClient();
+    useEffect(() => {
+        let hiddenAt: number | null = null;
+        const onVisibility = () => {
+            if (document.visibilityState === "hidden") {
+                hiddenAt = Date.now();
+                return;
+            }
+            if (shouldRefetchAfterHidden(hiddenAt, Date.now())) {
+                void client.invalidateQueries({ queryKey: keys.cart(), refetchType: "active" });
+            }
+            hiddenAt = null;
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        const offRevisit = onCartRevisit(() => {
+            void client.invalidateQueries({ queryKey: keys.cart(), refetchType: "active" });
+        });
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibility);
+            offRevisit();
+        };
+    }, [client]);
+}
+
+function CacheUpkeep() {
+    useCartRefetchOnReturn();
+    return null;
 }
 
 /**
- * TanStack Query for the storefront, seeded from the layout's server data (cart, favourites,
- * session). The browser still never calls the API: queries go through BFF route handlers under
- * `/api/*`, mutations through the server actions in `src/actions/*`.
- *
- * The root layout re-renders on every `router.refresh()` (each action calls it), so a new `seed`
- * means newer server truth; it is written over the cache after the render that received it.
+ * TanStack Query for the storefront. The browser never calls the API: queries go through the GET
+ * route handlers under `/api/*`, mutations through the server actions in `src/actions/*`. `seed`
+ * (the server's cart, favourites and session) is hydrated into the cache once by `SessionSeed`.
  */
-export function QueryProvider({ seed, children }: { seed: ShopSeed; children: ReactNode }) {
-    const [client] = useState(() => {
-        const created = createShopQueryClient();
-        seedCache(created, seed);
-        return created;
-    });
-    const first = useRef(true);
-    useEffect(() => {
-        if (first.current) {
-            first.current = false;
-            return;
-        }
-        seedCache(client, seed);
-    }, [client, seed]);
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+export function QueryProvider({ seed, children }: { seed?: ShopSeed; children: ReactNode }) {
+    const [client] = useState(createShopQueryClient);
+    return (
+        <QueryClientProvider client={client}>
+            {seed ? <SessionSeed seed={seed} /> : null}
+            <CacheUpkeep />
+            {children}
+        </QueryClientProvider>
+    );
 }

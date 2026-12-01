@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { isUnder, scrollBehavior, tabAriaCurrent, tabTapAction } from "../lib/tab-tap";
 import { FOCUS_RING, localizedCountLabel } from "../ui/styles";
@@ -80,8 +81,9 @@ export function BottomNav() {
                     const label = item.key === "account" && !signedIn ? t("signIn") : t(`nav.${item.key}`);
                     return (
                         <li key={item.key} className="flex flex-1">
-                            <Link
+                            <ShopLink
                                 href={state.active && !state.atRoot ? item.root : item.href}
+                                prefetch="eager"
                                 aria-current={tabAriaCurrent(state)}
                                 aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : undefined}
                                 onClick={(event) => {
@@ -115,7 +117,7 @@ export function BottomNav() {
                                 <span className={cn("text-caption leading-4", active ? "font-bold" : "font-medium")}>
                                     {label}
                                 </span>
-                            </Link>
+                            </ShopLink>
                         </li>
                     );
                 })}

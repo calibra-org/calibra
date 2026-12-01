@@ -152,6 +152,11 @@ paths:
             $ref: "./platform/paths/tenants/tenants-id-usage.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/vitals:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-vitals.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants/{id}/health:
         get:
             $ref: "./platform/paths/tenants/tenants-id-health.get.yaml"
@@ -268,6 +273,11 @@ paths:
     /api/v1/platform/infrastructure/events:
         get:
             $ref: "./platform/paths/infrastructure/infrastructure-events.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/vitals:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-vitals.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/infrastructure/tenants:

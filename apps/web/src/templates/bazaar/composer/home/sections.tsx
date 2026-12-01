@@ -42,6 +42,7 @@ import {
     type HomeRenderer,
     homeCategories,
     homeRails,
+    homeRecent,
     homeTop,
     spotlightProducts,
 } from "./context";
@@ -111,7 +112,6 @@ function DealsSection({ data, settings, section, context }: SectionArgs<HomeTop>
             products={products}
             endsAt={settings.countdown === false ? null : data.dealsEndAt}
             href="/deals"
-            now={context.now}
         />
     );
 }
@@ -161,7 +161,6 @@ function CategoryRailsSection({ data, settings, section, context, zone }: Sectio
                     title={node.name}
                     href={node.href}
                     products={products}
-                    now={context.now}
                     variant={settings.card === "plain" ? "plain" : "boxed"}
                 />
             ))}
@@ -177,14 +176,7 @@ function CollectionsSection({ data, settings, section, context }: SectionArgs<Ho
     return (
         <>
             {data.collections.map((rail) => (
-                <ProductRail
-                    key={rail.href}
-                    title={rail.title}
-                    icon={ThumbsUp}
-                    href={rail.href}
-                    products={rail.products}
-                    now={context.now}
-                />
+                <ProductRail key={rail.href} title={rail.title} icon={ThumbsUp} href={rail.href} products={rail.products} />
             ))}
             <ProductRail
                 title={own(settings, "featured_title", context) ?? t("featured", { shop: context.shell.brand.name })}
@@ -192,7 +184,6 @@ function CollectionsSection({ data, settings, section, context }: SectionArgs<Ho
                 icon={ThumbsUp}
                 href="/products?featured=1"
                 products={data.featured}
-                now={context.now}
             />
         </>
     );
@@ -208,7 +199,6 @@ function TopRatedSection({ data, settings, section, context }: SectionArgs<HomeR
             titleAttrs={mark(context, section, "title")}
             icon={Star}
             products={rated}
-            now={context.now}
         />
     );
 }
@@ -237,24 +227,27 @@ function NewestSection({ data, settings, section, context }: SectionArgs<HomeRai
             icon={Sparkles}
             href="/products?sort=newest"
             products={products}
-            now={context.now}
         />
     );
 }
 
-function RecentSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
+/**
+ * Shoppers get no server data here (the home is cached per shop): the rail reads the account's list
+ * or this browser's list itself once the session hole lands. Only the editor's canvas loads the list
+ * on the server, to show the empty placeholder.
+ */
+function RecentSection({ data, settings, section, context }: SectionArgs<CardProduct[] | null | undefined>) {
     const t = useTranslations("bazaar.home");
     /** The editor is not a shopper: it has no browsing history to show, so it sees what the block is. */
-    if (context.edit && !data.recent?.length) return <Empty context={context} section={section} reason="recently_viewed" />;
+    if (context.edit && !data?.length) return <Empty context={context} section={section} reason="recently_viewed" />;
     return (
         <RecentlyViewedRail
-            initial={data.recent}
+            initial={data}
             title={own(settings, "title", context) ?? t("recent")}
             subtitle={own(settings, "subtitle", context) ?? t("recentSubtitle")}
             titleAttrs={mark(context, section, "title")}
             subtitleAttrs={mark(context, section, "subtitle")}
             href="/account/recently-viewed"
-            now={context.now}
         />
     );
 }
@@ -277,7 +270,6 @@ function CollectionRailSection({ data, settings, section, context }: SectionArgs
             icon={ThumbsUp}
             href={data.href}
             products={data.products}
-            now={context.now}
             variant={settings.card === "boxed" ? "boxed" : "plain"}
         />
     );
@@ -306,7 +298,6 @@ function CategoryRailSection({ data, settings, section, context }: SectionArgs<C
             titleAttrs={mark(context, section, "title")}
             href={data.href}
             products={data.products}
-            now={context.now}
             variant={settings.card === "plain" ? "plain" : "boxed"}
         />
     );
@@ -327,7 +318,6 @@ function CategorySpotlightSection({ data, settings, section, context }: SectionA
             products={data}
             subcategories={settings.subcategories === false ? [] : category.children.slice(0, 10)}
             surface={toneClasses(settings.tone, "accent_soft")}
-            now={context.now}
         />
     );
 }
@@ -404,7 +394,10 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.top_rated": { ...rails, Component: render(TopRatedSection) },
     "bazaar.brands": { ...rails, Component: render(BrandsSection) },
     "bazaar.newest_rail": { ...rails, Component: render(NewestSection) },
-    "bazaar.recently_viewed": { ...rails, Component: render(RecentSection) },
+    "bazaar.recently_viewed": {
+        load: (ctx: HomeContext) => (ctx.edit ? homeRecent() : Promise.resolve(undefined)),
+        Component: render(RecentSection),
+    },
     "bazaar.trust_strip": {
         load: async (ctx) => ({ top: await homeTop(), rails: await homeRails(), categories: countNodes(ctx.shell.tree) }),
         Component: ({ data, settings, context }) => {

@@ -47,11 +47,15 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SHOPS_ROOT
 # Public bucket/CDN origin product images are served from (MEDIA_PUBLIC_URL on the api); next/image only optimizes listed hosts.
 ARG NEXT_PUBLIC_MEDIA_URL
+# The image tag (git sha): Next's deploymentId, so a browser holding the previous build's chunks
+# does a hard navigation instead of a broken client transition during a rolling deploy.
+ARG CALIBRA_TAG
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_SHOPS_ROOT=${NEXT_PUBLIC_SHOPS_ROOT} \
-    NEXT_PUBLIC_MEDIA_URL=${NEXT_PUBLIC_MEDIA_URL}
+    NEXT_PUBLIC_MEDIA_URL=${NEXT_PUBLIC_MEDIA_URL} \
+    CALIBRA_TAG=${CALIBRA_TAG}
 RUN pnpm turbo run build --filter=@calibra/web \
     && mkdir -p apps/web/public
 
@@ -68,6 +72,9 @@ RUN apk add --no-cache tini \
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/public ./apps/web/public
+# Optimized images are written here; compose mounts the `web_next_cache` volume on it, which takes
+# this directory's owner on first use.
+RUN mkdir -p apps/web/.next/cache && chown nextjs:nodejs apps/web/.next/cache
 USER nextjs
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \

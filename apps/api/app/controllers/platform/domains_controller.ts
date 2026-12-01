@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import { PlatformError } from "#exceptions/platform_error";
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
 import { shopHostFor } from "#services/platform/domain_suffixes";
 import { HealthScoreService } from "#services/platform/health_score_service";
@@ -70,6 +71,8 @@ export default class PlatformDomainsController {
             payload: { domain },
         });
         await invalidateTenantResolution();
+        /** The shop answers on a new host: drop its storefront entries (canonical links carry the host). */
+        await CacheInvalidation.tenantChanged(Number(tenant.id));
 
         ctx.response.status(201);
         return { data: toTenantDomain(created, cnameTargetOf(tenant)) };
@@ -99,6 +102,7 @@ export default class PlatformDomainsController {
             payload: { domain: domain.domain },
         });
         await invalidateTenantResolution();
+        await CacheInvalidation.tenantChanged(Number(domain.tenant_id));
         return { data: { detached: true } };
     }
 

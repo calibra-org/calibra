@@ -28,11 +28,13 @@ import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 import { BreakdownCard, DeviceSplitCard, DeviceTrendCard, SegmentsCard, translateKey, VisitorTypeCard } from "./audience-cards";
 import { displayPath, pct, percentDelta, SOURCE_ICON } from "./audience-lib";
+import { SpeedCard } from "./vitals-card";
 
 /**
  * Analytics → Audience: who visits the shop. Hero KPI tiles, the device split (share bar + device
  * tiles) beside device share over time, guests vs members per device, new vs returning, the OS /
- * browser / screen / language / source breakdowns, then the sources and pages tables (CSV export).
+ * browser / screen / language / source breakdowns, the sources and pages tables (CSV export), then
+ * the Speed card (real-user Web Vitals).
  * Every chart has a table view; colours follow the entity (see `audience-lib.ts`).
  */
 export function AudienceView() {
@@ -131,6 +133,8 @@ export function AudienceView() {
                     </div>
 
                     <PagesTable />
+
+                    <SpeedCard />
 
                     <p className="flex items-center gap-2 text-muted-foreground text-xs">
                         <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />

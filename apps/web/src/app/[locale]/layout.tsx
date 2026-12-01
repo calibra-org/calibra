@@ -22,6 +22,17 @@ import { requireTenant } from "#/lib/tenant/current-tenant";
 
 import "../../styles/globals.css";
 
+/**
+ * Cache Components foundation (docs/performance.md §8.2): this tree still reads cookies and headers
+ * outside `<Suspense>`, so every segment below may block. The cached-shell phase removes it.
+ */
+export const instant = false;
+
+/** A root param needs at least one build-time value under Cache Components; other values render on demand. */
+export function generateStaticParams(): { locale: string }[] {
+    return routing.locales.map((locale) => ({ locale }));
+}
+
 export async function generateMetadata(): Promise<Metadata> {
     const tenant = await requireTenant();
     const brand = tenant.branding;
@@ -59,8 +70,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         getTranslations("common"),
         getMessages(),
     ]);
-    /** The bazaar template's copy (`bazaar.*`) is never used here: keep it out of every page's payload. */
-    const { bazaar: _bazaar, ...clientMessages } = messages as Record<string, unknown>;
+    /** The bazaar template's and the Composer's copy are never used here: keep them out of every page's payload. */
+    const { bazaar: _bazaar, composer: _composer, ...clientMessages } = messages as Record<string, unknown>;
 
     return (
         <html

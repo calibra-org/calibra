@@ -210,7 +210,8 @@
         "tab_billing": "Billing",
         "tab_health": "Health",
         "tabsLabel": "Shop sections",
-        "tab_usage": "Usage"
+        "tab_usage": "Usage",
+        "tab_speed": "Speed"
     },
     "Domains": {
         "title": "Domains",
@@ -1321,7 +1322,11 @@
             "methodDb": "DB storage is an estimate: each of the {count} largest tables that carry a shop id (heap + indexes + TOAST) is split by the shop's share of its rows:",
             "methodTraffic": "Requests, 5xx and latency are counted per shop by every API replica in {minutes}-minute windows and summed.",
             "methodRate": "5xx rate and latency are graded only from {n} requests up, so a quiet shop isn't flagged by one error.",
-            "methodRecent": "Jobs, messages and payments cover the last {hours} hours; everything except traffic refreshes hourly."
+            "methodRecent": "Jobs, messages and payments cover the last {hours} hours; everything except traffic refreshes hourly.",
+            "speed": "Speed (LCP)",
+            "speedFaster": "{percent} faster wk/wk",
+            "speedSlower": "{percent} slower wk/wk",
+            "methodSpeed": "Speed is the 75th-percentile Largest Contentful Paint of the last 7 days from shoppers' own browsers (Web Vitals), graded good / needs improvement / poor, against the 7 days before."
         },
         "incidents": {
             "title": "Incidents",
@@ -1397,5 +1402,62 @@
         "removeBody": "Deletes this owner account from {shop} and signs it out everywhere. Its past actions stay in the history under its email.",
         "removeConfirm": "Remove owner",
         "removed": "{login} is no longer an owner"
+    },
+    "Speed": {
+        "intro": "Measured in shoppers' own browsers (Web Vitals) and graded against Google's good and poor lines; every figure is the 75th percentile, so three visits in four are at least this fast.",
+        "range": "Period",
+        "rangeOption": {
+            "7d": "7 days",
+            "28d": "28 days",
+            "90d": "90 days"
+        },
+        "metric": {
+            "LCP": "Loading (LCP)",
+            "INP": "Responsiveness (INP)",
+            "CLS": "Visual stability (CLS)",
+            "FCP": "First paint (FCP)",
+            "TTFB": "Server response (TTFB)"
+        },
+        "rating": {
+            "good": "Good",
+            "ni": "Needs improvement",
+            "poor": "Poor"
+        },
+        "goodShare": "{share} good",
+        "faster": "{percent} faster",
+        "slower": "{percent} slower",
+        "trend": "75th percentile by day",
+        "bands": "Good up to {good}, poor above {poor}",
+        "noPoints": "No measurements in this period",
+        "byDevice": "By device",
+        "byPageType": "By page type",
+        "slice": "Slice",
+        "views": "Views",
+        "device": {
+            "mobile": "Mobile",
+            "desktop": "Desktop",
+            "tablet": "Tablet"
+        },
+        "pageType": {
+            "home": "Home",
+            "product": "Product",
+            "listing": "Listings",
+            "search": "Search",
+            "cart": "Cart",
+            "checkout": "Checkout",
+            "account": "Account",
+            "other": "Other"
+        },
+        "worstTitle": "Slowest pages",
+        "worstHint": "Ranked by their share of poor Core Web Vitals measurements (at least 5 per page).",
+        "worstEmpty": "No page has enough measurements yet.",
+        "page": "Page",
+        "poorShare": "Poor",
+        "emptyTitle": "No speed data yet",
+        "emptyBody": "The storefront sends measurements as shoppers browse; they show here after the next 15-minute rollup.",
+        "sampled": "Measured on {rate} of visitors (busy shop: one in four).",
+        "allSampled": "Measured on every visit.",
+        "approximate": "Older than 30 days: the 75th percentiles are estimated from daily figures.",
+        "samples": "{count} loading measurements in this period."
     }
 }

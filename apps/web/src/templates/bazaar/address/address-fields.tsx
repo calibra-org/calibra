@@ -15,8 +15,8 @@ import {
 import { useCities } from "#/lib/client/use-cities";
 import type { Region } from "#/lib/data";
 import { localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Checkbox } from "../ui/controls";
 import { Field, Input, Textarea } from "../ui/field";
@@ -339,12 +339,12 @@ export function AddressFields({
                                     {localDigits(owner!.phone, locale)}
                                 </bdi>
                             </p>
-                            <Link
+                            <ShopLink
                                 href="/account/profile"
                                 className="shrink-0 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink underline-offset-4 hover:underline"
                             >
                                 {t("editPersonalInfo")}
-                            </Link>
+                            </ShopLink>
                         </div>
                     ) : (
                         <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">

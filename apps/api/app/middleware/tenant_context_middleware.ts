@@ -1,11 +1,13 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 import db from "@adonisjs/lucid/services/db";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { performance } from "node:perf_hooks";
 
 import { resolveTenantConnection } from "#config/database";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
-import { runWithTenant } from "#services/tenant_context";
+import { currentRequestStats } from "#services/request_stats";
+import { runWithLazyTenant, runWithTenant } from "#services/tenant_context";
 import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#services/tenant_resolver";
 
 /**
@@ -66,6 +68,31 @@ export function paymentReturnTenantRef(path: string, qs: Record<string, unknown>
     return typeof ref === "string" && /^[a-z0-9-]{1,64}$/i.test(ref) ? ref : undefined;
 }
 
+/**
+ * Public, anonymous catalog reads whose every database touch sits inside a cached factory (or
+ * behind an explicit `ensureTenantTrx()`). Only these run with a lazy transaction; everything else
+ * (writes, carts, accounts, admin, signed-in reads) keeps the eager per-request transaction.
+ */
+const LAZY_TENANT_PATHS: readonly RegExp[] = [
+    /^\/api\/v1\/products(?:\/facets|\/[^/]+|\/[^/]+\/variations)?$/,
+    /^\/api\/v1\/categories(?:\/[^/]+)?$/,
+    /^\/api\/v1\/(?:brands|tags|attributes|currency)$/,
+    /^\/api\/v1\/attributes\/[^/]+\/terms$/,
+    /^\/api\/v1\/collections\/[^/]+$/,
+    /^\/api\/v1\/storefront\/(?:tenant|design|deals|home-collections|placements)$/,
+];
+
+/**
+ * Whether a request may run with a lazily opened tenant transaction: a `GET`/`HEAD` on one of
+ * {@link LAZY_TENANT_PATHS} carrying no bearer token (a signed-in read may touch the session).
+ */
+export function isLazyTenantRequest(method: string, path: string, authorization: string | undefined): boolean {
+    const verb = method.toUpperCase();
+    if (verb !== "GET" && verb !== "HEAD") return false;
+    if (authorization !== undefined && authorization !== "") return false;
+    return LAZY_TENANT_PATHS.some((pattern) => pattern.test(path));
+}
+
 export default class TenantContextMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const startedAt = performance.now();
@@ -120,18 +147,48 @@ export default class TenantContextMiddleware {
             });
         }
 
-        const trx = await db.connection(resolveTenantConnection(tenant)).transaction();
+        const connection = resolveTenantConnection(tenant);
+        const stats = currentRequestStats();
+        if (stats) stats.tenantId = BigInt(tenant.id);
+        const open = async (): Promise<TransactionClientContract> => {
+            const opened = await db.connection(connection).transaction();
+            try {
+                await opened.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenant.id)]);
+            } catch (error) {
+                await opened.rollback();
+                throw error;
+            }
+            if (stats) stats.trxOpened = true;
+            return opened;
+        };
+
+        let trx: TransactionClientContract | null = null;
         try {
-            await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenant.id)]);
-            await runWithTenant(BigInt(tenant.id), trx, () => next());
+            if (isLazyTenantRequest(ctx.request.method(), path, ctx.request.header("Authorization"))) {
+                /**
+                 * A public catalog read: the transaction opens on the first cache miss (or explicit
+                 * `ensureTenantTrx()`), so an all-hit request costs no database round-trip at all.
+                 */
+                await runWithLazyTenant(BigInt(tenant.id), open, async (store) => {
+                    try {
+                        await next();
+                    } finally {
+                        trx = await store.close();
+                    }
+                });
+            } else {
+                trx = await open();
+                await runWithTenant(BigInt(tenant.id), trx, () => next());
+            }
         } catch (error) {
             /**
              * Defensive: AdonisJS catches handler errors at the server level and renders them, so
              * `next()` usually resolves even on failure (the response status is the real signal —
              * see below). This catch only fires for errors thrown by the middleware itself.
              */
-            if (!trx.isCompleted) {
-                await trx.rollback();
+            const pending = trx as TransactionClientContract | null;
+            if (pending && !pending.isCompleted) {
+                await pending.rollback();
             }
             throw error;
         }
@@ -140,16 +197,18 @@ export default class TenantContextMiddleware {
          * Commit only on success. Because the framework swallows handler exceptions into a rendered
          * error response, a thrown handler leaves `next()` resolved — so the response status is the
          * authoritative commit/rollback signal. Any 4xx/5xx rolls back the per-request transaction,
-         * guaranteeing a failed request never persists a partial write.
+         * guaranteeing a failed request never persists a partial write. Commit runs the
+         * `after("commit")` hooks (cache invalidation, job dispatch) before the response leaves.
          */
         tenantRequestStats.record(Number(tenant.id), ctx.response.getStatus(), path, new Date(), performance.now() - startedAt);
-        if (trx.isCompleted) {
+        const settled = trx as TransactionClientContract | null;
+        if (settled === null || settled.isCompleted) {
             return;
         }
         if (ctx.response.getStatus() >= 400) {
-            await trx.rollback();
+            await settled.rollback();
         } else {
-            await trx.commit();
+            await settled.commit();
         }
     }
 }

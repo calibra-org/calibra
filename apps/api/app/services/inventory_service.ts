@@ -4,6 +4,8 @@ import InventoryItem from "#models/inventory_item";
 import InventoryMovement from "#models/inventory_movement";
 import ProductTranslation from "#models/product_translation";
 import ProductVariation from "#models/product_variation";
+import { CacheInvalidation } from "#services/cache_invalidation";
+import { isPubliclyVisibleQuantity } from "#services/catalog/public_stock";
 import { recordInventoryMovement, recordInventoryOversellAttempt } from "#services/metrics/domain_metrics";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { scheduleProductAlerts } from "#services/product_alerts";
@@ -153,14 +155,23 @@ export default class InventoryService {
             item.useTransaction(trx);
             item.stockQuantity = nextStock;
             item.stockStatus = computeStatus(nextStock, item.backorders);
-            /**
-             * Cache invariant: `stock_status` is intentionally NOT cached anywhere today (see
-             * the "never cache" list in apps/api/AGENTS.md — oversell risk). If a future caller
-             * starts caching the storefront's stock indicator, this is the spot to call
-             * `CacheInvalidation.productChanged(item.productId)` so the cached value can't
-             * drift behind a sold-out flip.
-             */
             await item.save();
+
+            /**
+             * The storefront caches product payloads that carry `stock_status` and the public "only N
+             * left" count, so a movement that changes either busts them (after commit). Quantity-only
+             * moves above the public threshold change nothing a shopper sees and bust nothing; the
+             * cart and checkout always re-read live stock.
+             */
+            await CacheInvalidation.stockChanged(
+                item.tenantId,
+                item.productId,
+                {
+                    statusFlipped: previousStatus !== item.stockStatus,
+                    lowStockVisible: isPubliclyVisibleQuantity(previousStock) || isPubliclyVisibleQuantity(nextStock),
+                },
+                trx,
+            );
 
             const movement = new InventoryMovement();
             movement.useTransaction(trx);

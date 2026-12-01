@@ -1,17 +1,19 @@
 "use server";
 
-import { refresh } from "next/cache";
-
-import { type ActionFailure, type ActionResult, fail, invalid, ok } from "#/actions/result";
+import { refreshServerRendered } from "#/actions/refresh-render";
+import { type ActionFailure, fail, invalid, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
-import type { Cart, DeliverySlotCalendar } from "#/lib/data";
+import type { Cart } from "#/lib/data";
 import type { ErrorContext } from "#/lib/error-messages";
 import { asciiDigits } from "#/lib/phone";
 
 /**
  * Cart mutations. Each one calls the API (which owns the cart, its prices, stock, coupons, and
- * totals), mirrors the `cart_token` cookie the API may issue, refreshes the router so the header
- * badge and any server-rendered totals update, and hands the fresh cart back.
+ * totals), mirrors the `cart_token` cookie the API may issue, and hands the fresh cart back. The
+ * client writes that cart into the shared query cache (`useCartAction`), so every badge and summary
+ * follows without a server re-render; only templates that render the cart on the server get one
+ * (`refreshServerRendered`). Reads live in GET route handlers (`/api/cart`,
+ * `/api/cart/delivery-slots`), never here: an action is a POST that queues behind other actions.
  *
  * A failure carries the cart as the API sees it right after the failure (`cart`), so the UI can
  * roll back an optimistic change to server truth instead of guessing — e.g. after a refused
@@ -45,7 +47,7 @@ export async function addToCart(input: { productId: number; variationId: number 
         const { data } = await api.storefront.POST("/api/v1/cart/items", {
             body: { product_id: input.productId, variation_id: input.variationId, quantity: input.quantity },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "cart");
@@ -59,7 +61,7 @@ export async function updateCartLine(lineId: number, quantity: number): Promise<
             params: { path: { line_id: lineId } },
             body: { quantity },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "cart");
@@ -70,7 +72,7 @@ export async function removeCartLine(lineId: number): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.DELETE("/api/v1/cart/items/{line_id}", { params: { path: { line_id: lineId } } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "cart");
@@ -94,10 +96,10 @@ export async function acceptCurrentPrice(input: {
         const { data } = await api.storefront.POST("/api/v1/cart/items", {
             body: { product_id: input.productId, variation_id: input.variationId, quantity: input.quantity },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
-        refresh();
+        await refreshServerRendered();
         return failWithCart(error, "cart");
     }
 }
@@ -109,7 +111,7 @@ export async function saveForLater(lineId: number): Promise<CartResult> {
         const { data } = await api.storefront.POST("/api/v1/cart/items/{line_id}/save-for-later", {
             params: { path: { line_id: lineId } },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "cart");
@@ -128,7 +130,7 @@ export async function moveSavedToCart(savedId: number, quantity?: number): Promi
             params: { path: { saved_id: savedId } },
             body: quantity === undefined ? {} : { quantity },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "cart");
@@ -142,21 +144,10 @@ export async function removeSaved(savedId: number): Promise<CartResult> {
         const { data } = await api.storefront.DELETE("/api/v1/cart/saved/{saved_id}", {
             params: { path: { saved_id: savedId } },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "cart");
-    }
-}
-
-/** Re-read the cart (the "try again" after a failed sync). */
-export async function reloadCart(): Promise<CartResult> {
-    try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/cart");
-        return ok(data!.data);
-    } catch (error) {
-        return fail(error, "cart");
     }
 }
 
@@ -170,7 +161,7 @@ export async function applyCoupon(code: string): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/coupons", { body: { code: trimmed } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "coupon");
@@ -181,7 +172,7 @@ export async function removeCoupon(code: string): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.DELETE("/api/v1/cart/coupons/{code}", { params: { path: { code } } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return failWithCart(error, "coupon");
@@ -202,17 +193,6 @@ export async function setCartDestination(input: { regionId: number; postcode: st
                 postcode: input.postcode ? asciiDigits(input.postcode) || null : null,
             },
         });
-        return ok(data!.data);
-    } catch (error) {
-        return fail(error, "checkout");
-    }
-}
-
-/** The bookable delivery calendar of the cart's selected shipping method (never cached by the API). */
-export async function loadDeliverySlots(): Promise<ActionResult<DeliverySlotCalendar>> {
-    try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/cart/delivery-slots");
         return ok(data!.data);
     } catch (error) {
         return fail(error, "checkout");

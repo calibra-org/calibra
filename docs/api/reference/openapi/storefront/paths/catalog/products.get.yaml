@@ -12,9 +12,20 @@ parameters:
     - $ref: "../../../common/components/parameters/PageQuery.yaml"
     - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: fields
+      in: query
+      description: >
+          `card` returns the slim card projection: only what a product card renders (no sku / gtin,
+          dimensions, tax or shipping class, external URL, short description or gallery), with the
+          translation loaded for the request locale only. Omitted → the full `Product` payload.
+      schema: { type: string, enum: [card] }
     - name: search
       in: query
-      description: Free-text search across product name, slug, and sku.
+      description: >
+          Free-text search. Matched typo-tolerantly against the shop's search index (names, brands,
+          categories, tags, sku); with no `sort` and no `orderby` the results come most relevant first
+          (at most the 1000 best matches). When the search engine is unavailable it falls back to a
+          substring match over name, slug and sku in the default order.
       schema: { type: string }
     - name: category
       in: query

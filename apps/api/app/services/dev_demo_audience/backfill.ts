@@ -2,7 +2,9 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 import { createHash } from "node:crypto";
 
-import { AUDIENCE_TZ, rollupAudience } from "#services/audience/rollup";
+import { AUDIENCE_TZ, rollupAudience, VITALS_RETENTION_DAYS } from "#services/audience/rollup";
+import { normalizePath } from "#services/audience/visit_ingest";
+import { pageTypeOf, rateVital, type VitalMetric } from "#services/audience/vitals";
 
 /**
  * LOCAL DEV ONLY — synthetic Audience traffic for the demo shops (`dev:audience-backfill`), so the
@@ -14,7 +16,9 @@ import { AUDIENCE_TZ, rollupAudience } from "#services/audience/rollup";
  * the shop's own demo orders: every order in the window gets the visit that placed it (same day,
  * the order's customer as a member, its total as revenue), so conversion and AOV per device are
  * the real orders' numbers. Rows are flagged `synthetic`, re-runs replace only synthetic rows, and
- * real collected visits are never touched.
+ * real collected visits are never touched. Pageviews of the last 30 days also get synthetic Web
+ * Vitals (lognormal per device and page type, slowly improving over the window; metric ids start
+ * with `demo-`, which is how a re-run finds and replaces them).
  */
 
 /** A tiny deterministic PRNG (mulberry32) so a re-run for the same shop draws the same traffic. */
@@ -312,11 +316,74 @@ export function planBackfill(input: BackfillPlanInput): PlannedSession[] {
     return sessions.filter((s) => s.startedAt.getTime() <= input.now.getTime());
 }
 
+/** Typical p50 per metric on a mobile phone; desktop and tablet scale it (see {@link planVitals}). */
+const VITAL_MEDIAN: Record<VitalMetric, number> = { LCP: 2100, INP: 170, CLS: 0.035, FCP: 1450, TTFB: 480 };
+/** Lognormal spread per metric (CLS is long-tailed: most pages barely shift, a few jump). */
+const VITAL_SIGMA: Record<VitalMetric, number> = { LCP: 0.45, INP: 0.65, CLS: 1.1, FCP: 0.4, TTFB: 0.5 };
+const DEVICE_FACTOR: Record<Device, number> = { mobile: 1, tablet: 0.85, desktop: 0.6 };
+/** Product pages carry the gallery (slower LCP, the occasional shift); checkout is light. */
+const PAGE_FACTOR: Record<string, number> = { product: 1.2, home: 1.1, listing: 1, search: 0.95, cart: 0.85, checkout: 0.8 };
+
+export interface PlannedVital {
+    metricId: string;
+    visitorHash: string;
+    occurredAt: Date;
+    path: string;
+    pageType: string;
+    metric: VitalMetric;
+    value: number;
+    rating: "good" | "ni" | "poor";
+    device: Device;
+}
+
+/**
+ * Synthetic Web Vitals for the planned pageviews no older than the raw retention (pure,
+ * deterministic per shop) — five metrics per pageview, drawn lognormal around a device × page-type
+ * median, improving ~20% across the window so the Speed trend has a slope.
+ */
+export function planVitals(tenantId: number, sessions: PlannedSession[], now: Date): PlannedVital[] {
+    const rand = seededRandom(tenantId * 104_729 + 17);
+    const normal = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+    const floor = DateTime.fromJSDate(now, { zone: AUDIENCE_TZ })
+        .startOf("day")
+        .minus({ days: VITALS_RETENTION_DAYS - 1 })
+        .toMillis();
+    const span = Math.max(1, now.getTime() - floor);
+    const out: PlannedVital[] = [];
+    for (const session of sessions) {
+        session.paths.forEach((view, index) => {
+            const at = view.at.getTime();
+            if (at < floor) return;
+            const path = normalizePath(view.path);
+            const pageType = pageTypeOf(path);
+            const trend = 1.12 - 0.22 * ((at - floor) / span);
+            for (const metric of Object.keys(VITAL_MEDIAN) as VitalMetric[]) {
+                const scale = metric === "CLS" ? 1 : DEVICE_FACTOR[session.device];
+                const median = VITAL_MEDIAN[metric] * scale * (PAGE_FACTOR[pageType] ?? 1) * trend;
+                const raw = median * Math.exp(VITAL_SIGMA[metric] * normal());
+                const value = metric === "CLS" ? Math.round(Math.min(raw, 3) * 10_000) / 10_000 : Math.round(raw);
+                out.push({
+                    metricId: `demo-${session.visitorHash.slice(0, 13)}-${index}-${metric}-${at}`,
+                    visitorHash: session.visitorHash,
+                    occurredAt: view.at,
+                    path,
+                    pageType,
+                    metric,
+                    value,
+                    rating: rateVital(metric, value),
+                    device: session.device,
+                });
+            }
+        });
+    }
+    return out;
+}
+
 /** Write the plan for one shop (replacing its previous synthetic rows), then rebuild its rollup. */
 export async function backfillShop(
     tenantId: number,
     options: { days: number; now?: Date; dailyVisits?: number },
-): Promise<{ sessions: number; pageviews: number; orders: number }> {
+): Promise<{ sessions: number; pageviews: number; orders: number; vitals: number }> {
     const admin = db.connection("postgres_admin");
     const now = options.now ?? new Date();
     const windowStart = DateTime.fromJSDate(now, { zone: AUDIENCE_TZ })
@@ -333,6 +400,7 @@ export async function backfillShop(
         await admin.from("customers").where("tenant_id", tenantId).whereNotNull("user_id").select("id").limit(500)
     ).map((row: { id: string | number }) => Number(row.id));
 
+    await admin.from("analytics_vitals").where("tenant_id", tenantId).whereLike("metric_id", "demo-%").delete();
     await admin.from("analytics_sessions").where({ tenant_id: tenantId, synthetic: true }).delete();
 
     const orders = (
@@ -411,9 +479,28 @@ export async function backfillShop(
         });
     }
 
+    const vitals = planVitals(tenantId, plan, now);
+    for (let i = 0; i < vitals.length; i += 2000) {
+        await admin.table("analytics_vitals").insert(
+            vitals.slice(i, i + 2000).map((v) => ({
+                tenant_id: tenantId,
+                visitor_hash: v.visitorHash,
+                metric_id: v.metricId,
+                occurred_at: v.occurredAt,
+                path: v.path.slice(0, 255),
+                page_type: v.pageType,
+                metric: v.metric,
+                value: v.value,
+                rating: v.rating,
+                nav_type: "navigate",
+                device: v.device,
+            })),
+        );
+    }
+
     await rollupAudience(windowStart.toISODate()!, DateTime.fromJSDate(now, { zone: AUDIENCE_TZ }).toISODate()!, {
         tenantId,
         now,
     });
-    return { sessions: plan.length, pageviews, orders: orders.length };
+    return { sessions: plan.length, pageviews, orders: orders.length, vitals: vitals.length };
 }

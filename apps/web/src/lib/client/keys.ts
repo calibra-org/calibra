@@ -8,8 +8,13 @@ export const keys = {
     cart: () => ["cart"] as const,
     favorites: () => ["favorites"] as const,
     session: () => ["session"] as const,
+    /** The product page's viewer (signed in, alerts on it), seeded by the page's viewer hole. */
+    pdpViewer: (productId: number) => ["pdp-viewer", productId] as const,
+    /** The signed-in shopper's server-side history (`GET /api/recently-viewed`). */
+    accountRecentlyViewed: (locale: string) => ["recently-viewed", "account", locale] as const,
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
     recentlyViewed: (ids: readonly number[], locale: string) => ["recently-viewed", locale, ids.join(",")] as const,
+    provinces: (locale: string) => ["provinces", locale] as const,
     products: {
         all: ["products"] as const,
         list: (query: Readonly<Record<string, string>>, locale: string) => ["products", locale, canonicalQuery(query)] as const,

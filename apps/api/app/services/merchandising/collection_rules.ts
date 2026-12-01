@@ -2,7 +2,12 @@ import type Collection from "#models/collection";
 import CollectionProduct from "#models/collection_product";
 import Product from "#models/product";
 import { applyStockStatusFilter, applyStorefrontSort, type ProductQuery } from "#services/catalog/product_listing";
-import { CURRENT_PRICE_SQL, DISCOUNT_PERCENT_SQL, HAS_LIVE_DEAL_SQL, ON_SALE_SQL } from "#services/merchandising/catalog_sql";
+import {
+    HAS_LIVE_DEAL_SQL,
+    LISTED_DISCOUNT_PERCENT_SQL,
+    LISTED_PRICE_SQL,
+    ON_SALE_SQL,
+} from "#services/merchandising/catalog_sql";
 
 /**
  * A rule collection's filter set: a small whitelist mapped onto the same SQL the storefront listing
@@ -97,9 +102,9 @@ export function applyRuleFilters(query: ProductQuery, rules: CollectionRules): v
                 .whereIn("product_attribute_link_terms.term_id", rules.attribute_term_ids),
         );
     }
-    if (rules.min_price !== null) query.whereRaw(`${CURRENT_PRICE_SQL} >= ?`, [rules.min_price]);
-    if (rules.max_price !== null) query.whereRaw(`${CURRENT_PRICE_SQL} <= ?`, [rules.max_price]);
-    if (rules.min_discount !== null) query.whereRaw(`${DISCOUNT_PERCENT_SQL} >= ?`, [rules.min_discount]);
+    if (rules.min_price !== null) query.whereRaw(`${LISTED_PRICE_SQL} >= ?`, [rules.min_price]);
+    if (rules.max_price !== null) query.whereRaw(`${LISTED_PRICE_SQL} <= ?`, [rules.max_price]);
+    if (rules.min_discount !== null) query.whereRaw(`${LISTED_DISCOUNT_PERCENT_SQL} >= ?`, [rules.min_discount]);
     if (rules.featured) query.where("featured", true);
     if (rules.in_stock) applyStockStatusFilter(query, "in_stock");
     if (rules.on_deal) query.whereRaw(HAS_LIVE_DEAL_SQL);

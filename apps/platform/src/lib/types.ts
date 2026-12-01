@@ -74,6 +74,16 @@ export type InfraCheck = S["PlatformInfraCheck"];
 export type InfraRange = InfraTimeseries["range"];
 export type InfraSeriesGroup = InfraTimeseries["group"];
 export type InfraThreshold = S["PlatformInfraThreshold"];
+/** Real-user Web Vitals (shop detail → Speed, Infrastructure → Shops speed column). */
+export type TenantVitals = S["PlatformTenantVitals"];
+export type FleetVitals = S["PlatformFleetVitals"];
+export type FleetVitalsRow = S["PlatformFleetVitalsRow"];
+export type VitalCell = S["VitalCell"];
+export type VitalSummary = S["VitalSummary"];
+export type VitalGroupRow = S["VitalGroupRow"];
+export type VitalPageRow = S["VitalPageRow"];
+export type VitalThreshold = S["VitalThreshold"];
+export type VitalsRange = TenantVitals["range"];
 export type InfraTenants = S["PlatformInfraTenants"];
 export type InfraTenantUsage = S["PlatformInfraTenantUsage"];
 export type TenantUsage = S["PlatformTenantUsage"];

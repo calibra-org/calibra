@@ -1,0 +1,29 @@
+title: SearchSuggestions
+description: >
+    Search-as-you-type results for the storefront header (`GET /search/suggest`): the best product
+    cards, then matching categories and brands.
+type: object
+required: [engine, products, categories, brands]
+properties:
+    engine:
+        type: string
+        enum: [meilisearch, database, none]
+        description: >
+            Which engine answered: the shop's typo-tolerant Meilisearch index, the Postgres substring
+            fallback (engine unavailable or the shop's index still building), or `none` for a query
+            shorter than two characters.
+    products:
+        type: array
+        description: Product cards (the `fields=card` projection), most relevant first.
+        items:
+            $ref: "./Product.yaml"
+    categories:
+        type: array
+        maxItems: 3
+        items:
+            $ref: "./SearchSuggestionTerm.yaml"
+    brands:
+        type: array
+        maxItems: 2
+        items:
+            $ref: "./SearchSuggestionTerm.yaml"

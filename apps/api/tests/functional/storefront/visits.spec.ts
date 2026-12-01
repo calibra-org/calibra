@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 
 import Order from "#models/order";
 import { visitorHash } from "#services/audience/visit_ingest";
+import { signedBeacon } from "#tests/helpers/audience";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 import { createShopper } from "#tests/helpers/shopper";
@@ -38,11 +39,10 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
     group.each.setup(clearAnalytics);
 
     test("records a pageview as a new session with the classified dimensions", async ({ client, assert }) => {
-        const response = await client
-            .post(ENDPOINT)
-            .json(
-                visit({ path: "/en/product/gooshi?utm_source=x&token=secret#top", source: "social", source_name: "instagram" }),
-            );
+        const response = await signedBeacon(
+            client.post(ENDPOINT),
+            visit({ path: "/en/product/gooshi?utm_source=x&token=secret#top", source: "social", source_name: "instagram" }),
+        );
         response.assertStatus(204);
 
         const [session] = await sessions();
@@ -78,7 +78,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
             visit({ os: undefined }),
             visit({ order_key: "bad key!" }),
         ]) {
-            const response = await client.post(ENDPOINT).json(body);
+            const response = await signedBeacon(client.post(ENDPOINT), body);
             response.assertStatus(422);
             response.assertAgainstApiSpec();
         }
@@ -91,7 +91,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
             "python-requests/2.31.0",
             "curl/8.4.0",
         ]) {
-            const response = await client.post(ENDPOINT).json(visit({ user_agent: ua }));
+            const response = await signedBeacon(client.post(ENDPOINT), visit({ user_agent: ua }));
             response.assertStatus(204);
         }
         assert.lengthOf(await sessions(), 0);
@@ -102,9 +102,9 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
         client,
         assert,
     }) => {
-        await client.post(ENDPOINT).json(visit({ path: "/" }));
-        await client.post(ENDPOINT).json(visit({ path: "/category/phones", source: "search", source_name: "google" }));
-        await client.post(ENDPOINT).json(visit({ path: "/checkout" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/category/phones", source: "search", source_name: "google" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/checkout" }));
 
         let rows = await sessions();
         assert.lengthOf(rows, 1);
@@ -119,7 +119,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
                 started_at: db.raw("started_at - interval '31 minutes'"),
                 last_seen_at: db.raw("last_seen_at - interval '31 minutes'"),
             });
-        await client.post(ENDPOINT).json(visit({ path: "/product/x", source: "marketplace", source_name: "torob" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/product/x", source: "marketplace", source_name: "torob" }));
 
         rows = await sessions();
         assert.lengthOf(rows, 2);
@@ -128,7 +128,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
         assert.equal(rows[1].landing_path, "/product/x");
         assert.lengthOf(await events(), 4);
 
-        await client.post(ENDPOINT).json(visit({ visitor_id: "anotherBBBBBBBBBBBBBBBB" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ visitor_id: "anotherBBBBBBBBBBBBBBBB" }));
         rows = await sessions();
         assert.lengthOf(rows, 3, "another browser is another visitor");
         assert.isTrue(rows[2].is_new_visitor);
@@ -136,7 +136,7 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
 
     test("links a signed-in shopper as a member", async ({ client, assert }) => {
         const { user, customer } = await createShopper();
-        const response = await client.post(ENDPOINT).json(visit()).withGuard("api").loginAs(user);
+        const response = await signedBeacon(client.post(ENDPOINT), visit()).withGuard("api").loginAs(user);
         response.assertStatus(204);
         const [session] = await sessions();
         assert.equal(Number(session.customer_id), Number(customer.id));
@@ -149,11 +149,15 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
         const key = "abcdef0123456789abcdef0123456789";
         await Order.query().where("id", Number(order.id)).update({ order_key: key });
 
-        await client.post(ENDPOINT).json(visit({ path: "/checkout" }));
-        await client.post(ENDPOINT).json(visit({ path: `/checkout/success?order_number=1&order_key=${key}`, order_key: key }));
-        await client
-            .post(ENDPOINT)
-            .json(visit({ visitor_id: "reloaderCCCCCCCCCCCCCCC", path: "/checkout/success", order_key: key }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/checkout" }));
+        await signedBeacon(
+            client.post(ENDPOINT),
+            visit({ path: `/checkout/success?order_number=1&order_key=${key}`, order_key: key }),
+        );
+        await signedBeacon(
+            client.post(ENDPOINT),
+            visit({ visitor_id: "reloaderCCCCCCCCCCCCCCC", path: "/checkout/success", order_key: key }),
+        );
 
         const rows = await sessions();
         assert.equal(Number(rows[0].order_id), Number(order.id));
@@ -162,9 +166,22 @@ test.group("POST /api/v1/storefront/visits — ingestion", (group) => {
     });
 
     test("an order key on any other page is ignored, and unknown keys link nothing", async ({ client, assert }) => {
-        await client.post(ENDPOINT).json(visit({ path: "/account", order_key: "abcdef0123456789abcdef0123456789" }));
-        await client.post(ENDPOINT).json(visit({ path: "/checkout/success", order_key: "ffffffffffffffffffffffffffffffff" }));
+        await signedBeacon(client.post(ENDPOINT), visit({ path: "/account", order_key: "abcdef0123456789abcdef0123456789" }));
+        await signedBeacon(
+            client.post(ENDPOINT),
+            visit({ path: "/checkout/success", order_key: "ffffffffffffffffffffffffffffffff" }),
+        );
         const rows = await sessions();
         assert.isNull(rows[0].order_id);
+    });
+});
+
+test.group("POST /api/v1/storefront/visits — only the storefront server (security review finding 5)", (group) => {
+    group.each.setup(clearAnalytics);
+
+    test("an unsigned or wrongly signed pageview is refused and writes nothing", async ({ client, assert }) => {
+        (await client.post(ENDPOINT).json(visit())).assertStatus(401);
+        (await signedBeacon(client.post(ENDPOINT), visit(), "another-secret-0123456789abcdef0123456")).assertStatus(401);
+        assert.lengthOf(await sessions(), 0);
     });
 });

@@ -59,9 +59,8 @@ function Deals({ section, context }: LandingProps) {
         <DealsRail
             title={titleOr(section, context, t("dealsIn", { name: category.node.name }))}
             products={landing.deals}
-            endsAt={soonestSaleEnd(landing.deals, landing.now)}
+            endsAt={soonestSaleEnd(landing.deals)}
             href={categoryListingHref(category.pathname, { on_sale: "1" })}
-            now={landing.now}
         />
     );
 }
@@ -113,7 +112,6 @@ function Newest({ section, context }: LandingProps) {
             icon={Sparkles}
             products={landing.newest}
             href={categoryListingHref(category.pathname, { sort: "newest" })}
-            now={landing.now}
         />
     );
 }
@@ -128,7 +126,6 @@ function Featured({ section, context }: LandingProps) {
             icon={Star}
             products={landing.featured}
             href={categoryListingHref(category.pathname, { featured: "1" })}
-            now={landing.now}
             variant="boxed"
         />
     );

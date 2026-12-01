@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -105,6 +106,16 @@ export function nextDevAllowedOrigins(meta: SpinMeta): string {
     return origins.join(",");
 }
 
+/**
+ * The storefront revalidation webhook secret shared by this spin's api (sender) and web (receiver).
+ * Derived from the spin's app key, so it is stable across re-renders and never a fixed literal.
+ */
+export function storefrontRevalidateSecret(meta: SpinMeta): string {
+    return createHash("sha256")
+        .update(`${requireSecret(meta, "appKey")}:storefront-revalidate`)
+        .digest("hex");
+}
+
 /** Render `apps/api/.env`. */
 export function renderApiEnv(meta: SpinMeta): string {
     const meiliPort = requirePort(meta, "meilisearch");
@@ -152,6 +163,9 @@ export function renderApiEnv(meta: SpinMeta): string {
         "CACHE_DRIVER=redis",
         `MEILISEARCH_HOST=http://${HOST_LOOPBACK}:${meiliPort}`,
         `MEILISEARCH_API_KEY=${requireSecret(meta, "meiliMasterKey")}`,
+        /** API → storefront cache revalidation: the spin's web app on its host port. */
+        `STOREFRONT_INTERNAL_URL=http://localhost:${meta.ports.web}`,
+        `STOREFRONT_REVALIDATE_SECRET=${storefrontRevalidateSecret(meta)}`,
         ...mediaStorageEnv(meta),
         ...observabilityEnv(meta),
         `SPIN_API_LOG_PATH=${apiNdjsonLogFile(meta.worktreePath)}`,
@@ -222,6 +236,7 @@ export function renderWebEnv(meta: SpinMeta): string {
         `NEXT_PUBLIC_SITE_URL=http://localhost:${meta.ports.web}`,
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
         "NEXT_PUBLIC_SHOPS_ROOT=shops.localhost",
+        `STOREFRONT_REVALIDATE_SECRET=${storefrontRevalidateSecret(meta)}`,
         "",
     ].join("\n");
 }

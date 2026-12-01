@@ -1,7 +1,7 @@
 import Image from "next/image";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { bannerTarget } from "../lib/banners";
 import type { TitleAttrs } from "../product/product-rail";
@@ -72,10 +72,10 @@ export function Story({
                     </p>
                 ) : null}
                 {button && target?.kind === "internal" ? (
-                    <Link href={target.href as never} className={button}>
+                    <ShopLink href={target.href as never} className={button}>
                         <span {...attrs?.cta}>{cta}</span>
                         <ChevronForward className="size-4" />
-                    </Link>
+                    </ShopLink>
                 ) : null}
                 {button && target?.kind === "external" ? (
                     <a href={target.href} rel="noopener" className={button}>

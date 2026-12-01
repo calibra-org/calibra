@@ -6,9 +6,11 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
-import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
+import { IconLink } from "../ui/button";
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
 import { LazyAccountMenu } from "./desktop-lazy";
@@ -115,7 +117,7 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
     const badge = localizedCountLabel(count, locale);
     if (hideOnCart && pathname === "/cart") return null;
     return (
-        <Link
+        <ShopLink
             href="/cart"
             aria-label={count > 0 ? t("cartWithCount", { count }) : t("nav.cart")}
             className={cn(iconButtonClasses({ size: "lg" }), className)}
@@ -129,7 +131,7 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
                     {badge}
                 </span>
             ) : null}
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -145,17 +147,32 @@ export function AccountMenu() {
 
     if (!session) {
         return (
-            <Link
+            <ShopLink
                 href={`/login?next=${encodeURIComponent(pathname)}`}
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
                 {t("signInOrUp")}
-            </Link>
+            </ShopLink>
         );
     }
 
     return <LazyAccountMenu session={session} />;
+}
+
+/**
+ * The phone home header's account button: the account area for a signed-in shopper, sign-in for a
+ * guest. Reads the session from the query cache (seeded after the cached shell streams), so the
+ * header itself stays the same for every shopper.
+ */
+export function MobileAccountLink() {
+    const t = useTranslations("bazaar.shell");
+    const { signedIn } = useSession();
+    return (
+        <IconLink href={signedIn ? "/account" : "/login"} label={signedIn ? t("nav.account") : t("signIn")} size="lg">
+            <UserRound aria-hidden="true" className="size-6" />
+        </IconLink>
+    );
 }
 
 /** The mobile inner-page back button: history back when there is history, else home. */

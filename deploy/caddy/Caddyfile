@@ -110,7 +110,7 @@
 	# A browser holding a Composer editor cookie gets private renders (the draft). Next replaces any
 	# Vary a page sets, so the edge appends `Vary: Cookie` after the response is built: no shared
 	# cache may ever key an editor render the same as a shopper's.
-	@composer_editor header_regexp Cookie (?:^|;\s*)(?:__Host-)?calibra_editor=
+	@composer_editor header_regexp Cookie (?:^|;\s*)(?:(?:__Host-)?calibra_editor|__prerender_bypass)=
 	header @composer_editor {
 		+Vary Cookie
 		defer
@@ -128,6 +128,11 @@ api.{$CALIBRA_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import block-internal
+
+	# Audience beacons are forwarded by the storefront server over the internal network (signed, see
+	# StorefrontBeaconMiddleware); nobody on the internet calls them directly.
+	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/*
+	respond @beacons 404
 
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
 	request_body {

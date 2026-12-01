@@ -7,11 +7,16 @@ export const vazirmatn = Vazirmatn({
     display: "swap",
 });
 
-/** Latin fallback font. */
+/**
+ * Latin fallback font. Not preloaded: Vazirmatn (first in the stack) draws Latin runs itself, so
+ * Inter is only a fallback, and preloading its file competed with the LCP image on every page. The
+ * `@font-face` still loads it on demand if a glyph ever falls through.
+ */
 export const inter = Inter({
     subsets: ["latin"],
     variable: "--font-inter",
     display: "swap",
+    preload: false,
 });
 
 /** Both font CSS-variable classes, applied to `<html>` by every root layout. */

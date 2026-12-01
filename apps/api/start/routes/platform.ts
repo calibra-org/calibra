@@ -25,6 +25,7 @@ const InvoicesController = () => import("#controllers/platform/invoices_controll
 const PaymentsController = () => import("#controllers/platform/payments_controller");
 const HealthController = () => import("#controllers/platform/health_controller");
 const InfrastructureController = () => import("#controllers/platform/infrastructure_controller");
+const PlatformVitalsController = () => import("#controllers/platform/vitals_controller");
 
 router
     .group(() => {
@@ -73,6 +74,7 @@ router
                     .as("platform.tenants.domains.recheck");
 
                 router.get("/tenants/:id/usage", [InfrastructureController, "tenantUsage"]).as("platform.tenants.usage");
+                router.get("/tenants/:id/vitals", [PlatformVitalsController, "tenant"]).as("platform.tenants.vitals");
                 router.get("/tenants/:id/health", [HealthController, "show"]).as("platform.tenants.health.show");
                 router
                     .post("/tenants/:id/health/recompute", [HealthController, "recompute"])
@@ -131,6 +133,7 @@ router
                             .as("platform.infrastructure.timeseries");
                         router.get("/tenants", [InfrastructureController, "tenants"]).as("platform.infrastructure.tenants");
                         router.get("/events", [InfrastructureController, "events"]).as("platform.infrastructure.events");
+                        router.get("/vitals", [PlatformVitalsController, "fleet"]).as("platform.infrastructure.vitals");
                     })
                     .prefix("/infrastructure");
 

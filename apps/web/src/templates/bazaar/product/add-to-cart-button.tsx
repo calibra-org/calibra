@@ -3,8 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { addToCart } from "#/actions/cart";
-import { useCartAction } from "#/lib/client/use-cart";
+import { useAddToCart } from "#/lib/client/use-cart";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { Spinner } from "../ui/spinner";
@@ -19,7 +18,7 @@ import { useToast } from "../ui/toast";
 export function AddToCartButton({ productId, name, className }: { productId: number; name: string; className?: string }) {
     const t = useTranslations("bazaar.common");
     const toast = useToast();
-    const add = useCartAction(addToCart);
+    const add = useAddToCart();
     return (
         <button
             type="button"

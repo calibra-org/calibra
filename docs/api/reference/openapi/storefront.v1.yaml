@@ -243,6 +243,9 @@ paths:
     /api/v1/storefront/visits:
         post:
             $ref: "./storefront/paths/tenant/visits.post.yaml"
+    /api/v1/storefront/vitals:
+        post:
+            $ref: "./storefront/paths/tenant/vitals.post.yaml"
 
     /api/v1/storefront/deals:
         get:
@@ -263,6 +266,16 @@ paths:
     /api/v1/products:
         get:
             $ref: "./storefront/paths/catalog/products.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/products/facets:
+        get:
+            $ref: "./storefront/paths/catalog/products-facets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/products/batch:
+        get:
+            $ref: "./storefront/paths/catalog/products-batch.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/products/{slug}:
@@ -287,6 +300,11 @@ paths:
             $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.put.yaml"
         delete:
             $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.delete.yaml"
+    /api/v1/search/suggest:
+        get:
+            $ref: "./storefront/paths/catalog/search-suggest.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/categories:
         get:
             $ref: "./storefront/paths/catalog/categories.get.yaml"

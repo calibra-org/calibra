@@ -3243,7 +3243,7 @@ export class ProductVariationSchema extends BaseModel {
 }
 
 export class ProductSchema extends BaseModel {
-  static $columns = ['attributes', 'catalogVisibility', 'createdAt', 'defaultVariationId', 'deletedAt', 'downloadable', 'externalUrl', 'featured', 'globalUniqueId', 'gtin', 'heightMm', 'id', 'lengthMm', 'menuOrder', 'posAvailable', 'regularPrice', 'reviewsAllowed', 'saleEndsAt', 'salePrice', 'saleStartsAt', 'shippingClassId', 'sku', 'soldIndividually', 'status', 'taxClassId', 'taxStatus', 'tenantId', 'type', 'updatedAt', 'virtual', 'weightGrams', 'widthMm'] as const
+  static $columns = ['attributes', 'catalogVisibility', 'createdAt', 'currentPrice', 'defaultVariationId', 'deletedAt', 'downloadable', 'externalUrl', 'featured', 'globalUniqueId', 'gtin', 'heightMm', 'id', 'lengthMm', 'menuOrder', 'posAvailable', 'ratingAverage', 'regularPrice', 'reviewCount', 'reviewsAllowed', 'saleEndsAt', 'salePrice', 'saleStartsAt', 'shippingClassId', 'sku', 'soldIndividually', 'status', 'taxClassId', 'taxStatus', 'tenantId', 'type', 'updatedAt', 'virtual', 'weightGrams', 'widthMm'] as const
   $columns = ProductSchema.$columns
   @column()
   declare attributes: any
@@ -3251,6 +3251,8 @@ export class ProductSchema extends BaseModel {
   declare catalogVisibility: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare currentPrice: bigint | number | null
   @column()
   declare defaultVariationId: bigint | number | null
   @column.dateTime()
@@ -3276,7 +3278,11 @@ export class ProductSchema extends BaseModel {
   @column()
   declare posAvailable: boolean
   @column()
+  declare ratingAverage: string | null
+  @column()
   declare regularPrice: bigint | number | null
+  @column()
+  declare reviewCount: number
   @column()
   declare reviewsAllowed: boolean
   @column.dateTime()

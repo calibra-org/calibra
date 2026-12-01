@@ -85,6 +85,41 @@
             }
         },
         {
+            "files": ["apps/web/src/**"],
+            "rules": {
+                "calibra/no-request-api-in-cache": "error"
+            }
+        },
+        {
+            "files": ["apps/web/src/lib/data/public/**"],
+            "rules": {
+                "calibra/public-loader-shape": "error"
+            }
+        },
+        {
+            "files": [
+                "apps/web/src/app/bazaar/**",
+                "apps/web/src/templates/bazaar/**",
+                "apps/web/src/composer/runtime/**",
+                "apps/web/src/lib/page-models/**"
+            ],
+            "rules": {
+                "calibra/no-render-clock": "error"
+            }
+        },
+        {
+            "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
+            "rules": {
+                "calibra/bazaar-shop-link": "error"
+            }
+        },
+        {
+            "files": ["apps/web/src/templates/bazaar/ui/link.tsx"],
+            "rules": {
+                "calibra/bazaar-shop-link": "off"
+            }
+        },
+        {
             "files": ["apps/web/src/composer/editor/**"],
             "rules": {
                 "calibra/composer-lazy-boundary": "off",
@@ -121,7 +156,7 @@
             }
         },
         {
-            "files": ["apps/*/src/lib/api.ts"],
+            "files": ["apps/*/src/lib/api.ts", "apps/web/src/lib/data/public/client.ts"],
             "rules": {
                 "calibra/no-direct-sdk-imports": "off"
             }

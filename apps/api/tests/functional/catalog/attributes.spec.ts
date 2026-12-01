@@ -69,4 +69,35 @@ test.group("Catalog attributes", (group) => {
         response.assertAgainstApiSpec();
         assert.equal(response.body().data[0].name, "پنبه");
     });
+
+    test("include=terms embeds every attribute's terms in one call", async ({ client, assert }) => {
+        const material = await createAttributeWithTerm({
+            code: "material",
+            attrFa: "متریال",
+            attrEn: "Material",
+            term: { fa: "پنبه", en: "Cotton", slug: "cotton" },
+        });
+        const size = await createAttributeWithTerm({
+            code: "size",
+            attrFa: "سایز",
+            attrEn: "Size",
+            term: { fa: "بزرگ", en: "Large", slug: "large" },
+        });
+        const response = await client.get("/api/v1/attributes?include=terms").header("Accept-Language", "en");
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const rows = response.body().data as { id: number; terms: { name: string; attribute_id: number }[] }[];
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        assert.deepEqual(
+            byId.get(Number(material.attribute.id))?.terms.map((term) => term.name),
+            ["Cotton"],
+        );
+        assert.deepEqual(
+            byId.get(Number(size.attribute.id))?.terms.map((term) => term.name),
+            ["Large"],
+        );
+
+        const plain = await client.get("/api/v1/attributes").header("Accept-Language", "en");
+        assert.notProperty(plain.body().data[0], "terms");
+    });
 });

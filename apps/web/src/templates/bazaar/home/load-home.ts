@@ -57,22 +57,23 @@ export interface HomeTop {
  * The deals band reads the API's deals block: the shop's curated live deals in its own order, else
  * (fallback on) today's on-sale products soonest-ending first, else nothing — the band hides.
  */
-export async function loadHomeTop(_now: number): Promise<HomeTop> {
-    const [featured, newest, deals, catalog, placements] = await Promise.all([
+export async function loadHomeTop(): Promise<HomeTop> {
+    const [featured, newestPage, deals, placements] = await Promise.all([
         /** The same queries as the lower rails (`loadHomeRails`), so each is fetched once per render. */
         productRail(FEATURED_RAIL),
-        productRail(NEWEST_RAIL),
+        /** The unfiltered newest list also counts the whole catalog (`meta.total`): no separate count probe. */
+        listProducts(NEWEST_RAIL).catch(() => null),
         getDeals(null, 16),
-        listProducts({ limit: 1 }).catch(() => null),
         getPlacements(),
     ]);
+    const newest = newestPage?.data ?? [];
     return {
         placements,
         hero: pickHeroProducts(featured.map(toHeroProduct), newest.map(toHeroProduct)),
         deals: deals.products.map(toCardProduct),
         dealsEndAt: deals.ends_at,
         dealCount: deals.source === "none" ? 0 : deals.total,
-        productCount: catalog?.meta.total ?? null,
+        productCount: newestPage?.meta.total ?? null,
     };
 }
 
@@ -94,7 +95,7 @@ export async function loadHomeCategories(tree: readonly CategoryNode[]): Promise
     };
 }
 
-/** The lower rails: featured picks, newest, brands and (signed in) the recently viewed list. */
+/** The lower rails: featured picks, curated collections, newest and brands (public data only). */
 export interface HomeRails {
     /** The automatic picks rail; empty when curated collection rails replace it or the fallback is off. */
     featured: CardProduct[];
@@ -105,16 +106,13 @@ export interface HomeRails {
     brands: BrandTileData[];
     /** How many named brands the shop has. */
     brandCount: number;
-    /** A signed-in shopper's views from the API; `null` for guests (their list is in the browser). */
-    recent: CardProduct[] | null;
 }
 
 export async function loadHomeRails(): Promise<HomeRails> {
-    const [featured, newest, brands, me, curated] = await Promise.all([
+    const [featured, newest, brands, curated] = await Promise.all([
         productRail(FEATURED_RAIL),
         productRail(NEWEST_RAIL),
         getBrands().catch(() => []),
-        getMe().catch(() => null),
         getHomeCollections(),
     ]);
     const collections = curated.rails.map((rail) => ({
@@ -124,7 +122,6 @@ export async function loadHomeRails(): Promise<HomeRails> {
     }));
     /** Curated home collections replace the automatic picks; with none live they come back unless switched off. */
     const showPicks = collections.length === 0 && curated.fallback_enabled;
-    const recent = me ? (await getRecentlyViewed(12).catch(() => [])).map((row) => toCardProduct(row.product)) : null;
     const named = toBrandTiles(brands);
     return {
         featured: showPicks ? featured.map(toCardProduct) : [],
@@ -132,6 +129,16 @@ export async function loadHomeRails(): Promise<HomeRails> {
         newest: newest.map(toCardProduct),
         brands: [...named.filter((b) => b.image), ...named.filter((b) => !b.image)].slice(0, 18),
         brandCount: named.length,
-        recent,
     };
+}
+
+/**
+ * PERSONAL, kept apart from the public loaders above so they can be cached per shop: a signed-in
+ * shopper's recently viewed products from the API, `null` for guests (their list lives in the
+ * browser and loads after mount).
+ */
+export async function loadHomeRecent(): Promise<CardProduct[] | null> {
+    const me = await getMe().catch(() => null);
+    if (!me) return null;
+    return (await getRecentlyViewed(12).catch(() => [])).map((row) => toCardProduct(row.product));
 }

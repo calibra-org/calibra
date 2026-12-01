@@ -3,12 +3,11 @@
 import { ArrowRight, Clock, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useMoney } from "#/components/money";
+import { useCurrentQuery as useSharedCurrentQuery } from "#/lib/client/current-query";
 import { useProductList } from "#/lib/client/use-infinite-products";
-import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -20,15 +19,13 @@ import { ChevronForward } from "../ui/layout";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 
-import { type SearchBrand, type SearchController, useSearchController } from "./use-search-controller";
+import { type SearchController, useSearchController } from "./use-search-controller";
 
 const BEST_SELLERS = { sort: "popularity" } as const;
 
 /** What the empty search shows and searches over: the shop's category tree (roots are the "popular" chips). */
 export interface SearchData {
     tree: CategoryNode[];
-    /** Brands matched by name while typing (optional; no brand rows without it). */
-    brands?: SearchBrand[];
 }
 
 /** The results list (shared by panel and overlay): idle suggestions, or live rows while typing. */
@@ -263,11 +260,9 @@ export function SearchInput({
     );
 }
 
-/** The query the current page searched for (`/search?q=…`), so the box shows it. */
+/** The query the current page searched for (`/search?q=…`), so the box shows it (`lib/client/current-query.ts`). */
 export function useCurrentQuery(): string {
-    const pathname = usePathname();
-    const params = useSearchParams();
-    return pathname === "/search" ? (params.get("q") ?? "") : "";
+    return useSharedCurrentQuery();
 }
 
 /**
@@ -275,7 +270,7 @@ export function useCurrentQuery(): string {
  * recent + popular chips and best sellers while empty, category and product suggestions while
  * typing. `/` or Ctrl/⌘+K focuses it from anywhere; Esc clears, then closes.
  */
-export function SearchPanel({ tree, brands, className }: SearchData & { className?: string }) {
+export function SearchPanel({ tree, className }: SearchData & { className?: string }) {
     const listId = useId();
     const [open, setOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -283,7 +278,6 @@ export function SearchPanel({ tree, brands, className }: SearchData & { classNam
     const current = useCurrentQuery();
     const controller = useSearchController({
         tree,
-        brands,
         onDone: () => {
             setOpen(false);
             inputRef.current?.blur();
@@ -353,7 +347,6 @@ const SearchOverlayDialog = dynamic(loadOverlay, { ssr: false });
  */
 export function SearchOverlay({
     tree,
-    brands,
     variant = "home",
     brandSlot,
     className,
@@ -404,7 +397,7 @@ export function SearchOverlay({
                 )}
                 {variant === "icon" ? null : <span className="sr-only">{t("search")}</span>}
             </button>
-            {mounted ? <SearchOverlayDialog tree={tree} brands={brands} open={open} onOpenChange={setOpen} /> : null}
+            {mounted ? <SearchOverlayDialog tree={tree} open={open} onOpenChange={setOpen} /> : null}
         </>
     );
 }

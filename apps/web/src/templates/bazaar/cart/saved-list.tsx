@@ -9,9 +9,9 @@ import { snapshotLabels } from "#/lib/cart";
 import { useCartActions } from "#/lib/client/use-cart";
 import type { CartSavedItem } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { savedPriceChange, savedRowState } from "#/lib/saved-items";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { ProductImage } from "../product/product-image";
 import { Amount } from "../ui/amount";
@@ -104,20 +104,20 @@ function SavedTile({ item, onMoved }: { item: CartSavedItem; onMoved: () => void
 
     return (
         <li data-testid="saved-row" className={cn("flex flex-col gap-2 bg-surface p-3", busy === "remove" && "opacity-50")}>
-            <Link
+            <ShopLink
                 href={href}
                 tabIndex={-1}
                 aria-hidden="true"
                 className={cn("relative block aspect-square w-full", blocked && "opacity-50 grayscale")}
             >
                 <ProductImage src={item.image} alt={name} sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw" />
-            </Link>
-            <Link
+            </ShopLink>
+            <ShopLink
                 href={href}
                 className={cn("line-clamp-2 h-[2lh] text-body-sm font-medium text-foreground hover:text-accent-ink", FOCUS_RING)}
             >
                 {name}
-            </Link>
+            </ShopLink>
             {labels.length > 0 ? <p className="truncate text-caption text-muted-foreground">{labels.join(" · ")}</p> : null}
             <div className="flex min-h-6 items-center justify-end">
                 {item.current_price !== null ? (

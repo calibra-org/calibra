@@ -1,3 +1,4 @@
+import { draftMode } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
@@ -10,6 +11,7 @@ import {
     readLimited,
 } from "#/composer/runtime/bff";
 import { editorCookie, editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
+import { EDITOR_SCOPE_COOKIE } from "#/composer/runtime/editor-scope";
 import { apiOrigin } from "#/lib/api";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
@@ -93,6 +95,9 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
     const { name, ...attributes } = editorCookie(secure);
     if (upstream.status === 401 || (matched.route.endsSession && upstream.ok)) {
         response.cookies.set(name, "", { ...attributes, maxAge: 0 });
+        /** The session is over: this browser reads the shared cache again. */
+        (await draftMode()).disable();
+        response.cookies.set(EDITOR_SCOPE_COOKIE, "", { httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: 0 });
     } else if (upstream.ok) {
         response.cookies.set(name, token, attributes);
     }

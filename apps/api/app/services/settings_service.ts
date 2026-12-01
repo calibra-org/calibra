@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import { DateTime } from "luxon";
 
 import Setting, { type SettingValueType } from "#models/setting";
+import { afterCommit, CacheInvalidation } from "#services/cache_invalidation";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { currentTenantId, maybeTenantContext, maybeTenantId } from "#services/tenant_context";
 
@@ -91,7 +92,12 @@ export default class SettingsService {
      * settings group and cache key makes the tag layer unnecessary here.
      */
     async invalidate(group: string, _key?: string): Promise<void> {
-        await cache.delete({ key: CacheKeys.settings.group(group, maybeTenantId()) });
+        const key = CacheKeys.settings.group(group, maybeTenantId());
+        /** After commit: a concurrent read must not refill the slot from the pre-commit rows. */
+        await afterCommit(async () => {
+            await cache.delete({ key });
+        });
+        await CacheInvalidation.settingsChanged(maybeTenantId(), group);
     }
 
     /** Drop every settings cache entry. Used by tests that need a fully cold cache. */

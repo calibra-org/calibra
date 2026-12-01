@@ -12,9 +12,14 @@ import {
     type DayRange,
     toDayRange,
 } from "#services/audience/report";
+import { computeVitalsReport } from "#services/audience/vitals_report";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
-import { currentTenantId } from "#services/tenant_context";
-import { adminAudienceTableValidator, adminReportStatsValidator } from "#validators/admin/report_validator";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
+import {
+    adminAudienceTableValidator,
+    adminAudienceVitalsValidator,
+    adminReportStatsValidator,
+} from "#validators/admin/report_validator";
 
 const TABLE_PAGE_LIMIT = 25;
 const CSV_ROW_CAP = 10_000;
@@ -92,6 +97,28 @@ export default class AudienceReportController {
             );
         }
         return this.cached(`audience-pages-${kind}`, range, options, kind, () => computeAudiencePages(range, kind, options));
+    }
+
+    /**
+     * The Speed card: real-user Web Vitals over the window — p75 per metric with its rating and the
+     * previous window's p75, good / needs-improvement / poor counts, per device and page type, the
+     * worst pages and the daily p75 trend. Same caching as the other Audience reads (the rollup
+     * busts `adminAudience`).
+     */
+    async vitals(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(adminAudienceVitalsValidator);
+        const range = this.range(payload.date_from, payload.date_to);
+        const tenantId = currentTenantId();
+        return cache.getOrSet({
+            key: CacheKeys.admin.report(tenantId, "audience-vitals", { ...range }, "any"),
+            ttl: "2m",
+            grace: "1h",
+            tags: [CacheTags.adminAudience(tenantId)],
+            factory: async () => ({
+                ...(await computeVitalsReport(currentTrx(), Number(tenantId), range)),
+                generated_at: DateTime.utc().toISO(),
+            }),
+        });
     }
 
     private cached<T>(

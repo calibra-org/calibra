@@ -1,7 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
-
+import { refreshServerRendered } from "#/actions/refresh-render";
 import { type ActionResult, fail, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import type { ProductAlert } from "#/lib/data";
@@ -43,7 +42,7 @@ export async function cancelAlert(id: number): Promise<ActionResult<null>> {
     try {
         const api = await apiServer();
         await api.storefront.DELETE("/api/v1/account/product-alerts/{id}", { params: { path: { id } } });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");

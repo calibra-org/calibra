@@ -3,8 +3,8 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import type { CardProduct } from "#/lib/client/card-product";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import type { PriceBucket } from "../lib/filter-model";
@@ -27,7 +27,7 @@ export function SubcategoryTiles({ title, nodes, className }: { title: string; n
             <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] lg:gap-4 lg:overflow-visible lg:px-0">
                 {nodes.map((node) => (
                     <li key={node.id} className="w-21 shrink-0 lg:w-auto">
-                        <Link
+                        <ShopLink
                             href={node.href}
                             className={cn("group flex flex-col items-center gap-2 rounded-tile p-1 text-center", FOCUS_RING)}
                         >
@@ -47,7 +47,7 @@ export function SubcategoryTiles({ title, nodes, className }: { title: string; n
                             <span className="line-clamp-2 text-body-sm leading-5 font-medium text-foreground group-hover:text-accent-ink">
                                 {node.name}
                             </span>
-                        </Link>
+                        </ShopLink>
                     </li>
                 ))}
             </ul>
@@ -76,7 +76,7 @@ export function PriceTiles({
             <ul className="grid grid-cols-3 gap-2 lg:gap-4">
                 {buckets.map((bucket) => (
                     <li key={`${bucket.min}-${bucket.max}`}>
-                        <Link
+                        <ShopLink
                             href={hrefFor(bucket)}
                             className={cn(
                                 "flex h-full min-h-16 flex-col items-center justify-center gap-1 rounded-tile border border-divider bg-surface px-2 py-3 text-center text-body-sm font-bold text-foreground transition-colors hover:border-accent-ink hover:text-accent-ink lg:min-h-20 lg:flex-row lg:gap-2 lg:text-body",
@@ -85,7 +85,7 @@ export function PriceTiles({
                         >
                             <Icon aria-hidden="true" className="size-4 shrink-0 text-accent-ink" />
                             <span className="tabular-nums">{labelFor(bucket)}</span>
-                        </Link>
+                        </ShopLink>
                     </li>
                 ))}
             </ul>

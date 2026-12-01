@@ -1,0 +1,8 @@
+title: PlatformTenantVitals
+description: One shop's Speed report for the console, with the window it covers.
+allOf:
+    - $ref: "../../../common/components/schemas/AudienceVitalsReport.yaml"
+    - type: object
+      required: [range]
+      properties:
+          range: { type: string, enum: [7d, 28d, 90d] }

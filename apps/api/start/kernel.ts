@@ -11,6 +11,8 @@ server.errorHandler(() => import("#exceptions/handler"));
 
 server.use([
     () => import("#middleware/request_id_middleware"),
+    /** One access-log line + `X-Calibra-Cache` / `Server-Timing` per request; wraps the tenant commit. */
+    () => import("#middleware/access_log_middleware"),
     () => import("#middleware/container_bindings_middleware"),
     () => import("#middleware/force_json_response_middleware"),
     () => import("#middleware/detect_user_locale_middleware"),
@@ -44,4 +46,5 @@ export const middleware = router.named({
     cart: () => import("#middleware/cart_middleware"),
     idempotency: () => import("#middleware/idempotency_middleware"),
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),
+    storefrontBeacon: () => import("#middleware/storefront_beacon_middleware"),
 });

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 
 import { CART_COOKIE, cartToken, persistCartToken, sessionToken } from "#/lib/session";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
+import { isProxyMarked, PROXY_MARK_HEADER } from "#/lib/tenant/proxy-mark";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
 /**
@@ -33,12 +34,14 @@ const API_TIMEOUT_MS = 15_000;
 /**
  * The tenant ref for this request: the proxy's header, or the Host. Route handlers under `/api` sit
  * outside the proxy, so a tenant header there came from the browser, not the proxy: they pass
- * `fromHost` and the Host alone decides the shop.
+ * `fromHost` and the Host alone decides the shop. The header is read only on a request the proxy
+ * marked (`proxy-mark.ts`); on any other request the Host decides.
  */
 async function tenantRef(fromHost: boolean): Promise<string | null> {
     const store = await headers();
     const host = tenantRefFor(resolveHost(store.get("host"), SHOPS_ROOT));
-    return fromHost ? host : (store.get(TENANT_HEADER) ?? host);
+    if (fromHost || !isProxyMarked(store.get(PROXY_MARK_HEADER))) return host;
+    return store.get(TENANT_HEADER) ?? host;
 }
 
 /**

@@ -1,15 +1,16 @@
 import { formatDeliveryRange } from "@calibra/shared/delivery-estimate";
 import { CalendarClock, Download, PackageCheck, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { getMoneyConfig } from "#/lib/data";
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatPrice, localizeTextDigits } from "#/lib/format";
-import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
+import { loadShippingEstimate, type ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { DeliverTo, type DeliverToData } from "../shell/deliver-to";
+import { getShellDeliverTo } from "../shell/load-shell";
 
 function Row({
     icon: Icon,
@@ -41,23 +42,46 @@ function Row({
  * digital delivery), rendered on the server and slotted into the desktop buy box and the phone's
  * services card. Rows without data are left out.
  */
-export async function ServiceRows({
-    warranty,
-    digital,
-    estimate,
-    deliverTo,
-}: {
-    warranty: string | null | undefined;
-    digital: boolean;
-    estimate: ShippingEstimateModel | null;
-    deliverTo: DeliverToData;
-}) {
-    const [t, td, locale, money] = await Promise.all([
-        getTranslations("bazaar.pdp"),
+/**
+ * The shipping row for the shopper's deliver-to choice: reads their cookie / address book and prices
+ * shipping for it, so it is a hole of the cached product page and streams in after it.
+ */
+async function DeliveryRowLive({ price }: { price: number }) {
+    const [td, locale, money, estimate, deliverTo] = await Promise.all([
         getTranslations("delivery"),
         getLocale(),
         getMoneyConfig(),
+        loadShippingEstimate(price),
+        getShellDeliverTo(),
     ]);
+    return deliveryRow({ estimate, deliverTo, td, price: (minCost) => formatPrice(minCost, money, locale), locale });
+}
+
+/** The delivery row's box while the shopper's estimate streams in (no layout shift). */
+function DeliveryRowPlaceholder() {
+    return (
+        <Row icon={Truck}>
+            <span aria-hidden="true" className="h-4 w-44 max-w-full animate-pulse rounded-control bg-muted" />
+            <span aria-hidden="true" className="h-3.5 w-32 max-w-full animate-pulse rounded-control bg-muted" />
+        </Row>
+    );
+}
+
+/**
+ * Warranty, digital delivery or the shipping estimate. The page around it is cached per shop; the
+ * shipping row depends on the shopper's deliver-to choice, so it is a `<Suspense>` hole.
+ */
+export async function ServiceRows({
+    warranty,
+    digital,
+    price,
+}: {
+    warranty: string | null | undefined;
+    digital: boolean;
+    /** The product's current price (the estimate's basket amount). */
+    price: number;
+}) {
+    const [t, locale] = await Promise.all([getTranslations("bazaar.pdp"), getLocale()]);
     return (
         <>
             {warranty ? (
@@ -70,7 +94,9 @@ export async function ServiceRows({
                     <span className="font-medium text-foreground">{t("digital")}</span>
                 </Row>
             ) : (
-                deliveryRow({ estimate, deliverTo, td, price: (minCost) => formatPrice(minCost, money, locale), locale })
+                <Suspense fallback={<DeliveryRowPlaceholder />}>
+                    <DeliveryRowLive price={price} />
+                </Suspense>
             )}
         </>
     );

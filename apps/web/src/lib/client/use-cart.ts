@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -9,7 +10,6 @@ import {
     applyCoupon,
     type CartResult,
     moveSavedToCart,
-    reloadCart,
     removeCartLine,
     removeCoupon,
     removeSaved,
@@ -23,26 +23,36 @@ import { cartItemCount, clampToLimit, type LineStateLike } from "#/lib/cart";
 import type { Cart } from "#/lib/data";
 import { useActionRunner } from "#/lib/use-action";
 
+import { bffUrl, fetchBff } from "./bff";
 import { keys } from "./keys";
+import { cartQueryEnabled, shouldOpenCart } from "./query-policy";
 
 /** How long a quantity stepper waits for the shopper to stop tapping before it saves. */
 export const QUANTITY_SETTLE_MS = 450;
 
+/** The cart as the storefront's GET route handler reads it (`null`: this browser has none yet). */
+export function fetchCart(locale: string, signal?: AbortSignal): Promise<Cart | null> {
+    return fetchBff<Cart | null>(bffUrl("/api/cart", locale), signal);
+}
+
 /**
- * The shopper's cart. Seeded from the layout's `getCart()` (no request on load) and replaced by every
- * cart mutation's result, so every badge, mini-cart and summary on the page agrees. `refetch()`
- * re-reads it through the `reloadCart` action (the "try again" after a failed sync).
+ * The shopper's cart. Seeded once by `SessionSeed` from the layout's `getCart()` (no request on
+ * load) and replaced by every cart mutation's result, so every badge, mini-cart and summary on the
+ * page agrees without a server re-render. Never refetched on its own, except after the tab was
+ * hidden for a while (`QueryProvider`: another tab may have changed it). `refetch()` re-reads it
+ * through `GET /api/cart` (the "try again" after a failed sync). Until the seed hole lands the
+ * query stays idle (`cartQueryEnabled`): the shell's badge mounts first and must not fetch what the
+ * hole is already streaming.
  */
 export function useCart(): { cart: Cart | null; count: number; refetch: () => Promise<unknown>; isFetching: boolean } {
+    const locale = useLocale();
+    const client = useQueryClient();
     const { data, refetch, isFetching } = useQuery<Cart | null>({
         queryKey: keys.cart(),
-        queryFn: async () => {
-            const result = await reloadCart();
-            if (!result.ok) throw new Error(result.error);
-            return result.data;
-        },
+        queryFn: ({ signal }) => fetchCart(locale, signal),
         staleTime: Number.POSITIVE_INFINITY,
         refetchOnMount: false,
+        enabled: cartQueryEnabled(client.getQueryState(keys.cart())?.dataUpdatedAt),
     });
     const cart = data ?? null;
     return { cart, count: cartItemCount(cart), refetch, isFetching };
@@ -79,12 +89,46 @@ export function useCartAction<A extends unknown[]>(
 }
 
 /**
+ * Open the browser's cart (`POST /api/cart`) when the cache says it has none yet, so the cart cookie
+ * is set by a route handler before the first add-to-cart action instead of by the action itself
+ * (a cookie set in a server action empties Next's whole router cache). Best effort: if it fails the
+ * action still creates the cart.
+ */
+async function openCartIfNone(client: QueryClient, locale: string): Promise<void> {
+    if (!shouldOpenCart(client.getQueryData(keys.cart()))) return;
+    try {
+        const response = await fetch(bffUrl("/api/cart", locale), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        if (response.ok) client.setQueryData(keys.cart(), ((await response.json()) as { data: Cart | null }).data);
+    } catch {
+        /** The add-to-cart action creates the cart itself. */
+    }
+}
+
+/** `addToCart` that opens the cart first when this browser has none (see {@link openCartIfNone}). */
+export function useAddToCart(): { run: (input: Parameters<typeof addToCart>[0]) => Promise<CartResult>; isPending: boolean } {
+    const client = useQueryClient();
+    const locale = useLocale();
+    const add = useCallback(
+        async (input: Parameters<typeof addToCart>[0]) => {
+            await openCartIfNone(client, locale);
+            return addToCart(input);
+        },
+        [client, locale],
+    );
+    return useCartAction(add);
+}
+
+/**
  * Every cart write, bound to the cache. Each entry is a {@link useCartAction} — `run(...)` resolves
  * to the action's `CartResult`, `isPending` is per action.
  */
 export function useCartActions() {
     return {
-        add: useCartAction(addToCart),
+        add: useAddToCart(),
         updateLine: useCartAction(updateCartLine),
         removeLine: useCartAction(removeCartLine),
         acceptCurrentPrice: useCartAction(acceptCurrentPrice),

@@ -7,9 +7,6 @@ import { EDITOR_UI_LOCALE_COOKIE, editorUiLocale } from "#/composer/runtime/edit
 import { getEditorSession } from "#/lib/data";
 import { composerMessages } from "#/lib/i18n/composer-messages";
 
-/** Never cached: the editor is per session. */
-export const dynamic = "force-dynamic";
-
 /** The tab title: the feature's one name ("Shop design"), in the editor's language. */
 export async function generateMetadata(): Promise<Metadata> {
     const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);

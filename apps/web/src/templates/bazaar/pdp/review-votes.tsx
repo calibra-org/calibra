@@ -4,6 +4,7 @@ import { Info, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
+import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import { useReviewVote } from "#/lib/client/use-review-vote";
 import type { Review } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
@@ -40,6 +41,15 @@ function toThumb(vote: ReviewVote): Thumb | null {
  * disabled, with a visible "your review" note and the reason in a tooltip.
  */
 export function ReviewVotes({ review, viewer, className }: { review: Review; viewer: ReviewViewer; className?: string }) {
+    /**
+     * The cached page's reviews carry no `my_vote`; the shopper's own votes arrive with the page's
+     * viewer hole. Keyed by it, so the toggle starts over from the shopper's real vote when it lands.
+     */
+    const mine = usePdpViewer(viewer.productId).myVotes[review.id] ?? review.my_vote ?? null;
+    return <ReviewVotesFor key={String(mine)} review={{ ...review, my_vote: mine }} viewer={viewer} className={className} />;
+}
+
+function ReviewVotesFor({ review, viewer, className }: { review: Review; viewer: ReviewViewer; className?: string }) {
     const t = useTranslations("reviews");
     const locale = useLocale();
     const errorId = useId();

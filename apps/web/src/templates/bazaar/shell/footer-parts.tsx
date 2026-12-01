@@ -3,7 +3,7 @@
 import { ChevronUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Accordion } from "../ui/accordion";
 import { buttonClasses } from "../ui/styles";
@@ -43,9 +43,9 @@ export function FooterAccordion({ groups }: { groups: FooterLinkGroup[] }) {
                     <ul className="flex flex-col gap-3 ps-1">
                         {group.links.map((link) => (
                             <li key={link.href}>
-                                <Link href={link.href} className="text-body text-muted-foreground hover:text-accent-ink">
+                                <ShopLink href={link.href} className="text-body text-muted-foreground hover:text-accent-ink">
                                     {link.label}
-                                </Link>
+                                </ShopLink>
                             </li>
                         ))}
                     </ul>

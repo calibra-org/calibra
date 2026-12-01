@@ -15,21 +15,109 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 export interface TenantContext {
     tenantId: bigint;
-    trx: TransactionClientContract;
+    readonly trx: TransactionClientContract;
 }
 
-const storage = new AsyncLocalStorage<TenantContext>();
+/**
+ * Thrown when a lazily opened request reads the transaction before anything opened it. A lazy
+ * request (see {@link runWithLazyTenant}) only opens its transaction on a cache miss; code that
+ * touches the database outside a cached factory must `await ensureTenantTrx()` first.
+ */
+export class TenantTrxNotOpenError extends Error {
+    constructor() {
+        super("The tenant transaction is not open yet: await ensureTenantTrx() before touching the database");
+        this.name = "TenantTrxNotOpenError";
+    }
+}
+
+/**
+ * The live context object. An eager context (requests, jobs) is born with its transaction; a lazy
+ * one carries an opener and creates the transaction on first use, so a request answered entirely
+ * from the cache never runs `BEGIN` / `set_config` / `COMMIT`. Once the owner {@link close}s it, a
+ * late caller (a background cache refresh after the response) cannot open a transaction nobody
+ * would commit.
+ */
+export class TenantStore implements TenantContext {
+    #trx: TransactionClientContract | null;
+    #opening: Promise<TransactionClientContract> | null = null;
+    #closed = false;
+
+    constructor(
+        readonly tenantId: bigint,
+        trx: TransactionClientContract | null,
+        private readonly opener: (() => Promise<TransactionClientContract>) | null = null,
+    ) {
+        this.#trx = trx;
+    }
+
+    get trx(): TransactionClientContract {
+        if (this.#trx) return this.#trx;
+        throw new TenantTrxNotOpenError();
+    }
+
+    /** Whether the transaction exists (always true for an eager context). */
+    get isOpen(): boolean {
+        return this.#trx !== null;
+    }
+
+    /** The transaction, opening it once on first call for a lazy context. */
+    async ensure(): Promise<TransactionClientContract> {
+        if (this.#trx) return this.#trx;
+        if (this.#closed || !this.opener) throw new TenantTrxNotOpenError();
+        this.#opening ??= this.opener().then((trx) => {
+            this.#trx = trx;
+            return trx;
+        });
+        return this.#opening;
+    }
+
+    /** No transaction may be opened after this (the owner is about to settle the request). */
+    async close(): Promise<TransactionClientContract | null> {
+        this.#closed = true;
+        if (this.#opening) await this.#opening.catch(() => undefined);
+        return this.#trx;
+    }
+}
+
+const storage = new AsyncLocalStorage<TenantStore>();
 
 /**
  * Runs `fn` with the given tenant context active. Everything awaited inside sees the same
  * `tenantId` + `trx` via {@link currentTenantId} / {@link currentTrx}.
  */
 export function runWithTenant<T>(tenantId: bigint, trx: TransactionClientContract, fn: () => T): T {
-    return storage.run({ tenantId, trx }, fn);
+    return storage.run(new TenantStore(tenantId, trx), fn);
+}
+
+/**
+ * Runs `fn` in a tenant context whose transaction is opened by `opener` on first use: a cache miss
+ * (the cache hook awaits {@link ensureTenantTrx} before every factory) or an explicit
+ * `ensureTenantTrx()`. The caller owns the returned store and settles its transaction (if any) after
+ * calling `close()`.
+ */
+export function runWithLazyTenant<T>(
+    tenantId: bigint,
+    opener: () => Promise<TransactionClientContract>,
+    fn: (store: TenantStore) => T,
+): T {
+    const store = new TenantStore(tenantId, null, opener);
+    return storage.run(store, () => fn(store));
+}
+
+/**
+ * The active request transaction, opening it first when the context is lazy. Throws on a global path
+ * (no context), like {@link currentTrx}.
+ */
+export async function ensureTenantTrx(): Promise<TransactionClientContract> {
+    const store = storage.getStore();
+    if (!store) {
+        throw new Error("ensureTenantTrx() called outside a tenant context. Is tenant_context_middleware mounted?");
+    }
+    return store.ensure();
 }
 
 /** The active context, or `undefined` on a global / platform / pre-middleware path. */
-export function maybeTenantContext(): TenantContext | undefined {
+export function maybeTenantContext(): TenantStore | undefined {
     return storage.getStore();
 }
 
@@ -81,7 +169,7 @@ export function currentTrx(): TransactionClientContract {
 export function withTenantTransaction<T>(callback: (trx: TransactionClientContract) => Promise<T>): Promise<T> {
     const store = storage.getStore();
     if (store) {
-        return callback(store.trx);
+        return store.ensure().then(callback);
     }
     return db.transaction(callback);
 }

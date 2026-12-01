@@ -6,7 +6,6 @@ import { pageSetting } from "#/composer/runtime/resolve-design";
 import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { ProductPageModel } from "#/lib/page-models/product";
-import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
 import { productImageSrc } from "#/lib/product-image";
 
 import { BAZAAR_KIT } from "../composer/kit";
@@ -29,21 +28,22 @@ import { DealStrip, KeyFeatures, TitleBlock } from "../pdp/title-block";
 import { VariantPicker } from "../pdp/variant-picker";
 import { HeartButton } from "../product/heart-button";
 import { RecordView } from "../product/recently-viewed-rail";
-import type { DeliverToData } from "../shell/deliver-to";
 import { Breadcrumbs, Container, Separator } from "../ui/layout";
 
-/** Everything the product page renders (loaded by the route in one pass). */
+/**
+ * Everything the product page renders. PUBLIC only: the page is cached per shop and served to every
+ * shopper. The shopper's own parts are holes and client state: the viewer (signed in, their alerts,
+ * the review form's prefill) is seeded into the query cache by the page's viewer hole
+ * (`usePdpViewer`), the shipping row streams in (`ServiceRows`), and the recently viewed rail loads
+ * in the browser (`useRecentlyViewed` with no server list).
+ */
 export interface ProductViewData {
     model: ProductPageModel;
     tree: CategoryNode[];
-    deliverTo: DeliverToData;
-    estimate: ShippingEstimateModel | null;
     related: CardProduct[];
     moreFromBrand: CardProduct[];
-    /** A signed-in shopper's recently viewed list; `null` for guests (their list is in the browser). */
-    recent: CardProduct[] | null;
-    /** The server's clock for countdowns. */
-    now: number;
+    /** Always `undefined` here: the rail reads the account list or this browser's list itself. */
+    recent?: undefined;
 }
 
 /**
@@ -68,7 +68,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const t = useTranslations("bazaar.pdp");
     const tp = useTranslations("product");
     const locale = useLocale();
-    const { model, now } = data;
+    const { model } = data;
     const { product, stats } = model;
     const name = product.name ?? "";
     const href = `/product/${encodeURIComponent(product.slug ?? String(product.id))}`;
@@ -81,17 +81,16 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const category = model.categoryTrail.at(-1) ?? null;
     const image = model.gallery[0]?.url ?? productImageSrc(product);
     const digital = Boolean(product.downloadable || product.virtual);
-    const services = (
-        <ServiceRows warranty={product.warranty} digital={digital} estimate={data.estimate} deliverTo={data.deliverTo} />
-    );
+    const services = <ServiceRows warranty={product.warranty} digital={digital} price={product.effective_price ?? 0} />;
+    /** The shopper's part (name, email, signed in) is filled in on the client from the viewer hole. */
     const author: ReviewAuthor = {
         productId: product.id,
         href,
-        name: model.viewer.name,
-        email: model.viewer.email,
+        name: null,
+        email: null,
         allowed: product.reviews_allowed,
-        signedIn: model.viewer.signedIn,
-        customerId: model.viewer.customerId,
+        signedIn: false,
+        customerId: null,
     };
     const actions = (
         <>
@@ -100,7 +99,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
         </>
     );
     const shell: ProductShell = { data, brand, category, author };
-    const context: ProductContext = { page: "product", locale, now, refs: design.refs, edit: design.edit, shell };
+    const context: ProductContext = { page: "product", locale, refs: design.refs, edit: design.edit, shell };
     const page = design.document.pages.product;
     const detailSections = page?.zones.details ?? [];
     const railSections = page?.zones.rails ?? [];
@@ -134,8 +133,6 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 },
                 axes: model.axes,
                 variations: model.variations,
-                viewer: { signedIn: model.viewer.signedIn, email: model.viewer.email },
-                activeAlerts: model.activeAlerts,
                 lowStockCount: model.lowStockCount,
                 suggestions: data.related.slice(0, 4),
             }}
@@ -162,7 +159,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
 
                     <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
                         {dealEndsAt ? (
-                            <DealStrip endsAt={dealEndsAt} now={now} deal={product.deal ?? null} className="lg:order-first" />
+                            <DealStrip endsAt={dealEndsAt} deal={product.deal ?? null} className="lg:order-first" />
                         ) : null}
                         <TitleBlock
                             name={name}
@@ -217,7 +214,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 </div>
 
                 <div className="flex flex-col gap-6 lg:mt-10 lg:gap-10">
-                    <RecordView productId={product.id} signedIn={model.viewer.signedIn} />
+                    <RecordView productId={product.id} />
                     <Zone
                         page="product"
                         zone="rails"

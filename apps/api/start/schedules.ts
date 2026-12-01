@@ -16,6 +16,8 @@ import logger from "@adonisjs/core/services/logger";
  *   product-alerts-sweep 23 * * * * ProductAlertsSweepJob (re-check active back-in-stock / price-drop alerts)
  *   audience-rollup  every 15 min  AudienceRollupJob (rebuild yesterday + today's Audience rollups)
  *   audience-prune   10 4 * * *    AudiencePruneJob (drop pageviews > 90 days, sessions > 13 months)
+ *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
+ *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -41,6 +43,10 @@ if (isWorker && !app.inTest) {
         const { default: AudiencePruneJob } = await import("#jobs/audience_prune_job");
         await AudienceRollupJob.schedule({}).id("audience-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
         await AudiencePruneJob.schedule({}).id("audience-prune").cron("10 4 * * *").timezone("Asia/Tehran").run();
+        const { default: ListingPricesJob } = await import("#jobs/listing_prices_job");
+        await ListingPricesJob.schedule({}).id("listing-prices").cron("* * * * *").timezone("Asia/Tehran").run();
+        const { default: StorefrontBoundariesJob } = await import("#jobs/storefront_boundaries_job");
+        await StorefrontBoundariesJob.schedule({}).id("storefront-boundaries").cron("* * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

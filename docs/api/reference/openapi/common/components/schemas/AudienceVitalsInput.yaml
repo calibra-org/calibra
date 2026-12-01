@@ -1,0 +1,21 @@
+title: AudienceVitalsInput
+description: >
+    One batch of real-user Web Vitals for one visitor, measured in the browser by `web-vitals` and
+    forwarded by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (hashed before
+    use, never stored); each metric carries the path of the page view it measured (its query string
+    is dropped). `user_agent` is only re-checked for bots and never stored.
+type: object
+required: [visitor_id, device, metrics]
+properties:
+    visitor_id: { type: string, pattern: "^[A-Za-z0-9_-]{16,64}$" }
+    device: { type: string, enum: [mobile, tablet, desktop] }
+    connection:
+        type: string
+        enum: [slow-2g, 2g, 3g, 4g]
+        description: The browser's effective connection type (`navigator.connection.effectiveType`).
+    user_agent: { type: string, maxLength: 1024 }
+    metrics:
+        type: array
+        minItems: 1
+        maxItems: 20
+        items: { $ref: "./AudienceVitalSample.yaml" }

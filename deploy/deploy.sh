@@ -43,8 +43,33 @@ health() {
 }
 
 up() {
-    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker scheduler platform admin web caddy docker-socket-proxy ||
+    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker scheduler platform admin web cache-redis caddy docker-socket-proxy ||
         log "WARNING: compose reports a service not healthy yet — the health gate decides"
+}
+
+# Storefront page shells are keyed by the build, so a new web image starts with an empty page cache
+# (the tag ledger and the api's own cache stay warm). Render every active shop's home and listing
+# once from inside the web container, so the first shoppers get cached pages. Best effort: never
+# fails the deploy.
+warm() {
+    local domain user db slugs
+    domain="$(grep '^CALIBRA_DOMAIN=' .env | cut -d= -f2-)"
+    user="$(grep '^POSTGRES_USER=' .env | cut -d= -f2-)"
+    db="$(grep '^POSTGRES_DB=' .env | cut -d= -f2-)"
+    slugs="$(docker compose exec -T postgres psql -U "${user:-calibra}" -d "${db:-calibra}" -Atc "select slug from tenants where status = 'active'" 2>/dev/null || true)"
+    [ -n "$slugs" ] || { log "warm-up skipped (no active shops listed)"; return 0; }
+    # shellcheck disable=SC2086 # one argument per slug
+    docker compose exec -T web node -e '
+        const http = require("node:http");
+        const [domain, ...slugs] = process.argv.slice(1);
+        const get = (slug, path) => new Promise((done) => {
+            const req = http.get({ host: "127.0.0.1", port: 3000, path, headers: { host: `${slug}.shops.${domain}` }, timeout: 30000 }, (res) => { res.resume(); res.on("end", done); });
+            req.on("timeout", () => req.destroy());
+            req.on("error", done);
+        });
+        (async () => { for (const slug of slugs) for (const path of ["/", "/products", "/en"]) await get(slug, path); })();
+    ' "$domain" $slugs >/dev/null 2>&1 || true
+    log "warmed $(echo "$slugs" | wc -l) shop(s)"
 }
 
 current="$(cat .release 2>/dev/null || true)"
@@ -84,6 +109,7 @@ if health; then
     [ -n "$current" ] && [ "$current" != "$tag" ] && echo "$current" >.release.previous
     echo "$tag" >.release
     log "deployed $tag"
+    warm
     docker image prune -f >/dev/null
 else
     log "health check failed for $tag"

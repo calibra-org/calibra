@@ -4,10 +4,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
     COMPOSER_FRAME_HEADER,
     COMPOSER_VERSION_HEADER,
+    DRAFT_MODE_COOKIE,
     editorTokenFrom,
     FRAME_PARAM,
     FRAME_VERSION_PARAM,
 } from "#/composer/runtime/editor-cookie";
+import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
 import { routing } from "#/lib/i18n/routing";
 import {
     allowedTemplates,
@@ -19,11 +21,13 @@ import {
 import { buildTemplateRewrite } from "#/lib/templates/rewrite";
 import { SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
+import { PROXY_MARK_HEADER, proxyMark } from "#/lib/tenant/proxy-mark";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
+import { cachedTenant, rememberTenant, type TenantOutcome } from "#/lib/tenant/tenant-lookup";
 
 const handleI18n = createMiddleware(routing);
 
-type Outcome = { status: "ok"; tenant: StorefrontTenant } | { status: "not-found" } | { status: "unavailable" };
+type Outcome = TenantOutcome;
 
 /** Whether `?template=` previews are honoured (never in production unless explicitly enabled). */
 const PREVIEW_ENABLED = process.env.NODE_ENV !== "production" || process.env.TEMPLATE_PREVIEW === "1";
@@ -39,9 +43,19 @@ const ALLOWED_TEMPLATES = allowedTemplates(process.env.TEMPLATE_KEYS);
  * Validate a tenant ref against the API's public tenant endpoint. The API answers 404 for an
  * unknown ref and 503 for a suspended/archived shop, so the status maps straight onto a routing
  * outcome. A transport error is treated as not-found — fail closed, never render an unscoped shop.
- * The endpoint is cached server-side, so this stays cheap per request.
+ * Answers are reused in-process for a short while (`lib/tenant/tenant-lookup.ts`); a transport
+ * error is never remembered.
  */
-async function fetchTenant(ref: string): Promise<Outcome> {
+async function lookupTenant(ref: string): Promise<Outcome> {
+    const cached = cachedTenant(ref);
+    if (cached) return cached;
+    const fetched = await fetchTenant(ref);
+    if (fetched !== null) rememberTenant(ref, fetched);
+    return fetched ?? { status: "not-found" };
+}
+
+/** The API's answer for a ref, or `null` on a transport error (not cached, fail closed). */
+async function fetchTenant(ref: string): Promise<Outcome | null> {
     const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
     if (!base) return { status: "not-found" };
     try {
@@ -50,11 +64,12 @@ async function fetchTenant(ref: string): Promise<Outcome> {
             cache: "no-store",
         });
         if (res.status === 503) return { status: "unavailable" };
-        if (!res.ok) return { status: "not-found" };
+        if (res.status === 404) return { status: "not-found" };
+        if (!res.ok) return null;
         const body = (await res.json()) as { data: StorefrontTenant };
         return { status: "ok", tenant: body.data };
     } catch {
-        return { status: "not-found" };
+        return null;
     }
 }
 
@@ -106,21 +121,54 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  * API, and every non-OK outcome rewrites to a `/platform/*` page — so no shop route ever renders
  * without an active tenant whose template this app serves. The shop's `template_key` picks a route
  * tree from the template registry (`lib/templates/registry.ts`): `default` renders `app/[locale]`,
- * `bazaar` renders `app/bazaar/[locale]`, through an internal rewrite after next-intl's locale
+ * `bazaar` renders `app/bazaar/[tenant]/[locale]` (the shop slug is a route param, so its pages are
+ * cached per shop), through an internal rewrite after next-intl's locale
  * routing (the visitor's URL never changes). On success the tenant rides to the render path as
  * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding,
  * `x-calibra-template`). Tenant, template and locale are independent axes.
  */
+/** Draft Mode renders per editor session per minute (this process). */
+const draftRenders = new DraftRenderLimiter();
+
+/**
+ * Whether this request's Draft Mode cookie may switch the cache off: an editor cookie, plus the scope
+ * cookie `/__editor/start` signed for THIS host and THIS editor session (`editor-scope.ts`). The Draft
+ * Mode value itself is the same for every shop, so it proves nothing on its own.
+ */
+async function draftScoped(request: NextRequest, token: string | null): Promise<boolean> {
+    if (token === null) return false;
+    return verifyEditorScope(request.cookies.get(EDITOR_SCOPE_COOKIE)?.value, {
+        host: request.headers.get("host"),
+        token,
+        nowSeconds: Math.floor(Date.now() / 1000),
+        key: await scopeKey(),
+    });
+}
+
 export default async function proxy(request: NextRequest) {
-    const editor = editorTokenFrom((name) => request.cookies.get(name)?.value) !== null;
-    return withComposerHeaders(await route(request, editor), editor);
+    const token = editorTokenFrom((name) => request.cookies.get(name)?.value);
+    const editor = token !== null;
+    /**
+     * Draft Mode (the cache bypass) is honoured only for a verified editor scope, and at most
+     * `DRAFT_RENDERS_PER_MINUTE` renders a minute per editor session. Otherwise the cookie is dropped
+     * from the forwarded request (every rewrite below copies `request.headers`, which `cookies.delete`
+     * rewrites), so the render is the cached shopper one; without a valid scope it is also cleared in
+     * the browser (over the rate it is kept, the next minute works again).
+     */
+    const draft = request.cookies.has(DRAFT_MODE_COOKIE);
+    const scoped = draft && (await draftScoped(request, token));
+    const allowed = scoped && draftRenders.allow(token!, Date.now());
+    if (draft && !allowed) request.cookies.delete(DRAFT_MODE_COOKIE);
+    const response = withComposerHeaders(await route(request, editor), editor);
+    if (draft && !scoped) response.cookies.delete(DRAFT_MODE_COOKIE);
+    return response;
 }
 
 async function route(request: NextRequest, editor: boolean): Promise<NextResponse> {
     const ref = tenantRefFor(resolveHost(request.headers.get("host"), SHOPS_ROOT));
     if (ref === null) return platformRewrite(request, "not-found");
 
-    const outcome = await fetchTenant(ref);
+    const outcome = await lookupTenant(ref);
     if (outcome.status === "unavailable") return platformRewrite(request, "unavailable");
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
 
@@ -141,6 +189,8 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         [TENANT_HEADER]: ref,
         [TENANT_DATA_HEADER]: encodeURIComponent(JSON.stringify(outcome.tenant)),
         [TEMPLATE_HEADER]: template.key,
+        /** Proof for the render that these tenant headers are ours, not the browser's. */
+        [PROXY_MARK_HEADER]: proxyMark(),
         /**
          * The editor's canvas frame (`?_cmp=frame`) — honoured only with an editor cookie, and always
          * overwritten so a browser can never send its own. The render still validates the session
@@ -160,6 +210,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         requestUrl: request.url,
         intlRewrite: intl.headers.get("x-middleware-rewrite"),
         template,
+        tenantSlug: outcome.tenant.slug,
         locales: routing.locales,
         defaultLocale: routing.defaultLocale,
     });
@@ -196,12 +247,17 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
 
 export const config = {
     /**
-     * Every route request except Next internals, route handlers under `/api`, the platform state
+     * Every route request except Next internals, route handlers under `/api`, the revalidation webhook
+     * (`/internal/*`: internal network only, Caddy answers 404 for it on every public host), the platform state
      * pages, the Composer editor (`/__editor`: its own route tree, tenant from the Host), and static files. Only known static extensions are excluded, so a product slug that
-     * happens to contain a dot still reaches the shop. Template trees (`/bazaar`) are deliberately
-     * NOT excluded: the proxy is what keeps them unaddressable from outside.
+     * happens to contain a dot still reaches the shop. Template trees are deliberately NOT excluded,
+     * and their prefixes are matched again WITHOUT the static-file exclusion (one entry per
+     * `RESERVED_SEGMENTS` value; `proxy-matcher.test.ts` checks the list): the proxy is what keeps them
+     * unaddressable from outside, so `/bazaar/<slug>/fa/x.png` must reach it too.
      */
     matcher: [
-        "/((?!api|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
+        "/((?!api|internal/|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
+        "/bazaar",
+        "/bazaar/:path*",
     ],
 };

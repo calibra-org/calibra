@@ -1138,6 +1138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record real-user Web Vitals (storefront BFF only)
+         * @description First-party speed measurement for the Audience report. The storefront's own server (`/api/visit`, beacon kind `v`) forwards each page hide's batch of LCP / INP / CLS / FCP / TTFB values — the browser never calls this. Stored per shop under RLS for 30 days, rolled up daily (p75 + good / needs-improvement / poor counts). A shop above 10,000 pageviews a day keeps one visitor in four (decided per visitor and day). Bots, sampled-out visitors and requests without a shop are dropped silently; every accepted or dropped batch answers `204`.
+         */
+        post: operations["storefrontVitalsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/deals": {
         parameters: {
             query?: never;
@@ -1264,6 +1284,82 @@ export interface paths {
          * @description Paginated list of published products. Filter by category, tag, brand, attribute term, on-sale flag, price range, stock status, and free-text search. Locale is forwarded via `Accept-Language` — Persian copy by default, English under `Accept-Language: en`. Variations are not included; fetch the detail endpoint or `/products/{id}/variations` for them.
          */
         get: operations["catalogProductsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listing facets
+         * @description The facets of a product listing in one cached call: how many published products match and the price span (lowest / highest current price) the price filter slides over. Takes the same filters as `GET /products`; `min_price` / `max_price` are ignored so the span always covers the whole filtered listing. The span uses the listing's price column (live deal → live sale → regular, re-stamped at most a minute after a sale or deal window opens or closes).
+         */
+        get: operations["catalogProductsFacets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Several product lists in one call
+         * @description Runs up to 16 product lists in one round trip, so a page that shows several rails (a home's category blocks, a category landing's sub-category tiles, a listing's price-span probes) pays one request instead of one per list. Each `q` is a URL-encoded `GET /products` query string with the same parameters and the same caching; `search` is ignored (search results are never batched). The response keeps the request's order: one `{ data, meta }` per `q`.
+         */
+        get: operations["catalogProductsBatch"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1432,6 +1528,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search suggestions
+         * @description Search-as-you-type for the shop's search box. Matches the query typo-tolerantly (Persian and English, Arabic keyboard letters, half-spaces and Persian digits folded) against the shop's own search index and returns up to `limit` product cards, three categories and two brands, best first. When the search engine is unavailable, or the shop's index is still being built, the same shape comes from a plain substring match (`engine: database`). Queries shorter than two characters return empty lists. Not cached: the product cards come from the cached catalog.
+         */
+        get: operations["catalogSearchSuggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -1517,7 +1651,7 @@ export interface paths {
         };
         /**
          * List product attributes (storefront)
-         * @description Returns every product attribute (color, size, material, …) with localised `name`. Terms for an attribute are served separately via `/attributes/{id}/terms`.
+         * @description Returns every product attribute (color, size, material, …) with localised `name`. With `include=terms` each attribute carries its terms, so the catalog facets need one call; without it, terms are served per attribute via `/attributes/{id}/terms`.
          */
         get: operations["catalogAttributesIndex"];
         put?: never;
@@ -4318,6 +4452,37 @@ export interface components {
             user_agent?: string;
         };
         /**
+         * AudienceVitalSample
+         * @description One metric of one page view. `id` is `web-vitals`' per-view metric id: re-sending it (CLS and INP grow until the page is hidden) replaces the stored value. Values are milliseconds, CLS a unitless score; the rating is derived on the server.
+         */
+        AudienceVitalSample: {
+            /** @enum {string} */
+            name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            value: number;
+            id: string;
+            path: string;
+            /** @enum {string} */
+            nav?: "navigate" | "reload" | "back-forward" | "back-forward-cache" | "prerender" | "restore" | "soft-navigation";
+            /** @description CSS selector of the element behind the value (LCP element, INP target, CLS shift source); cut to 160 chars. */
+            target?: string;
+        };
+        /**
+         * AudienceVitalsInput
+         * @description One batch of real-user Web Vitals for one visitor, measured in the browser by `web-vitals` and forwarded by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (hashed before use, never stored); each metric carries the path of the page view it measured (its query string is dropped). `user_agent` is only re-checked for bots and never stored.
+         */
+        AudienceVitalsInput: {
+            visitor_id: string;
+            /** @enum {string} */
+            device: "mobile" | "tablet" | "desktop";
+            /**
+             * @description The browser's effective connection type (`navigator.connection.effectiveType`).
+             * @enum {string}
+             */
+            connection?: "slow-2g" | "2g" | "3g" | "4g";
+            user_agent?: string;
+            metrics: components["schemas"]["AudienceVitalSample"][];
+        };
+        /**
          * DealCategory
          * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
          */
@@ -4357,7 +4522,7 @@ export interface components {
         };
         /**
          * Product
-         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
+         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly (with `fields=card`, `ProductTransformer.forCard()`: the same values without sku / gtin, tax and shipping class, dimensions, external URL, short description and gallery). Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
         Product: {
             id: number;
@@ -4411,6 +4576,10 @@ export interface components {
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+            /** @description Approved reviews of the product (the `popularity` sort key). */
+            review_count?: number;
+            /** @description Average star rating of the approved reviews, two decimals; `null` without reviews. */
+            rating_average?: number | null;
         };
         /**
          * StorefrontDeals
@@ -4458,8 +4627,29 @@ export interface components {
             rails: components["schemas"]["HomeCollectionRail"][];
         };
         /**
+         * ProductFacets
+         * @description Facets of a filtered product listing (`GET /products/facets`).
+         */
+        ProductFacets: {
+            /** @description Published products matching the filters. */
+            total: number;
+            /** @description Lowest and highest current price (Rial minor units) of the matches; `null` when nothing matches. */
+            price: {
+                min: number;
+                max: number;
+            } | null;
+        };
+        /**
+         * ProductList
+         * @description One page of a storefront product list (the `GET /products` envelope), as one entry of a batch.
+         */
+        ProductList: {
+            data: components["schemas"]["Product"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /**
          * ProductDetail
-         * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly: the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
+         * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly (exact stock quantities are not part of it: only `stock_status` and `low_stock_remaining`): the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
          */
         ProductDetail: components["schemas"]["Product"] & {
             /** @description Long-form description resolved from the active locale. */
@@ -4503,6 +4693,8 @@ export interface components {
                  * @enum {string|null}
                  */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+                /** @description The "only N left" count for this variation at or below the public threshold (5), else `null`. */
+                low_stock_remaining?: number | null;
                 attribute_pins: {
                     attribute_id: number;
                     term_id: number;
@@ -4543,6 +4735,8 @@ export interface components {
                 name?: string | null;
                 slug?: string | null;
             }[];
+            /** @description "Only N left": the units left of a simple product once its managed stock is at or below the public threshold (5); `null` when there is plenty, it is sold out or unmanaged, and always for a variable product (see each variation). Exact quantities are never public. */
+            low_stock_remaining?: number | null;
         };
         /**
          * ProductVariationStorefront
@@ -4624,6 +4818,31 @@ export interface components {
             reply?: components["schemas"]["ReviewReply"] | null;
         };
         /**
+         * SearchSuggestionTerm
+         * @description A category or brand a search suggestion offers, named in the request locale (falling back to fa, then en).
+         */
+        SearchSuggestionTerm: {
+            id: number;
+            name: string;
+            /** @description The URL value of the term (`/category/<slug>`, `?brand=<slug>`). */
+            slug: string;
+        };
+        /**
+         * SearchSuggestions
+         * @description Search-as-you-type results for the storefront header (`GET /search/suggest`): the best product cards, then matching categories and brands.
+         */
+        SearchSuggestions: {
+            /**
+             * @description Which engine answered: the shop's typo-tolerant Meilisearch index, the Postgres substring fallback (engine unavailable or the shop's index still building), or `none` for a query shorter than two characters.
+             * @enum {string}
+             */
+            engine: "meilisearch" | "database" | "none";
+            /** @description Product cards (the `fields=card` projection), most relevant first. */
+            products: components["schemas"]["Product"][];
+            categories: components["schemas"]["SearchSuggestionTerm"][];
+            brands: components["schemas"]["SearchSuggestionTerm"][];
+        };
+        /**
          * Category
          * @description Catalog category — matches `ProductCategoryTransformer.toObject()` exactly. Hierarchical via `parent_id` (null on roots); `display` is the storefront rendering hint (`default`, `products`, `subcategories`); `image_media_id` references a row in `media`. Locale-aware fields (`name`, `slug`, `description`) are resolved from the active locale. The tree variant of `GET /categories` returns an extra `children: Category[]` field per node; that variant is otherwise identical.
          */
@@ -4645,18 +4864,6 @@ export interface components {
             locale: string;
         };
         /**
-         * Attribute
-         * @description Localised product attribute (color, size, …). `code` is the stable internal handle; `name` is resolved from the active locale. Attribute terms (the actual values like "red", "small") are served separately under `/attributes/{id}/terms`.
-         */
-        Attribute: {
-            id: number;
-            code: string;
-            order_by: string;
-            has_archives: boolean;
-            name: string;
-            locale: string;
-        };
-        /**
          * AttributeTerm
          * @description Localised value of a product attribute (e.g. "red" under the `color` attribute). Returned by `/attributes/{id}/terms`.
          */
@@ -4670,6 +4877,20 @@ export interface components {
             locale: string;
             /** @description Swatch colour (`#rrggbb`) for terms of a `color_swatch` attribute; `null` when unset. */
             color_hex?: string | null;
+        };
+        /**
+         * Attribute
+         * @description Localised product attribute (color, size, …). `code` is the stable internal handle; `name` is resolved from the active locale. Attribute terms (the actual values like "red", "small") come with `GET /attributes?include=terms`, or one attribute at a time under `/attributes/{id}/terms`.
+         */
+        Attribute: {
+            id: number;
+            code: string;
+            order_by: string;
+            has_archives: boolean;
+            name: string;
+            locale: string;
+            /** @description The attribute's terms in `menu_order`; present only with `include=terms`. */
+            terms?: components["schemas"]["AttributeTerm"][];
         };
         /**
          * Brand
@@ -7180,7 +7401,10 @@ export interface operations {
     storefrontVisitsStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-calibra-beacon": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -7197,6 +7421,34 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    storefrontVitalsStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-calibra-beacon": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AudienceVitalsInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded, sampled out, or dropped as a bot. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -7293,7 +7545,9 @@ export interface operations {
                 page?: components["parameters"]["PageQuery"];
                 /** @description Items per page. Capped at 100. Defaults to 20. */
                 limit?: components["parameters"]["Limit"];
-                /** @description Free-text search across product name, slug, and sku. */
+                /** @description `card` returns the slim card projection: only what a product card renders (no sku / gtin, dimensions, tax or shipping class, external URL, short description or gallery), with the translation loaded for the request locale only. Omitted → the full `Product` payload. */
+                fields?: "card";
+                /** @description Free-text search. Matched typo-tolerantly against the shop's search index (names, brands, categories, tags, sku); with no `sort` and no `orderby` the results come most relevant first (at most the 1000 best matches). When the search engine is unavailable it falls back to a substring match over name, slug and sku in the default order. */
                 search?: string;
                 /** @description Filter by category id or slug (in the active locale). */
                 category?: string;
@@ -7353,6 +7607,87 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Product"][];
                         meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    catalogProductsFacets: {
+        parameters: {
+            query?: {
+                /** @description Free-text search across product name, slug, and sku. */
+                search?: string;
+                /** @description Filter by category id or slug (in the active locale). */
+                category?: string;
+                /** @description Filter by tag id or slug. */
+                tag?: string;
+                /** @description Filter by brand id or slug. */
+                brand?: string;
+                /** @description Attribute `code` (e.g. `color`). Applies only together with `attribute_term`. */
+                attribute?: string;
+                /** @description Attribute-term slug under `attribute` (e.g. `color-red`). */
+                attribute_term?: string;
+                /** @description Limit to products the shop marked as featured. */
+                featured?: boolean;
+                /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
+                include?: string;
+                /** @description Limit to products currently on sale — a live deal, or a sale price inside its sale window (a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
+                on_sale?: boolean;
+                /** @description `live` limits to products a curated deal prices right now (product-wide or any variation). With no `sort` they come in the shop's drag-and-drop deal order. */
+                deal?: "live";
+                /** @description Slug of a public collection. Limits to its products; with no `sort` they keep the collection's own order (hand-picked order, or its rule's sort). Unknown or private → empty. */
+                collection?: string;
+                /** @description Minimum whole-percent discount of the current price (deal or sale) against the regular price. */
+                min_discount?: number;
+                /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
+                stock_status?: "in_stock" | "out_of_stock" | "on_backorder";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The listing's facets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductFacets"];
+                    };
+                };
+            };
+        };
+    };
+    catalogProductsBatch: {
+        parameters: {
+            query: {
+                /** @description A `GET /products` query string (URL-encoded), repeated once per list (1–16). */
+                q: string[];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lists, in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductList"][];
                     };
                 };
             };
@@ -7555,6 +7890,36 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    catalogSearchSuggest: {
+        parameters: {
+            query?: {
+                /** @description What the shopper has typed so far (at most 120 characters are used). */
+                q?: string;
+                /** @description Most product cards to return. */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchSuggestions"];
+                    };
+                };
+            };
+        };
+    };
     catalogCategoriesIndex: {
         parameters: {
             query?: {
@@ -7613,7 +7978,10 @@ export interface operations {
     };
     catalogAttributesIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Pass `terms` to embed every attribute's terms (`terms` on each item). */
+                include?: "terms";
+            };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];

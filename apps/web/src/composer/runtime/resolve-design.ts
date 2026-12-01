@@ -1,7 +1,7 @@
 import "server-only";
 import { defaultDesign, normalizeDesign } from "@calibra/composer";
 import { manifestFor } from "@calibra/composer/registry";
-import { headers } from "next/headers";
+import { draftMode, headers } from "next/headers";
 import { cache } from "react";
 
 import { getDesignVersion, getDraftDesign, getEditorSession, getPublishedDesign } from "#/lib/data";
@@ -17,6 +17,12 @@ const NO_REFS: ResolvedRefs = { media: {}, collections: {}, categories: {}, link
  * header without a valid session gets the shopper render.
  */
 export const editorContext = cache(async (template: string): Promise<EditState | null> => {
+    /**
+     * Shopper renders never read a request header here: only a browser in Draft Mode can be the
+     * editor's frame (`/__editor/start` turns it on, and the proxy drops the Draft Mode cookie unless
+     * an editor cookie rides along), so the shopper render stays a cacheable shell.
+     */
+    if (!(await draftMode()).isEnabled) return null;
     const store = await headers();
     if (store.get(COMPOSER_FRAME_HEADER) !== "frame") return null;
     const session = await getEditorSession();

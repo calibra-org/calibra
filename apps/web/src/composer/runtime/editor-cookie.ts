@@ -31,6 +31,15 @@ export const FRAME_VERSION_PARAM = "_cmpv";
 /** The request header carrying the previewed version id (set by the proxy only, always overwritten). */
 export const COMPOSER_VERSION_HEADER = "x-calibra-composer-version";
 
+/**
+ * Next's Draft Mode cookie. `/__editor/start` turns Draft Mode on for the shop host, which makes every
+ * `'use cache'` function re-run and store nothing for that browser: an editor never reads a
+ * shopper's cached entry and never writes one. Its value is per build, not per shop, so the proxy
+ * drops it from any request that carries no editor cookie (a copied value cannot force uncached
+ * renders on another shop).
+ */
+export const DRAFT_MODE_COOKIE = "__prerender_bypass";
+
 export function editorCookieName(secure: boolean): string {
     return secure ? EDITOR_COOKIE_SECURE : EDITOR_COOKIE_INSECURE;
 }

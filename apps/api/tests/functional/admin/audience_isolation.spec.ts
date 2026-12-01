@@ -5,10 +5,12 @@ import { DateTime } from "luxon";
 import { computeAudienceWindow } from "#services/audience/report";
 import { AUDIENCE_TZ, rollupAudience } from "#services/audience/rollup";
 import { recordVisit, visitorHash } from "#services/audience/visit_ingest";
+import { recordVitals, resetVitalsRateCache } from "#services/audience/vitals_ingest";
+import { computeVitalsReport } from "#services/audience/vitals_report";
 import { bootstrapRoles } from "#services/db_roles";
-import { runWithTenant } from "#services/tenant_context";
+import { currentTrx, runWithTenant } from "#services/tenant_context";
 import env from "#start/env";
-import { clearAudience, seedVisits } from "#tests/helpers/audience";
+import { clearAudience, seedVisits, seedVitals } from "#tests/helpers/audience";
 
 /**
  * Proves the Audience tables are tenant-isolated under the runtime role `calibra_app` (NOBYPASSRLS),
@@ -142,5 +144,33 @@ test.group("Audience tenant isolation (calibra_app)", (group) => {
         assert.equal(Number(rows[1].tenant_id), TENANT_B);
         assert.notEqual(rows[0].visitor_hash, rows[1].visitor_hash);
         assert.isTrue(rows[1].is_new_visitor, "shop B has never seen this visitor");
+    });
+
+    test("Web Vitals: ingestion writes only the acting shop and each report reads only its own", async ({ assert }) => {
+        resetVitalsRateCache();
+        const batch = (id: string) => ({
+            visitorId: "sharedCookieAAAAAAAAAAA",
+            device: "mobile" as const,
+            userAgent:
+                "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+            metrics: [{ name: "LCP" as const, value: 1800, id, path: "/" }],
+        });
+        await asTenant(TENANT_A, () => recordVitals(batch("v6-same-id")));
+        await asTenant(TENANT_B, () => recordVitals(batch("v6-same-id")));
+        await seedVitals([{ tenantId: TENANT_B, metric: "LCP", value: 9000, rating: "poor" }]);
+
+        const raw = await db.connection().from("analytics_vitals").whereIn("tenant_id", [TENANT_A, TENANT_B]);
+        assert.lengthOf(raw, 3, "the same metric id on two shops is two rows");
+        const unscoped = await db.connection(APP_CONNECTION).from("analytics_vitals");
+        assert.lengthOf(unscoped, 0);
+
+        const window = { from: today(), to: today() };
+        const bare = await computeVitalsReport(db.connection(APP_CONNECTION), TENANT_A, window);
+        assert.equal(bare.metrics[0]!.samples, 0, "a bare connection has no GUC: fail-closed");
+        const crossRead = await asTenant(TENANT_A, () => computeVitalsReport(currentTrx(), TENANT_B, window));
+        assert.equal(crossRead.metrics[0]!.samples, 0, "RLS hides shop B's rows inside shop A's transaction");
+        const own = await asTenant(TENANT_A, () => computeVitalsReport(currentTrx(), TENANT_A, window));
+        assert.equal(own.metrics[0]!.samples, 1);
+        assert.equal(own.metrics[0]!.p75, 1800);
     });
 });

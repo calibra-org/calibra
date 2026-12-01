@@ -8,8 +8,8 @@ import { catalogHref } from "#/lib/catalog-query";
 import type { CardProduct } from "#/lib/client/card-product";
 import { type ProductPage, useInfiniteProducts } from "#/lib/client/use-infinite-products";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { listingQuery } from "../lib/filter-model";
 import { ProductCard } from "../product/product-card";
@@ -30,28 +30,18 @@ const EAGER = 4;
  * One result in the merchant's card style: `standard` the grid card, `dense` the compact card in a
  * tighter grid, `list` a row on phones (one product per line) and the grid card from `lg`.
  */
-function ResultCard({
-    product,
-    style,
-    now,
-    priority,
-}: {
-    product: CardProduct;
-    style: CardStyle;
-    now: number;
-    priority: boolean;
-}) {
+function ResultCard({ product, style, priority }: { product: CardProduct; style: CardStyle; priority: boolean }) {
     if (style === "dense")
-        return <ProductCard product={product} variant="compact" now={now} priority={priority} className="h-full rounded-none" />;
+        return <ProductCard product={product} variant="compact" priority={priority} className="h-full rounded-none" />;
     if (style === "list") {
         return (
             <>
-                <ProductCard product={product} variant="row" now={now} priority={priority} className="px-3 lg:hidden" />
-                <ProductCard product={product} variant="grid" now={now} className="h-full max-lg:hidden" />
+                <ProductCard product={product} variant="row" priority={priority} className="px-3 lg:hidden" />
+                <ProductCard product={product} variant="grid" className="h-full max-lg:hidden" />
             </>
         );
     }
-    return <ProductCard product={product} variant="grid" now={now} priority={priority} className="h-full" />;
+    return <ProductCard product={product} variant="grid" priority={priority} className="h-full" />;
 }
 
 /**
@@ -60,7 +50,7 @@ function ResultCard({
  * while a page loads, a retry on failure and an "all N seen" end line. Crawlers and no-JS visitors
  * get plain `rel="prev"` / `rel="next"` page links. Dims while a filter change streams in.
  */
-export function ResultsGrid({ initial, now }: { initial: ProductPage; now: number }) {
+export function ResultsGrid({ initial }: { initial: ProductPage }) {
     const t = useTranslations("bazaar.catalog");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
@@ -98,13 +88,13 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
             <h2 className="sr-only">{t("resultsRegion")}</h2>
             {firstPage > 1 ? (
                 <div className="flex justify-center py-3">
-                    <Link
+                    <ShopLink
                         href={catalogHref(pathname, params, { page: firstPage === 2 ? null : String(firstPage - 1) })}
                         rel="prev"
                         className="text-body-sm font-bold text-accent-ink hover:underline"
                     >
                         {t("earlierResults")}
-                    </Link>
+                    </ShopLink>
                 </div>
             ) : null}
             <div className="overflow-hidden">
@@ -117,7 +107,7 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
                 >
                     {products.map((product, index) => (
                         <li key={product.id} className="bg-surface">
-                            <ResultCard product={product} style={cardStyle} now={now} priority={index < EAGER} />
+                            <ResultCard product={product} style={cardStyle} priority={index < EAGER} />
                         </li>
                     ))}
                     {isFetchingNextPage
@@ -158,13 +148,13 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
                 ) : null}
             </div>
             {hasNextPage ? (
-                <Link
+                <ShopLink
                     href={catalogHref(pathname, params, { page: String(lastLoaded + 1) })}
                     rel="next"
                     className="sr-only focus:not-sr-only focus:mx-auto focus:block focus:w-fit focus:rounded-control focus:px-3 focus:py-2"
                 >
                     {t("nextPage")}
-                </Link>
+                </ShopLink>
             ) : null}
         </section>
     );

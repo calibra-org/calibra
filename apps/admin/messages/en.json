@@ -5284,7 +5284,104 @@
                 "title": "No visits recorded yet",
                 "description": "Visits are collected automatically from your shop — no third-party trackers, no IP addresses kept. Once shoppers arrive, this report refreshes every 15 minutes."
             },
-            "privacy": "Stored in your shop's own database; no third-party trackers, no IP addresses kept."
+            "privacy": "Stored in your shop's own database; no third-party trackers, no IP addresses kept.",
+            "speed": {
+                "title": "Speed",
+                "subtitle": "How fast the shop loads and responds for real visitors, at the 75th percentile: three visits in four are at least this fast",
+                "error": "Speed figures could not be loaded.",
+                "retry": "Try again",
+                "empty": {
+                    "title": "No speed data yet",
+                    "description": "Measurements arrive as shoppers browse the shop; the first figures show within 15 minutes."
+                },
+                "metrics": {
+                    "LCP": {
+                        "short": "Loading",
+                        "hint": "When the main content, usually the hero or product image, appears"
+                    },
+                    "INP": {
+                        "short": "Responsiveness",
+                        "hint": "How quickly the page reacts to a tap or click"
+                    },
+                    "CLS": {
+                        "short": "Visual stability",
+                        "hint": "How much the page jumps around while it loads"
+                    },
+                    "FCP": {
+                        "short": "First paint",
+                        "hint": "When anything first appears"
+                    },
+                    "TTFB": {
+                        "short": "Server response",
+                        "hint": "How long the server takes to start answering"
+                    }
+                },
+                "rating": {
+                    "good": "Good",
+                    "ni": "Needs improvement",
+                    "poor": "Poor"
+                },
+                "units": {
+                    "s": "{value} s",
+                    "ms": "{value} ms",
+                    "score": "{value}"
+                },
+                "thresholds": "Good up to {good} · poor above {poor}",
+                "change": {
+                    "better": "{percent} faster than the previous period",
+                    "worse": "{percent} slower than the previous period",
+                    "betterCls": "{percent} steadier than the previous period",
+                    "worseCls": "{percent} jumpier than the previous period",
+                    "same": "Same as the previous period",
+                    "none": "No previous period to compare"
+                },
+                "samples": "{count} measurements",
+                "views": "{count} page views measured",
+                "distribution": "{metric} measurements by rating",
+                "trend": {
+                    "title": "{metric} by day",
+                    "subtitle": "75th percentile of each day, with the good and poor lines",
+                    "metric": "Metric",
+                    "empty": "No measurements in this period",
+                    "good": "Good",
+                    "poor": "Poor"
+                },
+                "devices": {
+                    "title": "By device"
+                },
+                "pageTypes": {
+                    "title": "By page type"
+                },
+                "pageType": {
+                    "home": "Home",
+                    "product": "Product",
+                    "listing": "Listings",
+                    "search": "Search",
+                    "cart": "Cart",
+                    "checkout": "Checkout",
+                    "account": "Account",
+                    "other": "Other"
+                },
+                "pages": {
+                    "title": "Slowest pages",
+                    "subtitle": "Pages with the largest share of poor Core Web Vitals measurements",
+                    "path": "Page",
+                    "poorShare": "Poor",
+                    "empty": "No page has enough measurements yet."
+                },
+                "table": {
+                    "metric": "Metric",
+                    "p75": "75th percentile",
+                    "samples": "Measurements",
+                    "previous": "Previous period",
+                    "slice": "Slice",
+                    "views": "Views"
+                },
+                "sampled": "Measured on {rate} of visitors (shops above 10,000 page views a day measure one visitor in four).",
+                "allSampled": "Measured on every visit.",
+                "method": "Measured in shoppers' own browsers with the open-source web-vitals library; the good and poor lines are Google's.",
+                "approximate": "This period starts more than 30 days ago, so its 75th percentiles are estimated from the daily figures."
+            }
         }
     },
     "PanelKit": {

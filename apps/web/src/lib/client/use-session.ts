@@ -10,7 +10,7 @@ import type { ShopSession } from "./session";
  * browser: sign-in and sign-out run through server actions that refresh the router, which re-seeds
  * this value. `null` means a guest.
  */
-export function useSession(): { session: ShopSession | null; signedIn: boolean } {
+export function useSession(): { session: ShopSession | null; signedIn: boolean; known: boolean } {
     const { data } = useQuery<ShopSession | null>({
         queryKey: keys.session(),
         queryFn: () => null,
@@ -18,5 +18,5 @@ export function useSession(): { session: ShopSession | null; signedIn: boolean }
         staleTime: Number.POSITIVE_INFINITY,
     });
     const session = data ?? null;
-    return { session, signedIn: session !== null };
+    return { session, signedIn: session !== null, known: data !== undefined };
 }
