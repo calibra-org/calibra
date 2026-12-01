@@ -1,0 +1,19 @@
+operationId: storefrontPagesSitemap
+summary: Sitemap data (public)
+description: >
+    Live, indexable pages with `lastmod`, and the shop's primary origin. Cached.
+tags: [Tenant]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPageSitemap.yaml" }

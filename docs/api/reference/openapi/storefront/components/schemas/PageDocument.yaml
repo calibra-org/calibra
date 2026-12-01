@@ -1,0 +1,11 @@
+title: PageDocument
+type: object
+description: >
+    One content page's body: the template's content page composition (`zones.main`, sections like
+    `bazaar.page_heading`, `bazaar.rich_text`, `bazaar.faq`, …). The theme and the site-wide footer
+    come from the design.
+required: [schema, template, page]
+properties:
+    schema: { type: integer, enum: [1] }
+    template: { type: string }
+    page: { $ref: "./PageComposition.yaml" }

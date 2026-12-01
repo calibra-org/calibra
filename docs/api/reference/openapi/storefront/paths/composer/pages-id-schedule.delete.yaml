@@ -1,0 +1,36 @@
+operationId: composerPagesUnschedule
+summary: Cancel a scheduled publish
+description: >
+    Clears the page's scheduled publish (nothing happens when none is set).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Cancelled.
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "423":
+        description: This tab holds no edit lock.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

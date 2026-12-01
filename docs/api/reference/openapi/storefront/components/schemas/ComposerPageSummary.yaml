@@ -1,0 +1,13 @@
+title: ComposerPageSummary
+type: object
+description: A content page as the editor's page switcher lists it.
+required: [id, slug, title, visible, display_status, has_unpublished_changes, scheduled_publish_at, updated_at]
+properties:
+    id: { type: integer }
+    slug: { type: string, description: "The current slug, decoded." }
+    title: { $ref: "./ComposerLocalizedText.yaml" }
+    visible: { type: boolean }
+    display_status: { $ref: "./PageDisplayStatus.yaml" }
+    has_unpublished_changes: { type: boolean }
+    scheduled_publish_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: string, format: date-time }

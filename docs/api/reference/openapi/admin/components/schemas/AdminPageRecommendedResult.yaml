@@ -1,0 +1,11 @@
+title: AdminPageRecommendedResult
+type: object
+required: [created, skipped]
+properties:
+    created:
+        type: array
+        items: { $ref: "./AdminPageSummary.yaml" }
+    skipped:
+        type: array
+        description: Preset keys skipped (their slug is in use, or the page limit was reached).
+        items: { type: string }

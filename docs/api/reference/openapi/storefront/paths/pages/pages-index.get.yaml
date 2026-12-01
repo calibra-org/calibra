@@ -1,0 +1,21 @@
+operationId: storefrontPagesIndex
+summary: Content page index (public)
+description: >
+    Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly
+    against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted
+    on slug or visibility changes.
+tags: [Tenant]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPageIndex.yaml" }

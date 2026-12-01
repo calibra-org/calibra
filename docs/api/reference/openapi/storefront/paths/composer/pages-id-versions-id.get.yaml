@@ -1,0 +1,33 @@
+operationId: composerPagesVersionsShow
+summary: One content page version
+description: >
+    The version's document with its refs resolved (the editor's read-only preview).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: versionId
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerPageVersionDetail.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

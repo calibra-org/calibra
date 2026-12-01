@@ -1,0 +1,34 @@
+title: AdminPageSummary
+type: object
+required:
+    [
+        id,
+        slug,
+        url_path,
+        title,
+        visible,
+        display_status,
+        has_unpublished_changes,
+        noindex,
+        template_key,
+        preset,
+        published_at,
+        scheduled_publish_at,
+        updated_at,
+        deleted_at,
+    ]
+properties:
+    id: { type: integer }
+    slug: { type: string, description: "The current slug, decoded." }
+    url_path: { type: string, description: "The locale-less storefront path, encoded once (`/pages/%D8%AF…`)." }
+    title: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    visible: { type: boolean }
+    display_status: { $ref: "../../../storefront/components/schemas/PageDisplayStatus.yaml" }
+    has_unpublished_changes: { type: boolean }
+    noindex: { type: boolean }
+    template_key: { type: string }
+    preset: { type: [string, "null"] }
+    published_at: { type: [string, "null"], format: date-time }
+    scheduled_publish_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: string, format: date-time }
+    deleted_at: { type: [string, "null"], format: date-time }

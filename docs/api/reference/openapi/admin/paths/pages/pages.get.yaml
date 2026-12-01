@@ -1,0 +1,35 @@
+operationId: adminPagesIndex
+summary: List pages (admin)
+description: >
+    Paginated content pages (TableView: `page`, `limit`, `sort[]`, `filter[]` / `filterOr[]` on `id`,
+    `slug`, `visible`, `noindex`, `preset`, `published_at`, `created_at`, `updated_at`; orderable `id`,
+    `slug`, `published_at`, `created_at`, `updated_at`; default `updated_at:desc`). `status` is the tab
+    (`all` = not trashed), `q` matches titles and the slug.
+tags: [Admin / Pages]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+    - { name: status, in: query, schema: { type: string, enum: [all, published, hidden, draft, trash] } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Paginated pages.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPageSummary.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

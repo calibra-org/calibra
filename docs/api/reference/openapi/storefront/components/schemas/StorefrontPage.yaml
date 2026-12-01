@@ -1,0 +1,23 @@
+title: StorefrontPage
+type: object
+description: A live content page's published body and meta. Never a draft.
+additionalProperties: false
+required: [id, slug, title, seo, noindex, has_en, og_image, published_at, business_address, document, refs]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    title: { $ref: "./ComposerLocalizedText.yaml" }
+    seo: { $ref: "./PageSeo.yaml" }
+    noindex: { type: boolean }
+    has_en: { type: boolean, description: "The page has an English title (an English URL and sitemap entry)." }
+    og_image:
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerMediaRef.yaml"
+    published_at: { type: string, format: date-time }
+    business_address:
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontBusinessAddress.yaml"
+    document: { $ref: "./PageDocument.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }

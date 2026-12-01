@@ -1,0 +1,72 @@
+operationId: composerPagesVersionsRestore
+summary: Roll a content page back to a version
+description: >
+    Publishes a copy of the version as a new version (`source: restore`) and resets the draft to it.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: versionId
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [base_revision]
+                properties:
+                    base_revision: { type: integer, minimum: 0 }
+
+responses:
+    "200":
+        description: Restored.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerPageDraft.yaml" }
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`,
+            `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`,
+            `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with
+            `issues`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "423":
+        description: This tab holds no edit lock.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

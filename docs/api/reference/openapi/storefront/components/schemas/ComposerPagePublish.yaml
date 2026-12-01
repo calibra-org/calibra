@@ -1,0 +1,15 @@
+title: ComposerPagePublish
+type: object
+required: [base_revision]
+properties:
+    base_revision: { type: integer, minimum: 0, description: "The page draft revision." }
+    note: { type: [string, "null"], maxLength: 200 }
+    show: { type: boolean, description: "Also make a hidden page visible (\"Publish and show\")." }
+    design_base_revision:
+        type: integer
+        minimum: 0
+        description: Also publish the main design draft (theme, footer) in the same transaction.
+    publish_at:
+        type: [string, "null"]
+        format: date-time
+        description: Schedule the publish instead (an instant in the future, with its offset).

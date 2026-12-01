@@ -1,0 +1,11 @@
+title: ComposerPageDraft
+type: object
+description: A content page's private draft as the editor gets it.
+required: [page, document, refs, revision, hash, published_version_id]
+properties:
+    page: { $ref: "./ComposerPageMeta.yaml" }
+    document: { $ref: "./PageDocument.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }
+    revision: { type: integer }
+    hash: { type: string }
+    published_version_id: { type: [integer, "null"] }

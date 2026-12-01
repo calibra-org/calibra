@@ -1,0 +1,5 @@
+title: AdminPageVisibility
+type: object
+required: [visible]
+properties:
+    visible: { type: boolean }

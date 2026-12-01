@@ -1,0 +1,9 @@
+title: PageSlugCheck
+type: object
+required: [slug, available, reason]
+properties:
+    slug: { type: string, description: "The normalized slug." }
+    available: { type: boolean }
+    reason:
+        type: [string, "null"]
+        enum: [invalid, reserved, taken, history, null]

@@ -1,0 +1,23 @@
+title: AdminPage
+allOf:
+    - $ref: "./AdminPageSummary.yaml"
+    - type: object
+      required: [seo, og_image, og_image_url, old_slugs, composable, limits]
+      properties:
+          seo: { $ref: "../../../storefront/components/schemas/PageSeo.yaml" }
+          og_image:
+              anyOf:
+                  - type: "null"
+                  - $ref: "../../../storefront/components/schemas/ComposerMediaRef.yaml"
+          og_image_url: { type: [string, "null"], description: "The OG image's URL, for the preview." }
+          old_slugs:
+              type: array
+              description: Old slugs, newest first (each redirects to the page).
+              items: { type: string }
+          composable: { type: boolean, description: "The shop's template can design pages." }
+          limits:
+              type: object
+              required: [max_pages, used]
+              properties:
+                  max_pages: { type: integer }
+                  used: { type: integer }

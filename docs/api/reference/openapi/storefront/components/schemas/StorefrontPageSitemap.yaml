@@ -1,0 +1,15 @@
+title: StorefrontPageSitemap
+type: object
+required: [base_url, entries]
+properties:
+    base_url: { type: string, description: "The shop's primary origin (no trailing slash)." }
+    entries:
+        type: array
+        description: Live, indexable pages.
+        items:
+            type: object
+            required: [slug, has_en, lastmod]
+            properties:
+                slug: { type: string }
+                has_en: { type: boolean }
+                lastmod: { type: string, format: date-time }

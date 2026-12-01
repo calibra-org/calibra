@@ -1,0 +1,10 @@
+title: AdminPageCounts
+type: object
+description: Status tab buckets (`all` excludes the trash).
+required: [all, published, hidden, draft, trash]
+properties:
+    all: { type: integer }
+    published: { type: integer }
+    hidden: { type: integer }
+    draft: { type: integer }
+    trash: { type: integer }

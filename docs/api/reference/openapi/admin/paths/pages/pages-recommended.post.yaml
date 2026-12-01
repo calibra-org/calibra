@@ -1,0 +1,24 @@
+operationId: adminPagesRecommended
+summary: Create the recommended pages (admin)
+description: >
+    About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts. Idempotent: a preset whose
+    slug is in use is skipped.
+tags: [Admin / Pages]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Created / skipped.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminPageRecommendedResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
