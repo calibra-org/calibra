@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { GRID_CLASS } from "#/components/product/product-card";
 import { buttonClass } from "#/components/ui/button";
 import { EmptyState, PageHeader } from "#/components/ui/misc";
 import { ListItemCard } from "#/components/wishlist/list-item-card";
 import { getWishlistItems, getWishlists } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("wishlist");
@@ -16,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One list's products with today's price and stock, add to cart, move and remove. */
-export default async function ListPage({
+async function ListPageContent({
     params,
     searchParams,
 }: {
@@ -77,5 +79,17 @@ export default async function ListPage({
                 </nav>
             ) : null}
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ListPage(props: {
+    params: Promise<{ locale: string; id: string }>;
+    searchParams: Promise<{ page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/lists/${id}`)} fallback={<AccountSkeleton />}>
+            {() => <ListPageContent {...props} />}
+        </ShopperHole>
     );
 }

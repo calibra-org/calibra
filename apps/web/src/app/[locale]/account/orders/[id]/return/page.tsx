@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { ReturnForm } from "#/components/account/return-form";
 import { buttonClass } from "#/components/ui/button";
 import { Notice } from "#/components/ui/misc";
@@ -9,6 +10,7 @@ import { getAccountOrder } from "#/lib/account-data";
 import { snapshotLabels } from "#/lib/cart";
 import { formatDate, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -21,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Request a return for a delivered order. Only reachable while the API reports the order eligible
  * (shop's return window, delivery date, units left); otherwise it explains why and links back.
  */
-export default async function ReturnRequestPage({ params }: { params: Params }) {
+async function ReturnRequestPageContent({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const orderId = Number(id);
@@ -65,5 +67,14 @@ export default async function ReturnRequestPage({ params }: { params: Params }) 
                 </Notice>
             )}
         </section>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ReturnRequestPage(props: { params: Params }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/return`)} fallback={<AccountSkeleton />}>
+            {() => <ReturnRequestPageContent {...props} />}
+        </ShopperHole>
     );
 }

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PendingReviewControls, QuickReview } from "#/components/account/account-review-form";
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { ItemThumb } from "#/components/account/order-card";
 import { buttonClass } from "#/components/ui/button";
 import { Badge, EmptyState, Stars, type Tone } from "#/components/ui/misc";
@@ -11,6 +12,7 @@ import { type AccountReview, getAwaitingReviews, getMyReviews } from "#/lib/acco
 import { parsePage } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 const TABS = ["awaiting", "pending", "approved", "rejected"] as const;
 type Tab = (typeof TABS)[number];
@@ -31,7 +33,7 @@ function productHref(product: AccountReview["product"]): string | null {
  * with a quick review form, and the shopper's own reviews by moderation status — editable and
  * deletable while pending.
  */
-export default async function ReviewsPage({
+async function ReviewsPageContent({
     params,
     searchParams,
 }: {
@@ -199,5 +201,17 @@ export default async function ReviewsPage({
                 </div>
             ) : null}
         </section>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ReviewsPage(props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ tab?: string; page?: string }>;
+}) {
+    return (
+        <ShopperHole returnTo="/account/reviews" fallback={<AccountSkeleton />}>
+            {() => <ReviewsPageContent {...props} />}
+        </ShopperHole>
     );
 }

@@ -2,10 +2,12 @@ import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { DownloadButton } from "#/components/account/download-button";
 import { EmptyState, PageHeader } from "#/components/ui/misc";
 import { getDownloads } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * carries ids only (no product name / file name yet — see the API gaps in AGENTS.md), so rows are
  * labelled by order.
  */
-export default async function DownloadsPage({ params }: { params: Promise<{ locale: string }> }) {
+async function DownloadsPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [t, to, activeLocale, downloads] = await Promise.all([
@@ -64,5 +66,14 @@ export default async function DownloadsPage({ params }: { params: Promise<{ loca
                 </ul>
             )}
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function DownloadsPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/downloads" fallback={<AccountSkeleton />}>
+            {() => <DownloadsPageContent {...props} />}
+        </ShopperHole>
     );
 }

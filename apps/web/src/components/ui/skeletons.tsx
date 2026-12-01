@@ -89,3 +89,78 @@ export function ProductSkeleton() {
         </div>
     );
 }
+
+/** The page header (`PageHeader`): a title line and an optional subtitle line. */
+function HeaderSkeleton({ subtitle = false }: { subtitle?: boolean }) {
+    return (
+        <div className="mb-6 space-y-2.5 sm:mb-8">
+            <Skeleton className="h-8 w-48 sm:h-9" />
+            {subtitle ? <Skeleton className="h-4 w-64 max-w-full" /> : null}
+        </div>
+    );
+}
+
+/** All-categories loading state: the header and the grid of root-category cards with their chips. */
+export function CategoriesSkeleton() {
+    return (
+        <div aria-busy="true">
+            <HeaderSkeleton />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                    <div key={i} className="space-y-3 rounded-xl border border-border bg-surface p-5">
+                        <Skeleton className="h-6 w-32" />
+                        <div className="flex flex-wrap gap-2">
+                            {Array.from({ length: 4 }, (_, j) => (
+                                <Skeleton key={j} className="h-7 w-20 rounded-full" />
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Checkout loading state: the header, the form column and the order summary beside it. */
+export function CheckoutSkeleton() {
+    return (
+        <div aria-busy="true">
+            <HeaderSkeleton subtitle />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
+                <div className="space-y-6">
+                    {Array.from({ length: 3 }, (_, i) => (
+                        <div key={i} className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
+                            <Skeleton className="h-6 w-40" />
+                            <Skeleton className="h-11 w-full" />
+                            <Skeleton className="h-11 w-full" />
+                        </div>
+                    ))}
+                </div>
+                <div className="h-fit space-y-3 rounded-xl border border-border bg-surface p-5 sm:p-6">
+                    {Array.from({ length: 4 }, (_, i) => (
+                        <div key={i} className="flex justify-between">
+                            <Skeleton className="h-4 w-24" />
+                            <Skeleton className="h-4 w-20" />
+                        </div>
+                    ))}
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/** The checkout result pages' loading state: the centred card with its icon, title and body. */
+export function CheckoutResultSkeleton() {
+    return (
+        <div className="mx-auto max-w-xl py-2 sm:py-8" aria-busy="true">
+            <div className="space-y-4 rounded-2xl border border-border bg-surface p-6 sm:p-10">
+                <Skeleton className="mx-auto size-18 rounded-full" />
+                <Skeleton className="mx-auto h-8 w-56" />
+                <Skeleton className="mx-auto h-4 w-72 max-w-full" />
+                <Skeleton className="mx-auto h-16 w-48" />
+                <Skeleton className="mx-auto h-11 w-40" />
+            </div>
+        </div>
+    );
+}

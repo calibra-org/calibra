@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { ItemThumb } from "#/components/account/order-card";
 import { CancelReturnButton, ReturnStatusBadge, ReturnSteps } from "#/components/account/return-parts";
 import { Price } from "#/components/money";
@@ -9,6 +10,7 @@ import { Card, Notice } from "#/components/ui/misc";
 import { getReturn } from "#/lib/account-data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { ShopperHole } from "#/lib/live-hole";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -18,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One return request: progress, the shop's note, items with refund estimates, photos and dates. */
-export default async function ReturnPage({ params }: { params: Params }) {
+async function ReturnPageContent({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const returnId = Number(id);
@@ -128,5 +130,14 @@ export default async function ReturnPage({ params }: { params: Params }) {
                 </Card>
             </div>
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function ReturnPage(props: { params: Params }) {
+    return (
+        <ShopperHole returnTo={props.params.then(({ id }) => `/account/returns/${id}`)} fallback={<AccountSkeleton />}>
+            {() => <ReturnPageContent {...props} />}
+        </ShopperHole>
     );
 }

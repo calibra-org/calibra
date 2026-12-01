@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { AddressBook } from "#/components/account/address-book";
 import { PageHeader } from "#/components/ui/misc";
 import { localMobile } from "#/lib/address";
 import { getAddresses, getMe, getRegions } from "#/lib/data";
+import { ShopperHole } from "#/lib/live-hole";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
     return { title: t("addresses"), robots: { index: false } };
 }
 
-export default async function AddressesPage({ params }: { params: Promise<{ locale: string }> }) {
+async function AddressesPageContent({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
     const [t, addresses, regions, me] = await Promise.all([getTranslations("account"), getAddresses(), getRegions(), getMe()]);
@@ -30,5 +32,14 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
             <PageHeader title={t("addresses")} />
             <AddressBook addresses={addresses} regions={regions} owner={owner} />
         </div>
+    );
+}
+
+/** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
+export default function AddressesPage(props: { params: Promise<{ locale: string }> }) {
+    return (
+        <ShopperHole returnTo="/account/addresses" fallback={<AccountSkeleton />}>
+            {() => <AddressesPageContent {...props} />}
+        </ShopperHole>
     );
 }
