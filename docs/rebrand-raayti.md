@@ -15,10 +15,10 @@ The rename is applied by one codemod, [`scripts/rebrand-raayti.mjs`](../scripts/
 node scripts/rebrand-raayti.mjs --dry-run          # report, write nothing, prove a second run is a no-op
 node scripts/rebrand-raayti.mjs --dry-run --diff --only deploy/   # preview the diff of a subtree
 node scripts/rebrand-raayti.mjs                    # apply (refuses on a dirty tree; --allow-dirty overrides)
-node scripts/rebrand-raayti.mjs --check            # residue only, exit 1 if any (for CI later)
+node scripts/rebrand-raayti.mjs --check            # residue only, exit 1 if any (runs in `pnpm run lint`)
 ```
 
-It reads every git-tracked text file. It changes file contents and, when a tracked path contains the old name, renames the file with `git mv`. Today no tracked path contains the name, but branches merged later might. It runs in three layers, in this order:
+It reads every git-tracked text file. It changes file contents and, when a tracked path contains the old name, renames the file with `git mv`. Today no tracked path contains the name, but branches merged later might. It runs in four layers, in this order:
 
 1. **Protect.** These spans are masked so nothing rewrites them:
    - `calibra-org`, `calibra-org/calibra` and `calibra-org-calibra` (the GitHub slug and the owner's directory);
@@ -26,6 +26,7 @@ It reads every git-tracked text file. It changes file contents and, when a track
    - any line with a `rebrand-raayti:keep` pragma, and the line after a `rebrand-raayti:keep-next-line` pragma.
 2. **Specific rules.** These handle the copy rewrites, the production domain split, the deploy and CI wiring for the new shop-domain variable, the Persian spellings and two fixture special cases. A rule is scoped to one file whenever its text is not unique across the repo.
 3. **Generic rule.** Every remaining `calibra` becomes `raayti` in the same case: `calibra` → `raayti`, `Calibra` → `Raayti`, `CALIBRA` → `RAAYTI`, `CalibraRouteCache` → `RaaytiRouteCache`. A mixed-case spelling the script has no mapping for is left alone and reported as residue.
+4. **Manifest order.** In a `package.json` the rename touched, the dependency maps are re-sorted. `@calibra/*` sorted between `@base-ui/*` and `@dnd-kit/*`; `@raayti/*` belongs after `@playwright/*`, and sherif's `unordered-dependencies` rule rejects the old order.
 
 Exit codes are 0 (clean), 1 (residue, or a file that a second run would change again) and 2 (usage error or dirty tree).
 
@@ -34,8 +35,8 @@ Exit codes are 0 (clean), 1 (residue, or a file that a second run would change a
 The dry run on `chore/rebrand-raayti` (from `integration/dashboard` at `ba84bb74`) reports:
 
 - 4,597 text files scanned, 1,094 changed, 2,950 replacements and 0 path renames.
-- The generic rule makes 2,837 of the replacements.
-- Unmapped residue: none. Idempotent: yes.
+- The generic rule makes 2,836 of the replacements. The domain rules also catch hosts written inside regex literals (`admin\.calibra\.app`), which keep their escaped dots.
+- Unmapped residue: none. Idempotent: yes. `--check` also flags `raayti.app` (plain or regex-escaped), since no such domain exists and it only appears where a `.app` host slipped past the domain split.
 - Kept on purpose: `github-org-and-local-dir` 6, `english-calibrate` 5, plus the one guarded spin marker.
 
 ## Mapping
@@ -301,6 +302,17 @@ After the rename, `.env.test` connects as the superuser `raayti` for `DB_USER`, 
    - Add a line to `docs/payments/psp-sandbox-results.md` noting that the transcripts were recorded before the rename. They are renamed so they match the renamed recordings.
 5. **Out of scope:** README still calls `apps/web` an "intentionally empty placeholder". That was stale before the rename.
 
+## Manual edits
+
+These are the edits made by hand on `chore/rebrand-raayti`, on top of the codemod output (commit "chore: rename Calibra to Raayti across the monorepo"). They contain no old name, so a re-run of the codemod leaves them alone; re-apply them only when a merge conflict drops them.
+
+1. **Residue check in lint** (`package.json`): `"lint:brand": "node scripts/rebrand-raayti.mjs --check"`, and `lint` becomes `pnpm run lint:oxlint && pnpm run lint:ws && pnpm run lint:brand`. CI's lint job runs `pnpm run lint`, so it fails on residue.
+2. **CI step name** (`.github/workflows/check.yml`): `Lint (oxlint + @raayti/lint plugin + sherif + old-brand residue check)`.
+3. **AGENTS.md, Linting and formatting**: the `pnpm lint` line gains "+ old-brand residue check", followed by a paragraph explaining `lint:brand` and pointing at the codemod and this document.
+4. **README.md**: the `pnpm lint` line gains "+ old-brand residue check".
+
+Everything else, including the regex-escaped host fix and the dependency-order fix found by the gate, is in the codemod, so a re-run after the Pages merge applies it too.
+
 ## Local development migration
 
 The rename changes the names of things the developer's machine already holds:
@@ -451,4 +463,4 @@ Merge conflicts: when a Pages commit edits a line the rename also changed, take 
 
 If Pages adds a **new migration** that references `calibra_*` functions, that migration is renamed too. Any spin that already ran it needs step 6 of Option 1 again; that step is a no-op when nothing matches.
 
-Once every branch carrying the old names has merged, add `node scripts/rebrand-raayti.mjs --check` to CI to stop the old name from coming back. The script and this document stay as the record, and the `--check` allowlist lives in the script's `PROTECT` list.
+`node scripts/rebrand-raayti.mjs --check` runs as `lint:brand` inside `pnpm run lint`, so the CI lint job fails as soon as the old name comes back. A branch merged with the old names fails lint until the codemod is re-run on it, which is the point. The script and this document stay as the record, and the `--check` allowlist lives in the script's `PROTECT` list.

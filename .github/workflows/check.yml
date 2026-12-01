@@ -32,7 +32,7 @@ jobs:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
-            - name: Lint (oxlint + @raayti/lint plugin)
+            - name: Lint (oxlint + @raayti/lint plugin + sherif + old-brand residue check)
               run: pnpm run lint
             - name: Format (oxfmt --check)
               run: pnpm run format

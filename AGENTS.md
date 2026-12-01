@@ -203,11 +203,13 @@ Apply exactly one label: `Type - Feature` for new capability, `Type - Bug` for c
 The toolchain is **oxc**: [`oxlint`](https://oxc.rs) for linting, `oxfmt` for formatting. There is no ESLint, no Prettier, and no Biome — `eslint` appears only as a devDependency of `toolings/lint`, where it supplies `RuleTester` for the custom rules' unit tests.
 
 ```sh
-pnpm lint          # oxlint (incl. @raayti/lint rules) + sherif workspace lint
+pnpm lint          # oxlint (incl. @raayti/lint rules) + sherif workspace lint + old-brand residue check
 pnpm lint:fix      # oxlint --fix
 pnpm format        # oxfmt --check
 pnpm format:fix    # oxfmt
 ```
+
+The residue check (`lint:brand`) runs `node scripts/rebrand-raayti.mjs --check` and fails on any leftover of the product's old name. Run the codemod itself (`node scripts/rebrand-raayti.mjs`) to fix a hit; see [`docs/rebrand-raayti.md`](docs/rebrand-raayti.md).
 
 Configuration lives in [`.oxlintrc.json`](.oxlintrc.json) and [`.oxfmtrc.json`](.oxfmtrc.json). `oxfmt` also sorts imports, so there is no separate organize-imports step.
 

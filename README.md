@@ -37,7 +37,7 @@ To stop only the API stack (preserves DB volume): `just down`.
 ```sh
 pnpm build              # turbo build across the workspace
 pnpm typecheck          # tsc --noEmit across the workspace
-pnpm lint               # oxlint (+ custom @raayti/lint rules) + sherif workspace lint
+pnpm lint               # oxlint (+ custom @raayti/lint rules) + sherif workspace lint + old-brand residue check
 pnpm format:fix         # oxfmt
 pnpm test               # vitest (frontend) + japa (API) across the workspace
 just ready              # format + lint + typecheck + build + test (PR gate)
