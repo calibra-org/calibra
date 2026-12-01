@@ -191,6 +191,11 @@ export interface TrustSealsField extends FieldBase {
     providers: SealProvider[];
 }
 
+// TODO(pages): when `core/i18n.ts` lands (feat/composer-i18n-fields), register the two kinds below in
+// `translatableTexts`: `rich_text` → one entry per locale holding the whole `RichDoc` (part "rich_text",
+// path `[]`, limits `RICH_TEXT_LIMITS`), `faq_items` → per item `q` (single line, 200) and `a`
+// (multi-line, 2000, `maxAnswerNewlines`), parts "faq_question" / "faq_answer", path `[index, "q" | "a"]`;
+// and teach `missingLocales` to treat an empty `RichDoc` as no text.
 /**
  * Structured rich text, one document per locale (`LocalizedRich`, see `rich.ts`): headings,
  * paragraphs, quotes and lists with bold, italic and structured links. No markup is stored.
