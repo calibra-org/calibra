@@ -34,7 +34,9 @@
  * - `--identity guest|shopper` (repeatable; default both).
  * - `--mode load|nav` (repeatable; default both): a hard load, and a client navigation
  *   (`router.push`) from the template's home page and from a sibling page of the same layout.
- * - `--only <substring>` (repeatable): crawl only the routes whose public path contains it.
+ * - `--only <substring>` (repeatable): crawl only the routes whose public path contains it;
+ *   `--only-exact <path>` (repeatable) adds routes whose path is exactly that (`/`, `/account`).
+ *   Crawl in batches on a small machine: `next dev` keeps every compiled route in memory.
  * - `--admin-email`, `--admin-password`, `--admin-origin`: also crawl `/__editor` with a real
  *   editor session (the admin's Composer handoff; the origin is the shop's admin origin the API
  *   accepts the handoff from, e.g. http://electro.admin.localhost:3001).
@@ -61,6 +63,7 @@ const { values: args } = parseArgs({
         identity: { type: "string", multiple: true },
         mode: { type: "string", multiple: true },
         only: { type: "string", multiple: true },
+        "only-exact": { type: "string", multiple: true },
         "admin-email": { type: "string" },
         "admin-password": { type: "string" },
         "admin-origin": { type: "string" },
@@ -87,6 +90,14 @@ const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../s
 
 /** The root of each template's route tree, relative to `src/app`. */
 const TREES = { bazaar: "bazaar/[tenant]/[locale]", default: "[locale]" };
+
+/** Whether `--only` / `--only-exact` select a route (everything when neither is given). */
+function selected(url) {
+    const only = args.only ?? [];
+    const exact = args["only-exact"] ?? [];
+    if (only.length === 0 && exact.length === 0) return true;
+    return only.some((o) => url.includes(o)) || exact.includes(url.split("?")[0]);
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -123,7 +134,11 @@ async function apiGet(pathname, token) {
 async function apiSend(method, pathname, body, token) {
     const headers = { "X-Calibra-Tenant": TENANT, "Content-Type": "application/json", Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${API}${pathname}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await fetch(`${API}${pathname}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
     return { status: res.status, body: await res.json().catch(() => null) };
 }
 
@@ -176,8 +191,10 @@ async function seedShopper(token) {
     const picks = (simple.length >= 3 ? simple : products).slice(0, 4);
     const log = [];
     const note = (what, res) => log.push(`${what}: ${res.status}`);
-    for (const product of picks.slice(0, 2)) note(`cart + ${product.id}`, await apiSend("POST", "/api/v1/cart/items", { product_id: product.id, quantity: 1 }, token));
-    for (const product of picks.slice(0, 3)) note(`favourite ${product.id}`, await apiSend("PUT", `/api/v1/account/favorites/${product.id}`, {}, token));
+    for (const product of picks.slice(0, 2))
+        note(`cart + ${product.id}`, await apiSend("POST", "/api/v1/cart/items", { product_id: product.id, quantity: 1 }, token));
+    for (const product of picks.slice(0, 3))
+        note(`favourite ${product.id}`, await apiSend("PUT", `/api/v1/account/favorites/${product.id}`, {}, token));
     const lists = (await apiGet("/api/v1/account/wishlists", token))?.data ?? [];
     let list = lists.find((l) => l.name === "Insights");
     if (!list) {
@@ -185,9 +202,30 @@ async function seedShopper(token) {
         note("list", created);
         list = created.body?.data;
     }
-    if (list) for (const product of picks.slice(1, 3)) note(`list + ${product.id}`, await apiSend("PUT", `/api/v1/account/wishlists/${list.id}/items/${product.id}`, {}, token));
-    note("alert back_in_stock", await apiSend("POST", "/api/v1/product-alerts", { product_id: picks[0].id, type: "back_in_stock", channels: ["sms"] }, token));
-    note("alert price_drop", await apiSend("POST", "/api/v1/product-alerts", { product_id: picks[1].id, type: "price_drop", channels: ["sms"] }, token));
+    if (list)
+        for (const product of picks.slice(1, 3))
+            note(
+                `list + ${product.id}`,
+                await apiSend("PUT", `/api/v1/account/wishlists/${list.id}/items/${product.id}`, {}, token),
+            );
+    note(
+        "alert back_in_stock",
+        await apiSend(
+            "POST",
+            "/api/v1/product-alerts",
+            { product_id: picks[0].id, type: "back_in_stock", channels: ["sms"] },
+            token,
+        ),
+    );
+    note(
+        "alert price_drop",
+        await apiSend(
+            "POST",
+            "/api/v1/product-alerts",
+            { product_id: picks[1].id, type: "price_drop", channels: ["sms"] },
+            token,
+        ),
+    );
     const addresses = (await apiGet("/api/v1/account/addresses", token))?.data ?? [];
     if (addresses.length === 0) log.push("addresses: none (add one through the address book)");
     const returns = (await apiGet("/api/v1/account/returns", token))?.data ?? [];
@@ -197,7 +235,12 @@ async function seedShopper(token) {
             const detail = (await apiGet(`/api/v1/account/orders/${order.id}`, token))?.data;
             const line = detail?.line_items?.[0];
             if (!line) continue;
-            const res = await apiSend("POST", `/api/v1/account/orders/${order.id}/returns`, { items: [{ order_line_item_id: Number(line.id), quantity: 1 }], reason: "changed_mind" }, token);
+            const res = await apiSend(
+                "POST",
+                `/api/v1/account/orders/${order.id}/returns`,
+                { items: [{ order_line_item_id: Number(line.id), quantity: 1 }], reason: "changed_mind" },
+                token,
+            );
             note(`return on order ${order.id}`, res);
             if (res.status < 300) break;
         }
@@ -281,7 +324,10 @@ function navOrigins(url) {
     return origins.filter((o) => o !== pathname);
 }
 
-const INSIGHT_RE = /Route "([^"]+)": Next\.js encountered ([a-zA-Z ]+?) data (during|in|on) ([^\n]*)/;
+const INSIGHT_RE = /Route "([^"]+)": Next\.js encountered ([^\n]*)/;
+
+/** An insight's kind: the reason line without its trailing period, e.g. `uncached data during prerendering or a navigation`. */
+const kindOf = (match) => match[2].trim().replace(/\.$/, "").slice(0, 120);
 
 /** Parses one console message: an insight, another dev error, or `null` for noise. */
 function classify(text) {
@@ -289,10 +335,10 @@ function classify(text) {
     if (match) {
         const frames = [...text.matchAll(/\n\s+at (\S+) \(([^)]+)\)/g)]
             .map((m) => ({ fn: m[1], at: m[2] }))
-            .filter((f) => !/node_modules|<anonymous>|_next\/static|next\/dist/.test(f.at) && !/^Promise\./.test(f.fn));
+            .filter((f) => !/node_modules|<anonymous>|_next\/static|next\/dist/.test(f.at) && !f.fn.startsWith("Promise."));
         const component = frames[0]?.fn ?? "?";
         const functions = frames.map((f) => f.fn);
-        return { type: "insight", route: match[1], kind: `${match[2]} data ${match[3]} ${match[4].replace(/\.$/, "")}`.slice(0, 120), component, functions };
+        return { type: "insight", route: match[1], kind: kindOf(match), component, functions };
     }
     return null;
 }
@@ -314,9 +360,13 @@ function serverSources(text) {
         const frames = [...block.matchAll(/\n\s+at (\S+) \((src\/.+?:\d+:\d+)\)/g)].map((m) => ({ fn: m[1], at: m[2] }));
         out.push({
             route: match[1],
-            kind: match[2],
+            kind: kindOf(match),
             functions: frames.map((f) => f.fn),
-            source: frames.slice(0, 3).map((f) => `${f.fn} (${f.at})`).join(" ← ") || "?",
+            source:
+                frames
+                    .slice(0, 3)
+                    .map((f) => `${f.fn} (${f.at})`)
+                    .join(" ← ") || "?",
         });
     }
     return out;
@@ -334,7 +384,10 @@ async function visit(context, { template, identity, mode, pattern, url, from }) 
         if (!armed || (m.type() !== "error" && m.type() !== "warning")) return;
         messages.push(m.text());
     });
-    page.on("pageerror", (e) => armed && otherErrors.push({ template, identity, mode, url, text: `pageerror: ${e.message.split("\n")[0]}` }));
+    page.on(
+        "pageerror",
+        (e) => armed && otherErrors.push({ template, identity, mode, url, text: `pageerror: ${e.message.split("\n")[0]}` }),
+    );
     let log = readLogSince(Number.MAX_SAFE_INTEGER);
     if (args["server-log"] && existsSync(args["server-log"])) log = { text: "", offset: statSync(args["server-log"]).size };
     let finalUrl = url;
@@ -347,7 +400,10 @@ async function visit(context, { template, identity, mode, pattern, url, from }) 
             await page.goto(`${BASE}${from}`, { waitUntil: "load", timeout: 90000 });
             await page.waitForFunction(() => Boolean(window.next?.router), null, { timeout: 30000 });
             await sleep(800);
-            log = { text: "", offset: args["server-log"] && existsSync(args["server-log"]) ? statSync(args["server-log"]).size : 0 };
+            log = {
+                text: "",
+                offset: args["server-log"] && existsSync(args["server-log"]) ? statSync(args["server-log"]).size : 0,
+            };
             armed = true;
             const before = page.url();
             await page.evaluate((to) => window.next.router.push(to), url);
@@ -364,29 +420,67 @@ async function visit(context, { template, identity, mode, pattern, url, from }) 
     for (const text of messages) {
         const found = classify(text);
         if (!found) {
-            if (/Warning: |Error: /.test(text) && !/Failed to load resource|\[HMR\]|\[Fast Refresh\]|Download the React DevTools/.test(text)) {
+            if (
+                /Warning: |Error: /.test(text) &&
+                !/Failed to load resource|\[HMR\]|\[Fast Refresh\]|Download the React DevTools/.test(text)
+            ) {
                 otherErrors.push({ template, identity, mode, url, text: text.split("\n")[0].slice(0, 200) });
             }
             continue;
         }
         const overlap = (s) => s.functions.filter((fn) => found.functions.includes(fn)).length;
         const match = server
-            .filter((s) => s.route === found.route && found.kind.startsWith(s.kind) && overlap(s) > 0)
+            .filter((s) => s.route === found.route && found.kind === s.kind && overlap(s) > 0)
             .sort((a, b) => overlap(b) - overlap(a))[0];
         const source = match?.source ?? null;
         const key = `${found.route}|${found.kind}|${source ?? found.component}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        findings.push({ template, identity, mode, pattern, url, from: from ?? null, finalUrl, status, route: found.route, kind: found.kind, component: found.component, source });
+        findings.push({
+            template,
+            identity,
+            mode,
+            pattern,
+            url,
+            from: from ?? null,
+            finalUrl,
+            status,
+            route: found.route,
+            kind: found.kind,
+            component: found.component,
+            source,
+        });
     }
     for (const s of server) {
         const key = `${s.route}|${s.kind}`;
         if ([...seen].some((k) => k.startsWith(key) && k.endsWith(`|${s.source}`))) continue;
         seen.add(`${key} data|${s.source}`);
-        findings.push({ template, identity, mode, pattern, url, from: from ?? null, finalUrl, status, route: s.route, kind: `${s.kind} data (server log only)`, component: s.functions[0] ?? "?", source: s.source });
+        findings.push({
+            template,
+            identity,
+            mode,
+            pattern,
+            url,
+            from: from ?? null,
+            finalUrl,
+            status,
+            route: s.route,
+            kind: `${s.kind} (server log only)`,
+            component: s.functions[0] ?? "?",
+            source: s.source,
+        });
     }
-    const flag = findings.some((f) => f.url === url && f.mode === mode && f.identity === identity && f.template === template && (f.from ?? null) === (from ?? null));
-    console.log(`${flag ? "INSIGHT" : "ok     "} [${template}/${identity}/${mode}${from ? ` from ${from}` : ""}] ${url}${finalUrl !== url.split("?")[0] ? ` → ${finalUrl}` : ""}`);
+    const flag = findings.some(
+        (f) =>
+            f.url === url &&
+            f.mode === mode &&
+            f.identity === identity &&
+            f.template === template &&
+            (f.from ?? null) === (from ?? null),
+    );
+    console.log(
+        `${flag ? "INSIGHT" : "ok     "} [${template}/${identity}/${mode}${from ? ` from ${from}` : ""}] ${url}${finalUrl !== url.split("?")[0] ? ` → ${finalUrl}` : ""}`,
+    );
     await page.close();
 }
 
@@ -399,7 +493,11 @@ async function openEditor(context) {
     if (!t) throw new Error(`composer handoff failed (${handoff.status})`);
     const adminOrigin = args["admin-origin"];
     if (!adminOrigin) throw new Error("--admin-origin (the shop's admin origin the API accepts) is required for the editor");
-    const res = await context.request.post(`${BASE}/__editor/start`, { form: { t, locale: "fa" }, headers: { Origin: adminOrigin }, maxRedirects: 0 });
+    const res = await context.request.post(`${BASE}/__editor/start`, {
+        form: { t, locale: "fa" },
+        headers: { Origin: adminOrigin },
+        maxRedirects: 0,
+    });
     if (res.status() >= 400) throw new Error(`/__editor/start answered ${res.status()}`);
 }
 
@@ -417,22 +515,24 @@ async function main() {
         const patterns = [...new Set(pagesUnder(tree).map(publicPattern))].sort();
         const routes = patterns
             .map((pattern) => ({ pattern, url: concreteUrl(pattern, values) }))
-            .filter((r) => r.url && (!args.only?.length || args.only.some((o) => r.url.includes(o))));
+            .filter((r) => r.url && selected(r.url));
         for (const identity of IDENTITIES) {
             const context = await browser.newContext({ locale: "fa-IR" });
             const cookies = [{ name: "calibra_template_preview", value: template, domain: HOST, path: "/" }];
-            if (identity === "shopper") cookies.push({ name: "calibra_session", value: token, domain: HOST, path: "/", httpOnly: true });
+            if (identity === "shopper")
+                cookies.push({ name: "calibra_session", value: token, domain: HOST, path: "/", httpOnly: true });
             await context.addCookies(cookies);
             for (const route of routes) {
                 if (MODES.includes("load")) await visit(context, { template, identity, mode: "load", ...route });
                 if (MODES.includes("nav")) {
-                    for (const from of navOrigins(route.url)) await visit(context, { template, identity, mode: "nav", ...route, from });
+                    for (const from of navOrigins(route.url))
+                        await visit(context, { template, identity, mode: "nav", ...route, from });
                 }
             }
             await context.close();
         }
     }
-    if (args["admin-email"] && args["admin-password"] && (!args.only?.length || args.only.some((o) => "/__editor".includes(o)))) {
+    if (args["admin-email"] && args["admin-password"] && selected("/__editor")) {
         const context = await browser.newContext({ locale: "fa-IR" });
         try {
             await openEditor(context);
@@ -447,7 +547,13 @@ async function main() {
     const unique = new Map();
     for (const f of findings) {
         const key = `${f.route}|${f.kind.replace(" (server log only)", "")}|${f.source ?? f.component}`;
-        const row = unique.get(key) ?? { route: f.route, kind: f.kind, component: f.component, source: f.source, seenIn: new Set() };
+        const row = unique.get(key) ?? {
+            route: f.route,
+            kind: f.kind,
+            component: f.component,
+            source: f.source,
+            seenIn: new Set(),
+        };
         row.source = row.source ?? f.source;
         row.seenIn.add(`${f.template}/${f.identity}/${f.mode}`);
         unique.set(key, row);
@@ -457,7 +563,9 @@ async function main() {
         console.log("| route | insight | component | source | seen in |");
         console.log("|---|---|---|---|---|");
         for (const row of unique.values()) {
-            console.log(`| \`${row.route}\` | ${row.kind} | \`${row.component}\` | ${row.source ? `\`${row.source}\`` : "?"} | ${[...row.seenIn].join(", ")} |`);
+            console.log(
+                `| \`${row.route}\` | ${row.kind} | \`${row.component}\` | ${row.source ? `\`${row.source}\`` : "?"} | ${[...row.seenIn].join(", ")} |`,
+            );
         }
     }
     if (otherErrors.length) {
