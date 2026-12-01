@@ -3739,7 +3739,7 @@ export class ShopPageTranslationSchema extends BaseModel {
 }
 
 export class ShopPageVersionSchema extends BaseModel {
-  static $columns = ['createdAt', 'document', 'documentHash', 'id', 'note', 'number', 'pageId', 'publishedBy', 'restoredFromId', 'source', 'tenantId'] as const
+  static $columns = ['createdAt', 'document', 'documentHash', 'hasEn', 'hasSlideWindows', 'id', 'note', 'number', 'pageId', 'publishedBy', 'restoredFromId', 'source', 'tenantId'] as const
   $columns = ShopPageVersionSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3747,6 +3747,10 @@ export class ShopPageVersionSchema extends BaseModel {
   declare document: any
   @column()
   declare documentHash: string
+  @column()
+  declare hasEn: boolean
+  @column()
+  declare hasSlideWindows: boolean
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -3766,7 +3770,7 @@ export class ShopPageVersionSchema extends BaseModel {
 }
 
 export class ShopPageSchema extends BaseModel {
-  static $columns = ['createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'id', 'noindex', 'ogImageId', 'preset', 'publishedAt', 'publishedVersionId', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'slug', 'templateKey', 'tenantId', 'updatedAt', 'updatedBy', 'visible'] as const
+  static $columns = ['createdAt', 'createdBy', 'deletedAt', 'draft', 'draftHash', 'draftRevision', 'id', 'noindex', 'ogImageId', 'preset', 'publishedAt', 'publishedVersionId', 'scheduledBy', 'scheduledDocument', 'scheduledPublishAt', 'scheduledShow', 'slug', 'templateKey', 'tenantId', 'updatedAt', 'updatedBy', 'visible'] as const
   $columns = ShopPageSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3798,6 +3802,8 @@ export class ShopPageSchema extends BaseModel {
   declare scheduledDocument: any | null
   @column.dateTime()
   declare scheduledPublishAt: DateTime | null
+  @column()
+  declare scheduledShow: boolean
   @column()
   declare slug: string
   @column()

@@ -101,10 +101,15 @@ export async function boundaryHits(from: Date, to: Date): Promise<Hits> {
         .distinct("d.tenant_id")) as Array<{ tenant_id: string | number }>;
     for (const row of slides) add(hits, row.tenant_id, ["design"]);
 
-    /** Slides on live content pages carry their windows in the page's published version. */
+    /**
+     * Slides on live content pages carry their windows in the page's published version. Only versions
+     * flagged at publish time as holding a slide window (`has_slide_windows`) are scanned, so the
+     * sweep never walks every live page body of every shop.
+     */
     const pageSlides = (await admin
         .from("shop_pages as p")
         .join("shop_page_versions as v", "v.id", "p.published_version_id")
+        .where("v.has_slide_windows", true)
         .where("p.visible", true)
         .whereNull("p.deleted_at")
         .whereRaw(`jsonb_path_exists_tz(v.document, ?::jsonpath, jsonb_build_object('from', ?::text, 'to', ?::text), true)`, [

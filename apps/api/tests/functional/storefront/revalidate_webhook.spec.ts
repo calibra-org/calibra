@@ -331,7 +331,7 @@ test.group("Storefront revalidation — time boundaries", (group) => {
     test("a slide window on a live content page crossing the minute revalidates that page only", async ({ assert }) => {
         const now = DateTime.utc();
         const endsAt = now.minus({ seconds: 20 }).toISO();
-        const insertPage = async (slug: string, visible: boolean) => {
+        const insertPage = async (slug: string, visible: boolean, flagged = true) => {
             const [page] = (await db
                 .table("shop_pages")
                 .insert({
@@ -351,6 +351,7 @@ test.group("Storefront revalidation — time boundaries", (group) => {
                     number: 1,
                     document: JSON.stringify({ page: { zones: { main: [{ settings: { slides: [{ ends_at: endsAt }] } }] } } }),
                     document_hash: "0".repeat(64),
+                    has_slide_windows: flagged,
                     source: "publish",
                     created_at: now.toSQL(),
                 })
@@ -360,6 +361,8 @@ test.group("Storefront revalidation — time boundaries", (group) => {
         };
         const live = await insertPage("live-campaign", true);
         await insertPage("hidden-campaign", false);
+        /** Only versions flagged at publish time are scanned (the sweep never reads every live body). */
+        await insertPage("unflagged-campaign", true, false);
         const hits = await boundaryHits(now.minus({ minutes: 1 }).toJSDate(), now.toJSDate());
         assert.deepEqual([...(hits.get(String(TEST_TENANT_ID)) ?? [])], [`page:${live}`]);
     });

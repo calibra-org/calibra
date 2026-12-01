@@ -13,6 +13,7 @@ import {
     createOwner,
     dropOtherTenant,
     ensureOtherTenant,
+    OTHER_TENANT_ID,
     useTemplate,
 } from "#tests/helpers/composer";
 import {
@@ -280,6 +281,13 @@ test.group("Admin pages", (group) => {
         });
         assert.equal(await pageAuditCount("pages.update"), 1);
 
+        const audit = await db.from("admin_audit_log").where("action", "pages.update").first();
+        assert.deepEqual(audit.payload.before.title, { fa: "صفحه" }, "the audit row keeps the old value");
+        assert.deepEqual(audit.payload.after.title, { fa: "صفحهٔ تازه", en: "Fresh page" });
+        assert.isFalse(audit.payload.before.noindex);
+        assert.isTrue(audit.payload.after.noindex);
+        assert.notProperty(audit.payload.before, "og_image", "only changed fields");
+
         (await adminPatch(client, owner, `/api/v1/admin/pages/${page.id}`, body)).assertStatus(200);
         assert.equal(await pageAuditCount("pages.update"), 1, "the same values write nothing");
 
@@ -320,6 +328,123 @@ test.group("Admin pages", (group) => {
         const res = await adminPost(client, owner, "/api/v1/admin/pages", { preset: "blank", title: { fa: "یکی بیشتر" } });
         res.assertStatus(422);
         assert.equal(errorCode(res.body()), "E_PAGES_LIMIT");
+    });
+
+    test("two concurrent creates at 199 pages: one is created, the other hits the limit", async ({ client, assert }) => {
+        const owner = await createOwner();
+        await insertBarePages(199);
+        const results = await Promise.all(
+            ["یک", "دو"].map((fa) => adminPost(client, owner, "/api/v1/admin/pages", { preset: "blank", title: { fa } })),
+        );
+        assert.sameMembers(
+            results.map((res) => res.status()),
+            [201, 422],
+        );
+        const total = await db.from("shop_pages").where("tenant_id", TEST_TENANT_ID).count("* as total");
+        assert.equal(Number(total[0]!.total), 200);
+    });
+
+    test("a page's version pointers can only name its own versions (composite foreign keys)", async ({ client, assert }) => {
+        const owner = await createOwner();
+        const page = await createPageApi(client, owner, { preset: "blank", title: { fa: "صفحه" } });
+        const sibling = await createPageApi(client, owner, { preset: "blank", title: { fa: "دیگری" } });
+        await markPublished(sibling.id);
+        const foreign = await insertForeignPage();
+        const admin = db.connection("postgres_admin");
+        const now = DateTime.utc().toSQL()!;
+        const [foreignVersion] = (await admin
+            .table("shop_page_versions")
+            .insert({
+                tenant_id: OTHER_TENANT_ID,
+                page_id: foreign,
+                number: 1,
+                document: JSON.stringify({ schema: 1, template: "bazaar", page: { zones: { main: [] }, settings: {} } }),
+                document_hash: "2".repeat(64),
+                created_at: now,
+            })
+            .returning("id")) as Array<{ id: number }>;
+        const siblingVersion = (await admin.from("shop_pages").where("id", sibling.id).first()).published_version_id;
+
+        for (const versionId of [Number(foreignVersion!.id), Number(siblingVersion)]) {
+            await assert.rejects(
+                () => admin.from("shop_pages").where("id", page.id).update({ published_version_id: versionId }),
+                /shop_pages_published_version_fk/,
+            );
+            await assert.rejects(
+                () =>
+                    admin.table("shop_page_versions").insert({
+                        tenant_id: TEST_TENANT_ID,
+                        page_id: page.id,
+                        number: 1,
+                        document: JSON.stringify({ schema: 1, template: "bazaar", page: { zones: {}, settings: {} } }),
+                        document_hash: "3".repeat(64),
+                        restored_from_id: versionId,
+                        created_at: now,
+                    }),
+                /shop_page_versions_restored_from_fk/,
+            );
+        }
+        /** Its own version is fine, and deleting a version nulls only the pointer. */
+        await markPublished(page.id);
+        const own = (await admin.from("shop_pages").where("id", page.id).first()).published_version_id;
+        await admin.from("shop_page_versions").where("id", own).delete();
+        const after = await admin.from("shop_pages").where("id", page.id).first();
+        assert.isNull(after.published_version_id);
+        assert.equal(Number(after.tenant_id), TEST_TENANT_ID);
+    });
+
+    test("a pending scheduled publish that links to a page counts as a reference", async ({ client, assert }) => {
+        const owner = await createOwner();
+        const target = await createPageApi(client, owner, { preset: "blank", title: { fa: "مقصد" } });
+        const linking = await createPageApi(client, owner, { preset: "blank", title: { fa: "پیوند" } });
+        await db
+            .connection("postgres_admin")
+            .from("shop_pages")
+            .where("id", linking.id)
+            .update({
+                scheduled_publish_at: DateTime.utc().plus({ days: 1 }).toSQL(),
+                scheduled_document: JSON.stringify({
+                    schema: 1,
+                    template: "bazaar",
+                    page: {
+                        zones: {
+                            main: [
+                                {
+                                    id: "s_cta_000001",
+                                    type: "bazaar.rich_text",
+                                    v: 1,
+                                    settings: {
+                                        body: {
+                                            fa: {
+                                                v: 1,
+                                                blocks: [
+                                                    {
+                                                        t: "p",
+                                                        runs: [{ text: "x", link: { v: 1, kind: "shop_page", id: target.id } }],
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                        settings: {},
+                    },
+                }),
+            });
+        const res = await adminGet(client, owner, `/api/v1/admin/pages/${target.id}/references`);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const refs = res.body().data as Array<{ surface: string; page_id: number }>;
+        assert.deepEqual(
+            refs.map((ref) => [ref.surface, ref.page_id]),
+            [["page_scheduled", linking.id]],
+        );
+        (await adminDelete(client, owner, `/api/v1/admin/pages/${target.id}`)).assertStatus(204);
+        const permanent = await adminDelete(client, owner, `/api/v1/admin/pages/${target.id}/permanent`);
+        permanent.assertStatus(409);
+        assert.equal(errorCode(permanent.body()), "E_PAGE_REFERENCED");
     });
 
     test("visibility: 409 before the first publish; display status for every state", async ({ client, assert }) => {

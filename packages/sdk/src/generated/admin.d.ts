@@ -10120,7 +10120,7 @@ export interface components {
          */
         PageReference: {
             /** @enum {string} */
-            surface: "design_draft" | "design_published" | "page_draft" | "page_published";
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
             /** @description The linking page (page surfaces). */
             page_id: number | null;
             /** @description `footer` (site zone), a fixed page key, or `content`. */

@@ -1,9 +1,11 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import {
+    hasScheduledSlides,
     linkRefKeys,
     normalizePageDocument,
     type Issue,
     type PageDocument,
+    pageHasLocaleContent,
     publishIssues,
     type TemplateManifest,
     validatePageDesign,
@@ -105,7 +107,11 @@ export async function writePageDraft(page: ShopPage, document: PageDocument, act
 /** The page's live version, if any. */
 export async function livePageVersion(page: ShopPage): Promise<ShopPageVersion | null> {
     if (page.publishedVersionId === null) return null;
-    return ShopPageVersion.query().where("id", String(page.publishedVersionId)).where("tenant_id", tenant()).first();
+    return ShopPageVersion.query()
+        .where("id", String(page.publishedVersionId))
+        .where("page_id", String(page.id))
+        .where("tenant_id", tenant())
+        .first();
 }
 
 async function nextVersionNumber(page: ShopPage): Promise<number> {
@@ -165,6 +171,8 @@ export async function publishPageDocument(
             number: await nextVersionNumber(page),
             document,
             documentHash: hash,
+            hasEn: pageHasLocaleContent(document, "en"),
+            hasSlideWindows: hasScheduledSlides(document),
             source: options.source,
             restoredFromId: options.restoredFromId ?? null,
             note: options.note ?? null,
@@ -178,6 +186,7 @@ export async function publishPageDocument(
     page.scheduledPublishAt = null;
     page.scheduledDocument = null;
     page.scheduledBy = null;
+    page.scheduledShow = false;
     page.updatedBy = actorId;
     await page.save();
     await CacheInvalidation.pagePublished(currentTenantId(), Number(page.id), { livenessChanged: page.isLive !== wasLive });

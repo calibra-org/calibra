@@ -1,5 +1,11 @@
 import cache from "@adonisjs/cache/services/main";
-import { normalizePageDocument, type PageDocument, type TemplateManifest, validatePageDocument } from "@calibra/composer";
+import {
+    normalizePageDocument,
+    type PageDocument,
+    pageShowsAddress,
+    type TemplateManifest,
+    validatePageDocument,
+} from "@calibra/composer";
 import { manifestFor } from "@calibra/composer/registry";
 
 import ShopPage from "#models/shop_page";
@@ -19,7 +25,10 @@ import { currentTenantId } from "#services/tenant_context";
  * - the **index** (`storefrontPageIndex`): live pages' current slugs and their old slugs (the
  *   storefront proxy resolves `/pages/{slug}` exactly against it and 301s old slugs and ids);
  * - one **page** (`storefrontPage(id)` + `storefrontPageRefs`): a live page's published body with its
- *   refs resolved, its meta and the shop's business address — never a draft, never a `null` cached;
+ *   refs resolved (links to targets shoppers cannot open are left out, so a draft page's title never
+ *   leaks), its meta and — only when a shown contact section shows it — the shop's business address;
+ *   never a draft, never a `null` cached. `has_en` needs an English title AND English copy in the live
+ *   version (an English title alone never puts a Persian body on an English URL);
  * - the **sitemap** (`storefrontSitemap`): live, indexable pages with `lastmod`.
  *
  * A page is live iff `visible`, published once and not trashed. Public payloads are built field by
@@ -115,6 +124,7 @@ async function pageUncached(id: number, locale: string): Promise<StorefrontPageP
     const manifest = manifestFor(page.templateKey);
     const version = await ShopPageVersion.query()
         .where("id", String(page.publishedVersionId))
+        .where("page_id", String(page.id))
         .where("tenant_id", String(currentTenantId()))
         .first();
     if (!version) return null;
@@ -125,10 +135,13 @@ async function pageUncached(id: number, locale: string): Promise<StorefrontPageP
         ? refIds(validatePageDocument(document, manifest).refs)
         : { media: [], collections: [], categories: [], links: [] };
     if (page.ogImageId !== null) ids.media = [...new Set([...ids.media, Number(page.ogImageId)])];
-    const [refs, address] = await Promise.all([resolveRefs(ids, locale), businessAddress()]);
+    const [refs, address] = await Promise.all([
+        resolveRefs(ids, locale, { publicOnly: true }),
+        pageShowsAddress(document) ? businessAddress() : Promise.resolve(null),
+    ]);
     const fa = page.translations.find((row) => row.locale === "fa");
     const en = page.translations.find((row) => row.locale === "en");
-    const hasEn = Boolean(en?.title?.trim());
+    const hasEn = Boolean(en?.title?.trim()) && version.hasEn;
     return {
         id: Number(page.id),
         slug: page.slug,
@@ -173,11 +186,25 @@ async function sitemapUncached(): Promise<StorefrontPageSitemap> {
     const tenantId = currentTenantId();
     const pages = await liveQuery().where("noindex", false).preload("translations").orderBy("id", "asc");
     const base = await storefrontUrlFor(await shopIdentity(tenantId));
+    const englishVersions = new Set<number>();
+    if (pages.length > 0) {
+        const rows = await ShopPageVersion.query()
+            .where("tenant_id", String(tenantId))
+            .whereIn(
+                "id",
+                pages.map((page) => String(page.publishedVersionId)),
+            )
+            .where("has_en", true)
+            .select("page_id");
+        for (const row of rows) englishVersions.add(Number(row.pageId));
+    }
     return {
         base_url: base,
         entries: pages.map((page) => ({
             slug: page.slug,
-            has_en: Boolean(page.translations.find((row) => row.locale === "en")?.title?.trim()),
+            has_en:
+                Boolean(page.translations.find((row) => row.locale === "en")?.title?.trim()) &&
+                englishVersions.has(Number(page.id)),
             lastmod: (page.publishedAt ?? page.updatedAt).toISO()!,
         })),
     };

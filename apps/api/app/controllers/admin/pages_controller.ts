@@ -17,6 +17,7 @@ import {
     liveHashes,
     oldSlugsOf,
     pageCount,
+    pageMetaSnapshot,
     pageReferences,
     restorePage,
     setPageVisible,
@@ -181,11 +182,21 @@ export default class AdminPagesController {
         const payload = await ctx.request.validateUsing(updatePageValidator);
         const page = await findPage(ctx, ctx.params.id, { lock: true });
         const actor = actorOf(ctx);
+        const before = pageMetaSnapshot(page);
         const { changes, previousSlug } = await updatePageMeta(ctx, page, payload, actor);
         if (changes.size > 0) {
             if (previousSlug !== null)
                 await auditPage(ctx, "pages.rename", page.id, { from: previousSlug, to: page.slug }, actor);
-            await auditPage(ctx, "pages.update", page.id, { changes: [...changes] }, actor);
+            const after = pageMetaSnapshot(page);
+            const pick = (snapshot: typeof before) =>
+                Object.fromEntries([...changes].map((change) => [change, snapshot[change]]));
+            await auditPage(
+                ctx,
+                "pages.update",
+                page.id,
+                { changes: [...changes], before: pick(before), after: pick(after) },
+                actor,
+            );
             await CacheInvalidation.pagesChanged(currentTenantId(), [Number(page.id)], {
                 linkAffecting: changes.has("slug") || changes.has("title"),
             });

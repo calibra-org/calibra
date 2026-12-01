@@ -110,6 +110,17 @@ export async function oldSlugsOf(page: ShopPage): Promise<string[]> {
     return rows.map((row) => row.slug);
 }
 
+/**
+ * Serializes page creation per shop for the rest of the request transaction
+ * (`pg_advisory_xact_lock`), so two concurrent creates cannot both pass the {@link MAX_SHOP_PAGES}
+ * check. Re-entrant inside one transaction (the recommended bundle creates several pages).
+ */
+async function lockPageCreation(): Promise<void> {
+    await currentTrx().rawQuery("select pg_advisory_xact_lock(hashtextextended('calibra.shop_pages.create:' || ?::text, 0))", [
+        String(currentTenantId()),
+    ]);
+}
+
 /** How many pages the shop has, trashed ones included. */
 export async function pageCount(): Promise<number> {
     const row = await ShopPage.query().where("tenant_id", tenant()).count("* as total").first();
@@ -230,6 +241,7 @@ export async function createPage(
 ): Promise<ShopPage> {
     const preset = presetOf(manifest, input.preset);
     if (!preset) throw pageNotFound(ctx);
+    await lockPageCreation();
     if ((await pageCount()) >= MAX_SHOP_PAGES) throw pagesLimit(ctx);
     const titleFa = plain(ctx, input.title.fa, 120, "title.fa");
     if (!titleFa) throw new PageFieldException("required", "title.fa", "A Persian title is required.");
@@ -324,6 +336,21 @@ export interface UpdatePageInput {
 
 /** What a meta update changed (drives audit + cache invalidation). */
 export type PageChange = "title" | "slug" | "seo" | "noindex" | "og_image";
+
+/** The page's meta per {@link PageChange} (the audit row records each changed field's old and new value). */
+export function pageMetaSnapshot(page: ShopPage): Record<PageChange, unknown> {
+    const seo = (locale: "fa" | "en") => {
+        const row = translationOf(page, locale);
+        return row ? { title: row.seoTitle ?? null, description: row.seoDescription ?? null } : null;
+    };
+    return {
+        title: titleOf(page),
+        slug: page.slug,
+        seo: { fa: seo("fa"), en: seo("en") },
+        noindex: page.noindex,
+        og_image: page.ogImageId === null ? null : Number(page.ogImageId),
+    };
+}
 
 /**
  * Applies a meta update. Nothing equal to what is stored counts as a change, so a PATCH that
@@ -462,7 +489,7 @@ export async function restorePage(page: ShopPage, actorId: number | null): Promi
 }
 
 export interface PageReference {
-    surface: "design_draft" | "design_published" | "page_draft" | "page_published";
+    surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
     page_id: number | null;
     page_key: string | null;
     section_id: string | null;
@@ -509,7 +536,8 @@ function linkingSections(document: unknown, key: string): { pageKey: string; sec
 
 /**
  * Everything that links to the page: the main design's draft and published version, and every
- * other (not trashed) page's draft and live version. A permanent delete is refused while this is
+ * other (not trashed) page's draft, live version and pending scheduled publish (a snapshot that
+ * will go live). A permanent delete is refused while this is
  * not empty; the admin's "Linked from" lists it. One `jsonb_path_exists` per source finds the
  * documents, then the sections are named in memory.
  */
@@ -576,7 +604,17 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
         .whereRaw(pageLiveSql, [...pageLiveBindings])
         .select("p.id", "v.document as document")) as Array<{ id: number | string; document: unknown }>;
 
-    const ids = [...new Set([...pageDrafts, ...pageLive].map((row) => Number(row.id)))];
+    const [scheduledSql, scheduledBindings] = matches("p.scheduled_document");
+    const pageScheduled = (await trx
+        .from("shop_pages as p")
+        .where("p.tenant_id", tenant())
+        .whereNull("p.deleted_at")
+        .whereNotNull("p.scheduled_document")
+        .whereNot("p.id", pageId)
+        .whereRaw(scheduledSql, [...scheduledBindings])
+        .select("p.id", "p.scheduled_document as document")) as Array<{ id: number | string; document: unknown }>;
+
+    const ids = [...new Set([...pageDrafts, ...pageLive, ...pageScheduled].map((row) => Number(row.id)))];
     const titles = new Map<number, { fa: string; en?: string }>();
     if (ids.length > 0) {
         const rows = await ShopPageTranslation.query().whereIn("page_id", ids).where("tenant_id", tenant());
@@ -590,6 +628,7 @@ export async function pageReferences(pageId: number): Promise<PageReference[]> {
     for (const [surface, rows] of [
         ["page_draft", pageDrafts],
         ["page_published", pageLive],
+        ["page_scheduled", pageScheduled],
     ] as const) {
         for (const row of rows) {
             for (const hit of linkingSections(row.document, key)) {
@@ -636,6 +675,7 @@ export async function duplicatePage(
     manifest: TemplateManifest | null,
     actorId: number | null,
 ): Promise<ShopPage> {
+    await lockPageCreation();
     if ((await pageCount()) >= MAX_SHOP_PAGES) throw pagesLimit(ctx);
     const title = titleOf(source);
     const copyFa = `${title.fa} (کپی)`.slice(0, 120);
@@ -697,6 +737,7 @@ export async function createRecommendedPages(
 ): Promise<{ created: ShopPage[]; skipped: string[] }> {
     const created: ShopPage[] = [];
     const skipped: string[] = [];
+    await lockPageCreation();
     let count = await pageCount();
     for (const preset of manifest.contentPage?.presets.filter((entry) => entry.recommended) ?? []) {
         if (count >= MAX_SHOP_PAGES || (preset.slug && (await slugInUse(preset.slug)))) {

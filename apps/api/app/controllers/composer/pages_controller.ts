@@ -39,6 +39,9 @@ import {
     pagePublishValidator,
 } from "#validators/pages/page_validator";
 
+/** How far ahead a page publish may be scheduled. */
+const MAX_SCHEDULE_DAYS = 366;
+
 const listValidator = composerPageVersionsView.compileStrict({ defaultLimit: 20, maxLimit: 100 });
 
 async function liveHashOf(page: ShopPage): Promise<string | null> {
@@ -171,7 +174,9 @@ export default class ComposerPagesController {
     /**
      * `POST /api/v1/composer/pages/{id}/publish` — the page draft goes live as a new version.
      * `design_base_revision` publishes the main draft (theme, footer) in the same transaction;
-     * `publish_at` schedules instead; `show` also makes a hidden page visible. The first publish
+     * `publish_at` schedules instead (at most a year ahead, the page alone: with `design_base_revision`
+     * it is 422 `E_PAGE_SCHEDULE_WITH_DESIGN`; `show` is kept and applied when it goes live); `show`
+     * also makes a hidden page visible. The first publish
      * makes the page visible. Refused while the page is empty, still holds placeholders in a locale
      * it has a title in, or has no Persian title.
      */
@@ -200,11 +205,40 @@ export default class ComposerPagesController {
                     422,
                 );
             }
+            if (when > DateTime.utc().plus({ days: MAX_SCHEDULE_DAYS })) {
+                throw new ComposerRuleException(
+                    "E_PAGE_SCHEDULE_INVALID",
+                    ctx.i18n.t("messages.pages.schedule_too_far", {}, "Choose a time within the next year."),
+                    422,
+                );
+            }
+            /**
+             * The design's own draft keeps changing after the schedule is set, so "also publish the
+             * site-wide changes" cannot be deferred safely: refused instead of silently dropped.
+             */
+            if (payload.design_base_revision !== undefined) {
+                throw new ComposerRuleException(
+                    "E_PAGE_SCHEDULE_WITH_DESIGN",
+                    ctx.i18n.t(
+                        "messages.pages.schedule_with_design",
+                        {},
+                        "A scheduled publish covers this page only. Publish the site-wide changes now, or separately.",
+                    ),
+                    422,
+                );
+            }
             page.scheduledPublishAt = when.toUTC();
             page.scheduledDocument = document;
             page.scheduledBy = actor;
+            page.scheduledShow = payload.show === true;
             await page.save();
-            await auditPage(ctx, "composer.page.schedule", page.id, { publish_at: page.scheduledPublishAt.toISO() }, actor);
+            await auditPage(
+                ctx,
+                "composer.page.schedule",
+                page.id,
+                { publish_at: page.scheduledPublishAt.toISO(), show: page.scheduledShow },
+                actor,
+            );
             return {
                 data: { page: toComposerPageSummary(page, await liveHashOf(page)), version: null, design_version_id: null },
             };
@@ -264,8 +298,9 @@ export default class ComposerPagesController {
             page.scheduledPublishAt = null;
             page.scheduledDocument = null;
             page.scheduledBy = null;
+            page.scheduledShow = false;
             await page.save();
-            await auditPage(ctx, "composer.page.schedule", page.id, { publish_at: null }, Number(user.id));
+            await auditPage(ctx, "composer.page.unschedule", page.id, {}, Number(user.id));
         }
         return ctx.response.status(204);
     }

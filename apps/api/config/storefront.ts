@@ -46,4 +46,12 @@ export const storefrontConfig = {
     beacon: {
         secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
     },
+    /**
+     * `GET /storefront/pages/index` lists every live page (unlisted ones and old slugs too): with a
+     * secret configured only the storefront proxy's signed request gets it (others: 404). `null`
+     * (no secret, a bare local setup) serves it unsigned. Mutable: specs set a test secret.
+     */
+    pagesIndex: {
+        secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
+    },
 };

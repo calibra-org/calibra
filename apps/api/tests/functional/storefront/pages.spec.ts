@@ -4,14 +4,17 @@ import db from "@adonisjs/lucid/services/db";
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 
+import { storefrontConfig } from "#config/storefront";
 import type User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { CacheKeys } from "#services/cache_keys";
+import { signRevalidateBody } from "#services/storefront_revalidate/signature";
 import {
     createImage,
     createOwner,
     dropOtherTenant,
     ensureOtherTenant,
+    OTHER_TENANT_ID,
     readyToWrite,
     startSession,
     tab,
@@ -22,6 +25,7 @@ import {
     adminPatch,
     adminPost,
     createPageApi,
+    fillPlaceholders,
     insertForeignPage,
     pageDraft,
     publishFilled,
@@ -269,7 +273,7 @@ test.group("Storefront content pages", (group) => {
         assert,
     }) => {
         const { owner, editor } = await setup(client);
-        const page = await livePage(client, owner, editor, "blank", { fa: "صفحه" });
+        const page = await livePage(client, owner, editor, "contact", { fa: "تماس" });
         await get(client, `/api/v1/storefront/pages/${page.id}`);
         assert.equal(await cacheState(client, `/api/v1/storefront/pages/${page.id}`), "hit");
 
@@ -308,6 +312,170 @@ test.group("Storefront content pages", (group) => {
         await adminPatch(client, owner, `/api/v1/admin/pages/${page.id}`, { slug: "who-we-are" });
         assert.equal((await refs())[`shop_page:${page.id}`].slug, "who-we-are");
         await adminDelete(client, owner, `/api/v1/admin/pages/${page.id}`);
-        assert.isFalse((await refs())[`shop_page:${page.id}`].published);
+        assert.notProperty(await refs(), `shop_page:${page.id}`, "a link to a page that is not live is left out");
+    });
+
+    test("the shop address is public only on a page that shows it (a shown contact section with the address on)", async ({
+        client,
+        assert,
+    }) => {
+        const { owner, editor } = await setup(client);
+        await client
+            .patch("/api/v1/admin/settings/general")
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ store_address: { address_1: "Home address 12, Alley 3" } })
+            .then((res) => res.assertStatus(200));
+        const blank = await livePage(client, owner, editor, "blank", { fa: "بی‌آدرس" });
+        const contact = await livePage(client, owner, editor, "contact", { fa: "تماس" });
+        const address = async (id: number) => (await get(client, `/api/v1/storefront/pages/${id}`)).body().data.business_address;
+
+        assert.isNull(await address(blank.id), "no contact section: no address");
+        assert.equal((await address(contact.id)).address_1, "Home address 12, Alley 3");
+
+        const draft = await pageDraft(editor, contact.id);
+        const main = draft.document.page.zones.main!.map((section) =>
+            section.type === "bazaar.contact_details"
+                ? { ...section, settings: { ...section.settings, show_address: false } }
+                : section,
+        );
+        const saved = await savePage(
+            editor,
+            contact.id,
+            { ...draft.document, page: { ...draft.document.page, zones: { main } } },
+            draft.revision,
+        );
+        saved.assertStatus(200);
+        (
+            await editor.post(`/api/v1/composer/pages/${contact.id}/publish`, { base_revision: saved.body().data.revision })
+        ).assertStatus(200);
+        assert.isNull(await address(contact.id), "Show address off: no address");
+        const leaked = JSON.stringify((await get(client, `/api/v1/storefront/pages/${blank.id}`)).body());
+        assert.notInclude(leaked, "Home address");
+    });
+
+    test("a link to a page shoppers cannot open never leaks its title or slug (page body and published design)", async ({
+        client,
+        assert,
+    }) => {
+        const { owner, editor } = await setup(client);
+        const secret = await createPageApi(client, owner, {
+            preset: "blank",
+            title: { fa: "SECRET-LAUNCH-TITLE" },
+            slug: "secret-launch",
+        });
+        const live = await livePage(client, owner, editor, "blank", { fa: "زنده" });
+        const draft = await pageDraft(editor, live.id);
+        const linking = {
+            id: "s_rich_leak1",
+            type: "bazaar.rich_text",
+            v: 1,
+            settings: {
+                body: {
+                    fa: {
+                        v: 1,
+                        blocks: [{ t: "p", runs: [{ text: "به زودی", link: { v: 1, kind: "shop_page", id: secret.id } }] }],
+                    },
+                },
+            },
+        };
+        const saved = await savePage(
+            editor,
+            live.id,
+            {
+                ...draft.document,
+                page: { ...draft.document.page, zones: { main: [...draft.document.page.zones.main!, linking] } },
+            },
+            draft.revision,
+        );
+        saved.assertStatus(200);
+        (
+            await editor.post(`/api/v1/composer/pages/${live.id}/publish`, { base_revision: saved.body().data.revision })
+        ).assertStatus(200);
+
+        const design = await editor.get("/api/v1/composer/design");
+        const document = design.body().data.document;
+        const footer = document.site.zones.footer.find((s: { type: string }) => s.type === "bazaar.footer_links");
+        footer.settings.columns[0].links.push({ id: "l_secret_01", link: { v: 1, kind: "shop_page", id: secret.id } });
+        const designSaved = await editor.put("/api/v1/composer/design", { document, base_revision: design.body().data.revision });
+        designSaved.assertStatus(200);
+        (await editor.post("/api/v1/composer/publish", { base_revision: designSaved.body().data.revision })).assertStatus(201);
+
+        for (const url of [`/api/v1/storefront/pages/${live.id}`, "/api/v1/storefront/design?template=bazaar"]) {
+            for (const locale of ["fa", "en"]) {
+                const res = await get(client, url, locale);
+                res.assertStatus(200);
+                const json = JSON.stringify(res.body());
+                assert.notInclude(json, "SECRET-LAUNCH-TITLE", url);
+                assert.notInclude(json, "secret-launch", url);
+                assert.notProperty(res.body().data.refs.links, `shop_page:${secret.id}`, url);
+            }
+        }
+        /** The editor still sees it (it warns about the unpublished target). */
+        const editorRefs = (await pageDraft(editor, live.id)) as unknown as {
+            refs: { links: Record<string, { published: boolean }> };
+        };
+        assert.isFalse(editorRefs.refs.links[`shop_page:${secret.id}`]!.published);
+    });
+
+    test("an English title alone gives no English page: English copy must be published too", async ({ client, assert }) => {
+        const { owner, editor } = await setup(client);
+        const page = await livePage(client, owner, editor, "about", { fa: "درباره ما" });
+        (await adminPatch(client, owner, `/api/v1/admin/pages/${page.id}`, { title: { en: "About us" } })).assertStatus(200);
+        const payload = (await get(client, `/api/v1/storefront/pages/${page.id}`, "en")).body().data;
+        assert.isFalse(payload.has_en, "Persian body only");
+        assert.deepEqual(payload.title, { fa: "درباره ما" });
+        const sitemap = (await get(client, "/api/v1/storefront/pages/sitemap")).body().data;
+        assert.deepEqual(
+            sitemap.entries.map((entry: { has_en: boolean }) => entry.has_en),
+            [false],
+        );
+
+        /** English copy in a shown section, published: now the page has an English version. */
+        const draft = await pageDraft(editor, page.id);
+        const main = draft.document.page.zones.main!.map((section) =>
+            section.type === "bazaar.page_heading"
+                ? { ...section, settings: { ...section.settings, intro: { fa: "معرفی", en: "Who we are" } } }
+                : section,
+        );
+        const saved = await savePage(
+            editor,
+            page.id,
+            fillPlaceholders({ ...draft.document, page: { ...draft.document.page, zones: { main } } }),
+            draft.revision,
+        );
+        saved.assertStatus(200);
+        (
+            await editor.post(`/api/v1/composer/pages/${page.id}/publish`, { base_revision: saved.body().data.revision })
+        ).assertStatus(200);
+        assert.isTrue((await get(client, `/api/v1/storefront/pages/${page.id}`, "en")).body().data.has_en);
+        assert.isTrue((await get(client, "/api/v1/storefront/pages/sitemap")).body().data.entries[0].has_en);
+    });
+
+    test("with the shared secret set, the page index answers only the proxy's signed request", async ({ client, assert }) => {
+        const { owner, editor } = await setup(client);
+        await livePage(client, owner, editor, "blank", { fa: "صفحه" });
+        const tenantRef = String(TEST_TENANT_ID);
+        const secret = "pages-index-test-secret-0123456789abcdef";
+        storefrontConfig.pagesIndex.secret = secret;
+        try {
+            const index = (headers: Record<string, string>) => {
+                let request = client.get("/api/v1/storefront/pages/index").header("x-calibra-tenant", tenantRef);
+                for (const [name, value] of Object.entries(headers)) request = request.header(name, value);
+                return request;
+            };
+            const now = Math.floor(Date.now() / 1000);
+            (await index({})).assertStatus(404);
+            (await index({ "x-calibra-pages-index": `t=${now},v1=${"0".repeat(64)}` })).assertStatus(404);
+            const otherShop = signRevalidateBody(`pages-index|${OTHER_TENANT_ID}`, secret, now);
+            (await index({ "x-calibra-pages-index": otherShop })).assertStatus(404);
+            const stale = signRevalidateBody(`pages-index|${tenantRef}`, secret, now - 1000);
+            (await index({ "x-calibra-pages-index": stale })).assertStatus(404);
+            const signed = await index({ "x-calibra-pages-index": signRevalidateBody(`pages-index|${tenantRef}`, secret, now) });
+            signed.assertStatus(200);
+            assert.lengthOf(signed.body().data.pages, 1);
+        } finally {
+            storefrontConfig.pagesIndex.secret = null;
+        }
     });
 });

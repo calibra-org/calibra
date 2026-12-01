@@ -363,7 +363,7 @@ export interface paths {
         };
         /**
          * Content page index (public)
-         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes.
+         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served (`x-calibra-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`, within 300 s); any other request is a 404.
          */
         get: operations["storefrontPagesIndex"];
         put?: never;
@@ -4648,13 +4648,13 @@ export interface components {
             /** @description The page draft revision. */
             base_revision: number;
             note?: string | null;
-            /** @description Also make a hidden page visible ("Publish and show"). */
+            /** @description Also make a hidden page visible ("Publish and show"). With `publish_at` it is kept and applied when the scheduled publish runs. */
             show?: boolean;
-            /** @description Also publish the main design draft (theme, footer) in the same transaction. */
+            /** @description Also publish the main design draft (theme, footer) in the same transaction. Not allowed with `publish_at` (422 `E_PAGE_SCHEDULE_WITH_DESIGN`). */
             design_base_revision?: number;
             /**
              * Format: date-time
-             * @description Schedule the publish instead (an instant in the future, with its offset).
+             * @description Schedule the publish instead (an instant in the future, with its offset, at most a year ahead; else 422 `E_PAGE_SCHEDULE_INVALID`). Covers the page only.
              */
             publish_at?: string | null;
         };
@@ -7036,6 +7036,8 @@ export interface operations {
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
+                /** @description The proxy's signature (required when the shared secret is configured). */
+                "x-calibra-pages-index"?: string;
             };
             path?: never;
             cookie?: never;
@@ -7053,6 +7055,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["NotFound"];
         };
     };
     storefrontPagesSitemap: {

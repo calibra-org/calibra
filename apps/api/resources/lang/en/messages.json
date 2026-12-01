@@ -416,6 +416,8 @@
         "media_not_found": "Choose an image from your media library.",
         "text_invalid": "This text can't be used. Remove any markup or special control characters.",
         "schedule_invalid": "Choose a time in the future.",
+        "schedule_too_far": "Choose a time within the next year.",
+        "schedule_with_design": "A scheduled publish covers this page only. Publish the site-wide changes now, or separately.",
         "references": {
             "design_draft": "Shop design (draft)",
             "design_published": "Shop design (live)"

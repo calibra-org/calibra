@@ -36,7 +36,7 @@ async function loadUncached(
     if (!version) return null;
     const document = normalizeDesign(version.document, manifest);
     const { refs } = validateDocument(document, manifest);
-    const resolved = await resolveRefs(refIds(refs), locale);
+    const resolved = await resolveRefs(refIds(refs), locale, { publicOnly: true });
     return {
         version: { id: Number(version.id), number: version.number, published_at: version.createdAt.toISO()! },
         document,

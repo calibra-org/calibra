@@ -4,6 +4,7 @@ import type { DesignDocument, PageDocument, SectionInstance } from "@calibra/com
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
+import ShopPageVersion from "#models/shop_page_version";
 import { publishDuePages } from "#services/pages/scheduled_publish";
 import {
     createOwner,
@@ -397,6 +398,111 @@ test.group("Composer content pages", (group) => {
         (await editor.delete(`/api/v1/composer/pages/${page.id}/schedule`)).assertStatus(204);
         const cancelled = await pageDraft(editor, page.id);
         assert.equal(cancelled.page.display_status, "published");
+    });
+
+    test("schedule: at most a year ahead, never with the design; `show` is kept and applied; audited", async ({
+        client,
+        assert,
+    }) => {
+        const { owner, editor } = await setup(client);
+        const page = await createPageApi(client, owner, { preset: "blank", title: { fa: "صفحه" } });
+        await readyToWrite(editor);
+        (await publishFilled(editor, page.id)).assertStatus(200);
+        (await adminPost(client, owner, `/api/v1/admin/pages/${page.id}/visibility`, { visible: false })).assertStatus(200);
+        const draft = await pageDraft(editor, page.id);
+        const design = await loadDraft(editor);
+
+        for (const publishAt of [
+            "9999-12-31T23:59:59Z",
+            "+275760-09-13T00:00:00Z",
+            DateTime.utc().plus({ days: 400 }).toISO()!,
+        ]) {
+            const far = await editor.post(`/api/v1/composer/pages/${page.id}/publish`, {
+                base_revision: draft.revision,
+                publish_at: publishAt,
+            });
+            far.assertStatus(422);
+            assert.equal(errorCode(far.body()), "E_PAGE_SCHEDULE_INVALID", publishAt);
+        }
+        const when = DateTime.utc().plus({ hours: 1 });
+        const withDesign = await editor.post(`/api/v1/composer/pages/${page.id}/publish`, {
+            base_revision: draft.revision,
+            design_base_revision: design.revision,
+            publish_at: when.toISO(),
+            show: true,
+        });
+        withDesign.assertStatus(422);
+        assert.equal(errorCode(withDesign.body()), "E_PAGE_SCHEDULE_WITH_DESIGN");
+        assert.equal((await pageDraft(editor, page.id)).page.display_status, "hidden", "nothing was scheduled");
+
+        const scheduled = await editor.post(`/api/v1/composer/pages/${page.id}/publish`, {
+            base_revision: draft.revision,
+            publish_at: when.toISO(),
+            show: true,
+        });
+        scheduled.assertStatus(200);
+        const publishes = await pageAuditCount("composer.page.publish");
+        assert.equal(await publishDuePages(when.plus({ minutes: 1 }).toJSDate()), 1);
+        const live = await pageDraft(editor, page.id);
+        assert.equal(live.page.display_status, "published", "the scheduled publish showed the hidden page");
+        assert.isTrue(live.page.visible);
+        assert.equal(await pageAuditCount("composer.page.publish"), publishes + 1, "the scheduled run is audited");
+        const audit = await db.from("admin_audit_log").where("action", "composer.page.publish").orderBy("id", "desc").first();
+        assert.equal(audit.payload.source, "schedule");
+
+        const again = await editor.post(`/api/v1/composer/pages/${page.id}/publish`, {
+            base_revision: live.revision,
+            publish_at: DateTime.utc().plus({ days: 1 }).toISO(),
+        });
+        again.assertStatus(200);
+        (await editor.delete(`/api/v1/composer/pages/${page.id}/schedule`)).assertStatus(204);
+        assert.equal(await pageAuditCount("composer.page.unschedule"), 1);
+    });
+
+    test("schedule: one failing page never blocks the others, and loses its schedule once long overdue", async ({
+        client,
+        assert,
+    }) => {
+        const { owner, editor } = await setup(client);
+        await readyToWrite(editor);
+        const broken = await createPageApi(client, owner, { preset: "blank", title: { fa: "خراب" } });
+        const fine = await createPageApi(client, owner, { preset: "blank", title: { fa: "سالم" } });
+        const when = DateTime.utc().plus({ minutes: 30 });
+        for (const [page, at] of [
+            [broken, when],
+            [fine, when.plus({ minutes: 1 })],
+        ] as const) {
+            const draft = await pageDraft(editor, page.id);
+            (
+                await editor.post(`/api/v1/composer/pages/${page.id}/publish`, {
+                    base_revision: draft.revision,
+                    publish_at: at.toISO(),
+                })
+            ).assertStatus(200);
+        }
+        const unpatched = ShopPageVersion.create;
+        const original = unpatched.bind(ShopPageVersion);
+        ShopPageVersion.create = (async (values: Parameters<typeof original>[0], options?: Parameters<typeof original>[1]) => {
+            if (Number(values?.pageId) === broken.id) throw new Error("boom");
+            return original(values, options);
+        }) as typeof ShopPageVersion.create;
+        try {
+            assert.equal(
+                await publishDuePages(when.plus({ minutes: 5 }).toJSDate()),
+                1,
+                "the page after the failing one went live",
+            );
+            assert.equal((await pageDraft(editor, fine.id)).page.display_status, "published");
+            assert.equal((await pageDraft(editor, broken.id)).page.display_status, "scheduled", "retried next run");
+            assert.equal(await publishDuePages(when.plus({ hours: 2 }).toJSDate()), 0);
+            assert.equal(
+                (await pageDraft(editor, broken.id)).page.display_status,
+                "draft",
+                "a schedule still failing an hour past its time is cleared",
+            );
+        } finally {
+            ShopPageVersion.create = unpatched;
+        }
     });
 
     test("referential safety: a trashed or deleted linked page never breaks a save; a NEW missing link does", async ({
