@@ -1,14 +1,18 @@
 import db from "@adonisjs/lucid/services/db";
 
-import { notifyStorefrontKinds } from "./notifier.js";
+import { bustAfterCommit } from "#services/cache_invalidation";
+import { CacheTags } from "#services/cache_keys";
+
 import type { StorefrontTagKind } from "./tags.js";
 
 /**
  * Time-based storefront changes. A sale window, a deal, a banner or a Composer slide opening or
  * closing changes what a shopper sees without any write, so nothing calls `CacheInvalidation`.
  * Every minute the `storefront-boundaries` schedule asks which of those boundaries fell inside
- * `(from, to]` and revalidates exactly the affected storefront tags, so a cached page outlives a
- * boundary by at most about a minute (the web additionally caps catalog entries at the next
+ * `(from, to]`, drops the API's OWN cached entries for them (product lists, details, the deals block,
+ * banners, the design: they would otherwise keep the old price for their TTL, and the storefront would
+ * re-read that stale answer) and then revalidates exactly the affected storefront tags, so a cached
+ * page outlives a boundary by at most about a minute (the web additionally caps catalog entries at the next
  * boundary it can see in a payload; scheduled deals and slides are invisible to it until they open,
  * which is why this sweep exists).
  *
@@ -64,6 +68,19 @@ export async function boundaryHits(from: Date, to: Date): Promise<Hits> {
         add(hits, row.tenant_id, ["catalog", "collections", `product:${Number(row.id)}`]);
     }
 
+    /** A variation's own sale window moves its product's price range and the variation price. */
+    const variationSales = (await admin
+        .from("product_variations as v")
+        .join("products as p", "p.id", "v.product_id")
+        .where("p.status", "publish")
+        .whereNull("p.deleted_at")
+        .whereNull("v.deleted_at")
+        .whereRaw(`(${crossed("v.sale_starts_at")} OR ${crossed("v.sale_ends_at")})`, [...window, ...window])
+        .distinct("v.tenant_id", "v.product_id")) as Array<{ tenant_id: string | number; product_id: string | number }>;
+    for (const row of variationSales) {
+        add(hits, row.tenant_id, ["catalog", "collections", `product:${Number(row.product_id)}`]);
+    }
+
     /** Legacy placements banners (`GET /storefront/placements`) apply their window per request. */
     const banners = (await admin
         .from("banners")
@@ -86,10 +103,31 @@ export async function boundaryHits(from: Date, to: Date): Promise<Hits> {
     return hits;
 }
 
-/** Revalidate every storefront tag a boundary in `(from, to]` touched. Returns the shops notified. */
+/**
+ * The API cache tags behind a set of storefront kinds. Busting them through `bustAfterCommit` deletes
+ * the API's entries first and then notifies the storefront with the mapped kinds (`tags.ts`), so the
+ * storefront's re-read can never land on the API's pre-boundary answer.
+ */
+export function apiTagsForKinds(tenantId: string | number, kinds: Iterable<StorefrontTagKind>): string[] {
+    const id = Number(tenantId);
+    const tags = new Set<string>();
+    for (const kind of kinds) {
+        if (kind === "deals") tags.add(CacheTags.merchandisingDeals(id));
+        else if (kind === "catalog" || kind === "collections") tags.add(CacheTags.catalogProducts(id));
+        else if (kind === "banners") tags.add(CacheTags.storefrontBanners(id));
+        else if (kind === "design") tags.add(CacheTags.storefrontDesign(id));
+        else if (kind.startsWith("product:")) tags.add(CacheTags.catalogProduct(id, Number(kind.slice("product:".length))));
+    }
+    return [...tags];
+}
+
+/**
+ * Drop the API's cached entries and revalidate every storefront tag a boundary in `(from, to]`
+ * touched. Returns the shops notified.
+ */
 export async function sweepStorefrontBoundaries(from: Date, to: Date): Promise<number> {
     if (to.getTime() <= from.getTime()) return 0;
     const hits = await boundaryHits(from, to);
-    for (const [tenantId, kinds] of hits) notifyStorefrontKinds(tenantId, kinds);
+    for (const [tenantId, kinds] of hits) await bustAfterCommit(apiTagsForKinds(tenantId, kinds));
     return hits.size;
 }

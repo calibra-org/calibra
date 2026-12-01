@@ -446,7 +446,11 @@ export default class ProductsController {
                     return null;
                 }
 
-                const boundary = nextDealBoundary(product.deals ?? []);
+                /** The detail's price flips at the next deal edge or sale-window edge (its own or a variation's). */
+                const boundary = nextPriceBoundary([
+                    nextDealBoundary(product.deals ?? []),
+                    ...[product, ...(product.variations ?? [])].flatMap((row) => [row.saleStartsAt, row.saleEndsAt]),
+                ]);
                 if (boundary !== null) {
                     const untilFlip = Math.max(1000, boundary.toMillis() - DateTime.utc().toMillis());
                     if (untilFlip < DETAIL_TTL_MS) ctx.setOptions({ ttl: untilFlip });
@@ -504,4 +508,15 @@ async function resolveSlugsToIds(table: string, idColumn: string, slugOrId: stri
     }
     const rows = await currentTrx().from(table).where("locale", locale).where("slug", value).select(idColumn);
     return rows.map((row) => Number(row[idColumn]));
+}
+
+/** The earliest of `edges` still ahead of now, or `null`. */
+function nextPriceBoundary(edges: ReadonlyArray<DateTime | null | undefined>): DateTime | null {
+    const now = DateTime.utc().toMillis();
+    let next: DateTime | null = null;
+    for (const edge of edges) {
+        if (!edge || edge.toMillis() <= now) continue;
+        if (next === null || edge.toMillis() < next.toMillis()) next = edge;
+    }
+    return next;
 }

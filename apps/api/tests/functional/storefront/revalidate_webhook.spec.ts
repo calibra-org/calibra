@@ -293,6 +293,31 @@ test.group("Storefront revalidation — time boundaries", (group) => {
         assert.notInclude(sent[0]!.body.tags, `t:${TEST_TENANT_SLUG}:product:${untouched.id}`);
     });
 
+    test("the sweep drops the API's own cached detail and list, so the storefront's re-read sees the new price", async ({
+        client,
+        assert,
+    }) => {
+        const product = await createProduct({ fa: { name: "ف" }, en: { name: "Flip" } });
+        const detail = () => client.get(`/api/v1/products/${product.id}`).header("Accept-Language", "en");
+        const list = () => client.get(`/api/v1/products?include=${product.id}`).header("Accept-Language", "en");
+        assert.isFalse((await detail()).body().data.on_sale);
+        assert.isFalse((await list()).body().data[0].on_sale);
+
+        /** The clock opens the sale: no write goes through CacheInvalidation. */
+        const now = DateTime.utc();
+        await db
+            .from("products")
+            .where("id", Number(product.id))
+            .update({ sale_price: 1, sale_starts_at: now.minus({ seconds: 10 }).toSQL() });
+        assert.isFalse((await detail()).body().data.on_sale, "still the cached pre-boundary detail");
+
+        await sweepStorefrontBoundaries(now.minus({ minutes: 1 }).toJSDate(), now.toJSDate());
+        assert.isTrue((await detail()).body().data.on_sale);
+        assert.isTrue((await list()).body().data[0].on_sale);
+        await drainStorefrontRevalidation();
+        assert.include(sent[0]!.body.tags, `t:${TEST_TENANT_SLUG}:product:${product.id}`);
+    });
+
     test("a window that already passed is not sent again by the next sweep", async ({ assert }) => {
         const now = DateTime.utc();
         const product = await createProduct({ fa: { name: "د" }, en: { name: "Deal" } });
