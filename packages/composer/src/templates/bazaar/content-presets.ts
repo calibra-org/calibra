@@ -26,11 +26,12 @@ function text(locales: Locales, fa: string, en: string): LocalizedText {
     return locales.includes("en") ? { fa, en } : { fa };
 }
 
-/** One outline section of a rich text: a heading and its paragraphs (or a list when `list`). */
+/** One outline section of a rich text: a heading, its paragraphs, then a bulleted (`list`) or numbered (`steps`) list. */
 interface Part {
     h?: string;
     p?: string[];
     list?: string[];
+    steps?: string[];
 }
 
 function runs(value: string): RichRun[] {
@@ -43,6 +44,7 @@ function richDoc(parts: readonly Part[]): RichDoc {
         if (part.h) blocks.push({ t: "h2", text: part.h });
         for (const paragraph of part.p ?? []) blocks.push({ t: "p", runs: runs(paragraph) });
         if (part.list) blocks.push({ t: "ul", items: part.list.map(runs) });
+        if (part.steps) blocks.push({ t: "ol", items: part.steps.map(runs) });
     }
     return { v: 1, blocks };
 }
@@ -104,7 +106,11 @@ const TERMS_FA: Part[] = [
         h: "قیمت‌ها و هزینه‌ها",
         p: ["همهٔ قیمت‌ها به تومان و ⟦با / بدون⟧ مالیات بر ارزش افزوده است. هزینهٔ ارسال در صفحهٔ پرداخت نمایش داده می‌شود."],
     },
-    { h: "پرداخت", p: ["پرداخت از طریق ⟦درگاه‌های پرداخت⟧ انجام می‌شود."] },
+    {
+        h: "پرداخت",
+        p: ["پرداخت از یکی از این راه‌ها انجام می‌شود:"],
+        list: ["⟦درگاه پرداخت اینترنتی⟧", "⟦پرداخت در محل، اگر فعال است⟧", "⟦کارت به کارت یا واریز به حساب، اگر فعال است⟧"],
+    },
     { h: "ارسال", p: ["زمان و روش ارسال در صفحهٔ «شرایط ارسال» آمده است."] },
     {
         h: "انصراف و بازگشت کالا",
@@ -115,8 +121,8 @@ const TERMS_FA: Part[] = [
     { h: "مسئولیت", p: ["⟦حدود مسئولیت فروشگاه⟧"] },
     {
         h: "رسیدگی به شکایات",
-        p: ["شکایت خود را ابتدا با فروشگاه در میان بگذارید: ⟦راه تماس برای شکایت⟧."],
-        list: [
+        p: ["شکایت خود را ابتدا با فروشگاه در میان بگذارید: ⟦راه تماس برای شکایت⟧. اگر نتیجه نگرفتید، به ترتیب:"],
+        steps: [
             "پشتیبانی فروشگاه",
             "سامانهٔ اعتماد الکترونیکی (اینماد)",
             "اتحادیهٔ کسب‌وکارهای مجازی",
@@ -140,7 +146,11 @@ const TERMS_EN: Part[] = [
         ],
     },
     { h: "Prices and costs", p: ["All prices are in toman and ⟦include / exclude⟧ VAT. Shipping costs are shown at checkout."] },
-    { h: "Payment", p: ["Payment is made through ⟦payment gateways⟧."] },
+    {
+        h: "Payment",
+        p: ["You can pay in any of these ways:"],
+        list: ["⟦online payment gateway⟧", "⟦cash on delivery, if offered⟧", "⟦bank transfer, if offered⟧"],
+    },
     { h: "Shipping", p: ["Shipping times and methods are described on the Shipping page."] },
     {
         h: "Cancellation and returns",
@@ -151,14 +161,17 @@ const TERMS_EN: Part[] = [
     { h: "Liability", p: ["⟦limits of the shop's liability⟧"] },
     {
         h: "Complaints",
-        p: ["Please raise a complaint with the shop first: ⟦how to reach us⟧."],
-        list: ["The shop's support", "eNamad", "Ecunion", "Consumer Protection Organization", "The courts"],
+        p: ["Please raise a complaint with the shop first: ⟦how to reach us⟧. If it is not resolved, in this order:"],
+        steps: ["The shop's support", "eNamad", "Ecunion", "Consumer Protection Organization", "The courts"],
     },
     { h: "Changes", p: ["The shop may update these terms; the date of the last update is shown at the top of this page."] },
 ];
 
 const PRIVACY_FA: Part[] = [
-    { h: "چه اطلاعاتی جمع می‌کنیم", p: ["⟦مثلاً نام، شماره تماس، نشانی و سفارش‌ها⟧"] },
+    {
+        h: "چه اطلاعاتی جمع می‌کنیم",
+        list: ["نام و نام خانوادگی", "شماره تماس", "نشانی تحویل", "سفارش‌ها و پرداخت‌ها", "⟦اطلاعات دیگر⟧"],
+    },
     { h: "چرا جمع می‌کنیم", p: ["برای پردازش و ارسال سفارش و پشتیبانی. ⟦کاربردهای دیگر⟧"] },
     { h: "با چه کسانی به اشتراک می‌گذاریم", p: ["فقط با شرکت‌های ارسال و درگاه پرداخت، به اندازهٔ لازم. ⟦موارد دیگر⟧"] },
     { h: "نگهداری و امنیت", p: ["⟦مدت و روش نگهداری اطلاعات⟧"] },
@@ -166,7 +179,7 @@ const PRIVACY_FA: Part[] = [
 ];
 
 const PRIVACY_EN: Part[] = [
-    { h: "What we collect", p: ["⟦e.g. name, phone number, address and orders⟧"] },
+    { h: "What we collect", list: ["Your name", "Phone number", "Delivery address", "Orders and payments", "⟦other data⟧"] },
     { h: "Why we collect it", p: ["To process and ship your orders and to support you. ⟦other uses⟧"] },
     { h: "Who we share it with", p: ["Only shipping companies and the payment gateway, as far as needed. ⟦others⟧"] },
     { h: "Retention and security", p: ["⟦how long and how we keep data⟧"] },
@@ -175,36 +188,62 @@ const PRIVACY_EN: Part[] = [
 
 const RETURNS_FA: Part[] = [
     { h: "مهلت بازگشت", p: ["حداقل ۷ روز کاری پس از تحویل کالا. ⟦مهلت فروشگاه، اگر بیشتر است⟧"] },
-    { h: "روش درخواست", p: ["از بخش «سفارش‌های من» یا از راه ⟦راه تماس⟧ درخواست بازگشت ثبت کنید."] },
-    { h: "شرایط", p: ["کالا باید ⟦شرایط کالا هنگام بازگشت⟧ باشد."] },
-    { h: "استثناهای قانونی", p: ["⟦فقط موارد استثنای قانونی، مثل کالاهای بهداشتی بازشده⟧"] },
+    {
+        h: "روش درخواست",
+        steps: [
+            "از بخش «سفارش‌های من» یا از راه ⟦راه تماس⟧ درخواست بازگشت ثبت کنید.",
+            "کالا را با همهٔ متعلقات و فاکتور بسته‌بندی کنید.",
+            "بسته را به ⟦نشانی یا روش ارسال بازگشتی⟧ بفرستید.",
+        ],
+    },
+    { h: "شرایط", list: ["⟦شرایط کالا هنگام بازگشت، مثلاً سالم و بدون استفاده⟧", "⟦همراه با جعبه و برچسب اصلی⟧"] },
+    { h: "استثناهای قانونی", p: ["فقط این موارد قابل بازگشت نیستند:"], list: ["⟦مثلاً کالاهای بهداشتی بازشده⟧"] },
     { h: "کالای اشتباه یا معیوب", p: ["اگر کالای اشتباه یا معیوب دریافت کردید، هزینهٔ بازگشت با فروشگاه است."] },
     { h: "بازپرداخت", p: ["مبلغ ظرف ⟦مدت⟧ از راه ⟦روش بازپرداخت⟧ برگردانده می‌شود."] },
 ];
 
 const RETURNS_EN: Part[] = [
     { h: "Return window", p: ["At least 7 working days after delivery. ⟦the shop's window, if longer⟧"] },
-    { h: "How to request", p: ["Request a return from My orders or via ⟦how to reach us⟧."] },
-    { h: "Conditions", p: ["Items must be ⟦condition on return⟧."] },
-    { h: "Legal exceptions", p: ["⟦legal exceptions only, e.g. opened hygiene products⟧"] },
+    {
+        h: "How to request",
+        steps: [
+            "Request a return from My orders or via ⟦how to reach us⟧.",
+            "Pack the item with all its parts and the invoice.",
+            "Send the parcel to ⟦return address or method⟧.",
+        ],
+    },
+    { h: "Conditions", list: ["⟦condition on return, e.g. unused and undamaged⟧", "⟦with its original box and labels⟧"] },
+    { h: "Legal exceptions", p: ["Only these items cannot be returned:"], list: ["⟦e.g. opened hygiene products⟧"] },
     { h: "Wrong or defective items", p: ["If you received a wrong or defective item, the shop pays for the return."] },
     { h: "Refunds", p: ["Refunds are made within ⟦time⟧ via ⟦refund method⟧."] },
 ];
 
 const SHIPPING_FA: Part[] = [
-    { h: "روش‌های ارسال", p: ["⟦مثلاً پست، پیک، تیپاکس⟧"] },
+    { h: "روش‌های ارسال", list: ["⟦پست پیشتاز⟧", "⟦پیک (فقط تهران)⟧", "⟦تیپاکس⟧"] },
     { h: "هزینهٔ ارسال", p: ["⟦هزینه‌ها و شرط ارسال رایگان⟧"] },
     { h: "زمان ارسال", p: ["⟦زمان آماده‌سازی و تحویل در تهران و شهرستان‌ها⟧"] },
     { h: "پیگیری مرسوله", p: ["کد رهگیری پس از ارسال برای شما فرستاده می‌شود."] },
-    { h: "هنگام تحویل", p: ["لطفاً بسته را هنگام تحویل بررسی کنید و هر آسیبی را همان زمان گزارش دهید."] },
+    {
+        h: "هنگام تحویل",
+        p: ["لطفاً بسته را همان زمان تحویل بررسی کنید:"],
+        list: ["بسته‌بندی سالم و بدون آسیب باشد.", "کالا با سفارش شما یکی باشد.", "هر آسیبی را همان زمان به مأمور ارسال و به ما گزارش دهید."],
+    },
 ];
 
 const SHIPPING_EN: Part[] = [
-    { h: "Shipping methods", p: ["⟦e.g. post, courier, Tipax⟧"] },
+    { h: "Shipping methods", list: ["⟦express post⟧", "⟦courier (Tehran only)⟧", "⟦Tipax⟧"] },
     { h: "Shipping costs", p: ["⟦costs and the free-shipping threshold⟧"] },
     { h: "Delivery times", p: ["⟦preparation and delivery times⟧"] },
     { h: "Tracking", p: ["A tracking code is sent to you once your order ships."] },
-    { h: "On delivery", p: ["Please check the parcel on delivery and report any damage right away."] },
+    {
+        h: "On delivery",
+        p: ["Please check the parcel when it arrives:"],
+        list: [
+            "The packaging is intact.",
+            "The items match your order.",
+            "Report any damage to the courier and to us right away.",
+        ],
+    },
 ];
 
 const legalBody = (locales: Locales, fa: Part[], en: Part[]) => section(RICH_TEXT, { body: rich(locales, fa, en), toc: true });
