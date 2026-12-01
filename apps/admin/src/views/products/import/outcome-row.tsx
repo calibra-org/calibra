@@ -54,12 +54,12 @@ export function OutcomeRow({
             ) : null}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                    <p className="min-w-0 font-medium text-sm leading-5">{title}</p>
+                    <p className="min-w-0 font-medium text-ui leading-5">{title}</p>
                     {rowLabel !== undefined ? (
-                        <span className="shrink-0 text-muted-foreground text-xs tabular-nums leading-5">{rowLabel}</span>
+                        <span className="shrink-0 text-muted-foreground text-meta tabular-nums leading-5">{rowLabel}</span>
                     ) : null}
                 </div>
-                {description !== undefined ? <p className="text-muted-foreground text-sm leading-5">{description}</p> : null}
+                {description !== undefined ? <p className="text-muted-foreground text-ui leading-5">{description}</p> : null}
                 {meta}
                 {children}
             </div>
@@ -85,7 +85,7 @@ export function OutcomeMeta({ sku, field, fieldPrefix, value, valuePrefix }: Out
     const hasValue = value !== undefined && value !== null;
     if (!hasSku && !hasField && !hasValue) return null;
     return (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-muted-foreground text-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-muted-foreground text-meta">
             {hasSku ? <SlugChip value={sku} className="max-w-56" /> : null}
             {hasField ? (
                 <span className="inline-flex items-center gap-1">
@@ -116,7 +116,7 @@ export function OutcomeNote({
     return (
         <p
             className={cn(
-                "py-3 text-muted-foreground text-xs leading-5",
+                "py-3 text-muted-foreground text-meta leading-5",
                 OUTCOME_INSET,
                 position === "top" ? "border-b" : "border-t",
             )}

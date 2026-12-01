@@ -19,7 +19,7 @@ interface VersionTermNamesProps {
 export function VersionTermNames({ pins, attributesIndex, fallback }: VersionTermNamesProps) {
     if (pins.length === 0) return <span className="text-muted-foreground">{fallback}</span>;
     return (
-        <span className="flex flex-wrap items-center gap-1 text-xs">
+        <span className="flex flex-wrap items-center gap-1 text-meta">
             {pins.map((pin, i) => (
                 <span key={pin.attribute_id} className="inline-flex items-center gap-1">
                     {i > 0 ? <span className="text-muted-foreground">/</span> : null}

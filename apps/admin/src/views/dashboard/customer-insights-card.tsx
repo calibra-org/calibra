@@ -29,15 +29,12 @@ export function CustomerInsightsCard() {
         <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
                 <div className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-link">
-                        <Users className="size-4" aria-hidden="true" />
-                    </span>
                     <div>
-                        <CardTitle className="text-base">{t("title")}</CardTitle>
+                        <CardTitle className="text-body">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </div>
                 </div>
-                <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                <Button asChild variant="link" size="sm" className="h-auto p-0 text-meta">
                     <Link href="/customers">
                         {t("viewAll")}
                         <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -56,6 +53,9 @@ export function CustomerInsightsCard() {
         </Card>
     );
 }
+
+/** The tiles sit inside the section card, so they are borderless wells, not cards in a card (spec §6.5). */
+const WELL = "border-0 bg-muted/50";
 
 function InsightsBody({
     data,
@@ -81,28 +81,28 @@ function InsightsBody({
                     value={formatNumber(data.total, locale)}
                     delta={delta(data.totalDelta30d, "absolute")}
                     icon={Users}
-                    tone="info"
+                    className={WELL}
                 />
                 <StatCard
                     label={t("avgOrderCount")}
                     value={formatNumber(Math.round(data.avgOrderCount * 100) / 100, locale)}
                     delta={delta(data.avgOrderCountDelta30d, "absolute")}
                     icon={ShoppingBag}
-                    tone="default"
+                    className={WELL}
                 />
                 <StatCard
                     label={t("avgLifetimeSpend")}
                     value={formatMoney(data.avgLifetimeSpend, locale)}
                     delta={delta(data.avgLifetimeSpendDelta30dPct, "percent")}
                     icon={Wallet}
-                    tone="success"
+                    className={WELL}
                 />
                 <StatCard
                     label={t("avgOrderValue")}
                     value={formatMoney(data.avgOrderValue, locale)}
                     delta={delta(data.avgOrderValueDelta30dPct, "percent")}
                     icon={CircleDollarSign}
-                    tone="success"
+                    className={WELL}
                 />
             </div>
         </>
@@ -122,7 +122,7 @@ function InsightsSkeleton() {
 
 function ErrorBlock({ onRetry, retryLabel, errorLabel }: { onRetry: () => void; retryLabel: string; errorLabel: string }) {
     return (
-        <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground text-sm">
+        <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground text-ui">
             <span>{errorLabel}</span>
             <Button variant="outline" size="sm" onClick={onRetry}>
                 {retryLabel}

@@ -86,7 +86,7 @@ function describePayload(entry: AdminCustomerTimelineEntry, locale: Locale, t: D
     if (entry.kind === "impersonation") {
         return t("timelineSection.impersonation.summary");
     }
-    return <code className="text-xs">{JSON.stringify(p)}</code>;
+    return <code className="text-meta">{JSON.stringify(p)}</code>;
 }
 
 interface TimelineCardProps {
@@ -107,7 +107,7 @@ export function TimelineCard({ customerId, locale }: TimelineCardProps) {
     const { data: rows = [] } = useCustomerTimeline(customerId, types);
 
     return (
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-3 text-ui">
             <div className="flex flex-wrap items-center gap-1">
                 <Button type="button" variant={filter === null ? "secondary" : "ghost"} size="sm" onClick={() => setFilter(null)}>
                     {t("timelineSection.filter.all")}
@@ -136,15 +136,15 @@ export function TimelineCard({ customerId, locale }: TimelineCardProps) {
                             </span>
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
                                 <div className="flex items-center justify-between gap-2">
-                                    <Badge variant="outline" className="text-xs">
+                                    <Badge variant="outline" className="text-meta">
                                         {t(`timelineSection.kind.${row.kind}` as never)}
                                     </Badge>
-                                    <span className="text-muted-foreground text-xs">
+                                    <span className="text-muted-foreground text-meta">
                                         {formatRelativeTime(row.occurredAt, locale)}
                                     </span>
                                 </div>
-                                <div className="text-foreground text-sm">{describePayload(row, locale, t)}</div>
-                                {row.actor !== null && <span className="text-muted-foreground text-xs">{row.actor.email}</span>}
+                                <div className="text-foreground text-ui">{describePayload(row, locale, t)}</div>
+                                {row.actor !== null && <span className="text-muted-foreground text-meta">{row.actor.email}</span>}
                             </div>
                         </li>
                     );

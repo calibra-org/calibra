@@ -194,7 +194,7 @@ export function CategoriesBody() {
                         <Spinner />
                     </div>
                 ) : visibleRows.length === 0 ? (
-                    <p className="px-2 py-3 text-center text-muted-foreground text-xs">
+                    <p className="px-2 py-3 text-center text-muted-foreground text-meta">
                         {query.trim().length > 0 ? t("noMatches") : t("empty")}
                     </p>
                 ) : (
@@ -268,8 +268,8 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
             aria-selected={active}
             onClick={onClick}
             className={cn(
-                "inline-flex h-7 flex-1 items-center justify-center rounded px-2 font-medium text-xs transition-colors",
-                active ? "bg-background text-foreground shadow-sm dark:bg-accent" : "text-muted-foreground hover:text-foreground",
+                "inline-flex h-7 flex-1 items-center justify-center rounded px-2 font-medium text-meta transition-colors",
+                active ? "bg-background text-foreground dark:bg-accent" : "text-muted-foreground hover:text-foreground",
             )}
         >
             {children}
@@ -288,7 +288,7 @@ function CreateParentPickerSlot({ rows, value, onChange, label }: CreateParentPi
     const locale = useLocale() as Locale;
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground text-xs">{label}</span>
+            <span className="text-muted-foreground text-meta">{label}</span>
             <ParentPicker
                 rows={rows}
                 excludeId={null}

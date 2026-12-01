@@ -77,7 +77,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <MessageSquareReply className="size-4 text-muted-foreground" aria-hidden="true" />
-                    <span className="font-medium text-sm">{t("quickEdit.title")}</span>
+                    <span className="font-medium text-ui">{t("quickEdit.title")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
@@ -94,11 +94,11 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                 <div className="flex flex-col gap-4">
                     <section className="grid gap-3 sm:grid-cols-[auto_1fr_auto] sm:items-end">
                         <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs">{t("quickEdit.rating")}</Label>
+                            <Label className="text-meta">{t("quickEdit.rating")}</Label>
                             <RatingPicker value={rating} onChange={setRating} label={t("quickEdit.rating")} />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="review-status" className="text-xs">
+                            <Label htmlFor="review-status" className="text-meta">
                                 {t("quickEdit.status")}
                             </Label>
                             <Select value={status} onValueChange={(value) => setStatus(value as ReviewStatus)}>
@@ -123,7 +123,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
 
                     <section className="grid gap-3 sm:grid-cols-3">
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="review-reviewer-name" className="text-xs">
+                            <Label htmlFor="review-reviewer-name" className="text-meta">
                                 {t("quickEdit.reviewerName")}
                             </Label>
                             <Input
@@ -133,7 +133,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="review-reviewer-email" className="text-xs">
+                            <Label htmlFor="review-reviewer-email" className="text-meta">
                                 {t("quickEdit.reviewerEmail")}
                             </Label>
                             <Input
@@ -145,7 +145,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="review-reviewer-url" className="text-xs">
+                            <Label htmlFor="review-reviewer-url" className="text-meta">
                                 {t("quickEdit.reviewerUrl")}
                             </Label>
                             <Input
@@ -160,7 +160,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                     </section>
 
                     <section className="flex flex-col gap-1.5">
-                        <Label htmlFor="review-body-textarea" className="text-xs">
+                        <Label htmlFor="review-body-textarea" className="text-meta">
                             {t("quickEdit.body")}
                         </Label>
                         <MarkupToolbar textareaRef={bodyRef} onChange={setBody} />
@@ -171,14 +171,14 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             onChange={(event) => setBody(event.target.value)}
                             rows={8}
                             dir={textDir(body)}
-                            className="min-h-44 rounded-t-none text-sm"
+                            className="min-h-44 rounded-t-none text-ui"
                         />
                     </section>
                 </div>
 
                 {/** Right column — admin reply with the same toolbar treatment. */}
                 <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="review-reply-textarea" className="flex items-center justify-between text-xs">
+                    <Label htmlFor="review-reply-textarea" className="flex items-center justify-between text-meta">
                         <span>{t("quickEdit.reply")}</span>
                         {review.repliedAt !== null && (
                             <span className="text-muted-foreground">{t("quickEdit.repliedAlready")}</span>
@@ -193,9 +193,9 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                         placeholder={t("quickEdit.replyPlaceholder")}
                         rows={14}
                         dir={textDir(reply)}
-                        className="min-h-64 rounded-t-none text-sm"
+                        className="min-h-64 rounded-t-none text-ui"
                     />
-                    <p className="text-muted-foreground text-xs">{t("quickEdit.replyHint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("quickEdit.replyHint")}</p>
                 </div>
             </div>
         </div>

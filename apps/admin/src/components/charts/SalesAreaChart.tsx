@@ -64,11 +64,11 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
             <AreaChart data={data} margin={CHART_MARGIN}>
                 <defs>
                     <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.45} />
+                        <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.12} />
                         <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                     </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}

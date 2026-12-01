@@ -35,22 +35,18 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
                             <bdi
                                 dir={display.ltr ? "ltr" : "auto"}
                                 className={cn(
-                                    "block truncate font-medium text-sm hover:underline [text-align:match-parent]",
+                                    "block truncate font-medium text-ui hover:underline [text-align:match-parent]",
                                     muted && "text-muted-foreground",
                                 )}
                             >
                                 {display.text}
                             </bdi>
-                            {order.isGuest && display.source !== "guest" && (
-                                <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[0.625rem]">
-                                    {t("guest")}
-                                </Badge>
-                            )}
+                            {order.isGuest && display.source !== "guest" && <Badge className="shrink-0">{t("guest")}</Badge>}
                         </span>
                         {secondary.length > 0 && (
                             <bdi
                                 dir="ltr"
-                                className="block truncate text-muted-foreground text-xs tabular-nums [text-align:match-parent]"
+                                className="block truncate text-muted-foreground text-meta tabular-nums [text-align:match-parent]"
                             >
                                 {secondary}
                             </bdi>
@@ -59,8 +55,8 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
                 }
             />
             <HoverCardContent className="w-64">
-                <div className="flex flex-col gap-1.5 text-xs">
-                    <p className="font-medium text-sm">
+                <div className="flex flex-col gap-1.5 text-meta">
+                    <p className="font-medium text-ui">
                         <bdi dir={display.ltr ? "ltr" : "auto"}>{display.text}</bdi>
                     </p>
                     {phone.length > 0 && phone !== display.text && (

@@ -39,7 +39,7 @@ export function RegionalMapCard() {
         <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0 pb-2">
                 <div>
-                    <CardTitle className="text-base">{t("title")}</CardTitle>
+                    <CardTitle className="text-body">{t("title")}</CardTitle>
                     <CardDescription>{t("subtitle")}</CardDescription>
                 </div>
                 <RegionalMapHeader

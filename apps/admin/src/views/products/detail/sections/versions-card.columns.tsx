@@ -173,7 +173,7 @@ function InlineSkuCell({
                 void onCommit(value);
             }}
             dir="ltr"
-            className="h-8 font-mono text-xs"
+            className="h-8 font-mono text-meta"
             aria-label={label}
         />
     );
@@ -195,7 +195,7 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
                         {...props}
                         type="button"
                         className={cn(
-                            "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs",
+                            "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-meta",
                             tone === "success" && "border-success/30 bg-success/10 text-success",
                             tone === "warning" && "border-warning/30 bg-warning/10 text-warning",
                             tone === "danger" && "border-danger/30 bg-danger/10 text-danger",
@@ -211,7 +211,7 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
                     <button
                         key={s}
                         type="button"
-                        className="block w-full rounded px-2 py-1 text-start text-xs hover:bg-muted"
+                        className="block w-full rounded px-2 py-1 text-start text-meta hover:bg-muted"
                         onClick={() => onChange(s)}
                     >
                         {statusLabel(s)}

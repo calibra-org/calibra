@@ -74,7 +74,7 @@ export function AttributeRowHeader({
                         <ChevronRight className="size-4" data-rtl-flip aria-hidden="true" />
                     )}
                 </button>
-                <span className="min-w-0 flex-1 truncate font-medium text-foreground text-sm">{title}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-foreground text-ui">{title}</span>
                 {countBadge !== undefined && countBadge !== null ? (
                     <Badge variant="secondary" className="tabular-nums">
                         {countBadge}

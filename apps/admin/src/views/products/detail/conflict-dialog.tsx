@@ -30,7 +30,7 @@ export function ConflictDialog({ open, serverUpdatedAt, onReload, onOverwrite, o
                     <DialogDescription>{t("message")}</DialogDescription>
                 </DialogHeader>
                 {serverUpdatedAt !== null ? (
-                    <p className="font-mono text-muted-foreground text-xs" dir="ltr">
+                    <p className="font-mono text-muted-foreground text-meta" dir="ltr">
                         {serverUpdatedAt}
                     </p>
                 ) : null}

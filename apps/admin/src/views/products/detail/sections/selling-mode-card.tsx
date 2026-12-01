@@ -111,7 +111,7 @@ export function SellingModeBody({ productId, locale: _locale }: SellingModeBodyP
             name="type"
             render={({ field }) => (
                 <div className="flex flex-col gap-3">
-                    <p className="text-muted-foreground text-xs">{t("subtitle")}</p>
+                    <p className="text-muted-foreground text-meta">{t("subtitle")}</p>
 
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <ModeCard
@@ -135,14 +135,14 @@ export function SellingModeBody({ productId, locale: _locale }: SellingModeBodyP
                     </div>
 
                     {showSwitchNotice ? (
-                        <p className="rounded-md border border-info/30 bg-info/5 p-2 text-info text-xs">
+                        <p className="rounded-md border border-info/30 bg-info/5 p-2 text-info text-meta">
                             {t("switchToVariableNotice")}
                         </p>
                     ) : null}
 
                     <button
                         type="button"
-                        className="flex items-center gap-2 self-start text-muted-foreground text-xs hover:text-foreground"
+                        className="flex items-center gap-2 self-start text-muted-foreground text-meta hover:text-foreground"
                         onClick={() => setAdvancedOpen((v) => !v)}
                         aria-expanded={advancedOpen}
                     >
@@ -225,14 +225,14 @@ function ModeCard({ icon, title, description, example, result, badge, selected, 
         >
             <div className="flex items-center gap-2">
                 <span className="text-link">{icon}</span>
-                <span className="font-medium text-foreground text-sm">{title}</span>
+                <span className="font-medium text-foreground text-ui">{title}</span>
                 {badge !== undefined ? <span className="ms-auto">{badge}</span> : null}
             </div>
-            <p className="text-muted-foreground text-xs">{description}</p>
+            <p className="text-muted-foreground text-meta">{description}</p>
             {example !== undefined ? (
-                <p className="rounded bg-muted/40 px-2 py-1 text-muted-foreground text-xs">{example}</p>
+                <p className="rounded bg-muted/40 px-2 py-1 text-muted-foreground text-meta">{example}</p>
             ) : null}
-            {result !== undefined ? <p className="text-foreground text-xs">{result}</p> : null}
+            {result !== undefined ? <p className="text-foreground text-meta">{result}</p> : null}
         </button>
     );
 }
@@ -264,7 +264,7 @@ function ConvertDialog({
                     <DialogTitle>{t("title")}</DialogTitle>
                     <DialogDescription>{t("body", { count })}</DialogDescription>
                 </DialogHeader>
-                <div className="flex flex-col gap-3 text-xs">
+                <div className="flex flex-col gap-3 text-meta">
                     <div className="flex flex-col gap-1">
                         <span className="text-muted-foreground" id="keeper-label">
                             {t("selectKeeper")}

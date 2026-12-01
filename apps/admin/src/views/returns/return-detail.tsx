@@ -34,7 +34,7 @@ export function ReturnDetail({ id }: { id: number }) {
     const [restock, setRestock] = useState(true);
     const [noteError, setNoteError] = useState(false);
 
-    if (query.isPending) return <Skeleton className="h-96 w-full rounded-xl" />;
+    if (query.isPending) return <Skeleton className="h-96 w-full rounded-lg" />;
     if (!query.data) return <p className="text-muted-foreground">{t("notFound")}</p>;
     const row = query.data;
     const actions = returnActionsFor(row.status);
@@ -81,7 +81,7 @@ export function ReturnDetail({ id }: { id: number }) {
                     </Link>
                 }
                 actions={
-                    <Link href="/returns" className="text-muted-foreground text-sm hover:text-foreground">
+                    <Link href="/returns" className="text-muted-foreground text-ui hover:text-foreground">
                         {t("backToList")}
                     </Link>
                 }
@@ -96,7 +96,7 @@ export function ReturnDetail({ id }: { id: number }) {
                         <CardContent>
                             <ul className="divide-y divide-border">
                                 {row.items.map((item) => (
-                                    <li key={item.id} className="flex items-center gap-3 py-3 text-sm">
+                                    <li key={item.id} className="flex items-center gap-3 py-3 text-ui">
                                         <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
                                             {item.image_url ? (
                                                 // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns are configured per deployment
@@ -105,7 +105,7 @@ export function ReturnDetail({ id }: { id: number }) {
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate font-medium">{item.name}</p>
-                                            <p className="text-muted-foreground text-xs" dir="ltr">
+                                            <p className="text-muted-foreground text-meta" dir="ltr">
                                                 {item.sku}
                                             </p>
                                         </div>
@@ -118,7 +118,7 @@ export function ReturnDetail({ id }: { id: number }) {
                                     </li>
                                 ))}
                             </ul>
-                            <div className="mt-3 flex justify-between border-t pt-3 font-semibold text-sm">
+                            <div className="mt-3 flex justify-between border-t pt-3 font-semibold text-ui">
                                 <span>{row.refund_amount === null ? t("refundEstimate") : t("refunded")}</span>
                                 <span className="tabular-nums">
                                     {formatMoney(row.refund_amount ?? returnRefundTotal(row.items), locale)}
@@ -131,7 +131,7 @@ export function ReturnDetail({ id }: { id: number }) {
                         <CardHeader>
                             <CardTitle>{t("shopperRequest")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-3 text-sm">
+                        <CardContent className="flex flex-col gap-3 text-ui">
                             <p>
                                 <span className="text-muted-foreground">{t("columns.reason")}: </span>
                                 <span className="font-medium">{t(`reasons.${row.reason}`)}</span>
@@ -156,7 +156,7 @@ export function ReturnDetail({ id }: { id: number }) {
                             ) : null}
                             {row.admin_note ? (
                                 <p className="rounded-md bg-muted p-3">
-                                    <span className="block font-medium text-muted-foreground text-xs">{t("shopNote")}</span>
+                                    <span className="block font-medium text-muted-foreground text-meta">{t("shopNote")}</span>
                                     {row.admin_note}
                                 </p>
                             ) : null}
@@ -183,7 +183,7 @@ export function ReturnDetail({ id }: { id: number }) {
                                             maxLength={1000}
                                             aria-invalid={noteError || undefined}
                                         />
-                                        {noteError ? <p className="text-danger text-xs">{t("noteRequired")}</p> : null}
+                                        {noteError ? <p className="text-danger text-meta">{t("noteRequired")}</p> : null}
                                     </div>
                                 ) : null}
                                 {actions.includes("refund") ? (
@@ -213,7 +213,7 @@ export function ReturnDetail({ id }: { id: number }) {
                                         </Button>
                                     ))}
                                 </div>
-                                <p className="text-muted-foreground text-xs">{t(`help.${actions[0]}`)}</p>
+                                <p className="text-muted-foreground text-meta">{t(`help.${actions[0]}`)}</p>
                             </CardContent>
                         </Card>
                     ) : null}
@@ -221,7 +221,7 @@ export function ReturnDetail({ id }: { id: number }) {
                         <CardHeader>
                             <CardTitle>{t("customer")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-sm">
+                        <CardContent className="text-ui">
                             {row.customer ? (
                                 <Link href={`/customers/${row.customer.id}`} className="font-medium text-link hover:underline">
                                     {row.customer.name || "—"}
@@ -241,7 +241,7 @@ export function ReturnDetail({ id }: { id: number }) {
                             <CardTitle>{t("timeline")}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <dl className="flex flex-col gap-2 text-sm">
+                            <dl className="flex flex-col gap-2 text-ui">
                                 {dates
                                     .filter(([, value]) => value)
                                     .map(([key, value]) => (

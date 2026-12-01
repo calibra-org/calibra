@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { PageHeader } from "#/components/PageHeader";
+import { PageHeader, type PageHeaderBack } from "#/components/PageHeader";
 import { DraggableSectionGrid, type SectionSpec } from "#/components/sections/draggable-section-grid";
 
 export interface DetailPageShellLabels {
@@ -22,6 +22,14 @@ export interface DetailPageShellProps {
      * `More`. Actions live in the header by convention — no sticky bottom bar.
      */
     headerActions?: ReactNode;
+    /** The page's one primary action (the header Save / Create), rendered last at the inline end. */
+    primaryAction?: ReactNode;
+    /** At most two status badges after the title (`PageHeader` `badges`). */
+    badges?: ReactNode;
+    /** A back arrow before the title (`PageHeader` `back`). */
+    back?: PageHeaderBack;
+    /** The overflow `…` menu, rendered first in the action row. */
+    overflow?: ReactNode;
     /** Optional banner rendered between the header and the grid (e.g. `Trashed` / `Locked`). */
     banner?: ReactNode;
     /**
@@ -62,6 +70,10 @@ export function DetailPageShell({
     title,
     subtitle,
     headerActions,
+    primaryAction,
+    badges,
+    back,
+    overflow,
     banner,
     mainSections,
     sidebarSections,
@@ -70,10 +82,18 @@ export function DetailPageShell({
 }: DetailPageShellProps) {
     const hasSidebar = sidebarSections !== undefined && sidebarSections.length > 0;
     return (
-        <section className="flex max-w-[72rem] flex-col gap-5">
-            <PageHeader title={title} subtitle={subtitle} actions={headerActions} />
+        <section className="flex max-w-[72rem] flex-col gap-4">
+            <PageHeader
+                title={title}
+                subtitle={subtitle}
+                back={back}
+                badges={badges}
+                overflow={overflow}
+                actions={headerActions}
+                primaryAction={primaryAction}
+            />
             {banner}
-            <div className={hasSidebar ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid grid-cols-1 gap-5"}>
+            <div className={hasSidebar ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid grid-cols-1 gap-4"}>
                 <DraggableSectionGrid storageKey={`${storageKeyPrefix}.main`} sections={mainSections} labels={labels} />
                 {hasSidebar && (
                     <DraggableSectionGrid

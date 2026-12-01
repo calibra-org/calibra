@@ -66,7 +66,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
                                 key={item.key}
                                 value={item.key}
                                 className={cn(
-                                    "group/pill h-8 gap-1.5 rounded-md border border-transparent px-2.5 text-sm",
+                                    "group/pill h-8 gap-1.5 rounded-md border border-transparent px-2.5 text-ui",
                                     "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                                     "data-[active]:border-border data-[active]:bg-accent data-[active]:text-foreground",
                                     empty && "opacity-60 data-[active]:opacity-100",
@@ -78,7 +78,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
                                 <span>{t(`tab.${item.key}`)}</span>
                                 <span
                                     className={cn(
-                                        "min-w-5 rounded-full bg-muted px-1.5 text-center font-medium text-xs tabular-nums leading-5",
+                                        "min-w-5 rounded-full bg-muted px-1.5 text-center font-medium text-meta tabular-nums leading-5",
                                         "group-data-[active]/pill:bg-background transition-opacity duration-(--duration-regular)",
                                         pending && "opacity-40",
                                     )}
@@ -143,7 +143,7 @@ function PanelEmpty({
             icon={icon}
             title={title}
             description={description}
-            className="min-h-80 justify-center rounded-none border-0 bg-transparent p-6 text-sm"
+            className="min-h-80 justify-center rounded-none border-0 bg-transparent p-6 text-ui"
         />
     );
 }
@@ -222,7 +222,7 @@ function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
             title={<SlugChip value={row.sku} className="text-foreground" />}
             rowLabel={t("rowLabel", { n: formatNumber(row.rowNumber, locale) })}
         >
-            <dl className="flex flex-col gap-1 text-sm leading-5">
+            <dl className="flex flex-col gap-1 text-ui leading-5">
                 {row.diffs.map((diff) => (
                     <div key={diff.field} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <dt className="text-muted-foreground">

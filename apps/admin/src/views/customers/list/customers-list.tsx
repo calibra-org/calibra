@@ -378,22 +378,21 @@ export function CustomersListClient() {
     const emptyToggleValues = useMemo<Record<string, boolean>>(() => ({}), []);
 
     return (
-        <FillPage className="gap-4">
+        <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
-                actions={
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="primary"
-                            onClick={() => openNewCustomer(NEW_ENTITY)}
-                            onPointerEnter={prefetchNewCustomer}
-                            onFocus={prefetchNewCustomer}
-                        >
-                            <Plus className="me-2 size-4" aria-hidden="true" />
-                            {t("newCustomer")}
-                        </Button>
-                    </div>
+                primaryAction={
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => openNewCustomer(NEW_ENTITY)}
+                        onPointerEnter={prefetchNewCustomer}
+                        onFocus={prefetchNewCustomer}
+                    >
+                        <Plus aria-hidden="true" />
+                        {t("newCustomer")}
+                    </Button>
                 }
             />
 

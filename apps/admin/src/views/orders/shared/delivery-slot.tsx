@@ -45,7 +45,7 @@ export function DeliverySlotChip({
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1 whitespace-nowrap rounded-md border bg-muted/40 px-1.5 py-0.5 text-foreground text-xs",
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-md border bg-muted/40 px-1.5 py-0.5 text-foreground text-meta",
                 className,
             )}
             title={t("tooltip", { slot: formatDeliverySlot(slot, locale) })}

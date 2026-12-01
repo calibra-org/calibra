@@ -24,7 +24,7 @@ export function SummaryCard({ order, locale }: SummaryCardProps) {
     const paid = amountReceived(order);
     const due = Math.max(0, order.grandTotal - paid);
     return (
-        <div className="flex flex-col gap-2 text-sm">
+        <div className="flex flex-col gap-2 text-ui">
             <Row label={t("itemsTotal")} value={formatMoney(order.itemsTotal, locale)} />
             <Row label={t("shippingTotal")} value={formatMoney(order.shippingTotal, locale)} />
             <Row label={t("taxTotal")} value={formatMoney(order.taxTotal, locale)} />
@@ -44,12 +44,12 @@ export function SummaryCard({ order, locale }: SummaryCardProps) {
 function Row({ label, value, muted, emphasis }: { label: string; value: string; muted?: boolean; emphasis?: boolean }) {
     return (
         <div className="flex justify-between">
-            <span className={emphasis ? "font-semibold text-base" : muted ? "text-success" : "text-muted-foreground"}>
+            <span className={emphasis ? "font-semibold text-body" : muted ? "text-success" : "text-muted-foreground"}>
                 {label}
             </span>
             <span
                 className={
-                    emphasis ? "font-semibold text-base tabular-nums" : muted ? "text-success tabular-nums" : "tabular-nums"
+                    emphasis ? "font-semibold text-body tabular-nums" : muted ? "text-success tabular-nums" : "tabular-nums"
                 }
             >
                 {value}

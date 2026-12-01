@@ -79,9 +79,9 @@ export function ActionsCard({ order }: ActionsCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-3 text-ui">
             <div className="flex flex-col gap-2">
-                <label className="text-muted-foreground text-xs" htmlFor="order-action">
+                <label className="text-muted-foreground text-meta" htmlFor="order-action">
                     {t("label")}
                 </label>
                 <Select
@@ -104,19 +104,15 @@ export function ActionsCard({ order }: ActionsCardProps) {
                         <SelectItem value="print_packing">{t("options.print_packing")}</SelectItem>
                     </SelectContent>
                 </Select>
-                <Button onClick={run} disabled={action === ""} className="self-start">
+                <Button size="sm" onClick={run} disabled={action === ""} className="self-start">
                     {t("apply")}
                 </Button>
             </div>
             <Separator />
-            <button
-                type="button"
-                className="inline-flex w-fit items-center gap-1 text-danger text-xs hover:underline"
-                onClick={() => setConfirmTrash(true)}
-            >
-                <Trash2 className="size-3.5" aria-hidden="true" />
+            <Button variant="ghost" tone="danger" size="xs" className="w-fit" onClick={() => setConfirmTrash(true)}>
+                <Trash2 aria-hidden="true" />
                 {t("trash")}
-            </button>
+            </Button>
 
             <AlertDialog open={confirmTrash} onOpenChange={setConfirmTrash}>
                 <AlertDialogContent>

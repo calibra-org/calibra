@@ -69,7 +69,7 @@ export function MetaFieldsCard({ order }: MetaFieldsCardProps) {
     return (
         <div className="@container flex flex-col gap-3">
             {rows.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("empty")}</p>
+                <p className="text-muted-foreground text-ui">{t("empty")}</p>
             ) : (
                 <ul className="flex flex-col gap-2">
                     {rows.map(([key, value]) => (
@@ -79,7 +79,7 @@ export function MetaFieldsCard({ order }: MetaFieldsCardProps) {
             )}
 
             <div className="flex items-center justify-between border-border/60 border-t pt-3">
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex items-center gap-2 text-meta">
                     <Switch
                         checked={showHidden}
                         onCheckedChange={(value) => setShowHidden(value === true)}
@@ -90,7 +90,7 @@ export function MetaFieldsCard({ order }: MetaFieldsCardProps) {
             </div>
 
             <div className="flex flex-col gap-2 rounded-md border border-border/60 border-dashed bg-muted/30 p-3">
-                <p className="text-muted-foreground text-xs">{t("addNew")}</p>
+                <p className="text-muted-foreground text-meta">{t("addNew")}</p>
                 <div className="grid grid-cols-1 gap-2 @lg:grid-cols-[1fr_2fr_auto]">
                     <Input value={newKey} onChange={(event) => setNewKey(event.target.value)} placeholder={t("keyPlaceholder")} />
                     <Textarea
@@ -121,7 +121,7 @@ function MetaRow({ initialKey, initialValue, onSave, onRemove }: MetaRowProps) {
     const t = useTranslations("Orders.detail.meta");
     return (
         <li className="grid grid-cols-1 items-center gap-2 @lg:grid-cols-[1fr_2fr_auto]">
-            <Input value={initialKey} readOnly className="bg-muted/40 font-mono text-xs" />
+            <Input value={initialKey} readOnly className="bg-muted/40 font-mono text-meta" />
             <Textarea
                 rows={1}
                 value={value}

@@ -219,7 +219,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
 
     if (productType !== "variable") {
         return (
-            <div className="flex items-center gap-2 rounded-md border border-border border-dashed bg-muted/30 p-3 text-muted-foreground text-xs">
+            <div className="flex items-center gap-2 rounded-md border border-border border-dashed bg-muted/30 p-3 text-muted-foreground text-meta">
                 <CircleDashed className="size-3.5" aria-hidden="true" />
                 {t("notVariableHint")}
             </div>
@@ -336,7 +336,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
     return (
         <div className="flex flex-col gap-3">
             {checklistVisible && !checklistComplete ? (
-                <div className="rounded-md border border-border bg-muted/20 p-3 text-xs">
+                <div className="rounded-md border border-border bg-muted/20 p-3 text-meta">
                     <p className="mb-2 font-medium text-foreground">{t("checklist.title")}</p>
                     <ul className="flex flex-col gap-1">
                         <ChecklistRow
@@ -424,7 +424,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
             {selected.size > 0 ? (
                 <div
                     aria-live="polite"
-                    className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs shadow-sm"
+                    className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-meta"
                 >
                     <span className="font-medium text-foreground">
                         {t("selection.selectedCount", { count: formatNumber(selected.size, locale) })}
@@ -465,10 +465,10 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                     <DialogHeader>
                         <DialogTitle>{t("bulkDeleteDialog.title")}</DialogTitle>
                     </DialogHeader>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground text-ui">
                         {t("bulkDeleteDialog.body", { count: formatNumber(selected.size, locale) })}
                     </p>
-                    <p className="text-muted-foreground text-xs">{t("bulkDeleteDialog.ordersPreserved")}</p>
+                    <p className="text-muted-foreground text-meta">{t("bulkDeleteDialog.ordersPreserved")}</p>
                     <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" onClick={() => setBulkDeleteOpen(false)}>
                             {t("bulkDeleteDialog.cancel")}
@@ -634,7 +634,7 @@ function MissingFiltersPopover({
                     return (
                         <div
                             key={item.key}
-                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs hover:bg-muted"
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-muted"
                         >
                             <Checkbox checked={checked} onCheckedChange={() => onChange({ [item.key]: !checked })} />
                             <span>{item.label}</span>
@@ -673,7 +673,10 @@ function StatusFilterPopover({
                 {STATUS_VALUES.map((s) => {
                     const checked = selected.has(s);
                     return (
-                        <div key={s} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs hover:bg-muted">
+                        <div
+                            key={s}
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-muted"
+                        >
                             <Checkbox
                                 checked={checked}
                                 onCheckedChange={() => {
@@ -725,18 +728,18 @@ function RegenerateDialog({
                  * primitive renders a `<p>` and putting block elements inside `<p>` is invalid
                  * HTML — React 19 raises a hydration error). Render it as a sibling instead.
                  */}
-                <ul className="flex flex-col gap-1 text-muted-foreground text-sm">
+                <ul className="flex flex-col gap-1 text-muted-foreground text-ui">
                     <li>{t("summaryNew", { count: createCount })}</li>
                     <li>{t("summaryUnchanged", { count: unchangedCount })}</li>
                     {outdatedCount > 0 ? <li>{t("summaryOutdated", { count: outdatedCount })}</li> : null}
                 </ul>
                 {outdatedCount > 0 ? (
-                    <div className="flex cursor-pointer items-center gap-2 text-xs">
+                    <div className="flex cursor-pointer items-center gap-2 text-meta">
                         <Checkbox checked={archiveOutdated} onCheckedChange={(v) => onToggleArchiveOutdated(v === true)} />
                         {t("archiveOutdated")}
                     </div>
                 ) : null}
-                <p className="text-muted-foreground text-xs">{t("draftNote")}</p>
+                <p className="text-muted-foreground text-meta">{t("draftNote")}</p>
                 <DialogFooter className="gap-2">
                     <Button type="button" variant="outline" onClick={onClose}>
                         {t("cancel")}
@@ -808,7 +811,7 @@ function SetPriceDialog({
                     <DialogTitle>{t("title")}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1 text-xs">
+                    <div className="flex flex-col gap-1 text-meta">
                         <span className="text-muted-foreground">{t("mode")}</span>
                         <Select value={mode} onValueChange={(v) => setMode(v as "absolute" | "percent")}>
                             <SelectTrigger className="h-8 w-48" aria-label={t("mode")}>
@@ -823,12 +826,12 @@ function SetPriceDialog({
                         </Select>
                     </div>
                     {mode === "absolute" ? (
-                        <div className="flex flex-col gap-1 text-xs">
+                        <div className="flex flex-col gap-1 text-meta">
                             <span className="text-muted-foreground">{t("absoluteLabel")}</span>
                             <MoneyInput valueMinor={absoluteMinor} onChangeMinor={setAbsoluteMinor} min={0} step={1000} />
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-1 text-xs">
+                        <div className="flex flex-col gap-1 text-meta">
                             <span className="text-muted-foreground">{t("percentLabel")}</span>
                             <Input
                                 type="number"
@@ -839,10 +842,10 @@ function SetPriceDialog({
                                 dir="ltr"
                                 aria-label={t("percentLabel")}
                             />
-                            <span className="text-muted-foreground text-xs">{t("percentHint")}</span>
+                            <span className="text-muted-foreground text-meta">{t("percentHint")}</span>
                         </div>
                     )}
-                    <div className="rounded border border-border bg-muted/30 p-2 text-xs">
+                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("preview")}</p>
                         {previews.length === 0 ? (
                             <p className="text-muted-foreground">{t("previewEmpty")}</p>
@@ -961,7 +964,7 @@ function SkuGeneratorDialog({
                     <DialogDescription>{t("subtitle")}</DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1 text-xs">
+                    <div className="flex flex-col gap-1 text-meta">
                         <span className="text-muted-foreground">{t("patternLabel")}</span>
                         <Input
                             value={pattern}
@@ -976,7 +979,7 @@ function SkuGeneratorDialog({
                         <span className="text-muted-foreground">{t("patternHint")}</span>
                     </div>
 
-                    <div className="rounded border border-border bg-muted/30 p-2 text-xs">
+                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("abbrevLabel")}</p>
                         <ul className="flex flex-col gap-1">
                             {usedTermIds.map((termId) => {
@@ -987,7 +990,7 @@ function SkuGeneratorDialog({
                                         <Input
                                             value={abbrevByTermId[termId] ?? defaultAbbrev(name)}
                                             onChange={(e) => setAbbrevByTermId({ ...abbrevByTermId, [termId]: e.target.value })}
-                                            className="h-7 w-24 font-mono text-xs"
+                                            className="h-7 w-24 font-mono text-meta"
                                             dir="ltr"
                                         />
                                     </li>
@@ -996,7 +999,7 @@ function SkuGeneratorDialog({
                         </ul>
                     </div>
 
-                    <div className="rounded border border-border bg-muted/30 p-2 text-xs">
+                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("previewLabel")}</p>
                         <ul className="flex flex-col gap-1 font-mono">
                             {selected.slice(0, 3).map((row) => (
@@ -1006,7 +1009,7 @@ function SkuGeneratorDialog({
                     </div>
 
                     {result.collisions.length > 0 ? (
-                        <p className="rounded border border-danger/30 bg-danger/5 p-2 text-danger text-xs">
+                        <p className="rounded border border-danger/30 bg-danger/5 p-2 text-danger text-meta">
                             {t("collisionWarning", { count: result.collisions.length })}
                         </p>
                     ) : null}

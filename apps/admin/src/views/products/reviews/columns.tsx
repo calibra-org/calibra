@@ -96,7 +96,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "reviewer",
             header: sortableHeader("reviewer", ctx.t("columns.reviewer")),
-            size: 170,
+            size: 150,
             cell: ({ row }) => {
                 const r = row.original;
                 return (
@@ -114,7 +114,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "product",
             header: sortableHeader("product", ctx.t("columns.product")),
-            size: 200,
+            size: 190,
             cell: ({ row }) => {
                 const r = row.original;
                 const label = productLabel(r, ctx.locale);
@@ -124,7 +124,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                         href={`/products/${r.productId}` as never}
                         title={label}
                         onClick={(event) => event.stopPropagation()}
-                        className="flex min-w-0 items-center gap-2 text-sm hover:text-link hover:underline"
+                        className="flex min-w-0 items-center gap-2 text-ui underline-offset-4 hover:underline"
                     >
                         <ProductThumb src={r.productImage} />
                         <bdi className="truncate">{label}</bdi>
@@ -135,18 +135,19 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "rating",
             header: sortableHeader("rating", ctx.t("columns.rating")),
-            size: 124,
+            size: 96,
+            minSize: 88,
+            /** One star and the number (spec §8.A): five gold stars per row read loud. */
             cell: ({ row }) => {
                 const r = row.original;
                 return (
-                    <span role="img" className="inline-flex items-center gap-0.5 text-warning" aria-label={`${r.rating} / 5`}>
-                        {[1, 2, 3, 4, 5].map((value) => (
-                            <Star
-                                key={value}
-                                className={cn("size-3.5", value <= r.rating ? "fill-current" : "stroke-current opacity-25")}
-                                aria-hidden="true"
-                            />
-                        ))}
+                    <span
+                        role="img"
+                        className="inline-flex items-center gap-1 text-foreground tabular-nums"
+                        aria-label={`${r.rating} / 5`}
+                    >
+                        <Star className="size-3.5 fill-current text-warning" aria-hidden="true" />
+                        {formatNumber(r.rating, ctx.locale)}
                     </span>
                 );
             },
@@ -154,7 +155,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 320,
+            size: 240,
             /**
              * One line, always: the title (bold) then the body, cut with an ellipsis. The full review,
              * pros / cons and the reply thread open in the detail sheet on row click.
@@ -163,9 +164,12 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 const r = row.original;
                 const excerpt = reviewExcerpt(r);
                 return (
-                    <p dir="auto" title={excerpt} className="flex min-w-0 items-center gap-1.5 text-start text-sm">
+                    <p dir="auto" title={excerpt} className="flex min-w-0 items-center gap-1.5 text-start text-ui">
                         {r.reply !== null && r.reply.length > 0 ? (
-                            <CornerDownRight className="size-3.5 shrink-0 text-link" aria-label={ctx.t("detail.hasReply")} />
+                            <CornerDownRight
+                                className="size-3.5 shrink-0 text-muted-foreground"
+                                aria-label={ctx.t("detail.hasReply")}
+                            />
                         ) : null}
                         <span className="truncate">
                             {r.title !== null && r.title.length > 0 ? <span className="font-semibold">{r.title} · </span> : null}
@@ -189,14 +193,14 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "likes_count",
             header: sortableHeader("likes_count", ctx.t("columns.votes")),
-            size: 112,
-            minSize: 112,
+            size: 104,
+            minSize: 104,
             cell: ({ row }) => {
                 const { likesCount, dislikesCount } = row.original;
                 const likes = formatNumber(likesCount, ctx.locale);
                 const dislikes = formatNumber(dislikesCount, ctx.locale);
                 return (
-                    <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-muted-foreground text-xs tabular-nums">
+                    <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-muted-foreground text-meta tabular-nums">
                         <span className="sr-only">{ctx.t("columns.votesLabel", { likes, dislikes })}</span>
                         <span
                             aria-hidden="true"
@@ -219,13 +223,13 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "date",
             header: sortableHeader("date", ctx.t("columns.date")),
-            size: 156,
-            minSize: 156,
+            size: 112,
+            minSize: 104,
             cell: ({ row }) => (
                 <time
                     dateTime={row.original.createdAt}
                     title={formatDate(row.original.createdAt, ctx.locale)}
-                    className="whitespace-nowrap text-muted-foreground text-xs"
+                    className="whitespace-nowrap text-muted-foreground text-meta"
                 >
                     {formatRelativeTime(row.original.createdAt, ctx.locale)}
                 </time>

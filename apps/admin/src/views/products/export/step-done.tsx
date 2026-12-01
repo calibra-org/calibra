@@ -53,21 +53,21 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card p-6 text-card-foreground shadow-xs")}>
+            <section className={cn("rounded-lg border bg-card p-6 text-card-foreground ")}>
                 <header className="flex items-start gap-3">
                     <StatusIcon className={cn("size-6 shrink-0", statusTone)} aria-hidden />
                     <div className="flex-1">
-                        <h2 className="font-semibold text-xl">{t(`headline.${exportRow.status}`)}</h2>
-                        <p className="mt-1 text-muted-foreground text-sm">{exportRow.original_filename}</p>
+                        <h2 className="font-semibold text-heading">{t(`headline.${exportRow.status}`)}</h2>
+                        <p className="mt-1 text-muted-foreground text-ui">{exportRow.original_filename}</p>
                     </div>
                     {exportRow.compressed ? (
-                        <Badge variant="outline" className="text-success text-xs">
+                        <Badge variant="outline" className="text-success text-meta">
                             gzip
                         </Badge>
                     ) : null}
                 </header>
 
-                <dl className="mt-6 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                <dl className="mt-6 grid grid-cols-1 gap-3 text-ui sm:grid-cols-3">
                     <Stat label={t("file")} value={exportRow.original_filename} />
                     <Stat label={t("size")} value={sizeLabel} />
                     <Stat label={t("rows")} value={fmt(exportRow.processed_rows)} />
@@ -78,7 +78,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
                 {exportRow.is_downloadable && downloadUrl !== null ? (
                     <div className="mt-6 flex flex-wrap items-center gap-2">
-                        <Button variant="primary" asChild size="lg">
+                        <Button variant="primary" asChild>
                             <a
                                 href={downloadUrl}
                                 download={
@@ -95,7 +95,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
                         </Button>
                     </div>
                 ) : exportRow.status === "completed" ? (
-                    <div className="mt-6 rounded-md border border-warning/30 bg-warning/5 p-3 text-sm text-warning">
+                    <div className="mt-6 rounded-md border border-warning/30 bg-warning/5 p-3 text-ui text-warning">
                         {t("noLongerAvailable")}
                     </div>
                 ) : null}
@@ -123,8 +123,8 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
     return (
         <div className="rounded-md border bg-muted/30 p-3">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-1 truncate font-semibold text-sm">{value}</dd>
+            <dt className="text-muted-foreground text-meta">{label}</dt>
+            <dd className="mt-1 truncate font-semibold text-ui">{value}</dd>
         </div>
     );
 }

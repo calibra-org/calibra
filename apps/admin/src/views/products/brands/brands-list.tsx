@@ -2,14 +2,10 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
-import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { Input } from "#/components/ui/input";
-import { ImageIcon, Pencil, Search, Trash2, X } from "#/icons";
+import { ImageIcon, Ribbon } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -17,6 +13,15 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
+import {
+    WorkbenchEmptyList,
+    WorkbenchFooterCount,
+    WorkbenchListHeader,
+    WorkbenchRowActions,
+    workbenchHeadRowClass,
+    workbenchNameButtonClass,
+    workbenchRowClass,
+} from "../_taxonomy-shared/workbench-list-parts";
 
 import type { BrandFilterMode, BrandSortKey, BrandsStats } from "./brands-view";
 
@@ -83,14 +88,17 @@ export function BrandsList({
     ];
 
     return (
-        <div className={workbenchListClass}>
-            <Toolbar
-                search={search}
-                onSearchChange={onSearchChange}
+        <div className={cn(workbenchListClass, "gap-0 p-0")}>
+            <WorkbenchListHeader
+                tabs={filters}
                 filter={filter}
                 onFilterChange={onFilterChange}
-                filters={filters}
+                filtersLabel={tToolbar("filtersLabel")}
                 locale={locale}
+                search={search}
+                onSearchChange={onSearchChange}
+                searchPlaceholder={tToolbar("searchPlaceholder")}
+                clearSearchLabel={tToolbar("clearSearch")}
             />
 
             <BulkSelectionBar
@@ -108,11 +116,11 @@ export function BrandsList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalBrands={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "rounded-xl border border-border/60")}>
-                    <table className="w-full text-sm">
+                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                    <table className="w-full text-ui">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">
-                                <th className="w-10 px-3 py-2">
+                            <tr className={workbenchHeadRowClass}>
+                                <th className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
@@ -139,8 +147,8 @@ export function BrandsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-px whitespace-nowrap px-2 py-2 text-end font-medium sm:w-32 sm:px-3">
-                                    {tTable("actions")}
+                                <th className="w-px whitespace-nowrap pe-4">
+                                    <span className="sr-only">{tTable("actions")}</span>
                                 </th>
                             </tr>
                         </thead>
@@ -148,26 +156,22 @@ export function BrandsList({
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
+                                const name = row.name[locale] || tTable("untitled");
                                 return (
                                     <tr
                                         key={row.id}
-                                        className={cn(
-                                            "group border-border/40 border-b transition-colors last:border-b-0",
-                                            isActive ? "bg-primary/5" : "hover:bg-muted/40",
-                                            isSelected && "bg-primary/10",
-                                        )}
+                                        aria-selected={isActive || undefined}
+                                        className={workbenchRowClass(isActive || isSelected)}
                                     >
-                                        <td className="w-10 px-3 py-2">
+                                        <td className="w-10 ps-4 pe-2">
                                             <Checkbox
-                                                aria-label={tToolbar("selectRow", {
-                                                    name: row.name[locale] || tTable("untitled"),
-                                                })}
+                                                aria-label={tToolbar("selectRow", { name })}
                                                 checked={isSelected}
                                                 onCheckedChange={() => onToggleSelected(row.id)}
                                             />
                                         </td>
-                                        <td className="px-3 py-2">
-                                            <div className="flex items-center gap-2">
+                                        <td className="max-w-0 px-3">
+                                            <div className="flex min-w-0 items-center gap-2">
                                                 {/** The logo yields its width to the count and actions columns on phones. */}
                                                 <span className="hidden sm:contents">
                                                     <BrandLogo url={row.logoUrl} alt={row.name[locale] ?? ""} />
@@ -175,53 +179,27 @@ export function BrandsList({
                                                 <button
                                                     type="button"
                                                     onClick={() => onSelectRow(row.id)}
-                                                    className={cn(
-                                                        "block max-w-full truncate text-start font-medium",
-                                                        isActive ? "text-link" : "text-foreground hover:text-link",
-                                                    )}
+                                                    title={name}
+                                                    className={workbenchNameButtonClass}
                                                 >
-                                                    {row.name[locale] || tTable("untitled")}
+                                                    {name}
                                                 </button>
                                             </div>
                                         </td>
-                                        <td className="hidden px-3 py-2 sm:table-cell">
+                                        <td className="hidden max-w-0 px-3 sm:table-cell">
                                             <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
-                                        <td className="px-3 py-2 text-end">
-                                            <ProductCountPill count={row.productCount} locale={locale} />
+                                        <td className="px-3 text-end text-muted-foreground tabular-nums">
+                                            {formatNumber(row.productCount, locale)}
                                         </td>
-                                        <td className="w-px whitespace-nowrap px-2 py-2 text-end sm:w-32 sm:px-3">
-                                            <div
-                                                className={cn(
-                                                    "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
-                                                    "group-focus-within:opacity-100 group-hover:opacity-100",
-                                                    isActive && "opacity-100",
-                                                )}
-                                            >
-                                                <IconButton
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    aria-label={tTable("editAria", {
-                                                        name: row.name[locale] || tTable("untitled"),
-                                                    })}
-                                                    onClick={() => onEdit(row.id)}
-                                                >
-                                                    <Pencil className="size-3.5" aria-hidden="true" />
-                                                </IconButton>
-                                                <IconButton
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    tone="danger"
-                                                    aria-label={tTable("deleteAria", {
-                                                        name: row.name[locale] || tTable("untitled"),
-                                                    })}
-                                                    onClick={() => onDelete(row.id)}
-                                                >
-                                                    <Trash2 className="size-3.5" aria-hidden="true" />
-                                                </IconButton>
-                                            </div>
+                                        <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
+                                            <WorkbenchRowActions
+                                                pinned={isActive}
+                                                editLabel={tTable("editAria", { name })}
+                                                deleteLabel={tTable("deleteAria", { name })}
+                                                onEdit={() => onEdit(row.id)}
+                                                onDelete={() => onDelete(row.id)}
+                                            />
                                         </td>
                                     </tr>
                                 );
@@ -231,77 +209,14 @@ export function BrandsList({
                 </div>
             )}
 
-            <FooterCount visible={visibleRows.length} total={rows.length} locale={locale} t={t} />
-        </div>
-    );
-}
-
-interface ToolbarProps {
-    search: string;
-    onSearchChange: (value: string) => void;
-    filter: BrandFilterMode;
-    onFilterChange: (value: BrandFilterMode) => void;
-    filters: { key: BrandFilterMode; label: string; count: number }[];
-    locale: Locale;
-}
-
-function Toolbar({ search, onSearchChange, filter, onFilterChange, filters, locale }: ToolbarProps) {
-    const t = useTranslations("Brands.toolbar");
-    return (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-60 flex-1">
-                <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    className="h-9 ps-9"
-                />
-                {search.length > 0 && (
-                    <button
-                        type="button"
-                        aria-label={t("clearSearch")}
-                        onClick={() => onSearchChange("")}
-                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                        <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-                {filters.map((entry) => {
-                    const active = filter === entry.key;
-                    return (
-                        <button
-                            key={entry.key}
-                            type="button"
-                            onClick={() => onFilterChange(entry.key)}
-                            className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
-                                active
-                                    ? "border-primary/40 bg-primary/10 text-link"
-                                    : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-                            )}
-                            aria-pressed={active}
-                        >
-                            <span>{entry.label}</span>
-                            <Badge
-                                variant="secondary"
-                                className={cn(
-                                    "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                    active && "bg-primary/15 text-link",
-                                )}
-                            >
-                                {formatNumber(entry.count, locale)}
-                            </Badge>
-                        </button>
-                    );
-                })}
-            </div>
+            <WorkbenchFooterCount total={rows.length}>
+                {visibleRows.length === rows.length
+                    ? t("footerCount.total", { total: formatNumber(rows.length, locale) })
+                    : t("footerCount.partial", {
+                          visible: formatNumber(visibleRows.length, locale),
+                          total: formatNumber(rows.length, locale),
+                      })}
+            </WorkbenchFooterCount>
         </div>
     );
 }
@@ -314,59 +229,14 @@ interface BrandLogoProps {
 function BrandLogo({ url, alt }: BrandLogoProps) {
     if (url === null || url.length === 0) {
         return (
-            <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground/60"
-                aria-hidden="true"
-            >
+            <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-faint" aria-hidden="true">
                 <ImageIcon className="size-3.5" />
             </div>
         );
     }
     return (
         // oxlint-disable-next-line nextjs/no-img-element -- mock CDN, no Next/Image loader configured
-        <img src={url} alt={alt} loading="lazy" className="size-8 shrink-0 rounded-md border border-border/40 object-cover" />
-    );
-}
-
-interface ProductCountPillProps {
-    count: number;
-    locale: Locale;
-}
-
-function ProductCountPill({ count, locale }: ProductCountPillProps) {
-    if (count === 0) {
-        return (
-            <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-border/60 bg-muted/40 px-2 text-[11px] text-muted-foreground tabular-nums">
-                {formatNumber(0, locale)}
-            </span>
-        );
-    }
-    return (
-        <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 px-2 font-medium text-[11px] text-link tabular-nums">
-            {formatNumber(count, locale)}
-        </span>
-    );
-}
-
-interface FooterCountProps {
-    visible: number;
-    total: number;
-    locale: Locale;
-    t: ReturnType<typeof useTranslations<"Brands">>;
-}
-
-function FooterCount({ visible, total, locale, t }: FooterCountProps) {
-    if (total === 0) return null;
-    if (visible === total) {
-        return <p className="text-muted-foreground text-xs">{t("footerCount.total", { total: formatNumber(total, locale) })}</p>;
-    }
-    return (
-        <p className="text-muted-foreground text-xs">
-            {t("footerCount.partial", {
-                visible: formatNumber(visible, locale),
-                total: formatNumber(total, locale),
-            })}
-        </p>
+        <img src={url} alt={alt} loading="lazy" className="size-6 shrink-0 rounded-md border border-border object-cover" />
     );
 }
 
@@ -375,30 +245,15 @@ interface EmptyListProps {
     totalBrands: number;
 }
 
-function EmptyList({ hasSearch, totalBrands }: EmptyListProps): ReactNode {
+function EmptyList({ hasSearch, totalBrands }: EmptyListProps) {
     const t = useTranslations("Brands.emptyList");
-    if (totalBrands === 0 && !hasSearch) {
-        return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                    <Search className="size-5" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <h3 className="text-balance font-medium text-foreground">{t("empty.title")}</h3>
-                    <p className="max-w-sm text-balance text-muted-foreground text-sm">{t("empty.description")}</p>
-                </div>
-            </div>
-        );
-    }
+    const copy = totalBrands === 0 && !hasSearch ? "empty" : "noResults";
     return (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-12 text-center">
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
-                <Search className="size-5" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h3 className="font-medium text-foreground">{t("noResults.title")}</h3>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("noResults.description")}</p>
-            </div>
-        </div>
+        <WorkbenchEmptyList
+            icon={Ribbon}
+            noResults={copy === "noResults"}
+            title={t(`${copy}.title`)}
+            description={t(`${copy}.description`)}
+        />
     );
 }

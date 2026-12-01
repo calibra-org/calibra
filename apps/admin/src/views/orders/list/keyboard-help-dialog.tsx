@@ -55,16 +55,16 @@ export function KeyboardHelpDialog({ open, onOpenChange }: KeyboardHelpDialogPro
                 <div className="flex flex-col gap-4">
                     {sections.map((section) => (
                         <section key={section.title} className="flex flex-col gap-2">
-                            <h3 className="text-muted-foreground text-xs uppercase tracking-wide">{section.title}</h3>
+                            <h3 className="text-muted-foreground text-meta">{section.title}</h3>
                             <dl className="flex flex-col gap-1.5">
                                 {section.rows.map((row) => (
-                                    <div key={row.label} className="flex items-center justify-between gap-3 text-sm">
+                                    <div key={row.label} className="flex items-center justify-between gap-3 text-ui">
                                         <dt>{row.label}</dt>
                                         <dd className="flex items-center gap-1">
                                             {row.keys.map((key) => (
                                                 <kbd
                                                     key={key}
-                                                    className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px]"
+                                                    className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-micro"
                                                 >
                                                     {key}
                                                 </kbd>

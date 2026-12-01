@@ -152,7 +152,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                         type="button"
                         onClick={onBack}
                         whileTap={reduce ? undefined : { scale: 0.97 }}
-                        className="absolute start-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-md border bg-card/90 px-2.5 py-1 text-sm shadow-sm backdrop-blur-sm transition-colors hover:bg-accent"
+                        className="absolute start-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-md border bg-card/90 px-2.5 py-1 text-ui backdrop-blur-sm transition-colors hover:bg-accent"
                         aria-label={t("backToCountry")}
                         title={t("backToCountry")}
                     >
@@ -160,7 +160,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                         <span className="whitespace-nowrap font-semibold text-foreground">{t("backToCountry")}</span>
                     </motion.button>
                     <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
-                        <span className="rounded-md border bg-card/90 px-3 py-1 font-semibold text-foreground text-sm shadow-sm backdrop-blur-sm">
+                        <span className="rounded-md border bg-card/90 px-3 py-1 font-semibold text-foreground text-ui backdrop-blur-sm">
                             {data?.name[locale] ?? code}
                         </span>
                     </div>
@@ -175,7 +175,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
                     ) : isError ? (
                         <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card">
-                            <p className="text-muted-foreground text-xs">{tCommon("errorLoading")}</p>
+                            <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                         </div>
                     ) : (
                         <CountyList counties={data?.counties ?? []} metric={metric} locale={locale} />
@@ -184,7 +184,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
             </div>
 
             <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-                <h4 className="font-medium text-sm">{t("topProductsLabel")}</h4>
+                <h4 className="font-medium text-ui">{t("topProductsLabel")}</h4>
                 {isPending ? (
                     <div className="flex flex-col gap-2">
                         {Array.from({ length: 3 }).map((_, i) => (
@@ -192,7 +192,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                         ))}
                     </div>
                 ) : isError ? (
-                    <p className="text-muted-foreground text-xs">{tCommon("errorLoading")}</p>
+                    <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                 ) : (
                     <TopProductsList products={data?.topProducts ?? []} locale={locale} />
                 )}

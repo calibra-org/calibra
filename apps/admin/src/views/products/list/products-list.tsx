@@ -8,6 +8,7 @@ import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { PageHeader } from "#/components/PageHeader";
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -26,7 +27,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { toast } from "#/components/ui/toast";
-import { Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
+import { ChevronDown, Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -497,44 +498,41 @@ export function ProductsList() {
     const showOnboardingHint = hasNoFiltersOrSearch && !isPending && !isError && rows.length === 0;
 
     return (
-        <FillPage className="gap-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{headerSubtitle}</p>
-                </div>
-                <div className="flex items-center gap-2">
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={headerSubtitle}
+                actions={
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (
-                                <Button {...props} variant="outline">
+                                <Button {...props} variant="outline" size="sm">
                                     {t("secondaryActions")}
+                                    <ChevronDown aria-hidden="true" />
                                 </Button>
                             )}
                         />
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => router.push("/products/import" as never)}>
-                                <Upload className="size-3.5" aria-hidden="true" />
+                                <Upload aria-hidden="true" />
                                 {t("import")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => router.push("/products/export" as never)}>
-                                <Download className="size-3.5" aria-hidden="true" />
+                                <Download aria-hidden="true" />
                                 {t("export")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button variant="primary" onClick={() => router.push("/products/new" as never)}>
-                        <Plus className="size-4" aria-hidden="true" />
+                }
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => router.push("/products/new" as never)}>
+                        <Plus aria-hidden="true" />
                         {t("addProduct")}
                     </Button>
-                </div>
-            </header>
+                }
+            />
 
-            {/**
-             * Line-variant tabs with always-on full-width bottom border + animated primary
-             * underline that slides between active selections. Each tab label inlines the
-             * parenthetical count exactly like the Positions / Open Orders bar in the reference.
-             */}
+            {/** Line-variant status tabs (spec §6.2): one underline style everywhere, faint counts with no parentheses. */}
             <div className={tabStripClass}>
                 <CountTabs
                     aria-label={t("title")}
@@ -769,11 +767,11 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 </button>
                 <div className="flex min-w-0 items-center gap-2">
                     <StatusBadge tone={productStatusTone[row.status]}>{statusT(row.status)}</StatusBadge>
-                    <p className="min-w-0 truncate font-mono text-muted-foreground text-xs" dir="ltr">
+                    <p className="min-w-0 truncate font-mono text-muted-foreground text-meta" dir="ltr">
                         {row.sku || "—"}
                     </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-meta">
                     <span className="font-medium text-foreground tabular-nums">
                         {formatMoney(row.salePrice ?? row.regularPrice, locale)}
                     </span>

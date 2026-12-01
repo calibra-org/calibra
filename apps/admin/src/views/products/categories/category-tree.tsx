@@ -182,21 +182,21 @@ function DragGhost({ row, projection, dropParentName, dropTargetName, locale, t 
         <div className="pointer-events-none flex w-fit max-w-md flex-col items-start gap-2">
             <div
                 className={cn(
-                    "flex h-12 min-w-72 items-center gap-2 rounded-xl border bg-card px-3 shadow-foreground/10 shadow-xl ring-1 ring-black/5",
+                    "flex h-11 min-w-72 items-center gap-2 rounded-md border border-ring bg-card px-3 shadow-popover",
                     kind === "inside" && "border-primary/60",
                     kind === null && "border-border",
                     (kind === "above" || kind === "below") && "border-foreground/20",
                 )}
             >
                 <FolderTree className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="truncate font-medium text-foreground text-sm">{row.category.name[locale] || t("untitled")}</span>
+                <span className="truncate font-medium text-foreground text-ui">{row.category.name[locale] || t("untitled")}</span>
                 <Badge variant="secondary" className="ms-auto tabular-nums">
                     {row.category.productCount}
                 </Badge>
             </div>
             <div
                 className={cn(
-                    "flex items-center gap-2 rounded-full px-3 py-1 font-medium text-xs shadow-md",
+                    "flex items-center gap-2 rounded-full px-3 py-1 font-medium text-meta shadow-md",
                     kind === "inside" && "bg-primary text-primary-foreground",
                     (kind === "above" || kind === "below") && "bg-foreground text-background",
                     kind === null && "bg-muted-foreground text-background",

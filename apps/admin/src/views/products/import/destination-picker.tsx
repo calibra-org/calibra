@@ -73,8 +73,8 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 className={cn(
-                    "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors",
-                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-ui transition-colors",
+                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     disabled && "cursor-not-allowed opacity-50",
                 )}
                 disabled={disabled}
@@ -87,7 +87,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                 {selected !== null ? (
                     <span className="flex items-center gap-2 truncate">
                         <span className="truncate">{safeTranslateField(tField, `${selected.key}.label`, selected.key)}</span>
-                        <Badge variant="outline" className="font-normal text-[11px]">
+                        <Badge variant="outline" className="font-normal text-micro">
                             {tType(selected.type)}
                         </Badge>
                     </span>
@@ -115,7 +115,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                 onChange(null);
                                 setOpen(false);
                             }}
-                            className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+                            className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
                         >
                             <span className="flex items-center gap-2 text-muted-foreground">
                                 <XCircle className="size-4" aria-hidden />
@@ -126,9 +126,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                     </li>
                     {grouped.map(([group, fields]) => (
                         <li key={group}>
-                            <div className="px-2 pt-2 pb-1 font-semibold text-muted-foreground text-xs uppercase">
-                                {tGroup(group)}
-                            </div>
+                            <div className="px-2 pt-2 pb-1 font-semibold text-muted-foreground text-meta">{tGroup(group)}</div>
                             {fields.map((field) => (
                                 <button
                                     type="button"
@@ -137,13 +135,13 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                         onChange(field.key);
                                         setOpen(false);
                                     }}
-                                    className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+                                    className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
                                 >
                                     <span className="flex items-center gap-2 truncate">
                                         <span className="truncate">
                                             {safeTranslateField(tField, `${field.key}.label`, field.key)}
                                         </span>
-                                        <Badge variant="outline" className="font-normal text-[11px]">
+                                        <Badge variant="outline" className="font-normal text-micro">
                                             {tType(field.type)}
                                         </Badge>
                                     </span>
@@ -153,7 +151,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                         </li>
                     ))}
                     {grouped.length === 0 ? (
-                        <li className="px-3 py-4 text-center text-muted-foreground text-sm">{t("noResults")}</li>
+                        <li className="px-3 py-4 text-center text-muted-foreground text-ui">{t("noResults")}</li>
                     ) : null}
                 </ul>
             </PopoverContent>

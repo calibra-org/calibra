@@ -31,7 +31,7 @@ export function IncludeExcludePicker({ value, onChange, renderPicker, labels }: 
     const [tab, setTab] = useState<"include" | "exclude">("include");
     return (
         <div className="flex flex-col gap-3">
-            {labels.hint && <p className="text-muted-foreground text-sm">{labels.hint}</p>}
+            {labels.hint && <p className="text-muted-foreground text-ui">{labels.hint}</p>}
             <Tabs value={tab} onValueChange={(next) => setTab(next as "include" | "exclude")} variant="line">
                 <TabsList className="h-9">
                     <TabsTrigger value="include">

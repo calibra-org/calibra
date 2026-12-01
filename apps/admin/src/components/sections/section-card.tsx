@@ -83,14 +83,13 @@ export function SectionCard({
                 transition,
             }}
             className={cn(
-                "rounded-lg border border-border bg-card text-card-foreground shadow-xs",
-                "transition-shadow",
-                renderAsPlaceholder && "border-border border-dashed bg-muted/30 opacity-50 shadow-none",
+                "group/section rounded-lg border border-border bg-card text-card-foreground",
+                renderAsPlaceholder && "border-border border-dashed bg-muted/30 opacity-50",
             )}
         >
             <header
                 className={cn(
-                    "flex h-10 items-center gap-2 px-2.5",
+                    "flex h-11 items-center gap-1.5 ps-2 pe-2",
                     isOpen && !renderAsPlaceholder && "border-border/60 border-b",
                 )}
             >
@@ -101,26 +100,29 @@ export function SectionCard({
                         {...attributes}
                         {...listeners}
                         className={cn(
-                            "grid size-7 shrink-0 cursor-grab place-items-center rounded-md",
-                            "text-muted-foreground/50 transition-colors",
-                            "hover:bg-muted hover:text-foreground active:cursor-grabbing",
-                            "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "grid size-6 shrink-0 cursor-grab place-items-center rounded-md text-faint",
+                            /** Quiet by default (spec §6.5): the grip shows on card hover or keyboard focus; touch keeps it. */
+                            "opacity-0 transition-[opacity,color] duration-150 pointer-coarse:opacity-100",
+                            "group-hover/section:opacity-100 focus-visible:opacity-100",
+                            "hover:bg-accent hover:text-foreground active:cursor-grabbing",
+                            "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
                         )}
                         aria-label={grabLabel}
                     >
-                        <GripVertical className="size-4" aria-hidden="true" />
+                        <GripVertical className="size-3.5" aria-hidden="true" />
                     </button>
                 )}
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <h3 className="truncate font-semibold text-foreground text-sm">{title}</h3>
+                <div className={cn("flex min-w-0 flex-1 items-center gap-2", !isDraggable && "ps-2")}>
+                    <h3 className="truncate font-semibold text-body text-foreground">{title}</h3>
                     {badge}
                 </div>
                 {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
                 {isCollapsible && (
                     <IconButton
                         type="button"
-                        variant="ghost"
                         size="xs"
+                        tooltip={false}
+                        className="text-faint"
                         aria-expanded={isOpen}
                         aria-controls={bodyId}
                         aria-label={isOpen ? collapseLabel : expandLabel}
@@ -134,7 +136,7 @@ export function SectionCard({
                 )}
             </header>
             {hasOpened && (
-                <div id={bodyId} hidden={!isBodyVisible} className="px-4 py-3">
+                <div id={bodyId} hidden={!isBodyVisible} className="p-4">
                     {children}
                 </div>
             )}

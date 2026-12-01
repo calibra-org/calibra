@@ -7,9 +7,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
+import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
-import { Button, IconButton, ToggleButton } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
     DropdownMenu,
@@ -23,11 +24,12 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { MoneyInput } from "#/components/ui/money-input";
 import { Progress } from "#/components/ui/progress";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, Copy, MoreHorizontal, RefreshCw, Save, SearchX, Trash2 } from "#/icons";
+import { AlertTriangle, Copy, MoreHorizontal, RefreshCw, SearchX, Trash2 } from "#/icons";
 import { isCouponId } from "#/lib/adapters/coupons";
 import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
@@ -190,9 +192,8 @@ function serialize(form: FormState): CouponWritePayload {
 /**
  * Coupon editor wrapped in `DetailPageShell` so the layout matches the orders detail page —
  * 2-column grid on desktop, sections drag + collapse to taste, header actions instead of a
- * sticky bottom bar. The Save / Cancel pair lives in an `EditorActionsCard` pinned to the top
- * of the sidebar, plus a primary Save button in the header that only shows when the form is
- * dirty.
+ * sticky bottom bar. Save is the header's one primary (disabled, so secondary, while the form is
+ * pristine) with Cancel beside it once something changed; Delete lives in the overflow menu.
  */
 export function CouponEditor({ id }: CouponEditorProps) {
     const locale = useLocale() as Locale;
@@ -518,33 +519,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
         },
     ];
 
-    const sidebarSections: SectionSpec[] = [
-        {
-            id: "editor-actions",
-            title: t("sections.actions"),
-            isCollapsible: false,
-            isDraggable: false,
-            body: (
-                <EditorActionsCard
-                    dirty={dirty}
-                    dirtyCount={dirtyCount}
-                    saving={saving}
-                    disabled={saveBlocked}
-                    isNew={isNew}
-                    onSave={onSave}
-                    onCancel={onCancel}
-                    onDelete={isNew ? undefined : onDelete}
-                    labels={{
-                        save: isNew ? t("dirtyBar.create") : t("dirtyBar.save"),
-                        cancel: t("dirtyBar.cancel"),
-                        dirty: (n) => t("dirtyBar.dirty", { count: n }),
-                        clean: isNew ? t("dirtyBar.unsaved") : t("dirtyBar.clean"),
-                        delete: t("actions.delete"),
-                    }}
-                />
-            ),
-        },
-    ];
+    /** Save lives in the page header (spec §6.8: one placement); the sidebar keeps read-mostly cards. */
+    const sidebarSections: SectionSpec[] = [];
 
     if (!isNew && coupon !== undefined) {
         sidebarSections.push(
@@ -567,78 +543,80 @@ export function CouponEditor({ id }: CouponEditorProps) {
         <>
             <DetailPageShell
                 title={
-                    <span className="flex items-center gap-3">
-                        {/** One inline box: bare rich-text nodes would each become a flex item, splitting the guillemets off the code. */}
-                        <span>{isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}</span>
-                        {!isNew && coupon !== undefined && (
-                            <StatusChip coupon={coupon} t={(key) => tList(`statusBadge.${key}`)} />
-                        )}
-                    </span>
+                    /** One inline box: bare rich-text nodes would each become a flex item, splitting the guillemets off the code. */
+                    <span>{isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}</span>
                 }
+                badges={
+                    !isNew && coupon !== undefined ? (
+                        <StatusChip coupon={coupon} t={(key) => tList(`statusBadge.${key}`)} />
+                    ) : undefined
+                }
+                back={{ href: "/coupons", label: t("backToList") }}
                 subtitle={dirty ? t("dirtyBar.dirty", { count: dirtyCount }) : undefined}
+                overflow={
+                    isNew ? undefined : (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={(props) => (
+                                    <IconButton {...props} type="button" size="sm" aria-label={t("moreActions")}>
+                                        <MoreHorizontal aria-hidden="true" />
+                                    </IconButton>
+                                )}
+                            />
+                            <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuItem onClick={() => setQuickTestOpen(true)}>
+                                    {t("actions.quickTest")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setDuplicateOpen(true)}>
+                                    {t("actions.duplicate")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setExpiryOpen(true)}>
+                                    {t("actions.extendExpiry")}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
+                                    <Trash2 aria-hidden="true" />
+                                    {t("actions.delete")}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )
+                }
                 headerActions={
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2 py-1">
+                    <>
+                        <label className="flex h-7 items-center gap-2 px-1 text-muted-foreground text-ui">
                             <Switch
                                 checked={form.status === "active"}
                                 onCheckedChange={(checked) => update("status", checked ? "active" : "disabled")}
                                 aria-label={t("toggleStatus")}
                             />
-                            <span className="text-muted-foreground text-xs">
-                                {form.status === "active" ? t("statusActive") : t("statusDisabled")}
-                            </span>
-                        </div>
-                        {!isNew && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={(props) => (
-                                        <Button
-                                            {...props}
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            aria-label={t("moreActions")}
-                                        >
-                                            <MoreHorizontal className="me-2 size-4" aria-hidden="true" />
-                                            {t("moreActions")}
-                                        </Button>
-                                    )}
-                                />
-                                <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuItem onClick={() => setQuickTestOpen(true)}>
-                                        {t("actions.quickTest")}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setDuplicateOpen(true)}>
-                                        {t("actions.duplicate")}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setExpiryOpen(true)}>
-                                        {t("actions.extendExpiry")}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        onClick={onDelete}
-                                        className="text-danger hover:bg-danger/10 hover:text-danger"
-                                    >
-                                        <Trash2 className="me-2 size-4" aria-hidden="true" />
-                                        {t("actions.delete")}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                            {form.status === "active" ? t("statusActive") : t("statusDisabled")}
+                        </label>
                         {dirty && (
-                            <Button variant="primary" type="button" onClick={onSave} disabled={saving || saveBlocked} size="sm">
-                                <Save className="me-2 size-4" aria-hidden="true" />
-                                {isNew ? t("dirtyBar.create") : t("dirtyBar.save")}
+                            <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
+                                {t("dirtyBar.cancel")}
                             </Button>
                         )}
-                    </div>
+                    </>
+                }
+                primaryAction={
+                    /** Disabled while nothing changed, so it reads as secondary until there is something to save (spec §5.1 (9)). */
+                    <Button
+                        variant="primary"
+                        type="button"
+                        size="sm"
+                        onClick={onSave}
+                        disabled={saving || saveBlocked || (!dirty && !isNew)}
+                    >
+                        {isNew ? t("dirtyBar.create") : t("dirtyBar.save")}
+                    </Button>
                 }
                 banner={
                     isTrashed || saveError !== null ? (
                         <div className="flex flex-col gap-3">
                             {isTrashed && (
                                 <Card className="border-destructive/40">
-                                    <CardContent className="flex items-center justify-between gap-3 py-4 text-sm">
+                                    <CardContent className="flex items-center justify-between gap-3 py-4 text-ui">
                                         <span className="text-destructive">{t("trashedBanner")}</span>
                                         <Badge variant="outline">{tList("statusBadge.trashed")}</Badge>
                                     </CardContent>
@@ -689,85 +667,17 @@ export function CouponEditor({ id }: CouponEditorProps) {
     );
 }
 
+/** The coupon's state as the shared status pill (spec §6.7), the same tones as the coupons list. */
 function StatusChip({ coupon, t }: { coupon: AdminCoupon; t: (key: string) => string }) {
-    if (coupon.deletedAt !== null) return <Badge variant="outline">{t("trashed")}</Badge>;
+    if (coupon.deletedAt !== null) return <StatusBadge tone="neutral">{t("trashed")}</StatusBadge>;
     if (coupon.expiresAt !== null && new Date(coupon.expiresAt).getTime() < Date.now()) {
-        return <Badge variant="destructive">{t("expired")}</Badge>;
+        return <StatusBadge tone="danger">{t("expired")}</StatusBadge>;
     }
-    if (coupon.status === "disabled") return <Badge variant="outline">{t("disabled")}</Badge>;
+    if (coupon.status === "disabled") return <StatusBadge tone="neutral">{t("disabled")}</StatusBadge>;
     if (coupon.startsAt !== null && new Date(coupon.startsAt).getTime() > Date.now()) {
-        return <Badge variant="secondary">{t("scheduled")}</Badge>;
+        return <StatusBadge tone="info">{t("scheduled")}</StatusBadge>;
     }
-    return <Badge variant="secondary">{t("active")}</Badge>;
-}
-
-interface EditorActionsCardProps {
-    dirty: boolean;
-    dirtyCount: number;
-    saving: boolean;
-    disabled: boolean;
-    isNew: boolean;
-    onSave: () => void;
-    onCancel: () => void;
-    onDelete?: () => void;
-    labels: {
-        save: string;
-        cancel: string;
-        dirty: (count: number) => string;
-        clean: string;
-        delete: string;
-    };
-}
-
-/**
- * Sidebar action card — equivalent of the orders detail's `ActionsCard`. Renders the dirty
- * state (and unsaved-field count), the Save + Cancel buttons, and a divider followed by
- * Delete (when editing). Lives at the top of the sidebar so an operator scrolled past the
- * header still has Save in reach without scrolling back.
- */
-function EditorActionsCard({
-    dirty,
-    dirtyCount,
-    saving,
-    disabled,
-    isNew,
-    onSave,
-    onCancel,
-    onDelete,
-    labels,
-}: EditorActionsCardProps) {
-    return (
-        <div className="flex flex-col gap-3 text-sm">
-            <p className={dirty ? "text-foreground" : "text-muted-foreground"}>
-                {dirty ? labels.dirty(dirtyCount) : labels.clean}
-            </p>
-            <div className="flex flex-col gap-2">
-                <Button type="button" onClick={onSave} disabled={saving || disabled || (!dirty && !isNew)} className="w-full">
-                    <Save className="me-2 size-4" aria-hidden="true" />
-                    {labels.save}
-                </Button>
-                {dirty && (
-                    <Button type="button" variant="outline" onClick={onCancel} disabled={saving} className="w-full">
-                        {labels.cancel}
-                    </Button>
-                )}
-            </div>
-            {onDelete !== undefined && (
-                <>
-                    <div className="-mx-4 border-border border-t" />
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={onDelete}
-                        className="w-full justify-start text-danger hover:bg-danger/10 hover:text-danger"
-                    >
-                        <Trash2 className="me-2 size-4" aria-hidden="true" />
-                        {labels.delete}
-                    </Button>
-                </>
-            )}
-        </div>
-    );
+    return <StatusBadge tone="success">{t("active")}</StatusBadge>;
 }
 
 interface GeneralSectionProps {
@@ -819,10 +729,10 @@ function GeneralSection({
                     <p
                         className={
                             codeBlocking
-                                ? "text-destructive text-xs"
+                                ? "text-destructive text-meta"
                                 : codeAvailable
-                                  ? "text-success text-xs"
-                                  : "text-muted-foreground text-xs"
+                                  ? "text-success text-meta"
+                                  : "text-muted-foreground text-meta"
                         }
                     >
                         {codeBlocking
@@ -877,18 +787,20 @@ interface SectionShellProps {
 function DiscountSection({ form, update, t, errors, tList }: SectionShellProps & { tList: (key: string) => string }) {
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-2">
+            {/** A pick-one choice is a segmented control (spec §5.1 (7)): the selection never looks like the page action. */}
+            <SegmentedControl
+                size="md"
+                aria-label={t("fields.discountType")}
+                value={form.discountType}
+                onValueChange={(type) => update("discountType", type)}
+                className="w-fit max-w-full overflow-x-auto"
+            >
                 {(["percent", "fixed_cart", "fixed_product", "free_shipping"] as CouponDiscountType[]).map((type) => (
-                    <ToggleButton
-                        key={type}
-                        size="sm"
-                        pressed={form.discountType === type}
-                        onPressedChange={() => update("discountType", type)}
-                    >
+                    <SegmentedControlItem key={type} value={type}>
                         {tList(`discountType.${type}`)}
-                    </ToggleButton>
+                    </SegmentedControlItem>
                 ))}
-            </div>
+            </SegmentedControl>
             <FieldError id="discount-type-error" message={errors.discountType} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {form.discountType === "percent" && (
@@ -925,14 +837,14 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                     </div>
                 )}
                 {form.discountType === "free_shipping" && (
-                    <p className="text-muted-foreground text-sm md:col-span-2">{t("fields.freeShippingOnly")}</p>
+                    <p className="text-muted-foreground text-ui md:col-span-2">{t("fields.freeShippingOnly")}</p>
                 )}
                 {/** The free-shipping type already grants it; the extra toggle only makes sense on the other types. */}
                 {form.discountType !== "free_shipping" && (
-                    <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
+                    <div className="flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 md:col-span-2">
                         <div className="flex flex-col">
-                            <span className="font-medium text-sm">{t("fields.freeShipping")}</span>
-                            <span className="text-muted-foreground text-xs">{t("fields.freeShippingHint")}</span>
+                            <span className="font-medium text-ui">{t("fields.freeShipping")}</span>
+                            <span className="text-muted-foreground text-meta">{t("fields.freeShippingHint")}</span>
                         </div>
                         <Switch checked={form.freeShipping} onCheckedChange={(checked) => update("freeShipping", checked)} />
                     </div>
@@ -970,20 +882,20 @@ function TimeSection({ form, update, t, errors }: SectionShellProps) {
                 />
                 <FieldError id="expires-at-error" message={errors.expiresAt} />
             </div>
-            <div className="flex flex-wrap gap-2 md:col-span-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setExpiryRelative(1)}>
+            <div className="flex flex-wrap gap-1.5 md:col-span-2">
+                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(1)}>
                     {t("fields.preset24h")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => setExpiryRelative(7)}>
+                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(7)}>
                     {t("fields.preset7d")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => setExpiryRelative(30)}>
+                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(30)}>
                     {t("fields.preset30d")}
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="xs"
                     onClick={() => {
                         const end = new Date();
                         end.setMonth(end.getMonth() + 1, 0);
@@ -1047,15 +959,15 @@ function CartSection({ form, update, t, errors }: SectionShellProps) {
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
                 <div className="flex flex-col">
-                    <span className="font-medium text-sm">{t("fields.individualUse")}</span>
-                    <span className="text-muted-foreground text-xs">{t("fields.individualUseHint")}</span>
+                    <span className="font-medium text-ui">{t("fields.individualUse")}</span>
+                    <span className="text-muted-foreground text-meta">{t("fields.individualUseHint")}</span>
                 </div>
                 <Switch checked={form.individualUse} onCheckedChange={(checked) => update("individualUse", checked)} />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
                 <div className="flex flex-col">
-                    <span className="font-medium text-sm">{t("fields.excludeSaleItems")}</span>
-                    <span className="text-muted-foreground text-xs">{t("fields.excludeSaleItemsHint")}</span>
+                    <span className="font-medium text-ui">{t("fields.excludeSaleItems")}</span>
+                    <span className="text-muted-foreground text-meta">{t("fields.excludeSaleItemsHint")}</span>
                 </div>
                 <Switch checked={form.excludeSaleItems} onCheckedChange={(checked) => update("excludeSaleItems", checked)} />
             </div>
@@ -1073,7 +985,7 @@ function EmailsSection({ form, update, t, errors }: SectionShellProps) {
     };
     return (
         <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-sm">{t("fields.emailsHint")}</p>
+            <p className="text-muted-foreground text-ui">{t("fields.emailsHint")}</p>
             <div className="flex flex-wrap gap-1.5">
                 {form.emailRestrictions.map((email) => (
                     <Badge key={email} variant="secondary" className="gap-1">
@@ -1158,7 +1070,7 @@ function UsageLimitsSection({ form, update, t, errors }: SectionShellProps) {
 function FieldError({ id, message }: { id: string; message: string | undefined }) {
     if (message === undefined) return null;
     return (
-        <p id={id} className="text-destructive text-xs">
+        <p id={id} className="text-destructive text-meta">
             {message}
         </p>
     );
@@ -1184,7 +1096,7 @@ function SaveErrorBanner({
     else if (!hasDetail(error)) fallback = t("errors.generic");
     return (
         <Card role="alert" className="border-destructive/40">
-            <CardContent className="flex items-start gap-3 py-4 text-sm">
+            <CardContent className="flex items-start gap-3 py-4 text-ui">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
                 <div className="flex min-w-0 flex-col gap-1">
                     <span className="font-medium text-destructive">{t("errors.saveFailed")}</span>
@@ -1233,7 +1145,7 @@ function LiveStatsSection({
 
 function StatRow({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between text-ui">
             <span className="text-muted-foreground">{label}</span>
             <span className="font-medium tabular-nums">{value}</span>
         </div>
@@ -1250,17 +1162,17 @@ function RedemptionsSection({
     t: (key: string, values?: Record<string, string | number>) => string;
 }) {
     if (redemptions.length === 0) {
-        return <span className="text-muted-foreground text-sm">{t("redemptionsEmpty")}</span>;
+        return <span className="text-muted-foreground text-ui">{t("redemptionsEmpty")}</span>;
     }
     return (
-        <div className="flex flex-col gap-2 text-sm">
+        <div className="flex flex-col gap-2 text-ui">
             {redemptions.map((row) => (
                 <div key={row.id} className="flex items-center justify-between gap-3 border-border border-b pb-2 last:border-b-0">
                     <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-xs">{row.email ?? `#${row.customer_id ?? "—"}`}</span>
-                        <span className="text-muted-foreground text-xs">{formatRelativeTime(row.redeemed_at, locale)}</span>
+                        <span className="truncate text-meta">{row.email ?? `#${row.customer_id ?? "—"}`}</span>
+                        <span className="text-muted-foreground text-meta">{formatRelativeTime(row.redeemed_at, locale)}</span>
                     </div>
-                    <span className="text-xs tabular-nums">{formatMoney(row.discount_minor, locale)}</span>
+                    <span className="text-meta tabular-nums">{formatMoney(row.discount_minor, locale)}</span>
                 </div>
             ))}
         </div>

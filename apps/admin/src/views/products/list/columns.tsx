@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { AlertTriangle, Eye, EyeOff, ImageOff, Tag as TagIcon } from "lucide-react";
+import { Eye, EyeOff, ImageOff, Tag as TagIcon } from "lucide-react";
 import type { useTranslations } from "next-intl";
 
 type TFunction = ReturnType<typeof useTranslations>;
@@ -11,7 +11,6 @@ import { Badge } from "#/components/ui/badge";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
 import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useBulkUpdateProducts } from "#/lib/products/mutations";
@@ -29,10 +28,10 @@ export const productStatusTone: Record<ProductStatus, StatusTone> = {
     private: "info",
 };
 
-const STOCK_CHIP_CLASS: Record<StockStatus, string> = {
-    instock: "border-success/30 bg-success/10 text-success",
-    outofstock: "border-danger/30 bg-danger/10 text-danger",
-    onbackorder: "border-warning/30 bg-warning/10 text-warning",
+/** Stock states that need the owner's attention, as an attention-pill tone; "in stock" renders as plain text. */
+const STOCK_ATTENTION_TONE: Partial<Record<StockStatus, "warning" | "danger">> = {
+    outofstock: "danger",
+    onbackorder: "warning",
 };
 
 interface ColumnContext {
@@ -122,8 +121,8 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             cell: ({ row }) => {
                 if (row.original.imageUrl === null) {
                     return (
-                        <div className="grid size-10 place-items-center rounded-md bg-muted text-muted-foreground">
-                            <ImageOff className="size-4" aria-hidden="true" />
+                        <div className="grid size-7 place-items-center rounded-md bg-muted text-faint">
+                            <ImageOff className="size-3.5" aria-hidden="true" />
                         </div>
                     );
                 }
@@ -132,7 +131,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     <img
                         src={row.original.imageUrl}
                         alt={row.original.name[ctx.locale]}
-                        className="size-10 rounded-md object-cover"
+                        className="size-7 rounded-md object-cover"
                         loading="lazy"
                     />
                 );
@@ -153,12 +152,12 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                             prefetch={false}
                             href={`/products/${product.id}` as never}
                             title={product.name[ctx.locale] || undefined}
-                            className="truncate text-start font-medium text-foreground hover:text-link hover:underline"
+                            className="truncate text-start font-medium text-foreground underline-offset-4 hover:underline"
                         >
                             {/** `<bdi>` isolates a mixed-script name for shaping while the link keeps the page's alignment. */}
                             <bdi>{product.name[ctx.locale] || `#${product.id}`}</bdi>
                         </Link>
-                        <div className="invisible flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
+                        <div className="invisible flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-meta opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
                             <button
                                 type="button"
                                 className="shrink-0 text-muted-foreground hover:text-foreground hover:underline"
@@ -199,7 +198,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     <div className="flex flex-col items-start whitespace-nowrap text-start tabular-nums">
                         <span className="font-medium">{formatMoney(product.salePrice ?? product.regularPrice, ctx.locale)}</span>
                         {product.salePrice !== null && (
-                            <span className="text-muted-foreground text-xs line-through">
+                            <span className="text-muted-foreground text-meta line-through">
                                 {formatMoney(product.regularPrice, ctx.locale)}
                             </span>
                         )}
@@ -222,7 +221,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                         event.stopPropagation();
                         void navigator.clipboard?.writeText(row.original.sku);
                     }}
-                    className="block w-fit max-w-full truncate text-start font-mono text-muted-foreground text-xs hover:text-foreground"
+                    className="block w-fit max-w-full truncate text-start font-mono text-muted-foreground text-meta hover:text-foreground"
                     title={row.original.sku || ctx.t("copySku")}
                 >
                     {row.original.sku || "—"}
@@ -310,7 +309,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                 <time
                     dateTime={row.original.createdAt}
                     title={formatDate(row.original.createdAt, ctx.locale)}
-                    className="text-muted-foreground text-xs"
+                    className="text-muted-foreground text-meta"
                 >
                     {formatDate(row.original.createdAt, ctx.locale)}
                 </time>
@@ -373,16 +372,13 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             cell: ({ row }) => {
                 const product = row.original;
                 return (
-                    <div className="flex flex-col items-start gap-1">
+                    /** The status alone (spec §8.A): the relative "updated" stamp moved into the hover title. */
+                    <span
+                        className="inline-flex"
+                        title={`${formatDate(product.updatedAt, ctx.locale)} · ${formatRelativeTime(product.updatedAt, ctx.locale)}`}
+                    >
                         <StatusBadge tone={productStatusTone[product.status]}>{ctx.statusT(product.status)}</StatusBadge>
-                        <time
-                            dateTime={product.updatedAt}
-                            title={formatDate(product.updatedAt, ctx.locale)}
-                            className="text-muted-foreground text-xs"
-                        >
-                            {formatRelativeTime(product.updatedAt, ctx.locale)}
-                        </time>
-                    </div>
+                    </span>
                 );
             },
             size: 180,
@@ -391,7 +387,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             id: "views",
             header: sortableHeader("views", ctx.t("columns.views")),
             meta: { cellClassName: "text-end" },
-            cell: () => <span className="text-muted-foreground text-xs">—</span>,
+            cell: () => <span className="text-muted-foreground text-meta">—</span>,
             size: 100,
         },
         {
@@ -432,55 +428,40 @@ interface StockCellProps {
 }
 
 /**
- * Compact stock cell. The chip is the product's availability exactly as the stock filter reads it
- * (`stockStatus`, derived by the API from the inventory rows: any variation in stock means in
- * stock), so "Out of stock" in the filter and in the column can never disagree. The quantity is
- * the summed tracked stock. "Low stock" lives *outside* the chip as a warning glyph, from the
- * same rule as the low-stock filter (`lowStock`).
+ * Compact stock cell (spec §8.A: one attention pill, only when it needs attention). The state is the
+ * product's availability exactly as the stock filter reads it (`stockStatus`, derived by the API from
+ * the inventory rows), so the filter and the column can never disagree; "low" comes from the same rule
+ * as the low-stock filter (`lowStock`).
  *
- * ۱۸۱ موجود ← green chip
- * ۳ موجود ⚠ ← green chip + amber low-stock glyph
- * ۰ ناموجود ← red chip
+ * ۱۸۱ موجود        ← plain text, nothing to act on
+ * ۳ کم‌موجود        ← warning attention pill
+ * ۰ ناموجود        ← danger attention pill
  *
- * For products without an inventory row (untracked) the chip has no quantity, since the number
- * would always be `0` and read as out of stock by mistake.
+ * For products without an inventory row (untracked) the quantity is omitted, since the number would
+ * always be `0` and read as out of stock by mistake.
  */
 export function StockCell({ quantity, stockStatus, lowStock, locale, stockT, t }: StockCellProps) {
     /** A zero next to "In stock" / "Backorder" (untracked or backorderable stock) would read as sold out. */
     const tracked = quantity !== null && (quantity > 0 || stockStatus === "outofstock");
     const isLow = stockStatus === "instock" && lowStock;
-    const wrapCls = STOCK_CHIP_CLASS[stockStatus];
-    const label = stockT(stockStatus);
+    const label = isLow ? t("lowStock") : stockT(stockStatus);
+    const tone = STOCK_ATTENTION_TONE[stockStatus] ?? (isLow ? "warning" : undefined);
+    const qty = tracked ? <span className="tabular-nums">{formatNumber(quantity ?? 0, locale)}</span> : null;
+    const title = tracked ? `${formatNumber(quantity ?? 0, locale)} — ${label}` : label;
 
-    return (
-        <span className="inline-flex items-center gap-1.5">
-            <span
-                className={cn("inline-flex h-5 items-center gap-1 rounded-full border px-1.5 text-[11px] leading-none", wrapCls)}
-                title={tracked ? `${formatNumber(quantity ?? 0, locale)} — ${label}` : label}
-            >
-                {tracked && <span className="font-semibold tabular-nums">{formatNumber(quantity ?? 0, locale)}</span>}
-                <span className="font-medium">{label}</span>
+    if (tone === undefined) {
+        return (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-ui" title={title}>
+                {qty !== null && <span className="text-foreground">{qty}</span>}
+                <span className="text-muted-foreground">{label}</span>
             </span>
-            {isLow && (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={(props) => (
-                                <button
-                                    type="button"
-                                    aria-label={t("lowStock")}
-                                    {...props}
-                                    className="inline-flex size-5 items-center justify-center rounded-full border border-warning/30 bg-warning/10 text-warning"
-                                >
-                                    <AlertTriangle className="size-3" aria-hidden="true" />
-                                </button>
-                            )}
-                        />
-                        <TooltipContent>{t("lowStock")}</TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            )}
-        </span>
+        );
+    }
+    return (
+        <Badge tone={tone} title={title}>
+            {qty}
+            <span>{label}</span>
+        </Badge>
     );
 }
 
@@ -518,7 +499,7 @@ function VisibilityCell({ productId, value, t }: VisibilityCellProps) {
             aria-pressed={!isHidden}
             title={label}
             className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-foreground text-xs transition-colors hover:bg-accent hover:text-foreground",
+                "inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-foreground text-meta transition-colors hover:bg-accent hover:text-foreground",
                 isHidden && "text-muted-foreground",
                 mutation.isPending && "opacity-60",
             )}
@@ -539,10 +520,10 @@ function SalePeriodCell({ from, to, locale }: SalePeriodCellProps) {
     if (from === null && to === null) return <span className="text-muted-foreground">—</span>;
     const display = [from, to].map((iso) => (iso === null ? "…" : formatDate(iso, locale))).join("→");
     return (
-        <Badge variant="outline" className="max-w-full font-normal text-xs" title={display}>
+        <span className="flex min-w-0 items-center gap-1 text-meta text-muted-foreground" title={display}>
             <TagIcon className="size-3 shrink-0" aria-hidden="true" />
             <span className="truncate">{display}</span>
-        </Badge>
+        </span>
     );
 }
 
@@ -573,14 +554,14 @@ function TaxonomyChips({ terms, kind, onOpen, t }: TaxonomyChipsProps) {
                     <HoverCardTrigger
                         render={
                             <button type="button" className={cn("rounded")}>
-                                <Badge variant="secondary" className="text-[10px] tabular-nums">
+                                <Badge variant="secondary" className="text-micro tabular-nums">
                                     +{tail.length}
                                 </Badge>
                             </button>
                         }
                     />
                     <HoverCardContent>
-                        <p className="mb-1 font-medium text-xs">{t(`taxonomyAll.${kind}` as never)}</p>
+                        <p className="mb-1 font-medium text-meta">{t(`taxonomyAll.${kind}` as never)}</p>
                         <div className="flex flex-wrap gap-1">
                             {terms.map((term) => (
                                 <TaxonomyChip key={term.id} term={term} kind={kind} onOpen={onOpen} />
@@ -610,10 +591,7 @@ function TaxonomyChip({ term, kind, onOpen }: TaxonomyChipProps) {
             }}
             className="max-w-[12rem] rounded-full"
         >
-            <Badge
-                variant="outline"
-                className="max-w-full cursor-pointer truncate font-normal transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-link"
-            >
+            <Badge variant="outline" className="max-w-full cursor-pointer truncate font-normal transition-colors hover:bg-accent">
                 {term.name || `#${term.id}`}
             </Badge>
         </button>

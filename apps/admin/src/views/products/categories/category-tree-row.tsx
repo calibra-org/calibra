@@ -8,7 +8,6 @@ import { ChevronDown, ChevronRight, FolderTree, GripVertical, ImageIcon, Pencil,
 import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
@@ -168,11 +167,10 @@ export function CategoryTreeRowView({
                      * drop-parent states doesn't shift the row down by 1 px when borders
                      * thicken — every state below picks the same border width.
                      */
-                    "flex h-12 items-center gap-2 rounded-lg border-2 border-transparent bg-transparent pe-2 transition-[padding,background,border,box-shadow] duration-150",
-                    "hover:bg-accent/40",
-                    "focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
-                    isSelected && !isActive && "border-primary/30 bg-primary/5 shadow-xs",
-                    isChecked && !isActive && "bg-primary/10",
+                    "flex h-11 items-center gap-2 rounded-md border-2 border-transparent bg-transparent pe-2 transition-[padding,background] duration-150 hover:duration-0",
+                    "outline-none hover:bg-accent/60 focus-visible:border-ring",
+                    /** Selection is a quiet `bg-selected` tint, never a violet ring (spec §4.6). */
+                    (isSelected || isChecked) && !isActive && "bg-selected hover:bg-selected",
                     /**
                      * No row-level treatment for the drop target. The DragOverlay ghost +
                      * caption + the dimmed in-list active row (which animates to the
@@ -194,12 +192,12 @@ export function CategoryTreeRowView({
                 <span
                     aria-hidden="true"
                     className={cn(
-                        "flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/50 transition-opacity",
-                        "group-focus-within:text-muted-foreground group-hover:text-muted-foreground",
-                        isActive && "cursor-grabbing text-muted-foreground",
+                        "flex size-5 shrink-0 cursor-grab items-center justify-center rounded-md text-faint opacity-0 transition-opacity pointer-coarse:opacity-100",
+                        "group-focus-within:opacity-100 group-hover:opacity-100",
+                        isActive && "cursor-grabbing opacity-100",
                     )}
                 >
-                    <GripVertical className="size-4" aria-hidden="true" />
+                    <GripVertical className="size-3.5" aria-hidden="true" />
                 </span>
 
                 <button
@@ -237,14 +235,11 @@ export function CategoryTreeRowView({
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                     {/** With a cover image in the thumb, the picked icon still shows beside the name. */}
                     {row.category.icon && row.category.imageUrl ? (
-                        <span
-                            title={row.category.icon}
-                            className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-link"
-                        >
+                        <span title={row.category.icon} className="grid size-5 shrink-0 place-items-center text-muted-foreground">
                             <CategoryIconGlyph name={row.category.icon} className="size-3.5" />
                         </span>
                     ) : null}
-                    <span className="truncate font-medium text-foreground text-sm">
+                    <span className="truncate font-medium text-foreground text-ui">
                         {row.category.name[locale] || t("untitled")}
                     </span>
                     <SlugChip value={row.category.slug[locale] ?? ""} className="hidden min-w-0 sm:inline-block" />
@@ -259,29 +254,25 @@ export function CategoryTreeRowView({
                  * On phones the subtree badge and inline actions would leave the name no width at
                  * all; tapping the row opens the inspector, which carries the same actions.
                  */}
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-3">
                     {row.hasChildren && (
-                        <Badge
-                            variant="outline"
+                        <span
                             title={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
                             aria-label={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
-                            className="gap-1 border-border/60 px-2 font-normal text-muted-foreground max-sm:hidden"
+                            className="inline-flex items-center gap-1 text-faint text-meta max-sm:hidden"
                         >
                             <FolderTree className="size-3" aria-hidden="true" />
                             <span className="tabular-nums">{formatNumber(row.descendantCount, locale)}</span>
-                        </Badge>
+                        </span>
                     )}
-                    <Badge
-                        variant="secondary"
+                    {/** Counts are plain numbers, not pills (spec §4.6). */}
+                    <span
                         title={productCountTitle}
                         aria-label={productCountTitle}
-                        className={cn(
-                            "min-w-9 justify-center bg-secondary/60 font-normal text-foreground/80 tabular-nums",
-                            shownProductCount === 0 && "bg-secondary/30 text-muted-foreground",
-                        )}
+                        className="min-w-6 text-end text-muted-foreground text-ui tabular-nums"
                     >
                         {formatNumber(shownProductCount, locale)}
-                    </Badge>
+                    </span>
 
                     <div
                         className={cn(
@@ -292,7 +283,6 @@ export function CategoryTreeRowView({
                     >
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="xs"
                             className="pointer-coarse:size-8"
                             aria-label={t("editAria", { name: row.category.name[locale] || t("untitled") })}
@@ -306,7 +296,6 @@ export function CategoryTreeRowView({
                         </IconButton>
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="xs"
                             className="pointer-coarse:size-8"
                             aria-label={t("addChildAria", { name: row.category.name[locale] || t("untitled") })}
@@ -320,7 +309,6 @@ export function CategoryTreeRowView({
                         </IconButton>
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="xs"
                             className="pointer-coarse:size-8"
                             tone="danger"
@@ -381,7 +369,7 @@ function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
     if ((url === null || url.length === 0) && icon !== null) {
         return (
             <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link"
+                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
                 title={icon}
                 aria-hidden="true"
             >
@@ -391,16 +379,13 @@ function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
     }
     if (url === null || url.length === 0) {
         return (
-            <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground/60"
-                aria-hidden="true"
-            >
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-faint" aria-hidden="true">
                 <ImageIcon className="size-3.5" />
             </div>
         );
     }
     return (
         // oxlint-disable-next-line nextjs/no-img-element -- mock CDN, no Next/Image loader configured
-        <img src={url} alt={alt} loading="lazy" className="size-8 shrink-0 rounded-md border border-border/40 object-cover" />
+        <img src={url} alt={alt} loading="lazy" className="size-7 shrink-0 rounded-md border border-border object-cover" />
     );
 }

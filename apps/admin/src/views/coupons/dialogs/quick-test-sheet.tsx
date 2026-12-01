@@ -123,7 +123,7 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                         {items.length > 0 && (
                             <div className="flex flex-col gap-2 rounded-md border border-border p-2">
                                 {items.map((row) => (
-                                    <div key={row.productId} className="flex items-center gap-3 text-sm">
+                                    <div key={row.productId} className="flex items-center gap-3 text-ui">
                                         {row.imageUrl !== undefined && row.imageUrl !== null ? (
                                             // eslint-disable-next-line @next/next/no-img-element
                                             // oxlint-disable-next-line nextjs/no-img-element -- dialog list thumb of a remote URL; next/image's optimizer adds no value at 40px
@@ -140,9 +140,9 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                                             />
                                         )}
                                         <div className="flex min-w-0 grow flex-col">
-                                            <span className="truncate text-sm">{row.label}</span>
+                                            <span className="truncate text-ui">{row.label}</span>
                                             {row.sublabel !== undefined && (
-                                                <span className="truncate text-muted-foreground text-xs">{row.sublabel}</span>
+                                                <span className="truncate text-muted-foreground text-meta">{row.sublabel}</span>
                                             )}
                                         </div>
                                         <Input
@@ -219,7 +219,7 @@ function ResultCard({
     if (result.eligible) {
         const calc = result.calculation;
         return (
-            <div className="flex flex-col gap-2 rounded-md border border-success bg-success p-3 text-sm">
+            <div className="flex flex-col gap-2 rounded-md border border-success bg-success p-3 text-ui">
                 <Badge className="w-fit bg-success text-white">{t("eligibleBadge")}</Badge>
                 {calc !== undefined && (
                     <div className="grid grid-cols-2 gap-2">
@@ -233,11 +233,11 @@ function ResultCard({
         );
     }
     return (
-        <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+        <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-ui">
             <Badge variant="destructive" className="w-fit">
                 {t("ineligibleBadge")}
             </Badge>
-            <p className="text-sm">{result.reason_message ?? result.reason ?? t("unknownReason")}</p>
+            <p className="text-ui">{result.reason_message ?? result.reason ?? t("unknownReason")}</p>
         </div>
     );
 }
@@ -245,8 +245,8 @@ function ResultCard({
 function ResultLine({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
     return (
         <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-xs">{label}</span>
-            <span className={emphasis ? "font-medium text-sm tabular-nums" : "text-xs tabular-nums"}>{value}</span>
+            <span className="text-muted-foreground text-meta">{label}</span>
+            <span className={emphasis ? "font-medium text-ui tabular-nums" : "text-meta tabular-nums"}>{value}</span>
         </div>
     );
 }

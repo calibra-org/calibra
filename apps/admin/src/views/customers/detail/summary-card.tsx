@@ -8,6 +8,7 @@ import { InfoRow } from "#/components/InfoRow";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { formatPhone } from "#/lib/customer-display";
 import { formatCountry, formatDate } from "#/lib/format";
 import { useUpdateCustomer } from "#/lib/queries/customers";
 import type { AdminCustomer } from "#/lib/types";
@@ -53,7 +54,7 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
 
     if (editing) {
         return (
-            <section className="flex flex-col gap-3 text-sm">
+            <section className="flex flex-col gap-3 text-ui">
                 <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="first_name">{t("summary.firstName")}</Label>
@@ -81,7 +82,7 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
     }
 
     return (
-        <section className="group/summary relative flex flex-col gap-1 text-sm">
+        <section className="group/summary relative flex flex-col gap-1 text-ui">
             <IconButton
                 type="button"
                 variant="ghost"
@@ -94,7 +95,10 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
             </IconButton>
             <InfoRow label={t("summary.firstName")} value={customer.firstName} />
             <InfoRow label={t("summary.lastName")} value={customer.lastName} />
-            <InfoRow label={t("summary.phone")} value={customer.phone ? <span dir="ltr">{customer.phone}</span> : "—"} />
+            <InfoRow
+                label={t("summary.phone")}
+                value={customer.phone ? <bdi dir="ltr">{formatPhone(customer.phone, locale)}</bdi> : "—"}
+            />
             <InfoRow label={t("summary.country")} value={formatCountry(customer.countryDefault, locale) ?? "—"} />
             <InfoRow label={t("summary.channel")} value={customer.acquisitionChannel ?? "—"} />
             <InfoRow label={t("summary.email")} value={customer.email || "—"} />

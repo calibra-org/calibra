@@ -201,21 +201,21 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 
     return (
-        <article className="rounded-lg border bg-card p-6 text-card-foreground shadow-xs">
+        <article className="rounded-lg border bg-card p-6 text-card-foreground">
             <header className="flex items-start justify-between gap-3">
                 <div>
-                    <h2 className="font-semibold text-xl">{t("title")}</h2>
-                    <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
+                    <h2 className="font-semibold text-heading">{t("title")}</h2>
+                    <p className="mt-1 text-muted-foreground text-ui">{t("subtitle")}</p>
                 </div>
                 <ConnectionPill state={streamOpen ? "sse" : pollingActive ? "polling" : "connecting"} />
             </header>
 
             <section className="mt-6">
                 <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-muted-foreground text-ui">
                         {t("processedOfTotal", { processed: fmt(row.processed_rows), total: fmt(row.total_rows) })}
                     </span>
-                    <span className="font-semibold text-2xl">{fmt(percent)}%</span>
+                    <span className="font-semibold text-kpi">{fmt(percent)}%</span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
@@ -224,7 +224,7 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
                     />
                 </div>
                 {slow ? (
-                    <p className="mt-2 flex items-center gap-2 text-warning text-xs">
+                    <p className="mt-2 flex items-center gap-2 text-warning text-meta">
                         <Spinner size="sm" />
                         {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
                     </p>
@@ -250,7 +250,7 @@ function ConnectionPill({ state }: { state: "sse" | "polling" | "connecting" }):
     const t = useTranslations("ProductsExport.exporting.connection");
     const color = state === "sse" ? "bg-success" : state === "polling" ? "bg-warning" : "bg-muted-foreground";
     return (
-        <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+        <span className="flex items-center gap-1.5 text-muted-foreground text-meta">
             <span className={cn("size-1.5 rounded-full", color)} aria-hidden />
             {t(state)}
         </span>

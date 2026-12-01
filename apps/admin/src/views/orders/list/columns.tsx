@@ -112,17 +112,16 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             size: 140,
             cell: ({ row }) => {
                 const order = row.original;
+                /** One line (spec §8.A): the sales channel repeated under every number moved into the hover title. */
                 return (
-                    <div className="flex flex-col">
-                        <Link
-                            prefetch={false}
-                            href={`/orders/${order.id}` as never}
-                            className="font-medium text-foreground hover:text-link hover:underline"
-                        >
-                            #{formatOrderNumber(order.orderNumber, ctx.locale)}
-                        </Link>
-                        <span className="text-muted-foreground text-xs">{ctx.t(`source.${order.createdVia}` as never)}</span>
-                    </div>
+                    <Link
+                        prefetch={false}
+                        href={`/orders/${order.id}` as never}
+                        title={ctx.t(`source.${order.createdVia}` as never)}
+                        className="font-medium text-foreground tabular-nums underline-offset-4 hover:underline"
+                    >
+                        #{formatOrderNumber(order.orderNumber, ctx.locale)}
+                    </Link>
                 );
             },
         },
@@ -136,7 +135,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     <time
                         dateTime={order.createdAt}
                         title={formatDate(order.createdAt, ctx.locale)}
-                        className="text-muted-foreground text-xs"
+                        className="text-muted-foreground text-meta"
                     >
                         {formatRelativeTime(order.createdAt, ctx.locale)}
                     </time>
@@ -199,7 +198,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 const ship = row.original.shippingAddress;
                 if (!ship.city) return <span className="text-muted-foreground">—</span>;
                 return (
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-meta">
                         {ship.city}
                         {ship.country ? ` · ${ship.country}` : ""}
                     </span>
@@ -219,7 +218,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     <div className="flex flex-col items-start tabular-nums">
                         <span className="font-medium">{formatMoney(order.grandTotal, ctx.locale, { display: "IRT" })}</span>
                         {order.itemCount > 0 && (
-                            <span className="text-muted-foreground text-xs">
+                            <span className="text-muted-foreground text-meta">
                                 {ctx.t("itemsCount", { count: formatNumber(order.itemCount, ctx.locale) })}
                             </span>
                         )}
@@ -246,7 +245,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 const title = paymentTitle(snapshot, ctx);
                 const code = order.paymentMethodCode ?? PAYMENT_TITLE_KEYS[order.paymentMethodTitle.fa];
                 return (
-                    <div className="flex flex-col text-xs">
+                    <div className="flex flex-col text-meta">
                         <span className="inline-flex items-center gap-1.5">
                             {title === "—" ? null : <ProviderLogo code={code} size="xs" name={title} />}
                             {title}
@@ -277,7 +276,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             ),
             size: 120,
             cell: ({ row }) => (
-                <Badge variant="outline" className="font-normal text-xs">
+                <Badge variant="outline" className="font-normal text-meta">
                     {ctx.t(`source.${row.original.createdVia}` as never)}
                 </Badge>
             ),
@@ -298,7 +297,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             meta: { cellClassName: "text-end" },
             size: 90,
             cell: ({ row }) => (
-                <span className="text-muted-foreground text-xs tabular-nums">
+                <span className="text-muted-foreground text-meta tabular-nums">
                     {formatNumber(row.original.itemCount, ctx.locale)}
                 </span>
             ),
@@ -324,12 +323,12 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 return (
                     <div className="flex items-center gap-1">
                         {head.map((code) => (
-                            <Badge key={code} variant="secondary" className="font-mono text-xs">
+                            <Badge key={code} variant="secondary" className="font-mono text-meta">
                                 {code}
                             </Badge>
                         ))}
                         {codes.length > 1 && (
-                            <Badge variant="outline" className="text-[10px] tabular-nums">
+                            <Badge variant="outline" className="text-micro tabular-nums">
                                 +{codes.length - 1}
                             </Badge>
                         )}

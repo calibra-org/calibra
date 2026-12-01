@@ -50,7 +50,7 @@ export function RiskFlagChip({ flag }: RiskFlagChipProps) {
                     </button>
                 }
             />
-            <HoverCardContent className="text-xs">
+            <HoverCardContent className="text-meta">
                 <p className="mb-1 font-medium">{label}</p>
                 <p className="text-muted-foreground">{description}</p>
             </HoverCardContent>

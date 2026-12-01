@@ -66,7 +66,7 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
             <DropdownMenuTrigger
                 disabled={disabled}
                 className={cn(
-                    "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                    "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-ui outline-none transition-[color,box-shadow,border-color]",
                     "hover:border-ring/40",
                     "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                     "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
@@ -116,7 +116,7 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                             />
                         ))}
                         {flat.length === 0 && query.length > 0 && (
-                            <div className="px-2 py-3 text-center text-muted-foreground text-xs">{t("noMatches")}</div>
+                            <div className="px-2 py-3 text-center text-muted-foreground text-meta">{t("noMatches")}</div>
                         )}
                     </div>
                 </ScrollArea>
@@ -139,7 +139,7 @@ function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionPr
             type="button"
             onClick={onSelect}
             className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none transition-colors",
+                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-ui outline-none transition-colors",
                 "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent",
                 selected && "bg-accent/60 font-medium",
             )}
@@ -147,7 +147,7 @@ function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionPr
         >
             <span className="truncate">{label}</span>
             {slug !== undefined && (
-                <span className="ms-auto truncate font-mono text-muted-foreground text-xs" dir="ltr">
+                <span className="ms-auto truncate font-mono text-muted-foreground text-meta" dir="ltr">
                     /{slug}
                 </span>
             )}

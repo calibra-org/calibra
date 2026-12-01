@@ -236,14 +236,14 @@ export function ChoicesBody({ productType, onRequestVariableType }: ChoicesBodyP
                     </SelectTrigger>
                     <SelectContent>
                         {combinedOptions.length === 0 ? (
-                            <p className="px-2 py-2 text-muted-foreground text-xs">—</p>
+                            <p className="px-2 py-2 text-muted-foreground text-meta">—</p>
                         ) : (
                             combinedOptions.map((a) => (
                                 <SelectItem key={a.id} value={String(a.id)}>
                                     <div className="flex flex-col">
                                         <span>{a.name}</span>
                                         {a.promoteExisting ? (
-                                            <span className="text-muted-foreground text-xs">{t("row.demoteToSpec")}</span>
+                                            <span className="text-muted-foreground text-meta">{t("row.demoteToSpec")}</span>
                                         ) : null}
                                     </div>
                                 </SelectItem>
@@ -407,16 +407,16 @@ function ChoiceRow({ rowId, index, expanded, onToggleExpand, onDemoteToSpec, sib
                         )}
                     />
                     {combinations > 0 ? (
-                        <div className="text-muted-foreground text-xs">{labels.combinationCount(combinations)}</div>
+                        <div className="text-muted-foreground text-meta">{labels.combinationCount(combinations)}</div>
                     ) : null}
                     {singleValue ? (
-                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-meta">
                             <span className="min-w-0 flex-1 text-muted-foreground">{labels.singleValueWarning}</span>
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-7 shrink-0 text-xs"
+                                className="h-7 shrink-0 text-meta"
                                 onClick={onDemoteToSpec}
                             >
                                 {labels.demoteToSpec}
@@ -435,7 +435,7 @@ function ChoicesFooter({ total, locale }: { total: number; locale: Locale }) {
     return (
         <div
             className={cn(
-                "flex flex-col gap-2 rounded-md border p-3 text-xs",
+                "flex flex-col gap-2 rounded-md border p-3 text-meta",
                 tone === "danger" && "border-danger/30 bg-danger/5",
                 tone === "warning" && "border-warning/30 bg-warning/5",
                 tone === "muted" && "border-border bg-muted/30",
@@ -462,7 +462,7 @@ function ChoicesExplainer() {
     const versionBullets = ["نقره‌ای / ۱۲۸ گیگ", "نقره‌ای / ۲۵۶ گیگ", "آبی / ۱۲۸ گیگ", "آبی / ۲۵۶ گیگ"];
 
     return (
-        <div className="rounded-md border border-border bg-muted/30 text-xs">
+        <div className="rounded-md border border-border bg-muted/30 text-meta">
             <button
                 type="button"
                 className="flex w-full items-center gap-2 px-3 py-2 text-start text-foreground"
@@ -503,7 +503,7 @@ function ChoicesExplainer() {
 function ExampleColumn({ title, bullets }: { title: string; bullets: string[] }) {
     return (
         <div className="rounded-md border border-border bg-muted/30 p-2.5">
-            <p className="mb-1.5 font-medium text-foreground text-xs">{title.replace(/:$/, "")}</p>
+            <p className="mb-1.5 font-medium text-foreground text-meta">{title.replace(/:$/, "")}</p>
             <ul className="flex flex-col gap-1 text-foreground">
                 {bullets.map((b) => (
                     <li key={b} className="flex items-start gap-1.5 leading-relaxed">

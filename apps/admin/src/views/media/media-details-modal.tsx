@@ -91,7 +91,7 @@ export function MediaDetailsModal({
                     >
                         <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                     </IconButton>
-                    <DialogTitle className="text-base">{t("title")}</DialogTitle>
+                    <DialogTitle className="text-body">{t("title")}</DialogTitle>
                 </div>
 
                 {row === null ? (
@@ -226,14 +226,15 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
             : null;
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="flex flex-col gap-3">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+            {/** `self-start`: the preview keeps its own height instead of stretching to the form column (no dead space). */}
+            <div className="flex flex-col gap-3 lg:self-start">
                 <PreviewPane row={row} category={category} previewMissingAlt={t("previewMissingAlt")} />
             </div>
 
             <div className="flex flex-col gap-4">
-                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/60 bg-muted/30 p-3 text-xs">
-                    <Metadata label={tMetadata("filename")} value={row.filename} mono />
+                <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3 text-ui">
+                    <Metadata label={tMetadata("filename")} value={row.filename} isolate />
                     <Metadata label={tMetadata("filetype")} value={row.mime ?? "—"} mono />
                     {row.sizeBytes !== null && (
                         <Metadata label={tMetadata("filesize")} value={formatFileSize(row.sizeBytes, locale)} />
@@ -284,7 +285,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                     </FormField>
                     <FormField label={tFields("url")}>
                         <div className="flex items-center gap-1.5">
-                            <Input value={row.url} readOnly dir="ltr" className="font-mono text-xs" />
+                            <Input value={row.url} readOnly dir="ltr" className="font-mono text-meta" />
                             <IconButton
                                 type="button"
                                 variant="outline"
@@ -297,7 +298,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                         </div>
                     </FormField>
 
-                    <div className="flex items-center justify-end gap-2 border-border/60 border-t pt-3">
+                    <div className="flex items-center justify-end gap-2 border-border border-t pt-3">
                         <Button
                             variant="primary"
                             type="button"
@@ -311,7 +312,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-border/60 border-t pt-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-border border-t pt-3 text-meta">
                     <FooterLink icon={ExternalLink} href={row.url} label={tFooter("view")} />
                     <FooterLink icon={Download} href={row.url} label={tFooter("download")} download={row.filename} />
                     <button
@@ -335,15 +336,18 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
 interface MetadataProps {
     label: string;
     value: string;
+    /** A Latin machine string (MIME type): monospace, isolated LTR. */
     mono?: boolean;
+    /** A user string that may be Persian or Latin (a filename): UI font, isolated with `<bdi>`. */
+    isolate?: boolean;
 }
 
-function Metadata({ label, value, mono }: MetadataProps) {
+function Metadata({ label, value, mono, isolate }: MetadataProps) {
     return (
-        <div className="flex flex-col gap-0.5">
-            <dt className="font-medium text-[10px] text-muted-foreground uppercase tracking-wide">{label}</dt>
-            <dd className={cn("truncate text-start text-foreground", mono === true && "font-mono")}>
-                {mono === true ? <bdi dir="ltr">{value}</bdi> : value}
+        <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-meta text-muted-foreground">{label}</dt>
+            <dd className={cn("truncate text-start text-foreground", mono === true && "font-mono text-meta")} title={value}>
+                {mono === true ? <bdi dir="ltr">{value}</bdi> : isolate === true ? <bdi>{value}</bdi> : value}
             </dd>
         </div>
     );
@@ -358,9 +362,9 @@ interface FormFieldProps {
 function FormField({ label, helper, children }: FormFieldProps) {
     return (
         <div className="flex flex-col gap-1.5">
-            <Label className="text-xs">{label}</Label>
+            <Label>{label}</Label>
             {children}
-            {helper !== undefined && <p className="text-[11px] text-muted-foreground">{helper}</p>}
+            {helper !== undefined && <p className="text-meta text-muted-foreground">{helper}</p>}
         </div>
     );
 }
@@ -396,20 +400,20 @@ interface PreviewPaneProps {
 function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
     if (category === "image") {
         return (
-            <div className="flex min-h-[300px] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30">
+            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
                 {/* oxlint-disable-next-line nextjs/no-img-element -- external thumbnails, no Next/Image loader configured */}
                 <img
                     src={mediaVariantUrl(row, "large")}
                     alt={row.alt ?? row.filename ?? previewMissingAlt}
-                    className="max-h-[60vh] w-full object-contain"
+                    className="max-h-90 w-full object-contain"
                 />
             </div>
         );
     }
     if (category === "video") {
         return (
-            <div className="flex min-h-[300px] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-black">
-                <video src={row.url} controls className="max-h-[60vh] w-full">
+            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-black">
+                <video src={row.url} controls className="max-h-90 w-full">
                     <track kind="captions" />
                 </video>
             </div>
@@ -417,7 +421,7 @@ function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
     }
     if (category === "audio") {
         return (
-            <div className="flex min-h-[160px] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-6">
+            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-6">
                 <audio src={row.url} controls className="w-full">
                     <track kind="captions" />
                 </audio>
@@ -425,9 +429,11 @@ function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
         );
     }
     return (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/30 text-muted-foreground">
-            <span className="font-mono text-xs">{row.filename}</span>
-            <span className="text-[11px]">{row.mime ?? ""}</span>
+        <div className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-muted/40 text-muted-foreground">
+            <bdi className="text-ui">{row.filename}</bdi>
+            <bdi dir="ltr" className="font-mono text-meta">
+                {row.mime ?? ""}
+            </bdi>
         </div>
     );
 }
@@ -437,7 +443,7 @@ function MissingState() {
     return (
         <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <h3 className="font-medium text-foreground">{t("title")}</h3>
-            <p className="text-sm">{t("description")}</p>
+            <p className="text-ui">{t("description")}</p>
         </div>
     );
 }

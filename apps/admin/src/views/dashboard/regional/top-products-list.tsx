@@ -21,7 +21,7 @@ export function TopProductsList({ products, locale }: TopProductsListProps) {
     const tCommon = useTranslations("Common");
 
     if (products.length === 0) {
-        return <p className="py-4 text-center text-muted-foreground text-xs">{tCommon("noResults")}</p>;
+        return <p className="py-4 text-center text-muted-foreground text-meta">{tCommon("noResults")}</p>;
     }
 
     const max = Math.max(...products.map((p) => p.revenueMinor), 1);
@@ -34,7 +34,7 @@ export function TopProductsList({ products, locale }: TopProductsListProps) {
                     <motion.li key={product.productId} variants={itemVariants} className="flex flex-col gap-1.5">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-2">
-                                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted font-semibold text-muted-foreground text-xs tabular-nums">
+                                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted font-semibold text-muted-foreground text-meta tabular-nums">
                                     {formatNumber(index + 1, locale)}
                                 </span>
                                 {product.imageUrl ? (
@@ -50,17 +50,17 @@ export function TopProductsList({ products, locale }: TopProductsListProps) {
                                 )}
                                 <Link
                                     href={`/products/${product.productId}` as never}
-                                    className="truncate font-medium text-sm hover:underline"
+                                    className="truncate font-medium text-ui hover:underline"
                                 >
                                     {product.name || t("topProductsLabel")}
                                 </Link>
                             </div>
-                            <span className="shrink-0 font-medium text-sm tabular-nums">
+                            <span className="shrink-0 font-medium text-ui tabular-nums">
                                 {formatMoney(product.revenueMinor, locale)}
                             </span>
                         </div>
                         <Progress value={percent} />
-                        <div className="flex items-center justify-between text-muted-foreground text-xs">
+                        <div className="flex items-center justify-between text-muted-foreground text-meta">
                             <span>{product.sku ?? ""}</span>
                             <span>
                                 {formatNumber(product.units, locale)} {t("topProductsCount")}

@@ -82,7 +82,7 @@ export function ProductDetailLoader({ productId, isNew = false }: ProductDetailL
 function ErrorState({ label, retry, onRetry }: { label: string; retry: string; onRetry: () => void }) {
     return (
         <section className="flex flex-col gap-3 p-6 text-center">
-            <p className="text-muted-foreground text-sm">{label}</p>
+            <p className="text-muted-foreground text-ui">{label}</p>
             <Button variant="outline" size="sm" onClick={onRetry} className="self-center">
                 {retry}
             </Button>

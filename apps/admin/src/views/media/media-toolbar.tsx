@@ -4,7 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { Calendar, CheckSquare, Filter, LayoutGrid, List, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
@@ -67,26 +67,97 @@ export function MediaToolbar({
     const tMonth = useTranslations("Media.monthNames");
     const tViewToggle = useTranslations("Media.viewToggle");
 
+    /** One toolbar row, every control 28px (spec §6.2): search and filters at the start, bulk mode and view at the end. */
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-60">
+                <Search
+                    className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <Input
+                    value={search}
+                    onChange={(event) => onSearchChange(event.target.value)}
+                    placeholder={tToolbar("searchPlaceholder")}
+                    aria-label={tToolbar("searchPlaceholder")}
+                    className="h-7 ps-8 pe-8"
+                />
+                {search.length > 0 && (
+                    <IconButton
+                        type="button"
+                        size="xs"
+                        tooltip={false}
+                        aria-label={tToolbar("clearSearch")}
+                        onClick={() => onSearchChange("")}
+                        className="absolute end-0.5 top-1/2 -translate-y-1/2"
+                    >
+                        <X aria-hidden="true" />
+                    </IconButton>
+                )}
+            </div>
+
+            {/** Two equal columns under the full-width search on phones; inline beside it from `sm`. */}
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
+                    <SelectTrigger className="h-7 w-full gap-2 sm:w-44" aria-label={tTypes("all")}>
+                        <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <SelectValue className="flex-1 truncate text-start">
+                            {(value) => {
+                                const key = typeof value === "string" && value.length > 0 ? value : "all";
+                                return tTypes(key as Parameters<typeof tTypes>[0]);
+                            }}
+                        </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        {TYPE_OPTIONS.map((option) => (
+                            <SelectItem key={option} value={option}>
+                                {tTypes(option as Parameters<typeof tTypes>[0])}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+
+                <Select
+                    value={month === "" ? "all" : month}
+                    onValueChange={(value) => {
+                        const next = typeof value === "string" ? value : "";
+                        onMonthChange(next === "all" ? "" : next);
+                    }}
+                >
+                    <SelectTrigger className="h-7 w-full gap-2 sm:w-44" aria-label={tDate("all")}>
+                        <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <SelectValue className="flex-1 truncate text-start">
+                            {(value) => {
+                                if (typeof value !== "string" || value.length === 0 || value === "all") return tDate("all");
+                                return formatMonthLabel(value, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]));
+                            }}
+                        </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">{tDate("all")}</SelectItem>
+                        {months.map((bucket) => (
+                            <SelectItem key={bucket} value={bucket}>
+                                {formatMonthLabel(bucket, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]))}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <div className="ms-auto flex items-center gap-2">
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={cn("h-9 gap-1.5", bulkMode && "border-primary/40 bg-primary/5 text-link hover:bg-primary/10")}
+                    className={cn(bulkMode && "bg-selected hover:bg-selected")}
                     onClick={() => onBulkModeChange(!bulkMode)}
                     aria-pressed={bulkMode}
                 >
-                    {bulkMode ? (
-                        <X className="size-3.5" aria-hidden="true" />
-                    ) : (
-                        <CheckSquare className="size-3.5" aria-hidden="true" />
-                    )}
+                    {bulkMode ? <X aria-hidden="true" /> : <CheckSquare aria-hidden="true" />}
                     {bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
                 </Button>
 
-                <SegmentedControl size="md" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
+                <SegmentedControl size="sm" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
                     <SegmentedControlItem value="grid" aria-label={tViewToggle("grid")} className="aspect-square px-0">
                         <LayoutGrid aria-hidden="true" />
                     </SegmentedControlItem>
@@ -94,79 +165,6 @@ export function MediaToolbar({
                         <List aria-hidden="true" />
                     </SegmentedControlItem>
                 </SegmentedControl>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[12rem] flex-1">
-                    <Search
-                        className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(event) => onSearchChange(event.target.value)}
-                        placeholder={tToolbar("searchPlaceholder")}
-                        className="h-9 ps-9"
-                    />
-                    {search.length > 0 && (
-                        <button
-                            type="button"
-                            aria-label={tToolbar("clearSearch")}
-                            onClick={() => onSearchChange("")}
-                            className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                            <X className="size-3.5" aria-hidden="true" />
-                        </button>
-                    )}
-                </div>
-
-                {/** Two equal columns under the full-width search on phones; inline beside it from `sm`. */}
-                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                    <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
-                        <SelectTrigger className="h-9 w-full gap-2 sm:w-[14rem]" aria-label={tTypes("all")}>
-                            <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            <SelectValue className="flex-1 truncate text-start">
-                                {(value) => {
-                                    const key = typeof value === "string" && value.length > 0 ? value : "all";
-                                    return tTypes(key as Parameters<typeof tTypes>[0]);
-                                }}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            {TYPE_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                    {tTypes(option as Parameters<typeof tTypes>[0])}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    <Select
-                        value={month === "" ? "all" : month}
-                        onValueChange={(value) => {
-                            const next = typeof value === "string" ? value : "";
-                            onMonthChange(next === "all" ? "" : next);
-                        }}
-                    >
-                        <SelectTrigger className="h-9 w-full gap-2 sm:w-[14rem]" aria-label={tDate("all")}>
-                            <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            <SelectValue className="flex-1 truncate text-start">
-                                {(value) => {
-                                    if (typeof value !== "string" || value.length === 0 || value === "all") return tDate("all");
-                                    return formatMonthLabel(value, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]));
-                                }}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">{tDate("all")}</SelectItem>
-                            {months.map((bucket) => (
-                                <SelectItem key={bucket} value={bucket}>
-                                    {formatMonthLabel(bucket, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]))}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
             </div>
         </div>
     );

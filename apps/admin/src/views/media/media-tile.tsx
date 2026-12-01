@@ -43,9 +43,7 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
     const [loaded, setLoaded] = useState(false);
     const isImage = category === "image";
     return (
-        <div
-            className={cn("group relative", selected && "rounded-lg ring-2 ring-primary/70 ring-offset-2 ring-offset-background")}
-        >
+        <div className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}>
             <button
                 type="button"
                 onClick={() => (bulkMode ? onToggle(row.id) : onOpen(row))}
@@ -54,8 +52,8 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
                 className={cn(
                     "flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border text-muted-foreground transition-colors",
                     isImage ? "bg-muted" : "bg-card",
-                    isActive && !selected && "border-primary/40",
-                    !isActive && !selected && "border-border/60 hover:border-border",
+                    isActive && !selected && "border-ring",
+                    !isActive && !selected && "border-border hover:border-input",
                 )}
             >
                 {isImage ? (
@@ -110,8 +108,11 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
             {isImage && (
                 <div
                     className={cn(
-                        "pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg px-2 pt-6 pb-1.5 text-start text-xs",
-                        loaded ? "bg-gradient-to-t from-black/70 to-transparent text-white" : "text-muted-foreground",
+                        "pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg px-2 pt-5 pb-1.5 text-start text-meta",
+                        /** A light caption that only appears on hover / focus, so the grid reads as images, not labels. */
+                        loaded
+                            ? "bg-gradient-to-t from-black/45 to-transparent text-white opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+                            : "text-muted-foreground",
                     )}
                 >
                     {display}
@@ -130,10 +131,8 @@ function FilePlaceholder({ category, filename }: FilePlaceholderProps) {
     const Icon = pickIcon(category);
     return (
         <div className="flex size-full flex-col items-center justify-center gap-2 bg-muted/30 px-2 text-center">
-            <Icon className="size-10 text-muted-foreground/70" aria-hidden="true" />
-            <span dir="ltr" className="line-clamp-2 break-all font-mono text-[10px] text-muted-foreground/80">
-                {filename}
-            </span>
+            <Icon className="size-8 text-faint" aria-hidden="true" />
+            <bdi className="line-clamp-2 break-all text-meta text-muted-foreground">{filename}</bdi>
         </div>
     );
 }

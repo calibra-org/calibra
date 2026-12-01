@@ -21,12 +21,12 @@ export function PrintToolbar({ orderId }: { orderId: number }) {
         <div className="no-print flex items-center justify-between gap-2">
             <Button variant="ghost" size="sm" asChild>
                 <Link href={`/orders/${orderId}` as never}>
-                    <ArrowStart className="size-4" aria-hidden="true" />
+                    <ArrowStart aria-hidden="true" />
                     {t("backToOrder")}
                 </Link>
             </Button>
-            <Button variant="primary" onClick={() => window.print()}>
-                <Printer className="size-4" aria-hidden="true" />
+            <Button variant="primary" size="sm" onClick={() => window.print()}>
+                <Printer aria-hidden="true" />
                 {t("print")}
             </Button>
         </div>

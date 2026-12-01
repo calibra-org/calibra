@@ -1,22 +1,22 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { BookmarkPlus, Plus, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
 import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker";
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
+import { Ribbon, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand, LocalizedString } from "#/lib/types";
 
-import { type InspectorVariant, inspectorFormClassName } from "../_taxonomy-shared/inspector-surface";
+import { type InspectorVariant, inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
 import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugify } from "../_taxonomy-shared/slugify";
+import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
 /**
  * Brand shape the inspector edits. `description` is local-only today (mirrors how the tags +
@@ -34,7 +34,6 @@ interface BrandInspectorProps {
     locale: Locale;
     submitting: boolean;
     onDraftChange: (draft: AdminBrandDraft) => void;
-    onCreateNew: () => void;
     onSave: (draft: AdminBrandDraft) => void;
     onDelete: (id: number) => void;
     onClose: () => void;
@@ -43,9 +42,9 @@ interface BrandInspectorProps {
 }
 
 /**
- * Right-hand pane. Doubles as a permanent "add brand" form when no row is selected — that is
- * how WordPress trains operators to expect this surface, and it keeps the empty state
- * actionable instead of a static placeholder.
+ * The workbench inspector (design-system spec §6.4, shaped like the tag inspector). Idle it is one
+ * quiet line pointing at the header's "Add brand" (the view's primary); creating or editing, its
+ * commit is the view's primary and the header action demotes to an outline (§5.1 (4)).
  */
 export function BrandInspector({
     draft,
@@ -53,7 +52,6 @@ export function BrandInspector({
     locale,
     submitting,
     onDraftChange,
-    onCreateNew,
     onSave,
     onDelete,
     onClose,
@@ -62,7 +60,7 @@ export function BrandInspector({
     const t = useTranslations("Brands.inspector");
 
     if (draft === null) {
-        return <InspectorEmpty onCreate={onCreateNew} />;
+        return <WorkbenchInspectorIdle icon={Ribbon}>{t("empty.idle")}</WorkbenchInspectorIdle>;
     }
 
     /**
@@ -83,34 +81,6 @@ export function BrandInspector({
             onClose={onClose}
             variant={variant}
         />
-    );
-}
-
-interface InspectorEmptyProps {
-    onCreate: () => void;
-}
-
-function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
-    const t = useTranslations("Brands.inspector.empty");
-    return (
-        <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
-                <BookmarkPlus className="size-6" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h2 className="text-balance font-semibold text-foreground text-lg">{t("title")}</h2>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("subtitle")}</p>
-            </div>
-            <Button onClick={onCreate}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t("cta")}
-            </Button>
-            <ul className="mt-4 flex flex-col gap-2 text-muted-foreground text-xs">
-                <li>{t("tip1")}</li>
-                <li>{t("tip2")}</li>
-                <li>{t("tip3")}</li>
-            </ul>
-        </div>
     );
 }
 
@@ -141,6 +111,8 @@ function InspectorForm({
 }: InspectorFormProps) {
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
+    /** A pristine edit has nothing to commit: its Save is disabled, so it reads as secondary until a field changes (spec §5.1 (9)). */
+    const pristine = !isNew && selected !== null && sameBrandFields(draft, selected, locale);
 
     /**
      * Auto-derive the slug from the name on create only, until the user touches the slug field.
@@ -176,51 +148,40 @@ function InspectorForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className={inspectorFormClassName(variant)}>
-            <header className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                        <Badge variant={isNew ? "default" : "secondary"} className="font-medium uppercase tracking-wide">
-                            {isNew ? t("badgeNew") : t("badgeEdit")}
-                        </Badge>
-                        {!isNew && selected !== null && (
-                            <span className="truncate text-muted-foreground text-xs">
-                                {t("inspecting", { name: selected.name[locale] || t("untitled") })}
-                            </span>
-                        )}
-                    </div>
-                    <h2 className="truncate font-semibold text-foreground text-lg">
-                        {draft.name[locale] || t("untitledHeader")}
-                    </h2>
-                </div>
-                <div className="flex items-center gap-1">
+        <form onSubmit={handleSubmit} className={inspectorPanelClassName(variant)}>
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b ps-4 pe-2">
+                <h2 className="min-w-0 truncate font-semibold text-body text-foreground">
+                    {isNew ? t("newTitle") : draft.name[locale] || t("untitledHeader")}
+                </h2>
+                <div className="flex shrink-0 items-center gap-0.5">
                     {!isNew && (
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="sm"
                             tone="danger"
                             aria-label={t("deleteAria")}
                             onClick={() => onDelete(draft.id)}
                         >
-                            <Trash2 className="size-4" aria-hidden="true" />
+                            <Trash2 aria-hidden="true" />
                         </IconButton>
                     )}
-                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
-                        <X className="size-4" aria-hidden="true" />
+                    <IconButton type="button" size="sm" aria-label={t("close")} onClick={onClose}>
+                        <X aria-hidden="true" />
                     </IconButton>
                 </div>
             </header>
 
-            <LogoField
-                value={
-                    draft.imageMediaId !== null && draft.logoUrl !== null ? { id: draft.imageMediaId, url: draft.logoUrl } : null
-                }
-                onChange={(next) => onDraftChange({ ...draft, imageMediaId: next?.id ?? null, logoUrl: next?.url ?? null })}
-            />
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+                <LogoField
+                    value={
+                        draft.imageMediaId !== null && draft.logoUrl !== null
+                            ? { id: draft.imageMediaId, url: draft.logoUrl }
+                            : null
+                    }
+                    onChange={(next) => onDraftChange({ ...draft, imageMediaId: next?.id ?? null, logoUrl: next?.url ?? null })}
+                />
 
-            <div className="grid gap-4">
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="brand-name">{t("fields.name.label")}</Label>
                     <Input
                         id="brand-name"
@@ -230,24 +191,24 @@ function InspectorForm({
                         autoComplete="off"
                         autoFocus={isNew}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.name.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="brand-slug">{t("fields.slug.label")}</Label>
                         {slugTouched && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
                                     updateLocalized("slug", slugify(draft.name[locale] ?? ""), locale);
                                 }}
-                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
-                                <Wand2 className="size-3" aria-hidden="true" />
+                                <Wand2 aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
-                            </button>
+                            </Button>
                         )}
                     </div>
                     <SlugInput
@@ -256,10 +217,10 @@ function InspectorForm({
                         onChange={handleSlugChange}
                         placeholder={t("fields.slug.placeholder")}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("fields.slug.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="brand-description">{t("fields.description.label")}</Label>
                     <Textarea
                         id="brand-description"
@@ -268,27 +229,25 @@ function InspectorForm({
                         placeholder={t("fields.description.placeholder")}
                         rows={3}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.description.hint")}</p>
                 </div>
 
                 {!isNew && (
-                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/40 bg-muted/30 p-3 text-xs">
+                    <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3">
                         <Stat label={t("stats.products")} value={formatNumber(draft.productCount, locale)} />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
-                    </div>
+                    </dl>
                 )}
             </div>
 
-            <p className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                <Sparkles className="size-3" aria-hidden="true" />
-                {isNew ? t("footer.newHint") : t("footer.editHint")}
-            </p>
-            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-border border-t px-4 py-3">
+                <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button variant="primary" type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
-                    <Save className="size-4" aria-hidden="true" />
+                <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={submitting || pristine || draft.name[locale]?.trim().length === 0}
+                >
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>
             </footer>
@@ -314,9 +273,19 @@ interface StatProps {
 
 function Stat({ label, value }: StatProps) {
     return (
-        <div className="flex flex-col">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground text-sm tabular-nums">{value}</span>
+        <div className="flex flex-col gap-0.5">
+            <dt className="text-meta text-muted-foreground">{label}</dt>
+            <dd className="font-medium text-foreground text-ui tabular-nums">{value}</dd>
         </div>
+    );
+}
+
+/** True when the draft's editable fields in `locale` (and the logo) still equal the saved row's. */
+function sameBrandFields(draft: AdminBrandDraft, saved: AdminBrandDraft, locale: Locale): boolean {
+    return (
+        (draft.name[locale] ?? "") === (saved.name[locale] ?? "") &&
+        (draft.slug[locale] ?? "") === (saved.slug[locale] ?? "") &&
+        (draft.description?.[locale] ?? "") === (saved.description?.[locale] ?? "") &&
+        draft.imageMediaId === saved.imageMediaId
     );
 }

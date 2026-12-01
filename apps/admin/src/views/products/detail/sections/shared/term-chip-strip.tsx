@@ -71,12 +71,12 @@ export function TermChipStrip({ attributeId, termIds, onChange, labels }: TermCh
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
+            <div className="flex items-center gap-2 text-muted-foreground text-meta">
                 <span>{labels.values}</span>
-                <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={selectAll}>
+                <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-meta" onClick={selectAll}>
                     {labels.selectAll}
                 </Button>
-                <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={selectNone}>
+                <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-meta" onClick={selectNone}>
                     {labels.selectNone}
                 </Button>
             </div>
@@ -164,7 +164,7 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
                 type="button"
                 onClick={onClick}
                 {...attributes}
-                className="rounded-md border border-border px-2 py-0.5 text-muted-foreground text-xs transition-colors hover:border-ring/40"
+                className="rounded-md border border-border px-2 py-0.5 text-muted-foreground text-meta transition-colors hover:border-ring/40"
             >
                 {label}
             </button>
@@ -177,7 +177,7 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
             style={style}
             {...attributes}
             className={cn(
-                "inline-flex items-center overflow-hidden rounded-md border border-primary/50 bg-primary/10 text-xs transition-colors",
+                "inline-flex items-center overflow-hidden rounded-md border border-primary/50 bg-primary/10 text-meta transition-colors",
                 isDragging && "opacity-70 ring-2 ring-primary/40",
             )}
         >

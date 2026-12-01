@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Locale } from "@raayti/shared/i18n";
-import { Boxes, ExternalLink, Eye, Save, Sparkles } from "lucide-react";
+import { Boxes, ExternalLink, Eye, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
@@ -26,7 +26,6 @@ import { formatDate, formatWithPattern, getActiveDateTimeConfig } from "#/lib/fo
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateProduct, useUpdateProduct } from "#/lib/products/mutations";
 import { useProduct, useSlugAvailability } from "#/lib/products/queries";
-import { cn } from "#/lib/utils";
 
 import { ConflictDialog } from "./conflict-dialog";
 import { Field, ToggleRow } from "./form-primitives";
@@ -299,12 +298,6 @@ export function ProductDetail({
         return sections;
     }, [t, isDigital, taxClassOptions, shippingClassOptions, savedProductId]);
 
-    const headerActions = (
-        <div className="flex items-center gap-2">
-            <SaveButton isNew={isNew} isMutating={isMutating} onSave={submit} />
-        </div>
-    );
-
     const initialMediaSeeds = useMemo(
         () => (initial?.images ?? []).map((img) => ({ id: img.mediaId, url: img.url, variants: img.variants })),
         [initial?.images],
@@ -316,19 +309,27 @@ export function ProductDetail({
             <MediaUrlMapProvider initial={initialMediaSeeds}>
                 <form onSubmit={onSubmit}>
                     <DetailPageShell
-                        title={<ProductTitle />}
+                        title={<ProductName />}
+                        badges={<ProductBadges />}
+                        back={{ href: "/products", label: t("backToList") }}
                         subtitle={
-                            initial?.updatedAt ? (
-                                <span className="text-muted-foreground text-xs">
-                                    {t.rich("lastEditedAt", {
-                                        date: formatDate(initial.updatedAt, locale),
-                                        time: formatWithPattern(initial.updatedAt, getActiveDateTimeConfig().timeFormat, locale),
-                                        stamp: (chunks) => <bdi>{chunks}</bdi>,
-                                    })}
-                                </span>
-                            ) : undefined
+                            <ProductSubtitle
+                                edited={
+                                    initial?.updatedAt
+                                        ? t.rich("lastEditedAt", {
+                                              date: formatDate(initial.updatedAt, locale),
+                                              time: formatWithPattern(
+                                                  initial.updatedAt,
+                                                  getActiveDateTimeConfig().timeFormat,
+                                                  locale,
+                                              ),
+                                              stamp: (chunks) => <bdi>{chunks}</bdi>,
+                                          })
+                                        : null
+                                }
+                            />
                         }
-                        headerActions={headerActions}
+                        primaryAction={<SaveButton isNew={isNew} isMutating={isMutating} onSave={submit} />}
                         mainSections={mainSections}
                         sidebarSections={sidebarSections}
                         storageKeyPrefix="products.detail.sections"
@@ -364,31 +365,47 @@ function useFormFromCtx() {
     return useFormContext<ProductDetailFormValues>();
 }
 
-/** Header title: name, SKU chip, type and status. Subscribes to just those four fields. */
-function ProductTitle() {
+/** Header title: the product name only (spec §4.5 — badges and the SKU sit beside and under it). */
+function ProductName() {
     const t = useTranslations("Products.detail");
+    const { control } = useFormFromCtx();
+    const name = useWatch({ control, name: "name" });
+    return (
+        <span className="block min-w-0 max-w-full truncate" title={name || undefined} dir="auto">
+            {name || t("untitled")}
+        </span>
+    );
+}
+
+/** At most two title badges: the status pill, plus a neutral type label when the product is not simple. */
+function ProductBadges() {
     const tStatus = useTranslations("ProductStatus");
     const tType = useTranslations("Products.detail.types");
     const { control } = useFormFromCtx();
-    const [name, sku, type, status] = useWatch({ control, name: ["name", "sku", "type", "status"] });
-
+    const [type, status] = useWatch({ control, name: ["type", "status"] });
     return (
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="min-w-0 max-w-full truncate" title={name || undefined} dir="auto">
-                {name || t("untitled")}
-            </span>
-            {sku !== null && sku.length > 0 ? (
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs">{sku}</span>
-            ) : null}
-            <span
-                className={cn(
-                    "rounded border border-border px-1.5 py-0.5 text-muted-foreground text-xs",
-                    type === "variable" && "border-info/40 text-info",
-                )}
-            >
-                {tType(type)}
-            </span>
+        <>
             <StatusBadge tone={statusTone[status]}>{tStatus(status)}</StatusBadge>
+            {type !== "simple" && <Badge>{tType(type)}</Badge>}
+        </>
+    );
+}
+
+/** Subtitle: the SKU (Latin, isolated LTR) and the last-edited stamp, separated by a middot. */
+function ProductSubtitle({ edited }: { edited: ReactNode }) {
+    const { control } = useFormFromCtx();
+    const sku = useWatch({ control, name: "sku" });
+    const hasSku = sku !== null && sku.length > 0;
+    if (!hasSku && edited === null) return null;
+    return (
+        <span className="flex flex-wrap items-center gap-x-1.5">
+            {hasSku && (
+                <bdi dir="ltr" className="font-mono text-meta">
+                    {sku}
+                </bdi>
+            )}
+            {hasSku && edited !== null && <span aria-hidden="true">·</span>}
+            {edited}
         </span>
     );
 }
@@ -403,12 +420,13 @@ function SaveButton({ isNew, isMutating, onSave }: { isNew: boolean; isMutating:
     return (
         <Button
             variant="primary"
+            size="sm"
             type="button"
             onClick={onSave}
             disabled={(!isDirty && !isNew) || isSubmitting}
-            className="min-w-28"
+            className="min-w-20"
         >
-            {isSubmitting ? <Spinner size="sm" /> : <Save className="size-3.5" aria-hidden="true" />}
+            {isSubmitting && <Spinner size="sm" />}
             {isNew ? t("actions.create") : t("actions.save")}
         </Button>
     );
@@ -429,7 +447,7 @@ function DirtyNavigationGuard() {
 function InnerSection({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-3 border-border border-t pt-5">
-            <h3 className="font-medium text-foreground text-sm">{title}</h3>
+            <h3 className="font-medium text-foreground text-ui">{title}</h3>
             {children}
         </section>
     );

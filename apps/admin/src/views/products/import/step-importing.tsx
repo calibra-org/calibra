@@ -220,11 +220,11 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 
     return (
-        <article className="rounded-lg border bg-card text-card-foreground shadow-xs">
+        <article className="rounded-lg border bg-card text-card-foreground">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                 <div className="flex flex-col gap-1">
-                    <h2 className="font-semibold text-lg">{t("title")}</h2>
-                    <p className="text-muted-foreground text-sm">
+                    <h2 className="font-semibold text-heading">{t("title")}</h2>
+                    <p className="text-muted-foreground text-ui">
                         <bdi>{row.original_filename}</bdi>
                     </p>
                 </div>
@@ -233,10 +233,10 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
 
             <section className="p-4 sm:p-5" aria-labelledby="import-progress-label">
                 <div className="flex items-baseline justify-between gap-2">
-                    <span id="import-progress-label" className="text-muted-foreground text-sm">
+                    <span id="import-progress-label" className="text-muted-foreground text-ui">
                         {t("processedOfTotal", { processed: fmt(row.processed_rows), total: fmt(row.total_rows) })}
                     </span>
-                    <span className="font-semibold text-2xl tabular-nums">{fmt(percent)}٪</span>
+                    <span className="font-semibold text-kpi tabular-nums">{fmt(percent)}٪</span>
                 </div>
                 <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
@@ -246,7 +246,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
                 </div>
                 <p
                     aria-live="polite"
-                    className={cn("mt-2 flex min-h-4 items-center gap-2 text-muted-foreground text-xs", !slow && "invisible")}
+                    className={cn("mt-2 flex min-h-4 items-center gap-2 text-muted-foreground text-meta", !slow && "invisible")}
                 >
                     <Spinner size="sm" />
                     {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
@@ -316,7 +316,7 @@ function NotifySlot({
         );
     }
     return (
-        <span className="flex h-8 items-center gap-1.5 text-muted-foreground text-xs">
+        <span className="flex h-8 items-center gap-1.5 text-muted-foreground text-meta">
             {permission === "granted" ? (
                 <Check className="size-3.5 text-success" aria-hidden />
             ) : (
@@ -358,7 +358,7 @@ function Counter({
 }): React.JSX.Element {
     return (
         <div className="flex flex-col gap-1">
-            <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+            <dt className="flex items-center gap-1.5 text-muted-foreground text-meta">
                 <span
                     aria-hidden
                     className={cn(
@@ -371,7 +371,7 @@ function Counter({
                 />
                 {label}
             </dt>
-            <dd className="font-semibold text-xl tabular-nums">{value}</dd>
+            <dd className="font-semibold text-heading tabular-nums">{value}</dd>
         </div>
     );
 }
@@ -381,7 +381,7 @@ function ConnectionPill({ state }: { state: "sse" | "polling" | "connecting" }):
     const label = t(state);
     const color = state === "sse" ? "bg-success" : state === "polling" ? "bg-warning" : "bg-muted-foreground";
     return (
-        <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+        <span className="flex items-center gap-1.5 text-muted-foreground text-meta">
             <span className={cn("size-1.5 rounded-full", color)} aria-hidden />
             {label}
         </span>

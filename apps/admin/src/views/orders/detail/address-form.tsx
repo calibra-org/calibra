@@ -170,7 +170,7 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
                 <button
                     type="button"
                     onClick={onCopyFromBilling}
-                    className="inline-flex w-fit items-center gap-1 text-link text-xs hover:underline"
+                    className="inline-flex w-fit items-center gap-1 text-link text-meta hover:underline"
                 >
                     <Copy className="size-3" aria-hidden="true" />
                     {tAction("copyBilling")}
@@ -261,7 +261,7 @@ function Field({ label, error, children }: { label: string; error: string | unde
         <div className="flex flex-col gap-1">
             <Label>{label}</Label>
             {children}
-            {error && <p className="text-danger text-xs">{error}</p>}
+            {error && <p className="text-danger text-meta">{error}</p>}
         </div>
     );
 }

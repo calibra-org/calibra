@@ -2,18 +2,19 @@
 
 import { toPersianDigits } from "@raayti/shared/digits";
 import type { Locale } from "@raayti/shared/i18n";
-import { ArrowLeft, Download, FileDown, History as HistoryIcon, Plus, Trash2 } from "lucide-react";
+import { Download, FileDown, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
-import { Badge } from "#/components/ui/badge";
+import { PageHeader } from "#/components/PageHeader";
+import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
 import { formatDateTime } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { Link } from "#/lib/i18n/navigation";
 
 import { formatBytes } from "./format-bytes";
 
@@ -31,7 +32,6 @@ export function ExportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsExport.history");
     const tDone = useTranslations("ProductsExport.done");
     const locale = useLocale() as Locale;
-    const router = useRouter();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [rows, setRows] = useState<ProductExportRow[] | null>(null);
@@ -60,23 +60,8 @@ export function ExportHistory(): React.JSX.Element {
     );
 
     return (
-        <section className="flex flex-col gap-6">
-            <header className="flex flex-col gap-3">
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit text-muted-foreground"
-                    onClick={() => router.push("/products" as never)}
-                >
-                    <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-                    {t("backToProducts")}
-                </Button>
-                <div className="flex items-center gap-2">
-                    <HistoryIcon className="size-5 text-muted-foreground" aria-hidden />
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                </div>
-                <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
-            </header>
+        <section className="flex flex-col gap-4">
+            <PageHeader title={t("title")} subtitle={t("subtitle")} back={{ href: "/products", label: t("backToProducts") }} />
 
             {loading ? (
                 <div className="flex flex-col gap-3">
@@ -88,60 +73,63 @@ export function ExportHistory(): React.JSX.Element {
                     icon={FileDown}
                     title={t("empty")}
                     description={t("emptyDescription")}
+                    className="rounded-lg border border-border bg-card"
                     action={
-                        <Button variant="primary" asChild>
+                        /** The one place an empty state keeps a primary: nothing else on this page is primary (spec §5.1 (3)). */
+                        <Button variant="primary" size="sm" asChild>
                             <Link href={"/products/export" as never}>
-                                <Plus className="size-4" aria-hidden />
+                                <Plus aria-hidden />
                                 {t("emptyCta")}
                             </Link>
                         </Button>
                     }
                 />
             ) : (
-                <div className="overflow-x-auto rounded-md border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
+                <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                    <table className="w-full text-ui">
+                        <thead className="text-meta text-muted-foreground">
+                            <tr className="h-8 border-border border-b">
+                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.file")}
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
+                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.date")}
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
+                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.status")}
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
+                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.rows")}
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
+                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.size")}
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-end font-medium">
+                                <th scope="col" className="px-3 pe-4 text-end font-medium">
                                     {t("col.actions")}
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
                             {rows.map((row) => (
-                                <tr key={row.id} className="border-t hover:bg-muted/30">
-                                    <td className="px-3 py-2 font-medium">
+                                <tr
+                                    key={row.id}
+                                    className="h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0"
+                                >
+                                    <td className="max-w-64 truncate ps-4 pe-3 font-medium">
                                         <Link href={`/products/export?id=${row.id}` as never} className="hover:underline">
                                             {row.original_filename}
                                         </Link>
                                     </td>
-                                    <td className="px-3 py-2 text-muted-foreground">
+                                    <td className="whitespace-nowrap px-3 text-muted-foreground">
                                         {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
                                     </td>
-                                    <td className="px-3 py-2">
-                                        <Badge variant={statusVariant(row.status)} className="text-[10px]">
-                                            {tDone(`headline.${row.status}`)}
-                                        </Badge>
+                                    <td className="px-3">
+                                        <StatusBadge tone={statusTone(row.status)}>{tDone(`headline.${row.status}`)}</StatusBadge>
                                     </td>
-                                    <td className="px-3 py-2">{fmt(row.processed_rows)}</td>
-                                    <td className="px-3 py-2">{formatBytes(row.file_size_bytes, fmt)}</td>
-                                    <td className="px-3 py-2">
-                                        <div className="flex items-center justify-end gap-1">
+                                    <td className="px-3 tabular-nums">{fmt(row.processed_rows)}</td>
+                                    <td className="px-3 tabular-nums">{formatBytes(row.file_size_bytes, fmt)}</td>
+                                    <td className="ps-3 pe-4">
+                                        <div className="flex items-center justify-end gap-0.5">
                                             {row.is_downloadable ? (
                                                 /**
                                                  * Click hands off to `getExport` to mint a fresh
@@ -151,7 +139,7 @@ export function ExportHistory(): React.JSX.Element {
                                                  * single round-trip.
                                                  */
                                                 <IconButton
-                                                    variant="ghost"
+                                                    size="xs"
                                                     aria-label={t("col.download")}
                                                     onClick={async () => {
                                                         const response = await getExport(row.id, locale);
@@ -167,16 +155,16 @@ export function ExportHistory(): React.JSX.Element {
                                                         link.remove();
                                                     }}
                                                 >
-                                                    <Download className="size-4" aria-hidden />
+                                                    <Download aria-hidden />
                                                 </IconButton>
                                             ) : null}
                                             <IconButton
-                                                variant="ghost"
+                                                size="xs"
                                                 tone="danger"
                                                 aria-label={t("col.delete")}
                                                 onClick={() => handleDelete(row.id)}
                                             >
-                                                <Trash2 className="size-4" aria-hidden />
+                                                <Trash2 aria-hidden />
                                             </IconButton>
                                         </div>
                                     </td>
@@ -190,9 +178,10 @@ export function ExportHistory(): React.JSX.Element {
     );
 }
 
-function statusVariant(status: ProductExportRow["status"]): "default" | "secondary" | "destructive" | "outline" {
-    if (status === "completed") return "default";
-    if (status === "completed_with_errors") return "secondary";
-    if (status === "failed") return "destructive";
-    return "outline";
+/** One status, one tone (spec §6.7): a dot pill, never a filled badge. */
+function statusTone(status: ProductExportRow["status"]): StatusTone {
+    if (status === "completed") return "success";
+    if (status === "completed_with_errors") return "warning";
+    if (status === "failed") return "danger";
+    return "info";
 }

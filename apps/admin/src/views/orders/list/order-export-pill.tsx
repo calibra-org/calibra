@@ -32,7 +32,7 @@ export function OrderExportPill({ row, canDownload, locale, onDownload, onDismis
         <output
             aria-live="polite"
             className={cn(
-                "flex h-9 items-center gap-2 rounded-full border bg-card ps-3 pe-1 text-sm shadow-xs",
+                "flex h-7 items-center gap-2 rounded-md border border-border bg-card ps-2.5 pe-0.5 text-ui",
                 row.status === "failed" && "border-danger/40",
             )}
         >

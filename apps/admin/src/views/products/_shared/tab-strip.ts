@@ -7,4 +7,4 @@ export const tabStripClass =
     "overflow-x-auto [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_left,transparent,#000_1.5rem)] max-sm:rtl:[mask-image:linear-gradient(to_right,transparent,#000_1.5rem)]";
 
 /** Lets the tab list size to its content inside {@link tabStripClass} while still spanning the row. */
-export const tabStripListClass = "h-10 w-max min-w-full gap-6 px-0";
+export const tabStripListClass = "h-9 w-max min-w-full gap-5 px-0";

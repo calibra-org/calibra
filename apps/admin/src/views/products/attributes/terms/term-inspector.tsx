@@ -4,17 +4,18 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
-import { Plus, Save, Sparkles, Tag as TagIcon, Trash2, Wand2, X } from "#/icons";
+import { List, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm, LocalizedString } from "#/lib/types";
 
+import { inspectorPanelClassName } from "../../_taxonomy-shared/inspector-surface";
 import { SlugInput } from "../../_taxonomy-shared/slug-input";
 import { slugify } from "../../_taxonomy-shared/slugify";
+import { WorkbenchInspectorIdle } from "../../_taxonomy-shared/workbench-list-parts";
 
 /**
  * Term shape the inspector edits. `description` is local-only today (mirrors tags / brands);
@@ -31,25 +32,28 @@ interface TermInspectorProps {
     locale: Locale;
     submitting: boolean;
     onDraftChange: (draft: AdminAttributeTermDraft) => void;
-    onCreateNew: () => void;
     onSave: (draft: AdminAttributeTermDraft) => void;
     onDelete: (id: number) => void;
     onClose: () => void;
 }
 
+/**
+ * The workbench inspector (design-system spec §6.4, shaped like the tag inspector): idle it is one
+ * quiet line; creating or editing, its commit is the view's primary and the header's "Add term"
+ * demotes to an outline (§5.1 (4)).
+ */
 export function TermInspector({
     draft,
     selected,
     locale,
     submitting,
     onDraftChange,
-    onCreateNew,
     onSave,
     onDelete,
     onClose,
 }: TermInspectorProps) {
     const t = useTranslations("AttributeTerms.inspector");
-    if (draft === null) return <InspectorEmpty onCreate={onCreateNew} />;
+    if (draft === null) return <WorkbenchInspectorIdle icon={List}>{t("empty.idle")}</WorkbenchInspectorIdle>;
     return (
         <InspectorForm
             key={draft.id}
@@ -63,33 +67,6 @@ export function TermInspector({
             onDelete={onDelete}
             onClose={onClose}
         />
-    );
-}
-
-interface InspectorEmptyProps {
-    onCreate: () => void;
-}
-
-function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
-    const t = useTranslations("AttributeTerms.inspector.empty");
-    return (
-        <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed bg-card/40 p-8 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-link">
-                <TagIcon className="size-6" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col gap-1">
-                <h2 className="font-semibold text-foreground text-lg">{t("title")}</h2>
-                <p className="max-w-sm text-muted-foreground text-sm">{t("subtitle")}</p>
-            </div>
-            <Button onClick={onCreate}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t("cta")}
-            </Button>
-            <ul className="mt-4 flex flex-col gap-2 text-muted-foreground text-xs">
-                <li>{t("tip1")}</li>
-                <li>{t("tip2")}</li>
-            </ul>
-        </div>
     );
 }
 
@@ -108,6 +85,13 @@ interface InspectorFormProps {
 function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, onSave, onDelete, onClose }: InspectorFormProps) {
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
+    /** A pristine edit has nothing to commit: Save stays disabled (secondary) until a field changes (spec §5.1 (9)). */
+    const pristine =
+        !isNew &&
+        selected !== null &&
+        (draft.name[locale] ?? "") === (selected.name[locale] ?? "") &&
+        draft.slug === selected.slug &&
+        (draft.description?.[locale] ?? "") === (selected.description?.[locale] ?? "");
 
     useEffect(() => {
         if (slugTouched) return;
@@ -136,47 +120,31 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     };
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="flex h-full flex-col gap-5 rounded-2xl border border-border/60 bg-card p-5 shadow-sm"
-        >
-            <header className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                        <Badge variant={isNew ? "default" : "secondary"} className="font-medium uppercase tracking-wide">
-                            {isNew ? t("badgeNew") : t("badgeEdit")}
-                        </Badge>
-                        {!isNew && selected !== null && (
-                            <span className="truncate text-muted-foreground text-xs">
-                                {t("inspecting", { name: selected.name[locale] || t("untitled") })}
-                            </span>
-                        )}
-                    </div>
-                    <h2 className="truncate font-semibold text-foreground text-lg">
-                        {draft.name[locale] || t("untitledHeader")}
-                    </h2>
-                </div>
-                <div className="flex items-center gap-1">
+        <form onSubmit={handleSubmit} className={inspectorPanelClassName("card")}>
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b ps-4 pe-2">
+                <h2 className="min-w-0 truncate font-semibold text-body text-foreground">
+                    {isNew ? t("newTitle") : draft.name[locale] || t("untitledHeader")}
+                </h2>
+                <div className="flex shrink-0 items-center gap-0.5">
                     {!isNew && (
                         <IconButton
                             type="button"
-                            variant="ghost"
                             size="sm"
                             tone="danger"
                             aria-label={t("deleteAria")}
                             onClick={() => onDelete(draft.id)}
                         >
-                            <Trash2 className="size-4" aria-hidden="true" />
+                            <Trash2 aria-hidden="true" />
                         </IconButton>
                     )}
-                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
-                        <X className="size-4" aria-hidden="true" />
+                    <IconButton type="button" size="sm" aria-label={t("close")} onClick={onClose}>
+                        <X aria-hidden="true" />
                     </IconButton>
                 </div>
             </header>
 
-            <div className="grid gap-4">
-                <div className="grid gap-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="term-name">{t("fields.name.label")}</Label>
                     <Input
                         id="term-name"
@@ -186,24 +154,24 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         autoComplete="off"
                         autoFocus={isNew}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.name.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="term-slug">{t("fields.slug.label")}</Label>
                         {slugTouched && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
                                     onDraftChange({ ...draft, slug: slugify(draft.name[locale] ?? "") });
                                 }}
-                                className="inline-flex items-center gap-1 text-link text-xs hover:underline"
                             >
-                                <Wand2 className="size-3" aria-hidden="true" />
+                                <Wand2 aria-hidden="true" />
                                 {t("fields.slug.regenerate")}
-                            </button>
+                            </Button>
                         )}
                     </div>
                     <SlugInput
@@ -212,10 +180,10 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         onChange={handleSlugChange}
                         placeholder={t("fields.slug.placeholder")}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
+                    <p className="text-muted-foreground text-meta">{t("fields.slug.hint")}</p>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="flex flex-col gap-1.5">
                     <Label htmlFor="term-description">{t("fields.description.label")}</Label>
                     <Textarea
                         id="term-description"
@@ -224,26 +192,24 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         placeholder={t("fields.description.placeholder")}
                         rows={3}
                     />
-                    <p className="text-muted-foreground text-xs">{t("fields.description.hint")}</p>
                 </div>
 
                 {!isNew && (
-                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-border/40 bg-muted/30 p-3 text-xs">
+                    <dl className="grid grid-cols-1 gap-3 rounded-md bg-muted/50 p-3">
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
-                    </div>
+                    </dl>
                 )}
             </div>
 
-            <p className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                <Sparkles className="size-3" aria-hidden="true" />
-                {isNew ? t("footer.newHint") : t("footer.editHint")}
-            </p>
-            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-border border-t px-4 py-3">
+                <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button variant="primary" type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
-                    <Save className="size-4" aria-hidden="true" />
+                <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={submitting || pristine || draft.name[locale]?.trim().length === 0}
+                >
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>
             </footer>
@@ -258,9 +224,9 @@ interface StatProps {
 
 function Stat({ label, value }: StatProps) {
     return (
-        <div className="flex flex-col">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground text-sm tabular-nums">{value}</span>
+        <div className="flex flex-col gap-0.5">
+            <dt className="text-meta text-muted-foreground">{label}</dt>
+            <dd className="font-medium text-foreground text-ui tabular-nums">{value}</dd>
         </div>
     );
 }
