@@ -354,6 +354,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/pages/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Content page index (public)
+         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes.
+         */
+        get: operations["storefrontPagesIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/pages/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sitemap data (public)
+         * @description Live, indexable pages with `lastmod`, and the shop's primary origin. Cached.
+         */
+        get: operations["storefrontPagesSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A content page (public)
+         * @description A live page's published body (never a draft) with its refs resolved for the request locale, its SEO and the shop's business address. 404 for a draft, hidden, trashed or unknown page (never cached: the id is checked against the cached index first). Slide schedules apply per request.
+         */
+        get: operations["storefrontPagesShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/sessions": {
         parameters: {
             query?: never;
@@ -588,6 +702,246 @@ export interface paths {
          * @description Publishes a copy of the version as a NEW version (`source: restore`) and resets the draft to it. History is never rewritten: undoing a rollback is restoring the previous number. Audited.
          */
         post: operations["composerVersionsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Content pages
+         * @description The shop's content pages (not trashed), newest edit first: the editor's page switcher.
+         */
+        get: operations["composerPagesIndex"];
+        put?: never;
+        /**
+         * Create a content page
+         * @description From a preset, like the admin's create. Needs the edit lock. Audited `composer.page.create`.
+         */
+        post: operations["composerPagesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A content page's draft
+         * @description The page draft (its own revision and hash), its meta and its refs resolved for the request locale. 404 `E_PAGE_NOT_FOUND`, 409 `E_PAGE_TRASHED`.
+         */
+        get: operations["composerPagesDesignShow"];
+        /**
+         * Autosave a content page
+         * @description Validated against the content page (40 sections, 192 KB, section ids clear of the main draft's site ids). Links the stored draft already had whose target is gone are a `link_missing` warning; a new link to a missing target is 422. Same canonical document = no-op. Needs the edit lock and the page's `base_revision` (409 `E_COMPOSER_STALE`).
+         */
+        put: operations["composerPagesDesignUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/design/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard a content page's changes
+         * @description Resets the draft to the live version (a page never published keeps its draft).
+         */
+        post: operations["composerPagesDesignDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a content page
+         * @description The draft goes live as a new version. The first publish makes the page visible; `show` makes a hidden page visible. `design_base_revision` publishes the main design in the same transaction (both or neither). `publish_at` schedules instead. Refused (422) while the page is empty, holds `⟦…⟧` placeholders in a locale it has a title in (`E_PAGE_NOT_PUBLISHABLE` + `issues`), or has no Persian title (`E_PAGE_TITLE_REQUIRED`).
+         */
+        post: operations["composerPagesPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled publish
+         * @description Clears the page's scheduled publish (nothing happens when none is set).
+         */
+        delete: operations["composerPagesUnschedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A content page's versions
+         * @description Newest first (TableView: `page`, `limit` ≤ 100, `sort[]=number|created_at|id`).
+         */
+        get: operations["composerPagesVersionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One content page version
+         * @description The version's document with its refs resolved (the editor's read-only preview).
+         */
+        get: operations["composerPagesVersionsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/pages/{id}/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll a content page back to a version
+         * @description Publishes a copy of the version as a new version (`source: restore`) and resets the draft to it.
+         */
+        post: operations["composerPagesVersionsRestore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4006,6 +4360,94 @@ export interface components {
             refs: components["schemas"]["ComposerResolvedRefs"];
         };
         /**
+         * StorefrontPageIndex
+         * @description Live content pages' current slugs, and their old slugs (each redirects to its page).
+         */
+        StorefrontPageIndex: {
+            pages: {
+                id: number;
+                slug: string;
+            }[];
+            /** @description Old slug → page id. */
+            redirects: {
+                [key: string]: number;
+            };
+        };
+        /** StorefrontPageSitemap */
+        StorefrontPageSitemap: {
+            /** @description The shop's primary origin (no trailing slash). */
+            base_url: string;
+            /** @description Live, indexable pages. */
+            entries: {
+                slug: string;
+                has_en: boolean;
+                /** Format: date-time */
+                lastmod: string;
+            }[];
+        };
+        /**
+         * ComposerLocalizedText
+         * @description Plain text per storefront locale; `fa` is primary and `en` falls back to it.
+         */
+        ComposerLocalizedText: {
+            fa: string;
+            en?: string;
+        };
+        /**
+         * PageSeo
+         * @description SEO title and description per locale (`null` = use the page title / an excerpt).
+         */
+        PageSeo: {
+            fa: {
+                title: string | null;
+                description: string | null;
+            };
+            en: {
+                title: string | null;
+                description: string | null;
+            };
+        };
+        /**
+         * StorefrontBusinessAddress
+         * @description The shop's address from General settings (shown by the `contact_details` section).
+         */
+        StorefrontBusinessAddress: {
+            address_1: string | null;
+            address_2: string | null;
+            city: string | null;
+            state: string | null;
+            postcode: string | null;
+        };
+        /**
+         * PageDocument
+         * @description One content page's body: the template's content page composition (`zones.main`, sections like `bazaar.page_heading`, `bazaar.rich_text`, `bazaar.faq`, …). The theme and the site-wide footer come from the design.
+         */
+        PageDocument: {
+            /** @enum {integer} */
+            schema: 1;
+            template: string;
+            page: components["schemas"]["PageComposition"];
+        };
+        /**
+         * StorefrontPage
+         * @description A live content page's published body and meta. Never a draft.
+         */
+        StorefrontPage: {
+            id: number;
+            slug: string;
+            title: components["schemas"]["ComposerLocalizedText"];
+            seo: components["schemas"]["PageSeo"];
+            noindex: boolean;
+            /** @description The page has an English title (an English URL and sitemap entry). */
+            has_en: boolean;
+            og_image: null | components["schemas"]["ComposerMediaRef"];
+            /** Format: date-time */
+            published_at: string;
+            business_address: null | components["schemas"]["StorefrontBusinessAddress"];
+            document: components["schemas"]["PageDocument"];
+            refs: components["schemas"]["ComposerResolvedRefs"];
+        };
+        /**
          * ComposerUser
          * @description The editor's identity — always an owner of the shop (the name other editors see on the lock).
          */
@@ -4129,6 +4571,121 @@ export interface components {
             document: components["schemas"]["DesignDocument"];
             revision: number;
         };
+        /**
+         * PageDisplayStatus
+         * @description A content page's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a publish is scheduled), `draft` (never published), `hidden` (published, "Visible on store" off), `published` (live).
+         * @enum {string}
+         */
+        PageDisplayStatus: "draft" | "published" | "hidden" | "scheduled" | "trashed";
+        /**
+         * ComposerPageSummary
+         * @description A content page as the editor's page switcher lists it.
+         */
+        ComposerPageSummary: {
+            id: number;
+            /** @description The current slug, decoded. */
+            slug: string;
+            title: components["schemas"]["ComposerLocalizedText"];
+            visible: boolean;
+            display_status: components["schemas"]["PageDisplayStatus"];
+            has_unpublished_changes: boolean;
+            /** Format: date-time */
+            scheduled_publish_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** ComposerPageCreate */
+        ComposerPageCreate: {
+            /** @enum {string} */
+            preset: "blank" | "about" | "contact" | "faq" | "terms" | "privacy" | "returns" | "shipping" | "landing";
+            title: {
+                fa: string;
+                /** @description Seeds English copy too. */
+                en?: string | null;
+            };
+        };
+        /**
+         * ComposerPageMeta
+         * @description The page summary plus what the editor's hints and publish dialog read.
+         */
+        ComposerPageMeta: components["schemas"]["ComposerPageSummary"] & {
+            /** @description The preset the page was created from (`terms`…). */
+            preset: string | null;
+            seo: components["schemas"]["PageSeo"];
+            /** Format: date-time */
+            published_at: string | null;
+        };
+        /**
+         * ComposerPageDraft
+         * @description A content page's private draft as the editor gets it.
+         */
+        ComposerPageDraft: {
+            page: components["schemas"]["ComposerPageMeta"];
+            document: components["schemas"]["PageDocument"];
+            refs: components["schemas"]["ComposerResolvedRefs"];
+            revision: number;
+            hash: string;
+            published_version_id: number | null;
+        };
+        /** ComposerPageDraftWrite */
+        ComposerPageDraftWrite: {
+            document: components["schemas"]["PageDocument"];
+            base_revision: number;
+        };
+        /** ComposerPageSaveResult */
+        ComposerPageSaveResult: {
+            document: components["schemas"]["PageDocument"];
+            revision: number;
+            hash: string;
+            has_unpublished_changes: boolean;
+            /** @description Saved, shown as hints (`link_unpublished`, `link_missing`, …). */
+            warnings: components["schemas"]["ComposerIssue"][];
+        };
+        /** ComposerPagePublish */
+        ComposerPagePublish: {
+            /** @description The page draft revision. */
+            base_revision: number;
+            note?: string | null;
+            /** @description Also make a hidden page visible ("Publish and show"). */
+            show?: boolean;
+            /** @description Also publish the main design draft (theme, footer) in the same transaction. */
+            design_base_revision?: number;
+            /**
+             * Format: date-time
+             * @description Schedule the publish instead (an instant in the future, with its offset).
+             */
+            publish_at?: string | null;
+        };
+        /** ComposerPageVersion */
+        ComposerPageVersion: {
+            id: number;
+            page_id: number;
+            number: number;
+            /** @enum {string} */
+            source: "publish" | "restore" | "schedule";
+            restored_from_id: number | null;
+            note: string | null;
+            published_by: null | {
+                id: number;
+                name: string;
+            };
+            /** Format: date-time */
+            published_at: string;
+            is_current: boolean;
+        };
+        /** ComposerPagePublishResult */
+        ComposerPagePublishResult: {
+            page: components["schemas"]["ComposerPageSummary"];
+            /** @description The live version (`null` when the publish was scheduled). */
+            version: null | components["schemas"]["ComposerPageVersion"];
+            /** @description The design version published with it, if any. */
+            design_version_id: number | null;
+        };
+        /** ComposerPageVersionDetail */
+        ComposerPageVersionDetail: components["schemas"]["ComposerPageVersion"] & {
+            document: components["schemas"]["PageDocument"];
+            refs: components["schemas"]["ComposerResolvedRefs"];
+        };
         /** ComposerLockHolder */
         ComposerLockHolder: {
             user_id: number;
@@ -4160,13 +4717,13 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */
             v?: 1;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "deals" | "page" | "search" | "url" | "path";
             id?: number;
             /** @enum {string} */
             key?: "home" | "products" | "categories" | "brands" | "search" | "cart" | "account" | "orders" | "wishlist" | "login";
@@ -4194,7 +4751,7 @@ export interface components {
             /** @description Stable target key (`category:12`, `page:cart`, `deals`). */
             key: string;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "deals" | "page" | "search" | "url" | "path";
             link: components["schemas"]["LinkValue"];
             label: string;
             secondary: string | null;
@@ -4249,14 +4806,6 @@ export interface components {
             category: null | {
                 slug: string;
             };
-        };
-        /**
-         * ComposerLocalizedText
-         * @description Plain text per storefront locale; `fa` is primary and `en` falls back to it.
-         */
-        ComposerLocalizedText: {
-            fa: string;
-            en?: string;
         };
         /**
          * ComposerSlide
@@ -6479,6 +7028,84 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    storefrontPagesIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPageIndex"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPagesSitemap: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPageSitemap"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPagesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPage"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     composerSessionsStore: {
         parameters: {
             query?: never;
@@ -6900,6 +7527,512 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             /** @description Locked — another editor holds the edit lock, or this tab holds none. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageSummary"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    composerPagesStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComposerPageCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageSummary"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description This tab holds no edit lock. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesDesignShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageDraft"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    composerPagesDesignUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComposerPageDraftWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved (or unchanged). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageSaveResult"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The page document is larger than 192 KB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description This tab holds no edit lock. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesDesignDiscard: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    base_revision: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageDraft"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description This tab holds no edit lock. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesPublish: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComposerPagePublish"];
+            };
+        };
+        responses: {
+            /** @description Published (or scheduled). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPagePublishResult"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description This tab holds no edit lock. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesUnschedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description This tab holds no edit lock. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    composerPagesVersionsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageVersion"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    composerPagesVersionsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageVersionDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    composerPagesVersionsRestore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time. */
+                "X-Composer-Tab": components["parameters"]["ComposerTabHeader"];
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    base_revision: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerPageDraft"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description This tab holds no edit lock. */
             423: {
                 headers: {
                     [name: string]: unknown;
