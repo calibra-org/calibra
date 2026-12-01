@@ -2,20 +2,28 @@ title: StorefrontPage
 type: object
 description: A live content page's published body and meta. Never a draft.
 additionalProperties: false
-required: [id, slug, title, seo, noindex, has_en, og_image, published_at, business_address, document, refs]
+required: [id, slug, title, seo, noindex, has_en, preset, og_image, published_at, business_address, document, refs]
 properties:
     id: { type: integer }
     slug: { type: string }
     title: { $ref: "./ComposerLocalizedText.yaml" }
     seo: { $ref: "./PageSeo.yaml" }
     noindex: { type: boolean }
-    has_en: { type: boolean, description: "The page has an English title (an English URL and sitemap entry)." }
+    has_en:
+        type: boolean
+        description: >
+            The page has an English version (an English URL, canonical and sitemap entry): an English title
+            AND English copy in the live version.
+    preset:
+        type: [string, "null"]
+        description: "The starter the page was made from (`about`, `contact`…); it picks the structured-data type."
     og_image:
         anyOf:
             - type: "null"
             - $ref: "./ComposerMediaRef.yaml"
     published_at: { type: string, format: date-time }
     business_address:
+        description: The shop's address, only when the page shows it (a shown contact section with the address on).
         anyOf:
             - type: "null"
             - $ref: "./StorefrontBusinessAddress.yaml"

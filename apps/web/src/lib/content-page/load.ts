@@ -99,7 +99,7 @@ export const loadContentPage = cache(async (id: number, edit: EditState | null):
         publishedAt: page.published_at,
         businessAddress: page.business_address,
         ogImageId: page.og_image?.media_id ?? null,
-        preset: null,
+        preset: page.preset,
         document: page.document,
         refs: page.refs,
     };

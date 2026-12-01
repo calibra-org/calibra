@@ -4438,11 +4438,14 @@ export interface components {
             title: components["schemas"]["ComposerLocalizedText"];
             seo: components["schemas"]["PageSeo"];
             noindex: boolean;
-            /** @description The page has an English title (an English URL and sitemap entry). */
+            /** @description The page has an English version (an English URL, canonical and sitemap entry): an English title AND English copy in the live version. */
             has_en: boolean;
+            /** @description The starter the page was made from (`about`, `contact`…); it picks the structured-data type. */
+            preset: string | null;
             og_image: null | components["schemas"]["ComposerMediaRef"];
             /** Format: date-time */
             published_at: string;
+            /** @description The shop's address, only when the page shows it (a shown contact section with the address on). */
             business_address: null | components["schemas"]["StorefrontBusinessAddress"];
             document: components["schemas"]["PageDocument"];
             refs: components["schemas"]["ComposerResolvedRefs"];

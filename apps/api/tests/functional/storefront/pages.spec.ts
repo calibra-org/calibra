@@ -144,6 +144,7 @@ test.group("Storefront content pages", (group) => {
             "seo",
             "noindex",
             "has_en",
+            "preset",
             "og_image",
             "published_at",
             "business_address",
@@ -158,6 +159,7 @@ test.group("Storefront content pages", (group) => {
         assert.property(body.refs.media, String(image.id));
         assert.equal(body.business_address.postcode, "1234567890");
         assert.isFalse(body.has_en);
+        assert.equal(body.preset, "contact");
     });
 
     test("404 for a draft, a hidden, a trashed, an unknown and a foreign page — and a 404 leaves no cache entry", async ({

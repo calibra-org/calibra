@@ -59,6 +59,7 @@ export interface StorefrontPagePayload {
     seo: Record<"fa" | "en", { title: string | null; description: string | null }>;
     noindex: boolean;
     has_en: boolean;
+    preset: string | null;
     og_image: { media_id: number } | null;
     published_at: string;
     business_address: StorefrontBusinessAddress | null;
@@ -152,6 +153,7 @@ async function pageUncached(id: number, locale: string): Promise<StorefrontPageP
         },
         noindex: page.noindex,
         has_en: hasEn,
+        preset: page.preset,
         og_image: page.ogImageId !== null && refs.media[String(page.ogImageId)] ? { media_id: Number(page.ogImageId) } : null,
         published_at: (page.publishedAt ?? version.createdAt).toISO()!,
         business_address: address,
