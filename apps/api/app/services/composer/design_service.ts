@@ -137,10 +137,17 @@ export async function writeDraft(design: StorefrontDesign, document: DesignDocum
     return true;
 }
 
-/** Which pages and what kind of change a save carried (the audit summary, never the document). */
-export function changeSummary(before: DesignDocument, after: DesignDocument): { pages: string[]; theme: boolean } {
+/**
+ * Which pages and what kind of change a save carried (the audit summary, never the document):
+ * pages touched, the theme, and the site-wide regions (the footer).
+ */
+export function changeSummary(before: DesignDocument, after: DesignDocument): { pages: string[]; theme: boolean; site: boolean } {
     const pages = Object.keys(after.pages).filter((key) => canonicalJson(after.pages[key]) !== canonicalJson(before.pages[key]));
-    return { pages, theme: canonicalJson(after.theme) !== canonicalJson(before.theme) };
+    return {
+        pages,
+        theme: canonicalJson(after.theme) !== canonicalJson(before.theme),
+        site: canonicalJson(after.site) !== canonicalJson(before.site),
+    };
 }
 
 export async function publishedVersion(design: StorefrontDesign): Promise<StorefrontDesignVersion | null> {

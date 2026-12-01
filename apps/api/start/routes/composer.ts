@@ -16,6 +16,7 @@ const VersionsController = () => import("#controllers/composer/versions_controll
 const LockController = () => import("#controllers/composer/lock_controller");
 const LibraryController = () => import("#controllers/composer/library_controller");
 const LegacyBannersController = () => import("#controllers/composer/legacy_banners_controller");
+const SealsController = () => import("#controllers/composer/seals_controller");
 const StorefrontDesignController = () => import("#controllers/storefront/design_controller");
 const LinksController = () => import("#controllers/admin/links_controller");
 const AdminComposerController = () => import("#controllers/admin/composer_controller");
@@ -69,6 +70,7 @@ router
                 router.get("/pickers/categories", [LibraryController, "categories"]).as("composer.pickers.categories");
                 router.get("/links/search", [LinksController, "search"]).as("composer.links.search");
                 router.get("/links/resolve", [LinksController, "resolve"]).as("composer.links.resolve");
+                router.post("/seals/parse", [SealsController, "parse"]).as("composer.seals.parse").use(composerWriteLimiter);
                 router.get("/samples", [LibraryController, "samples"]).as("composer.samples");
                 router.get("/legacy-slides", [LegacyBannersController, "index"]).as("composer.legacy_slides");
                 router.get("/media", [LibraryController, "media"]).as("composer.media.index");

@@ -196,6 +196,9 @@ paths:
             $ref: "./storefront/paths/composer/links-resolve.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/seals/parse:
+        post:
+            $ref: "./storefront/paths/composer/seals-parse.post.yaml"
     /api/v1/composer/samples:
         get:
             $ref: "./storefront/paths/composer/samples.get.yaml"

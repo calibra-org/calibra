@@ -265,7 +265,8 @@
             "stale": "This design was changed somewhere else. The latest version was loaded.",
             "invalid": "Some of these changes can't be saved.",
             "too_large": "This design is too large to save.",
-            "version_not_found": "Version not found."
+            "version_not_found": "Version not found.",
+            "seal_unrecognized": "This doesn't look like the seal's official code. Paste the code the provider gave you, or type the identifiers."
         }
     },
     "order": {

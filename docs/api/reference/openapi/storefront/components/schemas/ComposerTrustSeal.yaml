@@ -1,0 +1,17 @@
+title: ComposerTrustSeal
+type: object
+description: >
+    A trust seal's identifiers, read out of a pasted official snippet, plus the provider's
+    verification page the storefront links to. eNamad: `id` digits + `code` (`Code=`); Samandehi:
+    `id` digits + `code` (the verify `p=`); Ecunion: `id` the registered domain + `code` the token.
+required: [provider, id, code, verify_url]
+properties:
+    provider:
+        type: string
+        enum: [enamad, samandehi, ecunion]
+    id: { type: string }
+    code: { type: string }
+    verify_url:
+        type: string
+        format: uri
+        description: Built from a fixed per-provider template (`https://trustseal.enamad.ir/?id=…&Code=…`, `https://logo.samandehi.ir/Verify.aspx?id=…&p=…`, `https://ecunion.ir/verify/<domain>?token=…`).
