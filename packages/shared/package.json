@@ -49,10 +49,15 @@
         "./delivery-estimate": {
             "types": "./src/delivery-estimate.ts",
             "import": "./src/delivery-estimate.ts"
+        },
+        "./composer-target": {
+            "types": "./src/composer-target.ts",
+            "import": "./src/composer-target.ts"
         }
     },
     "scripts": {
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "test": "vitest --run"
     },
     "dependencies": {
         "@mohammadxali/jalaali-js": "catalog:",
@@ -62,6 +67,7 @@
     "devDependencies": {
         "@calibra/typescript-config": "workspace:*",
         "@types/node": "catalog:",
-        "typescript": "catalog:"
+        "typescript": "catalog:",
+        "vitest": "catalog:"
     }
 }
