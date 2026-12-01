@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { type ReactNode, useEffect, useState } from "react";
 
 import { keys } from "./keys";
-import { DEFAULT_GC_MS, DEFAULT_STALE_MS, shouldRefetchAfterHidden } from "./query-policy";
+import { DEFAULT_STALE_MS, queryGcMs, shouldRefetchAfterHidden } from "./query-policy";
+import { onCartRevisit } from "./router-freshness";
 import { SessionSeed, type ShopSeed } from "./session-seed";
 
 export type { ShopSeed } from "./session-seed";
@@ -14,7 +15,8 @@ export type { ShopSeed } from "./session-seed";
  *
  * - Reads stay fresh for {@link DEFAULT_STALE_MS} (a hook may say longer: the cart, favourites and
  *   session never go stale on their own, cities never at all) and unused entries are kept for
- *   {@link DEFAULT_GC_MS}, so listings and rails come back intact after a long trip away.
+ *   `DEFAULT_GC_MS`, so listings and rails come back intact after a long trip away (in the
+ *   browser; a server render's client never schedules a collection timer, see `queryGcMs`).
  * - No refetch on window focus (a storm of reads every time the shopper switches apps); a refetch on
  *   reconnect only for what is already stale. One retry.
  * - Mutations never retry (a write is not idempotent from here) and never re-render the page: they
@@ -25,7 +27,7 @@ export function createShopQueryClient(): QueryClient {
         defaultOptions: {
             queries: {
                 staleTime: DEFAULT_STALE_MS,
-                gcTime: DEFAULT_GC_MS,
+                gcTime: queryGcMs(typeof window === "undefined"),
                 retry: 1,
                 refetchOnWindowFocus: false,
                 refetchOnReconnect: true,
@@ -36,8 +38,9 @@ export function createShopQueryClient(): QueryClient {
 }
 
 /**
- * Re-read the cart when the tab comes back after being hidden for 5+ minutes: the shopper may have
- * changed it in another tab. One `GET /api/cart`, only while something on the page shows the cart.
+ * Re-read the cart when the tab comes back after being hidden for 5+ minutes (the shopper may have
+ * changed it in another tab), and when the cart page is revisited from the router cache (its prices
+ * and stock are live). One `GET /api/cart`, only while something on the page shows the cart.
  */
 function useCartRefetchOnReturn(): void {
     const client = useQueryClient();
@@ -54,7 +57,13 @@ function useCartRefetchOnReturn(): void {
             hiddenAt = null;
         };
         document.addEventListener("visibilitychange", onVisibility);
-        return () => document.removeEventListener("visibilitychange", onVisibility);
+        const offRevisit = onCartRevisit(() => {
+            void client.invalidateQueries({ queryKey: keys.cart(), refetchType: "active" });
+        });
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibility);
+            offRevisit();
+        };
     }, [client]);
 }
 

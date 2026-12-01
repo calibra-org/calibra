@@ -12,6 +12,27 @@ export const DEFAULT_STALE_MS = 60_000;
  */
 export const DEFAULT_GC_MS = 30 * 60_000;
 
+/**
+ * The query client's `gcTime` where it runs. In the browser: {@link DEFAULT_GC_MS}. On the server:
+ * never (`Infinity`), because the server's client lives for one render and is dropped with it, while
+ * a finite `gcTime` leaves a `setTimeout` per query behind that holds the whole render (its stream
+ * buffers and HTML) alive for 30 minutes: every page view grew the process until it ran out of
+ * memory (verification finding 1). TanStack schedules no timer for an infinite `gcTime`.
+ */
+export function queryGcMs(onServer: boolean): number {
+    return onServer ? Number.POSITIVE_INFINITY : DEFAULT_GC_MS;
+}
+
+/**
+ * Whether the first add-to-cart must open the cart first (`POST /api/cart`): only when the cache
+ * KNOWS this browser has no cart (`null`, from the session seed). `undefined` (the seed has not
+ * landed) and an existing cart go straight to the action. Opening it in a route handler keeps the
+ * cart cookie out of the server action, whose cookie write would empty Next's whole router cache.
+ */
+export function shouldOpenCart(cached: unknown): boolean {
+    return cached === null;
+}
+
 /** After the tab was hidden at least this long, the cart is re-read (another tab may have changed it). */
 export const HIDDEN_REFETCH_MS = 5 * 60_000;
 

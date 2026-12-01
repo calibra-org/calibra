@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -25,7 +25,7 @@ import { useActionRunner } from "#/lib/use-action";
 
 import { bffUrl, fetchBff } from "./bff";
 import { keys } from "./keys";
-import { cartQueryEnabled } from "./query-policy";
+import { cartQueryEnabled, shouldOpenCart } from "./query-policy";
 
 /** How long a quantity stepper waits for the shopper to stop tapping before it saves. */
 export const QUANTITY_SETTLE_MS = 450;
@@ -89,12 +89,46 @@ export function useCartAction<A extends unknown[]>(
 }
 
 /**
+ * Open the browser's cart (`POST /api/cart`) when the cache says it has none yet, so the cart cookie
+ * is set by a route handler before the first add-to-cart action instead of by the action itself
+ * (a cookie set in a server action empties Next's whole router cache). Best effort: if it fails the
+ * action still creates the cart.
+ */
+async function openCartIfNone(client: QueryClient, locale: string): Promise<void> {
+    if (!shouldOpenCart(client.getQueryData(keys.cart()))) return;
+    try {
+        const response = await fetch(bffUrl("/api/cart", locale), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        if (response.ok) client.setQueryData(keys.cart(), ((await response.json()) as { data: Cart | null }).data);
+    } catch {
+        /** The add-to-cart action creates the cart itself. */
+    }
+}
+
+/** `addToCart` that opens the cart first when this browser has none (see {@link openCartIfNone}). */
+export function useAddToCart(): { run: (input: Parameters<typeof addToCart>[0]) => Promise<CartResult>; isPending: boolean } {
+    const client = useQueryClient();
+    const locale = useLocale();
+    const add = useCallback(
+        async (input: Parameters<typeof addToCart>[0]) => {
+            await openCartIfNone(client, locale);
+            return addToCart(input);
+        },
+        [client, locale],
+    );
+    return useCartAction(add);
+}
+
+/**
  * Every cart write, bound to the cache. Each entry is a {@link useCartAction} — `run(...)` resolves
  * to the action's `CartResult`, `isPending` is per action.
  */
 export function useCartActions() {
     return {
-        add: useCartAction(addToCart),
+        add: useAddToCart(),
         updateLine: useCartAction(updateCartLine),
         removeLine: useCartAction(removeCartLine),
         acceptCurrentPrice: useCartAction(acceptCurrentPrice),

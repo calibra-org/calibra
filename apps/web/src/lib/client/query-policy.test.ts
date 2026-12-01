@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -9,7 +10,9 @@ import {
     DEFAULT_GC_MS,
     DEFAULT_STALE_MS,
     HIDDEN_REFETCH_MS,
+    queryGcMs,
     seedPrints,
+    shouldOpenCart,
     shouldRefetchAfterHidden,
 } from "#/lib/client/query-policy";
 
@@ -20,6 +23,19 @@ describe("query defaults", () => {
     it("keeps reads fresh for a minute and unused entries for half an hour", () => {
         assert.equal(DEFAULT_STALE_MS, 60_000);
         assert.equal(DEFAULT_GC_MS, 30 * 60_000);
+    });
+
+    it("never schedules a collection timer for a server render's queries (verification finding 1: memory leak)", async () => {
+        assert.equal(queryGcMs(false), DEFAULT_GC_MS);
+        const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout").length;
+        const before = timers();
+        const client = new QueryClient({ defaultOptions: { queries: { gcTime: queryGcMs(true), retry: false } } });
+        for (let i = 0; i < 3; i += 1) await client.prefetchQuery({ queryKey: ["render", i], queryFn: () => i });
+        assert.equal(timers(), before, "no timer outlives the render");
+        const leaky = new QueryClient({ defaultOptions: { queries: { gcTime: DEFAULT_GC_MS, retry: false } } });
+        await leaky.prefetchQuery({ queryKey: ["render"], queryFn: () => 1 });
+        assert.ok(timers() > before, "the browser setting does schedule one (what leaked on the server)");
+        leaky.clear();
     });
 });
 
@@ -88,5 +104,13 @@ describe("cart query before the session seed lands", () => {
         assert.equal(cartQueryEnabled(undefined), false);
         assert.equal(cartQueryEnabled(0), false);
         assert.equal(cartQueryEnabled(NOW), true);
+    });
+});
+
+describe("first add-to-cart (verification finding 4)", () => {
+    it("opens the cart through the route handler only when the browser is known to have none", () => {
+        assert.equal(shouldOpenCart(null), true);
+        assert.equal(shouldOpenCart(undefined), false);
+        assert.equal(shouldOpenCart(cart), false);
     });
 });

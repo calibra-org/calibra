@@ -2,9 +2,8 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
-import { addToCart } from "#/actions/cart";
 import type { CardProduct } from "#/lib/client/card-product";
-import { useCartAction, useCartLineFor } from "#/lib/client/use-cart";
+import { useAddToCart, useCartLineFor } from "#/lib/client/use-cart";
 import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import type { PurchaseVariation, VariantAxis } from "#/lib/page-models/product";
 import type { AlertType, AlertViewer } from "#/lib/product-alerts";
@@ -90,7 +89,7 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const openAlert = alertSheet.open;
     const [subscribed, setSubscribed] = useState<{ type: AlertType; variation_id: number | null }[]>([]);
     const [nudge, setNudge] = useState(0);
-    const { run: runAdd, isPending: adding } = useCartAction(addToCart);
+    const { run: runAdd, isPending: adding } = useAddToCart();
 
     const state = useMemo(() => resolvePurchase(product, axes, variations, selection), [product, axes, variations, selection]);
     const line = useCartLineFor(product.id, state.variation?.id ?? null);

@@ -17,7 +17,7 @@
  */
 
 /** `experimental.staleTimes` in `next.config.ts`, in ms. Keep the two in step. */
-export const STALE_DYNAMIC_MS = 30_000;
+export const STALE_DYNAMIC_MS = 300_000;
 export const STALE_STATIC_MS = 300_000;
 
 /** A page a link revisits from the cache is refreshed quietly once it is older than this. */
@@ -41,14 +41,49 @@ export interface Freshness {
 
 export type RevisitAction = "fresh" | "cached" | "refresh";
 
-/** Strips the optional locale prefix (`/en/cart` → `/cart`) before matching a path against the live roots. */
-export function isLivePath(pathname: string, locales: readonly string[] = ["en", "fa"]): boolean {
+/**
+ * Live paths whose personal content is client state (the cart page renders the shared cart query):
+ * a revisit re-reads that query (one `GET /api/cart`) instead of refreshing the router, which would
+ * empty the whole client cache and put every later revisit back on its skeleton.
+ */
+const CLIENT_LIVE_ROOTS = ["/cart"];
+
+function withoutLocale(pathname: string, locales: readonly string[]): string {
     let path = pathname;
     for (const locale of locales) {
         if (path === `/${locale}`) path = "/";
         else if (path.startsWith(`/${locale}/`)) path = path.slice(locale.length + 1);
     }
-    return LIVE_ROOTS.some((root) => path === root || path.startsWith(`${root}/`));
+    return path;
+}
+
+function under(path: string, roots: readonly string[]): boolean {
+    return roots.some((root) => path === root || path.startsWith(`${root}/`));
+}
+
+/** Strips the optional locale prefix (`/en/cart` → `/cart`) before matching a path against the live roots. */
+export function isLivePath(pathname: string, locales: readonly string[] = ["en", "fa"]): boolean {
+    return under(withoutLocale(pathname, locales), LIVE_ROOTS);
+}
+
+/** Whether a live path's personal content is client state, refreshed by re-reading its query (see {@link CLIENT_LIVE_ROOTS}). */
+export function isClientLivePath(pathname: string, locales: readonly string[] = ["en", "fa"]): boolean {
+    return under(withoutLocale(pathname, locales), CLIENT_LIVE_ROOTS);
+}
+
+const cartRevisitListeners = new Set<() => void>();
+
+/** Run `listener` when a cached cart page is revisited (the query provider re-reads the cart). Returns the unsubscribe. */
+export function onCartRevisit(listener: () => void): () => void {
+    cartRevisitListeners.add(listener);
+    return () => {
+        cartRevisitListeners.delete(listener);
+    };
+}
+
+/** Announce a revisit of the cart page shown from the router cache. */
+export function notifyCartRevisit(): void {
+    for (const listener of cartRevisitListeners) listener();
 }
 
 /**

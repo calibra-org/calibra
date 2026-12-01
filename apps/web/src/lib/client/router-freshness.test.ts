@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -9,7 +10,10 @@ import {
     clearFreshness,
     freshnessKey,
     freshnessOf,
+    isClientLivePath,
     isLivePath,
+    notifyCartRevisit,
+    onCartRevisit,
     markFresh,
     revisitAction,
 } from "#/lib/client/router-freshness";
@@ -56,9 +60,9 @@ describe("revisitAction", () => {
 });
 
 describe("freshness ledger", () => {
-    it("keeps the longer horizon when a navigation render follows a full prefetch", () => {
+    it("keeps the longer horizon when a navigation render (shorter keep) follows a full prefetch", () => {
         markFresh("/ledger-a", STALE_STATIC_MS, T);
-        markFresh("/ledger-a", STALE_DYNAMIC_MS, T + 100_000);
+        markFresh("/ledger-a", 30_000, T + 100_000);
         const entry = freshnessOf("/ledger-a");
         assert.equal(entry?.at, T + 100_000);
         assert.equal((entry?.at ?? 0) + (entry?.keepMs ?? 0), T + STALE_STATIC_MS);
@@ -80,5 +84,39 @@ describe("freshness ledger", () => {
             assert.equal(isLivePath(path), true, path);
         for (const path of ["/", "/en", "/products", "/en/product/cart-holder", "/cartography"])
             assert.equal(isLivePath(path), false, path);
+    });
+});
+
+describe("router cache lifetimes", () => {
+    it("mirror next.config.ts staleTimes, and a visited page is kept as long as a prefetched one (no skeleton on a revisit within 5 min)", () => {
+        const config = readFileSync(new URL("../../../next.config.ts", import.meta.url), "utf8");
+        const match = /staleTimes: \{ dynamic: (\d+), static: (\d+) \}/.exec(config);
+        assert.ok(match, "staleTimes not found in next.config.ts");
+        assert.equal(Number(match[1]) * 1000, STALE_DYNAMIC_MS);
+        assert.equal(Number(match[2]) * 1000, STALE_STATIC_MS);
+        assert.equal(STALE_DYNAMIC_MS, STALE_STATIC_MS);
+        assert.ok(STALE_DYNAMIC_MS > QUIET_REFRESH_AFTER_MS);
+    });
+});
+
+describe("cart revisits re-read the cart query instead of refreshing the router", () => {
+    it("only the cart is client-live; account and checkout still refresh the route", () => {
+        assert.equal(isClientLivePath("/cart"), true);
+        assert.equal(isClientLivePath("/en/cart"), true);
+        assert.equal(isClientLivePath("/cartography"), false);
+        assert.equal(isClientLivePath("/account"), false);
+        assert.equal(isClientLivePath("/checkout"), false);
+        assert.equal(isLivePath("/cart"), true);
+    });
+
+    it("notifies every subscriber until it unsubscribes", () => {
+        let calls = 0;
+        const off = onCartRevisit(() => {
+            calls += 1;
+        });
+        notifyCartRevisit();
+        off();
+        notifyCartRevisit();
+        assert.equal(calls, 1);
     });
 });
