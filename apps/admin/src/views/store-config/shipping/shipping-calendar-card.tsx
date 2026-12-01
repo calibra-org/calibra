@@ -69,7 +69,7 @@ export function ShippingCalendarCard() {
             ) : (
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                     <fieldset className="flex flex-col gap-2">
-                        <legend className="mb-2 font-medium text-sm">{t("workingDays")}</legend>
+                        <legend className="mb-2 font-medium text-ui">{t("workingDays")}</legend>
                         <div className="flex flex-wrap gap-1.5">
                             {WEEKDAYS_SATURDAY_FIRST.map((day) => {
                                 const on = days.pending.includes(day);
@@ -80,12 +80,12 @@ export function ShippingCalendarCard() {
                                 );
                             })}
                         </div>
-                        <span className="text-muted-foreground text-xs" aria-live="polite">
+                        <span className="text-muted-foreground text-meta" aria-live="polite">
                             {days.isSaving || days.isDebouncing ? t("saving") : t("workingDaysHelp")}
                         </span>
                     </fieldset>
                     <fieldset className="flex flex-col gap-2">
-                        <legend className="mb-2 font-medium text-sm">{t("holidays")}</legend>
+                        <legend className="mb-2 font-medium text-ui">{t("holidays")}</legend>
                         <div className="max-w-xs">
                             <IsoDateField
                                 label={t("addHoliday")}
@@ -97,7 +97,7 @@ export function ShippingCalendarCard() {
                             />
                         </div>
                         {holidays.length === 0 ? (
-                            <p className="text-muted-foreground text-xs">{t("noHolidays")}</p>
+                            <p className="text-muted-foreground text-meta">{t("noHolidays")}</p>
                         ) : (
                             <ul className="flex flex-wrap gap-1.5" aria-label={t("holidays")}>
                                 {holidays.map((date) => {
@@ -105,7 +105,7 @@ export function ShippingCalendarCard() {
                                     return (
                                         <li
                                             key={date}
-                                            className="flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-xs"
+                                            className="flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-meta"
                                         >
                                             <span>{label}</span>
                                             <IconButton

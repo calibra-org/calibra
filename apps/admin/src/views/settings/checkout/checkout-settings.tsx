@@ -21,12 +21,12 @@ export function CheckoutSettings() {
     const t = useTranslations("Settings.checkoutPage");
     const { data, isPending, refetch } = useSettingsGroup("checkout");
 
-    if (isPending) return <Skeleton className="h-48 w-full rounded-xl" />;
+    if (isPending) return <Skeleton className="h-48 w-full rounded-lg" />;
     if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return (
         <Card>
             <CardHeader className="pb-2">
-                <CardTitle className="text-base">{t("accounts.title")}</CardTitle>
+                <CardTitle>{t("accounts.title")}</CardTitle>
                 <CardDescription>{t("accounts.subtitle")}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 pt-0">
@@ -39,7 +39,7 @@ export function CheckoutSettings() {
                         help={t("accounts.guestAutoAccountHelp")}
                     />
                 </ul>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-meta">
                     {t("accounts.welcomeHint")}{" "}
                     <Link
                         href="/settings/notifications"

@@ -29,7 +29,7 @@ export function BooleanMark({ value }: { value: boolean }) {
 /** Machine identifier (gateway code, method slug, class slug) as an LTR mono chip, isolated from the RTL row. */
 export function CodeChip({ children }: { children: string }) {
     return (
-        <code className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs" dir="ltr">
+        <code className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-meta" dir="ltr">
             {children}
         </code>
     );

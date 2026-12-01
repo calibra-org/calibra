@@ -50,7 +50,7 @@ export function NotificationsSettings() {
                         key={key}
                         value={key}
                         className={cn(
-                            "h-8 gap-1.5 rounded-md border border-transparent px-3 text-sm",
+                            "h-8 gap-1.5 rounded-md border border-transparent px-3 text-ui",
                             "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                             "data-[active]:border-border data-[active]:bg-accent data-[active]:text-foreground",
                         )}
@@ -205,7 +205,7 @@ function GroupGate({
     onRetry: () => void;
     children: (group: AdminSettingsGroup) => ReactNode;
 }) {
-    if (isPending) return <Skeleton className="h-48 w-full rounded-xl" />;
+    if (isPending) return <Skeleton className="h-48 w-full rounded-lg" />;
     if (data === undefined) return <QueryErrorState onRetry={onRetry} />;
     return <>{children(data)}</>;
 }
@@ -214,7 +214,7 @@ function EventsCard({ title, description, children }: { title: string; descripti
     return (
         <Card>
             <CardHeader className="pb-2">
-                <CardTitle className="text-base">{title}</CardTitle>
+                <CardTitle>{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent className="pt-0">

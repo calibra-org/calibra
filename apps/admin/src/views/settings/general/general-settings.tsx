@@ -8,19 +8,19 @@ import type { ReactNode } from "react";
 import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
-import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
-import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminGeneralSettings, useGeneralSettings, useUpdateGeneralSettings } from "#/lib/queries/general-settings";
 import { cn } from "#/lib/utils";
+
+import { useSettingsSave } from "../settings-save";
 
 import { type GeneralForm, generalFormSchema, previewConfig, toForm, toUpdate } from "./schema";
 
@@ -32,9 +32,9 @@ export function GeneralSettings() {
     if (isPending) {
         return (
             <div className="flex flex-col gap-6">
-                <Skeleton className="h-56 w-full rounded-xl" />
-                <Skeleton className="h-44 w-full rounded-xl" />
-                <Skeleton className="h-56 w-full rounded-xl" />
+                <Skeleton className="h-56 w-full rounded-lg" />
+                <Skeleton className="h-44 w-full rounded-lg" />
+                <Skeleton className="h-56 w-full rounded-lg" />
             </div>
         );
     }
@@ -66,11 +66,11 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
     });
 
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+        <form id={GENERAL_FORM_ID} onSubmit={onSubmit} className="flex flex-col gap-6">
             {/* Store Address */}
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{t("storeAddress.title")}</CardTitle>
+                    <CardTitle>{t("storeAddress.title")}</CardTitle>
                     <CardDescription>{t("storeAddress.subtitle")}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-2 sm:grid-cols-2">
@@ -145,7 +145,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
             {/* General options */}
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{t("generalOptions.title")}</CardTitle>
+                    <CardTitle>{t("generalOptions.title")}</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                     <SelectField
@@ -186,7 +186,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
             {/* Taxes and coupons */}
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{t("taxes.title")}</CardTitle>
+                    <CardTitle>{t("taxes.title")}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col divide-y pt-2">
                     <ToggleRow label={t("taxes.enable")} description={t("taxes.enableHelp")}>
@@ -216,7 +216,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
             {/* Currency options */}
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{t("currency.title")}</CardTitle>
+                    <CardTitle>{t("currency.title")}</CardTitle>
                     <CardDescription>{t("currency.subtitle")}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5 pt-2">
@@ -294,9 +294,9 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                 />
                             </Field>
                             <div className="flex flex-col gap-1.5">
-                                <Label className="text-sm">{t("currency.preview")}</Label>
+                                <Label className="text-ui">{t("currency.preview")}</Label>
                                 <div
-                                    className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-sm tabular-nums"
+                                    className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-ui tabular-nums"
                                     dir={locale === "fa" ? "rtl" : "ltr"}
                                 >
                                     <MoneyPreview control={control} currencies={currencies} locale={locale} />
@@ -307,8 +307,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                 </CardContent>
             </Card>
 
-            {/* Floating, bottom-center action pill — slides up when there are unsaved changes */}
-            <GeneralSaveBar control={control} reset={reset} isPending={update.isPending} isError={update.isError} />
+            <GeneralSaveState control={control} reset={reset} isPending={update.isPending} />
         </form>
     );
 }
@@ -344,38 +343,29 @@ function MoneyPreview({
     return formatMoney(PREVIEW_AMOUNT, config, { locale: locale === "fa" ? "fa" : "en" });
 }
 
-function GeneralSaveBar({
+/** The form the page header's Save submits. */
+const GENERAL_FORM_ID = "settings-general-form";
+
+/** Reports the form's save state to the page header (its own subscriptions, so a keystroke re-renders only this leaf). */
+function GeneralSaveState({
     control,
     reset,
     isPending,
-    isError,
 }: {
     control: Control<GeneralForm>;
     reset: UseFormReset<GeneralForm>;
     isPending: boolean;
-    isError: boolean;
 }) {
-    const t = useTranslations("Settings.general");
-    const tRoot = useTranslations("Settings");
     const { isDirty } = useFormState({ control });
     const sepEqual = useSeparatorsEqual(control);
-    const canSave = isDirty && !sepEqual && !isPending;
-
-    return (
-        <StickyActionBar open={isDirty}>
-            <div className="flex items-center gap-4">
-                <span className={cn("text-sm", isError ? "text-destructive" : "font-medium text-foreground")}>
-                    {isError ? t("saveError") : t("unsaved")}
-                </span>
-                <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
-                    {t("discard")}
-                </Button>
-                <Button variant="primary" type="submit" disabled={!canSave} isLoading={isPending}>
-                    {tRoot("save")}
-                </Button>
-            </div>
-        </StickyActionBar>
-    );
+    useSettingsSave({
+        formId: GENERAL_FORM_ID,
+        dirty: isDirty,
+        canSave: isDirty && !sepEqual && !isPending,
+        isSaving: isPending,
+        onDiscard: reset,
+    });
+    return null;
 }
 
 function Field({
@@ -391,9 +381,9 @@ function Field({
 }) {
     return (
         <div className={cn("flex flex-col gap-1.5", className)}>
-            <Label className="text-sm">{label}</Label>
+            <Label className="text-ui">{label}</Label>
             {children}
-            {error !== undefined ? <p className="text-destructive text-xs">{error}</p> : null}
+            {error !== undefined ? <p className="text-destructive text-meta">{error}</p> : null}
         </div>
     );
 }
@@ -402,9 +392,9 @@ function ToggleRow({ label, description, children }: { label: string; descriptio
     return (
         <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
             <div className="flex flex-col gap-0.5">
-                <Label className="text-sm">{label}</Label>
+                <Label className="text-ui">{label}</Label>
                 {description !== undefined ? (
-                    <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
+                    <p className="text-muted-foreground text-meta leading-relaxed">{description}</p>
                 ) : null}
             </div>
             <div className="shrink-0 pt-0.5">{children}</div>

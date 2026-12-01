@@ -6,8 +6,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
+import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
-import { SubTabs } from "#/components/SubTabs";
+import { SHIPPING_TABS, SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -28,7 +29,7 @@ import { ZoneMethodsDialog } from "./zone-methods-dialog";
  * specific matching zone and falls back to the single fallback zone. Row actions edit the zone,
  * manage its methods (price, availability, order), or delete it (never the fallback).
  */
-export function ShippingZonesView() {
+export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Shipping.zones");
     const commonT = useTranslations("Common");
@@ -58,19 +59,17 @@ export function ShippingZonesView() {
 
     return (
         <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs
-                    namespace="Shipping.tabs"
-                    tabs={[
-                        { href: "/shipping/zones", labelKey: "zones" },
-                        { href: "/shipping/methods", labelKey: "methods" },
-                    ]}
-                />
-                <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t("add")}
-                </Button>
-            </div>
+            <PageHeader
+                title={header.title}
+                subtitle={header.subtitle}
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => setEditing("new")}>
+                        <Plus aria-hidden="true" />
+                        {t("add")}
+                    </Button>
+                }
+            />
+            <SubTabs namespace="Shipping.tabs" tabs={SHIPPING_TABS} />
 
             {isPending ? (
                 <div className="flex flex-col gap-3">
@@ -79,8 +78,8 @@ export function ShippingZonesView() {
                     ))}
                 </div>
             ) : isError || data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                    <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => refetch()}>
                         {commonT("retry")}
                     </Button>
@@ -113,7 +112,7 @@ export function ShippingZonesView() {
                                 const labels = row.locations.map(locationLabel);
                                 const rest = labels.length - 3;
                                 return (
-                                    <span className="text-sm">
+                                    <span className="text-ui">
                                         {labels.slice(0, 3).join("، ")}
                                         {rest > 0 ? (
                                             <span className="text-muted-foreground">
@@ -133,12 +132,13 @@ export function ShippingZonesView() {
                         },
                         {
                             id: "actions",
+                            revealOnHover: true,
                             header: <span className="sr-only">{commonT("actions")}</span>,
                             cell: (row) => (
-                                <div className="flex justify-end gap-1">
+                                <div className="flex justify-end gap-0.5">
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         aria-label={t("manageMethods")}
                                         onClick={() => setManaging(row)}
                                     >
@@ -146,7 +146,7 @@ export function ShippingZonesView() {
                                     </IconButton>
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         aria-label={commonT("edit")}
                                         onClick={() => setEditing(row)}
                                     >
@@ -154,7 +154,7 @@ export function ShippingZonesView() {
                                     </IconButton>
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         tone="danger"
                                         aria-label={commonT("delete")}
                                         disabled={row.is_fallback}

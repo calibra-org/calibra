@@ -10,6 +10,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
+import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
@@ -65,7 +66,7 @@ function parseList(raw: string): string[] {
  * the order the checkout calculator evaluates them. With one class selected the rows reorder by drag
  * and drop, within their priority group (the stored `ordering` only breaks ties inside a priority).
  */
-export function TaxRatesView() {
+export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Tax.rates");
     const commonT = useTranslations("Common");
@@ -113,42 +114,45 @@ export function TaxRatesView() {
 
     return (
         <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
-                <div className="flex flex-wrap items-center gap-2">
-                    <Select
-                        value={classId === null ? ANY : String(classId)}
-                        onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
-                    >
-                        <SelectTrigger className="h-8 w-48" aria-label={t("classFilter")}>
-                            <SelectValue>
-                                {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ANY}>{t("allClasses")}</SelectItem>
-                            {(classes.data ?? []).map((c) => (
-                                <SelectItem key={c.id} value={String(c.id)}>
-                                    {c.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+            <PageHeader
+                title={header.title}
+                subtitle={header.subtitle}
+                primaryAction={
                     <Button
                         variant="primary"
                         size="sm"
-                        className="gap-1.5"
                         onClick={() => setEditing("new")}
                         disabled={(classes.data ?? []).length === 0}
                     >
-                        <Plus className="size-4" aria-hidden="true" />
+                        <Plus aria-hidden="true" />
                         {t("add")}
                     </Button>
-                </div>
+                }
+            />
+            <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
+            <div className="flex flex-wrap items-center gap-2">
+                <Select
+                    value={classId === null ? ANY : String(classId)}
+                    onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
+                >
+                    <SelectTrigger className="h-7 w-48" aria-label={t("classFilter")}>
+                        <SelectValue>
+                            {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
+                        </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={ANY}>{t("allClasses")}</SelectItem>
+                        {(classes.data ?? []).map((c) => (
+                            <SelectItem key={c.id} value={String(c.id)}>
+                                {c.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
 
             {rates.data !== undefined && rates.data.length > 1 ? (
-                <p className="text-muted-foreground text-xs">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>
+                <p className="text-muted-foreground text-meta">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>
             ) : null}
 
             {rates.isPending || classes.isPending ? (
@@ -158,8 +162,8 @@ export function TaxRatesView() {
                     ))}
                 </div>
             ) : rates.isError || rates.data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                    <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => rates.refetch()}>
                         {commonT("retry")}
                     </Button>
@@ -176,7 +180,7 @@ export function TaxRatesView() {
                                 <div className="flex flex-col">
                                     <span className="font-medium">{row.label}</span>
                                     {classId === null ? (
-                                        <span className="text-muted-foreground text-xs">
+                                        <span className="text-muted-foreground text-meta">
                                             {classById.get(row.tax_class_id)?.name ?? "—"}
                                         </span>
                                     ) : null}
@@ -214,12 +218,13 @@ export function TaxRatesView() {
                         },
                         {
                             id: "actions",
+                            revealOnHover: true,
                             header: <span className="sr-only">{commonT("actions")}</span>,
                             cell: (row) => (
-                                <div className="flex justify-end gap-1">
+                                <div className="flex justify-end gap-0.5">
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         aria-label={commonT("edit")}
                                         onClick={() => setEditing(row)}
                                     >
@@ -227,7 +232,7 @@ export function TaxRatesView() {
                                     </IconButton>
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         tone="danger"
                                         aria-label={commonT("delete")}
                                         onClick={() => setDeleting(row)}
@@ -306,7 +311,7 @@ function ListSummary({ values }: { values: string[] }) {
     const head = values.slice(0, 2).join("، ");
     const rest = values.length - 2;
     return (
-        <span className="text-sm">
+        <span className="text-ui">
             {head}
             {rest > 0 ? <span className="text-muted-foreground"> {t("more", { count: formatNumber(rest, locale) })}</span> : null}
         </span>
@@ -597,9 +602,9 @@ function Field({
             </div>
             {children}
             {error ? (
-                <p className="text-destructive text-xs">{error}</p>
+                <p className="text-destructive text-meta">{error}</p>
             ) : hint ? (
-                <p className="text-muted-foreground text-xs">{hint}</p>
+                <p className="text-muted-foreground text-meta">{hint}</p>
             ) : null}
         </div>
     );
@@ -609,8 +614,8 @@ function ToggleRow({ label, description, children }: { label: string; descriptio
     return (
         <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-0.5">
-                <span className="font-medium text-sm">{label}</span>
-                <span className="text-muted-foreground text-xs">{description}</span>
+                <span className="font-medium text-ui">{label}</span>
+                <span className="text-muted-foreground text-meta">{description}</span>
             </div>
             {children}
         </div>

@@ -43,10 +43,10 @@ export function NotificationToggleRow({
     return (
         <li className="flex items-center justify-between gap-4 py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-                <label htmlFor={id} className="font-medium text-sm">
+                <label htmlFor={id} className="font-medium text-ui">
                     {label}
                 </label>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-meta">
                     {help}
                     {isSaving || isDebouncing ? (
                         <span className="ms-2 text-muted-foreground/80">{isSaving ? t("saving") : t("pendingSave")}</span>

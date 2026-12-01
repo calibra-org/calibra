@@ -1,13 +1,14 @@
 "use client";
 
 import { FillPage } from "@raayti/panel-kit";
+import { toPersianDigits } from "@raayti/shared/digits";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -119,11 +120,16 @@ export function MessagesLog() {
             {
                 id: "recipient",
                 header: t("col.recipient"),
-                cell: ({ row }) => (
-                    <span dir="ltr" className="font-mono text-xs">
-                        {row.original.recipient_masked}
-                    </span>
-                ),
+                /** A masked phone reads in the locale's digits like every other number; an email stays Latin. */
+                cell: ({ row }) => {
+                    const recipient = row.original.recipient_masked;
+                    const shown = locale === "fa" && !recipient.includes("@") ? toPersianDigits(recipient) : recipient;
+                    return (
+                        <bdi dir="ltr" className="whitespace-nowrap tabular-nums">
+                            {shown}
+                        </bdi>
+                    );
+                },
             },
             {
                 id: "status",
@@ -156,7 +162,7 @@ export function MessagesLog() {
                     const r = row.original;
                     const detail = r.error_message ?? r.subject ?? r.template ?? r.provider ?? "";
                     return (
-                        <span className="line-clamp-1 max-w-80 text-muted-foreground text-xs" title={detail}>
+                        <span className="line-clamp-1 max-w-80 text-muted-foreground text-meta" title={detail}>
                             {r.error_code ? <span className="me-1 font-medium text-danger">{r.error_code}</span> : null}
                             {detail}
                         </span>
@@ -170,7 +176,7 @@ export function MessagesLog() {
     const meta = data?.meta;
     const fmt = (value: number) => formatNumber(value, locale);
     return (
-        <FillPage className="gap-6">
+        <FillPage className="gap-3">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <DataTable
                 data={data?.data ?? []}
@@ -192,13 +198,13 @@ export function MessagesLog() {
                 onSelectedIdsChange={setSelected}
                 columnVisibility={visibility}
                 onColumnVisibilityChange={setVisibility}
-                density="compact"
+                density="cozy"
                 isLoading={isPending}
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => void refetch()}
                 toolbar={
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex w-full flex-wrap items-center gap-3">
                         <SegmentedControl
                             aria-label={t("col.status")}
                             value={status}
@@ -227,16 +233,15 @@ export function MessagesLog() {
                                 </SegmentedControlItem>
                             ))}
                         </SegmentedControl>
-                        <Button
-                            variant="ghost"
+                        <IconButton
                             size="sm"
-                            className="ms-auto gap-1.5"
+                            className="ms-auto"
                             onClick={() => void refetch()}
                             disabled={isFetching}
+                            aria-label={t("refresh")}
                         >
-                            <RefreshCw className="size-3.5" aria-hidden />
-                            {t("refresh")}
-                        </Button>
+                            <RefreshCw aria-hidden />
+                        </IconButton>
                     </div>
                 }
                 labels={{

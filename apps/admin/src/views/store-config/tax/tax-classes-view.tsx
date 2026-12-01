@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
+import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
@@ -43,7 +44,7 @@ function suggestSlug(name: string): string {
  * Each row links to the rates tab pre-filtered to that class. Deleting a class that still owns rates
  * is refused server-side (409) and the API's translated reason surfaces as a toast.
  */
-export function TaxClassesView() {
+export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Tax.classes");
     const commonT = useTranslations("Common");
@@ -70,13 +71,17 @@ export function TaxClassesView() {
 
     return (
         <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
-                <Button variant="primary" size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t("add")}
-                </Button>
-            </div>
+            <PageHeader
+                title={header.title}
+                subtitle={header.subtitle}
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => setEditing("new")}>
+                        <Plus aria-hidden="true" />
+                        {t("add")}
+                    </Button>
+                }
+            />
+            <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
 
             {isPending ? (
                 <div className="flex flex-col gap-3">
@@ -85,8 +90,8 @@ export function TaxClassesView() {
                     ))}
                 </div>
             ) : isError || data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                    <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => refetch()}>
                         {commonT("retry")}
                     </Button>
@@ -117,12 +122,13 @@ export function TaxClassesView() {
                         },
                         {
                             id: "actions",
+                            revealOnHover: true,
                             header: <span className="sr-only">{commonT("actions")}</span>,
                             cell: (row) => (
-                                <div className="flex justify-end gap-1">
+                                <div className="flex justify-end gap-0.5">
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         aria-label={commonT("edit")}
                                         onClick={() => setEditing(row)}
                                     >
@@ -130,7 +136,7 @@ export function TaxClassesView() {
                                     </IconButton>
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         tone="danger"
                                         aria-label={commonT("delete")}
                                         onClick={() => setDeleting(row)}
@@ -250,7 +256,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
                             }
                         }}
                     />
-                    {formState.errors.name ? <p className="text-destructive text-xs">{formState.errors.name.message}</p> : null}
+                    {formState.errors.name ? <p className="text-destructive text-meta">{formState.errors.name.message}</p> : null}
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="tax-class-slug">{t("table.slug")}</Label>
@@ -261,9 +267,9 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
                         {...register("slug")}
                     />
                     {formState.errors.slug ? (
-                        <p className="text-destructive text-xs">{formState.errors.slug.message}</p>
+                        <p className="text-destructive text-meta">{formState.errors.slug.message}</p>
                     ) : (
-                        <p className="text-muted-foreground text-xs">{t("slugHelp")}</p>
+                        <p className="text-muted-foreground text-meta">{t("slugHelp")}</p>
                     )}
                 </div>
             </form>

@@ -173,7 +173,7 @@ export function ShippingMethodDialog({
         >
             <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
                 <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-2 font-medium text-sm">{t("modeLegend")}</legend>
+                    <legend className="mb-2 font-medium text-ui">{t("modeLegend")}</legend>
                     <RadioGroup
                         value={draft.mode}
                         onValueChange={(value) => pickMode(value as DeliveryMode)}
@@ -183,9 +183,9 @@ export function ShippingMethodDialog({
                         {MODES.map((mode) => (
                             <RadioCard key={mode} value={mode} className="items-start" data-testid={`mode-${mode}`}>
                                 <span className="flex min-w-0 flex-col gap-0.5">
-                                    <span className="font-medium text-sm">{modesT(`${mode}.label`)}</span>
-                                    <span className="text-muted-foreground text-xs leading-5">{modesT(`${mode}.body`)}</span>
-                                    <span className="text-foreground/80 text-xs">{modesT(`${mode}.fits`)}</span>
+                                    <span className="font-medium text-ui">{modesT(`${mode}.label`)}</span>
+                                    <span className="text-muted-foreground text-meta leading-5">{modesT(`${mode}.body`)}</span>
+                                    <span className="text-foreground/80 text-meta">{modesT(`${mode}.fits`)}</span>
                                 </span>
                             </RadioCard>
                         ))}
@@ -194,7 +194,7 @@ export function ShippingMethodDialog({
 
                 {draft.mode === "pickup" ? null : (
                     <fieldset className="flex flex-col gap-2">
-                        <legend className="mb-2 font-medium text-sm">
+                        <legend className="mb-2 font-medium text-ui">
                             {draft.mode === "scheduled" ? t("courierLegend") : t("carrierLegend")}
                         </legend>
                         <RadioGroup
@@ -222,14 +222,16 @@ export function ShippingMethodDialog({
                                     aria-invalid={shown.carrierName === true}
                                     onChange={(e) => patch({ carrierName: e.target.value })}
                                 />
-                                {shown.carrierName ? <p className="text-destructive text-xs">{t("otherNameRequired")}</p> : null}
+                                {shown.carrierName ? (
+                                    <p className="text-destructive text-meta">{t("otherNameRequired")}</p>
+                                ) : null}
                             </div>
                         ) : null}
                     </fieldset>
                 )}
 
                 <fieldset className="flex flex-col gap-3">
-                    <legend className="mb-1 font-medium text-sm">{t("titlesLegend")}</legend>
+                    <legend className="mb-1 font-medium text-ui">{t("titlesLegend")}</legend>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor={`${formId}-title-fa`}>{t("titleFa")}</Label>
@@ -243,7 +245,7 @@ export function ShippingMethodDialog({
                                     patch({ titleFa: e.target.value });
                                 }}
                             />
-                            {shown.titleFa ? <p className="text-destructive text-xs">{tm("titleRequired")}</p> : null}
+                            {shown.titleFa ? <p className="text-destructive text-meta">{tm("titleRequired")}</p> : null}
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor={`${formId}-title-en`}>{t("titleEn")}</Label>
@@ -278,14 +280,14 @@ export function ShippingMethodDialog({
                             />
                         </div>
                     </div>
-                    <p className="text-muted-foreground text-xs">{t("titleHelp")}</p>
+                    <p className="text-muted-foreground text-meta">{t("titleHelp")}</p>
                 </fieldset>
 
                 {draft.mode === "scheduled" ? (
                     <ScheduledNote method={method} onOpenSlots={onOpenSlots} />
                 ) : (
                     <fieldset className="flex flex-col gap-3">
-                        <legend className="mb-1 font-medium text-sm">{t("estimateLegend")}</legend>
+                        <legend className="mb-1 font-medium text-ui">{t("estimateLegend")}</legend>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor={`${formId}-handling`}>
@@ -299,7 +301,7 @@ export function ShippingMethodDialog({
                                     max={60}
                                     suffix={t("daysUnit")}
                                 />
-                                <span className="text-muted-foreground text-xs">{t("handlingHelp")}</span>
+                                <span className="text-muted-foreground text-meta">{t("handlingHelp")}</span>
                             </div>
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor={`${formId}-cutoff`}>{t("cutoff")}</Label>
@@ -309,11 +311,11 @@ export function ShippingMethodDialog({
                                     value={draft.cutoff}
                                     onChange={(next) => patch({ cutoff: next })}
                                 />
-                                <span className="text-muted-foreground text-xs">{t("cutoffHelp")}</span>
+                                <span className="text-muted-foreground text-meta">{t("cutoffHelp")}</span>
                             </div>
                             {draft.mode === "carrier" ? (
                                 <div className="flex flex-col gap-1.5 sm:col-span-2">
-                                    <span className="font-medium text-sm" id={`${formId}-transit`}>
+                                    <span className="font-medium text-ui" id={`${formId}-transit`}>
                                         {t("transit")}
                                     </span>
                                     <div className="flex flex-wrap items-center gap-2" aria-labelledby={`${formId}-transit`}>
@@ -329,7 +331,7 @@ export function ShippingMethodDialog({
                                                 suffix={t("daysUnit")}
                                             />
                                         </div>
-                                        <span className="text-muted-foreground text-sm">–</span>
+                                        <span className="text-muted-foreground text-ui">–</span>
                                         <div className="w-36">
                                             <NumberField
                                                 value={draft.transitMax}
@@ -344,9 +346,9 @@ export function ShippingMethodDialog({
                                         </div>
                                     </div>
                                     {shown.transit ? (
-                                        <p className="text-destructive text-xs">{t("transitRange")}</p>
+                                        <p className="text-destructive text-meta">{t("transitRange")}</p>
                                     ) : (
-                                        <span className="text-muted-foreground text-xs">{t("transitHelp")}</span>
+                                        <span className="text-muted-foreground text-meta">{t("transitHelp")}</span>
                                     )}
                                 </div>
                             ) : null}
@@ -363,7 +365,7 @@ export function ShippingMethodDialog({
 
                 {method === null ? (
                     <details className="rounded-md border px-3 py-2">
-                        <summary className="cursor-pointer font-medium text-sm">{t("advanced")}</summary>
+                        <summary className="cursor-pointer font-medium text-ui">{t("advanced")}</summary>
                         <div className="mt-3 flex flex-col gap-1.5 sm:max-w-xs">
                             <Label htmlFor={`${formId}-code`}>{t("codeOptional")}</Label>
                             <Input
@@ -372,7 +374,7 @@ export function ShippingMethodDialog({
                                 value={draft.code}
                                 onChange={(e) => patch({ code: e.target.value })}
                             />
-                            <span className="text-muted-foreground text-xs">{t("codeAuto")}</span>
+                            <span className="text-muted-foreground text-meta">{t("codeAuto")}</span>
                         </div>
                     </details>
                 ) : null}
@@ -384,7 +386,7 @@ export function ShippingMethodDialog({
 /** One selectable carrier: its official logo and name, as a radio card of the carrier group. */
 function CarrierTile({ code, label }: { code: string; label: string }) {
     return (
-        <RadioCard value={code} data-testid={`carrier-${code}`} className="min-h-11 gap-2.5 px-3 py-2 text-sm">
+        <RadioCard value={code} data-testid={`carrier-${code}`} className="min-h-11 gap-2.5 px-3 py-2 text-ui">
             <ProviderLogo code={code} name={label} size="lg" />
             <span className="min-w-0 truncate">{label}</span>
         </RadioCard>
@@ -402,12 +404,12 @@ function ScheduledNote({
     const t = useTranslations("Shipping.editor");
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3">
-            <p className="flex gap-2 text-sm leading-6">
+            <p className="flex gap-2 text-ui leading-6">
                 <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
                 {t("scheduledNote")}
             </p>
             {method === null ? (
-                <p className="text-muted-foreground text-xs">{t("scheduledSaveFirst")}</p>
+                <p className="text-muted-foreground text-meta">{t("scheduledSaveFirst")}</p>
             ) : (
                 <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onOpenSlots(method)}>
                     {t("openSlots")}
@@ -448,21 +450,21 @@ function EstimatePreviewCard({
             className="flex flex-col gap-2 rounded-lg bg-muted/40 p-3"
             data-testid="estimate-preview"
         >
-            <span className="font-medium text-muted-foreground text-xs">{t("previewLegend")}</span>
+            <span className="font-medium text-muted-foreground text-meta">{t("previewLegend")}</span>
             <div className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-3", busy && "opacity-70")}>
                 <ProviderLogo code={logo} size="xl" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-medium text-sm">{title}</span>
+                    <span className="truncate font-medium text-ui">{title}</span>
                     {locale === "en" ? null : draft.descriptionFa ? (
-                        <span className="truncate text-muted-foreground text-xs">{draft.descriptionFa}</span>
+                        <span className="truncate text-muted-foreground text-meta">{draft.descriptionFa}</span>
                     ) : null}
-                    <span className="text-success text-xs" aria-live="polite">
+                    <span className="text-success text-meta" aria-live="polite">
                         {line ?? (draft.mode === "carrier" ? t("previewNoTransit") : "")}
                     </span>
                 </div>
-                <span className="shrink-0 text-muted-foreground text-xs">{t("previewPrice")}</span>
+                <span className="shrink-0 text-muted-foreground text-meta">{t("previewPrice")}</span>
             </div>
-            <span className="text-muted-foreground text-xs">{t("previewNote")}</span>
+            <span className="text-muted-foreground text-meta">{t("previewNote")}</span>
         </section>
     );
 }

@@ -98,7 +98,7 @@ export function DeliverySlotsDialog({
                 </div>
             ) : query.isError || !query.data ? (
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                    <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => query.refetch()}>
                         {commonT("retry")}
                     </Button>
@@ -162,7 +162,7 @@ export function DeliverySlotsEditor({
             <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-3">
                 <div className="flex flex-col gap-0.5">
                     <Label htmlFor={`${formId}-enabled`}>{t("enabled")}</Label>
-                    <span className="text-muted-foreground text-xs">{t("enabledHelp")}</span>
+                    <span className="text-muted-foreground text-meta">{t("enabledHelp")}</span>
                 </div>
                 <Switch
                     id={`${formId}-enabled`}
@@ -172,7 +172,7 @@ export function DeliverySlotsEditor({
             </div>
 
             <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 font-medium text-sm">{t("days")}</legend>
+                <legend className="mb-2 font-medium text-ui">{t("days")}</legend>
                 <div className="flex flex-wrap gap-1.5">
                     {WEEKDAYS_SATURDAY_FIRST.map((day) => {
                         const on = draft.deliveryDays.includes(day);
@@ -187,7 +187,7 @@ export function DeliverySlotsEditor({
 
             <section className="flex flex-col gap-2" aria-labelledby={`${formId}-windows`}>
                 <div className="flex items-center justify-between gap-2">
-                    <h3 id={`${formId}-windows`} className="font-medium text-sm">
+                    <h3 id={`${formId}-windows`} className="font-medium text-ui">
                         {t("windows")}
                     </h3>
                     <Button
@@ -202,7 +202,7 @@ export function DeliverySlotsEditor({
                     </Button>
                 </div>
                 {draft.windows.length === 0 ? (
-                    <p className="rounded-md border border-dashed px-3 py-5 text-center text-muted-foreground text-sm">
+                    <p className="rounded-md border border-dashed px-3 py-5 text-center text-muted-foreground text-ui">
                         {t("noWindows")}
                     </p>
                 ) : (
@@ -213,7 +213,7 @@ export function DeliverySlotsEditor({
                         getLabel={windowLabel}
                         onReorder={(keys) => patch({ windows: reorderWindows(draft.windows, keys) })}
                         renderOverlay={(w) => (
-                            <div className="rounded-md bg-card px-3 py-3 font-medium text-sm" dir="ltr">
+                            <div className="rounded-md bg-card px-3 py-3 font-medium text-ui" dir="ltr">
                                 {windowLabel(w)}
                             </div>
                         )}
@@ -226,7 +226,7 @@ export function DeliverySlotsEditor({
                                             <div className="flex flex-wrap items-end gap-3">
                                                 <SortableHandle {...handle} />
                                                 <div className="flex flex-col gap-1">
-                                                    <Label htmlFor={`${formId}-start-${index}`} className="text-xs">
+                                                    <Label htmlFor={`${formId}-start-${index}`} className="text-meta">
                                                         {t("startsAt")}
                                                     </Label>
                                                     <TimePicker
@@ -240,7 +240,7 @@ export function DeliverySlotsEditor({
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-1">
-                                                    <Label htmlFor={`${formId}-end-${index}`} className="text-xs">
+                                                    <Label htmlFor={`${formId}-end-${index}`} className="text-meta">
                                                         {t("endsAt")}
                                                     </Label>
                                                     <TimePicker
@@ -255,7 +255,7 @@ export function DeliverySlotsEditor({
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-1">
-                                                    <Label htmlFor={`${formId}-capacity-${index}`} className="text-xs">
+                                                    <Label htmlFor={`${formId}-capacity-${index}`} className="text-meta">
                                                         {t("capacity")}
                                                     </Label>
                                                     <Input
@@ -277,7 +277,7 @@ export function DeliverySlotsEditor({
                                                     />
                                                 </div>
                                                 <div className="flex min-w-40 flex-1 flex-col gap-1">
-                                                    <Label htmlFor={`${formId}-surcharge-${index}`} className="text-xs">
+                                                    <Label htmlFor={`${formId}-surcharge-${index}`} className="text-meta">
                                                         {t("surcharge")}
                                                     </Label>
                                                     <MoneyInput
@@ -300,7 +300,7 @@ export function DeliverySlotsEditor({
                                                 </IconButton>
                                             </div>
                                             {shown[w.key] ? (
-                                                <p className="text-destructive text-xs" role="alert">
+                                                <p className="text-destructive text-meta" role="alert">
                                                     {t(`errors.${shown[w.key]}`)}
                                                 </p>
                                             ) : null}
@@ -311,7 +311,7 @@ export function DeliverySlotsEditor({
                         </ul>
                     </SortableList>
                 )}
-                <p className="text-muted-foreground text-xs">{t("windowsHelp")}</p>
+                <p className="text-muted-foreground text-meta">{t("windowsHelp")}</p>
             </section>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -326,7 +326,7 @@ export function DeliverySlotsEditor({
                         value={draft.leadTimeMinutes}
                         onChange={(e) => patch({ leadTimeMinutes: Math.max(0, Number(e.target.value) || 0) })}
                     />
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-meta">
                         {t("leadTimeHelp", { hours: formatNumber(Math.round((draft.leadTimeMinutes / 60) * 10) / 10, locale) })}
                     </span>
                 </div>
@@ -339,7 +339,7 @@ export function DeliverySlotsEditor({
                         invalid={shown.cutoff !== undefined}
                         onChange={(next) => patch({ sameDayCutoff: next })}
                     />
-                    <span className="text-muted-foreground text-xs">{t("cutoffHelp")}</span>
+                    <span className="text-muted-foreground text-meta">{t("cutoffHelp")}</span>
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor={`${formId}-ahead`}>{t("daysAhead")}</Label>
@@ -353,17 +353,17 @@ export function DeliverySlotsEditor({
                         value={draft.daysAhead}
                         onChange={(e) => patch({ daysAhead: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })}
                     />
-                    <span className="text-muted-foreground text-xs">{t("daysAheadHelp")}</span>
+                    <span className="text-muted-foreground text-meta">{t("daysAheadHelp")}</span>
                 </div>
             </div>
 
             <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 font-medium text-sm">{t("daySurcharges")}</legend>
-                <p className="text-muted-foreground text-xs">{t("daySurchargesHelp")}</p>
+                <legend className="mb-1 font-medium text-ui">{t("daySurcharges")}</legend>
+                <p className="text-muted-foreground text-meta">{t("daySurchargesHelp")}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                     {WEEKDAYS_SATURDAY_FIRST.map((day) => (
                         <div key={day} className="flex items-center gap-2">
-                            <Label htmlFor={`${formId}-day-${day}`} className="w-20 shrink-0 text-xs">
+                            <Label htmlFor={`${formId}-day-${day}`} className="w-20 shrink-0 text-meta">
                                 {t(`weekdays.${day}`)}
                             </Label>
                             <MoneyInput
@@ -380,18 +380,20 @@ export function DeliverySlotsEditor({
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 font-medium text-sm">{t("closedDates")}</legend>
+                <legend className="mb-1 font-medium text-ui">{t("closedDates")}</legend>
                 <div className="max-w-xs">
                     <IsoDateField label={t("addClosedDate")} value={closedDate} onChange={addClosedDate} />
                 </div>
                 {draft.closedDates.length === 0 ? (
-                    <p className="text-muted-foreground text-xs">{t("noClosedDates")}</p>
+                    <p className="text-muted-foreground text-meta">{t("noClosedDates")}</p>
                 ) : (
                     <ul className="flex flex-wrap gap-1.5" aria-label={t("closedDates")}>
                         {draft.closedDates.map((date) => (
                             <li
                                 key={date}
-                                className={cn("flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-xs")}
+                                className={cn(
+                                    "flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-meta",
+                                )}
                             >
                                 <span>{formatDate(`${date}T12:00:00`, locale, { dateStyle: "medium" })}</span>
                                 <IconButton
@@ -412,13 +414,13 @@ export function DeliverySlotsEditor({
 
             {shown.form ? (
                 <p
-                    className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive text-sm"
+                    className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive text-ui"
                     role="alert"
                 >
                     {t(`errors.${shown.form}`)}
                 </p>
             ) : null}
-            <p className="text-muted-foreground text-xs">{t("timezoneNote")}</p>
+            <p className="text-muted-foreground text-meta">{t("timezoneNote")}</p>
         </form>
     );
 }

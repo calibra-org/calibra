@@ -130,7 +130,7 @@ export function SettingsNav() {
             ref={stripRef}
             style={overflowMask(overflow)}
             aria-label={tNav("groupsNav")}
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex gap-0.5 overflow-x-auto px-1 text-ui [scrollbar-width:none] xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
         >
             {TABS.map(({ href, match, labelKey, icon: Icon }) => {
                 const active = isActive(pathname, match);
@@ -141,13 +141,18 @@ export function SettingsNav() {
                         href={href as never}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                            "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 transition-colors",
+                            "flex h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 font-medium outline-none pointer-coarse:h-9",
+                            "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
+                            "focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
                             active
-                                ? "bg-accent font-medium text-accent-foreground"
-                                : "text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground",
+                                ? "bg-accent text-foreground"
+                                : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                         )}
                     >
-                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <Icon
+                            className={cn("size-4 shrink-0 stroke-[1.75]", active ? "text-foreground" : "text-muted-foreground")}
+                            aria-hidden="true"
+                        />
                         <span>{tGroups(labelKey)}</span>
                     </Link>
                 );

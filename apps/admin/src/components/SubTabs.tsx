@@ -10,22 +10,28 @@ export interface SubTab {
     labelKey: string;
 }
 
+/** The Shipping section's sub-routes. */
+export const SHIPPING_TABS: SubTab[] = [
+    { href: "/shipping/zones", labelKey: "zones" },
+    { href: "/shipping/methods", labelKey: "methods" },
+];
+
 interface SubTabsProps {
     namespace: string;
     tabs: SubTab[];
 }
 
 /**
- * Link-based tab strip for sub-routes (settings, tax, shipping). Each tab is a real route, so
- * deep-links work and SSR is preserved. Active state is derived from `usePathname()` with a
- * prefix match, announced with `aria-current="page"`. Keyboard focus shows the token ring rather
- * than the browser outline.
+ * Link-based tab strip for sub-routes (tax, shipping). Each tab is a real route, so deep-links work
+ * and SSR is preserved. Active state is derived from `usePathname()` with a prefix match, announced
+ * with `aria-current="page"`. Styled as the page-level underline tabs (spec §6.2): `h-9 text-ui`
+ * triggers over a full-width hairline, the active one in `text-foreground` with a 2px underline.
  */
 export function SubTabs({ namespace, tabs }: SubTabsProps) {
     const t = useTranslations(namespace);
     const pathname = usePathname();
     return (
-        <nav className="flex w-fit max-w-full items-center gap-1 overflow-x-auto overflow-y-hidden rounded-lg bg-muted p-1 text-muted-foreground text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="flex w-full max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden border-border border-b text-muted-foreground text-ui [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => {
                 const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
                 return (
@@ -34,12 +40,11 @@ export function SubTabs({ namespace, tabs }: SubTabsProps) {
                         href={tab.href as never}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                            "inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 font-medium outline-none",
-                            "transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out motion-reduce:transition-none",
-                            "focus-visible:ring-2 focus-visible:ring-ring/50",
-                            active
-                                ? "bg-background text-foreground shadow-sm dark:bg-accent"
-                                : "hover:bg-background/60 hover:text-foreground dark:hover:bg-accent/60",
+                            "relative inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap font-medium outline-none",
+                            "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
+                            "focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+                            "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full",
+                            active ? "text-foreground after:bg-foreground" : "hover:text-foreground",
                         )}
                     >
                         {t(tab.labelKey as Parameters<typeof t>[0])}
