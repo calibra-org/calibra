@@ -181,6 +181,13 @@ function SnippetPreview({
     lang: string;
 }) {
     const t = useTranslations("Pages.seo");
+    const uiLocale = useLocale();
+    /** The fallback lines are interface copy: they keep the interface's language and direction inside the preview. */
+    const ui = (text: string) => (
+        <span dir={uiLocale === "fa" ? "rtl" : "ltr"} lang={uiLocale}>
+            {text}
+        </span>
+    );
     return (
         <figure className="flex flex-col gap-1.5">
             <figcaption className="text-muted-foreground text-xs">{t("preview")}</figcaption>
@@ -188,8 +195,8 @@ function SnippetPreview({
                 <span className="block truncate text-muted-foreground text-xs">
                     <bdi dir="ltr">{path}</bdi>
                 </span>
-                <span className="truncate text-info text-base">{title || t("previewNoTitle")}</span>
-                <span className="line-clamp-2 text-muted-foreground text-sm">{description || t("previewNoDescription")}</span>
+                <span className="truncate text-info text-base">{title || ui(t("previewNoTitle"))}</span>
+                <span className="line-clamp-2 text-muted-foreground text-sm">{description || ui(t("previewNoDescription"))}</span>
             </div>
         </figure>
     );
