@@ -124,6 +124,31 @@ describe("the rich_text field kind", () => {
         expect(codes(check(raw).errors)).toContain(code);
     });
 
+    it("reads section dividers: doubles collapse, dividers alone are empty", () => {
+        const result = check({
+            fa: doc([{ t: "p", runs: [{ text: "a" }] }, { t: "hr" }, { t: "hr", extra: "<b>" }, { t: "p", runs: [{ text: "b" }] }]),
+        });
+        expect(result.errors).toEqual([]);
+        expect((result.value as { fa: RichDoc }).fa.blocks).toEqual([
+            { t: "p", runs: [{ text: "a" }] },
+            { t: "hr" },
+            { t: "p", runs: [{ text: "b" }] },
+        ]);
+        expect(check({ fa: doc([{ t: "hr" }, { t: "hr" }]) }).value).toBeNull();
+        expect(richPlainText({ v: 1, blocks: [{ t: "p", runs: [{ text: "a" }] }, { t: "hr" }, { t: "h2", text: "b" }] })).toBe("a\nb");
+    });
+
+    it("keeps v1 documents written before the divider valid and unchanged", () => {
+        const old = doc([
+            { t: "h2", text: "x" },
+            { t: "p", runs: [{ text: "y", marks: ["b"] }] },
+            { t: "ul", items: [[{ text: "z" }]] },
+        ]);
+        const result = check({ fa: old });
+        expect(result.errors).toEqual([]);
+        expect(result.value).toEqual({ fa: old });
+    });
+
     it("caps blocks and characters per locale", () => {
         const many = doc(Array.from({ length: 201 }, () => ({ t: "h2", text: "x" })));
         expect(codes(check({ fa: many }).errors)).toContain("rich_text_too_long");
@@ -192,6 +217,7 @@ describe("ProseMirror conversion", () => {
                 ],
             },
             { t: "ol", items: [[{ text: "first" }]] },
+            { t: "hr" },
             { t: "h3", text: "Sub" },
         ],
     };
@@ -208,6 +234,7 @@ describe("ProseMirror conversion", () => {
             "blockquote",
             "bulletList",
             "orderedList",
+            "horizontalRule",
             "heading",
         ]);
         const runs = pm.content![1]!.content!;
