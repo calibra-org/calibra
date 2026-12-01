@@ -43,9 +43,7 @@ export function BulkSelectionBar({ count, locale, labels, onCancel, onDelete, ex
     return (
         <StickyActionBar open={count > 0} ariaLabel={labels.selected}>
             <div className="inline-flex items-center gap-2 text-foreground">
-                <Badge className="bg-primary px-2 font-medium text-primary-foreground tabular-nums">
-                    {formatNumber(count, locale)}
-                </Badge>
+                <Badge className="px-2 font-medium tabular-nums">{formatNumber(count, locale)}</Badge>
                 <span>{labels.selected}</span>
             </div>
             <div className="h-5 w-px bg-border/70" aria-hidden="true" />

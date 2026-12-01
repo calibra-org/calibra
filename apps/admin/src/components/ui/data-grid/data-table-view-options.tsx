@@ -141,7 +141,7 @@ export function DataTableViewOptions({
             <Popover>
                 <PopoverTrigger
                     render={(props) => (
-                        <Button {...props} variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-muted-foreground">
+                        <Button {...props} variant="ghost" size="sm" className="gap-1.5 px-2 text-muted-foreground">
                             <Settings2 className="size-4" aria-hidden="true" />
                             <span className="hidden sm:inline">{labels.trigger}</span>
                         </Button>
@@ -149,9 +149,7 @@ export function DataTableViewOptions({
                 />
                 <PopoverContent align="end" className="w-64 p-0">
                     <div className="flex flex-col gap-1 p-2">
-                        <p className="px-2 pb-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                            {labels.columnsHeading}
-                        </p>
+                        <p className="px-2 pb-1 font-medium text-meta text-muted-foreground">{labels.columnsHeading}</p>
                         {/** 19rem stops mid-row (rows are 2rem), so the cut-off row hints that the list scrolls. */}
                         <ScrollArea viewportClassName="max-h-[19rem]">
                             <DndContext
@@ -180,9 +178,7 @@ export function DataTableViewOptions({
                     </div>
                     <hr className="border-border" />
                     <div className="flex flex-col gap-1 p-2">
-                        <p className="px-2 pb-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                            {labels.densityHeading}
-                        </p>
+                        <p className="px-2 pb-1 font-medium text-meta text-muted-foreground">{labels.densityHeading}</p>
                         <RadioGroup
                             value={density}
                             onValueChange={(value) => onDensityChange(value as DataTableDensity)}

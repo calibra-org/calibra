@@ -58,7 +58,7 @@ export function DataTableFacetedFilter({
                         type="button"
                         {...props}
                         className={cn(
-                            "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-sm outline-none transition-colors",
+                            "inline-flex h-7 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-ui outline-none transition-colors",
                             "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                             selectedSet.size > 0 && "border-solid",
                         )}

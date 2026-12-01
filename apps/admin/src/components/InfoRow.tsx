@@ -9,8 +9,8 @@ interface InfoRowProps {
 export function InfoRow({ label, value }: InfoRowProps) {
     return (
         <div className="flex items-start justify-between gap-4 border-border border-b py-2 last:border-b-0">
-            <span className="text-muted-foreground text-xs uppercase tracking-wide">{label}</span>
-            <span className="text-end text-sm">{value}</span>
+            <span className="text-meta text-muted-foreground">{label}</span>
+            <span className="text-end text-ui">{value}</span>
         </div>
     );
 }

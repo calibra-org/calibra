@@ -43,11 +43,11 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
                         "origin-center transition-[opacity,scale] duration-(--duration-quick) ease-out motion-reduce:transition-none",
                     )}
                 >
-                    <BaseDialog.Title className="font-semibold text-base">{title}</BaseDialog.Title>
+                    <BaseDialog.Title className="font-semibold text-heading">{title}</BaseDialog.Title>
                     <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
                         {groups.map((group) => (
                             <div key={group.title} className="flex flex-col gap-2">
-                                <h3 className="text-muted-foreground text-xs uppercase tracking-wide">{group.title}</h3>
+                                <h3 className="text-meta text-muted-foreground">{group.title}</h3>
                                 <ul className="flex flex-col">
                                     {group.items.map((shortcut) => (
                                         <li

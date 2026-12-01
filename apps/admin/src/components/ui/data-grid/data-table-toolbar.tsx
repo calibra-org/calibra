@@ -96,9 +96,9 @@ export function DataTableToolbar({
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 basis-full sm:max-w-sm sm:basis-64">
+            <div className="relative flex-1 basis-full sm:max-w-60 sm:basis-60">
                 <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                 />
                 <Input
@@ -106,7 +106,7 @@ export function DataTableToolbar({
                     value={localQ}
                     onChange={(event) => setLocalQ(event.target.value)}
                     placeholder={searchPlaceholder}
-                    className="h-9 ps-9"
+                    className="h-7 ps-8"
                     aria-label={searchPlaceholder}
                 />
             </div>
@@ -156,7 +156,7 @@ export function DataTableToolbar({
                         type="button"
                         onClick={() => onToggleChange?.(toggle.paramKey, !active)}
                         className={cn(
-                            "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-sm outline-none transition-colors",
+                            "inline-flex h-7 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-ui outline-none transition-colors",
                             "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                             active && "border-warning/50 border-solid bg-warning/15 text-warning hover:bg-warning/20",
                         )}
@@ -173,7 +173,7 @@ export function DataTableToolbar({
                     variant="ghost"
                     size="sm"
                     onClick={onClearAll}
-                    className="h-8 px-2 text-muted-foreground text-xs hover:text-foreground"
+                    className="px-2 text-meta text-muted-foreground hover:text-foreground"
                 >
                     <X className="size-3.5" aria-hidden="true" />
                     {labels.clearAll}
@@ -183,14 +183,7 @@ export function DataTableToolbar({
             <div className="ms-auto flex items-center gap-1.5">
                 {rightSlot}
                 {onRefresh !== undefined && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8"
-                        onClick={onRefresh}
-                        aria-label={labels.refresh}
-                        title={labels.refresh}
-                    >
+                    <Button variant="ghost" size="icon-sm" onClick={onRefresh} aria-label={labels.refresh} title={labels.refresh}>
                         <RefreshCw className="size-4" aria-hidden="true" />
                     </Button>
                 )}

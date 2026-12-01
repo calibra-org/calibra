@@ -82,7 +82,7 @@ export function DataTableColumnHeader({
     const titleNode = (
         <span
             title={typeof title === "string" ? title : undefined}
-            className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs uppercase tracking-wide"
+            className="min-w-0 flex-1 truncate font-medium text-meta text-muted-foreground"
         >
             {title}
         </span>
@@ -119,7 +119,7 @@ export function DataTableColumnHeader({
                             aria-label={triggerLabel(canSort, direction, labels, t("menu"))}
                             className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
-                                "text-muted-foreground/60 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground",
+                                "text-muted-foreground/60 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
                                 "data-[popup-open]:bg-muted data-[popup-open]:text-foreground",
                                 /** Only the sorted column shows its glyph; the rest appear on header hover / focus (spec §4.6). Touch keeps them. */
                                 isActive
@@ -272,7 +272,7 @@ function ColumnDragGrip() {
             data-column-focus=""
             className={cn(
                 "grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
-                "hover:!text-foreground focus-visible:!text-foreground group-hover/header:text-muted-foreground",
+                "rounded-sm hover:!text-foreground focus-visible:!text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-hover/header:text-muted-foreground",
                 handle.isDragging && "!text-foreground cursor-grabbing",
             )}
         >

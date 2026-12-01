@@ -1442,7 +1442,7 @@ function DraggableHeader<TData extends RowData>({
                     /** Plain string headers get the same typography as {@link DataTableColumnHeader} titles. */
                     <span
                         title={header.column.columnDef.header}
-                        className="block truncate font-medium text-muted-foreground text-xs uppercase tracking-wide"
+                        className="block truncate font-medium text-meta text-muted-foreground"
                     >
                         {header.column.columnDef.header}
                     </span>
