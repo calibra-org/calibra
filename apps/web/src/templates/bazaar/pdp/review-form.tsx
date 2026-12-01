@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState, useTransition } from "react";
 
 import { submitReview } from "#/actions/account";
+import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import { useActionRunner } from "#/lib/use-action";
 
 import { StarPicker } from "../product/stars";
@@ -128,5 +129,23 @@ export function ReviewForm({
                 {pending ? t("submitting") : t("submit")}
             </Button>
         </form>
+    );
+}
+
+/**
+ * The full-page review form (`/product/[slug]/review`), prefilled from the page's viewer hole
+ * (`PdpViewerHole` → `usePdpViewer`): the page itself is cached, so the shopper's name and email
+ * stream in after it. Re-keyed when they land, so the fields take them as their defaults.
+ */
+export function ViewerReviewForm({ productId, doneHref }: { productId: number; doneHref?: string }) {
+    const viewer = usePdpViewer(productId);
+    return (
+        <ReviewForm
+            key={viewer.signedIn ? "viewer" : "guest"}
+            productId={productId}
+            defaultName={viewer.name}
+            defaultEmail={viewer.email}
+            doneHref={doneHref}
+        />
     );
 }

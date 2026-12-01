@@ -14,20 +14,22 @@ import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { normalizeIranMobile } from "#/lib/phone";
 import { clearRecent, readRecent, toMergeItems } from "#/lib/recently-viewed";
+import { nextFromSearch } from "#/lib/safe-next";
 import { useActionRunner } from "#/lib/use-action";
 
 const RESEND_SECONDS = 60;
 
 /**
  * Two-step phone sign-in: number → SMS code. New numbers get an account automatically. After
- * verifying, the shopper continues to `next` (checkout, account, …) with their guest cart merged.
+ * verifying, the shopper continues to `next` (checkout, account, …; by default the page's own `?next=`,
+ * read when the code is verified) with their guest cart merged.
  */
 export function OtpForm({
     next,
     devInboxUrl,
     compact = false,
 }: {
-    next: string;
+    next?: string;
     devInboxUrl?: string | null;
     compact?: boolean;
 }) {
@@ -88,7 +90,7 @@ export function OtpForm({
                         }),
                     });
                 }
-                router.replace(next);
+                router.replace(next ?? nextFromSearch(window.location.search));
                 router.refresh();
             } else setError(result.error);
         });

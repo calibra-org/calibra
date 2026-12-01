@@ -2,6 +2,7 @@ import { BellOff, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { LiveHole } from "#/lib/live-hole";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -9,6 +10,7 @@ import { UnsubscribeAction, VerifyEmailAction } from "../auth/confirm-actions";
 import { OtpLogin } from "../auth/otp-login";
 import { BrandMark, type ShopBrand } from "../shell/brand";
 import { ButtonLink } from "../ui/button";
+import { Skeleton } from "../ui/feedback";
 import { Notice } from "../ui/notice";
 
 /**
@@ -42,7 +44,7 @@ function IconMark({ icon: Icon }: { icon: LucideIcon }) {
  * `/login`: the shop's mark (from `sm`; phones already see it in the focus header), "sign in or sign up", the phone → code flow, and the terms line. One
  * form for both: a new number gets an account on its first code.
  */
-export function LoginView({ brand, next, devInboxUrl }: { brand: ShopBrand; next: string; devInboxUrl: string | null }) {
+export function LoginView({ brand, devInboxUrl }: { brand: ShopBrand; devInboxUrl: string | null }) {
     const t = useTranslations("auth");
     const tb = useTranslations("bazaar.auth");
     return (
@@ -55,7 +57,7 @@ export function LoginView({ brand, next, devInboxUrl }: { brand: ShopBrand; next
             title={t("title")}
             body={tb("intro")}
         >
-            <OtpLogin next={next} devInboxUrl={devInboxUrl} />
+            <OtpLogin devInboxUrl={devInboxUrl} />
             <p className={cn("flex items-start gap-2 border-t border-divider pt-4 text-body-sm leading-6 text-muted-foreground")}>
                 <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>{tb("terms", { shop: brand.name })}</span>
@@ -64,36 +66,68 @@ export function LoginView({ brand, next, devInboxUrl }: { brand: ShopBrand; next
     );
 }
 
-/** `/verify-email`: confirm the address behind an emailed link (an explicit tap consumes the token). */
-export function VerifyEmailView({ token }: { token: string }) {
+/** The token-dependent part of the two link-landing pages: one large button's height until it streams. */
+function LinkActionSkeleton() {
+    return <Skeleton className="h-12 w-full rounded-control" />;
+}
+
+/**
+ * `/verify-email`: confirm the address behind an emailed link (an explicit tap consumes the token).
+ * The card is part of the cached shell; the action reads the link's token in a live hole.
+ */
+export function VerifyEmailView({ token }: { token: Promise<string> }) {
     const t = useTranslations("verifyEmail");
-    const tb = useTranslations("bazaar.auth");
     return (
         <AuthCard mark={<IconMark icon={MailCheck} />} title={t("title")} body={t("body")}>
-            {token ? (
-                <VerifyEmailAction token={token} />
-            ) : (
-                <>
-                    <Notice tone="danger">{tb("badLink")}</Notice>
-                    <ButtonLink href="/account/profile" variant="outline" block>
-                        {t("toAccount")}
-                    </ButtonLink>
-                </>
-            )}
+            <LiveHole fallback={<LinkActionSkeleton />}>
+                <VerifyEmailTokenHole token={token} />
+            </LiveHole>
         </AuthCard>
     );
 }
 
-/** `/alerts/unsubscribe`: stop one back-in-stock / price-drop alert from its message link. */
-export function UnsubscribeView({ token }: { token: string | null }) {
+async function VerifyEmailTokenHole({ token }: { token: Promise<string> }) {
+    return <VerifyEmailBody token={await token} />;
+}
+
+function VerifyEmailBody({ token }: { token: string }) {
+    const t = useTranslations("verifyEmail");
+    const tb = useTranslations("bazaar.auth");
+    if (token) return <VerifyEmailAction token={token} />;
+    return (
+        <>
+            <Notice tone="danger">{tb("badLink")}</Notice>
+            <ButtonLink href="/account/profile" variant="outline" block>
+                {t("toAccount")}
+            </ButtonLink>
+        </>
+    );
+}
+
+/**
+ * `/alerts/unsubscribe`: stop one back-in-stock / price-drop alert from its message link. The card
+ * is part of the cached shell; the action reads the link's token in a live hole.
+ */
+export function UnsubscribeView({ token }: { token: Promise<string | null> }) {
     const t = useTranslations("alerts");
     const tb = useTranslations("bazaar.auth");
     return (
         <AuthCard mark={<IconMark icon={BellOff} />} title={t("unsubscribeTitle")} body={t("unsubscribeBody")}>
-            {token ? <UnsubscribeAction token={token} /> : <Notice tone="danger">{t("badLink")}</Notice>}
+            <LiveHole fallback={<LinkActionSkeleton />}>
+                <UnsubscribeTokenHole token={token} />
+            </LiveHole>
             <ShopLink href="/" className="self-center text-body font-bold text-accent-ink hover:underline">
                 {tb("backToShop")}
             </ShopLink>
         </AuthCard>
     );
+}
+
+async function UnsubscribeTokenHole({ token }: { token: Promise<string | null> }) {
+    return <UnsubscribeBody token={await token} />;
+}
+
+function UnsubscribeBody({ token }: { token: string | null }) {
+    const t = useTranslations("alerts");
+    return token ? <UnsubscribeAction token={token} /> : <Notice tone="danger">{t("badLink")}</Notice>;
 }

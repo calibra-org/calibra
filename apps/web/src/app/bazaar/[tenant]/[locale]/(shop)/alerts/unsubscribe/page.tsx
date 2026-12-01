@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { UnsubscribeView } from "#/templates/bazaar/views/auth";
 
@@ -8,16 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t("unsubscribeTitle"), robots: { index: false } };
 }
 
-/** `/alerts/unsubscribe` (bazaar): the "stop" link in back-in-stock / price-drop messages. */
-export default async function UnsubscribePage({
-    params,
-    searchParams,
-}: {
-    params: Promise<{ locale: string }>;
-    searchParams: Promise<{ token?: string | string[] }>;
-}) {
-    const [{ locale }, query] = await Promise.all([params, searchParams]);
-    setRequestLocale(locale);
-    const token = typeof query.token === "string" && /^[0-9a-f]{40}$/.test(query.token) ? query.token : null;
+/**
+ * `/alerts/unsubscribe` (bazaar): the "stop" link in back-in-stock / price-drop messages. The page is
+ * the cached card; the token (search params, runtime data) is read inside the view's live hole.
+ */
+export default function UnsubscribePage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
+    const token = searchParams.then((query) =>
+        typeof query.token === "string" && /^[0-9a-f]{40}$/.test(query.token) ? query.token : null,
+    );
     return <UnsubscribeView token={token} />;
 }

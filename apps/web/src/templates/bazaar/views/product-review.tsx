@@ -1,10 +1,12 @@
 import { MessageSquareOff } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
-import { ReviewForm } from "../pdp/review-form";
+import { ViewerReviewForm } from "../pdp/review-form";
+import { PdpViewerHole } from "../pdp/viewer-hole";
 import { ProductImage } from "../product/product-image";
 import { ShellHide } from "../shell/shell-hide";
 import { ButtonLink } from "../ui/button";
@@ -18,13 +20,13 @@ export interface ProductReviewData {
     href: string;
     image: string | null;
     allowed: boolean;
-    viewer: { name: string | null; email: string | null };
 }
 
 /**
  * The full-page review form (`/product/[slug]/review`) — what "write a review" opens on phones
  * (desktop uses a dialog on the product page): the product being reviewed, then the form. The
- * bottom nav steps aside so the keyboard and the submit button have the screen.
+ * bottom nav steps aside so the keyboard and the submit button have the screen. The page is cached;
+ * the shopper's name and email for the form stream in through the viewer hole.
  */
 export function ProductReviewView({ data }: { data: ProductReviewData }) {
     const t = useTranslations("reviews");
@@ -45,12 +47,12 @@ export function ProductReviewView({ data }: { data: ProductReviewData }) {
                 </span>
             </ShopLink>
             {data.allowed ? (
-                <ReviewForm
-                    productId={data.productId}
-                    defaultName={data.viewer.name}
-                    defaultEmail={data.viewer.email}
-                    doneHref={data.href}
-                />
+                <>
+                    <ViewerReviewForm productId={data.productId} doneHref={data.href} />
+                    <Suspense fallback={null}>
+                        <PdpViewerHole productId={data.productId} votes={false} />
+                    </Suspense>
+                </>
             ) : (
                 <EmptyState
                     compact
