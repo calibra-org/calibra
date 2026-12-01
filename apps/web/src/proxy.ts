@@ -9,6 +9,7 @@ import {
     FRAME_PARAM,
     FRAME_VERSION_PARAM,
 } from "#/composer/runtime/editor-cookie";
+import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
 import { routing } from "#/lib/i18n/routing";
 import {
     allowedTemplates,
@@ -20,6 +21,7 @@ import {
 import { buildTemplateRewrite } from "#/lib/templates/rewrite";
 import { SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
+import { PROXY_MARK_HEADER, proxyMark } from "#/lib/tenant/proxy-mark";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 import { cachedTenant, rememberTenant, type TenantOutcome } from "#/lib/tenant/tenant-lookup";
 
@@ -125,17 +127,40 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding,
  * `x-calibra-template`). Tenant, template and locale are independent axes.
  */
+/** Draft Mode renders per editor session per minute (this process). */
+const draftRenders = new DraftRenderLimiter();
+
+/**
+ * Whether this request's Draft Mode cookie may switch the cache off: an editor cookie, plus the scope
+ * cookie `/__editor/start` signed for THIS host and THIS editor session (`editor-scope.ts`). The Draft
+ * Mode value itself is the same for every shop, so it proves nothing on its own.
+ */
+async function draftScoped(request: NextRequest, token: string | null): Promise<boolean> {
+    if (token === null) return false;
+    return verifyEditorScope(request.cookies.get(EDITOR_SCOPE_COOKIE)?.value, {
+        host: request.headers.get("host"),
+        token,
+        nowSeconds: Math.floor(Date.now() / 1000),
+        key: await scopeKey(),
+    });
+}
+
 export default async function proxy(request: NextRequest) {
-    const editor = editorTokenFrom((name) => request.cookies.get(name)?.value) !== null;
+    const token = editorTokenFrom((name) => request.cookies.get(name)?.value);
+    const editor = token !== null;
     /**
-     * Draft Mode (the cache bypass) is honoured only next to an editor cookie: without one the cookie
-     * is dropped from the forwarded request (every rewrite below copies `request.headers`, which
-     * `cookies.delete` rewrites) and cleared in the browser, so the render is the cached shopper one.
+     * Draft Mode (the cache bypass) is honoured only for a verified editor scope, and at most
+     * `DRAFT_RENDERS_PER_MINUTE` renders a minute per editor session. Otherwise the cookie is dropped
+     * from the forwarded request (every rewrite below copies `request.headers`, which `cookies.delete`
+     * rewrites), so the render is the cached shopper one; without a valid scope it is also cleared in
+     * the browser (over the rate it is kept, the next minute works again).
      */
-    const strayDraft = !editor && request.cookies.has(DRAFT_MODE_COOKIE);
-    if (strayDraft) request.cookies.delete(DRAFT_MODE_COOKIE);
+    const draft = request.cookies.has(DRAFT_MODE_COOKIE);
+    const scoped = draft && (await draftScoped(request, token));
+    const allowed = scoped && draftRenders.allow(token!, Date.now());
+    if (draft && !allowed) request.cookies.delete(DRAFT_MODE_COOKIE);
     const response = withComposerHeaders(await route(request, editor), editor);
-    if (strayDraft) response.cookies.delete(DRAFT_MODE_COOKIE);
+    if (draft && !scoped) response.cookies.delete(DRAFT_MODE_COOKIE);
     return response;
 }
 
@@ -164,6 +189,8 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         [TENANT_HEADER]: ref,
         [TENANT_DATA_HEADER]: encodeURIComponent(JSON.stringify(outcome.tenant)),
         [TEMPLATE_HEADER]: template.key,
+        /** Proof for the render that these tenant headers are ours, not the browser's. */
+        [PROXY_MARK_HEADER]: proxyMark(),
         /**
          * The editor's canvas frame (`?_cmp=frame`) — honoured only with an editor cookie, and always
          * overwritten so a browser can never send its own. The render still validates the session
@@ -223,10 +250,14 @@ export const config = {
      * Every route request except Next internals, route handlers under `/api`, the revalidation webhook
      * (`/internal/*`: internal network only, Caddy answers 404 for it on every public host), the platform state
      * pages, the Composer editor (`/__editor`: its own route tree, tenant from the Host), and static files. Only known static extensions are excluded, so a product slug that
-     * happens to contain a dot still reaches the shop. Template trees (`/bazaar`) are deliberately
-     * NOT excluded: the proxy is what keeps them unaddressable from outside.
+     * happens to contain a dot still reaches the shop. Template trees are deliberately NOT excluded,
+     * and their prefixes are matched again WITHOUT the static-file exclusion (one entry per
+     * `RESERVED_SEGMENTS` value; `proxy-matcher.test.ts` checks the list): the proxy is what keeps them
+     * unaddressable from outside, so `/bazaar/<slug>/fa/x.png` must reach it too.
      */
     matcher: [
         "/((?!api|internal/|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
+        "/bazaar",
+        "/bazaar/:path*",
     ],
 };

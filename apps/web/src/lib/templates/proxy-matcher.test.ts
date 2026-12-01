@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
+import { RESERVED_SEGMENTS } from "./registry";
+
+/**
+ * The proxy's `config.matcher` must be a literal (Next reads it statically), so it is checked here
+ * against the registry: every template tree prefix is matched without the static-file exclusion, or
+ * `/<prefix>/<any shop>/fa/x.png` reaches that shop's tree with no host check (security review finding 3).
+ */
+const source = readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8");
+const start = source.indexOf("matcher: [");
+const matcherBlock = source.slice(start, source.indexOf("],", start));
+
+describe("proxy matcher", () => {
+    for (const segment of RESERVED_SEGMENTS) {
+        it(`runs the proxy for every /${segment} path, static extensions included`, () => {
+            assert.ok(matcherBlock.includes(`"/${segment}"`), `missing "/${segment}"`);
+            assert.ok(matcherBlock.includes(`"/${segment}/:path*"`), `missing "/${segment}/:path*"`);
+        });
+    }
+
+    it("still lets real static files skip the proxy", () => {
+        assert.match(matcherBlock, /png\|jpe\?g/);
+    });
+});

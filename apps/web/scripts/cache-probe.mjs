@@ -14,7 +14,8 @@
  * 2. the webhook refuses unsigned, mis-signed, stale, oversized, malformed and cross-shop deliveries;
  * 3. a valid delivery for `t:{shop}:catalog` re-reads only that shop's catalog (categories stay
  *    cached, the other shop stays fully cached), and a replayed delivery is not re-applied;
- * 4. a stray Draft Mode cookie without an editor cookie is ignored (cached render) and cleared;
+ * 4. a stray Draft Mode cookie is ignored (cached render) and cleared, alone or next to a made-up
+ *    editor cookie: only the signed editor scope of a real session switches the cache off;
  * 5. with admin credentials, a real editor handoff turns Draft Mode on, and the editor's renders
  *    bypass the cache without writing to it (shoppers stay on their cached entry).
  *
@@ -216,8 +217,8 @@ if (nextDir) {
     const withEditor = await page(A, "/", `__prerender_bypass=${bypass}; calibra_editor=ces_probe`);
     const withEditor2 = await page(A, "/", `__prerender_bypass=${bypass}; calibra_editor=ces_probe`);
     check(
-        "next to an editor cookie, Draft Mode bypasses the cache",
-        withEditor.calls.length > 0 && withEditor2.calls.length > 0,
+        "next to a made-up editor cookie (no signed scope), Draft Mode does NOT bypass the cache",
+        withEditor.calls.length === 0 && withEditor2.calls.length === 0,
         `${withEditor.calls.length} / ${withEditor2.calls.length} calls`,
     );
     const shopperAfter = await page(A);
@@ -261,13 +262,14 @@ if (args.api && args["admin-email"] && args["admin-password"] && args["admin-ori
             const cookies = start.setCookie;
             const draft = cookies.find((c) => c.startsWith("__prerender_bypass="));
             const editor = cookies.find((c) => /^(?:__Host-)?calibra_editor=ces_/.test(c));
+            const scope = cookies.find((c) => c.startsWith("calibra_editor_scope="));
             check(
                 "/__editor/start turns Draft Mode on next to the editor cookie",
-                start.status === 200 && Boolean(draft) && Boolean(editor),
+                start.status === 200 && Boolean(draft) && Boolean(editor) && Boolean(scope),
                 `status ${start.status}`,
             );
-            if (draft && editor) {
-                const jar = [draft, editor].map((c) => c.split(";")[0]).join("; ");
+            if (draft && editor && scope) {
+                const jar = [draft, editor, scope].map((c) => c.split(";")[0]).join("; ");
                 const frame1 = await page(A, "/?_cmp=frame", jar);
                 const frame2 = await page(A, "/?_cmp=frame", jar);
                 check(

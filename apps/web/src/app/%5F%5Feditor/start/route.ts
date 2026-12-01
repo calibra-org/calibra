@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { clientIpOf } from "#/composer/runtime/bff";
 import { EDITOR_UI_LOCALE_COOKIE, editorCookie, isSecureRequest } from "#/composer/runtime/editor-cookie";
+import { EDITOR_SCOPE_COOKIE, EDITOR_SCOPE_TTL_SECONDS, scopeKey, signEditorScope } from "#/composer/runtime/editor-scope";
 import { continueTo, handoffFailed, type Interstitial } from "#/composer/runtime/interstitial";
 import { apiOrigin } from "#/lib/api";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
@@ -71,6 +72,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const secure = isSecureRequest(request.headers.get("x-forwarded-proto"));
     const { name, ...attributes } = editorCookie(secure);
     response.cookies.set(name, exchanged.session_token, attributes);
+    /** Binds Draft Mode to this host and this editor session (`editor-scope.ts`): the proxy checks it. */
+    const scope = await signEditorScope({
+        host: request.headers.get("host") ?? "",
+        token: exchanged.session_token,
+        nowSeconds: Math.floor(Date.now() / 1000),
+        key: await scopeKey(),
+    });
+    response.cookies.set(EDITOR_SCOPE_COOKIE, scope, {
+        httpOnly: true,
+        secure,
+        sameSite: "strict",
+        path: "/",
+        maxAge: EDITOR_SCOPE_TTL_SECONDS,
+    });
     /** The editor's interface language (the admin's), read by the `/__editor` layout. Not a secret. */
     response.cookies.set(EDITOR_UI_LOCALE_COOKIE, locale, {
         path: "/__editor",
