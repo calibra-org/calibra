@@ -3564,7 +3564,7 @@ export interface paths {
         };
         /**
          * List products (admin)
-         * @description Paginated list of products. Sort + pagination + simple per-column filters go through the unified TableView wire grammar (`filter[]=field:op:value`, `sort[]=field:dir`, `page`, `limit`). The endpoint's bespoke surface — category/tag/brand pivot whereIn subqueries, multi-column free-text search, stock_status/stock_level subquery / aggregate filters, has_image existence, on_sale schedule-aware window, soft-delete scope toggles, id whitelists, and the optional `include=facet_counts` response shape — stays as top-level params because they need bespoke whereIn / aggregate / response-shape semantics the v1 TableView runtime can't model.
+         * @description Paginated list of products. Sort + pagination + simple per-column filters go through the unified TableView wire grammar (`filter[]=field:op:value`, `sort[]=field:dir`, `page`, `limit`). The endpoint's bespoke surface — category/tag/brand pivot whereIn subqueries, multi-column free-text search, stock_status / stock_level availability filters, has_image existence, on_sale schedule-aware window, soft-delete scope toggles, id whitelists, and the optional `include=facet_counts` response shape — stays as top-level params because they need bespoke whereIn / aggregate / response-shape semantics the v1 TableView runtime can't model.
          *
          *     **TableView filterable fields**:
          *         `id`, `sku`, `gtin`, `type`, `status`, `catalog_visibility`, `featured`, `virtual`,
@@ -3578,16 +3578,21 @@ export interface paths {
          *         - `q` — multi-column ILIKE across `product_translations.name` and `products.sku`.
          *         - `category`, `brand`, `tag` — multi-select: a comma-separated list of ids, `whereIn`
          *           through the respective pivot tables (`?category=5,8` matches either category).
-         *         - `stock_status` — multi-select: a comma-separated list of statuses, `whereIn` subquery
-         *           on inventory_items (`?stock_status=instock,onbackorder`).
-         *         - `stock_level` — aggregate having-clause grouping (instock / low / outofstock).
+         *         - `stock_status` — multi-select product-level availability
+         *           (`?stock_status=instock,onbackorder`). Derived by the database from the inventory rows:
+         *           any row in stock → instock, else any on backorder → onbackorder, else outofstock (no
+         *           rows → instock). Every product is in exactly one bucket.
+         *         - `stock_level=low` — products with a tracked row above zero and at or under its low-stock
+         *           threshold (else the shop default). `instock` / `outofstock` are aliases of `stock_status`.
          *         - `on_sale` — schedule-aware sale_starts_at / sale_ends_at window.
          *         - `has_image` — existence check on product_images.
          *         - `favorites` — narrows to the requesting admin's starred products (`product_favorites` pivot).
          *         - `with_trashed` / `only_trashed` — soft-delete scope.
          *         - `ids` — comma-separated id whitelist.
          *         - `include=facet_counts` — adds a `facets` block to the envelope; counts are computed
-         *           per facet with each facet temporarily skipped from the predicate set.
+         *           per facet with each facet temporarily skipped from the predicate set. The
+         *           `stock_status` block always carries all three statuses and adds up to the total.
+         *           `facets=<csv>` narrows the block to the listed facet keys.
          *
          *
          *     Legacy `?sort=` / `?perPage=` query params are silently dropped — use `sort[]=` and `limit` instead.
@@ -3910,7 +3915,7 @@ export interface paths {
         };
         /**
          * Edit stock
-         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows; a missing row is created. A variant that comes back from sold out notifies its waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
+         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows; a missing row is created. A tracked row's status is derived from its quantity and backorders, so a `stock_status` that contradicts it is refused with 422 `E_STOCK_STATUS_DERIVED`. A row that comes back from sold out (restock, status pick, or tracking switched on) notifies the product's waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
          */
         patch: operations["adminProductInventoryUpdate"];
         trace?: never;
@@ -7470,7 +7475,7 @@ export interface components {
             /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
             gallery_image_urls?: string[];
             /**
-             * @description Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load inventory.
+             * @description The product's availability, the same value the `stock_status` list filter reads: any in-stock inventory row wins, then backorder, else out of stock. A row that tracks stock is in stock while its quantity is above zero (backorder when backorders are allowed). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load it.
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
@@ -8496,6 +8501,11 @@ export interface components {
             featured_image_url?: string | null;
             /** @description The featured image's full-size original, for clients that resize it themselves. */
             featured_image?: components["schemas"]["SourceImage"] | null;
+            /**
+             * @description Product-level availability, the value the `stock_status` list filter and its facet counts read (`instock` / `outofstock` / `onbackorder` there): any in-stock row wins, then backorder, else out of stock; no inventory row is unmanaged and in stock.
+             * @enum {string|null}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
             /** @description Whether the requesting admin has starred this product (per-user favourite). */
             is_favorite: boolean;
             /** @description Full media URLs of all gallery images, ordered by position. */
@@ -8682,8 +8692,11 @@ export interface components {
             tags?: number[];
             /** @enum {string} */
             tags_match?: "any" | "all";
+            /** @description Product-level availability, the same buckets as the products list `stock_status` filter. */
             stock_status?: ("instock" | "outofstock" | "onbackorder")[];
+            /** @description Products with a tracked row above zero and at or under its low-stock threshold (else the shop default). */
             low_stock?: boolean;
+            /** @description With `low_stock`, replaces the per-row and default thresholds. */
             low_stock_threshold?: number;
             price_min?: number;
             price_max?: number;
@@ -8841,7 +8854,10 @@ export interface components {
             stock_quantity: number;
             manage_stock: boolean;
             backorders: string;
-            /** @enum {string} */
+            /**
+             * @description Derived by the database while `manage_stock` is true (quantity above zero → instock, else onbackorder when backorders are allowed, else outofstock); the owner's pick otherwise.
+             * @enum {string}
+             */
             stock_status: "instock" | "outofstock" | "onbackorder";
             low_stock_threshold: number | null;
         };
@@ -14913,7 +14929,7 @@ export interface operations {
                 /** @description Comma-separated brand ids (multi-select). */
                 brand?: string;
                 on_sale?: boolean;
-                /** @description Comma-separated stock statuses (multi-select) from instock|outofstock|onbackorder. */
+                /** @description Comma-separated product-level stock statuses (multi-select) from instock|outofstock|onbackorder. */
                 stock_status?: string;
                 stock_level?: "instock" | "low" | "outofstock";
                 catalog_visibility?: "visible" | "catalog" | "search" | "hidden";
@@ -14924,6 +14940,8 @@ export interface operations {
                 with_trashed?: boolean;
                 only_trashed?: boolean;
                 ids?: string;
+                /** @description With `include=facet_counts`, only these facets (comma list of type, stock_status, category, brand, tag, catalog_visibility). */
+                facets?: string;
                 include?: string;
             };
             header?: {
