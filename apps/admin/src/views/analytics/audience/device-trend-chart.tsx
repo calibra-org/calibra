@@ -56,7 +56,7 @@ export function DeviceTrendChart({
             const point = payload[0]?.payload as SharePoint | undefined;
             if (!point) return null;
             return (
-                <div className="min-w-44 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-popover">
+                <div className="min-w-44 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-meta shadow-popover">
                     <div className="mb-1.5 text-muted-foreground">{formatDate(String(label), locale)}</div>
                     <ul className="flex flex-col gap-1">
                         {DEVICE_ORDER.map((device) => (
@@ -87,7 +87,7 @@ export function DeviceTrendChart({
     return (
         <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
             <AreaChart data={data} margin={CHART_MARGIN} stackOffset="expand">
-                <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--border) / 0.6)" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}
@@ -116,7 +116,7 @@ export function DeviceTrendChart({
                         stroke="hsl(var(--card))"
                         strokeWidth={2}
                         fill={DEVICE_COLOR[device]}
-                        fillOpacity={0.88}
+                        fillOpacity={0.5}
                         activeDot={false}
                         {...animation}
                     />

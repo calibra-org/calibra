@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -9,6 +8,7 @@ import { DataTable } from "#/components/DataTable";
 import { Button } from "#/components/ui/button";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Download } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
@@ -31,7 +31,10 @@ interface PaginationMeta {
 }
 
 interface ReportTableCardProps<T> extends ReportErrorProps {
-    title: string;
+    /** The card title. Leave it out when it would only repeat the page title (Stock); pass a `toolbar` instead. */
+    title?: string;
+    /** Controls rendered at the header's inline start in place of a title (filters, search). */
+    toolbar?: ReactNode;
     columns: TableColumn<T>[];
     rows: T[];
     meta?: PaginationMeta;
@@ -54,6 +57,7 @@ interface ReportTableCardProps<T> extends ReportErrorProps {
  */
 export function ReportTableCard<T>({
     title,
+    toolbar,
     columns,
     rows,
     meta,
@@ -75,13 +79,14 @@ export function ReportTableCard<T>({
 
     return (
         <CardRoot>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="text-base">{title}</CardTitle>
-                <div className="flex items-center gap-2">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                {title !== undefined ? <CardTitle>{title}</CardTitle> : null}
+                {toolbar}
+                <div className="ms-auto flex items-center gap-2">
                     {actions}
                     {onExport !== undefined && (
                         <Button variant="outline" size="sm" onClick={onExport}>
-                            <Download className="size-3.5" aria-hidden="true" />
+                            <Download aria-hidden="true" />
                             {t("export")}
                         </Button>
                     )}
@@ -104,23 +109,23 @@ export function ReportTableCard<T>({
                         />
                         {footer}
                         {meta !== undefined && meta.total > 0 && (
-                            <div className="flex items-center justify-between text-muted-foreground text-xs">
+                            <div className="flex items-center justify-between text-muted-foreground text-meta">
                                 <span>
                                     {t("pageOf", { page: formatNumber(page, locale), total: formatNumber(lastPage, locale) })} ·{" "}
                                     {t("rowsTotal", { total: formatNumber(meta.total, locale) })}
                                 </span>
                                 <div className="flex items-center gap-1">
                                     <Button
-                                        variant="outline"
-                                        size="sm"
+                                        variant="ghost"
+                                        size="xs"
                                         disabled={page <= 1}
                                         onClick={() => onPageChange?.(page - 1)}
                                     >
                                         {t("prev")}
                                     </Button>
                                     <Button
-                                        variant="outline"
-                                        size="sm"
+                                        variant="ghost"
+                                        size="xs"
                                         disabled={page >= lastPage}
                                         onClick={() => onPageChange?.(page + 1)}
                                     >
@@ -143,7 +148,7 @@ export function ReportTableCard<T>({
 export function SkuCell({ sku }: { sku: string | null | undefined }) {
     if (!sku) return <span className="text-muted-foreground">—</span>;
     return (
-        <bdi dir="ltr" className="whitespace-nowrap font-mono text-muted-foreground text-xs">
+        <bdi dir="ltr" className="whitespace-nowrap font-mono text-muted-foreground text-meta">
             {sku}
         </bdi>
     );
@@ -152,7 +157,11 @@ export function SkuCell({ sku }: { sku: string | null | undefined }) {
 /** A muted totals strip rendered beneath a report table's body. */
 export function TableTotalsFooter({ children }: { children: ReactNode }) {
     return (
-        <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-muted/40 px-4 py-2 text-sm")}>
+        <div
+            className={cn(
+                "flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-muted/50 px-4 py-2 text-meta text-muted-foreground tabular-nums",
+            )}
+        >
             {children}
         </div>
     );

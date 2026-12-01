@@ -55,14 +55,14 @@ export function AudienceCard({
 }) {
     return (
         <CardRoot className={cn("gap-0 p-0", className)}>
-            <CardHeader className="flex flex-row items-start justify-between gap-3 px-5 pt-5 pb-3">
+            <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pt-3.5 pb-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <CardTitle className="text-base">{title}</CardTitle>
+                    <CardTitle>{title}</CardTitle>
                     {subtitle ? <CardDescription>{subtitle}</CardDescription> : null}
                 </div>
                 {action}
             </CardHeader>
-            <CardContent className="px-5 pb-5">{children}</CardContent>
+            <CardContent className="px-4 pb-4">{children}</CardContent>
         </CardRoot>
     );
 }
@@ -80,9 +80,9 @@ function DeviceDetail({ row, t }: { row: AudienceBreakdownRow; t: T }) {
 }
 
 /**
- * The hero device split: a tall segmented bar (one block per device, its share printed inside, a
- * phone / monitor / tablet icon on it) over three device tiles with the big percentage, visits,
- * reach-checkout and conversion. Chart ↔ table toggle for the table view.
+ * The hero device split: a thin segmented bar (one block per device) over three device tiles that
+ * label it directly — swatch, name, the big percentage, visits, reach-checkout and conversion — so
+ * the colour stays a thin mark, never a solid block (spec §6.5). Chart ↔ table toggle for the table view.
  */
 export function DeviceSplitCard({ devices, isLoading }: { devices: AudienceBreakdownRow[]; isLoading: boolean }) {
     const t = useTranslations("Analytics.audience");
@@ -112,30 +112,23 @@ export function DeviceSplitCard({ devices, isLoading }: { devices: AudienceBreak
             ) : view === "table" ? (
                 <DeviceTable rows={rows} />
             ) : (
-                <div className="flex flex-col gap-5">
-                    <ShareBar segments={segments} label={t("deviceSplit.ariaBar")} formatShare={f.percent} />
+                <div className="flex flex-col gap-4">
+                    <ShareBar segments={segments} variant="thin" label={t("deviceSplit.ariaBar")} formatShare={f.percent} />
                     <ul className="grid grid-cols-3 gap-2 sm:gap-3">
                         {rows.map((row, index) => {
                             const key = row.key as DeviceKey;
                             const Icon = DEVICE_ICON[key];
                             return (
-                                <li
-                                    key={key}
-                                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-muted/30 p-2.5 sm:p-3"
-                                >
-                                    <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                                        <span
-                                            className="grid size-7 shrink-0 place-items-center rounded-md text-(color:--chart-ink-on-fill) sm:size-8"
-                                            style={{ background: DEVICE_COLOR[key] }}
-                                        >
-                                            <Icon className="size-4" aria-hidden="true" />
-                                        </span>
-                                        <span className="truncate font-medium text-sm">{t(`devices.${key}`)}</span>
+                                <li key={key} className="flex min-w-0 flex-col gap-1.5 rounded-md bg-muted/50 p-3">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <Swatch color={DEVICE_COLOR[key]} />
+                                        <span className="truncate font-medium text-ui">{t(`devices.${key}`)}</span>
+                                        <Icon className="ms-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                     </div>
-                                    <span className="font-semibold text-2xl tracking-tight sm:text-3xl">
+                                    <span className="font-semibold text-foreground-heading text-kpi tabular-nums">
                                         {f.percent(percents[index] ?? 0)}
                                     </span>
-                                    <div className="flex flex-col gap-0.5 text-muted-foreground text-xs">
+                                    <div className="flex flex-col gap-0.5 text-muted-foreground text-meta">
                                         <span>{t("deviceSplit.visits", { count: f.number(row.sessions) })}</span>
                                         <span className="hidden sm:inline">
                                             {t("deviceSplit.checkout", {
@@ -238,8 +231,8 @@ export function DeviceTrendCard({ intervals, isLoading }: { intervals: AudienceI
                 </ScrollArea>
             ) : (
                 <div className="flex flex-col gap-3">
-                    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" aria-label={t("deviceTrend.latest")}>
-                        {latest ? <li className="text-muted-foreground text-xs">{t("deviceTrend.latest")}</li> : null}
+                    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-ui" aria-label={t("deviceTrend.latest")}>
+                        {latest ? <li className="text-muted-foreground text-meta">{t("deviceTrend.latest")}</li> : null}
                         {DEVICE_ORDER.map((device) => (
                             <li key={device} className="flex items-center gap-2">
                                 <Swatch color={DEVICE_COLOR[device]} />
@@ -251,7 +244,7 @@ export function DeviceTrendCard({ intervals, isLoading }: { intervals: AudienceI
                     {hasData ? (
                         <DeviceTrendChart points={intervals} />
                     ) : (
-                        <div className="grid h-64 place-items-center text-muted-foreground text-sm">{t("empty.title")}</div>
+                        <div className="grid h-64 place-items-center text-muted-foreground text-ui">{t("empty.title")}</div>
                     )}
                 </div>
             )}
@@ -301,7 +294,7 @@ export function SegmentsCard({
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                         <ShareBar segments={bar} label={t("audience.title")} formatShare={f.percent} />
-                        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-ui">
                             {audienceKeys.map((key) => {
                                 const row = audiences.find((r) => r.key === key);
                                 return (
@@ -356,7 +349,7 @@ export function SegmentsCard({
                                                         <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
                                                         {t(`devices.${device}`)}
                                                     </span>
-                                                    <span className="text-muted-foreground text-xs">
+                                                    <span className="text-muted-foreground text-meta">
                                                         {t("audience.memberShareOfDevice", {
                                                             rate: f.share(member?.device_share ?? 0, 0),
                                                         })}
@@ -423,13 +416,13 @@ export function VisitorTypeCard({ rows, isLoading }: { rows: AudienceBreakdownRo
                         {keys.map((key) => {
                             const row = rows.find((r) => r.key === key);
                             return (
-                                <div key={key} className="flex flex-col gap-1 rounded-lg border border-border bg-muted/30 p-3">
-                                    <dt className="flex items-center gap-2 text-muted-foreground text-sm">
+                                <div key={key} className="flex flex-col gap-1 rounded-md bg-muted/50 p-3">
+                                    <dt className="flex items-center gap-2 text-muted-foreground text-ui">
                                         <Swatch color={VISITOR_COLOR[key]} />
                                         {t(`visitorType.${key}`)}
                                     </dt>
-                                    <dd className="font-semibold text-2xl tracking-tight">{f.share(row?.share ?? 0, 0)}</dd>
-                                    <dd className="text-muted-foreground text-xs">
+                                    <dd className="font-semibold text-kpi">{f.share(row?.share ?? 0, 0)}</dd>
+                                    <dd className="text-muted-foreground text-meta">
                                         {t("breakdowns.sessions", {
                                             count: f.number(row?.sessions ?? 0),
                                             rate: f.share(row?.conversion_rate ?? 0),

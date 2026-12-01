@@ -1,16 +1,16 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Boxes, Package, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Boxes, Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { FreshnessChip } from "../components/freshness-chip";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { ReportErrorState } from "../components/report-error";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -77,11 +77,8 @@ export function OverviewView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="font-semibold text-xl tracking-tight">{t("reports.overview")}</h1>
-                <FreshnessChip generatedAt={stats.data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("reports.overview")} generatedAt={stats.data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -160,7 +157,7 @@ function Leaderboard({
     return (
         <CardRoot>
             <CardHeader>
-                <CardTitle className="text-base">{title}</CardTitle>
+                <CardTitle>{title}</CardTitle>
             </CardHeader>
             <CardContent>
                 {isLoading ? (
@@ -173,20 +170,20 @@ function Leaderboard({
                 ) : isError ? (
                     <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="h-[8.25rem]" />
                 ) : rows.length === 0 ? (
-                    <div className="grid h-[8.25rem] place-items-center text-muted-foreground text-sm">{t("empty")}</div>
+                    <div className="grid h-[8.25rem] place-items-center text-muted-foreground text-ui">{t("empty")}</div>
                 ) : (
                     <ol className="flex flex-col gap-2">
                         {rows.map((row, index) => (
                             // oxlint-disable-next-line react/no-array-index-key -- leaderboard rows have no stable id; rank order is the key
-                            <li key={`${row.name}-${index}`} className="flex items-center justify-between gap-3 text-sm">
+                            <li key={`${row.name}-${index}`} className="flex items-center justify-between gap-3 text-ui">
                                 <span className="flex min-w-0 items-center gap-2">
-                                    <span className="grid size-5 shrink-0 place-items-center rounded bg-muted text-[0.7rem] text-muted-foreground tabular-nums">
+                                    <span className="grid size-5 shrink-0 place-items-center rounded bg-muted text-micro text-muted-foreground tabular-nums">
                                         {formatNumber(index + 1, locale)}
                                     </span>
                                     <span className="truncate">{row.name || "—"}</span>
                                 </span>
                                 <span className="shrink-0 font-medium tabular-nums">
-                                    {row.value} <span className="text-muted-foreground text-xs">{valueLabel}</span>
+                                    {row.value} <span className="text-muted-foreground text-meta">{valueLabel}</span>
                                 </span>
                             </li>
                         ))}

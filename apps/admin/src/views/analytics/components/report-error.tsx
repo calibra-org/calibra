@@ -25,7 +25,7 @@ export function ReportErrorState({
     return (
         <div
             role="alert"
-            className={cn("flex flex-col items-center justify-center gap-2 p-4 text-center text-sm", className)}
+            className={cn("flex flex-col items-center justify-center gap-2 p-4 text-center text-ui", className)}
             style={style}
         >
             <div className="flex items-center gap-2 text-muted-foreground">

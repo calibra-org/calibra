@@ -18,8 +18,8 @@ import {
 } from "#/lib/queries/audience";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { FreshnessChip } from "../components/freshness-chip";
 import { type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
@@ -50,14 +50,8 @@ export function AudienceView() {
     const cmp = compare === "previous_year" ? tA("compare.vsPrevYear") : tA("compare.vsPrevPeriod");
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                    <h1 className="font-semibold text-xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
-                </div>
-                <FreshnessChip generatedAt={data?.rolled_up_at ?? data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("title")} subtitle={t("subtitle")} generatedAt={data?.rolled_up_at ?? data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -136,7 +130,7 @@ export function AudienceView() {
 
                     <SpeedCard />
 
-                    <p className="flex items-center gap-2 text-muted-foreground text-xs">
+                    <p className="flex items-center gap-2 text-muted-foreground text-meta">
                         <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                         {t("privacy")}
                     </p>
@@ -230,7 +224,7 @@ function SourcesTable() {
                         ) : null}
                         <span className="flex min-w-0 flex-col">
                             <bdi className="truncate font-medium">{name}</bdi>
-                            <span className="truncate text-muted-foreground text-xs">
+                            <span className="truncate text-muted-foreground text-meta">
                                 {translateKey(t, "source", row.source)}
                             </span>
                         </span>
@@ -291,7 +285,7 @@ function PagesTable() {
             id: "path",
             header: t("pages.path"),
             cell: (row) => (
-                <bdi dir="ltr" className="block max-w-[28rem] truncate text-sm" title={row.path}>
+                <bdi dir="ltr" className="block max-w-[28rem] truncate text-ui" title={row.path}>
                     {displayPath(row.path, t("pages.home"))}
                 </bdi>
             ),

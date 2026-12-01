@@ -1,15 +1,15 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { BadgePercent, CircleDollarSign, Receipt, TrendingUp, Truck, Undo2, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { BadgePercent, HandCoins, Receipt, TrendingUp, Truck, Undo2, Wallet } from "#/icons";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
@@ -80,7 +80,7 @@ export function RevenueView() {
             label: t("metrics.totalSales"),
             value: money(totals?.total_sales ?? 0),
             delta: buildDelta(totals?.total_sales ?? 0, prior?.total_sales, cmp),
-            icon: CircleDollarSign,
+            icon: HandCoins,
             tone: "success",
         },
     ];
@@ -98,11 +98,8 @@ export function RevenueView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="font-semibold text-xl tracking-tight">{t("reports.revenue")}</h1>
-                <FreshnessChip generatedAt={stats.data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("reports.revenue")} generatedAt={stats.data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -117,7 +114,6 @@ export function RevenueView() {
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
                 {...statsError}
-                tone="success"
             />
 
             <ReportTableCard<RevenueReportRow>

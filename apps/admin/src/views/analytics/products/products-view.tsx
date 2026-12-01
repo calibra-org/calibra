@@ -1,18 +1,18 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Package, ReceiptText, Search, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Input } from "#/components/ui/input";
+import { Package, ReceiptText, Search, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, SkuCell, type TableColumn } from "../components/report-table-card";
@@ -96,11 +96,8 @@ export function ProductsView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="font-semibold text-xl tracking-tight">{t("reports.products")}</h1>
-                <FreshnessChip generatedAt={stats.data?.generated_at} />
-            </div>
+        <div className="flex flex-col gap-4">
+            <AnalyticsHeader title={t("reports.products")} generatedAt={stats.data?.generated_at} />
 
             <AnalyticsToolbarBar />
 
@@ -115,7 +112,6 @@ export function ProductsView() {
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
                 {...statsError}
-                tone="info"
             />
 
             <ReportTableCard<ProductsReportRow>

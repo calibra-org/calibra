@@ -1,13 +1,14 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
+import { Search } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
@@ -34,7 +35,7 @@ export function StockView() {
             id: "name",
             header: t("table.productVariation"),
             cell: (r) => (
-                <Link href={`/products/${r.product_id}` as never} className="text-link hover:underline">
+                <Link href={`/products/${r.product_id}` as never} className="font-medium text-foreground hover:underline">
                     {r.name || "—"}
                 </Link>
             ),
@@ -56,43 +57,43 @@ export function StockView() {
     ];
 
     return (
-        <div className="flex flex-col gap-5">
-            <h1 className="font-semibold text-xl tracking-tight">{t("reports.stock")}</h1>
-
-            <div className="flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                    aria-label={t("reports.stock")}
-                    value={status}
-                    onValueChange={(value) => {
-                        setStatus(value);
-                        setPage(1);
-                    }}
-                >
-                    {STATUS_FILTERS.map((value) => (
-                        <SegmentedControlItem key={value} value={value}>
-                            {t(`stockFilter.${value}` as never)}
-                        </SegmentedControlItem>
-                    ))}
-                </SegmentedControl>
-                <div className="relative max-w-xs">
-                    <Search
-                        className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        value={q}
-                        onChange={(e) => {
-                            setQ(e.target.value);
-                            setPage(1);
-                        }}
-                        placeholder={t("searchProducts")}
-                        className="ps-8"
-                    />
-                </div>
-            </div>
+        <div className="flex flex-col gap-4">
+            <PageHeader title={t("reports.stock")} />
 
             <ReportTableCard<StockReportRow>
-                title={t("reports.stock")}
+                toolbar={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SegmentedControl
+                            aria-label={t("reports.stock")}
+                            value={status}
+                            onValueChange={(value) => {
+                                setStatus(value);
+                                setPage(1);
+                            }}
+                        >
+                            {STATUS_FILTERS.map((value) => (
+                                <SegmentedControlItem key={value} value={value}>
+                                    {t(`stockFilter.${value}` as never)}
+                                </SegmentedControlItem>
+                            ))}
+                        </SegmentedControl>
+                        <div className="relative w-60 max-w-full">
+                            <Search
+                                className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                value={q}
+                                onChange={(e) => {
+                                    setQ(e.target.value);
+                                    setPage(1);
+                                }}
+                                placeholder={t("searchProducts")}
+                                className="h-7 ps-8"
+                            />
+                        </div>
+                    </div>
+                }
                 columns={columns}
                 rows={report.data?.data ?? []}
                 meta={report.data?.meta}
