@@ -213,7 +213,7 @@ export function DraggableSectionGrid({ storageKey, sections, labels, onOrderChan
     );
 
     return (
-        <div className={cn("relative flex flex-col gap-2.5", !state.isRestored && "invisible")}>
+        <div className={cn("relative flex flex-col gap-3", !state.isRestored && "invisible")}>
             <DndContext
                 id={storageKey}
                 sensors={sensors}
@@ -275,15 +275,14 @@ function SectionDragPreview({ title }: { title: ReactNode }) {
     return (
         <div
             className={cn(
-                "flex h-10 items-center gap-2 rounded-lg border border-primary/60 bg-card px-2.5 text-card-foreground shadow-lg",
-                "ring-2 ring-primary/30",
+                "flex h-11 items-center gap-1.5 rounded-lg border border-ring bg-card px-2 text-card-foreground shadow-popover",
             )}
         >
-            <span className="grid size-7 shrink-0 cursor-grabbing place-items-center rounded-md text-foreground">
-                <GripVertical className="size-4" aria-hidden="true" />
+            <span className="grid size-6 shrink-0 cursor-grabbing place-items-center rounded-md text-foreground">
+                <GripVertical className="size-3.5" aria-hidden="true" />
             </span>
-            <h3 className="truncate font-semibold text-foreground text-sm">{title}</h3>
-            <span className="ms-auto inline-flex size-7 items-center justify-center text-muted-foreground">
+            <h3 className="truncate font-semibold text-body text-foreground">{title}</h3>
+            <span className="ms-auto inline-flex size-6 items-center justify-center text-faint">
                 <ChevronDown className="size-4" aria-hidden="true" />
             </span>
         </div>

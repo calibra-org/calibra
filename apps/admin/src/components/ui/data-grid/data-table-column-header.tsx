@@ -121,7 +121,10 @@ export function DataTableColumnHeader({
                                 "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
                                 "text-muted-foreground/60 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground",
                                 "data-[popup-open]:bg-muted data-[popup-open]:text-foreground",
-                                isActive && "text-foreground",
+                                /** Only the sorted column shows its glyph; the rest appear on header hover / focus (spec §4.6). Touch keeps them. */
+                                isActive
+                                    ? "text-foreground"
+                                    : "opacity-0 pointer-coarse:opacity-100 group-hover/header:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100",
                             )}
                         >
                             <Icon className="size-3.5" aria-hidden="true" />
