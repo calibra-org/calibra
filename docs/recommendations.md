@@ -300,7 +300,7 @@ For each widget below:
 - **Headline:** the merchant can set one per category in the category editor (e.g. «آماده برای ورزش» / "Gear up to get fit").
 - **Data:** category affinity (§4.7) from the visitor's views, carts, wishlist, alerts and recent searches; the shop's category tree, product counts and popularity.
 - **Algorithm (§4.8, cards).** Categories are ranked by smoothed affinity behind a raw-evidence gate. Each card's tiles are one of two kinds:
-  - **Sub-category tiles**, like Amazon's "Score the top PCs & Accessories". They are used when the category has at least 3 child categories, each with its own listing of 8 or more sellable products.
+  - **Sub-category tiles**, like Amazon's "Score the top PCs & Accessories". They are used when the category has at least 4 child categories, each with its own listing of 8 or more sellable products, so all 4 tiles are real sub-categories.
     - The tiles are the 4 children the visitor engaged with most, then the shop's most popular.
     - Each tile shows a product photo chosen as the category tiles already choose one (`pickCategoryImage`), and links to the child category.
     - These tiles work as filters into the catalog, built from what the shopper looked at.
@@ -758,6 +758,12 @@ score(d) = 0.7 · rel(d) + 0.3 · q(d)          for rel(d) > 0
 - **Price-drop hits come first [I].** An item the shopper looked at that has since become cheaper is new, personal information. Amazon lists "previously viewed items that include … offers" first in "Keep shopping for". An item that was already discounted when they saw it is not news: the product page showed them that discount. So it counts at most twice, and not at all when W4 shows it on the same page.
 - **The discount's weight is capped and honest.** In revision 1 the discount rank was half of the deal quality, so an inflated "regular" price won. That is exactly the practice Iranian consumer law forbids (§8.3). The weight is now 35%, and only the discount against the 30-day reference counts.
 - **Small pools.** A pool with fewer than 4 relevant items never gets the personal title. With 4 or more, moving them to the front of a phone-width rail is the whole benefit, even when the pool is small.
+- **When a discount began.** This is the first available of:
+  1. the deal's `starts_at`;
+  2. the product's `sale_starts_at`;
+  3. the price-history row where the effective price fell.
+
+  A discount already running when the history was seeded has no known start, so it never counts as a drop.
 - **Phase 0** has no neighbour lists yet, so `nbr = 0`.
 
 **Category cards (W5, W6, the deals card; W7 from Phase 2).** A card has 4 tiles, the same 2×2 visual as today's offer cards.
@@ -774,7 +780,7 @@ score(d) = 0.7 · rel(d) + 0.3 · q(d)          for rel(d) > 0
 
       Its tiles are W8's top 4 across all live discounts.
    3. **Price band (W7, Phase 2).** When the category is eligible (rule below).
-   4. **Picks (W6).** Sub-category tiles when the category has at least 3 qualifying children, else product tiles (§3.4).
+   4. **Picks (W6).** Sub-category tiles when the category has at least 4 qualifying children, else product tiles (§3.4).
       - Children are ranked by the visitor's `a(child)` where `D(child) ≥ 1`, then by the child's share of the shop's popularity.
       - Products are ranked by `0.6 · rank(pop) + 0.4 · user relevance`, where user relevance is `nbr(p)` as defined for W8: 0 for a product with no neighbour link to the seeds.
 3. **Leftover slots** get today's offer cards for the shop's top categories.
@@ -788,7 +794,7 @@ T*  = T rounded UP to two significant digits in the shop's display currency
       (the rule of niceRound in apps/web/src/templates/bazaar/lib/filter-model.ts, but rounding up;
       implemented once, in the API, because the storefront never computes money)
 need ≥ 6 sellable products in c at or under T*; otherwise drop the card
-tiles = the best 4 under T* by 0.6 · rank(pop) + 0.4 · user relevance
+tiles = the best 4 under T* by 0.6 · rank(pop) + 0.4 · user relevance        user relevance as for W6: nbr(p), else 0
 ```
 
 - **The visitor's own price level is never an input.** Personalization only chooses which category gets the card.
@@ -994,7 +1000,7 @@ ALTER TABLE orders ADD COLUMN placed_by_staff boolean NOT NULL DEFAULT false;
 CREATE TABLE product_price_changes (
   tenant_id bigint NOT NULL, product_id bigint NOT NULL, changed_at timestamptz NOT NULL,
   regular_price bigint NOT NULL, effective_price bigint NOT NULL,    -- minor units
-  cause smallint NOT NULL,                  -- edit | sale_window | deal | import
+  cause smallint NOT NULL,                  -- seed | edit | sale_window | deal | import
   PRIMARY KEY (tenant_id, product_id, changed_at));
 
 -- Phase 0: per-product counters and scores (nightly; in Phase 2 the trend score also hourly for T2+ shops)
@@ -1061,7 +1067,11 @@ CREATE TABLE rec_settings (tenant_id bigint PRIMARY KEY, settings jsonb NOT NULL
 - the `listing-prices` job, which already re-stamps `products.current_price` when a sale window or a deal opens or closes on its own (`apps/api/app/jobs/listing_prices_job.ts`);
 - deal writes.
 
-The table starts empty. Until a product has 30 days of history, its reference price is the oldest recorded one **[I]**.
+**Starting the history [I].**
+
+- A one-off pass at deploy writes one row per product (`cause: seed`) with its current regular and effective prices.
+- For a discount that began before that row, the reference price is the seed row's regular price. Taking the seed row's effective price would make every running sale look like no discount at all and empty "Deals for you" for a month.
+- The "raised regular price" rule can only see raises recorded since the seed. It is fully in force 30 days after deploy.
 
 ### 5.3 Collection paths
 
@@ -1959,7 +1969,7 @@ Phases 0 and 1 together are about 46–53 days, roughly ten weeks for one engine
   - **The best-seller change trips the parity screenshot.** Mitigation: recapture it deliberately.
   - **The skeleton delays the deals band for seeded visitors.** Mitigation: the LCP guardrail, and the 2×2 card below the first screen as the fallback placement.
   - **Too few eligible visitors for a read in two weeks.** Mitigation: run longer; the rollout reaches every eligible shop after the canary.
-  - **The price history starts empty.** Mitigation: the oldest recorded price is the reference until 30 days have passed.
+  - **The price history starts at deploy.** Mitigation: a seed row per product. Discounts that were already running are measured against the seeded regular price, and the raised-price rule is fully in force after 30 days (§5.2).
 
 ### Phase 1: the screenshot, and relationships between products (≈ 28–32 days)
 
@@ -2155,3 +2165,5 @@ Revision 1 (commit `c04569f8`) was reviewed twice: once for statistics and machi
 | CP-2 | Amazon's "Deals for you" is a 2×2 card, while revision 1 had only a rail | A W8 deals card among the personal offer cards (Phase 1), with at most one personal deals surface per page | §3.4 (W8), §4.8 |
 | CP-3 | A guest's purchases were unknown, so the 60-day exclusion could not apply to guests | The browser keeps the guest's own purchased product ids for 60 days, written at checkout and used only to exclude | §4.7, §5.5 |
 | CP-4 | No single place mapped the request to algorithms, data, phases and fallbacks | A coverage matrix | §3.1 |
+| CP-5 | With a price history that starts empty, every running sale would have looked like no discount, and "Deals for you" would have been empty for its first month | A seed row per product at deploy. Running discounts are measured against the seeded regular price. A discount's start is the deal's start, else the sale's start, else the history row | §4.8, §5.2, §9 |
+| CP-6 | Sub-category tiles allowed 3 children for a 4-tile card, and the cards' "user relevance" was undefined | Sub-category tiles need 4 qualifying children. User relevance is `nbr(p)` for W6 and W7 | §3.4, §4.8 |
