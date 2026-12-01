@@ -25,7 +25,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn, FOCUS_RING } from "../../ui";
 
 /**
- * A vertical drag-and-drop list for the footer's settings (columns, links in a column, social
+ * A vertical drag-and-drop list for list settings (footer columns, links in a column, social
  * profiles): pointer, touch (press and hold) and keyboard (Space, arrows, Space) through dnd-kit,
  * the same as the outline. Ordering is always drag and drop, never a number field. Lists nest (links
  * inside a column): each list has its own `DndContext`, so a drag never leaves its list.

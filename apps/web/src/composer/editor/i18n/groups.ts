@@ -1,4 +1,5 @@
 import {
+    hasAnyText,
     type SectionInstance,
     type TemplateManifest,
     type TextLocale,
@@ -16,13 +17,20 @@ export interface TranslationGroup {
     texts: TranslatableText[];
 }
 
-/** One group per section that has something to translate (sections without texts are left out). */
+/**
+ * The texts of one section worth translating: those with text in some language. A text left empty
+ * everywhere shows the template's own copy, which is already in every language.
+ */
+export function writtenTexts(manifest: TemplateManifest, section: SectionInstance): TranslatableText[] {
+    return translatableTexts(manifest.sections[section.type]?.settings ?? [], section.settings).filter((text) =>
+        hasAnyText(text.value),
+    );
+}
+
+/** One group per section that has something to translate (sections without written texts are left out). */
 export function translationGroups(manifest: TemplateManifest, sections: readonly SectionInstance[]): TranslationGroup[] {
     return sections
-        .map((section) => ({
-            section,
-            texts: translatableTexts(manifest.sections[section.type]?.settings ?? [], section.settings),
-        }))
+        .map((section) => ({ section, texts: writtenTexts(manifest, section) }))
         .filter((group) => group.texts.length > 0);
 }
 

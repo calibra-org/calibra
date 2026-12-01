@@ -94,8 +94,11 @@ export interface LocalizedControlProps {
     describedBy?: string;
     disabled?: boolean;
     translate?: TranslateTarget;
-    /** Hide the missing-language tag (the translations view: the row IS the translation). */
-    hideTag?: boolean;
+    /**
+     * In the translations view, where the row IS the translation and the source sits beside it: no
+     * missing-language tag, no fallback placeholder, no "not written yet" note (errors still show).
+     */
+    translating?: boolean;
     className?: string;
     inputRef?: Ref<HTMLInputElement & HTMLTextAreaElement>;
     onKeyDown?: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
@@ -113,14 +116,17 @@ export function LocalizedControl({
     describedBy,
     disabled,
     translate,
-    hideTag = false,
+    translating = false,
     className,
     inputRef,
     onKeyDown,
     enterKeyHint,
     testId,
 }: LocalizedControlProps) {
-    const tag = hideTag ? null : <TranslationTag missing={binding.untranslated} target={translate} />;
+    const tag =
+        translating || binding.untranslated.length === 0 ? null : (
+            <TranslationTag missing={binding.untranslated} target={translate} />
+        );
     const props = {
         id,
         value: binding.draft,
@@ -130,7 +136,7 @@ export function LocalizedControl({
         "aria-label": label,
         "aria-invalid": binding.error ? true : undefined,
         "aria-describedby": describedBy,
-        placeholder: (binding.missing ? binding.shown : null) ?? placeholder ?? undefined,
+        placeholder: (binding.missing && !translating ? binding.shown : null) ?? placeholder ?? undefined,
         autoComplete: "off",
         onFocus: binding.onFocus,
         onBlur: binding.onBlur,
@@ -174,12 +180,15 @@ export function LocalizedNote({
     id,
     hint,
     as: Tag = "p",
+    translating = false,
 }: {
     binding: LocalizedTextBinding;
     id?: string;
     hint?: string | null;
     /** `span`: inside a help line that is already a paragraph (`FieldShell`); the error is shown by the shell then. */
     as?: "p" | "span";
+    /** The translations view: say nothing about the missing language (the row is that translation). */
+    translating?: boolean;
 }) {
     const t = useTranslations("composer.editor.i18n");
     if (binding.error && Tag === "p") {
@@ -189,7 +198,7 @@ export function LocalizedNote({
             </p>
         );
     }
-    if (binding.missing) {
+    if (binding.missing && !translating) {
         const language = t(`languages.${binding.locale}`);
         return (
             <Tag id={id} className="flex items-start gap-1 text-caption text-muted-foreground" data-testid="localized-missing">
@@ -238,7 +247,7 @@ export function LocalizedInput({
     return (
         <div className="flex flex-col gap-1">
             <LocalizedControl {...control} binding={binding} describedBy={messageId} multiline={rule.multiline} />
-            {hideNote ? null : <LocalizedNote binding={binding} id={messageId} hint={hint} />}
+            {hideNote ? null : <LocalizedNote binding={binding} id={messageId} hint={hint} translating={control.translating} />}
         </div>
     );
 }

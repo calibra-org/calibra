@@ -25,7 +25,7 @@ import { cn, FOCUS_RING, Sheet } from "../ui";
 
 import { otherLocales, type TranslationsTarget, useContentLocale, useOpenTranslations, useTranslationsTarget } from "./context";
 import { useTextLabel } from "./describe";
-import { type TranslationGroup, translationGroups, translationProgress } from "./groups";
+import { type TranslationGroup, translationGroups, translationProgress, writtenTexts } from "./groups";
 import { LocalizedInput } from "./localized-input";
 import { dirOf, type LocalizedRule, sameLocalized } from "./model";
 
@@ -242,7 +242,7 @@ const TranslationRow = memo(
                     rule={rule}
                     locale={into}
                     disabled={disabled}
-                    hideTag
+                    translating
                     rows={text.multiline ? 3 : undefined}
                     placeholder={from ? t("placeholder", { language: t(`languages.${into}`) }) : null}
                     testId="composer-translation-input"
@@ -269,7 +269,7 @@ export function TranslationsButton({ sectionId, className }: { sectionId: string
     const counts = useEditor((s) => {
         const found = findSection(s.doc, s.page, sectionId);
         if (!found) return "0:0";
-        const texts = translatableTexts(s.manifest.sections[found.section.type]?.settings ?? [], found.section.settings);
+        const texts = writtenTexts(s.manifest, found.section);
         const waiting = texts.filter((text) => missingLocales(text.value, content.locales).length > 0).length;
         return `${texts.length}:${waiting}`;
     });
