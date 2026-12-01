@@ -1,37 +1,29 @@
+import { addDays, isoToWallTime, SHOP_TIME_ZONE, todayIn, wallTimeToIso } from "@calibra/shared/date-time";
+
 /**
  * Pure helpers for the marketing schedule fields (a deal's window): an ISO instant split into the
- * operator's local calendar day (`YYYY-MM-DD`, Gregorian — the picker shows it in Jalali under `fa`)
- * and a `HH:MM` time, and back.
+ * shop's wall-clock day (`YYYY-MM-DD`, Gregorian — the picker shows it in Jalali under `fa`) and a
+ * `HH:MM` time in the shop's zone (Tehran), and back. Never the browser's zone: an operator on a
+ * UTC laptop who picks 14:30 must store the instant every surface shows as 14:30 Tehran.
  */
 
 export interface ScheduleValue {
-    /** Gregorian `YYYY-MM-DD` in the operator's local time, `""` when unset. */
+    /** Gregorian `YYYY-MM-DD` in the shop's zone, `""` when unset. */
     date: string;
-    /** `HH:MM`, `""` when unset (reads as the start of the day). */
+    /** `HH:MM` in the shop's zone, `""` when unset (reads as the start of the day). */
     time: string;
 }
 
-function pad(value: number): string {
-    return String(value).padStart(2, "0");
+/** Splits an ISO instant into the shop's wall date + time; `null` → empty field. */
+export function isoToSchedule(iso: string | null | undefined, timeZone: string = SHOP_TIME_ZONE): ScheduleValue {
+    const wall = isoToWallTime(iso, timeZone);
+    return wall === null ? { date: "", time: "" } : { date: wall.ymd, time: wall.time };
 }
 
-/** Splits an ISO instant into the operator's local date + time; `null` → empty field. */
-export function isoToSchedule(iso: string | null | undefined): ScheduleValue {
-    if (!iso) return { date: "", time: "" };
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return { date: "", time: "" };
-    return {
-        date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-        time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
-    };
-}
-
-/** Joins a local date + time back into an ISO instant; `null` without a valid date. */
-export function scheduleToIso(value: ScheduleValue): string | null {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value.date)) return null;
+/** Joins a shop wall date + time back into an ISO instant; `null` without a valid date. */
+export function scheduleToIso(value: ScheduleValue, timeZone: string = SHOP_TIME_ZONE): string | null {
     const time = /^\d{2}:\d{2}$/.test(value.time) ? value.time : "00:00";
-    const date = new Date(`${value.date}T${time}:00`);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    return wallTimeToIso({ ymd: value.date, time }, timeZone);
 }
 
 /** True when both bounds are set and the end is not after the start (the API refuses it too). */
@@ -41,12 +33,12 @@ export function isInvertedWindow(start: ScheduleValue, end: ScheduleValue): bool
     return a !== null && b !== null && Date.parse(b) <= Date.parse(a);
 }
 
-/** The default window for new deals: from now until the end of today + `days` (local midnight). */
-export function defaultWindow(now: Date = new Date(), days = 1): { start: ScheduleValue; end: ScheduleValue } {
-    const end = new Date(now);
-    end.setDate(end.getDate() + days);
-    end.setHours(0, 0, 0, 0);
-    return { start: isoToSchedule(now.toISOString()), end: isoToSchedule(end.toISOString()) };
+/** The default window for new deals: from now until the shop's midnight `days` days on. */
+export function defaultWindow(now: Date = new Date(), days = 1, timeZone: string = SHOP_TIME_ZONE): { start: ScheduleValue; end: ScheduleValue } {
+    return {
+        start: isoToSchedule(now.toISOString(), timeZone),
+        end: { date: addDays(todayIn(timeZone, now), days), time: "00:00" },
+    };
 }
 
 /** Whole-percent discount for the live price preview (display only; the API owns every price). */
