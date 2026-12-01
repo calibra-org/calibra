@@ -79,6 +79,7 @@ export function ContentPageView({
         shopName: shell.brand.name,
         homeLabel: t("home"),
         faq: faqEntries(page.document, shown),
+        preset: page.preset,
         contact: hasContact
             ? {
                   phones: site.contact?.phones.map((phone) => phone.href.replace(/^tel:/, "")) ?? [],

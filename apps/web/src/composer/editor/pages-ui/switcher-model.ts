@@ -48,7 +48,8 @@ export function switcherGroups(input: {
                 target,
                 label: pageLabel(page, input.locale),
                 status: page.display_status,
-                unpublished: page.has_unpublished_changes,
+                /** A page never published is all draft: its "draft" status already says it, no second badge. */
+                unpublished: page.has_unpublished_changes && page.display_status !== "draft",
             };
         });
     return { fixed, pages };

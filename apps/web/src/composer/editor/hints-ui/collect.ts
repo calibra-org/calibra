@@ -147,7 +147,12 @@ export function collectHints(
     /** A content page's meta (its page-wide rules) and the editor's own extra hints (placeholders, footer links). */
     extra: { contentPage?: ContentPageMeta; hints?: readonly { sectionId: string; hint: Hint }[] } = {},
 ): PageHints {
-    const result = runHints(doc, manifest, page, undefined, { contentPage: extra.contentPage });
+    /** A content page with no English title is Persian-only: "translate this" tips would only nag. */
+    const persianOnly = extra.contentPage !== undefined && !extra.contentPage.title.en?.trim();
+    const result = runHints(doc, manifest, page, undefined, {
+        contentPage: extra.contentPage,
+        ...(persianOnly ? { locales: ["fa"] as const } : {}),
+    });
     const raw = new Map<string, Hint[]>();
     const push = (sectionId: string, hint: Hint) => {
         if (dismissed.has(dismissKey(sectionId, hint.id))) return;

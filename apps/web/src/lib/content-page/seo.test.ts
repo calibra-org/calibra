@@ -86,11 +86,20 @@ describe("structured data", () => {
             ...base,
             faq: [{ q: "q", a: "a" }],
             contact: { phones: ["+982100000000"], email: null },
+            preset: "contact",
         });
         assert.deepEqual(
             full.map((item) => item["@type"]),
             ["BreadcrumbList", "FAQPage", "ContactPage"],
         );
+        const about = pageStructuredData({ ...base, faq: [], contact: { phones: [], email: "a@b.c" }, preset: "about" });
+        assert.deepEqual(
+            about.map((item) => item["@type"]),
+            ["BreadcrumbList", "AboutPage"],
+            "an About page with a contact block is not a ContactPage",
+        );
+        const landing = pageStructuredData({ ...base, faq: [], contact: { phones: [], email: "a@b.c" }, preset: "landing" });
+        assert.equal(landing[1]!["@type"], "WebPage");
     });
 });
 

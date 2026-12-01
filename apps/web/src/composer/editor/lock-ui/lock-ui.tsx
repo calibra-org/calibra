@@ -179,7 +179,7 @@ export function Notices() {
             role="alert"
             className="flex items-center gap-3 border-b border-danger/40 bg-danger-soft px-3 py-2 text-body-sm text-danger-ink"
         >
-            <span className="flex-1">{t("error")}</span>
+            <span className="flex-1">{notice.params?.code === "E_UNSAVED_CHANGES" ? t("unsaved") : t("error")}</span>
             <button
                 type="button"
                 aria-label={t("dismiss")}

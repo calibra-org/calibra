@@ -154,7 +154,7 @@ function RichTextSection(props: Props) {
                 lang={picked.fallback ? "fa" : undefined}
                 dir={picked.fallback ? "rtl" : undefined}
                 className={cn(
-                    "mx-auto w-full data-[setting-width=contained]:max-w-[46rem]",
+                    "me-auto w-full data-[setting-width=contained]:max-w-[46rem]",
                     toc.length > 0 &&
                         "data-[setting-width=contained]:max-w-[64rem] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10",
                 )}
@@ -185,7 +185,7 @@ function FaqSection(props: Props) {
         <section
             aria-labelledby={title ? headingId : undefined}
             aria-label={title ? undefined : t("faq")}
-            className="mx-auto w-full max-w-[46rem]"
+            className="me-auto w-full max-w-[46rem]"
         >
             {title || context.edit ? (
                 <h2
@@ -260,7 +260,7 @@ function ContactDetails(props: Props & { regions: { code: string; name: string }
             aria-labelledby={headingId}
             className={cn(
                 "grid gap-4 lg:gap-6",
-                map || mapHref ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "mx-auto w-full max-w-[46rem]",
+                map || mapHref ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "me-auto w-full max-w-[46rem]",
             )}
         >
             <div className="rounded-card border border-divider bg-surface p-4 lg:p-6">

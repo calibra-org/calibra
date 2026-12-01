@@ -94,7 +94,9 @@ function absolute(baseUrl: string, path: string): string {
 
 /**
  * The page's JSON-LD: a `BreadcrumbList` (home › page) always, `FAQPage` when it answers questions,
- * `ContactPage` with the shop's `Organization.contactPoint` when it shows contact details. Rendered
+ * and, when it shows contact details, the page itself with the shop's `Organization.contactPoint`:
+ * typed by what the page is (`ContactPage` for the Contact preset, `AboutPage` for About, else
+ * `WebPage`), so an About page with a contact block is not announced as a contact page. Rendered
  * only through `components/seo/json-ld.ts` (which escapes `<`).
  */
 export function pageStructuredData(input: {
@@ -105,6 +107,8 @@ export function pageStructuredData(input: {
     homeLabel: string;
     faq: { q: string; a: string }[];
     contact: { phones: string[]; email: string | null } | null;
+    /** The preset the page was made from (`about`, `contact`…): picks the page's schema.org type. */
+    preset?: string | null;
 }): Record<string, unknown>[] {
     const { page, locale } = input;
     const shown = contentLocale(page, locale);
@@ -142,7 +146,7 @@ export function pageStructuredData(input: {
         ];
         out.push({
             "@context": "https://schema.org",
-            "@type": "ContactPage",
+            "@type": pageSchemaType(input.preset ?? null),
             name,
             url: pageUrl,
             inLanguage: shown,
@@ -155,6 +159,13 @@ export function pageStructuredData(input: {
         });
     }
     return out;
+}
+
+/** The schema.org type of a page that shows contact details. */
+export function pageSchemaType(preset: string | null): "ContactPage" | "AboutPage" | "WebPage" {
+    if (preset === "contact") return "ContactPage";
+    if (preset === "about") return "AboutPage";
+    return "WebPage";
 }
 
 /** XML text escaping (the five predefined entities). */

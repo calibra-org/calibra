@@ -606,7 +606,18 @@ export function createEditorStore(options: {
             const next = historyKey(target);
             if (current === next && target.kind === "page") return true;
             await store.flush();
+            /**
+             * Never leave unsaved work behind: a save still pending, or one that failed (a persistent
+             * 422, offline) keeps the merchant here — switching would replace the document and drop
+             * it. A page gone from under the editor is the exception: its writes are over.
+             */
+            const leavingGone = Boolean(state.pageTarget?.gone);
             if (state.saveState === "dirty" || state.saveState === "saving") return false;
+            if (state.saveState === "error" && !leavingGone) {
+                set({ notice: { kind: "error", params: { code: "E_UNSAVED_CHANGES" } } });
+                return false;
+            }
+            const before = state.doc;
             let draft: PageDraftPayload | null = null;
             if (target.kind === "page") {
                 const res = await api.request<PageDraftPayload>("GET", `pages/${target.id}/design`);
@@ -615,6 +626,11 @@ export function createEditorStore(options: {
                     return false;
                 }
                 draft = res.data;
+            }
+            /** An edit made while the page loaded: save it first and let the merchant switch again. */
+            if (state.doc !== before) {
+                await store.flush();
+                return false;
             }
             stashes.set(current, { history: state.history, design: savedDesign });
             const history = reopenHistory(stashes.get(next), target, savedDesign);

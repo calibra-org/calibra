@@ -11,9 +11,9 @@ import {
     textIn,
 } from "@calibra/composer";
 import { type LinkValue, MAX_LINK_LABEL, UNSAFE_IN_LINK } from "@calibra/links";
-import { AlertTriangle, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, EyeOff, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useContentLocale } from "../../i18n/context";
 import { LocalizedInput, TranslationTag } from "../../i18n/localized-input";
@@ -24,6 +24,7 @@ import { buttonClasses, cn, FOCUS_RING, iconButtonClasses, Menu, Switch, useToas
 import { FieldShell, fieldId } from "../kit";
 import { KindIcon, readablePath } from "../link-picker/describe";
 import { LinkField, useLinkSummary } from "../link-picker/link-field";
+import { cachedTargetLabel } from "../link-picker/use-link-data";
 import { ListRow } from "../list/list-row";
 
 import { type SortableRowProps, SortableList } from "./sortable";
@@ -283,7 +284,14 @@ function ColumnCard({
                             id={`${fieldKey}-${column.id}`}
                             items={column.links}
                             keyOf={(item) => item.id}
-                            labelOf={(item) => t("dragLink", { name: item.link?.label?.[content.locale] ?? t("untitled") })}
+                            labelOf={(item) =>
+                                t("dragLink", {
+                                    name:
+                                        item.link?.label?.[content.locale] ??
+                                        (item.link ? cachedTargetLabel(item.link) : null) ??
+                                        t("untitled"),
+                                })
+                            }
                             onMove={onLinks}
                             disabled={disabled}
                             className="gap-0.5"
@@ -365,13 +373,27 @@ function LinkRow({
     const own = shownText(label, content.locale, "label");
     const targetName = missing ? tLinks("missing") : (target?.label ?? null);
     const path = readablePath(target?.path ?? null);
-    const where = [link ? tLinks(`kinds.${link.kind}`) : null, path].filter(Boolean).join(" · ");
+    const kindName = link ? tLinks(`kinds.${link.kind}`) : null;
+    /** The path is Latin (`/pages/about-us`): isolated left to right so it never flips around the kind in RTL. */
+    const where =
+        kindName || path ? (
+            <>
+                {kindName}
+                {kindName && path ? " · " : null}
+                {path ? <bdi dir="ltr">{path}</bdi> : null}
+            </>
+        ) : null;
     const title = own ?? targetName ?? t("pickTarget");
+    /** A link shoppers do not see: its target is hidden, unpublished or in the trash. */
+    const hidden = !missing && target !== null && target.published === false;
     const untranslated = label ? content.locales.filter((locale) => locale !== content.locale && !textIn(label, locale)) : [];
     const linkId = `${textKey.replace(/[^A-Za-z0-9_-]/g, "-")}-target`;
     let leading = <Link2 aria-hidden="true" className="size-4" />;
     if (missing) leading = <AlertTriangle aria-hidden="true" className="size-4 text-danger-ink" />;
+    else if (hidden) leading = <EyeOff aria-hidden="true" className="size-4 text-warning-ink" />;
     else if (link) leading = <KindIcon kind={link.kind} className="size-4" />;
+    let meta: ReactNode = own && targetName ? <bdi>{targetName}</bdi> : where;
+    if (hidden) meta = <span className="text-warning-ink">{tLinks("unpublished")}</span>;
 
     return (
         <ListRow
@@ -379,13 +401,28 @@ function LinkRow({
             leading={leading}
             title={<bdi>{title}</bdi>}
             titleMuted={!link}
-            meta={own && targetName ? <bdi>{targetName}</bdi> : where ? <bdi dir="auto">{where}</bdi> : null}
+            meta={meta}
             end={own ? <TranslationTag missing={untranslated} /> : null}
             open={open}
             onOpenChange={onOpenChange}
             toggleLabel={t("editLink", { name: title })}
             testId="footer-link-row"
         >
+            {missing || hidden ? (
+                <output className="flex flex-col items-start gap-2 rounded-tile bg-warning-soft px-3 py-2 text-body-sm text-warning-ink">
+                    <span>{missing ? t("linkGone") : t("linkHidden")}</span>
+                    <button
+                        type="button"
+                        onClick={onRemove}
+                        disabled={disabled}
+                        className={buttonClasses({ variant: "outline", size: "sm", className: "gap-1.5 bg-surface" })}
+                        data-testid="footer-link-remove-warned"
+                    >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                        {t("removeLink")}
+                    </button>
+                </output>
+            ) : null}
             <div className="flex flex-col gap-1.5">
                 <label htmlFor={linkId} className="text-caption font-bold text-muted-foreground">
                     {t("linkTarget")}

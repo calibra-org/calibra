@@ -1,44 +1,34 @@
 "use client";
 
-import { type Issue, publishIssues, type TextLocale } from "@calibra/composer";
+import { type DesignDocument, type Issue, publishIssues } from "@calibra/composer";
 import { calendarForLocale, formatDateTime, SHOP_TIME_ZONE, todayIn } from "@calibra/shared/date-time";
 import { CalendarClock, CircleAlert, EyeOff, FileText, Rocket } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useAnnounce } from "../a11y/announcer";
 import { useSectionName } from "../a11y/labels";
 import { DateTimeField } from "../fields/date-time/date-time-field";
 import { useEditorUi } from "../panels/editor-ui";
+import { summarizeChanges } from "../publish-ui/changes";
 import { useEditor, useEditorStore } from "../state/context";
 import { pageDocument, splitView } from "../state/page-target";
 import { Button, Checkbox, cn, useToast } from "../ui";
 
+import { groupIssues, type IssueGroup, publishLocales } from "./publish-model";
 import { pageLabel } from "./switcher-model";
 
 /**
  * Publishing a merchant's content page (docs/pages.md §7.4). The dialog lists what ships: this page,
- * plus "Site-wide changes (theme, footer)" as a checked box when the design has unpublished changes
- * (both then publish in one transaction). A hidden page says so and offers "Publish and show" first,
+ * plus "Site-wide changes (theme, footer)" as an UNCHECKED box with how many changes are pending
+ * when the design has unpublished changes (ticked, both publish in one transaction): publishing an
+ * About page never ships half-finished footer or theme work by default. A hidden page says so and offers "Publish and show" first,
  * "Publish, keep hidden" second. What still blocks publishing (an empty page, a `⟦…⟧` placeholder
  * in a language the page has a title in) is listed as jump links to the section; the server checks
- * the same rules. "Publish later" stores a schedule instead.
+ * the same rules, grouped per section and language. "Publish later" stores a schedule for the page
+ * alone (the site-wide box is not offered then), keeping "show" for a hidden page. With nothing new
+ * to publish the button is disabled.
  */
-
-/** The locales a page's publish checks: Persian, plus English only when the page has an English title. */
-export function publishLocales(title: { en?: string | null }): TextLocale[] {
-    return title.en?.trim() ? ["fa", "en"] : ["fa"];
-}
-
-/** The section an issue points at (`[…, "zones", zone, index, …]`), from the page body. */
-export function issueSectionId(issue: Issue, zones: Record<string, { id: string }[]>): string | null {
-    const at = issue.path.indexOf("zones");
-    if (at < 0) return null;
-    const zone = issue.path[at + 1];
-    const index = issue.path[at + 2];
-    if (typeof zone !== "string" || typeof index !== "number") return null;
-    return zones[zone]?.[index]?.id ?? null;
-}
 
 export function PagePublishBody({ onDone }: { onDone: () => void }) {
     const t = useTranslations("composer.editor.pages.publish");
@@ -54,7 +44,8 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
     const target = useEditor((s) => s.pageTarget);
     const designPending = useEditor((s) => s.designHasUnpublished);
     const publishing = useEditor((s) => s.publishing);
-    const [withDesign, setWithDesign] = useState(true);
+    const [withDesign, setWithDesign] = useState(false);
+    const [designChanges, setDesignChanges] = useState<number | null>(null);
     const [note, setNote] = useState("");
     const [later, setLater] = useState(false);
     const [when, setWhen] = useState<string | null>(null);
@@ -66,6 +57,24 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
         if (!target || !composition) return [];
         return publishIssues(pageDocument(target.template, composition), manifest, publishLocales(target.meta.title));
     }, [target, composition, manifest]);
+    useEffect(() => {
+        if (!designPending) return;
+        let active = true;
+        void (async () => {
+            const list = await store.api.request<{ id: number }[]>("GET", "versions?limit=1");
+            let before: DesignDocument | null = null;
+            const latest = list.ok ? list.data[0] : undefined;
+            if (latest) {
+                const res = await store.api.request<{ document: DesignDocument }>("GET", `versions/${latest.id}`);
+                if (res.ok) before = res.data.document;
+            }
+            const after = splitView(store.getState().doc).design;
+            if (active) setDesignChanges(summarizeChanges(before, after, manifest).total);
+        })();
+        return () => {
+            active = false;
+        };
+    }, [designPending, store, manifest]);
     if (!target || !composition) return null;
 
     const issues = serverIssues ?? localIssues;
@@ -83,7 +92,7 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
         const outcome = await store.publishPage({
             note: note.trim() || undefined,
             show,
-            withDesign: designPending && withDesign,
+            withDesign: designPending && withDesign && !later,
             publishAt,
         });
         if (!outcome.ok) {
@@ -97,27 +106,32 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
         onDone();
     };
 
-    const jump = (issue: Issue) => {
-        const id = issueSectionId(issue, composition.zones);
+    const jump = (id: string | null) => {
         onDone();
         if (!id) return;
         store.select(id);
         ui.openSettings({ kind: "section", id });
     };
 
-    const issueText = (issue: Issue) => {
-        const id = issueSectionId(issue, composition.zones);
-        const section = id ? composition.zones.main?.find((candidate) => candidate.id === id) : undefined;
+    const groupText = (group: IssueGroup) => {
+        const section = group.sectionId
+            ? composition.zones.main?.find((candidate) => candidate.id === group.sectionId)
+            : undefined;
         const where = section ? nameOf(section) : "";
-        if (issue.code === "page_empty") return t("issues.page_empty");
-        if (issue.code === "placeholder_left") {
-            return t("issues.placeholder_left", { section: where, locale: String(issue.params?.locale ?? "fa") });
+        if (group.code === "page_empty") return t("issues.page_empty");
+        if (group.code === "placeholder_left") {
+            return t("issues.placeholder_left", { section: where, count: group.count, locale: group.locale });
         }
         return t("issues.other", { section: where });
     };
+    const groups = groupIssues(issues, composition.zones);
 
-    const blocked = issues.length > 0 && !later;
+    /** Nothing new: the page body equals its live version, it shows, and the design part is not chosen. */
+    const nothingNew = !target.hasUnpublished && !hidden && !(designPending && withDesign) && !later;
+    const blocked = (issues.length > 0 && !later) || nothingNew;
     const scheduledAt = target.meta.scheduled_publish_at;
+    let primaryLabel = hidden ? t("publishAndShow") : t("publish");
+    if (later) primaryLabel = hidden ? t("scheduleAndShow") : t("schedule");
 
     return (
         <div className="flex flex-col gap-4 p-4" data-testid="composer-page-publish">
@@ -128,11 +142,15 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                         <FileText aria-hidden="true" className="size-4 text-accent-ink" />
                         <span className="min-w-0 flex-1 truncate font-medium">{t("thisPage", { title })}</span>
                     </li>
-                    {designPending ? (
-                        <li>
+                    {designPending && !later ? (
+                        <li className="flex flex-col gap-1">
                             <Checkbox checked={withDesign} onCheckedChange={setWithDesign} label={t("withDesign")} />
+                            <span className="ps-7 text-caption text-muted-foreground">
+                                {designChanges === null ? t("withDesignPending") : t("withDesignCount", { count: designChanges })}
+                            </span>
                         </li>
                     ) : null}
+                    {designPending && later ? <li className="text-caption text-muted-foreground">{t("laterPageOnly")}</li> : null}
                 </ul>
             </section>
             {hidden ? (
@@ -164,15 +182,15 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                         {t("blocked")}
                     </h3>
                     <ul className="flex flex-col gap-1">
-                        {issues.map((issue, index) => (
-                            <li key={`${issue.code}-${index}`}>
+                        {groups.map((group, index) => (
+                            <li key={`${group.code}-${group.sectionId ?? ""}-${group.locale}-${index}`}>
                                 <button
                                     type="button"
-                                    onClick={() => jump(issue)}
+                                    onClick={() => jump(group.sectionId)}
                                     className="flex w-full items-start gap-2 rounded-control px-2 py-1.5 text-start text-body-sm hover:bg-muted"
                                 >
                                     <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger-ink" />
-                                    <span>{issueText(issue)}</span>
+                                    <span>{groupText(group)}</span>
                                 </button>
                             </li>
                         ))}
@@ -214,9 +232,9 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                 <Button variant="ghost" onClick={onDone}>
                     {editor("publish.cancel")}
                 </Button>
-                {hidden && !later ? (
+                {hidden ? (
                     <Button variant="outline" loading={publishing} disabled={blocked} onClick={() => void run(false)}>
-                        {t("keepHidden")}
+                        {later ? t("scheduleKeepHidden") : t("keepHidden")}
                     </Button>
                 ) : null}
                 <Button
@@ -226,7 +244,7 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                     onClick={() => void run(hidden ? true : undefined)}
                     data-testid="composer-page-publish-confirm"
                 >
-                    {later ? t("schedule") : hidden ? t("publishAndShow") : t("publish")}
+                    {primaryLabel}
                 </Button>
             </div>
         </div>

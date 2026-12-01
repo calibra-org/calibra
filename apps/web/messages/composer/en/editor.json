@@ -31,6 +31,8 @@
         "retry": "Retry",
         "unpublished": "Draft, not published",
         "published": "Everything is published",
+        "siteUnpublished": "Site-wide changes unpublished",
+        "publishedHidden": "Published · hidden on the store",
         "readOnly": "View only"
     },
     "canvas": {
@@ -195,7 +197,7 @@
         "defaultBadge": "Default",
         "defaultHint": "Left empty, the shop shows this text.",
         "faq": {
-            "count": "{count} of {max} questions",
+            "count": "{count, number} of {max, number} questions",
             "untitled": "Question {number}",
             "question": "Question",
             "answer": "Answer",
@@ -357,6 +359,7 @@
     "notice": {
         "stale": "This design was changed somewhere else. The latest version was loaded.",
         "error": "Your editor access ended. Open it again from the admin.",
+        "unsaved": "This page has changes that aren't saved yet. Retry the save before switching to another page.",
         "dismiss": "Dismiss"
     },
     "tour": {
@@ -410,6 +413,8 @@
         "autoCategoriesHint": "Lists your first six categories and stays up to date",
         "addLink": "Add link",
         "removeLink": "Remove link",
+        "linkGone": "This link's target no longer exists, so shoppers don't see it.",
+        "linkHidden": "This link goes to a page that is hidden, unpublished or in the trash, so shoppers don't see it.",
         "dragLink": "Move link “{name}”",
         "linkLabel": "Link text",
         "linkLabelHint": "Leave empty to show the page's own name",
@@ -504,7 +509,7 @@
         "create": {
             "title": "New page",
             "description": "Pick a starter and give the page a title. It is created as a draft, so shoppers don't see it until you publish.",
-            "preset": "Starter",
+            "preset": "Start from",
             "titleFa": "Title (Persian)",
             "titleEn": "Title (English)",
             "titleEnHint": "Leave empty if your store is Persian only",
@@ -514,40 +519,40 @@
             "submit": "Create page",
             "presets": {
                 "blank": {
-                    "label": "Blank",
-                    "description": "Just a heading; arrange the rest yourself"
+                    "label": "Blank page",
+                    "description": "Just a heading. Build it from scratch"
                 },
                 "about": {
                     "label": "About us",
-                    "description": "Your shop's story, why you and how to reach you"
+                    "description": "Your story, what you sell and why shoppers can trust you"
                 },
                 "contact": {
-                    "label": "Contact",
-                    "description": "Phone, email, address, hours and a few quick answers"
+                    "label": "Contact us",
+                    "description": "Shop details, opening hours and short answers"
                 },
                 "faq": {
                     "label": "FAQ",
-                    "description": "Questions and answers, in the order shoppers buy"
+                    "description": "Common questions grouped by topic"
                 },
                 "terms": {
-                    "label": "Terms",
-                    "description": "The outline of your terms of use and sale, with blanks to fill"
+                    "label": "Terms and conditions",
+                    "description": "An outline of your terms with blanks to fill in"
                 },
                 "privacy": {
-                    "label": "Privacy",
-                    "description": "What data you collect and how you keep it"
+                    "label": "Privacy policy",
+                    "description": "An outline of how you handle shoppers' data"
                 },
                 "returns": {
-                    "label": "Returns",
-                    "description": "The window, how to ask, conditions and refunds"
+                    "label": "Returns policy",
+                    "description": "How returns work, with the minimum window"
                 },
                 "shipping": {
-                    "label": "Shipping",
-                    "description": "Methods, costs and delivery times"
+                    "label": "Shipping policy",
+                    "description": "Methods, costs, delivery times and tracking"
                 },
                 "landing": {
                     "label": "Campaign page",
-                    "description": "A banner, picked products, deals and questions"
+                    "description": "A campaign page with a banner, product rails and questions"
                 }
             },
             "errors": {
@@ -562,17 +567,22 @@
             "ships": "What ships",
             "thisPage": "This page: {title}",
             "withDesign": "Site-wide changes (theme, footer)",
+            "withDesignPending": "Counting changes…",
+            "withDesignCount": "{count, plural, =0 {No site-wide changes} one {# unpublished change to the theme, footer or other pages} other {# unpublished changes to the theme, footer or other pages}}. Tick it only if they're ready.",
+            "laterPageOnly": "A scheduled publish ships this page only; publish site-wide changes separately.",
             "hidden": "This page is hidden on your store.",
             "firstPublish": "The first publish shows the page on your store.",
             "blocked": "Fix these before you publish",
             "issues": {
                 "page_empty": "The page is empty: add at least one section",
-                "placeholder_left": "\"{section}\" still has a \"⟦…⟧\" blank ({locale})",
+                "placeholder_left": "{count, plural, one {# blank} other {# blanks}} left in “{section}”{locale, select, en { (English text)} other {}}",
                 "other": "Check \"{section}\""
             },
             "publish": "Publish",
             "publishAndShow": "Publish and show",
             "keepHidden": "Publish, keep hidden",
+            "scheduleKeepHidden": "Schedule, keep hidden",
+            "scheduleAndShow": "Schedule publish and show",
             "later": "Publish later",
             "when": "Publish at",
             "whenRequired": "Pick when to publish",

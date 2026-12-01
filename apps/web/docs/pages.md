@@ -177,7 +177,7 @@ Columns: `(id, tenant_id, page_id, number integer not null, document jsonb not n
 - `slug === normalizePageSlug(slug)`;
 - it is 1–80 characters long;
 - it **contains at least one letter**, because all-digit paths are reserved for the stable `/pages/{id}` URL;
-- it is not in `RESERVED_PAGE_SLUGS = ["__shell__", "new", "index"]`. The `/pages/` prefix rules out collisions with system routes, so the denylist stays this small.
+- it is not in `RESERVED_PAGE_SLUGS = ["new", "index"]`. The `/pages/` prefix rules out collisions with system routes, so the denylist stays this small (the `__shell__` build placeholder never normalizes to a slug, and the route takes ids only).
 
 Auto-slug from the title: `normalizePageSlug(title.en)` when an en title exists, else `normalizePageSlug(title.fa)`, which gives a Persian slug. Presets carry short Latin slugs (`about`, `contact`, `faq`, `terms`, `privacy`, `returns`, `shipping`). When a slug is taken, `nextFreeSlug(base, taken)` appends `-2`, `-3`, … and **first truncates `base`** so that the result stays ≤ 80 characters.
 
@@ -319,7 +319,7 @@ interface PagePreset {
 
 `contact_details` keeps one source of truth:
 - Phones, email, hours and social come from the site `footer_contact` and `footer_social` settings of the resolved design.
-- **The address and postcode come from the shop's General settings** `store_address` (`address_1`, `address_2`, `city`, `state`, `postcode`). The API exposes them on the page payload as `business_address`, and General settings writes bust `pagerefs` (§6.5).
+- **The address and postcode come from the shop's General settings** `store_address` (`address_1`, `address_2`, `city`, `state`, `postcode`). The API exposes them on the page payload as `business_address` **only when the published body has a shown `contact_details` section with "Show address" on** (`pageShowsAddress`), so a page that does not show the address never publishes it; General settings writes bust `pagerefs` (§6.5).
 - The footer gains no postcode setting. eNamad's postcode lives in General settings.
 
 **Reused**: these sections add `"content"` to `pages[]` **and** `"main"` to `zones[]`, and the `main` zone lists them in `accepts`. `walkSection` checks `definition.zones`, so all three changes are needed:
@@ -665,7 +665,7 @@ Route flow (shared helper `lib/content-page/load.ts`):
 2. In frame mode with a valid editor session: load the **draft** by id through `apiEditor` with no-store (version preview: `_cmpv` + `_cmpt=page`, see §7.4). Otherwise:
 3. `page = await publishedPage(tenant, locale, id)`: `'use cache: remote'`, `cacheLife("shop")`, tags `page:{id}` + `pagerefs`, keyed like `publishedDesign`. `null` (a race with a hide) → `notFound()`, kept local-only as today.
 4. Bazaar renders `withPageComposition(publishedDesign, page.document.page)` with `refs = mergeRefs(design.refs, page.refs)` as the `ResolvedDesign`, then `<Zone page="content" zone="main" …>`. The site footer comes from the layout's `SiteFooter`, as on every page.
-5. **Locale fallback**: en without `has_en` renders fa content, and the content region gets `lang="fa" dir="rtl"`. The chrome stays en.
+5. **Locale fallback**: en without `has_en` renders fa content, and the content region gets `lang="fa" dir="rtl"`. The chrome stays en. `has_en` needs an English title **and** English copy in the live version (`shop_page_versions.has_en`, computed with `pageHasLocaleContent` at publish): typing an English title in the admin alone never puts a Persian body on an English URL, canonical or sitemap entry.
 
 - Lint (`calibra/public-loader-shape`, `calibra/no-request-api-in-cache`) applies to the loaders.
 - `quota.mjs` additionally keeps status 300–399 route values local-only (`isLocalRender`). The proxy design above produces none of these, but other routes can.
@@ -739,7 +739,7 @@ Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts
   - The frame agent mounts with `page="content"`.
 - **Publish UI**:
   - On a custom page the button reads "Publish page".
-  - The dialog lists "This page", and adds "Site-wide changes (theme, footer)" as a checked checkbox when the main draft has unpublished changes. When it is checked, the publish sends `design_base_revision`, and both ship atomically.
+  - The dialog lists "This page", and adds "Site-wide changes (theme, footer)" as an **unchecked** checkbox, with the number of pending changes, when the main draft has unpublished changes (an About page publish never ships half-finished footer or theme work by default). When it is checked, the publish sends `design_base_revision`, and both ship atomically. "Publish later" is for the page alone (the API refuses `design_base_revision` with `publish_at`: 422 `E_PAGE_SCHEDULE_WITH_DESIGN`); "show" is kept (`scheduled_show`) and applied when the schedule runs.
   - When the page is `hidden`, the dialog says "This page is hidden on your store". The primary action is **"Publish and show"** (`show: true`), and the secondary one is "Publish, keep hidden".
   - `publishIssues` and `E_PAGE_NOT_PUBLISHABLE` issues show as jump-links that switch the text locale first (§4.5).
   - "Publish later" with a Jalali date and time (Should).

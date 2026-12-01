@@ -42,6 +42,17 @@ describe("page switcher", () => {
         ]);
     });
 
+    it("a page never published shows its draft status only, not also an unpublished-changes badge", () => {
+        const groups = switcherGroups({
+            fixed,
+            pages: [page(5, "تازه", "new-one", { has_unpublished_changes: true, display_status: "draft" })],
+            locale: "fa",
+            query: "",
+        });
+        assert.equal(groups.pages[0]!.unpublished, false);
+        assert.equal(groups.pages[0]!.status, "draft");
+    });
+
     it("searches titles and slugs, folding Arabic letters", () => {
         const pages = [page(1, "قوانين و مقررات", "terms"), page(2, "تماس با ما", "contact")];
         assert.deepEqual(
