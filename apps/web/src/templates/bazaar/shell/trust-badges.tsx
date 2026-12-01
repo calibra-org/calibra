@@ -14,6 +14,12 @@ const TRUST: { key: string; icon: LucideIcon }[] = [
     { key: "original", icon: BadgeCheck },
 ];
 
+const LAYOUTS = {
+    row: "grid grid-cols-3 gap-y-5",
+    fit: "grid auto-cols-fr grid-flow-col gap-x-1 sm:gap-x-4",
+    grid: "grid grid-cols-2 gap-3",
+} as const;
+
 /** From `sm` up every promise sits in one row (three to six of them). */
 const ROW_COLUMNS: Record<number, string> = {
     3: "sm:grid-cols-3",
@@ -32,7 +38,8 @@ export function TrustBadges({
     items,
     className,
 }: {
-    layout?: "row" | "grid";
+    /** `row`: three a row on phones, one row from `sm`; `fit`: always one row (the footer's strip); `grid`: two a row. */
+    layout?: "row" | "fit" | "grid";
     items?: readonly BadgeItem[];
     className?: string;
 }) {
@@ -42,14 +49,24 @@ export function TrustBadges({
             ? items.map((item) => ({ key: item.title, icon: BADGE_ICONS[item.icon] ?? BadgeCheck, title: item.title }))
             : TRUST.map(({ key, icon }) => ({ key, icon, title: t(key) }));
     const columns = ROW_COLUMNS[Math.min(Math.max(rows.length, 3), 6)];
+    const fit = layout === "fit";
     return (
-        <ul className={cn(layout === "row" ? cn("grid grid-cols-3 gap-y-5", columns) : "grid grid-cols-2 gap-3", className)}>
+        <ul className={cn(LAYOUTS[layout], layout === "row" && columns, className)}>
             {rows.map(({ key, icon: Icon, title }) => (
                 <li key={key} className="flex flex-col items-center gap-2 text-center">
-                    <span className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent-ink">
-                        <Icon aria-hidden="true" strokeWidth={1.6} className="size-6" />
+                    <span
+                        className={cn(
+                            "grid place-items-center rounded-full bg-accent-soft text-accent-ink",
+                            fit ? "size-10 sm:size-12" : "size-12",
+                        )}
+                    >
+                        <Icon aria-hidden="true" strokeWidth={1.6} className={fit ? "size-5 sm:size-6" : "size-6"} />
                     </span>
-                    <span className="text-body-sm font-medium text-muted-foreground">{title}</span>
+                    <span
+                        className={cn("font-medium text-muted-foreground", fit ? "text-caption sm:text-body-sm" : "text-body-sm")}
+                    >
+                        {title}
+                    </span>
                 </li>
             ))}
         </ul>

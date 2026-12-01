@@ -364,6 +364,7 @@
         "autoCategories": "The shop's main categories, automatically",
         "autoCategoriesHint": "Shows the shop's first six categories and follows changes to them",
         "addLink": "Add link",
+        "links": "Links ({count, number})",
         "removeLink": "Remove link",
         "dragLink": "Move link “{name}”",
         "linkLabel": "Link text",

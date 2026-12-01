@@ -132,8 +132,8 @@ function PromisesBlock({ settings, context }: BlockProps) {
     const t = useTranslations("bazaar.shell.footer");
     const items = badgeItems(settings.items, context.locale, BADGE_ICON_NAMES, 6);
     return (
-        <section aria-label={t("promises")} className={cn(FULL, "border-y border-divider py-6")}>
-            <TrustBadges items={items} />
+        <section aria-label={t("promises")} className={cn(FULL, "rounded-card bg-muted px-2 py-5 sm:px-6")}>
+            <TrustBadges items={items} layout="fit" />
         </section>
     );
 }
@@ -245,7 +245,7 @@ function AboutBlock({ section, settings, context }: BlockProps) {
 }
 
 /** Seal tiles: a fixed box, so the lazily loaded artwork never shifts the layout. */
-const SEAL_TILE = 72;
+const SEAL_TILE = 80;
 
 function SealsBlock({ section, settings, context }: BlockProps) {
     const t = useTranslations("bazaar.shell.footer");
@@ -253,7 +253,7 @@ function SealsBlock({ section, settings, context }: BlockProps) {
     if (seals.length === 0) return context.edit ? <EmptyNote section={section} reason="seals" className={NARROW} /> : null;
     return (
         <section aria-label={t("seals")} className={NARROW}>
-            <ul className="flex flex-wrap gap-2 lg:justify-end">
+            <ul className="flex flex-wrap justify-center gap-2 lg:justify-end">
                 {seals.map((seal) => {
                     const brand = providerBrand(seal.provider);
                     const name = providerName(seal.provider, context.locale) ?? seal.provider;
@@ -268,7 +268,7 @@ function SealsBlock({ section, settings, context }: BlockProps) {
                                 aria-label={t("verifySeal", { name })}
                                 title={name}
                                 className={cn(
-                                    "grid size-24 place-items-center rounded-card border border-divider bg-background p-3 transition-colors hover:border-border-strong",
+                                    "flex size-26 items-center justify-center rounded-card border border-divider bg-background transition-colors hover:border-border-strong",
                                     FOCUS_RING,
                                 )}
                             >
@@ -279,8 +279,7 @@ function SealsBlock({ section, settings, context }: BlockProps) {
                                         width={SEAL_TILE}
                                         height={SEAL_TILE}
                                         loading="lazy"
-                                        sizes={`${SEAL_TILE}px`}
-                                        className="size-full object-contain"
+                                        className="size-20 object-contain"
                                     />
                                 ) : (
                                     <span className="text-caption font-bold text-muted-foreground">{name}</span>

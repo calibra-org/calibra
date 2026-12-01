@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { FieldControlProps } from "../../registries";
-import { buttonClasses, cn, fieldClasses, FOCUS_RING, Switch } from "../../ui";
+import { buttonClasses, cn, Collapsible, fieldClasses, FOCUS_RING, Switch } from "../../ui";
 import { FieldShell, fieldId } from "../kit";
 import { LinkField } from "../link-picker/link-field";
 
@@ -243,73 +243,84 @@ export function LinkColumnsControl({ field, value, onChange, sectionId, disabled
                                 className="px-1"
                             />
                             {column.source === "links" ? (
-                                <div className="flex flex-col gap-2 border-s-2 border-divider ps-2">
-                                    <SortableList
-                                        id={`${id}-${column.id}`}
-                                        items={column.links}
-                                        keyOf={(item) => item.id}
-                                        labelOf={(item) =>
-                                            t("dragLink", { name: item.link?.label?.fa ?? item.link?.kind ?? t("untitled") })
-                                        }
-                                        onMove={(links) => update(index, { links })}
-                                        disabled={disabled}
-                                    >
-                                        {(item, linkIndex, linkRow) => (
-                                            <li
-                                                ref={linkRow.rowProps.ref}
-                                                style={linkRow.rowProps.style}
+                                <Collapsible
+                                    label={t("links", { count: column.links.length })}
+                                    defaultOpen={column.links.length === 0}
+                                    className="px-1"
+                                >
+                                    <div className="flex flex-col gap-2 border-s-2 border-divider ps-2">
+                                        <SortableList
+                                            id={`${id}-${column.id}`}
+                                            items={column.links}
+                                            keyOf={(item) => item.id}
+                                            labelOf={(item) =>
+                                                t("dragLink", { name: item.link?.label?.fa ?? item.link?.kind ?? t("untitled") })
+                                            }
+                                            onMove={(links) => update(index, { links })}
+                                            disabled={disabled}
+                                        >
+                                            {(item, linkIndex, linkRow) => (
+                                                <li
+                                                    ref={linkRow.rowProps.ref}
+                                                    style={linkRow.rowProps.style}
+                                                    className={cn(
+                                                        "rounded-control bg-background p-1",
+                                                        linkRow.dragging && "z-10 shadow-float ring-1 ring-accent",
+                                                    )}
+                                                >
+                                                    <LinkRow
+                                                        item={item}
+                                                        disabled={disabled}
+                                                        handle={linkRow.handle}
+                                                        onChange={(link) =>
+                                                            update(index, {
+                                                                links: column.links.map((candidate, at) =>
+                                                                    at === linkIndex ? { ...candidate, link } : candidate,
+                                                                ),
+                                                            })
+                                                        }
+                                                        onRemove={() =>
+                                                            update(index, {
+                                                                links: column.links.filter((_, at) => at !== linkIndex),
+                                                            })
+                                                        }
+                                                    />
+                                                </li>
+                                            )}
+                                        </SortableList>
+                                        {column.links.length < definition.maxLinks && !disabled ? (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setColumns(
+                                                        columns.map((candidate, at) =>
+                                                            at === index
+                                                                ? {
+                                                                      ...candidate,
+                                                                      links: [
+                                                                          ...candidate.links,
+                                                                          { id: newSectionId("fl_"), link: null },
+                                                                      ],
+                                                                  }
+                                                                : candidate,
+                                                        ),
+                                                    )
+                                                }
                                                 className={cn(
-                                                    "rounded-control bg-background p-1",
-                                                    linkRow.dragging && "z-10 shadow-float ring-1 ring-accent",
+                                                    buttonClasses({ variant: "ghost", size: "sm" }),
+                                                    "gap-1.5 self-start",
                                                 )}
                                             >
-                                                <LinkRow
-                                                    item={item}
-                                                    disabled={disabled}
-                                                    handle={linkRow.handle}
-                                                    onChange={(link) =>
-                                                        update(index, {
-                                                            links: column.links.map((candidate, at) =>
-                                                                at === linkIndex ? { ...candidate, link } : candidate,
-                                                            ),
-                                                        })
-                                                    }
-                                                    onRemove={() =>
-                                                        update(index, { links: column.links.filter((_, at) => at !== linkIndex) })
-                                                    }
-                                                />
-                                            </li>
+                                                <Plus aria-hidden="true" className="size-4" />
+                                                {t("addLink")}
+                                            </button>
+                                        ) : (
+                                            <p className="text-caption text-muted-foreground">
+                                                {t("linkMax", { max: definition.maxLinks })}
+                                            </p>
                                         )}
-                                    </SortableList>
-                                    {column.links.length < definition.maxLinks && !disabled ? (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setColumns(
-                                                    columns.map((candidate, at) =>
-                                                        at === index
-                                                            ? {
-                                                                  ...candidate,
-                                                                  links: [
-                                                                      ...candidate.links,
-                                                                      { id: newSectionId("fl_"), link: null },
-                                                                  ],
-                                                              }
-                                                            : candidate,
-                                                    ),
-                                                )
-                                            }
-                                            className={cn(buttonClasses({ variant: "ghost", size: "sm" }), "gap-1.5 self-start")}
-                                        >
-                                            <Plus aria-hidden="true" className="size-4" />
-                                            {t("addLink")}
-                                        </button>
-                                    ) : (
-                                        <p className="text-caption text-muted-foreground">
-                                            {t("linkMax", { max: definition.maxLinks })}
-                                        </p>
-                                    )}
-                                </div>
+                                    </div>
+                                </Collapsible>
                             ) : null}
                         </li>
                     );
