@@ -11,6 +11,7 @@ import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
+import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 
@@ -46,6 +47,9 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   cached loader takes the tenant first, so the shop is part of every cache key.
  * - `no-render-clock` — the bazaar's server render code reads no clock or random value outside a
  *   `'use cache'` scope: in a cached page shell it is a runtime 500 the build cannot catch.
+ * - `personal-read-in-hole` — a bazaar route component reads the shopper's data and search params
+ *   only inside a live hole (`ShopperHole` / `LiveHole` / `<Suspense>`), so the page stays a cached
+ *   shell and its navigation is instant.
  * - `no-native-date-input` — no native date / time inputs (Gregorian mask, AM/PM, the laptop's zone);
  *   dates and times go through the shared dialog pickers.
  */
@@ -67,6 +71,7 @@ const plugin = {
         "public-loader-shape": publicLoaderShape,
         "no-render-clock": noRenderClock,
         "no-native-date-input": noNativeDateInput,
+        "personal-read-in-hole": personalReadInHole,
     },
 };
 
