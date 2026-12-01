@@ -13,6 +13,13 @@ export const MAX_SHOP_PAGES = 200;
 /** Old slugs a page keeps (each redirects to it); renaming past the cap frees the oldest. */
 export const SLUG_HISTORY_MAX = 10;
 
+/** The actions `POST /admin/pages/bulk` runs (publishing stays in the Composer). */
+export const PAGE_BULK_ACTIONS = ["trash", "restore", "hide", "show", "delete", "duplicate"] as const;
+export type PageBulkAction = (typeof PAGE_BULK_ACTIONS)[number];
+
+/** Most pages one bulk request may name. */
+export const PAGE_BULK_MAX = 100;
+
 /** `pg` reports a unique violation with this SQLSTATE. */
 export const UNIQUE_VIOLATION = "23505";
 

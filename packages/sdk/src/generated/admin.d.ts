@@ -6101,6 +6101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pages/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one action on many pages (admin)
+         * @description Trash, restore, hide, show, delete permanently or duplicate up to 100 pages. Each page follows its single-page route's rules and writes the same audit row (`pages.trash`, `pages.restore`, `pages.visibility`, `pages.delete`, `pages.duplicate`, with `bulk: true`). A refused page is rolled back alone and reported with its error code (`E_PAGE_REFERENCED` carries `references`); the others stay applied, so the answer is 200 with per-page results even when some or all were skipped. Ids of another shop read as `E_PAGE_NOT_FOUND`. The storefront is revalidated once for every changed page.
+         */
+        post: operations["adminPagesBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pages/{id}": {
         parameters: {
             query?: never;
@@ -10134,6 +10154,57 @@ export interface components {
             /** @description Preset keys skipped (their slug is in use, or the page limit was reached). */
             skipped: string[];
         };
+        /** AdminPageBulk */
+        AdminPageBulk: {
+            /**
+             * @description `trash` / `restore` / `hide` / `show` / `delete` (permanently, from the trash) / `duplicate`. Publishing is not a bulk action: it goes through the Composer.
+             * @enum {string}
+             */
+            action: "trash" | "restore" | "hide" | "show" | "delete" | "duplicate";
+            ids: number[];
+        };
+        /**
+         * PageReference
+         * @description One place that links to a page (it blocks a permanent delete).
+         */
+        PageReference: {
+            /** @enum {string} */
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
+            /** @description The linking page (page surfaces). */
+            page_id: number | null;
+            /** @description `footer` (site zone), a fixed page key, or `content`. */
+            page_key: string | null;
+            section_id: string | null;
+            label: components["schemas"]["ComposerLocalizedText"];
+        };
+        /**
+         * AdminPageBulkItem
+         * @description One page's outcome of a bulk action.
+         */
+        AdminPageBulkItem: {
+            id: number;
+            /** @description The action applied (or the page was already in that state). */
+            ok: boolean;
+            /** @description `false` for an applied no-op: trashing a page already in the trash, hiding a hidden one. */
+            changed: boolean;
+            /** @description Why the page was skipped (`ok: false`): the single-page route's error code, e.g. `E_PAGE_NOT_FOUND` (missing or another shop's), `E_PAGE_REFERENCED`, `E_PAGE_NOT_TRASHED`, `E_PAGE_TRASHED`, `E_PAGE_NEVER_PUBLISHED`, `E_PAGES_LIMIT`. */
+            code: string | null;
+            /** @description The localized reason (`Accept-Language`). */
+            message: string | null;
+            /** @description The places that still link to the page (`E_PAGE_REFERENCED`); empty otherwise. */
+            references: components["schemas"]["PageReference"][];
+            /** @description The page after the action (the new copy for `duplicate`); `null` when deleted or skipped. */
+            page: components["schemas"]["AdminPageSummary"] | null;
+        };
+        /** AdminPageBulkResult */
+        AdminPageBulkResult: {
+            /** @enum {string} */
+            action: "trash" | "restore" | "hide" | "show" | "delete" | "duplicate";
+            /** @description One item per requested id, in request order. */
+            results: components["schemas"]["AdminPageBulkItem"][];
+            succeeded: number;
+            failed: number;
+        };
         /**
          * AdminPageUpdate
          * @description Meta only (the body is edited in the Composer). A changed slug keeps the old one as a redirect. English SEO is kept only while the page has an English title; `title.en: null` removes it.
@@ -10160,20 +10231,6 @@ export interface components {
         /** AdminPageVisibility */
         AdminPageVisibility: {
             visible: boolean;
-        };
-        /**
-         * PageReference
-         * @description One place that links to a page (it blocks a permanent delete).
-         */
-        PageReference: {
-            /** @enum {string} */
-            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
-            /** @description The linking page (page surfaces). */
-            page_id: number | null;
-            /** @description `footer` (site zone), a fixed page key, or `content`. */
-            page_key: string | null;
-            section_id: string | null;
-            label: components["schemas"]["ComposerLocalizedText"];
         };
         /**
          * ComposerHandoff
@@ -19878,6 +19935,39 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesBulk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPageBulk"];
+            };
+        };
+        responses: {
+            /** @description Per-page results. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPageBulkResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
         };
     };

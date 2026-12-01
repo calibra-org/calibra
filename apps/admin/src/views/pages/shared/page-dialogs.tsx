@@ -56,7 +56,7 @@ interface ShellProps {
  * request runs it is locked (no Cancel, no Esc), like `ConfirmDialog`, so a destructive call can't
  * be abandoned halfway.
  */
-function PageConfirmShell({
+export function PageConfirmShell({
     open,
     onOpenChange,
     title,
@@ -117,7 +117,7 @@ function PageConfirmShell({
 }
 
 /** A tinted notice above a references list. */
-function ReferencesNotice({ tone, children }: { tone: "warning" | "danger"; children: ReactNode }) {
+export function ReferencesNotice({ tone, children }: { tone: "warning" | "danger"; children: ReactNode }) {
     return (
         <div
             role="note"
