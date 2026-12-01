@@ -9,8 +9,9 @@ import { toast } from "#/components/ui/toast";
 import { runWithToast } from "#/lib/mutation-toast";
 import { storefrontPageUrl } from "#/lib/pages/page-helpers";
 import { useDeletePage, useDuplicatePage, useRestorePage, useTrashPage } from "#/lib/queries/pages";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 
-/** The storefront origin the admin was built with (`NEXT_PUBLIC_STOREFRONT_URL`); empty when unset. */
+/** The fallback storefront origin the admin was built with (`NEXT_PUBLIC_STOREFRONT_URL`); empty when unset. */
 const STOREFRONT_ORIGIN = process.env.NEXT_PUBLIC_STOREFRONT_URL ?? "";
 
 /**
@@ -25,11 +26,13 @@ export function usePageActions() {
     const trash = useTrashPage();
     const restore = useRestorePage();
     const remove = useDeletePage();
+    /** The shop's live origin (custom domain or platform subdomain), else the build-time one. */
+    const origin = useShopInfo()?.storefrontUrl || STOREFRONT_ORIGIN;
 
     const editInComposer = useCallback((id: number) => launchComposer(pageTarget(id), locale), [locale]);
 
     /** The shopper URL of a live page in the admin's language; `null` when no storefront origin is known. */
-    const storeUrl = useCallback((slug: string) => storefrontPageUrl(STOREFRONT_ORIGIN, slug, locale), [locale]);
+    const storeUrl = useCallback((slug: string) => storefrontPageUrl(origin, slug, locale), [origin, locale]);
 
     const duplicatePage = useCallback(
         (id: number) => runWithToast(() => duplicate.mutateAsync(id), { success: t("duplicated"), error: t("duplicateFailed") }),
