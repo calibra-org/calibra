@@ -1,6 +1,13 @@
 import db from "@adonisjs/lucid/services/db";
 
 import Product from "#models/product";
+import {
+    defaultLowStockThreshold,
+    isStockStatus,
+    whereLowStock,
+    whereProductStockStatus,
+} from "#services/catalog/stock_availability";
+import { DEFAULT_LOW_STOCK_THRESHOLD } from "#services/settings_groups";
 
 /**
  * Single source of truth for every filter the product exporter (and its `/count` + `/preview`
@@ -10,13 +17,16 @@ import Product from "#models/product";
  * about" class of bug).
  *
  * Filter semantics:
- *  - `status` / `type` / `stock_status` / `tax_class` / `shipping_class` — IN-list constraints.
+ *  - `status` / `type` / `tax_class` / `shipping_class` — IN-list constraints.
+ *  - `stock_status` — product-level availability (`products.stock_status`, the same column the
+ *    admin list filters on), so a variable product with one variation left is in stock, not both.
  *  - `categories` — restricts to products linked to *any* of the supplied category ids. With
  *    `include_descendant_categories=true` the set is expanded via a recursive CTE so the operator
  *    can scope to a whole tree branch (`Footwear > *`) with a single picker click.
  *  - `brands`, `tags` — IN-list joins. `tags_match: "all"` flips to AND-style with one EXISTS
  *    per tag id, so the operator can demand intersection rather than union.
- *  - `low_stock` — products whose inventory `stock_quantity <= low_stock_threshold` (default 5).
+ *  - `low_stock` — products with a low-stock row (tracked, quantity above zero, at or under the
+ *    row's threshold, else the shop default); an explicit `low_stock_threshold` replaces both.
  *  - `price_min` / `price_max` — bounds on `regular_price` (Rial minor units).
  *  - `on_sale` — `sale_price IS NOT NULL` AND within active sale window when those columns are
  *    populated.
@@ -42,6 +52,8 @@ export interface ExportFilters {
     stock_status?: string[];
     low_stock?: boolean;
     low_stock_threshold?: number;
+    /** Resolved by {@link withLowStockDefault}, never sent by a client: the shop's default threshold. */
+    low_stock_default?: number;
     price_min?: number;
     price_max?: number;
     on_sale?: boolean;
@@ -165,18 +177,16 @@ function applyTagsFilter(q: ProductQuery, filters: ExportFilters): void {
 }
 
 function applyInventoryFilter(q: ProductQuery, filters: ExportFilters): void {
-    const statuses = filters.stock_status;
-    const lowStock = filters.low_stock === true;
-    if ((statuses === undefined || statuses.length === 0) && !lowStock) return;
-    q.whereIn("id", (sub) => {
-        const inv = sub.select("product_id").from("inventory_items");
-        if (statuses !== undefined && statuses.length > 0) inv.whereIn("stock_status", statuses);
-        if (lowStock) {
-            const threshold = filters.low_stock_threshold ?? 5;
-            inv.where("stock_quantity", "<=", threshold);
-        }
-        return inv;
-    });
+    whereProductStockStatus(q, (filters.stock_status ?? []).filter(isStockStatus));
+    if (filters.low_stock === true) {
+        whereLowStock(q, filters.low_stock_default ?? DEFAULT_LOW_STOCK_THRESHOLD, filters.low_stock_threshold);
+    }
+}
+
+/** Stamp the shop's default low-stock threshold on a filter set that asks for low stock. */
+export async function withLowStockDefault<T extends ExportFilters>(filters: T): Promise<T> {
+    if (filters.low_stock !== true || filters.low_stock_threshold !== undefined) return filters;
+    return { ...filters, low_stock_default: await defaultLowStockThreshold() };
 }
 
 function applyPriceFilter(q: ProductQuery, filters: ExportFilters): void {

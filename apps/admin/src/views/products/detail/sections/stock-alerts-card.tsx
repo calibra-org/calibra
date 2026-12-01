@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
 import { toast } from "#/components/ui/toast";
@@ -17,12 +18,48 @@ import {
     useProductInventory,
     useUpdateProductInventory,
 } from "#/lib/queries/product-stock";
+import type { StockStatus } from "#/lib/types";
+
+const STOCK_STATUSES: StockStatus[] = ["instock", "outofstock", "onbackorder"];
+const STATUS_TONE: Record<StockStatus, "success" | "danger" | "warning"> = {
+    instock: "success",
+    outofstock: "danger",
+    onbackorder: "warning",
+};
+
+/**
+ * The edits a Save sends: a changed quantity for a tracked row, a changed status for an untracked
+ * one. A tracked row's status is never sent: the API derives it from the quantity.
+ */
+export function inventoryEdits(
+    rows: readonly AdminInventoryItem[],
+    quantities: Readonly<Record<number, string>>,
+    statuses: Readonly<Record<number, StockStatus>>,
+): InventoryEdit[] {
+    const edits: InventoryEdit[] = [];
+    for (const row of rows) {
+        if (row.manage_stock) {
+            const draft = quantities[row.id];
+            if (draft !== undefined && draft !== String(row.stock_quantity)) {
+                edits.push({ variation_id: row.variation_id, stock_quantity: Math.max(0, Number(draft) || 0) });
+            }
+        } else {
+            const draft = statuses[row.id];
+            if (draft !== undefined && draft !== row.stock_status) {
+                edits.push({ variation_id: row.variation_id, stock_status: draft });
+            }
+        }
+    }
+    return edits;
+}
 
 /**
  * Sidebar "Stock & waiting shoppers" card on a saved product: edit each inventory row's quantity
  * (product-level and per variation) with an explicit Save, and see how many shoppers asked to be
- * told when it's back in stock or cheaper ("اطلاع‌رسانی موجودی"). Saving a sold-out row back above
- * zero notifies the waiting shoppers through the shop's SMS / email settings.
+ * told when it's back in stock or cheaper ("اطلاع‌رسانی موجودی"). A tracked row's status is shown
+ * read-only: it follows the quantity (and backorders). Only an untracked row has a status to pick.
+ * Saving a sold-out row back to available notifies the waiting shoppers through the shop's SMS /
+ * email settings.
  */
 export function StockAlertsBody({ productId }: { productId: number }) {
     const t = useTranslations("Products.detail.stockAlerts");
@@ -30,16 +67,16 @@ export function StockAlertsBody({ productId }: { productId: number }) {
     const alerts = useProductAlerts(productId);
     const update = useUpdateProductInventory(productId);
     const [drafts, setDrafts] = useState<Record<number, string>>({});
+    const [statusDrafts, setStatusDrafts] = useState<Record<number, StockStatus>>({});
 
     const rows = useMemo(() => inventory.data ?? [], [inventory.data]);
-    const edits: InventoryEdit[] = rows
-        .filter((row) => drafts[row.id] !== undefined && drafts[row.id] !== String(row.stock_quantity))
-        .map((row) => ({ variation_id: row.variation_id, stock_quantity: Math.max(0, Number(drafts[row.id]) || 0) }));
+    const edits = inventoryEdits(rows, drafts, statusDrafts);
 
     const save = () =>
         update.mutate(edits, {
             onSuccess: () => {
                 setDrafts({});
+                setStatusDrafts({});
                 toast.add({ title: t("saved"), data: { tone: "success" } });
             },
             onError: () => toast.add({ title: t("saveError"), data: { tone: "error" } }),
@@ -74,6 +111,8 @@ export function StockAlertsBody({ productId }: { productId: number }) {
                             row={row}
                             value={drafts[row.id] ?? String(row.stock_quantity)}
                             onChange={(value) => setDrafts((current) => ({ ...current, [row.id]: value }))}
+                            status={statusDrafts[row.id] ?? (row.stock_status as StockStatus)}
+                            onStatusChange={(value) => setStatusDrafts((current) => ({ ...current, [row.id]: value }))}
                         />
                     ))
                 )}
@@ -113,28 +152,60 @@ function Waiting({ icon, label, value }: { icon: React.ReactNode; label: string;
     );
 }
 
-function StockRow({ row, value, onChange }: { row: AdminInventoryItem; value: string; onChange: (value: string) => void }) {
+function StockRow({
+    row,
+    value,
+    onChange,
+    status,
+    onStatusChange,
+}: {
+    row: AdminInventoryItem;
+    value: string;
+    onChange: (value: string) => void;
+    status: StockStatus;
+    onStatusChange: (value: StockStatus) => void;
+}) {
     const t = useTranslations("Products.detail.stockAlerts");
+    const stockT = useTranslations("StockStatus");
     const label = row.variation_id === null ? t("productLevel") : t("variation", { id: row.variation_id });
+    const derived = row.stock_status as StockStatus;
     return (
-        <label className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate">{label}</span>
-            {row.stock_status === "outofstock" ? <Badge variant="destructive">{t("soldOut")}</Badge> : null}
             {row.manage_stock ? (
-                <Input
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    dir="ltr"
-                    aria-label={t("quantityFor", { label })}
-                    className="h-8 w-20 text-end tabular-nums"
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                />
+                <>
+                    <Badge variant="secondary" tone={STATUS_TONE[derived]} title={t("derivedHint")}>
+                        {stockT(derived)}
+                    </Badge>
+                    <Input
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        dir="ltr"
+                        aria-label={t("quantityFor", { label })}
+                        className="h-8 w-20 text-end tabular-nums"
+                        value={value}
+                        onChange={(event) => onChange(event.target.value)}
+                    />
+                </>
             ) : (
-                <span className="text-xs text-muted-foreground">{t("untracked")}</span>
+                <>
+                    <span className="text-xs text-muted-foreground">{t("untracked")}</span>
+                    <Select value={status} onValueChange={(next) => onStatusChange(next as StockStatus)}>
+                        <SelectTrigger className="h-8 w-32" aria-label={t("statusFor", { label })}>
+                            <SelectValue>{stockT(status)}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {STOCK_STATUSES.map((option) => (
+                                <SelectItem key={option} value={option}>
+                                    {stockT(option)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </>
             )}
-        </label>
+        </div>
     );
 }
 

@@ -16,6 +16,7 @@ type DetailEnvelope = { data: AdminSchemas["schemas"]["AdminProductDetail"] };
 
 type Schemas = AdminSchemas["schemas"];
 
+/** `low` is the low-stock filter; `instock` / `outofstock` are API aliases of `stock_status` (old links). */
 export type StockLevel = "instock" | "low" | "outofstock";
 export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
 
@@ -66,6 +67,8 @@ export interface ProductsListParams {
     only_trashed?: boolean;
     ids?: string;
     include?: string;
+    /** With `include=facet_counts`: only these facet keys (CSV), e.g. `"stock_status"`. */
+    facets?: string;
     /** When true, narrows to the current admin's starred products (server-side `favorites=1`). */
     favorites?: boolean;
 }
@@ -89,6 +92,7 @@ interface ProductsListExtras {
     favorites?: boolean;
     ids?: string;
     include?: string;
+    facets?: string;
 }
 
 export interface ProductsListResult {
@@ -123,6 +127,7 @@ export function useProductsList(
         favorites: params.favorites === true ? true : undefined,
         ids: params.ids,
         include: params.include,
+        facets: params.facets,
     } satisfies ProductsListExtras);
 
     return useListQuery<ProductListEnvelope, Error, ProductsListResult>({

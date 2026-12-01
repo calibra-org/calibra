@@ -49,6 +49,13 @@ properties:
     featured_image:
         description: The featured image's full-size original, for clients that resize it themselves.
         oneOf: [{ $ref: "./SourceImage.yaml" }, { type: "null" }]
+    stock_status:
+        type: [string, "null"]
+        enum: [in_stock, out_of_stock, on_backorder, null]
+        description: >
+            Product-level availability, the value the `stock_status` list filter and its facet
+            counts read (`instock` / `outofstock` / `onbackorder` there): any in-stock row wins, then
+            backorder, else out of stock; no inventory row is unmanaged and in stock.
     is_favorite:
         type: boolean
         description: Whether the requesting admin has starred this product (per-user favourite).

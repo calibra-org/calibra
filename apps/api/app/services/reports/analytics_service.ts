@@ -1,3 +1,4 @@
+import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
 import { currentTrx } from "#services/tenant_context";
 
 /**
@@ -739,13 +740,15 @@ export interface StockReportCounts {
     onbackorder: number;
 }
 
-/** SQL predicate for the stock status filter. `lowstock` is a derived pseudo-status, not a column value. */
+/**
+ * SQL predicate for the stock status filter, over inventory rows (whose status the database derives
+ * from quantity and backorders). `lowstock` is the shared low-stock rule (`lowStockRowSql`: the row's
+ * threshold, else the shop default bound as `:low_threshold`), not a column value.
+ */
 function stockStatusPredicate(status: StockStatusFilter): string {
-    if (status === "lowstock") {
-        return "ii.manage_stock = true AND ii.low_stock_threshold IS NOT NULL AND ii.stock_quantity <= ii.low_stock_threshold AND ii.stock_status = 'instock'";
-    }
+    if (status === "lowstock") return lowStockRowSql("ii", ":low_threshold");
     if (status === "all") return "TRUE";
-    return `ii.stock_status = '${status}'`;
+    return "ii.stock_status = :status";
 }
 
 /**
@@ -781,7 +784,13 @@ export async function computeStockTable(opts: {
         WHERE ${predicate}
           AND (NULLIF(:q::text, '') IS NULL OR COALESCE(pt.name, '') ILIKE :qlike OR COALESCE(v.sku, p.sku) ILIKE :qlike)
         `,
-        { locale: opts.locale, q: opts.q ?? "", qlike: opts.q ? `%${opts.q}%` : "%" },
+        {
+            locale: opts.locale,
+            q: opts.q ?? "",
+            qlike: opts.q ? `%${opts.q}%` : "%",
+            status: opts.status,
+            low_threshold: await defaultLowStockThreshold(),
+        },
     );
 
     const mapped: StockReportRow[] = rows.map((row) => ({
@@ -808,11 +817,11 @@ export async function computeStockCounts(): Promise<StockReportCounts> {
             COUNT(*) FILTER (WHERE ii.stock_status = 'instock') AS instock,
             COUNT(*) FILTER (WHERE ii.stock_status = 'outofstock') AS outofstock,
             COUNT(*) FILTER (WHERE ii.stock_status = 'onbackorder') AS onbackorder,
-            COUNT(*) FILTER (WHERE ii.manage_stock = true AND ii.low_stock_threshold IS NOT NULL
-                             AND ii.stock_quantity <= ii.low_stock_threshold AND ii.stock_status = 'instock') AS lowstock
+            COUNT(*) FILTER (WHERE ${lowStockRowSql("ii", ":low_threshold")}) AS lowstock
         FROM inventory_items ii
         INNER JOIN products p ON p.id = ii.product_id AND p.deleted_at IS NULL
         `,
+        { low_threshold: await defaultLowStockThreshold() },
     );
     const row = rows[0] ?? {};
     return {

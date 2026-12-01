@@ -57,7 +57,6 @@ const STATUS_TABS: (ProductStatus | "any")[] = ["any", "publish", "draft", "pend
 const TRASH_TAB = "trash" as const;
 const TAB_VALUES: readonly string[] = [...STATUS_TABS, TRASH_TAB];
 type TabValue = ProductStatus | "any" | typeof TRASH_TAB;
-const LOW_STOCK_THRESHOLD = 5;
 
 /**
  * {@link useTableView} options, hoisted so their identity is stable: the hook memoises `query` and
@@ -86,7 +85,8 @@ const getProductRowId = (row: AdminProduct) => String(row.id);
 /**
  * Toolbar facets that are filterable columns ride the grammar as `filter[]=<col>:in:…` (read from +
  * written to `query.filter`). `type` is the `type` column; `visibility` projects onto the
- * `catalog_visibility` column. Every other facet (`stock_status`, `stock_level`, pivots) is a
+ * `catalog_visibility` column. Every other facet (`stock_status`, the low-stock toggle's
+ * `stock_level=low`, pivots) is a
  * bespoke extra the runtime can't model as a column WHERE.
  */
 const FACET_COLUMN_MAP: FacetColumnMap = {
@@ -107,8 +107,6 @@ export function ProductsList() {
     const locale = useLocale() as Locale;
     const router = useRouter();
     const queryClient = useQueryClient();
-
-    const { facets, toggles } = useProductFilters();
 
     /**
      * URL-as-wire state. `page` / `limit` / `sort[]` plus the column facets (`type`,
@@ -165,12 +163,11 @@ export function ProductsList() {
         () => ({
             ...columnFacetValues,
             stock_status: csvToArray(tv.stock_status),
-            stock_level: tv.stock_level.length > 0 ? [tv.stock_level] : [],
             category: csvToArray(tv.category),
             brand: csvToArray(tv.brand),
             tag: csvToArray(tv.tag),
         }),
-        [columnFacetValues, tv.stock_status, tv.stock_level, tv.category, tv.brand, tv.tag],
+        [columnFacetValues, tv.stock_status, tv.category, tv.brand, tv.tag],
     );
 
     const setFacetValues = useCallback(
@@ -182,9 +179,6 @@ export function ProductsList() {
             switch (key) {
                 case "stock_status":
                     tv.setStock_status(values.join(","));
-                    break;
-                case "stock_level":
-                    tv.setStock_level(values[0] ?? "");
                     break;
                 case "category":
                     tv.setCategory(values.join(","));
@@ -207,8 +201,14 @@ export function ProductsList() {
         [tv.query.filter],
     );
     const toggleValues = useMemo<Record<string, boolean>>(
-        () => ({ fav: tv.favorites, onSale: tv.on_sale, featured: featuredActive, hasImage: tv.has_image }),
-        [tv.favorites, tv.on_sale, featuredActive, tv.has_image],
+        () => ({
+            fav: tv.favorites,
+            onSale: tv.on_sale,
+            featured: featuredActive,
+            hasImage: tv.has_image,
+            lowStock: tv.stock_level === "low",
+        }),
+        [tv.favorites, tv.on_sale, featuredActive, tv.has_image, tv.stock_level],
     );
     const setToggleValue = useCallback(
         (key: string, value: boolean) => {
@@ -226,6 +226,9 @@ export function ProductsList() {
                 }
                 case "hasImage":
                     tv.setHas_image(value);
+                    break;
+                case "lowStock":
+                    tv.setStock_level(value ? "low" : "");
                     break;
             }
         },
@@ -250,7 +253,10 @@ export function ProductsList() {
         has_image: tv.has_image ? true : undefined,
         only_trashed: onlyTrashed ? true : undefined,
         favorites: tv.favorites ? true : undefined,
+        include: "facet_counts",
+        facets: "stock_status",
     });
+    const { facets, toggles } = useProductFilters(data?.facets?.stock_status);
 
     const rows = data?.data ?? [];
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
@@ -341,7 +347,6 @@ export function ProductsList() {
                 onOpenDetail,
                 onRequestRemove: setRemoving,
                 onOpenTaxonomy,
-                lowStockThreshold: LOW_STOCK_THRESHOLD,
                 t,
                 statusT,
                 stockT,
@@ -776,7 +781,6 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                         quantity={row.stockQuantity}
                         stockStatus={row.stockStatus}
                         lowStock={row.lowStock}
-                        lowStockThreshold={LOW_STOCK_THRESHOLD}
                         locale={locale}
                         stockT={stockT}
                         t={t}

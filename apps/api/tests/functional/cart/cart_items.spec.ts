@@ -124,7 +124,7 @@ test.group("POST /api/v1/cart/items", (group) => {
 
     test("out-of-stock products return 422", async ({ client }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
-        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "outofstock" });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 0 });
         const response = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
         response.assertStatus(422);
     });
@@ -222,13 +222,13 @@ test.group("cart line availability", (group) => {
         assert.equal(repriced.body().data.items[0].current_price, 1_200_000);
         assert.isTrue(repriced.body().data.items[0].purchasable);
 
-        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "outofstock" });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 0 });
         const soldOut = await client.get("/api/v1/cart").cookie("cart_token", token);
         assert.equal(soldOut.body().data.items[0].stock_status, "out_of_stock");
         assert.equal(soldOut.body().data.items[0].max_quantity, 0);
         assert.isFalse(soldOut.body().data.items[0].purchasable);
 
-        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "instock" });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 100 });
         await Product.query().where("id", Number(product.id)).update({ status: "draft" });
         const unpublished = await client.get("/api/v1/cart").cookie("cart_token", token);
         unpublished.assertAgainstApiSpec();

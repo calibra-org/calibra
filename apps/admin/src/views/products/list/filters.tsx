@@ -10,18 +10,22 @@ import type { ProductType, StockStatus } from "#/lib/types";
 
 const PRODUCT_TYPES: ProductType[] = ["simple", "variable", "grouped", "external"];
 const STOCK_STATUSES: StockStatus[] = ["instock", "outofstock", "onbackorder"];
-const STOCK_LEVELS = ["instock", "low", "outofstock"] as const;
 const CATALOG_VISIBILITIES = ["visible", "catalog", "search", "hidden"] as const;
 
 /**
  * Builds the toolbar's faceted + toggle filter arrays. Categories / brands / tags come from
- * the global facets query; the remaining facets are static enums.
+ * the global facets query; the remaining facets are static enums. `stockCounts` is the list
+ * endpoint's `stock_status` facet block: every product sits in exactly one availability bucket
+ * (derived by the API from its inventory rows), so the three counts add up to the product total.
  */
-export function useProductFilters(): { facets: FacetedFilterDef[]; toggles: ToggleFilterDef[]; isLoading: boolean } {
+export function useProductFilters(stockCounts?: Record<string, number>): {
+    facets: FacetedFilterDef[];
+    toggles: ToggleFilterDef[];
+    isLoading: boolean;
+} {
     const t = useTranslations("Products.list.filters");
     const productTypeT = useTranslations("Products.list.type");
     const stockT = useTranslations("StockStatus");
-    const stockLevelT = useTranslations("Products.list.filters.stockLevel");
     const visibilityT = useTranslations("Products.list.filters.visibilityOption");
     const _locale = useLocale() as Locale;
     const { data, isPending } = useProductFacets();
@@ -38,17 +42,7 @@ export function useProductFilters(): { facets: FacetedFilterDef[]; toggles: Togg
                 paramKey: "stock_status",
                 label: t("stock"),
                 multiple: true,
-                options: STOCK_STATUSES.map((value) => ({ value, label: stockT(value) })),
-            },
-            {
-                /**
-                 * Stock level buckets are mutually exclusive aggregate views (in-stock / low /
-                 * out-of-stock derived from the same SUM), so this one stays single-select.
-                 */
-                paramKey: "stock_level",
-                label: t("stockLevelLabel"),
-                multiple: false,
-                options: STOCK_LEVELS.map((value) => ({ value, label: stockLevelT(value) })),
+                options: STOCK_STATUSES.map((value) => ({ value, label: stockT(value), count: stockCounts?.[value] })),
             },
             {
                 paramKey: "visibility",
@@ -75,7 +69,7 @@ export function useProductFilters(): { facets: FacetedFilterDef[]; toggles: Togg
                 options: data?.tags.map((row) => ({ value: row.value, label: row.label, count: row.count })) ?? [],
             },
         ],
-        [data, productTypeT, stockT, stockLevelT, visibilityT, t],
+        [data, productTypeT, stockT, stockCounts, visibilityT, t],
     );
 
     /**
@@ -99,6 +93,11 @@ export function useProductFilters(): { facets: FacetedFilterDef[]; toggles: Togg
             {
                 paramKey: "hasImage",
                 label: t("hasImage"),
+            },
+            {
+                /** Tracked stock above zero and at or under its threshold (else the shop default). */
+                paramKey: "lowStock",
+                label: t("lowStock"),
             },
         ],
         [t],

@@ -9,7 +9,7 @@ import RunExportJob from "#jobs/run_export_job";
 import ProductExport from "#models/product_export";
 import ProductExportFilterPreset from "#models/product_export_filter_preset";
 import { type ExportableProduct, resolveRow } from "#services/product_export/export_field_resolver";
-import { buildExportQuery, type ExportFilters } from "#services/product_export/export_query_builder";
+import { buildExportQuery, type ExportFilters, withLowStockDefault } from "#services/product_export/export_query_builder";
 import { mintSignedUrl, verifySignedUrl } from "#services/product_export/export_signed_url";
 import { deleteExportArtifact, EXPORT_CONTENT_TYPES, exportFormatOf } from "#services/product_export/export_storage";
 import { currentTrx } from "#services/tenant_context";
@@ -37,7 +37,7 @@ import {
 export default class AdminProductExportsController {
     /** `GET /api/v1/admin/products/export/count` — live match count for the wizard's chip. */
     async count(ctx: HttpContext) {
-        const filters = (await exportFiltersValidator.validate(ctx.request.qs())) as ExportFilters;
+        const filters = await withLowStockDefault((await exportFiltersValidator.validate(ctx.request.qs())) as ExportFilters);
         const query = buildExportQuery(filters);
         const paginator = await query.paginate(1, 1);
         const products = paginator.total;
@@ -48,7 +48,7 @@ export default class AdminProductExportsController {
     /** `GET /api/v1/admin/products/export/preview` — first 5 matching products with chosen cols. */
     async preview(ctx: HttpContext) {
         const payload = await previewExportValidator.validate(ctx.request.qs());
-        const filters = stripPreviewExtras(payload);
+        const filters = await withLowStockDefault(stripPreviewExtras(payload));
         const products = await buildExportQuery(filters)
             .preload("translations")
             .preload("images")
@@ -280,7 +280,7 @@ export default class AdminProductExportsController {
         const showHidden = payload.show_hidden === true;
         const search = payload.search;
 
-        const filters = stripDistinctExtras(payload);
+        const filters = await withLowStockDefault(stripDistinctExtras(payload));
 
         /**
          * Cache only the (expensive) full key list per filter shape — `show_hidden` and

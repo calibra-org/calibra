@@ -10,5 +10,8 @@ properties:
     stock_status:
         type: string
         enum: [instock, outofstock, onbackorder]
+        description: >
+            Derived by the database while `manage_stock` is true (quantity above zero → instock, else
+            onbackorder when backorders are allowed, else outofstock); the owner's pick otherwise.
     low_stock_threshold: { type: [integer, "null"] }
 required: [id, variation_id, stock_quantity, manage_stock, backorders, stock_status, low_stock_threshold]

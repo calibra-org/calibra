@@ -154,8 +154,9 @@ export default class InventoryService {
 
             item.useTransaction(trx);
             item.stockQuantity = nextStock;
-            item.stockStatus = computeStatus(nextStock, item.backorders);
             await item.save();
+            /** The database derives the status from the new quantity (`inventory_items_derive_status`); read it back. */
+            await item.refresh();
 
             /**
              * The storefront caches product payloads that carry `stock_status` and the public "only N
@@ -242,12 +243,6 @@ export default class InventoryService {
             .first();
         return item ?? null;
     }
-}
-
-function computeStatus(stock: number, backorders: string): InventorySnapshot["status"] {
-    if (stock > 0) return "instock";
-    if (backorders === "yes" || backorders === "notify") return "onbackorder";
-    return "outofstock";
 }
 
 /** Thrown by every mutation when no row matches the target. Lives here so tests can `instanceof`. */

@@ -3,6 +3,13 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type InventoryItem from "#models/inventory_item";
 import type Product from "#models/product";
 import { lowStockRemaining } from "#services/catalog/public_stock";
+import {
+    isLowStockRow,
+    isStockStatus,
+    type StorefrontStockStatus,
+    summarizeStockStatuses,
+    toStorefrontStockStatus,
+} from "#services/catalog/stock_availability";
 import { pickVariantUrl, readMediaVariants, sourceImage } from "#services/media_variants";
 import { dealPayload } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
@@ -92,7 +99,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 .map((img) => pickVariantUrl(img.media, "medium"))
                 .filter((url): url is string => typeof url === "string"),
             is_favorite: this.options.favoriteProductIds?.has(Number(p.id)) ?? false,
-            stock_status: summarizeStockStatus(p.inventoryItems),
+            stock_status: productStockStatus(p),
             ...this.reviewSummary(),
         };
     }
@@ -137,7 +144,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             locale: translation?.locale ?? this.locale,
             featured_image_url: pickVariantUrl(firstImage?.media, "thumbnail"),
             featured_image: sourceImage(firstImage?.media),
-            stock_status: summarizeStockStatus(p.inventoryItems),
+            stock_status: productStockStatus(p),
             ...this.reviewSummary(),
         };
     }
@@ -373,13 +380,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             backorders: i.backorders ?? "no",
             stock_status: i.stockStatus ?? "instock",
         }));
-        const lowStockHit = items.some((i) => {
-            if (!i.manageStock) return false;
-            const qty = Number(i.stockQuantity ?? 0);
-            if (qty <= 0) return false;
-            const threshold = i.lowStockThreshold ?? defaultThreshold;
-            return qty <= threshold;
-        });
+        const lowStockHit = items.some((i) => isLowStockRow(i, defaultThreshold));
         return {
             total,
             low_stock: lowStockHit,
@@ -389,18 +390,24 @@ export default class ProductTransformer extends BaseTransformer<Product> {
     }
 }
 
-/** Storefront stock vocabulary — the same values the `stock_status` list filter accepts. */
-export type StorefrontStockStatus = "in_stock" | "out_of_stock" | "on_backorder";
+export type { StorefrontStockStatus };
 
 /**
- * Collapse inventory rows into one purchasable state. `null` when the relation was not loaded (the
- * caller did not ask). No rows means the product is unmanaged and always purchasable — the same
- * rule the cart's `assertInStock` applies. Otherwise any in-stock row wins, then any backorder row.
+ * Collapse inventory rows into one purchasable state (`summarizeStockStatuses`, the product-level
+ * rule). `null` when the relation was not loaded (the caller did not ask). No rows means unmanaged
+ * stock and always purchasable.
  */
 export function summarizeStockStatus(items: InventoryItem[] | undefined): StorefrontStockStatus | null {
     if (items === undefined) return null;
-    if (items.length === 0) return "in_stock";
-    if (items.some((item) => item.stockStatus === "instock")) return "in_stock";
-    if (items.some((item) => item.stockStatus === "onbackorder")) return "on_backorder";
-    return "out_of_stock";
+    return toStorefrontStockStatus(summarizeStockStatuses(items.map((item) => item.stockStatus)));
+}
+
+/**
+ * A product's availability: the database-maintained `products.stock_status` (the column every list
+ * filter, facet count and search document reads), so a card's badge always agrees with the filter
+ * that listed it. Falls back to the loaded rows when a query selected a narrower column set.
+ */
+export function productStockStatus(p: Product): StorefrontStockStatus | null {
+    const stamped = (p as Product & { stockStatus?: string | null }).stockStatus;
+    return isStockStatus(stamped) ? toStorefrontStockStatus(stamped) : summarizeStockStatus(p.inventoryItems);
 }

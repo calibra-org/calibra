@@ -437,21 +437,14 @@ export default class CartController {
         return { product, variation };
     }
 
+    /**
+     * Refuse a sold-out item. Same rule as every other availability read (`availabilityFor`): the
+     * item's inventory rows, whose status the database derives from quantity and backorders; no row
+     * means unmanaged stock (Woo semantic: always in stock).
+     */
     private async assertInStock(product: Product, variation: ProductVariation | null): Promise<void> {
-        const inventoryItem = await currentTrx()
-            .from("inventory_items")
-            .where("product_id", Number(product.id))
-            .where((q) => {
-                if (variation === null) q.whereNull("variation_id");
-                else q.where("variation_id", Number(variation.id));
-            })
-            .first();
-        /**
-         * Absence of an `inventory_items` row means the product is unmanaged (e.g. virtual /
-         * downloadable / on-demand). Adopt the Woo semantic: unmanaged → always in stock.
-         */
-        if (!inventoryItem) return;
-        if (inventoryItem.stock_status === "outofstock") {
+        const { stockStatus } = await availabilityFor(product, variation);
+        if (stockStatus === "out_of_stock") {
             throw new CartRuleException("E_OUT_OF_STOCK", "Product is out of stock", 422);
         }
     }
