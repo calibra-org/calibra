@@ -218,7 +218,7 @@ const TopProvinceList = memo(function TopProvinceList({
                                 className="flex cursor-pointer flex-col gap-1 rounded p-1.5 transition-colors hover:bg-accent"
                                 onClick={() => onSelect(row.code)}
                             >
-                                <div className="flex items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center justify-between gap-2 text-meta">
                                     <span className="truncate font-medium">{row.name[locale]}</span>
                                     <span className="shrink-0 tabular-nums">{formatted}</span>
                                 </div>

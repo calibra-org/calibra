@@ -41,15 +41,15 @@ export const KpiTile = memo(function KpiTile({ label, value, formatAs, locale, i
 
     return (
         <div className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-card-foreground">
-            <span className="font-medium text-[0.7rem] text-muted-foreground uppercase tracking-wide">{label}</span>
+            <span className="font-medium text-meta text-muted-foreground">{label}</span>
             {isPending ? (
                 <Skeleton className="h-6 w-24" />
             ) : isError ? (
-                <span className="font-semibold text-lg">—</span>
+                <span className="font-semibold text-foreground-heading text-heading">—</span>
             ) : (
-                <motion.span className="font-semibold text-lg tabular-nums">{display}</motion.span>
+                <motion.span className="font-semibold text-foreground-heading text-heading tabular-nums">{display}</motion.span>
             )}
-            {sublabel ? <span className="text-muted-foreground text-xs">{sublabel}</span> : null}
+            {sublabel ? <span className="text-muted-foreground text-meta">{sublabel}</span> : null}
         </div>
     );
 });

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
-import { ArrowUpRight, MousePointerClick } from "#/icons";
+import { ArrowUpRight } from "#/icons";
 import { formatNumber, formatPercent } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAudienceSummary } from "#/lib/queries/audience";
@@ -44,15 +44,12 @@ export function AudienceCard() {
         <Card className="h-full">
             <CardHeader className="flex items-center justify-between pb-2">
                 <div className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-link">
-                        <MousePointerClick className="size-4" aria-hidden="true" />
-                    </span>
                     <div>
-                        <CardTitle className="text-base">{t("title")}</CardTitle>
+                        <CardTitle className="text-body">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </div>
                 </div>
-                <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                <Button asChild variant="link" size="sm" className="h-auto p-0 text-meta">
                     <Link href="/analytics/audience">
                         {t("viewReport")}
                         <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -63,40 +60,41 @@ export function AudienceCard() {
                 {isPending ? (
                     <div className="flex flex-col gap-4">
                         <Skeleton className="h-9 w-40" />
-                        <Skeleton className="h-12 w-full rounded-lg" />
+                        <Skeleton className="h-2 w-full rounded-full" />
                         <Skeleton className="h-4 w-full" />
                     </div>
                 ) : isError ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground text-sm">
+                    <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground text-ui">
                         <span>{tCommon("errorLoading")}</span>
                         <Button variant="outline" size="sm" onClick={() => void refetch()}>
                             {tCommon("retry")}
                         </Button>
                     </div>
                 ) : !data.has_data ? (
-                    <p className="py-6 text-center text-muted-foreground text-sm">{t("empty")}</p>
+                    <p className="py-6 text-center text-muted-foreground text-ui">{t("empty")}</p>
                 ) : (
                     <>
                         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                             <span className="flex items-baseline gap-1.5">
-                                <span className="font-semibold text-3xl tracking-tight">
+                                <span className="font-semibold text-foreground-heading text-kpi tabular-nums">
                                     {formatNumber(data.totals.visitors, locale)}
                                 </span>
-                                <span className="text-muted-foreground text-sm">{t("visitors")}</span>
+                                <span className="text-muted-foreground text-ui">{t("visitors")}</span>
                             </span>
-                            <span className="text-muted-foreground text-sm">
+                            <span className="text-muted-foreground text-ui">
                                 {formatNumber(data.totals.sessions, locale)} {t("visits")}
                             </span>
                         </div>
                         <ShareBar
+                            variant="thin"
                             segments={segments}
                             label={tA("deviceSplit.ariaBar")}
                             formatShare={(p) => formatPercent(p, locale, 0)}
                         />
-                        <ul className="grid grid-cols-3 gap-2 text-sm">
+                        <ul className="grid grid-cols-3 gap-2 text-ui">
                             {devices.map(({ key }, index) => (
                                 <li key={key} className="flex min-w-0 flex-col gap-0.5">
-                                    <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                                    <span className="flex items-center gap-1.5 text-muted-foreground text-meta">
                                         <Swatch color={DEVICE_COLOR[key]} />
                                         <span className="truncate">{tA(`devices.${key}`)}</span>
                                     </span>
@@ -106,15 +104,15 @@ export function AudienceCard() {
                                 </li>
                             ))}
                         </ul>
-                        <dl className="grid grid-cols-2 gap-2 border-border border-t pt-3 text-sm">
+                        <dl className="grid grid-cols-2 gap-2 border-border border-t pt-3 text-ui">
                             <div className="flex flex-col gap-0.5">
-                                <dt className="text-muted-foreground text-xs">{tA("kpi.memberShare")}</dt>
+                                <dt className="text-muted-foreground text-meta">{tA("kpi.memberShare")}</dt>
                                 <dd className="font-semibold tabular-nums">
                                     {formatPercent(data.totals.member_share * 100, locale, 1)}
                                 </dd>
                             </div>
                             <div className="flex flex-col gap-0.5">
-                                <dt className="text-muted-foreground text-xs">{tA("kpi.conversion")}</dt>
+                                <dt className="text-muted-foreground text-meta">{tA("kpi.conversion")}</dt>
                                 <dd className="font-semibold tabular-nums">
                                     {formatPercent(data.totals.conversion_rate * 100, locale, 1)}
                                 </dd>

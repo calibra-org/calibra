@@ -25,9 +25,9 @@ export function MetricPillToggle({ value, onChange }: MetricPillToggleProps) {
     ];
 
     return (
-        <SegmentedControl variant="primary" aria-label={t("metricLabel")} value={value} onValueChange={onChange}>
+        <SegmentedControl size="sm" aria-label={t("metricLabel")} value={value} onValueChange={onChange}>
             {options.map((option) => (
-                <SegmentedControlItem key={option.value} value={option.value} className="px-3">
+                <SegmentedControlItem key={option.value} value={option.value}>
                     {option.label}
                 </SegmentedControlItem>
             ))}

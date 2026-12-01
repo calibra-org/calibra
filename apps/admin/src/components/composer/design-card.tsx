@@ -13,7 +13,7 @@ import { CustomizeShopForm } from "./customize-shop";
 
 /**
  * The dashboard's "Shop look" card: what is live (published version or the default layout, and
- * whether a draft is waiting) and the "Customize shop" button. Shown only for a template the
+ * whether a draft is waiting) and a "Customize shop" link. Shown only for a template the
  * Composer supports.
  */
 export function DesignCard() {
@@ -25,15 +25,13 @@ export function DesignCard() {
 
     return (
         <div
-            className="flex flex-col gap-4 rounded-xl border border-border bg-card px-5 py-4 text-card-foreground shadow-xs sm:flex-row sm:items-center"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 text-card-foreground sm:flex-row sm:items-center"
             data-testid="dashboard-design-card"
         >
-            <div className="flex min-w-0 flex-1 items-start gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-link">
-                    <Palette className="size-5" aria-hidden="true" />
-                </span>
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+                <Palette className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                    <span className="flex flex-wrap items-center gap-2 font-semibold text-body">
                         {t("dashboard.title")}
                         {status.data ? (
                             <Badge variant="secondary" tone={published ? "success" : "info"}>
@@ -48,12 +46,12 @@ export function DesignCard() {
                             </Badge>
                         ) : null}
                     </span>
-                    <span className="text-muted-foreground text-sm">{t("dashboard.body")}</span>
+                    <span className="text-muted-foreground text-ui">{t("dashboard.body")}</span>
                 </div>
             </div>
-            <CustomizeShopForm className="max-sm:[&>button]:w-full">
-                <Button type="submit" data-testid="dashboard-customize-shop">
-                    <Palette className="size-4" aria-hidden="true" />
+            {/** The top bar already carries "Customize shop", so the card's copy is a quiet link, not a second button (spec §8.A). */}
+            <CustomizeShopForm>
+                <Button type="submit" variant="link" size="sm" data-testid="dashboard-customize-shop">
                     {t("customize")}
                 </Button>
             </CustomizeShopForm>

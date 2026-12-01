@@ -169,7 +169,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
             >
                 {children}
             </div>
-            <div className="absolute end-2 top-2 flex items-center gap-1 rounded-md border bg-background/95 p-1 shadow-sm backdrop-blur">
+            <div className="absolute end-2 top-2 flex items-center gap-1 rounded-md border bg-background/95 p-1 backdrop-blur">
                 <IconButton
                     type="button"
                     variant="ghost"
@@ -184,7 +184,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-[10px] tabular-nums"
+                    className="h-7 px-2 text-micro tabular-nums"
                     aria-label={t("zoomReset")}
                     title={t("zoomReset")}
                     onClick={resetAll}

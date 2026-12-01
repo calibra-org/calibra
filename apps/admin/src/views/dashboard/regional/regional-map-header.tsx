@@ -61,7 +61,7 @@ export function RegionalMapHeader({
                             {...(props as React.ComponentProps<"button">)}
                             type="button"
                             className={cn(
-                                "inline-flex h-8 items-center gap-2 rounded-md border border-input border-solid bg-field px-2.5 text-sm outline-none transition-colors",
+                                "inline-flex h-8 items-center gap-2 rounded-md border border-input border-solid bg-field px-2.5 text-ui outline-none transition-colors",
                                 "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                             )}
                         >
@@ -74,7 +74,7 @@ export function RegionalMapHeader({
                 />
                 <PopoverContent className="w-64 p-4">
                     <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-meta">
                             <span>{t("topProductsLabel")}</span>
                             <span className="font-medium tabular-nums">{formatNumber(topX, locale)}</span>
                         </div>

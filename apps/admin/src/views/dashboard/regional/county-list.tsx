@@ -32,7 +32,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
     if (ranked.length === 0) {
         return (
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-card">
-                <p className="py-4 text-center text-muted-foreground text-xs">{tCommon("noResults")}</p>
+                <p className="py-4 text-center text-muted-foreground text-meta">{tCommon("noResults")}</p>
             </div>
         );
     }
@@ -54,7 +54,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
                                 variants={itemVariants}
                                 className="flex flex-col gap-1 rounded p-1.5 transition-colors hover:bg-accent"
                             >
-                                <div className="flex items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center justify-between gap-2 text-meta">
                                     <span
                                         className={
                                             county.matched
@@ -64,7 +64,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
                                     >
                                         {countyLabel(county.name, locale)}
                                         {!county.matched ? (
-                                            <span className="ms-1 text-[10px] text-muted-foreground">{t("unmatchedCounty")}</span>
+                                            <span className="ms-1 text-micro text-muted-foreground">{t("unmatchedCounty")}</span>
                                         ) : null}
                                     </span>
                                     <span className="shrink-0 tabular-nums">{formatted}</span>

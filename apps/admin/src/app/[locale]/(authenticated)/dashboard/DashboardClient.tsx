@@ -9,9 +9,10 @@ import { type ComponentType, type ReactNode, type SVGProps, useEffect } from "re
 import { DesignCard } from "#/components/composer/design-card";
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PageHeader } from "#/components/PageHeader";
 import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { StatCard } from "#/components/StatCard";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -69,21 +70,24 @@ export function DashboardClient() {
     }, []);
 
     return (
-        <section className="flex flex-col gap-6">
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => queryClient.invalidateQueries({ queryKey: ["dashboard"] })}>
-                    <RefreshCw className="size-3.5" aria-hidden="true" />
-                    {tCommon("refresh")}
-                </Button>
-            </header>
+        <section className="flex flex-col gap-4">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                actions={
+                    <IconButton
+                        size="sm"
+                        aria-label={tCommon("refresh")}
+                        onClick={() => queryClient.invalidateQueries({ queryKey: ["dashboard"] })}
+                    >
+                        <RefreshCw aria-hidden="true" />
+                    </IconButton>
+                }
+            />
 
-            {/** The KPI row steps 1 → 2 → 4 on its own width, not the viewport's: the sidebar takes 16rem, so a viewport breakpoint squeezed four tiles (and their long toman values) into ~14rem each at 1280px. */}
-            <div className="@container">
-                <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+            {/** Equal-width tiles that wrap on their own width (spec §6.5) — never a 3 + 1 split of unequal tiles. */}
+            <div>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
                     <OrdersTodayCard label={t("ordersToday")} locale={locale} />
                     <RevenueTodayCard label={t("revenueToday")} locale={locale} />
                     <PendingFulfilmentsCard label={t("pendingFulfilments")} locale={locale} />
@@ -93,10 +97,10 @@ export function DashboardClient() {
 
             <DesignCard />
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
                 <Card className="xl:col-span-2">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("salesTrend")}</CardTitle>
+                        <CardTitle className="text-body">{t("salesTrend")}</CardTitle>
                         <CardDescription>{t("salesTrendSubtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-1">
@@ -106,7 +110,7 @@ export function DashboardClient() {
 
                 <Card>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("ordersByStatus")}</CardTitle>
+                        <CardTitle className="text-body">{t("ordersByStatus")}</CardTitle>
                         <CardDescription>{t("ordersByStatusSubtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-1">
@@ -119,14 +123,14 @@ export function DashboardClient() {
 
             <LazyRegionalMapCard />
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
                 <Card className="xl:col-span-2">
                     <CardHeader className="flex items-center justify-between pb-2">
                         <div>
-                            <CardTitle className="text-base">{t("recentOrders")}</CardTitle>
+                            <CardTitle className="text-body">{t("recentOrders")}</CardTitle>
                             <CardDescription>{t("recentOrdersSubtitle")}</CardDescription>
                         </div>
-                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-meta">
                             <Link href="/orders">
                                 {t("viewAll")}
                                 <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -148,7 +152,7 @@ export function DashboardClient() {
 
                 <Card>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("topProducts")}</CardTitle>
+                        <CardTitle className="text-body">{t("topProducts")}</CardTitle>
                         <CardDescription>{t("topProductsSubtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3 pt-1">
@@ -161,14 +165,14 @@ export function DashboardClient() {
                 </Card>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
                 <Card className="xl:col-span-2">
                     <CardHeader className="flex items-center justify-between pb-2">
                         <div>
-                            <CardTitle className="text-base">{t("recentCustomers")}</CardTitle>
+                            <CardTitle className="text-body">{t("recentCustomers")}</CardTitle>
                             <CardDescription>{t("recentCustomersSubtitle")}</CardDescription>
                         </div>
-                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-meta">
                             <Link href="/customers">
                                 {t("viewAll")}
                                 <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -301,7 +305,7 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
     return (
         <Table>
             <TableHeader>
-                <TableRow className="bg-muted/40">
+                <TableRow>
                     <TableHead className="px-3 sm:px-5">{columns.order}</TableHead>
                     <TableHead className="hidden sm:table-cell">{columns.customer}</TableHead>
                     <TableHead className="text-end">{columns.total}</TableHead>
@@ -328,7 +332,7 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
                     ))
                 ) : isError ? (
                     <TableRow>
-                        <TableCell colSpan={4} className="px-5 py-6 text-center text-muted-foreground text-sm">
+                        <TableCell colSpan={4} className="px-5 py-6 text-center text-muted-foreground text-ui">
                             <InlineError onRetry={refetch} />
                         </TableCell>
                     </TableRow>
@@ -371,10 +375,10 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                 {Array.from({ length: 5 }).map((_, i) => (
                     <li
                         key={`skeleton-${String(i)}`}
-                        className="flex items-center justify-between gap-3 border-border border-b px-5 py-3 last:border-b-0"
+                        className="flex h-12 items-center justify-between gap-3 border-border/70 border-b px-5 last:border-b-0"
                     >
                         <div className="flex items-center gap-3">
-                            <Skeleton className="size-9 rounded-full" />
+                            <Skeleton className="size-7 rounded-full" />
                             <div className="flex flex-col gap-1.5">
                                 <Skeleton className="h-3.5 w-32" />
                                 <Skeleton className="h-3 w-44" />
@@ -389,14 +393,14 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
 
     if (isError) {
         return (
-            <div className="px-5 py-6 text-center text-sm">
+            <div className="px-5 py-6 text-center text-ui">
                 <InlineError onRetry={refetch} />
             </div>
         );
     }
 
     if ((data ?? []).length === 0) {
-        return <p className="px-5 py-6 text-center text-muted-foreground text-sm">{emptyLabel}</p>;
+        return <p className="px-5 py-6 text-center text-muted-foreground text-ui">{emptyLabel}</p>;
     }
 
     return (
@@ -406,27 +410,27 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                 return (
                     <li
                         key={customer.id}
-                        className="flex items-center justify-between gap-3 border-border border-b px-5 py-3 last:border-b-0"
+                        className="flex h-12 items-center justify-between gap-3 border-border/70 border-b px-5 last:border-b-0"
                     >
                         <Link
                             href={`/customers/${customer.id}` as never}
                             className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
                         >
-                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground text-xs">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted font-medium text-muted-foreground text-micro">
                                 {initials || "—"}
                             </span>
                             <div className="flex min-w-0 flex-col">
                                 <CustomerDisplayName
                                     identity={customerRecordIdentity(customer)}
-                                    className="truncate font-medium text-sm"
+                                    className="truncate font-medium text-ui"
                                 />
                                 <CustomerContact
                                     identity={customerRecordIdentity(customer)}
-                                    className="truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                    className="truncate text-muted-foreground text-meta [text-align:match-parent]"
                                 />
                             </div>
                         </Link>
-                        <span className="shrink-0 text-muted-foreground text-xs">
+                        <span className="shrink-0 text-muted-foreground text-meta">
                             {formatRelativeTime(customer.createdAt, locale)}
                         </span>
                     </li>
@@ -457,7 +461,7 @@ function TopProductsList({
                             <Skeleton className="h-3.5 w-20" />
                         </div>
                         <Skeleton className="h-2 w-full" />
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-meta">
                             <Skeleton className="h-2.5 w-16" />
                             <Skeleton className="h-2.5 w-10" />
                         </div>
@@ -473,7 +477,7 @@ function TopProductsList({
 
     const rows = data ?? [];
     if (rows.length === 0) {
-        return <p className="py-6 text-center text-muted-foreground text-sm">{emptyLabel}</p>;
+        return <p className="py-6 text-center text-muted-foreground text-ui">{emptyLabel}</p>;
     }
 
     const maxRevenue = Math.max(...rows.map((r) => r.revenue), 1);
@@ -483,7 +487,7 @@ function TopProductsList({
                 const percent = (product.revenue / maxRevenue) * 100;
                 return (
                     <div key={product.productId} className="flex flex-col gap-1.5">
-                        <div className="flex items-start justify-between gap-2 text-sm">
+                        <div className="flex items-start justify-between gap-2 text-ui">
                             {/** Clamped to two lines rather than truncated: a one-line ellipsis on a mixed-script name clips mid-word. */}
                             <Link
                                 href={`/products/${product.productId}` as never}
@@ -497,7 +501,7 @@ function TopProductsList({
                             </span>
                         </div>
                         <Progress value={percent} />
-                        <div className="flex items-center justify-between text-muted-foreground text-xs">
+                        <div className="flex items-center justify-between text-muted-foreground text-meta">
                             <span>{product.sku}</span>
                             <span>{unitsLabel(formatNumber(product.units, locale))}</span>
                         </div>
@@ -539,7 +543,7 @@ function WidgetState({
 function InlineError({ onRetry }: { onRetry: () => void }) {
     const tCommon = useTranslations("Common");
     return (
-        <div className="flex flex-col items-center gap-2 text-muted-foreground text-sm">
+        <div className="flex flex-col items-center gap-2 text-muted-foreground text-ui">
             <span>{tCommon("errorLoading")}</span>
             <Button variant="outline" size="sm" onClick={onRetry}>
                 {tCommon("retry")}
