@@ -1097,3 +1097,23 @@ Navigation tour (§10.3 → now):
 Targeted revisits (A → B → wait → click A by a link) after 0, 40 and 70 s: no route skeleton on desktop for `/products`, `/` and after visiting `/cart`; on throttled mobile none after 40 and 70 s (a hole fallback still shows right after a page loads, at 0 s).
 
 Probes on the final build: `cache-probe.mjs` 31/31 (its Draft Mode check now asserts that a made-up editor cookie does NOT bypass the cache, and its editor flow carries the scope cookie); `shell-probe.mjs` 16/16 (admin edit on B 622 ms after the save); smoke over both instances, two shops, fa and en: no 5xx.
+
+## 12. Instant navigation: personal pages as live holes (`fix/next-instant-insights`)
+
+With Cache Components on, `next dev` validates every page for instant navigation and reports a **blocking-route insight** ("Route … encountered uncached / runtime / URL data … outside `<Suspense>`") in the dev overlay, the browser console and the terminal. The shell phase (§9) left the personal segments blocking (`instant = false` on their layouts), but that only exempts navigations *into* the segment: a page under it is still validated, so every account page, the sign-in page, the link-landing pages and the review page reported one, and so did the default template's account, sign-in, checkout and catalogue pages. `scripts/insights-crawl.mjs` found 60 distinct insights (fa, both templates, guest and signed-in, hard load).
+
+### 12.1 The pattern
+
+- **`LiveHole`** (`lib/live-hole.tsx`): `<Suspense>` with a required fallback in the final geometry. Anything that reads the shopper or the request (`searchParams`, cookies) renders inside one.
+- **`ShopperHole`**: a `LiveHole` that reads the session inside the boundary and renders its callback with the shopper, or redirects a guest / an expired session to `/login?next=<page>`. Every account page (both templates) is `export default function Page(props) { return <ShopperHole returnTo="/account/…" fallback={<AccountSkeleton/>}>{() => <PageContent {...props}/>}</ShopperHole> }`: the old page body became `PageContent`, unchanged. Dynamic pages pass `returnTo` as a promise (`props.params.then(…)`), since a route param is runtime data.
+- **The bazaar account layout is part of the shell**: the sidebar list renders at once and the identity card is its own hole (`AccountIdentitySkeleton` keeps the avatar row and the real pencil). The account `[id]` segments get a `generateStaticParams` placeholder (§8.1 S1) so the shell's own `usePathname()` users (quiet refresh, audience beacon, cart link) are not URL data.
+- **Guests never see an account shell**: the proxy answers `/account*` without a session cookie with a **307** to the sign-in (`lib/account-gate.ts`, tested), which also restores the status code §9.4 lost. The hole's redirect (a 200 + client redirect on a load, a router redirect on a navigation) only covers a cookie whose session has expired.
+- **Sign-in is all shell**: the OTP form reads `?next=` from `location.search` when the code is verified (`nextFromSearch`), and `SignedInRedirect` is an invisible hole that sends a signed-in shopper on.
+- **Link landings** (`/verify-email`, `/alerts/unsubscribe`) render their card in the shell and read the token in a `LiveHole` (fallback: the action button's height). **Review page**: the product is cached; name and email prefill come from `PdpViewerHole` (`ViewerReviewForm`, re-keyed when the viewer lands).
+- **Default template**: the root layout still blocks (§8.2 foundation, `instant = false`), but its pages are validated: account pages use `ShopperHole`, and the categories, collection and checkout pages got a `loading.tsx` like the other catalogue pages.
+- `instant = false` was removed from every bazaar layout (account, cart, `(focus)`, verify-email, alerts/unsubscribe, product review). The remaining ones: the default root layout (above) and `/__editor` (reads its session cookies by design).
+
+### 12.2 Regressions
+
+- `node apps/web/scripts/insights-crawl.mjs` (see the header and `apps/web/AGENTS.md`): every `page.tsx` of both trees, guest and shopper, hard load and client navigation; exit 1 on any insight. Run it in batches (`--only`, `--only-exact`) on a small machine: `next dev` keeps every compiled route in memory.
+- Lint `calibra/personal-read-in-hole`: a personal loader or `await searchParams` in a route component's body outside a hole (metadata may read it: Next streams it once the page has a hole), unless the page has its own `loading.tsx`.
