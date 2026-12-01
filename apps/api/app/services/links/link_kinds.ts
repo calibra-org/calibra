@@ -86,7 +86,7 @@ function link(kind: LinkKind, fields: Record<string, unknown>): LinkValue {
 /** Builds a target for an entity row, with its storefront path on the shop's template. */
 function entityTarget(
     context: KindContext,
-    kind: "product" | "category" | "brand" | "tag" | "collection",
+    kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page",
     row: { id: number; label: string; slug: string; published: boolean; secondary?: string | null; thumbnail?: string | null },
     extra: Partial<LinkTarget> = {},
 ): ResolvedTarget {
@@ -455,6 +455,80 @@ const collectionKind: ServerLinkKind = {
     },
 };
 
+/* -------------------------------------------------------------------------------------------------
+ * Merchant content pages (`shop_pages`)
+ * -----------------------------------------------------------------------------------------------*/
+
+interface ShopPageRow {
+    id: number | string;
+    slug: string;
+    visible: boolean;
+    published_version_id: number | string | null;
+    deleted_at: string | Date | null;
+    title: string | null;
+    fa_title: string | null;
+}
+
+function shopPageQuery(context: KindContext) {
+    return context.trx
+        .from("shop_pages as p")
+        .leftJoin("shop_page_translations as t", (join) => join.on("t.page_id", "p.id").andOnVal("t.locale", context.locale))
+        .leftJoin("shop_page_translations as f", (join) => join.on("f.page_id", "p.id").andOnVal("f.locale", "fa"))
+        .where("p.tenant_id", context.tenantId)
+        .select("p.id", "p.slug", "p.visible", "p.published_version_id", "p.deleted_at", "t.title", "f.title as fa_title");
+}
+
+/**
+ * A page target. `published` is true only for a live page (visible, published once, not trashed):
+ * a link to a hidden, never-published or trashed page saves with a `link_unpublished` warning and
+ * renders as plain text, never as a link to a 404.
+ */
+function shopPageTarget(context: KindContext, row: ShopPageRow): ResolvedTarget {
+    return entityTarget(context, "shop_page", {
+        id: Number(row.id),
+        label: row.title || row.fa_title || row.slug,
+        slug: row.slug,
+        published: Boolean(row.visible) && row.published_version_id !== null && row.deleted_at === null,
+    });
+}
+
+const shopPageKind: ServerLinkKind = {
+    kind: "shop_page",
+    async search(context, tokens, limit) {
+        const match = tokenClauses("s.title || ' ' || p.slug", tokens);
+        const rows = (await shopPageQuery(context)
+            .whereNull("p.deleted_at")
+            .whereExists((sub) =>
+                sub.from("shop_page_translations as s").whereColumn("s.page_id", "p.id").whereRaw(match.sql, match.bindings),
+            )
+            .orderBy("p.updated_at", "desc")
+            .limit(limit)) as ShopPageRow[];
+        return rows.map((row) => shopPageTarget(context, row));
+    },
+    async suggest(context, limit) {
+        const rows = (await shopPageQuery(context)
+            .whereNull("p.deleted_at")
+            .orderBy("p.updated_at", "desc")
+            .limit(limit)) as ShopPageRow[];
+        return rows.map((row) => shopPageTarget(context, row));
+    },
+    /** Trashed pages resolve too (as unpublished), so a save that links one never fails. */
+    async resolve(context, ids) {
+        const rows = (await shopPageQuery(context).whereIn("p.id", ids)) as ShopPageRow[];
+        return new Map(rows.map((row) => [Number(row.id), shopPageTarget(context, row)]));
+    },
+    /** A current or old slug → the page id. */
+    async lookup(context, slug) {
+        const row = (await context.trx
+            .from("shop_page_slugs")
+            .where("tenant_id", context.tenantId)
+            .where("slug", slug)
+            .select("page_id")
+            .first()) as { page_id: number | string } | null;
+        return row ? Number(row.page_id) : null;
+    },
+};
+
 /** The shop pages worth linking to, in the order the picker suggests them. */
 const SUGGESTED_PAGES: PageKey[] = [
     "home",
@@ -541,6 +615,7 @@ export const SERVER_LINK_KINDS: Partial<Record<LinkKind, ServerLinkKind>> = {
     product: productKind,
     deals: dealsKind,
     page: pageKind,
+    shop_page: shopPageKind,
 };
 
 /** Suggestion budget per kind when nothing is typed and no filter is set. */
@@ -550,4 +625,5 @@ export const SUGGEST_LIMITS: Partial<Record<LinkKind, number>> = {
     category: 8,
     collection: 4,
     brand: 6,
+    shop_page: 8,
 };

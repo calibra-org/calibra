@@ -21,7 +21,11 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@calibra/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
 
+- Subpath `@calibra/shared/composer-target` — `parseDesignTarget` / `formatDesignTarget` / `FIXED_DESIGN_PAGES`: what the Composer opens on (`home` | `product` | `listing`, or a content page `page:<id>` with a positive id, no leading zero, ≤ 18 digits). The admin's launch route and the editor's `/__editor/start` + `/__editor` parse `page` through it; the API's handoff enforces the same shape.
+
 That's it. Everything else stays in the consuming app.
+
+Tests: `pnpm --filter @calibra/shared test` (vitest, next to the source).
 
 ## What belongs here
 

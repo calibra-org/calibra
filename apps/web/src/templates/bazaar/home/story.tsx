@@ -31,6 +31,7 @@ export function Story({
     imageEnd,
     surface,
     attrs,
+    imageSlot = false,
 }: {
     image: StoryImage | null;
     alt: string;
@@ -44,19 +45,24 @@ export function Story({
     surface: string;
     /** In-place text markers per field (edit mode). */
     attrs?: { title?: TitleAttrs; body?: TitleAttrs; cta?: TitleAttrs };
+    /** Keep the empty image box when there is no image (the editor, where it invites one); else text only. */
+    imageSlot?: boolean;
 }) {
+    const withImage = image !== null || imageSlot;
     const target = bannerTarget(link);
     const button = cta && target ? buttonClasses({ variant: "primary", size: "md", className: "self-start" }) : null;
     return (
         <section
             aria-label={title ?? alt}
-            className={cn("grid overflow-hidden rounded-banner lg:grid-cols-2 lg:items-stretch", surface)}
+            className={cn("grid overflow-hidden rounded-banner", withImage && "lg:grid-cols-2 lg:items-stretch", surface)}
         >
-            <div className={cn("relative aspect-[4/3] bg-muted lg:aspect-auto lg:min-h-80", imageEnd && "lg:order-last")}>
-                {image ? (
-                    <Image src={image.url} alt={alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-                ) : null}
-            </div>
+            {withImage ? (
+                <div className={cn("relative aspect-[4/3] bg-muted lg:aspect-auto lg:min-h-80", imageEnd && "lg:order-last")}>
+                    {image ? (
+                        <Image src={image.url} alt={alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+                    ) : null}
+                </div>
+            ) : null}
             <div className="flex flex-col justify-center gap-3 p-5 lg:p-10">
                 {title ? (
                     <h2 className="text-title font-black text-balance lg:text-display" {...attrs?.title}>

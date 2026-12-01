@@ -1,0 +1,8 @@
+title: ComposerPageVersionDetail
+allOf:
+    - $ref: "./ComposerPageVersion.yaml"
+    - type: object
+      required: [document, refs]
+      properties:
+          document: { $ref: "./PageDocument.yaml" }
+          refs: { $ref: "./ComposerResolvedRefs.yaml" }

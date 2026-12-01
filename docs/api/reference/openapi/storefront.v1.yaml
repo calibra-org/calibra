@@ -129,6 +129,22 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
+    /api/v1/storefront/pages/index:
+        get:
+            $ref: "./storefront/paths/pages/pages-index.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/pages/sitemap:
+        get:
+            $ref: "./storefront/paths/pages/pages-sitemap.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/pages/{id}:
+        get:
+            $ref: "./storefront/paths/pages/pages-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
     /api/v1/composer/sessions:
         post:
             $ref: "./storefront/paths/composer/sessions.post.yaml"
@@ -165,6 +181,42 @@ paths:
     /api/v1/composer/versions/{id}/restore:
         post:
             $ref: "./storefront/paths/composer/versions-id-restore.post.yaml"
+    /api/v1/composer/pages:
+        get:
+            $ref: "./storefront/paths/composer/pages.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./storefront/paths/composer/pages.post.yaml"
+    /api/v1/composer/pages/{id}/design:
+        get:
+            $ref: "./storefront/paths/composer/pages-id-design.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        put:
+            $ref: "./storefront/paths/composer/pages-id-design.put.yaml"
+    /api/v1/composer/pages/{id}/design/discard:
+        post:
+            $ref: "./storefront/paths/composer/pages-id-design-discard.post.yaml"
+    /api/v1/composer/pages/{id}/publish:
+        post:
+            $ref: "./storefront/paths/composer/pages-id-publish.post.yaml"
+    /api/v1/composer/pages/{id}/schedule:
+        delete:
+            $ref: "./storefront/paths/composer/pages-id-schedule.delete.yaml"
+    /api/v1/composer/pages/{id}/versions:
+        get:
+            $ref: "./storefront/paths/composer/pages-id-versions.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/pages/{id}/versions/{versionId}:
+        get:
+            $ref: "./storefront/paths/composer/pages-id-versions-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/pages/{id}/versions/{versionId}/restore:
+        post:
+            $ref: "./storefront/paths/composer/pages-id-versions-id-restore.post.yaml"
     /api/v1/composer/lock:
         post:
             $ref: "./storefront/paths/composer/lock.post.yaml"

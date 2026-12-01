@@ -1,0 +1,26 @@
+operationId: composerPagesIndex
+summary: Content pages
+description: >
+    The shop's content pages (not trashed), newest edit first: the editor's page switcher.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/ComposerPageSummary.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

@@ -1,0 +1,78 @@
+operationId: composerPagesDesignUpdate
+summary: Autosave a content page
+description: >
+    Validated against the content page (40 sections, 192 KB, section ids clear of the main draft's
+    site ids). Links the stored draft already had whose target is gone are a `link_missing` warning; a
+    new link to a missing target is 422. Same canonical document = no-op. Needs the edit lock and the
+    page's `base_revision` (409 `E_COMPOSER_STALE`).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/ComposerPageDraftWrite.yaml" }
+
+responses:
+    "200":
+        description: Saved (or unchanged).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerPageSaveResult.yaml" }
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "413":
+        description: The page document is larger than 192 KB.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`,
+            `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`,
+            `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with
+            `issues`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "423":
+        description: This tab holds no edit lock.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

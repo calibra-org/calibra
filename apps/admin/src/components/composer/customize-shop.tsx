@@ -1,5 +1,6 @@
 "use client";
 
+import { FIXED_DESIGN_PAGES } from "@calibra/shared/composer-target";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
 
@@ -10,9 +11,12 @@ import { getCsrfToken } from "#/lib/queries/api-client";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { cn } from "#/lib/utils";
 
-/** The pages the editor can open on (the launch route and the API accept only these). */
-export const DESIGN_PAGES = ["home", "product", "listing"] as const;
+/** The fixed pages the editor can open on; a content page opens as `page:<id>` (`parseDesignTarget`). */
+export const DESIGN_PAGES = FIXED_DESIGN_PAGES;
 export type DesignPage = (typeof DESIGN_PAGES)[number];
+
+/** What the editor opens on: a fixed page or a content page (`page:12`). */
+export type ComposerTarget = DesignPage | `page:${number}`;
 
 /**
  * "Customize shop": a plain form POST to the admin's launch route (`/api/composer/launch`) in a new
@@ -27,7 +31,7 @@ export function CustomizeShopForm({
     className,
     children,
 }: {
-    page?: DesignPage;
+    page?: ComposerTarget;
     className?: string;
     children: ReactNode;
 }) {

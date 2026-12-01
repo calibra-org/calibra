@@ -1,0 +1,68 @@
+operationId: composerPagesPublish
+summary: Publish a content page
+description: >
+    The draft goes live as a new version. The first publish makes the page visible; `show` makes a
+    hidden page visible. `design_base_revision` publishes the main design in the same transaction
+    (both or neither). `publish_at` schedules instead. Refused (422) while the page is empty, holds
+    `⟦…⟧` placeholders in a locale it has a title in (`E_PAGE_NOT_PUBLISHABLE` + `issues`), or has no
+    Persian title (`E_PAGE_TITLE_REQUIRED`).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/ComposerPagePublish.yaml" }
+
+responses:
+    "200":
+        description: Published (or scheduled).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerPagePublishResult.yaml" }
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422":
+        description: >
+            Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`,
+            `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`,
+            `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with
+            `issues`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "423":
+        description: This tab holds no edit lock.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

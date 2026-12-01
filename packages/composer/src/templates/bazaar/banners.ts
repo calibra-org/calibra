@@ -1,6 +1,6 @@
 import type { FieldDefinition, SlidesField } from "../../core/fields";
 import { type HintRule, preferFirst } from "../../core/hints";
-import type { SectionDefinition } from "../../core/manifest";
+import { CONTENT_PAGE, type SectionDefinition } from "../../core/manifest";
 import type { Slide } from "../../core/types";
 
 import { defineSection, dividerFields, widthField } from "./shared";
@@ -182,7 +182,7 @@ export const BANNER_PAIR = defineSection("banner_pair", {
  * legacy placement, so a new one starts empty and the merchant drops its artwork in.
  */
 export const IMAGE_BANNER = defineSection("image_banner", {
-    pages: ["home"],
+    pages: ["home", CONTENT_PAGE],
     zones: ["main"],
     group: "banners",
     icon: "Image",

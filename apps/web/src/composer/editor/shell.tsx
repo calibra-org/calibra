@@ -31,6 +31,8 @@ import { EditorI18nProvider, useContentLocale, useOpenTranslations } from "./i18
 import { TranslationsView } from "./i18n/translations-view";
 import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
 import { OutlinePanel, OutlineSheet } from "./outline/outline";
+import { PageGoneDialog } from "./pages-ui/page-gone";
+import { PageSwitcher } from "./pages-ui/page-switcher";
 import { EditorUiProvider, useEditorUi } from "./panels/editor-ui";
 import { SettingsDrill, SettingsSheet } from "./panels/settings-panel";
 import { ThemeLiveSync } from "./panels/theme";
@@ -43,10 +45,11 @@ import { ShortcutsDialog, useShortcuts } from "./shortcuts/shortcuts";
 import { createEditorApi } from "./state/api";
 import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
+import { initialTarget } from "./state/page-target";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
 import { DeleteDialog } from "./toolbar/delete-dialog";
 import { Tour, useFirstRunTour } from "./tour/tour";
-import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Select, Spinner, ToastProvider, Tooltip } from "./ui";
+import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Spinner, ToastProvider, Tooltip } from "./ui";
 import { VersionPreview } from "./versions-ui/version-preview";
 import { VersionsSheet } from "./versions-ui/versions-sheet";
 
@@ -95,14 +98,18 @@ export default function EditorShell(props: ShellProps) {
                 return;
             }
             setFailed(false);
+            const target = initialTarget(props.page);
             created = createEditorStore({
                 manifest,
                 draft: res.data,
-                page: props.page,
+                page: target.kind === "fixed" ? target.key : "home",
                 api,
                 frame: new FrameBridge(),
                 userId: props.userId ?? null,
             });
+            /** A content page (`page:<id>`) opens before the first render; if it cannot, the home page does. */
+            if (target.kind === "page") await created.openTarget(target);
+            if (!active) return;
             setStore(created);
             await created.acquireLock();
         })();
@@ -182,6 +189,7 @@ function Layout({ shopName }: ShellProps) {
     const store = useEditorStore();
     const ui = useEditorUi();
     const page = useEditor((s) => s.page);
+    const pageId = useEditor((s) => s.pageTarget?.id ?? null);
     const selection = useEditor((s) => s.selection);
     const [samples, setSamples] = useState<Samples | null>(null);
     /** One content language for the canvas and every field (see `i18n/context.tsx`). */
@@ -211,12 +219,14 @@ function Layout({ shopName }: ShellProps) {
 
     const src = useMemo(() => {
         const prefix = contentLocale === "en" ? "/en" : "";
+        /** A content page by id: renames and draft status never matter, and the proxy lets it through in the frame. */
+        if (pageId !== null) return `${prefix}/pages/${pageId}?_cmp=frame`;
         if (page === "product" && samples?.product)
             return `${prefix}/product/${encodeURIComponent(samples.product.slug)}?_cmp=frame`;
         if (page === "listing" && samples?.category)
             return `${prefix}/category/${encodeURIComponent(samples.category.slug)}?_cmp=frame`;
         return `${prefix}/?_cmp=frame`;
-    }, [page, samples, contentLocale]);
+    }, [page, pageId, samples, contentLocale]);
 
     return (
         <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
@@ -245,6 +255,7 @@ function Layout({ shopName }: ShellProps) {
             <LockLostDialog />
             <ShortcutsDialog />
             <DeleteDialog />
+            <PageGoneDialog />
             <TranslationsView />
             <Tour />
         </div>
@@ -334,11 +345,13 @@ function TopBar({
     const label = useLabel();
     const store = useEditorStore();
     const ui = useEditorUi();
-    const manifest = useEditor((s) => s.manifest);
-    const page = useEditor((s) => s.page);
-    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost && !s.pageTarget?.gone);
     const publishing = useEditor((s) => s.publishing);
-    const canPublish = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
+    const onPage = useEditor((s) => s.pageTarget !== null);
+    /** A content page can always be published (it may be hidden, or ship the design's pending changes). */
+    const canPublish = useEditor(
+        (s) => s.hasUnpublished || s.designHasUnpublished || s.saveState !== "saved" || s.pageTarget !== null,
+    );
     const [discardOpen, setDiscardOpen] = useState(false);
     const openTranslations = useOpenTranslations();
     const panels = registeredPanels();
@@ -366,20 +379,8 @@ function TopBar({
             </button>
             <span className="hidden max-w-40 truncate text-body font-bold lg:inline">{shopName}</span>
             <span aria-hidden="true" className="hidden h-6 w-px bg-divider lg:inline" />
-            <div className="w-28 shrink sm:w-44">
-                <Select
-                    value={page}
-                    onValueChange={(next) => {
-                        if (!next || next === page) return;
-                        ui.closeSettings();
-                        store.setPage(next);
-                    }}
-                    options={Object.values(manifest.pages).map((definition) => ({
-                        value: definition.key,
-                        label: label(definition.label),
-                    }))}
-                    className="h-9"
-                />
+            <div className="w-28 shrink sm:w-44 lg:w-52">
+                <PageSwitcher onSwitch={ui.closeSettings} />
             </div>
             <div className="hidden min-w-0 sm:block">
                 <SaveStatus />
@@ -508,10 +509,12 @@ function TopBar({
                     onClick={() => ui.setPublishOpen(true)}
                     data-testid="composer-publish"
                     data-tour="publish"
-                    aria-label={publishing ? t("publishing") : t("publish")}
+                    aria-label={publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
                     className="shrink-0 px-3 max-sm:px-2.5"
                 >
-                    <span className="max-sm:sr-only">{publishing ? t("publishing") : t("publish")}</span>
+                    <span className="max-sm:sr-only">
+                        {publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
+                    </span>
                 </Button>
             </div>
             <DiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} />

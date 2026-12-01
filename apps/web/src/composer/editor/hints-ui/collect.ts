@@ -1,4 +1,5 @@
 import {
+    type ContentPageMeta,
     type DesignDocument,
     type Hint,
     type Issue,
@@ -143,14 +144,22 @@ export function collectHints(
     page: string,
     warnings: readonly Issue[],
     dismissed: ReadonlySet<string>,
+    /** A content page's meta (its page-wide rules) and the editor's own extra hints (placeholders, footer links). */
+    extra: { contentPage?: ContentPageMeta; hints?: readonly { sectionId: string; hint: Hint }[] } = {},
 ): PageHints {
-    const result = runHints(doc, manifest, page);
+    /** A content page with no English title is Persian-only: "translate this" tips would only nag. */
+    const persianOnly = extra.contentPage !== undefined && !extra.contentPage.title.en?.trim();
+    const result = runHints(doc, manifest, page, undefined, {
+        contentPage: extra.contentPage,
+        ...(persianOnly ? { locales: ["fa"] as const } : {}),
+    });
     const raw = new Map<string, Hint[]>();
     const push = (sectionId: string, hint: Hint) => {
         if (dismissed.has(dismissKey(sectionId, hint.id))) return;
         raw.set(sectionId, [...(raw.get(sectionId) ?? []), hint]);
     };
     for (const entry of result.sections) for (const hint of entry.hints) push(entry.sectionId, hint);
+    for (const item of extra.hints ?? []) push(item.sectionId, item.hint);
     for (const issue of warnings) {
         const mapped = warningHint(issue, doc, page);
         if (mapped) push(mapped.sectionId, mapped.hint);

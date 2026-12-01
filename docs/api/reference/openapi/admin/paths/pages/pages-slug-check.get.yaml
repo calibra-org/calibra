@@ -1,0 +1,26 @@
+operationId: adminPagesSlugCheck
+summary: Check a page slug (admin)
+description: >
+    Normalizes `slug` (Persian letters kept, Arabic yeh / kaf folded, digits to ASCII, spaces and ZWNJ
+    to dashes) and says whether it can be used (`page_id` = the page being renamed: its own old slugs
+    are free for it).
+tags: [Admin / Pages]
+
+parameters:
+    - { name: slug, in: query, required: true, schema: { type: string, maxLength: 200 } }
+    - { name: page_id, in: query, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The check.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PageSlugCheck.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

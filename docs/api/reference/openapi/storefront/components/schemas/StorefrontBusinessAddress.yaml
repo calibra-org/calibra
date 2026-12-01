@@ -1,0 +1,10 @@
+title: StorefrontBusinessAddress
+type: object
+description: The shop's address from General settings (shown by the `contact_details` section).
+required: [address_1, address_2, city, state, postcode]
+properties:
+    address_1: { type: [string, "null"] }
+    address_2: { type: [string, "null"] }
+    city: { type: [string, "null"] }
+    state: { type: [string, "null"] }
+    postcode: { type: [string, "null"] }

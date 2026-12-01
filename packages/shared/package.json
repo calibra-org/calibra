@@ -50,6 +50,10 @@
             "types": "./src/delivery-estimate.ts",
             "import": "./src/delivery-estimate.ts"
         },
+        "./composer-target": {
+            "types": "./src/composer-target.ts",
+            "import": "./src/composer-target.ts"
+        },
         "./date-time": {
             "types": "./src/date-time.ts",
             "import": "./src/date-time.ts"
@@ -67,6 +71,7 @@
     "devDependencies": {
         "@calibra/typescript-config": "workspace:*",
         "@types/node": "catalog:",
-        "typescript": "catalog:"
+        "typescript": "catalog:",
+        "vitest": "catalog:"
     }
 }

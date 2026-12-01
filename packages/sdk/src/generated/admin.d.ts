@@ -5901,6 +5901,346 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pages (admin)
+         * @description Paginated content pages (TableView: `page`, `limit`, `sort[]`, `filter[]` / `filterOr[]` on `id`, `slug`, `visible`, `noindex`, `preset`, `published_at`, `created_at`, `updated_at`; orderable `id`, `slug`, `published_at`, `created_at`, `updated_at`; default `updated_at:desc`). `status` is the tab (`all` = not trashed), `q` matches titles and the slug.
+         */
+        get: operations["adminPagesIndex"];
+        put?: never;
+        /**
+         * Create a page (admin)
+         * @description A hidden, never-published page from a preset: Persian copy always seeded, English when an English title is given; text to replace is wrapped in `⟦…⟧` and blocks publishing. Needs a composable template (409 `E_COMPOSER_NOT_COMPOSABLE`); 422 `E_PAGES_LIMIT` past 200 pages. Audited `pages.create`.
+         */
+        post: operations["adminPagesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page status counts (admin)
+         * @description Status tab buckets for the list page.
+         */
+        get: operations["adminPagesCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page presets (admin)
+         * @description The template's starter pages (empty on a template that cannot design pages), each marked when a page already uses its slug.
+         */
+        get: operations["adminPagesPresets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/slug-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a page slug (admin)
+         * @description Normalizes `slug` (Persian letters kept, Arabic yeh / kaf folded, digits to ASCII, spaces and ZWNJ to dashes) and says whether it can be used (`page_id` = the page being renamed: its own old slugs are free for it).
+         */
+        get: operations["adminPagesSlugCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/recommended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the recommended pages (admin)
+         * @description About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts. Idempotent: a preset whose slug is in use is skipped.
+         */
+        post: operations["adminPagesRecommended"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page (admin)
+         * @description Meta, status, old slugs and limits.
+         */
+        get: operations["adminPagesShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Move a page to the trash (admin)
+         * @description Trashed pages answer 404 to shoppers and keep their slugs; links to them stop rendering but every save keeps working. Audited `pages.trash`.
+         */
+        delete: operations["adminPagesTrash"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a page's settings (admin)
+         * @description Title, slug (the old one keeps redirecting; at most 10 old slugs), SEO, noindex, OG image (an image of this shop, else 422 `E_PAGE_MEDIA_NOT_FOUND`). Repeating the stored values is a no-op (no audit, no cache bust). Audited `pages.update` / `pages.rename`.
+         */
+        patch: operations["adminPagesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show or hide a page (admin)
+         * @description "Visible on store". Showing a page never published is 409 `E_PAGE_NEVER_PUBLISHED`; a trashed page 409 `E_PAGE_TRASHED`. The same value is a no-op.
+         */
+        post: operations["adminPagesVisibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a page (admin)
+         * @description The current draft with fresh section ids, "(copy)" titles, the next free slug and no SEO, hidden and never published.
+         */
+        post: operations["adminPagesDuplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a page from the trash (admin)
+         * @description Back to its previous state (visible and published as before).
+         */
+        post: operations["adminPagesRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a page permanently (admin)
+         * @description Only from the trash (409 `E_PAGE_NOT_TRASHED`) and only when nothing links to it (409 `E_PAGE_REFERENCED` with `references`). Frees every slug it held. Audited `pages.delete`.
+         */
+        delete: operations["adminPagesDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{id}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What links to a page (admin)
+         * @description The main design (draft and live) and other pages (draft and live) that link to the page.
+         */
+        get: operations["adminPagesReferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/composer/handoff": {
         parameters: {
             query?: never;
@@ -9442,13 +9782,13 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */
             v?: 1;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "deals" | "page" | "search" | "url" | "path";
             id?: number;
             /** @enum {string} */
             key?: "home" | "products" | "categories" | "brands" | "search" | "cart" | "account" | "orders" | "wishlist" | "login";
@@ -9476,7 +9816,7 @@ export interface components {
             /** @description Stable target key (`category:12`, `page:cart`, `deals`). */
             key: string;
             /** @enum {string} */
-            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "shop_page" | "deals" | "page" | "search" | "url" | "path";
             link: components["schemas"]["LinkValue"];
             label: string;
             secondary: string | null;
@@ -9624,6 +9964,169 @@ export interface components {
          */
         AdminNotificationReadAllResult: {
             updated: number;
+        };
+        /**
+         * ComposerLocalizedText
+         * @description Plain text per storefront locale; `fa` is primary and `en` falls back to it.
+         */
+        ComposerLocalizedText: {
+            fa: string;
+            en?: string;
+        };
+        /**
+         * PageDisplayStatus
+         * @description A content page's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a publish is scheduled), `draft` (never published), `hidden` (published, "Visible on store" off), `published` (live).
+         * @enum {string}
+         */
+        PageDisplayStatus: "draft" | "published" | "hidden" | "scheduled" | "trashed";
+        /** AdminPageSummary */
+        AdminPageSummary: {
+            id: number;
+            /** @description The current slug, decoded. */
+            slug: string;
+            /** @description The locale-less storefront path, encoded once (`/pages/%D8%AF…`). */
+            url_path: string;
+            title: components["schemas"]["ComposerLocalizedText"];
+            visible: boolean;
+            display_status: components["schemas"]["PageDisplayStatus"];
+            has_unpublished_changes: boolean;
+            noindex: boolean;
+            template_key: string;
+            preset: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            scheduled_publish_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            deleted_at: string | null;
+        };
+        /** AdminPageCreate */
+        AdminPageCreate: {
+            /** @enum {string} */
+            preset: "blank" | "about" | "contact" | "faq" | "terms" | "privacy" | "returns" | "shipping" | "landing";
+            title: {
+                fa: string;
+                /** @description Seeds English copy too. */
+                en?: string | null;
+            };
+            /** @description Normalized server-side; omitted = the preset's slug or one from the title. */
+            slug?: string | null;
+        };
+        /**
+         * PageSeo
+         * @description SEO title and description per locale (`null` = use the page title / an excerpt).
+         */
+        PageSeo: {
+            fa: {
+                title: string | null;
+                description: string | null;
+            };
+            en: {
+                title: string | null;
+                description: string | null;
+            };
+        };
+        /**
+         * ComposerMediaRef
+         * @description A reference to an image in the shop's media library.
+         */
+        ComposerMediaRef: {
+            media_id: number;
+        };
+        /** AdminPage */
+        AdminPage: components["schemas"]["AdminPageSummary"] & {
+            seo: components["schemas"]["PageSeo"];
+            og_image: null | components["schemas"]["ComposerMediaRef"];
+            /** @description The OG image's URL, for the preview. */
+            og_image_url: string | null;
+            /** @description Old slugs, newest first (each redirects to the page). */
+            old_slugs: string[];
+            /** @description The shop's template can design pages. */
+            composable: boolean;
+            limits: {
+                max_pages: number;
+                used: number;
+            };
+        };
+        /**
+         * AdminPageCounts
+         * @description Status tab buckets (`all` excludes the trash).
+         */
+        AdminPageCounts: {
+            all: number;
+            published: number;
+            hidden: number;
+            draft: number;
+            trash: number;
+        };
+        /** AdminPagePreset */
+        AdminPagePreset: {
+            /** @enum {string} */
+            key: "blank" | "about" | "contact" | "faq" | "terms" | "privacy" | "returns" | "shipping" | "landing";
+            /** @description The preset's slug (`""` for blank and landing). */
+            slug: string;
+            title: components["schemas"]["ComposerLocalizedText"];
+            legal: boolean;
+            recommended: boolean;
+            /** @description A page already uses the preset's slug. */
+            exists: boolean;
+        };
+        /** PageSlugCheck */
+        PageSlugCheck: {
+            /** @description The normalized slug. */
+            slug: string;
+            available: boolean;
+            /** @enum {string|null} */
+            reason: "invalid" | "reserved" | "taken" | "history" | null;
+        };
+        /** AdminPageRecommendedResult */
+        AdminPageRecommendedResult: {
+            created: components["schemas"]["AdminPageSummary"][];
+            /** @description Preset keys skipped (their slug is in use, or the page limit was reached). */
+            skipped: string[];
+        };
+        /**
+         * AdminPageUpdate
+         * @description Meta only (the body is edited in the Composer). A changed slug keeps the old one as a redirect. English SEO is kept only while the page has an English title; `title.en: null` removes it.
+         */
+        AdminPageUpdate: {
+            title?: {
+                fa?: string;
+                en?: string | null;
+            };
+            slug?: string;
+            seo?: {
+                fa?: {
+                    title?: string | null;
+                    description?: string | null;
+                };
+                en?: {
+                    title?: string | null;
+                    description?: string | null;
+                };
+            };
+            noindex?: boolean;
+            og_image_id?: number | null;
+        };
+        /** AdminPageVisibility */
+        AdminPageVisibility: {
+            visible: boolean;
+        };
+        /**
+         * PageReference
+         * @description One place that links to a page (it blocks a permanent delete).
+         */
+        PageReference: {
+            /** @enum {string} */
+            surface: "design_draft" | "design_published" | "page_draft" | "page_published" | "page_scheduled";
+            /** @description The linking page (page surfaces). */
+            page_id: number | null;
+            /** @description `footer` (site zone), a fixed page key, or `content`. */
+            page_key: string | null;
+            section_id: string | null;
+            label: components["schemas"]["ComposerLocalizedText"];
         };
         /**
          * ComposerHandoff
@@ -19063,6 +19566,483 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    adminPagesIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+                status?: "all" | "published" | "hidden" | "draft" | "trash";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated pages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPageSummary"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPagesStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPageCreate"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesCounts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPageCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminPagesPresets: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Presets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPagePreset"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminPagesSlugCheck: {
+        parameters: {
+            query: {
+                slug: string;
+                page_id?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageSlugCheck"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminPagesRecommended: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created / skipped. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPageRecommendedResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminPagesTrash: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trashed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPageUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesVisibility: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPageVisibility"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesDuplicate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Refused: a field error (`rule` = `E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`, or a VineJS rule) or a page rule (`code` = `E_PAGES_LIMIT`, `E_PAGE_NOT_PUBLISHABLE` with `issues`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_INVALID` with `issues`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesRestore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminPagesReferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description References. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageReference"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     adminComposerHandoff: {
         parameters: {
             query?: never;
@@ -19076,8 +20056,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    page?: "home" | "product" | "listing";
+                    /** @description A fixed page, or `page:<id>` (a content page of this shop, not in the trash). */
+                    page?: string;
                 };
             };
         };

@@ -11,6 +11,7 @@ import {
     SEARCH_SORTS,
     type SearchFilters,
 } from "./model";
+import { normalizePageSlug, PAGES_SEGMENT } from "./page-slug";
 
 /**
  * The link kind registry. Every kind declares, as plain data + pure functions:
@@ -350,6 +351,21 @@ export const LINK_KINDS: { [K in LinkKind]: LinkKindDefinition<K> } = {
         href: (link) => normalizePath(link.href),
         stableHref: (link) => normalizePath(link.href),
     },
+    /**
+     * A shop content page. `entityDefinition` encodes the slug once and `parse.ts` decodes path
+     * segments once, so neither callback encodes or decodes again.
+     */
+    shop_page: entityDefinition("shop_page", {
+        group: "pages",
+        icon: "file-text",
+        url: (encodedSlug) => `/${PAGES_SEGMENT}/${encodedSlug}`,
+        stable: (id) => `/${PAGES_SEGMENT}/${id}`,
+        fromPath: (path) => {
+            const value = segmentAfter(path, PAGES_SEGMENT);
+            const slug = value ? normalizePageSlug(value) : "";
+            return slug ? idOrLookup("shop_page", slug) : null;
+        },
+    }),
 };
 
 /** Every registered kind, in registry order. */

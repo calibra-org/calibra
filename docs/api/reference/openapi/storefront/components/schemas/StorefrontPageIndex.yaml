@@ -1,0 +1,17 @@
+title: StorefrontPageIndex
+type: object
+description: Live content pages' current slugs, and their old slugs (each redirects to its page).
+required: [pages, redirects]
+properties:
+    pages:
+        type: array
+        items:
+            type: object
+            required: [id, slug]
+            properties:
+                id: { type: integer }
+                slug: { type: string }
+    redirects:
+        type: object
+        description: Old slug → page id.
+        additionalProperties: { type: integer }

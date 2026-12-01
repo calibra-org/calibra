@@ -925,6 +925,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.8(@types/node@26.6.11)(graphql@16.14.0)(typescript@6.0.3)(vite@8.0.13(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.0.13(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/spin:
     dependencies:

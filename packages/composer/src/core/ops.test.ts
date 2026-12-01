@@ -109,3 +109,68 @@ describe("hints", () => {
         expect(runHints(doc, manifest, "home").page.map((h) => h.id)).toContain("page_too_long");
     });
 });
+
+describe("per-scope section caps", () => {
+    it("a content page takes sections 26–40 and refuses the 41st, while the home page stops at 25", async () => {
+        const { CONTENT_PAGE } = await import("./manifest");
+        const { withPageComposition } = await import("./page");
+        let doc = withPageComposition(fresh(), { zones: { main: [] }, settings: {} });
+        const types = [
+            ...Array.from({ length: 10 }, () => "bazaar.spacer"),
+            ...Array.from({ length: 20 }, () => "bazaar.rich_text"),
+            ...Array.from({ length: 10 }, () => "bazaar.faq"),
+        ];
+        types.forEach((type, index) => {
+            const result = applyCommand(doc, manifest, { op: "insert", page: CONTENT_PAGE, zone: "main", index, type });
+            if (!result.ok) throw new Error(`${index}: ${result.reason.key}`);
+            doc = result.doc;
+        });
+        expect(doc.pages[CONTENT_PAGE]!.zones.main).toHaveLength(40);
+        expect(
+            canApply(doc, manifest, { op: "insert", page: CONTENT_PAGE, zone: "main", index: 0, type: "bazaar.story" }),
+        ).toEqual({
+            ok: false,
+            reason: { key: "composer.reasons.page_full", params: { max: 40 } },
+        });
+
+        let home = fresh();
+        const free = 25 - home.pages.home!.zones.main!.length;
+        for (let i = 0; i < free; i += 1) {
+            const result = applyCommand(home, manifest, {
+                op: "insert",
+                page: "home",
+                zone: "main",
+                index: 0,
+                type: "bazaar.image_banner",
+            });
+            if (!result.ok) {
+                const story = applyCommand(home, manifest, {
+                    op: "insert",
+                    page: "home",
+                    zone: "main",
+                    index: 0,
+                    type: "bazaar.story",
+                });
+                if (!story.ok) {
+                    const rail = applyCommand(home, manifest, {
+                        op: "insert",
+                        page: "home",
+                        zone: "main",
+                        index: 0,
+                        type: "bazaar.collection_rail",
+                    });
+                    if (!rail.ok) throw new Error(rail.reason.key);
+                    home = rail.doc;
+                } else home = story.doc;
+            } else home = result.doc;
+        }
+        expect(countMain(home)).toBe(25);
+        expect(canApply(home, manifest, { op: "insert", page: "home", zone: "main", index: 0, type: "bazaar.story" }).ok).toBe(
+            false,
+        );
+    });
+});
+
+function countMain(doc: DesignDocument): number {
+    return doc.pages.home!.zones.main!.length;
+}

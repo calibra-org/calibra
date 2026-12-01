@@ -80,6 +80,11 @@ export function rememberTargets(list: readonly LinkTarget[]): void {
     remember(list);
 }
 
+/** The cached target name of `link`, if it was resolved already (a drag handle's accessible name). */
+export function cachedTargetLabel(link: LinkValue): string | null {
+    return targets.get(linkKey(link))?.label ?? null;
+}
+
 /** What a chip shows for `link`: the resolved target, `"missing"` (gone / foreign), or `null` while loading. */
 export function useLinkTarget(link: LinkValue | null): LinkTarget | "missing" | null {
     const store = useEditorStore();

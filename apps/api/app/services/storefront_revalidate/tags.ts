@@ -20,8 +20,12 @@ export type StorefrontTagKind =
     | "collections"
     | "banners"
     | "shipping"
+    | "pages"
+    | "pagerefs"
+    | "sitemap"
     | `product:${number}`
-    | `reviews:${number}`;
+    | `reviews:${number}`
+    | `page:${number}`;
 
 /** What one write asks the storefront to drop: the whole shop, or a set of kinds. */
 export interface StorefrontChange {
@@ -76,6 +80,12 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
             return ["banners"];
         case "storefront:design":
             return ["design"];
+        case "storefront:pages":
+            return ["pages"];
+        case "storefront:pagerefs":
+            return ["pagerefs"];
+        case "storefront:sitemap":
+            return ["sitemap"];
         case "merchandising:collections":
             return ["collections"];
         case "merchandising:deals":
@@ -87,6 +97,8 @@ function kindsForApiTag(rest: string): StorefrontTagKind[] {
     if (product) return [`product:${Number(product[1])}`];
     const reviews = /^catalog:reviews:(\d+)$/.exec(rest);
     if (reviews) return [`reviews:${Number(reviews[1])}`];
+    const page = /^storefront:page:(\d+)$/.exec(rest);
+    if (page) return [`page:${Number(page[1])}`];
     return [];
 }
 

@@ -22,7 +22,7 @@ import { Button, cn, Sheet, Skeleton, useToast } from "../ui";
 interface Version {
     id: number;
     number: number;
-    source: "publish" | "restore";
+    source: "publish" | "restore" | "schedule";
     restored_from_id: number | null;
     note: string | null;
     published_by: { id: number; name: string } | null;
@@ -44,18 +44,28 @@ export function relativeTime(iso: string, locale: string, now = Date.now()): str
     return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
 }
 
+/**
+ * Versions are scoped to what is open: the design's on a fixed page, the content page's own on a
+ * merchant page (`pages/{id}/versions`; a page version holds its body only).
+ */
 export function VersionsSheet() {
     const t = useTranslations("composer.editor.versions");
     const ui = useEditorUi();
+    const pageId = useEditor((s) => s.pageTarget?.id ?? null);
     return (
         <Sheet open={ui.versionsOpen} onOpenChange={ui.setVersionsOpen} title={t("title")} side="end" scrollArea>
-            <p className="pb-3 text-body-sm leading-6 text-muted-foreground">{t("description")}</p>
-            {ui.versionsOpen ? <VersionList /> : null}
+            <p className="pb-3 text-body-sm leading-6 text-muted-foreground">
+                {pageId === null ? t("description") : t("pageDescription")}
+            </p>
+            {ui.versionsOpen ? <VersionList key={pageId ?? "design"} target={pageId} /> : null}
         </Sheet>
     );
 }
 
-function VersionList() {
+/** The versions route prefix of a target: the design's, or a content page's. */
+const versionsOf = (pageId: number | null) => (pageId === null ? "versions" : `pages/${pageId}/versions`);
+
+function VersionList({ target }: { target: number | null }) {
     const t = useTranslations("composer.editor.versions");
     const locale = useLocale();
     const store = useEditorStore();
@@ -72,17 +82,17 @@ function VersionList() {
     const [restoring, setRestoring] = useState<number | null>(null);
 
     const load = useCallback(
-        (target: number) =>
-            store.api.request<Version[]>("GET", `versions?page=${target}&limit=${PAGE_SIZE}`).then((res) => {
+        (at: number) =>
+            store.api.request<Version[]>("GET", `${versionsOf(target)}?page=${at}&limit=${PAGE_SIZE}`).then((res) => {
                 if (!res.ok) {
                     setVersions((current) => current ?? []);
                     return;
                 }
-                setVersions((current) => (target === 1 ? res.data : [...(current ?? []), ...res.data]));
+                setVersions((current) => (at === 1 ? res.data : [...(current ?? []), ...res.data]));
                 setMore(res.data.length === PAGE_SIZE);
-                setPage(target);
+                setPage(at);
             }),
-        [store],
+        [store, target],
     );
 
     /** The list reloads whenever the live version changes (a publish or a restore). */
@@ -160,7 +170,9 @@ function VersionList() {
                             </p>
                         ) : null}
                         {version.note ? <p className="mt-1 text-body-sm break-words">{version.note}</p> : null}
-                        <VersionChanges version={version} previous={versions[versions.indexOf(version) + 1] ?? null} />
+                        {target === null ? (
+                            <VersionChanges version={version} previous={versions[versions.indexOf(version) + 1] ?? null} />
+                        ) : null}
                         {confirming === version.id && dirty ? (
                             <p role="alert" className="mt-1.5 text-caption text-warning-ink">
                                 {t("discardsDraft")}

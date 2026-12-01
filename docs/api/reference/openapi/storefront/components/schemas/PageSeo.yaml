@@ -1,0 +1,17 @@
+title: PageSeo
+type: object
+description: SEO title and description per locale (`null` = use the page title / an excerpt).
+required: [fa, en]
+properties:
+    fa:
+        type: object
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }
+    en:
+        type: object
+        required: [title, description]
+        properties:
+            title: { type: [string, "null"] }
+            description: { type: [string, "null"] }

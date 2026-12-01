@@ -450,6 +450,17 @@ Default composition: `landing` = today's landing order; `above_grid` = empty; `d
 
 Per-category overrides are **out of v1** (the `pages` key grammar reserves `listing:category:<id>` for later; the validator refuses it today).
 
+### 5.4 Content pages (`content`, merchant pages)
+
+A merchant's own pages (About, FAQ, the policies, landing pages; [`pages.md`](pages.md)) are edited in the Composer like the fixed pages, but each page's body is its own document (`PageDocument`, stored on the page row, published per page) and never part of the design. The manifest's `contentPage` definition (`pageDefinitionOf(manifest, "content")`) has one `main` zone (the page sections `page_heading`, `rich_text`, `faq`, `contact_details`, `spacer`, plus reused home, banner and `cat_text` sections) and the site footer.
+
+- **Rendering.** `/pages/{slug}` is resolved by the proxy to the internal `/pages/{id}`; the bazaar route renders `withPageComposition(design, page.document.page)` with `mergeRefs(design.refs, page.refs)` as one `ResolvedDesign` and runs `<Zone page="content" zone="main" renderers={CONTENT_RENDERERS}>` (`templates/bazaar/composer/content/`). In the editor's frame it renders the page DRAFT (or `?_cmpv=<id>&_cmpt=page`, a page version); shoppers get the live version from the cached `publishedPage` loader.
+- **Page target.** The editor opens either a fixed page or a content page (`?page=page:<id>`, `parseDesignTarget` from `@calibra/shared/composer-target`). On a content page the store's document is the design with the page shown as `content` (`state/page-target.ts`), so commands, the outline, frame patches and hints run unchanged; the autosaver splits the view and PUTs each changed part to its own endpoint with its own revision (`design`, `pages/{id}/design`); undo stacks are kept per target (a content page's steps are rebased onto the current design when it is reopened); publish, discard and versions act on the open target, and a page publish can ship the design's pending changes in the same transaction. A page trashed or deleted while open stops its autosave and shows a blocking notice with its unsaved body as a JSON download.
+- **Switcher.** The top bar's page switcher (`pages-ui/page-switcher.tsx`, Base UI Combobox; search from nine pages) lists the store pages, the merchant's pages with their status, and "New page…" (preset + title → `POST composer/pages` → opened).
+- **Fields.** `rich_text` is a block-list editor (a type per row, drag-and-drop order, one document per language; bold, italic and links already in a paragraph survive until its text is edited) and `faq_items` a sortable list of collapsible question rows; both commit only values the package accepts.
+- **Hints.** The package's page rules get the page meta (`empty_page`, `legal_review`, `missing_seo_description`); the editor adds `placeholder_left` (a `⟦…⟧` blank in a language the page has a title in: publishing is refused), and on the footer `path_link_to_page` (a typed `/about` that names a page) and `legal_page_not_linked`.
+- **Canvas speed.** Every look a merchant flips without new data (heading alignment, spacer size, text width) is a `data-setting-*` attribute patch; titles, intros and notes are inline-editable text patches. Rich text and FAQ edits need the server and re-render the frame once saved.
+
 ---
 
 ## 6. Rendering runtime

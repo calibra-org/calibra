@@ -1,6 +1,6 @@
 import type { FieldDefinition, IconItemsField, RangeField, TextField } from "../../core/fields";
 import { type HintRule, pageTooLong } from "../../core/hints";
-import type { PageDefinition, SectionDefinition, SectionPreset } from "../../core/manifest";
+import { CONTENT_PAGE, type PageDefinition, type SectionDefinition, type SectionPreset } from "../../core/manifest";
 import type { IconItem, LocalizedText, MessageKey, SectionInstance, Tone } from "../../core/types";
 
 import { BANNER_PAIR, BANNER_SECTIONS, HERO, PROMO_TILES } from "./banners";
@@ -292,6 +292,7 @@ export const SHORTCUTS = home("shortcuts", {
 });
 
 export const DEALS_RAIL = home("deals_rail", {
+    pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "Timer",
     settings: [
@@ -329,6 +330,7 @@ export const CATEGORY_TILES = home("category_tiles", {
 });
 
 export const BEST_SELLERS = home("best_sellers", {
+    pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "Trophy",
     settings: [title(), count(3, 9, 9, 3), ...dividerFields],
@@ -360,6 +362,7 @@ export const HOME_COLLECTIONS = home("home_collections", {
 });
 
 export const TOP_RATED = home("top_rated", {
+    pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "Star",
     settings: [
@@ -381,6 +384,7 @@ export const TOP_RATED = home("top_rated", {
 });
 
 export const BRANDS = home("brands", {
+    pages: ["home", CONTENT_PAGE],
     group: "navigation",
     icon: "Award",
     settings: [
@@ -391,6 +395,7 @@ export const BRANDS = home("brands", {
 });
 
 export const NEWEST_RAIL = home("newest_rail", {
+    pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "Sparkles",
     settings: [title(), count(4, 12, 12), ...dividerFields],
@@ -416,6 +421,7 @@ export const RECENTLY_VIEWED = home("recently_viewed", {
 });
 
 export const TRUST_STRIP = home("trust_strip", {
+    pages: ["home", CONTENT_PAGE],
     group: "trust",
     icon: "ShieldCheck",
     position: "last",
@@ -429,7 +435,7 @@ export const TRUST_STRIP = home("trust_strip", {
 
 /** One chosen collection as a rail: the composable way to feature a collection. Shared with product + listing. */
 export const COLLECTION_RAIL = defineSection("collection_rail", {
-    pages: ["home", "product", "listing"],
+    pages: ["home", "product", "listing", CONTENT_PAGE],
     zones: ["main", "rails", "landing", "above_grid"],
     group: "products",
     icon: "LibraryBig",
@@ -451,6 +457,7 @@ export const COLLECTION_RAIL = defineSection("collection_rail", {
 
 /** One chosen category's products (popular, newest or best discounts first). */
 export const CATEGORY_RAIL = home("category_rail", {
+    pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "FolderOpen",
     limits: { maxPerPage: 6, duplicable: true },
@@ -483,6 +490,7 @@ export const CATEGORY_RAIL = home("category_rail", {
 
 /** A category stage: its name, its sub-categories as chips, and four of its products. */
 export const CATEGORY_SPOTLIGHT = home("category_spotlight", {
+    pages: ["home", CONTENT_PAGE],
     group: "navigation",
     icon: "Focus",
     limits: { maxPerPage: 3, duplicable: true },
@@ -503,6 +511,7 @@ export const CATEGORY_SPOTLIGHT = home("category_spotlight", {
 
 /** Text + image with a strict layout: the image beside the words on desktop, above them on phones. */
 export const STORY = home("story", {
+    pages: ["home", CONTENT_PAGE],
     group: "content",
     icon: "Newspaper",
     limits: { maxPerPage: 4, duplicable: true },
@@ -577,7 +586,7 @@ export const SERVICE_BADGE_PRESETS: Record<string, IconItem[]> = {
 
 /** Three or four promises ("fast delivery", "genuine goods") with an icon each. Shared with product + listing. */
 export const SERVICE_BADGES = defineSection("service_badges", {
-    pages: ["home", "product", "listing"],
+    pages: ["home", "product", "listing", CONTENT_PAGE],
     zones: ["main", "details", "landing", "above_grid"],
     group: "trust",
     icon: "BadgeCheck",

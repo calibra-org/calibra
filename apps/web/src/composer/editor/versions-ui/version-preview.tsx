@@ -24,6 +24,8 @@ export function VersionPreview({ src }: { src: string }) {
     const device = useEditor((s) => s.device);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const dirty = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
+    /** A content page's version previews the page's body (`_cmpt=page`), the design staying the draft. */
+    const pageVersion = useEditor((s) => s.pageTarget !== null);
     const [loaded, setLoaded] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [restoring, setRestoring] = useState(false);
@@ -82,7 +84,7 @@ export function VersionPreview({ src }: { src: string }) {
             <div className={cn("relative min-h-0 flex-1", device === "mobile" ? "px-4 py-5" : "p-3")}>
                 <iframe
                     key={version.id}
-                    src={`${src}${join}_cmpv=${version.id}`}
+                    src={`${src}${join}_cmpv=${version.id}${pageVersion ? "&_cmpt=page" : ""}`}
                     title={t("previewing", { number: version.number })}
                     onLoad={() => setLoaded(true)}
                     className={cn(

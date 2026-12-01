@@ -12,7 +12,14 @@ type Catalog = Record<string, unknown>;
  *
  * Loaded only for the editor and for the canvas frame (edit mode), never for shoppers.
  */
-const SECTION_AREAS = ["sections-home", "sections-product", "sections-listing", "sections-footer", "banners"] as const;
+const SECTION_AREAS = [
+    "sections-home",
+    "sections-product",
+    "sections-listing",
+    "sections-footer",
+    "sections-content",
+    "banners",
+] as const;
 
 async function area(locale: Locale, name: string): Promise<Catalog> {
     return (await import(`../../../messages/composer/${locale}/${name}.json`)).default as Catalog;

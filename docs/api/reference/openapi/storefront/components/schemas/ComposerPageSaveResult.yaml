@@ -1,0 +1,12 @@
+title: ComposerPageSaveResult
+type: object
+required: [document, revision, hash, has_unpublished_changes, warnings]
+properties:
+    document: { $ref: "./PageDocument.yaml" }
+    revision: { type: integer }
+    hash: { type: string }
+    has_unpublished_changes: { type: boolean }
+    warnings:
+        type: array
+        description: Saved, shown as hints (`link_unpublished`, `link_missing`, …).
+        items: { $ref: "./ComposerIssue.yaml" }
