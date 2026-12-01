@@ -1,7 +1,7 @@
 import { MINIO } from "./catalog";
 import { composeUp } from "./compose";
 import { renderEdgeAndObsConfig, renderEnvFiles } from "./env-render";
-import { ensureInstall, ensureSdkBuild } from "./install";
+import { ensureInstall, ensureWorkspaceBuild } from "./install";
 import { ensureMigrationsAndSeed } from "./migrate";
 import type { PipelineContext, PipelineStep } from "./pipeline";
 import { effectivePort, requirePort } from "./ports";
@@ -96,9 +96,9 @@ export function pipelineSteps(): PipelineStep[] {
             run: (ctx) => ensureInstall(ctx.meta),
         },
         {
-            name: "sdkBuild",
-            describe: () => "Build @raayti/sdk",
-            run: (ctx) => ensureSdkBuild(ctx.meta),
+            name: "packagesBuild",
+            describe: () => "Build the workspace packages the apps import",
+            run: (ctx) => ensureWorkspaceBuild(ctx.meta),
         },
         {
             name: "migrate",
