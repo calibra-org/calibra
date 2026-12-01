@@ -19,6 +19,7 @@ import {
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
 import { refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { themeFromBranding } from "#services/composer/theme_projection";
+import { untrimmedBody } from "#services/composer/untrimmed_body";
 import { loadStorefrontPlacements } from "#services/merchandising/banner_service";
 import { toVersionSummary } from "#transformers/composer_transformer";
 
@@ -75,7 +76,9 @@ export default class ComposerDesignController {
      */
     async update(ctx: HttpContext) {
         const { user } = editorOf(ctx);
-        const { base_revision: baseRevision, document: input } = await ctx.request.validateUsing(saveValidator);
+        const { base_revision: baseRevision, document: input } = await ctx.request.validateUsing(saveValidator, {
+            data: untrimmedBody(ctx),
+        });
         const { template, manifest, shopName } = await composableTemplate(ctx);
         await requireLock(ctx, template);
         const design = await loadDraft(template, manifest, shopName, Number(user.id), true);

@@ -135,6 +135,29 @@ test.group("Composer content pages", (group) => {
         assert.include(issueCodes(html.body()), "text_html");
     });
 
+    test("rich-text runs keep the spaces at their edges through the save", async ({ client, assert }) => {
+        const { owner, editor } = await setup(client);
+        const page = await createPageApi(client, owner, { preset: "blank", title: { fa: "صفحه" } });
+        const draft = await pageDraft(editor, page.id);
+        await readyToWrite(editor);
+        const runs = [{ text: "ما سفارش‌ها را " }, { text: "در سریع‌ترین زمان", marks: ["b"] }, { text: " ارسال می‌کنیم" }];
+        const saved = await savePage(
+            editor,
+            page.id,
+            doc([section("s_rich_0001", "rich_text", { body: { fa: { v: 1, blocks: [{ t: "p", runs }, { t: "hr" }] } } })]),
+            draft.revision,
+        );
+        saved.assertStatus(200);
+        const stored = (await pageDraft(editor, page.id)).document.page.zones.main![0]!.settings.body as {
+            fa: { blocks: { runs?: { text: string }[] }[] };
+        };
+        assert.deepEqual(
+            stored.fa.blocks[0]!.runs!.map((run) => run.text),
+            runs.map((run) => run.text),
+        );
+        assert.equal(stored.fa.blocks.length, 2);
+    });
+
     test("section ids must be clear of the site ids; the same document again is a no-op", async ({ client, assert }) => {
         const { owner, editor } = await setup(client);
         const page = await createPageApi(client, owner, { preset: "blank", title: { fa: "صفحه" } });
