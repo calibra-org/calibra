@@ -135,7 +135,7 @@ export default class ComposerPagesController {
         if (await writePageDraft(page, document, Number(user.id))) {
             await auditPage(ctx, "composer.page.save", page.id, { revision: page.draftRevision }, Number(user.id));
         }
-        const [liveHash, address] = await Promise.all([liveHashOf(page), businessAddress()]);
+        const liveHash = await liveHashOf(page);
         return {
             data: {
                 document,
