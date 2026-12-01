@@ -1,10 +1,10 @@
 openapi: 3.1.0
 
 info:
-    title: Calibra Admin API
+    title: Raayti Admin API
     version: "1.0.0"
     description: >
-        Authenticated admin REST API for the Calibra commerce backend — used by `apps/admin/`.
+        Authenticated admin REST API for the Raayti commerce backend — used by `apps/admin/`.
         Every operation requires a bearer token belonging to a user with admin privileges and
         returns 401 / 403 otherwise. The locale and money conventions match the storefront API:
         Persian (`fa`) by default, English under `Accept-Language: en`; money is in Rial minor
@@ -21,16 +21,16 @@ info:
           `head:` entry below is a documentation companion that returns the same headers as the
           paired `get:` operation with an empty body.
     contact:
-        name: Calibra Backend Team
-        url: https://calibra.dev/support
-        email: support@calibra.dev
+        name: Raayti Backend Team
+        url: https://raayti.ir/support
+        email: support@raayti.ir
     license:
         name: "UNLICENSED (Proprietary)"
 
 servers:
     - url: http://localhost:3333
       description: Local development
-    - url: https://api.calibra.dev
+    - url: https://api.raayti.ir
       description: Production
 
 tags:

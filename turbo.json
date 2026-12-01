@@ -14,7 +14,7 @@
     "tasks": {
         "build": {
             "dependsOn": ["^build"],
-            "env": ["CALIBRA_TAG", "CALIBRA_CACHE_HANDLERS"],
+            "env": ["RAAYTI_TAG", "RAAYTI_CACHE_HANDLERS"],
             "outputs": [".next/**", "!.next/cache/**", "dist/**", ".cache/tsbuildinfo.json"]
         },
         "typecheck": {

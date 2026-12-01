@@ -75,7 +75,7 @@ describe("classifyTrafficSource — UTM and click ids", () => {
     });
 
     it("files email and SMS media as campaigns, whatever the source says", () => {
-        assert.deepEqual(source(null, "utm_source=calibra&utm_medium=sms&utm_campaign=order_shipped"), {
+        assert.deepEqual(source(null, "utm_source=raayti&utm_medium=sms&utm_campaign=order_shipped"), {
             source: "campaign",
             sourceName: "sms",
             campaign: "order_shipped",

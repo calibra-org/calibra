@@ -1,4 +1,4 @@
-import { useDialogTarget, useEnterAnimatedOpen, useFrozenWhileClosing } from "@calibra/panel-kit/motion";
+import { useDialogTarget, useEnterAnimatedOpen, useFrozenWhileClosing } from "@raayti/panel-kit/motion";
 import { act, createElement as h } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";

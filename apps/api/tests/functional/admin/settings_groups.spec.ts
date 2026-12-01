@@ -7,7 +7,7 @@ import SettingsService from "#services/settings_service";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 async function createUser(role: "admin" | "customer"): Promise<User> {
-    const user = await User.create({ email: `${role}-groups@calibra.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+    const user = await User.create({ email: `${role}-groups@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "G", countryDefault: "IR" });
     return user;
 }

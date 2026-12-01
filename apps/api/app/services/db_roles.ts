@@ -4,10 +4,10 @@ import type { QueryClientContract } from "@adonisjs/lucid/types/database";
  * Idempotent bootstrap of the two Postgres roles the multi-tenant runtime depends on. Must run on a
  * **superuser** connection — `BYPASSRLS` can only be granted by a superuser.
  *
- *  - `calibra_admin` (LOGIN, **BYPASSRLS**, CREATE on schema) — owns the schema; migrations,
+ *  - `raayti_admin` (LOGIN, **BYPASSRLS**, CREATE on schema) — owns the schema; migrations,
  *    seeders, and the queue worker connect as this role so they read/write across every tenant.
- *  - `calibra_app` (LOGIN, NOSUPERUSER, **NOBYPASSRLS**) — the runtime app role. RLS is always
- *    enforced for it; default privileges grant it DML on every table `calibra_admin` creates.
+ *  - `raayti_app` (LOGIN, NOSUPERUSER, **NOBYPASSRLS**) — the runtime app role. RLS is always
+ *    enforced for it; default privileges grant it DML on every table `raayti_admin` creates.
  *
  * Re-running is a no-op beyond re-asserting attributes, passwords, and grants. Identifiers are fixed
  * constants; only the passwords are interpolated, single-quote-escaped (Postgres `PASSWORD` requires
@@ -49,7 +49,7 @@ export async function bootstrapRoles(client: QueryClientContract, config: Bootst
 
     /**
      * Provision database-global extensions while on the superuser connection. Migrations run as
-     * `calibra_admin` (NOSUPERUSER, no CREATE on the database), so a migration's
+     * `raayti_admin` (NOSUPERUSER, no CREATE on the database), so a migration's
      * `CREATE EXTENSION IF NOT EXISTS citext` cannot install a missing extension itself — even
      * though `citext` is trusted, a non-superuser still needs CREATE on the current database. CI
      * never hits this because it migrates as a superuser; the two-role spin/prod path does. Creating
@@ -62,7 +62,7 @@ export async function bootstrapRoles(client: QueryClientContract, config: Bootst
         `GRANT CREATE ON SCHEMA public TO ${admin}`,
         /**
          * App role: DML only. Admin role: full DML on tables it doesn't own too — in the canonical
-         * flow calibra_admin owns the tables it migrates, but when a superuser ran the migrations
+         * flow raayti_admin owns the tables it migrates, but when a superuser ran the migrations
          * (dev DBs, fresh validation) the admin role needs explicit grants to read/write across them.
          */
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${app}`,

@@ -28,7 +28,7 @@ const PRESET: DemoShopPreset = {
     name: { fa: "فروشگاه آزمایشی", en: "Fixture Shop" },
     tagline: { fa: "شعار آزمایشی", en: "Fixture tagline" },
     about: { fa: "درباره", en: "About" },
-    ownerEmail: "owner@test.calibra.dev",
+    ownerEmail: "owner@test.raayti.dev",
     provision: false,
     palette: { accent: "oklch(60% 0.14 175)" },
     roots: [{ code: FIXTURE_CATEGORY, titleEn: "Phones", weight: 1 }],
@@ -69,7 +69,7 @@ test.group("dev:demo-shop", (group) => {
 
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
-        cacheDir = await fs.mkdtemp(join(tmpdir(), "calibra-demo-shop-"));
+        cacheDir = await fs.mkdtemp(join(tmpdir(), "raayti-demo-shop-"));
         return async () => {
             DevDemoShop.fetchImpl = null;
             await fs.rm(cacheDir, { recursive: true, force: true });
@@ -254,7 +254,7 @@ test.group("dev:demo-shop", (group) => {
         for (const review of reviews) {
             assert.equal(review.status, "approved");
             assert.notEqual(review.reviewer_name, REAL_REVIEWER);
-            assert.match(review.reviewer_email, /@demo\.calibra\.invalid$/);
+            assert.match(review.reviewer_email, /@demo\.raayti\.invalid$/);
             assert.notMatch(review.body, /09\d{9}|۰۹|@example\.com/);
         }
         const detailed = reviews.find((r) => r.title === "خرید خوبی بود");

@@ -41,9 +41,9 @@ test.group("Config scoping — per-tenant SMS sender", (group) => {
 });
 
 /**
- * Resolves on the runtime role `calibra_app` (NOBYPASSRLS), not the suite superuser: the superuser
+ * Resolves on the runtime role `raayti_app` (NOBYPASSRLS), not the suite superuser: the superuser
  * bypasses RLS, so `SettingsService.all("general")` would read *every* tenant's `general` rows and a
- * stray `currency` setting from another tenant could mask the row-level fallback. On `calibra_app`
+ * stray `currency` setting from another tenant could mask the row-level fallback. On `raayti_app`
  * the read is RLS-scoped to the EUR tenant (which has no `general` settings), so resolution falls
  * through to the tenant row's `currency_code` — the behaviour under test.
  */
@@ -54,10 +54,10 @@ test.group("Config scoping — per-tenant currency", (group) => {
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         /** The tenant's currency_code FKs `currencies.code`; seed a EUR row (distinct from the IRR fallback). */
@@ -99,8 +99,8 @@ test.group("Config scoping — per-tenant currency", (group) => {
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });

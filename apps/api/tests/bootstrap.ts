@@ -34,7 +34,7 @@ const RESERVED_TRUNCATE_TABLES = [
     "region_translations",
 ];
 
-const TRUNCATE_PATCH_FLAG = Symbol.for("calibra.test.truncatePatched");
+const TRUNCATE_PATCH_FLAG = Symbol.for("raayti.test.truncatePatched");
 
 /**
  * Monkeypatch `QueryClient.prototype.truncateAllTables` (test-process only) to prepend
@@ -61,16 +61,16 @@ function patchTruncateExclusions(): void {
 
 /**
  * Every functional request carries the default tenant header so tenant-context middleware resolves
- * the shared test tenant — matching how the web/admin BFFs forward `X-Calibra-Tenant` in production.
+ * the shared test tenant — matching how the web/admin BFFs forward `X-Raayti-Tenant` in production.
  * A spec that needs a different (or missing/invalid) tenant overrides it with a later `.header(...)`.
  */
 ApiClient.onRequest((request) => {
-    request.header("X-Calibra-Tenant", TEST_TENANT_SLUG);
+    request.header("X-Raayti-Tenant", TEST_TENANT_SLUG);
 });
 
 /**
  * Path to the test-only merged OpenAPI bundle produced by
- * `pnpm --filter @calibra/api-docs run build:test-spec`. The `pretest` hook in
+ * `pnpm --filter @raayti/api-docs run build:test-spec`. The `pretest` hook in
  * this package's `package.json` regenerates it before every `node ace test`
  * run, so the assertions always validate against the latest hand-authored spec.
  */
@@ -89,7 +89,7 @@ export const plugins: Config["plugins"] = [
  * migrations on startup and rolls it back to empty on teardown — pair with `truncate()` (per
  * `group.each.setup`) so data resets between tests without redoing migrations every time.
  *
- * Requires a separate test database (`calibra_test`) so the dev DB's seeded data survives test
+ * Requires a separate test database (`raayti_test`) so the dev DB's seeded data survives test
  * runs. Configured in `.env.test`.
  */
 export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {

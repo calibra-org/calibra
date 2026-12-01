@@ -1,6 +1,6 @@
 "use server";
 
-import { BackendError } from "@calibra/sdk";
+import { BackendError } from "@raayti/sdk";
 import { getTranslations } from "next-intl/server";
 
 import { apiServer } from "#/lib/api";

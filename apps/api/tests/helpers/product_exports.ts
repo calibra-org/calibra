@@ -30,7 +30,7 @@ export async function truncateExportTables(): Promise<void> {
     await db.rawQuery(`TRUNCATE TABLE ${tables.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`);
 }
 
-export async function createExportAdmin(email = "export-admin@calibra.dev"): Promise<User> {
+export async function createExportAdmin(email = "export-admin@raayti.dev"): Promise<User> {
     return User.create({
         email,
         passwordHash: "Passw0rd1!",

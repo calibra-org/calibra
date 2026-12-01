@@ -6,6 +6,8 @@ import { type ComposeOptions, composeExec } from "./compose";
 import { run } from "./exec";
 import { writeMeta } from "./meta";
 import type { SpinMeta } from "./meta";
+import { DB_ROLES } from "./secrets";
+import { LOCAL_SLUG } from "./slug";
 
 /**
  * What the database itself says about seed data: `true` / `false` when the probe answered, `null`
@@ -41,16 +43,16 @@ export function parseExistsOutput(output: string): SeedProbe {
 
 /**
  * Ask Postgres whether any tenant row exists. Runs as the container superuser over the local
- * socket, so RLS cannot hide rows the way it would on the `calibra_app` connection. A tenant is the
+ * socket, so RLS cannot hide rows the way it would on the `raayti_app` connection. A tenant is the
  * root of every seeded graph, so no tenants means nothing usable was seeded.
  */
 async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
     const result = await composeExec(compose, "db", [
         "psql",
         "-U",
-        "calibra",
+        DB_ROLES.superuser.user,
         "-d",
-        "calibra",
+        DB_ROLES.database,
         "-tAc",
         "select exists(select 1 from tenants)",
     ]);
@@ -59,11 +61,42 @@ async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
 }
 
 /**
+ * Whether a failed `psql` login says the spin's database predates the Raayti rename: its volume was
+ * initialised with the old superuser and database names, so the current ones do not exist.
+ */
+export function isPreRenameDatabase(output: string): boolean {
+    return new RegExp(`(?:role|database) "${DB_ROLES.superuser.user}" does not exist`).test(output);
+}
+
+/**
+ * Stop with the fix instead of a role error from deep inside `db:bootstrap-roles`. A spin provisioned
+ * before the rename keeps its old compose project and volumes (they are pinned in its meta), so its
+ * Postgres has the old names until the developer converts it in place or purges it.
+ */
+async function assertDatabaseRenamed(meta: SpinMeta, compose: ComposeOptions): Promise<void> {
+    const result = await composeExec(compose, "db", [
+        "psql",
+        "-U",
+        DB_ROLES.superuser.user,
+        "-d",
+        DB_ROLES.database,
+        "-tAc",
+        "select 1",
+    ]);
+    if (result.ok || !isPreRenameDatabase(result.output)) return;
+    const purge = meta.slug === LOCAL_SLUG ? "`just spin-down --purge`" : `\`pnpm spin stop ${meta.slug} --purge\``;
+    throw new Error(
+        `spin "${meta.slug}" has a database created before the Raayti rename (${result.output.trim().split("\n").at(-1)}). ` +
+            `Convert it in place (docs/rebrand-raayti.md, "Local development migration") or wipe it with ${purge}, then start the spin again.`,
+    );
+}
+
+/**
  * Multi-tenant DB bring-up. The two RLS roles must exist before the first migration:
- *  1. `db:bootstrap-roles` (superuser) creates `calibra_app` (NOBYPASSRLS) + `calibra_admin` (BYPASSRLS).
- *  2. migrations run as `calibra_admin` so they own the schema.
- *  3. the seeder runs as `calibra_admin` (BYPASSRLS) so it can write across every tenant — running
- *     it on the default `calibra_app` connection would silently return zero rows under RLS and
+ *  1. `db:bootstrap-roles` (superuser) creates `raayti_app` (NOBYPASSRLS) + `raayti_admin` (BYPASSRLS).
+ *  2. migrations run as `raayti_admin` so they own the schema.
+ *  3. the seeder runs as `raayti_admin` (BYPASSRLS) so it can write across every tenant — running
+ *     it on the default `raayti_app` connection would silently return zero rows under RLS and
  *     leave every shop looking empty (indistinguishable from a tenancy bug).
  *
  * Seeding is gated on the database's own contents (see {@link decideSeed}); `--connection=postgres_admin`
@@ -71,6 +104,8 @@ async function probeSeeded(compose: ComposeOptions): Promise<SeedProbe> {
  */
 export async function ensureMigrationsAndSeed(meta: SpinMeta, compose: ComposeOptions): Promise<void> {
     const apiCwd = join(meta.worktreePath, "apps/api");
+
+    await assertDatabaseRenamed(meta, compose);
 
     log.step("db: bootstrap-roles");
     await run("node", ["ace", "db:bootstrap-roles"], { cwd: apiCwd });

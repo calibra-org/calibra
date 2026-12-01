@@ -1,12 +1,12 @@
 /**
- * `@calibra/panel-kit` — token-driven base primitives shared by the two shadcn operator panels
+ * `@raayti/panel-kit` — token-driven base primitives shared by the two shadcn operator panels
  * (`apps/admin` + `apps/platform`). The primitives are headless: their appearance comes entirely
  * from each host app's `globals.css` token values (`bg-background`, `text-foreground`, `bg-primary`,
  * `ring-ring`, …), never from hardcoded colors here. The SAME primitive therefore renders
  * admin-styled in admin and platform-styled in platform. `apps/web` (pure-Tailwind storefront)
  * never imports this package.
  *
- * The icon registry is exported separately under `@calibra/panel-kit/icons` so its several hundred
+ * The icon registry is exported separately under `@raayti/panel-kit/icons` so its several hundred
  * lucide re-exports stay out of this barrel.
  */
 export * from "./alert-dialog";

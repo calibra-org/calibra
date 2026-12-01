@@ -1,6 +1,6 @@
 "use client";
 
-import { pageView } from "@calibra/composer";
+import { pageView } from "@raayti/composer";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef } from "react";

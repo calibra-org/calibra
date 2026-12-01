@@ -1,6 +1,6 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
+import { toPersianDigits } from "@raayti/shared/digits";
 import { CheckCircle2, Copy, Download, FilePlus, History as HistoryIcon, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";

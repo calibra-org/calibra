@@ -14,7 +14,7 @@ import { maybeTenantId } from "#services/tenant_context";
  * one email gets blocked), compose with `.allowRequests().every().limit().key()` and route
  * the request through both with a single composite call.
  *
- * Every limiter also calls `.limitExceeded()` so the `calibra_rate_limit_throttled_total`
+ * Every limiter also calls `.limitExceeded()` so the `raayti_rate_limit_throttled_total`
  * counter ticks before the framework throws — the alerts panel needs the rate to spot
  * brute-force sweeps and runaway scripts.
  */

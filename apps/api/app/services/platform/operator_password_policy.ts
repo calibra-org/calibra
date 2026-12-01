@@ -5,7 +5,7 @@ export const OPERATOR_PASSWORD_MIN_LENGTH = 12;
 const OPERATOR_PASSWORD_MAX_LENGTH = 128;
 
 /** Well-known throwaway passwords (and the dev seed's) that must never guard a real operator. */
-const DENYLIST = new Set(["passw0rd1!", "password123!", "calibra123!", "changeme123!", "qwerty123456", "admin123456!"]);
+const DENYLIST = new Set(["passw0rd1!", "password123!", "raayti123!", "changeme123!", "qwerty123456", "admin123456!"]);
 
 /**
  * Problems with a candidate platform-operator password, empty when it is acceptable. Rules: 12–128

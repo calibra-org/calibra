@@ -1,4 +1,4 @@
-import { toPersianDigits } from "@calibra/shared/digits";
+import { toPersianDigits } from "@raayti/shared/digits";
 
 import { getDateLib, valueStringToDate } from "./date-lib";
 import type { Calendar, DateFilterValue } from "./types";

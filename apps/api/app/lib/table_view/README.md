@@ -14,7 +14,7 @@ GET /resource
     &sort[]=id:asc
     &filter[]=status:eq:processing
     &filter[]=created_at:between:2026-01-01,2026-05-26
-    &filter[]=billing_email:ilike:%@calibra.dev
+    &filter[]=billing_email:ilike:%@raayti.dev
     &filterOr[]=tags:in:vip,whale
     &filterOr[]=lifetime_spend:gte:10000000
 ```
@@ -168,8 +168,8 @@ export const adminCustomersView = createTableView({
     },
 });
 
-// wire: ?filter[]=user.email:ilike:%@calibra.dev
-// sql:  inner join "users" ... where "users"."email" ILIKE '%@calibra.dev'
+// wire: ?filter[]=user.email:ilike:%@raayti.dev
+// sql:  inner join "users" ... where "users"."email" ILIKE '%@raayti.dev'
 ```
 
 The runtime adds each relation's JOIN at most once regardless of how many filter / sort

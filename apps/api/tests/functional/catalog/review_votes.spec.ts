@@ -241,7 +241,7 @@ test.group("Catalog / review votes", (group) => {
 });
 
 /**
- * Row isolation for `product_review_votes` on the runtime role `calibra_app` (NOBYPASSRLS): the
+ * Row isolation for `product_review_votes` on the runtime role `raayti_app` (NOBYPASSRLS): the
  * functional suite above runs as the superuser, so only a dedicated app-role connection can show the
  * FORCE RLS policy hides one shop's votes from another and refuses a vote stamped for another shop.
  */
@@ -298,17 +298,17 @@ async function seedShop(
     return { reviewId: Number(review.id), customerId: Number(customer.id) };
 }
 
-test.group("Catalog / review votes tenant isolation (calibra_app)", (group) => {
+test.group("Catalog / review votes tenant isolation (raayti_app)", (group) => {
     let shopA: { reviewId: number; customerId: number };
     let shopB: { reviewId: number; customerId: number };
 
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         const now = DateTime.utc().toSQL()!;
         await su
@@ -328,8 +328,8 @@ test.group("Catalog / review votes tenant isolation (calibra_app)", (group) => {
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });

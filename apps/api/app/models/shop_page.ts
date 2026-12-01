@@ -1,6 +1,6 @@
 import { column, hasMany } from "@adonisjs/lucid/orm";
 import type { HasMany } from "@adonisjs/lucid/types/relations";
-import type { PageDocument } from "@calibra/composer";
+import type { PageDocument } from "@raayti/composer";
 
 import { ShopPageSchema } from "#database/schema";
 import ShopPageSlug from "#models/shop_page_slug";

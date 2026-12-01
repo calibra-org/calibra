@@ -1,4 +1,4 @@
-import type { SectionInstance } from "@calibra/composer";
+import type { SectionInstance } from "@raayti/composer";
 
 /**
  * How a zone renders, decided before anything renders (pure, tested):

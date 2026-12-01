@@ -1,4 +1,4 @@
-import type { MoneyFormatConfig } from "@calibra/shared/money";
+import type { MoneyFormatConfig } from "@raayti/shared/money";
 import * as z from "zod";
 
 import type { AdminGeneralSettings, AdminGeneralSettingsUpdate } from "#/lib/queries/general-settings";

@@ -6,7 +6,7 @@ import { fontVariables } from "#/lib/fonts";
 import "../../styles/globals.css";
 
 export const metadata: Metadata = {
-    title: "Calibra",
+    title: "Raayti",
     robots: { index: false, follow: false },
 };
 

@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 
 export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 

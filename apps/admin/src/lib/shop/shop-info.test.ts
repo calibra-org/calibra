@@ -6,7 +6,7 @@ describe("storefrontHomeUrl", () => {
     it.each([
         ["https://volta.ir", "https://volta.ir/"],
         ["https://volta.ir/", "https://volta.ir/"],
-        ["https://electro.web.local.calibra.localhost:13143", "https://electro.web.local.calibra.localhost:13143/"],
+        ["https://electro.web.local.raayti.localhost:13143", "https://electro.web.local.raayti.localhost:13143/"],
         ["http://electro.shops.localhost:13002/some/path?x=1", "http://electro.shops.localhost:13002/"],
     ])("opens the storefront home for %s", (input, expected) => {
         expect(storefrontHomeUrl(input)).toBe(expected);

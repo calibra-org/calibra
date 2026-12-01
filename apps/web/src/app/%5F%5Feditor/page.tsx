@@ -1,4 +1,4 @@
-import { formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
+import { formatDesignTarget, parseDesignTarget } from "@raayti/shared/composer-target";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";

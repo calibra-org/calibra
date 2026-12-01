@@ -6,7 +6,7 @@ import { runSandboxCheck } from "#services/payments/sandbox_check";
  * Real-network round trips against the public PSP sandboxes. Skipped unless
  * `PSP_SANDBOX_LIVE=1` — CI has no route to these hosts. Run locally with:
  *
- *   PSP_SANDBOX_LIVE=1 pnpm --filter @calibra/api test --files tests/unit/payments/psp_sandbox_live.spec.ts
+ *   PSP_SANDBOX_LIVE=1 pnpm --filter @raayti/api test --files tests/unit/payments/psp_sandbox_live.spec.ts
  */
 const live = process.env.PSP_SANDBOX_LIVE === "1";
 

@@ -13,7 +13,7 @@ import {
 const NOW = 1_796_000_000;
 const SECRET = "s".repeat(48);
 const TOKEN = `ces_${"a".repeat(40)}`;
-const HOST = "electro.shops.calibra.app";
+const HOST = "electro.raayti.com";
 
 describe("editor scope (security review finding 4: Draft Mode bound to one shop and one editor session)", async () => {
     const key = await scopeKey(SECRET);
@@ -21,10 +21,7 @@ describe("editor scope (security review finding 4: Draft Mode bound to one shop 
 
     it("verifies for the host and session it was signed for, until it expires", async () => {
         assert.equal(await verifyEditorScope(scope, { host: HOST, token: TOKEN, nowSeconds: NOW + 60, key }), true);
-        assert.equal(
-            await verifyEditorScope(scope, { host: "ELECTRO.shops.calibra.app", token: TOKEN, nowSeconds: NOW, key }),
-            true,
-        );
+        assert.equal(await verifyEditorScope(scope, { host: "ELECTRO.raayti.com", token: TOKEN, nowSeconds: NOW, key }), true);
         assert.equal(
             await verifyEditorScope(scope, { host: HOST, token: TOKEN, nowSeconds: NOW + EDITOR_SCOPE_TTL_SECONDS, key }),
             false,
@@ -32,10 +29,7 @@ describe("editor scope (security review finding 4: Draft Mode bound to one shop 
     });
 
     it("is refused on another shop's host (a merchant's own scope cannot switch another shop's cache off)", async () => {
-        assert.equal(
-            await verifyEditorScope(scope, { host: "aurora.shops.calibra.app", token: TOKEN, nowSeconds: NOW, key }),
-            false,
-        );
+        assert.equal(await verifyEditorScope(scope, { host: "aurora.raayti.com", token: TOKEN, nowSeconds: NOW, key }), false);
     });
 
     it("is refused with any other editor cookie (`ces_x`) or none", async () => {

@@ -1,4 +1,4 @@
-import { CONTENT_PAGE, faqEntries, mergeRefs, pageExcerpt, withPageComposition } from "@calibra/composer";
+import { CONTENT_PAGE, faqEntries, mergeRefs, pageExcerpt, withPageComposition } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 
 import { JsonLd } from "#/components/seo/json-ld";

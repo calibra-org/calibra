@@ -10,10 +10,10 @@ import SettingsService from "#services/settings_service";
  *
  * - **Row** (`inventory_items.stock_status`): a row that tracks stock is `instock` while its quantity
  *   is above zero, else `onbackorder` when backorders are allowed, else `outofstock`, stamped by a
- *   trigger on every write (`calibra_inventory_stock_status`). An untracked row keeps the owner's status.
+ *   trigger on every write (`raayti_inventory_stock_status`). An untracked row keeps the owner's status.
  * - **Product** (`products.stock_status`): any `instock` row → `instock`; else any `onbackorder` row →
  *   `onbackorder`; else `outofstock`; no rows (unmanaged) → `instock`. Re-stamped by triggers whenever a
- *   row's status changes (`calibra_product_stock_status`).
+ *   row's status changes (`raayti_product_stock_status`).
  *
  * Every filter, facet count, export, search document and listing reads the product column; code
  * that already holds rows in memory (a variation's rows, a cart line's rows) applies the same rule
@@ -40,7 +40,7 @@ export function toStorefrontStockStatus(status: StockStatus): StorefrontStockSta
 }
 
 /**
- * The product-level rule over a set of row statuses (the SQL `calibra_product_stock_status`, for rows
+ * The product-level rule over a set of row statuses (the SQL `raayti_product_stock_status`, for rows
  * already in memory). An empty set is unmanaged stock and always available.
  */
 export function summarizeStockStatuses(statuses: Iterable<string | null | undefined>): StockStatus {

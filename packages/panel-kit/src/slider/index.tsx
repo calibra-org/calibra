@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { type ComponentProps, useMemo } from "react";
 

@@ -17,7 +17,7 @@ const SECOND_TENANT_SLUG = "cache-tenant-b";
  * A second active tenant so cache-key namespacing can be exercised over HTTP.
  *
  * The functional suite connects as the superuser (RLS bypassed), so this spec deliberately does
- * NOT assert data isolation — that is proven against the `calibra_app` runtime role in
+ * NOT assert data isolation — that is proven against the `raayti_app` runtime role in
  * `foundation/rls_isolation.spec.ts`. What it proves is the orthogonal Phase-2 guarantee: a cache
  * entry warmed under tenant A's namespaced key is never served to a request carrying tenant B's
  * header. Tenant B cold-misses on its own key and re-runs the factory, so it observes a mutation
@@ -76,14 +76,14 @@ test.group("Catalog cache — cross-tenant key namespacing", (group) => {
         const stillWarmA = await client
             .get("/api/v1/categories?tree=1")
             .header("Accept-Language", "en")
-            .header("X-Calibra-Tenant", TEST_TENANT_SLUG);
+            .header("X-Raayti-Tenant", TEST_TENANT_SLUG);
         assert.equal(stillWarmA.body().data[0].name, "Root", "tenant A must still hit its warm cache entry");
 
         /** Tenant B carries a different key → cold miss → re-runs the factory → sees the fresh name. */
         const coldB = await client
             .get("/api/v1/categories?tree=1")
             .header("Accept-Language", "en")
-            .header("X-Calibra-Tenant", SECOND_TENANT_SLUG);
+            .header("X-Raayti-Tenant", SECOND_TENANT_SLUG);
         coldB.assertStatus(200);
         assert.equal(
             coldB.body().data[0].name,

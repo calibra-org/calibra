@@ -2,7 +2,7 @@
 
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { type ComponentProps, createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 
 type SegmentedControlVariant = "neutral" | "primary";

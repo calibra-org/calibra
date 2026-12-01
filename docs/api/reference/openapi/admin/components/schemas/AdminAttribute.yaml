@@ -2,7 +2,7 @@ title: AdminAttribute
 description: >
     Catalog attribute — matches `ProductAttributeTransformer.forAdmin()` exactly. Terms are
     nested under each attribute via `/api/v1/admin/attributes/{id}/terms`. The `code` is the
-    stable internal handle (Calibra does NOT prefix with `pa_` à la WooCommerce); `name`
+    stable internal handle (Raayti does NOT prefix with `pa_` à la WooCommerce); `name`
     is resolved from the active locale, and `translations` carries every locale row.
 type: object
 properties:

@@ -9,7 +9,7 @@
  *
  * ```sh
  * node apps/web/scripts/composer-editor.mjs --admin http://electro.admin.localhost:3001 \
- *     --shop http://electro.shops.localhost:3000 --email admin@electro.calibra.dev --password 'Passw0rd1!'
+ *     --shop http://electro.shops.localhost:3000 --email admin@electro.raayti.dev --password 'Passw0rd1!'
  * ```
  *
  * It publishes one change and then restores the previous version, so the shop ends where it began
@@ -52,7 +52,7 @@ async function openEditor(browser, viewport, { tour = false, takeOver = true } =
     if (!tour) {
         await context.addInitScript(() => {
             try {
-                window.localStorage.setItem("calibra.composer.tour.v1", "done");
+                window.localStorage.setItem("raayti.composer.tour.v1", "done");
             } catch {
                 /** ignore */
             }
@@ -144,7 +144,7 @@ async function shopperShots(browser, label) {
         let editorBytes = false;
         for (const res of scripts) {
             const body = await res.text().catch(() => "");
-            if (body.includes("__calibra_composer_editor__") || body.includes("DndContext")) editorBytes = true;
+            if (body.includes("__raayti_composer_editor__") || body.includes("DndContext")) editorBytes = true;
         }
         check(!editorBytes, `shopper (${name}) downloads no editor code (${scripts.length} scripts)`);
         check((await page.locator("[data-cmp-id]").count()) === 0, `shopper (${name}) page carries no editor markers`);

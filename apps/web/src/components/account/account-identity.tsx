@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { Pencil, UserRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 

@@ -43,7 +43,7 @@ export default class extends BaseSchema {
              * PSP-side identifier returned by the gateway adapter's `refund()` call. Stays
              * `NULL` for bank-transfer / non-PSP gateways and for failed PSP calls (the failure
              * detail rides on `attributes.gateway_refund` for forensic replay). Lets ops
-             * reconcile a Calibra refund against the gateway's portal directly when present.
+             * reconcile a Raayti refund against the gateway's portal directly when present.
              */
             table.string("gateway_refund_id", 100).nullable();
 

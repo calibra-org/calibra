@@ -24,13 +24,13 @@ export type Template = (typeof TEMPLATES)[TemplateKey];
 export const DEFAULT_TEMPLATE: Template = TEMPLATES.default;
 
 /** Cookie that overrides the shop's template while previewing (dev, or `TEMPLATE_PREVIEW=1`). */
-export const TEMPLATE_PREVIEW_COOKIE = "calibra_template_preview";
+export const TEMPLATE_PREVIEW_COOKIE = "raayti_template_preview";
 
 /** Query parameter that sets (`?template=bazaar`) or clears (`?template=`) the preview cookie. */
 export const TEMPLATE_PREVIEW_PARAM = "template";
 
 /** Request header the proxy sets with the resolved template key, for server code that needs it. */
-export const TEMPLATE_HEADER = "x-calibra-template";
+export const TEMPLATE_HEADER = "x-raayti-template";
 
 /** Internal path segment the reserved-path guard rewrites to; no route matches it, so it 404s. */
 export const RESERVED_NOT_FOUND_SEGMENT = "_reserved";

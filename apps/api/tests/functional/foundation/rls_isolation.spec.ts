@@ -6,7 +6,7 @@ import { bootstrapRoles } from "#services/db_roles";
 import env from "#start/env";
 
 /**
- * Database-level proof of tenant isolation, run against the runtime role `calibra_app`
+ * Database-level proof of tenant isolation, run against the runtime role `raayti_app`
  * (NOBYPASSRLS) — NOT the suite superuser. The rest of the suite runs as the superuser (which
  * bypasses RLS), so this is the one spec that exercises the real production posture: fail-closed
  * reads, per-tenant visibility, and the `WITH CHECK` write guard.
@@ -17,10 +17,10 @@ import env from "#start/env";
  * passwords, so re-asserting them does not disturb a running stack.
  */
 const APP_CONNECTION = "rls_isolation_app";
-const APP_USER = "calibra_app";
-const APP_PASSWORD = "calibra_app";
-const ADMIN_USER = "calibra_admin";
-const ADMIN_PASSWORD = "calibra_admin";
+const APP_USER = "raayti_app";
+const APP_PASSWORD = "raayti_app";
+const ADMIN_USER = "raayti_admin";
+const ADMIN_PASSWORD = "raayti_admin";
 const TENANT_A = 900_001;
 const TENANT_B = 900_002;
 
@@ -46,7 +46,7 @@ const CONTROL_PLANE_WITH_TENANT_ID = [
     "tenant_usage_samples",
 ];
 
-test.group("RLS tenant isolation (calibra_app)", (group) => {
+test.group("RLS tenant isolation (raayti_app)", (group) => {
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
@@ -151,13 +151,13 @@ test.group("RLS tenant isolation (calibra_app)", (group) => {
         };
     });
 
-    test("fail-closed: calibra_app with no app.current_tenant sees zero rows", async ({ assert }) => {
+    test("fail-closed: raayti_app with no app.current_tenant sees zero rows", async ({ assert }) => {
         const app = db.connection(APP_CONNECTION);
         const result = await app.rawQuery("SELECT count(*)::int AS count FROM settings");
         assert.equal(result.rows[0].count, 0);
     });
 
-    test("calibra_app sees only the tenant set in app.current_tenant", async ({ assert }) => {
+    test("raayti_app sees only the tenant set in app.current_tenant", async ({ assert }) => {
         const app = db.connection(APP_CONNECTION);
 
         const countFor = async (tenantId: number): Promise<number> =>
@@ -194,7 +194,7 @@ test.group("RLS tenant isolation (calibra_app)", (group) => {
         assert.isTrue(rejected, "INSERT with a mismatched tenant_id must be rejected by the WITH CHECK policy");
     });
 
-    test("calibra_app is NOBYPASSRLS; calibra_admin is BYPASSRLS", async ({ assert }) => {
+    test("raayti_app is NOBYPASSRLS; raayti_admin is BYPASSRLS", async ({ assert }) => {
         const su = db.connection();
         const rows = (
             await su.rawQuery("SELECT rolname, rolbypassrls FROM pg_roles WHERE rolname IN (?, ?)", [APP_USER, ADMIN_USER])
@@ -203,8 +203,8 @@ test.group("RLS tenant isolation (calibra_app)", (group) => {
             rolbypassrls: boolean;
         }>;
         const byName = new Map(rows.map((r) => [r.rolname, r.rolbypassrls]));
-        assert.isFalse(byName.get(APP_USER), "calibra_app must NOT bypass RLS");
-        assert.isTrue(byName.get(ADMIN_USER), "calibra_admin must bypass RLS");
+        assert.isFalse(byName.get(APP_USER), "raayti_app must NOT bypass RLS");
+        assert.isTrue(byName.get(ADMIN_USER), "raayti_admin must bypass RLS");
     });
 
     test("every per-tenant table FORCEs row level security", async ({ assert }) => {

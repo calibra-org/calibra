@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@calibra/shared";
-import { formatTime, formatTimeValue, localizeDigits, minuteSteps, parseTime, timeValueToParts } from "@calibra/shared/date-time";
+import { cn } from "@raayti/shared";
+import { formatTime, formatTimeValue, localizeDigits, minuteSteps, parseTime, timeValueToParts } from "@raayti/shared/date-time";
 import { useId, useState } from "react";
 
 import { Input } from "../input";

@@ -189,7 +189,7 @@ export default class CheckApiDocs extends BaseCommand {
             try {
                 raw = await readFile(distPath, "utf8");
             } catch (err) {
-                this.logger.error(`Could not read ${file} — run \`pnpm --filter @calibra/api-docs run build:json\` first.`);
+                this.logger.error(`Could not read ${file} — run \`pnpm --filter @raayti/api-docs run build:json\` first.`);
                 throw err;
             }
             specRoutes.push(...this.collectSpecOperations(JSON.parse(raw)));

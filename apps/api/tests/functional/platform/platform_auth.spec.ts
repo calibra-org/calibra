@@ -12,7 +12,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
  * authenticate against `platform_access_tokens` via the dedicated `platform` guard, so a shopper/shop
  * bearer token can never reach them. Happy paths assert against the platform OpenAPI surface.
  */
-async function createOperator(email = "ops@calibra.dev", password = "Passw0rd1!"): Promise<PlatformUser> {
+async function createOperator(email = "ops@raayti.dev", password = "Passw0rd1!"): Promise<PlatformUser> {
     return PlatformUser.create({ email, passwordHash: password, name: "Ops", role: "owner" });
 }
 
@@ -43,7 +43,7 @@ test.group("Platform auth + impersonation", (group) => {
         await conn.from("tenant_impersonation_events").delete();
         /**
          * Start from a clean user/customer slate regardless of sibling-spec residue. Several specs
-         * hardcode fixture emails (e.g. `shopper@calibra.dev`) and create customers linked to admin
+         * hardcode fixture emails (e.g. `shopper@raayti.dev`) and create customers linked to admin
          * users; without a global per-test truncate, whichever spec ran first in the shard leaves
          * rows that collide here (`users_tenant_email_unique`) or block a delete
          * (`customers_user_id_foreign`). Truncating the phase-03 tables (CASCADE) is the same
@@ -56,17 +56,17 @@ test.group("Platform auth + impersonation", (group) => {
         await createOperator();
         const response = await client
             .post("/api/v1/platform/auth/login")
-            .json({ email: "ops@calibra.dev", password: "Passw0rd1!" });
+            .json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
         const body = response.body();
         assert.match(body.data.token.value, /^pat_/);
-        assert.equal(body.data.platform_user.email, "ops@calibra.dev");
+        assert.equal(body.data.platform_user.email, "ops@raayti.dev");
     });
 
     test("login rejects a wrong password", async ({ client }) => {
         await createOperator();
-        const response = await client.post("/api/v1/platform/auth/login").json({ email: "ops@calibra.dev", password: "wrong" });
+        const response = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "wrong" });
         response.assertStatus(400);
     });
 
@@ -77,7 +77,7 @@ test.group("Platform auth + impersonation", (group) => {
 
     test("impersonate rejects a shopper bearer token (401)", async ({ client }) => {
         const shopper = await User.create({
-            email: "shopper@calibra.dev",
+            email: "shopper@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -93,7 +93,7 @@ test.group("Platform auth + impersonation", (group) => {
     test("impersonate mints a shop-admin token, audits, and /auth/me reports impersonated_by", async ({ client, assert }) => {
         const operator = await createOperator();
         const admin = await createShopAdmin();
-        const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@calibra.dev", password: "Passw0rd1!" });
+        const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
         const pat = login.body().data.token.value as string;
 
         const impersonate = await client
@@ -124,7 +124,7 @@ test.group("Platform auth + impersonation", (group) => {
     test("impersonation/stop ends the audit event and revokes the token", async ({ client, assert }) => {
         const admin = await createShopAdmin();
         await createOperator();
-        const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@calibra.dev", password: "Passw0rd1!" });
+        const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
         const pat = login.body().data.token.value as string;
         const impersonate = await client
             .post(`/api/v1/platform/tenants/${TEST_TENANT_ID}/impersonate`)

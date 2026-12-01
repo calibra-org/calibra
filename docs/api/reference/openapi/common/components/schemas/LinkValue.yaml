@@ -1,7 +1,7 @@
 title: LinkValue
 type: object
 description: >
-    A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront
+    A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront
     builds the URL when it renders, from the target's current localized slug, so renaming a
     category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`,
     `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional

@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Request a one-time login code
-         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Calibra-Tenant`.
+         * @description Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The response is identical whether or not the identifier is registered — a new shopper is created on verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code is bound to the tenant resolved from `X-Raayti-Tenant`.
          */
         post: operations["authOtpRequest"];
         delete?: never;
@@ -363,7 +363,7 @@ export interface paths {
         };
         /**
          * Content page index (public)
-         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served (`x-calibra-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`, within 300 s); any other request is a 404.
+         * @description Live pages' slugs and old-slug redirects; the storefront proxy resolves `/pages/{slug}` exactly against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served (`x-raayti-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`, within 300 s); any other request is a 404.
          */
         get: operations["storefrontPagesIndex"];
         put?: never;
@@ -4032,7 +4032,7 @@ export interface components {
             economic_code?: string | null;
             /**
              * @description Persian legal company name as registered with the National Tax Administration.
-             * @example شرکت آزمایشی کلیربا
+             * @example شرکت آزمایشی رایتی
              */
             legal_company_name_fa?: string | null;
             /** @description Optional VAT taxpayer status code (free-text, 20 chars). */
@@ -4107,7 +4107,7 @@ export interface components {
             font: string;
             /**
              * @description Absolute logo URL, or null to render a name-derived monogram.
-             * @example https://cdn.calibra.app/uploads/t1/2026/06/logo.svg
+             * @example https://cdn.raayti.ir/uploads/t1/2026/06/logo.svg
              */
             logoUrl: string | null;
             /** @description Absolute favicon URL, or null. */
@@ -4145,7 +4145,7 @@ export interface components {
         };
         /**
          * StorefrontTenant
-         * @description Public profile + branding for the tenant resolved from the request (`X-Calibra-Tenant` header → `Host`). The storefront fetches this once per request to render the shop: `branding` drives the runtime theme, `template_key` selects the rendering codebase (a misrouted host fails loudly), and `currency` is the tenant's stored currency code. Suspended/missing tenants never reach this endpoint — the API answers 503 / 404 before the route runs.
+         * @description Public profile + branding for the tenant resolved from the request (`X-Raayti-Tenant` header → `Host`). The storefront fetches this once per request to render the shop: `branding` drives the runtime theme, `template_key` selects the rendering codebase (a misrouted host fails loudly), and `currency` is the tenant's stored currency code. Suspended/missing tenants never reach this endpoint — the API answers 503 / 404 before the route runs.
          */
         StorefrontTenant: {
             /**
@@ -4259,7 +4259,7 @@ export interface components {
         };
         /**
          * SectionInstance
-         * @description One section placed on a page. `settings` follows the section type's field definitions in the template manifest (`@calibra/composer`), which is the precise schema; unknown keys are dropped.
+         * @description One section placed on a page. `settings` follows the section type's field definitions in the template manifest (`@raayti/composer`), which is the precise schema; unknown keys are dropped.
          */
         SectionInstance: {
             id: string;
@@ -4278,7 +4278,7 @@ export interface components {
         };
         /**
          * SiteComposition
-         * @description The design's site-wide regions: zones whose sections render on EVERY page of the shop (bazaar: the `footer` zone with its contact, promises, link columns, social, about and trust-seal blocks), edited once. Same shape as a page composition. Footer settings carry structured links (`@calibra/links`), normalized phones / email / social handles and trust-seal identifiers only (`{ provider, id, code }`), never markup.
+         * @description The design's site-wide regions: zones whose sections render on EVERY page of the shop (bazaar: the `footer` zone with its contact, promises, link columns, social, about and trust-seal blocks), edited once. Same shape as a page composition. Footer settings carry structured links (`@raayti/links`), normalized phones / email / social handles and trust-seal identifiers only (`{ provider, id, code }`), never markup.
          */
         SiteComposition: {
             zones: {
@@ -4722,7 +4722,7 @@ export interface components {
         };
         /**
          * LinkValue
-         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         * @description A structured merchant link (`@raayti/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`, `shop_page`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
          */
         LinkValue: {
             /** @enum {integer} */
@@ -7040,7 +7040,7 @@ export interface operations {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
                 /** @description The proxy's signature (required when the shared secret is configured). */
-                "x-calibra-pages-index"?: string;
+                "x-raayti-pages-index"?: string;
             };
             path?: never;
             cookie?: never;
@@ -8630,7 +8630,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
-                "x-calibra-beacon": string;
+                "x-raayti-beacon": string;
             };
             path?: never;
             cookie?: never;
@@ -8657,7 +8657,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
-                "x-calibra-beacon": string;
+                "x-raayti-beacon": string;
             };
             path?: never;
             cookie?: never;
@@ -11745,7 +11745,7 @@ export interface operations {
     paymentCallbackGet: {
         parameters: {
             query?: {
-                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent. */
+                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Raayti-Tenant` is sent. */
                 tenant?: string;
             };
             header?: never;
@@ -11772,7 +11772,7 @@ export interface operations {
     paymentCallbackPost: {
         parameters: {
             query?: {
-                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent. */
+                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Raayti-Tenant` is sent. */
                 tenant?: string;
             };
             header?: never;

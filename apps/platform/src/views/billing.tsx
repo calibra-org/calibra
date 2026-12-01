@@ -1,6 +1,6 @@
 "use client";
 
-import { FillPage } from "@calibra/panel-kit";
+import { FillPage } from "@raayti/panel-kit";
 import { useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 

@@ -64,7 +64,7 @@ export interface MockPayment {
 }
 
 /** Per-process store, pinned on `globalThis` so HMR reloads of this module don't drop live payments. */
-const STORE_KEY = Symbol.for("calibra.mockPsp.store");
+const STORE_KEY = Symbol.for("raayti.mockPsp.store");
 const globalRef = globalThis as unknown as Record<symbol, Map<string, MockPayment> | undefined>;
 const store: Map<string, MockPayment> = globalRef[STORE_KEY] ?? new Map();
 globalRef[STORE_KEY] = store;

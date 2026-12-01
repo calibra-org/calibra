@@ -12,7 +12,7 @@ import { pinSlotClock, tehran } from "#tests/helpers/delivery_slots";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 async function createUser(role: "admin" | "customer", tag = "delivery"): Promise<User> {
-    const user = await User.create({ email: `${role}-${tag}@calibra.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+    const user = await User.create({ email: `${role}-${tag}@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "S", lastName: "M", countryDefault: "IR" });
     return user;
 }

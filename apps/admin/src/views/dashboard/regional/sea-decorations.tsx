@@ -1,6 +1,6 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 import { COUNTRY_WATER_PATHS, PROVINCE_WATER_PATHS } from "#/vendor/iran-map/water";
 

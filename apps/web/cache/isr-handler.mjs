@@ -32,13 +32,13 @@ const MAX_TTL_S = 7 * 86_400;
 const TAGS_HEADER = "x-next-cache-tags";
 
 function buildId(serverDistDir) {
-    if (G.__calibraCacheBuildId) return G.__calibraCacheBuildId;
+    if (G.__raaytiCacheBuildId) return G.__raaytiCacheBuildId;
     try {
-        G.__calibraCacheBuildId = readFileSync(path.join(serverDistDir, "..", "BUILD_ID"), "utf8").trim();
+        G.__raaytiCacheBuildId = readFileSync(path.join(serverDistDir, "..", "BUILD_ID"), "utf8").trim();
     } catch {
-        G.__calibraCacheBuildId = "unknown";
+        G.__raaytiCacheBuildId = "unknown";
     }
-    return G.__calibraCacheBuildId;
+    return G.__raaytiCacheBuildId;
 }
 
 /** The tags a stored route value carries: its `x-next-cache-tags` header plus the context's tags. */
@@ -70,7 +70,7 @@ export function unpackEnvelope(raw) {
  * next read misses instead of serving pre-bust content as new. Bounded: entries go on `set`, and
  * anything older than a minute is dropped.
  */
-const READ_AT = (G.__calibraCacheReadAt ??= new Map());
+const READ_AT = (G.__raaytiCacheReadAt ??= new Map());
 let lastSweep = 0;
 
 function noteRead(cacheKey, now) {
@@ -94,7 +94,7 @@ function ttlOf(ctx) {
     return DEFAULT_TTL_S;
 }
 
-export default class CalibraRouteCache {
+export default class RaaytiRouteCache {
     constructor(ctx) {
         this.buildId = buildId(ctx?.serverDistDir ?? ".next/server");
         /** Connect as the handler loads, so the first request already finds the shared store. */

@@ -1,7 +1,7 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
-import type { Locale } from "@calibra/shared/i18n";
+import type { AdminSchemas } from "@raayti/sdk";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 

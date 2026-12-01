@@ -1,7 +1,7 @@
 /**
  * The shared cache tag ledger (`apps/web/cache/ledger.mjs`), reached through `globalThis`. Next loads
  * the cache handlers outside the app bundle, so importing the file here would create a second, empty
- * copy; the ledger publishes its surface on `globalThis.__calibraCacheLedger` instead. `null` when no
+ * copy; the ledger publishes its surface on `globalThis.__raaytiCacheLedger` instead. `null` when no
  * custom handler is loaded (`next dev`, or before the first cache access of the process).
  */
 
@@ -17,7 +17,7 @@ export interface SharedLedger {
 }
 
 export function sharedLedger(): SharedLedger | null {
-    const ledger = (globalThis as { __calibraCacheLedger?: SharedLedger }).__calibraCacheLedger;
+    const ledger = (globalThis as { __raaytiCacheLedger?: SharedLedger }).__raaytiCacheLedger;
     return ledger ?? null;
 }
 

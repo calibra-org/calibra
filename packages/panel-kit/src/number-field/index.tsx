@@ -1,7 +1,7 @@
 "use client";
 
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

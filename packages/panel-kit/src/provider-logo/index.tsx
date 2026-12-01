@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { useState } from "react";
 
 import { monogramLetter, resolveProviderLogo } from "./registry";
@@ -61,7 +61,7 @@ export interface ProviderLogoProps {
  *
  * The tile is a light chip in both themes (`bg-card` in light, `bg-foreground` in dark) with a
  * hairline ring, so dark marks (Kavenegar's grey, Zibal's navy) stay legible on dark surfaces.
- * Calibra's own options (COD, bank transfer, the platform account, the mock gateway) render an
+ * Raayti's own options (COD, bank transfer, the platform account, the mock gateway) render an
  * icon from the registry instead of a logo, and unknown codes — or a logo that fails to load —
  * fall back to a monogram on a muted tile. Logos are local assets bundled from this package; there
  * is no remote fetch.

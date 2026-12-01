@@ -9,7 +9,7 @@ import {
     shownText,
     TEXT_LIMITS,
     textIn,
-} from "@calibra/composer";
+} from "@raayti/composer";
 import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

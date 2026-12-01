@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Button } from "../button";

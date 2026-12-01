@@ -51,7 +51,7 @@ test.group("Platform audit log", (group) => {
             "tenant.owner_invite",
             "tenant.owner_reset_credentials",
         ]);
-        const operator = await admin().from("platform_users").where("email", "ops@calibra.dev").first();
+        const operator = await admin().from("platform_users").where("email", "ops@raayti.dev").first();
         const rows = await admin().from("platform_audit_log").where("tenant_id", id);
         assert.isTrue(
             rows.every((r) => Number(r.actor_platform_user_id) === Number(operator.id) && typeof r.ip_address === "string"),
@@ -79,13 +79,13 @@ test.group("Platform audit log", (group) => {
         const slug = uid();
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
 
-        (await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug)).assertStatus(200);
+        (await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", slug)).assertStatus(200);
         (
             await client
                 .post(`/api/v1/platform/tenants/${shop.id}/suspend`)
                 .header("Authorization", `Bearer ${pat}`)
                 .json({ reason_code: "abuse", reason: "Fraud report" })
         ).assertStatus(200);
-        (await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug)).assertStatus(503);
+        (await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", slug)).assertStatus(503);
     });
 });

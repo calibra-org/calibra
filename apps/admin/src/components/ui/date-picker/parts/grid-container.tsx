@@ -1,6 +1,6 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
+import { toPersianDigits } from "@raayti/shared/digits";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getDateLib } from "../date-lib";

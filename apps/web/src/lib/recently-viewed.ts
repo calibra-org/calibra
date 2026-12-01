@@ -4,7 +4,7 @@
  * live on the API. Pure helpers + guarded storage access (private windows can throw on access).
  */
 
-export const RECENT_STORAGE_KEY = "calibra.recently_viewed";
+export const RECENT_STORAGE_KEY = "raayti.recently_viewed";
 /** How many guest views the browser keeps (the API keeps 50 per signed-in shopper). */
 export const RECENT_LOCAL_LIMIT = 30;
 

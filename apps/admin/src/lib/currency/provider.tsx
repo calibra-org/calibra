@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney, type MoneyFormatConfig } from "@calibra/shared/money";
+import { formatMoney, type MoneyFormatConfig } from "@raayti/shared/money";
 import { useLocale } from "next-intl";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 

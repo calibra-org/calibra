@@ -3,7 +3,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { Slider } from "@base-ui/react/slider";
-import type { RangeField, SegmentedField, SelectField, Tone, ToneField } from "@calibra/composer";
+import type { RangeField, SegmentedField, SelectField, Tone, ToneField } from "@raayti/composer";
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";

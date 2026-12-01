@@ -25,10 +25,10 @@ test.group("resolveStorefrontUrl", (group) => {
     test("a dev template wins and has its trailing slash trimmed", ({ assert }) => {
         const url = resolveStorefrontUrl({
             slug: "volta",
-            template: "https://{slug}.web.local.calibra.localhost:13143/",
+            template: "https://{slug}.web.local.raayti.localhost:13143/",
             domains: [SUBDOMAIN, custom("volta.ir", { isPrimary: true })],
         });
-        assert.equal(url, "https://volta.web.local.calibra.localhost:13143");
+        assert.equal(url, "https://volta.web.local.raayti.localhost:13143");
     });
 
     test("a live custom domain beats the platform subdomain", ({ assert }) => {

@@ -1,4 +1,4 @@
-import { coerceLink, resolveHref } from "@calibra/links";
+import { coerceLink, resolveHref } from "@raayti/links";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 

@@ -13,7 +13,7 @@ import type { LucidRow } from "@adonisjs/lucid/types/model";
  *  - **On read** the static `query()` is wrapped to default the query client to the request
  *    transaction. This is load-bearing: `tenant_context_middleware` wraps the whole request in one
  *    transaction, so a plain `Model.query()` on a fresh pooled connection neither sees rows written
- *    earlier in the same request (read-after-write) nor — under fail-closed RLS on `calibra_app` —
+ *    earlier in the same request (read-after-write) nor — under fail-closed RLS on `raayti_app` —
  *    any tenant rows at all. Because static `find`/`findBy`/`first`/relation preloads all funnel
  *    through `query()`, wrapping it covers the whole read surface.
  *

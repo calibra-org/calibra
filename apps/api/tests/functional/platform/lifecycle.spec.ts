@@ -140,7 +140,7 @@ test.group("Platform lifecycle", (group) => {
         (await post(client, pat, `${shop.id}/suspend`, SUSPEND)).assertStatus(200);
 
         for (const path of ["/api/v1/storefront/tenant", "/api/v1/auth/login", "/api/v1/admin/orders"]) {
-            const res = await client.get(path).header("X-Calibra-Tenant", slug);
+            const res = await client.get(path).header("X-Raayti-Tenant", slug);
             res.assertStatus(503);
             assert.equal(res.body().errors[0].code, "E_TENANT_UNAVAILABLE");
             assert.equal(res.body().errors[0].reason, "suspended");
@@ -159,7 +159,7 @@ test.group("Platform lifecycle", (group) => {
         assert.isTrue(on.body().data.maintenance_mode);
         assert.equal(on.body().data.maintenance_message, "Back soon");
 
-        const store = await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug);
+        const store = await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", slug);
         store.assertStatus(503);
         assert.equal(store.body().errors[0].reason, "maintenance");
         assert.equal(store.body().errors[0].maintenance_message, "Back soon");
@@ -167,18 +167,18 @@ test.group("Platform lifecycle", (group) => {
         assert.isAbove(retryAfter, 7000);
         assert.isAtMost(retryAfter, 7200);
 
-        const adminPath = await client.get("/api/v1/admin/orders").header("X-Calibra-Tenant", slug);
+        const adminPath = await client.get("/api/v1/admin/orders").header("X-Raayti-Tenant", slug);
         assert.notEqual(adminPath.status(), 503);
         const authPath = await client
             .post("/api/v1/auth/login")
-            .header("X-Calibra-Tenant", slug)
+            .header("X-Raayti-Tenant", slug)
             .json({ email: "nobody@x.test", password: "nope12345" });
         assert.notEqual(authPath.status(), 503);
 
         const off = await post(client, pat, `${shop.id}/maintenance`, { enabled: false });
         off.assertStatus(200);
         assert.isFalse(off.body().data.maintenance_mode);
-        (await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug)).assertStatus(200);
+        (await client.get("/api/v1/storefront/tenant").header("X-Raayti-Tenant", slug)).assertStatus(200);
     });
 
     test("suspending clears maintenance mode", async ({ client, assert }) => {

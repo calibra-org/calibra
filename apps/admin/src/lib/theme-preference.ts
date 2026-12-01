@@ -13,9 +13,9 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 /** Cookie holding the operator's theme intent. */
-export const THEME_PREF_COOKIE = "calibra-admin-theme-pref";
+export const THEME_PREF_COOKIE = "raayti-admin-theme-pref";
 /** Legacy cookie holding only the resolved value; read as a fallback for operators who chose before the intent cookie existed. */
-export const LEGACY_THEME_COOKIE = "calibra-admin-theme";
+export const LEGACY_THEME_COOKIE = "raayti-admin-theme";
 
 export function isThemePreference(value: unknown): value is ThemePreference {
     return value === "light" || value === "dark" || value === "system";

@@ -1,4 +1,4 @@
-import type { StorefrontSchemas } from "@calibra/sdk";
+import type { StorefrontSchemas } from "@raayti/sdk";
 
 type Product = StorefrontSchemas["schemas"]["Product"];
 type ProductDeal = StorefrontSchemas["schemas"]["ProductDeal"];

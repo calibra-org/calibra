@@ -1,6 +1,6 @@
 "use client";
 
-import { findSection, pageView } from "@calibra/composer";
+import { findSection, pageView } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 

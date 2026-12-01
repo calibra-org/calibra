@@ -5,13 +5,13 @@ description: >
     against it (a current slug renders, an old slug or an id 301s, anything else is 404). Cached, busted
     on slug or visibility changes. It names unlisted (`noindex`) pages and old slugs, so when the shared
     `STOREFRONT_REVALIDATE_SECRET` is configured only the storefront proxy's signed request is served
-    (`x-calibra-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`,
+    (`x-raayti-pages-index: t=<unix s>,v1=<hex HMAC-SHA256 of t + "." + "pages-index|" + tenant header>`,
     within 300 s); any other request is a 404.
 tags: [Tenant]
 
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
-    - name: x-calibra-pages-index
+    - name: x-raayti-pages-index
       in: header
       required: false
       description: The proxy's signature (required when the shared secret is configured).

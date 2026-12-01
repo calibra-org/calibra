@@ -4,7 +4,7 @@ description: >
     Issues a one-time code to the given `identifier` over the chosen `channel` (SMS or email). The
     response is identical whether or not the identifier is registered — a new shopper is created on
     verify, not here — so the endpoint never leaks account-existence signal. Tenant-scoped: the code
-    is bound to the tenant resolved from `X-Calibra-Tenant`.
+    is bound to the tenant resolved from `X-Raayti-Tenant`.
 tags: [Auth]
 security: []
 

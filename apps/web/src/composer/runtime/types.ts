@@ -1,5 +1,5 @@
-import type { DesignDocument, SectionInstance } from "@calibra/composer";
-import type { LinkEntities } from "@calibra/links";
+import type { DesignDocument, SectionInstance } from "@raayti/composer";
+import type { LinkEntities } from "@raayti/links";
 import type { ComponentType, ReactNode } from "react";
 
 /**

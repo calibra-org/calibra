@@ -1,6 +1,5 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
 import {
     closestCenter,
     DndContext,
@@ -14,6 +13,7 @@ import {
     useSensors,
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import type { Locale } from "@raayti/shared/i18n";
 import { ArrowDownToLine, ArrowUpToLine, CornerDownRight, FolderTree } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";

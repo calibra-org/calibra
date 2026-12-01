@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronEnd } from "../icons";

@@ -25,7 +25,7 @@ function fail(status: number, code: string): NextResponse {
 /**
  * The editor's BFF: `/api/editor/<path>` on the shop's own origin → `/api/v1/composer/<path>`. Only
  * the allowlisted routes pass (`composer/runtime/bff.ts`); the editor cookie becomes
- * `X-Calibra-Editor`, the shop comes from the Host only, and shopper cookies are never forwarded.
+ * `X-Raayti-Editor`, the shop comes from the Host only, and shopper cookies are never forwarded.
  * Writes must be same-origin fetches carrying `x-composer: 1` with the right content type and size
  * (the body is read as a stream and abandoned past the route's limit, chunked or not). The client IP
  * travels only as the edge's `X-Real-IP`.
@@ -55,7 +55,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
     if (!tenant) return fail(404, "E_NOT_FOUND");
     const headers: Record<string, string> = {
         accept: "application/json",
-        "x-calibra-editor": token,
+        "x-raayti-editor": token,
         [TENANT_HEADER]: tenant,
         "accept-language": request.headers.get("x-composer-locale") === "en" ? "en" : "fa",
     };

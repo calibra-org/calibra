@@ -190,7 +190,7 @@ test.group("checkout ships to a saved address", (group) => {
     }
 
     test("shipping_address_id copies the saved address onto the order and stamps last_used_at", async ({ client, assert }) => {
-        const { user, address, region } = await shopper("saved-addr@calibra.dev");
+        const { user, address, region } = await shopper("saved-addr@raayti.dev");
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         const gateway = await PaymentGateway.findByOrFail("code", "cod");
         await client
@@ -238,7 +238,7 @@ test.group("checkout ships to a saved address", (group) => {
         client,
         assert,
     }) => {
-        const { user, customer, region } = await shopper("self-checkout@calibra.dev");
+        const { user, customer, region } = await shopper("self-checkout@raayti.dev");
         customer.firstName = "";
         customer.lastName = "";
         await customer.save();
@@ -278,7 +278,7 @@ test.group("checkout ships to a saved address", (group) => {
     });
 
     test("a guest can't be a self recipient; other recipients still need their fields", async ({ client, assert }) => {
-        const { region } = await shopper("guest-self@calibra.dev");
+        const { region } = await shopper("guest-self@raayti.dev");
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         const guest = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
         const typed = {
@@ -306,8 +306,8 @@ test.group("checkout ships to a saved address", (group) => {
     });
 
     test("another shopper's address id (or a guest cart) answers 404", async ({ client, assert }) => {
-        const { address } = await shopper("owner-addr@calibra.dev");
-        const { user: intruder, region } = await shopper("intruder-addr@calibra.dev");
+        const { address } = await shopper("owner-addr@raayti.dev");
+        const { user: intruder, region } = await shopper("intruder-addr@raayti.dev");
         const product = await createTaxableProduct({ regularPrice: 2_000_000 });
         await client
             .post("/api/v1/cart/items")
@@ -336,7 +336,7 @@ test.group("checkout ships to a saved address", (group) => {
     });
 
     test("the address list puts the default first, then the most recently used", async ({ client, assert }) => {
-        const { user, customer, address, region } = await shopper("ordering-addr@calibra.dev");
+        const { user, customer, address, region } = await shopper("ordering-addr@raayti.dev");
         const older = await CustomerAddress.create({
             customerId: customer.id,
             kind: "shipping",

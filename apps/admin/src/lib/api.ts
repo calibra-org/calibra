@@ -1,5 +1,5 @@
 import "server-only";
-import { createApiClient } from "@calibra/sdk";
+import { createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 
 import { getSession } from "./auth";
@@ -8,7 +8,7 @@ import { tenantRefFromHeaders } from "./tenant/current-tenant";
 
 /**
  * Server-only SDK factory pinned to the request's locale (`Accept-Language`), tenant
- * (`X-Calibra-Tenant`, resolved from the `Host` — RULE B), and bearer token (`Authorization:
+ * (`X-Raayti-Tenant`, resolved from the `Host` — RULE B), and bearer token (`Authorization:
  * Bearer …`). The token is read from the `admin_session` cookie via {@link getSession}; pages that
  * don't yet have a session simply call the API anonymously and receive a 401 / 403 from the admin
  * endpoints (the layout's `requireSession()` guard catches that earlier in the render path). The

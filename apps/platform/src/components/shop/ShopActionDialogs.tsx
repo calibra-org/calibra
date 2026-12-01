@@ -1,7 +1,7 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
-import { DateTimePicker } from "@calibra/panel-kit/date-picker";
+import { OverlayTarget } from "@raayti/panel-kit";
+import { DateTimePicker } from "@raayti/panel-kit/date-picker";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 

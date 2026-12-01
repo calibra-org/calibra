@@ -58,7 +58,7 @@ db-logs:
 
 # Open a psql shell inside the Postgres container.
 db-shell:
-    cd apps/api && docker compose exec db psql -U $${DB_USER:-calibra} -d $${DB_DATABASE:-calibra}
+    cd apps/api && docker compose exec db psql -U $${DB_USER:-raayti} -d $${DB_DATABASE:-raayti}
 
 # === spin: the stack against the current checkout ==============================
 #
@@ -123,7 +123,7 @@ spin-alerts:
 # inside WSL alone still leaves the browser at ERR_CERT_AUTHORITY_INVALID. No elevation
 # needed, and it is idempotent. One root signs every spin, so future spins are covered too.
 
-# Trust the local CA so https://*.calibra.localhost is green. Run once per machine.
+# Trust the local CA so https://*.raayti.localhost is green. Run once per machine.
 trust:
     @pnpm -s spin trust
 
@@ -160,31 +160,31 @@ down: db-down
 
 # Ensure the two multi-tenant Postgres roles exist (idempotent; needs a superuser DB_SUPERUSER_*).
 bootstrap-roles: env-sync
-    pnpm --filter @calibra/api exec node ace db:bootstrap-roles
+    pnpm --filter @raayti/api exec node ace db:bootstrap-roles
 
-# Run pending Lucid migrations as calibra_admin (BYPASSRLS). Roles are bootstrapped first.
+# Run pending Lucid migrations as raayti_admin (BYPASSRLS). Roles are bootstrapped first.
 migrate: env-sync bootstrap-roles
-    pnpm --filter @calibra/api exec node ace migration:run --connection=postgres_admin
+    pnpm --filter @raayti/api exec node ace migration:run --connection=postgres_admin
 
-# Roll back the last migration batch (as calibra_admin).
+# Roll back the last migration batch (as raayti_admin).
 migrate-rollback: env-sync
-    pnpm --filter @calibra/api exec node ace migration:rollback --connection=postgres_admin
+    pnpm --filter @raayti/api exec node ace migration:rollback --connection=postgres_admin
 
-# Run every Lucid seeder (the small dev dataset) as calibra_admin so it can write across tenants.
+# Run every Lucid seeder (the small dev dataset) as raayti_admin so it can write across tenants.
 seed: env-sync
-    pnpm --filter @calibra/api exec node ace db:seed --connection=postgres_admin
+    pnpm --filter @raayti/api exec node ace db:seed --connection=postgres_admin
 
 # Seed the bulk dataset (~100k products / 500k users / ~100k orders). Idempotent.
 bulk-seed: env-sync
-    pnpm --filter @calibra/api exec node ace db:bulk-seed
+    pnpm --filter @raayti/api exec node ace db:bulk-seed
 
 # Clear the whole Bentocache. For targeted: `just ace 'cache:clear --tags=catalog:products'`.
 cache-clear: env-sync
-    pnpm --filter @calibra/api exec node ace cache:clear
+    pnpm --filter @raayti/api exec node ace cache:clear
 
 # Run an arbitrary Ace command — e.g. `just ace 'make:controller orders'`.
 ace arg: env-sync
-    pnpm --filter @calibra/api exec node ace {{ arg }}
+    pnpm --filter @raayti/api exec node ace {{ arg }}
 
 # === build / test / quality ==================================================
 
@@ -198,13 +198,13 @@ test *args:
 
 # Run the admin e2e suite.
 test-e2e-admin *args:
-    pnpm --filter @calibra/admin run test:e2e {{ args }}
+    pnpm --filter @raayti/admin run test:e2e {{ args }}
 
 # Run tsc --noEmit across every workspace.
 typecheck:
     pnpm typecheck
 
-# Run all linters (oxlint + custom @calibra/lint rules + sherif).
+# Run all linters (oxlint + custom @raayti/lint rules + sherif).
 lint:
     pnpm lint
 
@@ -231,5 +231,5 @@ docs-lint:
 
 # Diff the live Adonis router against the bundled OpenAPI specs (fails on new drift).
 docs-check:
-    pnpm --filter @calibra/api-docs run build:json
-    TRANSMIT_TRANSPORT=none QUEUE_DRIVER=sync LIMITER_STORE=memory CACHE_DRIVER=memory pnpm --filter @calibra/api exec node ace check:api-docs
+    pnpm --filter @raayti/api-docs run build:json
+    TRANSMIT_TRANSPORT=none QUEUE_DRIVER=sync LIMITER_STORE=memory CACHE_DRIVER=memory pnpm --filter @raayti/api exec node ace check:api-docs

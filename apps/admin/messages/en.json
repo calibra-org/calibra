@@ -55,7 +55,7 @@
         "activeFilters": "Active filters"
     },
     "Site": {
-        "name": "Calibra Admin",
+        "name": "Raayti Admin",
         "tagline": "Commerce admin panel"
     },
     "Nav": {
@@ -201,7 +201,7 @@
         "highlightSecure": "Secure authentication",
         "highlightBilingual": "Persian + English",
         "highlightTheme": "Light & dark themes",
-        "footerCopyright": "© 2026 Calibra — all rights reserved."
+        "footerCopyright": "© 2026 Raayti — all rights reserved."
     },
     "Dashboard": {
         "title": "Dashboard",
@@ -1529,7 +1529,7 @@
                     "noAttributesTitle": "Variations need attributes first",
                     "noAttributesDescription": "Add at least one attribute above and turn on 'Use for variations' before generating.",
                     "attributesReadyTitle": "Create your first variations",
-                    "attributesReadyDescription": "Calibra can generate {count} variation(s) from the current attributes.",
+                    "attributesReadyDescription": "{count} variation(s) can be generated from the current attributes.",
                     "generate": "Generate from all attributes"
                 },
                 "generate": {
@@ -4828,7 +4828,7 @@
     "UnknownShop": {
         "title": "Unknown shop",
         "subtitle": "This address isn't connected to a shop.",
-        "hint": "Open your shop's admin at its own address — for example yourshop.admin.calibra.app."
+        "hint": "Open your shop's admin at its own address — for example yourshop.admin.raayti.ir."
     },
     "Impersonation": {
         "banner": "You are viewing {shop}'s admin as support.",

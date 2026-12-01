@@ -1,4 +1,4 @@
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { CircleAlert, CircleCheck, Info, Star, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 

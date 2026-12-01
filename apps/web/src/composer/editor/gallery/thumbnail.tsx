@@ -1,4 +1,4 @@
-import type { SectionGroup } from "@calibra/composer";
+import type { SectionGroup } from "@raayti/composer";
 
 import { cn } from "../ui";
 

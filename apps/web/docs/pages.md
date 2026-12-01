@@ -21,7 +21,7 @@ Pages are content pages that merchants make themselves: About, Contact, FAQ, Ter
 3. A public route `/pages/{slug}` (`/en/pages/{slug}`) in **both** route trees. Slug resolution happens **in the proxy**, before any render or cache (§7.1):
    - Old slugs and `/pages/{id}` get a real `301` with a bounded `Cache-Control` and point at the current slug.
    - Unknown slugs get a real `404` and nothing reaches the shared cache.
-4. A new link kind `shop_page` in `@calibra/links`. It is id-based, so it survives renames, and the picker can search it in the admin and in the Composer.
+4. A new link kind `shop_page` in `@raayti/links`. It is id-based, so it survives renames, and the picker can search it in the admin and in the Composer.
 5. New content sections: `page_heading`, `rich_text` (structured, no HTML), `faq`, `contact_details` and `spacer`. A curated set of existing bazaar sections can be reused.
 6. Starter presets: Blank, About, Contact, FAQ, Terms, Privacy, Returns, Shipping and Landing. fa copy is always seeded; en copy is seeded only when the owner gives an en title.
 7. Admin:
@@ -162,7 +162,7 @@ Columns: `(id, tenant_id, page_id, number integer not null, document jsonb not n
 - Append-only, with the same semantics as `storefront_design_versions`.
 - Only the **body** is versioned. Meta (title, slug, SEO) is not.
 
-### 2.5 Slug rules (shared code in `@calibra/links`, §5)
+### 2.5 Slug rules (shared code in `@raayti/links`, §5)
 
 `normalizePageSlug(input)`:
 1. **NFKC**, which folds Arabic presentation forms (U+FB50–FDFF, U+FE70–FEFF) and full-width Latin into their base letters. Then Arabic ي/ك → Persian ی/ک. Then drop harakat (U+064B–U+065F, U+0670) and tatweel (U+0640).
@@ -236,11 +236,11 @@ Consequences:
 - Theme and the site scope (the footer) come from the **main design** at render time. A page shows the footer by listing the site `FOOTER_ZONE`, like every other page.
 - There is one editor **lock** per tenant × template, as today. Every page write calls `requireLock(ctx, template)`. Admin meta edits (title, slug, SEO, visibility) do not touch the body and need no lock.
 - Section ids must be unique within the page **and** against the main design's site section ids, because the editor merges them in one view. The API validates the page against the site ids of the current main draft. A collision returns 422 `E_COMPOSER_INVALID` with issue `duplicate_id`, and the editor regenerates the id.
-- **Refs are merged too.** The render path and the editor build one `ResolvedDesign` whose `refs` are `mergeRefs(design.refs, page.refs)`: media, collections, categories and links keyed by `refKey`, with the page winning on conflict. `mergeRefs` is exported from `@calibra/composer`. Without the merge, page images and links would render empty.
+- **Refs are merged too.** The render path and the editor build one `ResolvedDesign` whose `refs` are `mergeRefs(design.refs, page.refs)`: media, collections, categories and links keyed by `refKey`, with the page winning on conflict. `mergeRefs` is exported from `@raayti/composer`. Without the merge, page images and links would render empty.
 
 ---
 
-## 4. Composer package (`@calibra/composer`)
+## 4. Composer package (`@raayti/composer`)
 
 ### 4.1 Page document
 
@@ -408,7 +408,7 @@ Other rules:
 
 ---
 
-## 5. Links (`@calibra/links` + API `services/links`)
+## 5. Links (`@raayti/links` + API `services/links`)
 
 ### 5.1 Kind
 
@@ -648,7 +648,7 @@ Helpers (all busts run after commit through `bustAfterCommit`):
 Proxy step (`lib/content-page/proxy-pages.ts`, called from `proxy.ts` after tenant resolution and next-intl, before `buildTemplateRewrite`). It runs only when the first segment after the locale is `pages` and there is exactly one more segment:
 
 1. `raw` = that segment, percent-decoded **once** (on failure → 404).
-2. **Composer frame** (`x-calibra-composer: frame` set by the proxy itself, the existing rules): if `raw` matches `PAGE_ID_PATTERN`, rewrite to the internal `/pages/{id}`. The route validates the editor session and renders the draft. Without a valid session the route renders the **live** version or 404, never a draft. Nothing else happens in frame mode.
+2. **Composer frame** (`x-raayti-composer: frame` set by the proxy itself, the existing rules): if `raw` matches `PAGE_ID_PATTERN`, rewrite to the internal `/pages/{id}`. The route validates the editor session and renders the draft. Without a valid session the route renders the **live** version or 404, never a draft. Nothing else happens in frame mode.
 3. `index` = the page index for the tenant, from an in-process cache (60 s, at most 1 entry per tenant, 200 tenants LRU) that is dropped by a `t:{slug}:pages` or `t:{slug}` bust, with the same mechanism as the tenant lookup cache. On a miss, `GET /storefront/pages/index`. On an outage with nothing cached the proxy answers 503 with `Retry-After: 30`. A stale entry may serve for up to 24 h.
 4. Resolution, **exact matches only**:
    - `raw` equals a current slug → rewrite to the internal `/pages/{id}` (the visitor's URL is unchanged).
@@ -668,7 +668,7 @@ Route flow (shared helper `lib/content-page/load.ts`):
 4. Bazaar renders `withPageComposition(publishedDesign, page.document.page)` with `refs = mergeRefs(design.refs, page.refs)` as the `ResolvedDesign`, then `<Zone page="content" zone="main" …>`. The site footer comes from the layout's `SiteFooter`, as on every page.
 5. **Locale fallback**: en without `has_en` renders fa content, and the content region gets `lang="fa" dir="rtl"`. The chrome stays en. `has_en` needs an English title **and** English copy in the live version (`shop_page_versions.has_en`, computed with `pageHasLocaleContent` at publish): typing an English title in the admin alone never puts a Persian body on an English URL, canonical or sitemap entry.
 
-- Lint (`calibra/public-loader-shape`, `calibra/no-request-api-in-cache`) applies to the loaders.
+- Lint (`raayti/public-loader-shape`, `raayti/no-request-api-in-cache`) applies to the loaders.
 - `quota.mjs` additionally keeps status 300–399 route values local-only (`isLocalRender`). The proxy design above produces none of these, but other routes can.
 
 ### 7.2 Metadata, SEO and structured data
@@ -720,7 +720,7 @@ Sitemap and robots:
 
 Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts/*`, `bazaar/shell/footer.tsx`, `lib/footer.ts` and the localized-field files from `feat/composer-i18n-fields` at zero or a minimum, because other branches own them. New code goes in new files.
 
-- **Entry**: `/__editor/start` and `/__editor` accept `page=home|product|listing|page:<id>`. One shared `parseDesignTarget` in **`@calibra/shared/composer-target`** replaces the two `PAGES` arrays in web and the two in admin. It returns `{ kind: "fixed", key } | { kind: "page", id } | null`, and it is a pure helper with tests.
+- **Entry**: `/__editor/start` and `/__editor` accept `page=home|product|listing|page:<id>`. One shared `parseDesignTarget` in **`@raayti/shared/composer-target`** replaces the two `PAGES` arrays in web and the two in admin. It returns `{ kind: "fixed", key } | { kind: "page", id } | null`, and it is a pure helper with tests.
 - **BFF** (`runtime/bff.ts`): add every composer pages route in §6.2. The page `PUT` limit is `PAGE_JSON_LIMIT = 220 KB`. Publish, discard and restore get 4 KB. Create gets 2 KB.
 - **Page target** (new `state/page-target.ts`):
   - The store gains `pageTarget: { id, revision, hash, hasUnpublished, meta } | null`.
@@ -744,7 +744,7 @@ Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts
   - When the page is `hidden`, the dialog says "This page is hidden on your store". The primary action is **"Publish and show"** (`show: true`), and the secondary one is "Publish, keep hidden".
   - `publishIssues` and `E_PAGE_NOT_PUBLISHABLE` issues show as jump-links that switch the text locale first (§4.5).
   - "Publish later" with a Jalali date and time (Should).
-- **Versions, history and discard** are scoped to the current target (`versions-ui` takes a `target` prop). A page version preview is `/pages/{id}?_cmp=frame&_cmpv={vid}&_cmpt=page`. **`proxy.ts` plumbs `_cmpt`** into a new `x-calibra-composer-version-target` header next to `COMPOSER_VERSION_HEADER` (same rules: frame mode, editor cookie, always overwritten, value `page` or empty), and the page route reads the version from `GET composer/pages/{id}/versions/{vid}`.
+- **Versions, history and discard** are scoped to the current target (`versions-ui` takes a `target` prop). A page version preview is `/pages/{id}?_cmp=frame&_cmpv={vid}&_cmpt=page`. **`proxy.ts` plumbs `_cmpt`** into a new `x-raayti-composer-version-target` header next to `COMPOSER_VERSION_HEADER` (same rules: frame mode, editor cookie, always overwritten, value `page` or empty), and the page route reads the version from `GET composer/pages/{id}/versions/{vid}`.
 - **Hints** (`editor/hints-ui/collect.ts` passes the `contentPage` meta):
   - `empty_page`, `placeholder_left`, `legal_review`;
   - `missing_seo_description` (action: open the admin page settings in a new tab);
@@ -793,7 +793,7 @@ Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts
   - **Linked from**: `references`.
 - **Saving**: a discrete Save (react-hook-form). The visibility switch is the only settle-then-persist control.
 - **Header actions**: Edit in Composer, View, Duplicate, Trash. Trash and hide show the `references` warning (Should).
-- **Composer launch**: `components/composer/customize-shop.tsx` and `app/api/composer/launch/route.ts` validate `page` through `parseDesignTarget` from `@calibra/shared/composer-target`.
+- **Composer launch**: `components/composer/customize-shop.tsx` and `app/api/composer/launch/route.ts` validate `page` through `parseDesignTarget` from `@raayti/shared/composer-target`.
 - **Data hooks** in `lib/queries/pages.ts`: `usePagesList`, `usePageCounts`, `usePage`, `usePagePresets`, `useSlugCheck`, `useCreatePage`, `useUpdatePage`, `usePageVisibility`, `useDuplicatePage`, `useTrashPage`, `useRestorePage`, `useDeletePage`, `useCreateRecommended`, `usePageReferences`. All of them go through `apiGet` / `apiMutate` and are typed by the SDK admin schemas.
 - **Copy**: the namespace `messages/{fa,en}.json` `Pages.*`. Tech terms stay in English (`SEO`, `URL`; slug is shown as «نشانی (slug)»).
 - Base UI first, panel-kit primitives, dense design.
@@ -806,7 +806,7 @@ Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts
 2. `storefront_designs` does not change, and the design schema stays 2.
 3. `composer_handoff_tokens.page varchar(24)` already fits `page:` + 18 digits, so no widening is needed.
 4. Existing footer `path` links (`/about`, `/faq`) stay as they are and are fixed through the `path_link_to_page` hint. No data is rewritten silently.
-5. OpenAPI: `admin.v1.yaml`, `storefront.v1.yaml` + `paths/pages/*`, `paths/composer/pages*` and the schemas → `node ace check:api-docs` → `pnpm --filter @calibra/sdk codegen`.
+5. OpenAPI: `admin.v1.yaml`, `storefront.v1.yaml` + `paths/pages/*`, `paths/composer/pages*` and the schemas → `node ace check:api-docs` → `pnpm --filter @raayti/sdk codegen`.
 
 ---
 
@@ -938,7 +938,7 @@ Merge order is **CORE first**, on branch `feat/pages-core`. ADMIN (`feat/pages-a
 
 **C1 (the contracts commit, which lands first). All package code here is fully implemented and tested. Only API behaviour may be stubbed.**
 - links: the `shop_page` kind type and registry entry (no double encoding, §5.1); `page-slug.ts` complete (`normalizePageSlug`, `isValidPageSlug`, `nextFreeSlug`, `pageSlugPath`, `PAGE_SLUG_MAX`, `RESERVED_PAGE_SLUGS`, `PAGES_SEGMENT`, `PAGE_ID_PATTERN`) with tests.
-- shared: `@calibra/shared/composer-target` `parseDesignTarget`, with tests.
+- shared: `@raayti/shared/composer-target` `parseDesignTarget`, with tests.
 - composer, complete with tests:
   - from `core/page.ts`: `CONTENT_PAGE`, `defaultPageDocument`, `validatePageDocument`, `validatePageDesign`, `normalizePageDocument`, `publishIssues`, `pageExcerpt`, `faqEntries`, `withPageComposition`, `splitPageComposition`, `mergeRefs`, `linkRefKeys`, `hasScheduledSlides`;
   - `tolerateMissingLinks` on `validateDesign`;
@@ -961,8 +961,8 @@ After C1, signatures, schemas and message keys do not change without notice to t
 
 Everything in §8, against:
 - the SDK admin schemas `AdminPageSummary`, `AdminPage`, `AdminPageCounts`, `AdminPagePreset`, `AdminPageCreate`, `AdminPageUpdate`, `AdminPageVisibility`, `AdminPageRecommendedResult`, `PageSlugCheck`, `PageReference`, `ComposerLocalizedText`, `ComposerMediaRef`;
-- `normalizePageSlug`, `isValidPageSlug`, `pageSlugPath` and `PAGE_SLUG_MAX` from `@calibra/links`;
-- `parseDesignTarget` from `@calibra/shared/composer-target`, and the handoff `page:<id>`;
+- `normalizePageSlug`, `isValidPageSlug`, `pageSlugPath` and `PAGE_SLUG_MAX` from `@raayti/links`;
+- `parseDesignTarget` from `@raayti/shared/composer-target`, and the handoff `page:<id>`;
 - the error codes `E_PAGE_*` from §6.3;
 - the namespaces `Nav.onlineStore`, `Nav.pages`, `Pages.*`, `LinkPicker.kinds.shop_page`.
 
@@ -973,8 +973,8 @@ ADMIN does not touch `apps/web`, the API or any package.
 Everything in §7, in two milestones: **W1** storefront (proxy resolution, routes, renderers, metadata, JSON-LD, sitemap and robots, `quota.mjs`, probes), then **W2** editor. It works against:
 - the SDK storefront schemas `StorefrontPageIndex`, `StorefrontPageSitemap`, `StorefrontPage`, `StorefrontBusinessAddress`, `ComposerPageSummary`, `ComposerPageCreate`, `ComposerPageDraft`, `ComposerPageDraftWrite`, `ComposerPageSaveResult`, `ComposerPagePublish`, `ComposerPagePublishResult`, `ComposerPageVersion`, `ComposerPageVersionDetail`, `PageDocument`, `ComposerResolvedRefs`;
 - the package exports `CONTENT_PAGE`, `withPageComposition`, `splitPageComposition`, `mergeRefs`, `normalizePageDocument`, `publishIssues`, `pageExcerpt`, `faqEntries`, `richPlainText`, `richFromProseMirror`, `richToProseMirror`, `checkRichRun`, the `RichDoc` / `FaqItem` types, `pageDefinitionOf`;
-- from `@calibra/links`: `normalizePageSlug`, `pageSlugPath`, `PAGE_ID_PATTERN`, `PAGES_SEGMENT`;
-- `parseDesignTarget` from `@calibra/shared/composer-target`;
+- from `@raayti/links`: `normalizePageSlug`, `pageSlugPath`, `PAGE_ID_PATTERN`, `PAGES_SEGMENT`;
+- `parseDesignTarget` from `@raayti/shared/composer-target`;
 - the web tag kinds `pages`, `page`, `pagerefs`, `sitemap` (already in `tags.ts` from C1) plus webhook acceptance;
 - the error codes `E_PAGE_TRASHED`, `E_PAGE_NOT_FOUND`, `E_PAGE_NOT_PUBLISHABLE`, `E_PAGE_TITLE_REQUIRED`, `E_COMPOSER_*`;
 - the namespaces `messages/composer/*/sections-content.json`, `editor.json composer.pages.*`, `links.json kinds.shop_page`, `messages/bazaar/*/pages.json`, `ContentPage.*`.
@@ -993,7 +993,7 @@ The FAQ list-row follows the fallback in §7.4 if `feat/composer-i18n-fields` ha
 
 ### Shared done-gate (each stream)
 
-`pnpm run lint && pnpm run format && pnpm run typecheck`; unit tests for web, admin, platform, composer, lint, links and shared; `pnpm run build`; Japa; `node ace check:api-docs`; `pnpm --filter @calibra/sdk codegen:check`.
+`pnpm run lint && pnpm run format && pnpm run typecheck`; unit tests for web, admin, platform, composer, lint, links and shared; `pnpm run build`; Japa; `node ace check:api-docs`; `pnpm --filter @raayti/sdk codegen:check`.
 
 ---
 
@@ -1021,7 +1021,7 @@ Findings from the adversarial review of revision 1, each checked against `d2cc7b
 | 14 | Redirect loops; in-stream redirects are not real 301s | **Accepted** | Redirects happen in the proxy (before streaming) with `max-age=86400`, and a probe asserts the real statuses (§2.3, §7.1). |
 | 15 | Double shop name in the title | **Accepted** | Plain page title, with `{ absolute }` for overrides, and a test (§7.2). |
 | 16 | Wrong schema names, `revision`, inline counts | **Accepted** | The real component names, `base_revision` everywhere, and `GET pages/counts` → `AdminPageCounts`, following `coupons-counts` (§6.2, §6.3). |
-| 17 | Workstream holes | **Accepted** | C1 ships all package code complete and tested. `tags.ts` moved to C1. An FAQ list fallback is defined. The target parsing moved to `@calibra/shared/composer-target` (§11, §7.4). |
+| 17 | Workstream holes | **Accepted** | C1 ships all package code complete and tested. `tags.ts` moved to C1. An FAQ list fallback is defined. The target parsing moved to `@raayti/shared/composer-target` (§11, §7.4). |
 | 18a | Default-template shops cannot make eNamad pages | **Accepted as an owner decision** | Stated explicitly with the text-only option, which is not built unless the owner chooses it (§1.1). |
 | 18b | `contact_details` on default would throw in `resolveDesign` | **Accepted** | The default tree skips `contact_details` (§7.3). |
 | 18c | A second postcode contradicts the single source | **Accepted** | The address and postcode come from General settings `store_address` through `business_address`. The footer `postal_code` Should is dropped (§4.3). |

@@ -42,7 +42,7 @@ const COLUMNS = {
 };
 
 /**
- * Resolve a tenant by the `X-Calibra-Tenant` reference, which the web/admin BFFs set to the numeric
+ * Resolve a tenant by the `X-Raayti-Tenant` reference, which the web/admin BFFs set to the numeric
  * tenant id, the slug, or — for a custom-domain storefront the BFF can't map to a slug itself — the
  * verbatim hostname. A ref containing a dot is treated as a custom domain and resolved through
  * `tenant_domains`; everything else is an id (all digits) or a slug. Short-TTL cached + tagged so

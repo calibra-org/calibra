@@ -1,5 +1,5 @@
 import { BaseSchema } from "@adonisjs/lucid/schema";
-import { type EntityKind, LINK_VERSION, type LinkValue, parseLinkInput } from "@calibra/links";
+import { type EntityKind, LINK_VERSION, type LinkValue, parseLinkInput } from "@raayti/links";
 
 /** Where a pasted slug of each kind is looked up (`<table>.<slug column>` → `<id column>`). */
 /** Kinds with a slug table at this migration's point in history (`shop_page` came later). */
@@ -13,7 +13,7 @@ const SLUG_TABLES: Partial<Record<EntityKind, { table: string; id: string }>> = 
 
 /**
  * Structured banner links. Merchandising banners stored their link as a raw string (`/category/253`,
- * `/deals`, `https://…`); the storefront now resolves a structured link (`@calibra/links`) to the
+ * `/deals`, `https://…`); the storefront now resolves a structured link (`@raayti/links`) to the
  * target's current localized URL, so a renamed category never breaks a banner and a deleted one
  * drops the link instead of leading to a 404.
  *

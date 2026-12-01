@@ -1,6 +1,5 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
 import {
     closestCenter,
     DndContext,
@@ -18,6 +17,7 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";

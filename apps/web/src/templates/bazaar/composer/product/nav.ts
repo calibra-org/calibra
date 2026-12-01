@@ -1,4 +1,4 @@
-import type { SectionInstance } from "@calibra/composer";
+import type { SectionInstance } from "@raayti/composer";
 
 /** One entry of the product page's sticky in-page tabs. */
 export interface PdpNavEntry {

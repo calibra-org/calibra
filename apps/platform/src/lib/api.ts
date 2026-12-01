@@ -1,5 +1,5 @@
 import "server-only";
-import { createApiClient } from "@calibra/sdk";
+import { createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 
 import { getSession } from "./auth";

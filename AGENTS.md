@@ -2,7 +2,7 @@
 
 Single source of truth for AI coding agents (Codex, Claude Code, Cursor, Aider, …) working anywhere in this repository. Rules here are repo-wide. Rules that are only true inside one package or app live in that scope's own `AGENTS.md` and are loaded automatically when an agent works in that directory.
 
-This is **Calibra's commerce baseline** — the agency clones this repo as the starting point for each client's e-commerce build. Brand strings (`Site.name`, taglines, theme palette) are placeholders the agency fork-and-renames per client.
+This is **Raayti**, a multi-tenant commerce platform: the console and API on raayti.ir, each shop's storefront on `<slug>.raayti.com` or its own domain.
 
 ## Monorepo map
 
@@ -11,11 +11,11 @@ This is **Calibra's commerce baseline** — the agency clones this repo as the s
 - `apps/api/` — AdonisJS 7 backend (Lucid ORM on Postgres, VineJS validators, Japa tests, `@adonisjs/i18n`). Source of truth for products / orders / customers / auth. Run via Docker.
 - `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).
 - `packages/shared/` — shared **utilities and types only** (cn helper, locale registry). **Not** UI components — the storefront and admin use different design languages by design.
-- `packages/composer/` — `@calibra/composer`: the storefront Composer's template-agnostic rules (design document, registry contract, field kinds, validator, commands, hints) and each composable template's manifest (`@calibra/composer/bazaar`). Built to `dist` (the API imports it at runtime). Used by `api` and `web` only. See [`packages/composer/AGENTS.md`](packages/composer/AGENTS.md) and [`apps/web/docs/composer.md`](apps/web/docs/composer.md).
-- `packages/links/` — `@calibra/links`: the shop's link model (structured, versioned links that resolve to the target's current localized URL at render time), the kind registry, Persian-aware search folding + ranking, and the link picker's shared list / keyboard / search logic. Built to `dist` (the API imports it). Used by `api`, `web`, `admin` and `composer`. See [`packages/links/AGENTS.md`](packages/links/AGENTS.md) — including how to add a link kind.
+- `packages/composer/` — `@raayti/composer`: the storefront Composer's template-agnostic rules (design document, registry contract, field kinds, validator, commands, hints) and each composable template's manifest (`@raayti/composer/bazaar`). Built to `dist` (the API imports it at runtime). Used by `api` and `web` only. See [`packages/composer/AGENTS.md`](packages/composer/AGENTS.md) and [`apps/web/docs/composer.md`](apps/web/docs/composer.md).
+- `packages/links/` — `@raayti/links`: the shop's link model (structured, versioned links that resolve to the target's current localized URL at render time), the kind registry, Persian-aware search folding + ranking, and the link picker's shared list / keyboard / search logic. Built to `dist` (the API imports it). Used by `api`, `web`, `admin` and `composer`. See [`packages/links/AGENTS.md`](packages/links/AGENTS.md) — including how to add a link kind.
 - `packages/panel-kit/` — shared **token-driven base primitives** for the two shadcn operator panels (`apps/admin` + `apps/platform`) only. Source-only, headless: the look comes from each app's `globals.css` tokens. `apps/web` never imports it. See the carve-out under "Share duplicated patterns".
 - `toolings/typescript/` — shared `tsconfig` presets.
-- `toolings/lint/` — custom oxlint rules (`@calibra/lint`) that enforce the invariants stated here. See [`toolings/lint/README.md`](toolings/lint/README.md).
+- `toolings/lint/` — custom oxlint rules (`@raayti/lint`) that enforce the invariants stated here. See [`toolings/lint/README.md`](toolings/lint/README.md).
 
 Scope-specific contracts (read these before authoring inside the scope):
 
@@ -69,7 +69,7 @@ When an agent (Codex, Claude Code, Cursor, …) is investigating a running spin,
 ```sh
 just spin-status-json           # machine-readable health report — pipe into jq
 just spin-list-json             # every spin (worktree + local) as JSON
-just spin-url grafana           # → https://grafana.local.calibra.localhost:13xxx/  (just the URL)
+just spin-url grafana           # → https://grafana.local.raayti.localhost:13xxx/  (just the URL)
 just spin-url api               # → http://localhost:13xxx/  (api host port)
 just spin-logs api.ndjson       # → absolute path; agent picks tail / jq / less
 just spin-metrics               # raw /metrics body — pipe into grep
@@ -100,11 +100,11 @@ When **logic** or **types** duplicate across `apps/web` and `apps/admin`, extrac
 
 When **UI components** look similar across `web` and `admin`, **do not** extract — the two surfaces deliberately use different design languages. The storefront is warm + marketing-grade; the admin is dense + data-first. Sharing a `Button` would force both into the lowest common denominator. Each app keeps its own components even at the cost of duplication.
 
-**Carve-out — the two operator panels share base primitives via [`@calibra/panel-kit`](packages/panel-kit).** The rule above is about `web` ↔ `admin` (genuinely divergent design languages). It does **not** apply between the two shadcn operator panels, `apps/admin` and `apps/platform`: their base primitives (`Button`, `Input`, `Dialog`, `Table`, the icon registry, …) are headless and token-driven — appearance comes 100% from each app's `globals.css` token values (`bg-background`, `text-foreground`, `bg-primary`, `ring-ring`, …), never from hardcoded colors in the primitive. The *same* primitive therefore renders admin-styled in admin and platform-styled in platform. So you **share the primitive and diverge the tokens + the composed components** (`Sidebar`, `StatCard`, the screens). Rules:
+**Carve-out — the two operator panels share base primitives via [`@raayti/panel-kit`](packages/panel-kit).** The rule above is about `web` ↔ `admin` (genuinely divergent design languages). It does **not** apply between the two shadcn operator panels, `apps/admin` and `apps/platform`: their base primitives (`Button`, `Input`, `Dialog`, `Table`, the icon registry, …) are headless and token-driven — appearance comes 100% from each app's `globals.css` token values (`bg-background`, `text-foreground`, `bg-primary`, `ring-ring`, …), never from hardcoded colors in the primitive. The *same* primitive therefore renders admin-styled in admin and platform-styled in platform. So you **share the primitive and diverge the tokens + the composed components** (`Sidebar`, `StatCard`, the screens). Rules:
 
 - Panel-kit primitives stay **token-only** — never a hex/HSL literal in `packages/panel-kit`. The per-panel look lives in each app's `globals.css` + that app's composed components, not in a forked primitive.
-- **`apps/web` never imports `@calibra/panel-kit`** — it is pure Tailwind (no shadcn) and stays out. The package is for the operator panels only.
-- Each consuming panel lists `@calibra/panel-kit` in `transpilePackages` (the package ships raw TS source; Tailwind v4 scans the compiled output — there is no `@source` directive).
+- **`apps/web` never imports `@raayti/panel-kit`** — it is pure Tailwind (no shadcn) and stays out. The package is for the operator panels only.
+- Each consuming panel lists `@raayti/panel-kit` in `transpilePackages` (the package ships raw TS source; Tailwind v4 scans the compiled output — there is no `@source` directive).
 - Admin-only heavy primitives that depend on app-local modules (`data-grid`, `date-picker`, `combobox`, `rich-text-editor`, …) stay in `apps/admin`; only the neutral intersection moves to panel-kit.
 
 ## Sub-agents: read-parallel, write-serial
@@ -131,9 +131,9 @@ This repo is **pnpm-only**. Never run `npm install` / `npm i` / `npm add` — th
 
 ## i18n across the stack
 
-- **Storefront + admin frontends** default to Persian (`fa`), with English as a secondary toggle. Locale list is shared via `@calibra/shared/i18n`; each app sets its own `defaultLocale` in its `routing.ts`. RTL flips automatically through `<html dir>` + Tailwind v4 logical utilities (`ms-*` / `me-*` / `text-start`).
+- **Storefront + admin frontends** default to Persian (`fa`), with English as a secondary toggle. Locale list is shared via `@raayti/shared/i18n`; each app sets its own `defaultLocale` in its `routing.ts`. RTL flips automatically through `<html dir>` + Tailwind v4 logical utilities (`ms-*` / `me-*` / `text-start`).
 - **API backend** (AdonisJS) reads the active locale from the `Accept-Language` request header (set by the SDK from `useLocale()`). Translation catalogs live in `apps/api/resources/lang/{en,fa}/messages.json`. Code, logs, and schema stay in English; only user-facing strings are translated.
-- **The SDK** (`@calibra/sdk`) forwards the locale automatically when the consuming app passes `locale: useLocale()` to `createApiClient`. Server-side wrappers (e.g. `apps/admin/src/lib/api.ts`) do this already — use them instead of constructing the client manually.
+- **The SDK** (`@raayti/sdk`) forwards the locale automatically when the consuming app passes `locale: useLocale()` to `createApiClient`. Server-side wrappers (e.g. `apps/admin/src/lib/api.ts`) do this already — use them instead of constructing the client manually.
 
 ## Settle-then-persist mutations
 
@@ -203,11 +203,13 @@ Apply exactly one label: `Type - Feature` for new capability, `Type - Bug` for c
 The toolchain is **oxc**: [`oxlint`](https://oxc.rs) for linting, `oxfmt` for formatting. There is no ESLint, no Prettier, and no Biome — `eslint` appears only as a devDependency of `toolings/lint`, where it supplies `RuleTester` for the custom rules' unit tests.
 
 ```sh
-pnpm lint          # oxlint (incl. @calibra/lint rules) + sherif workspace lint
+pnpm lint          # oxlint (incl. @raayti/lint rules) + sherif workspace lint + old-brand residue check
 pnpm lint:fix      # oxlint --fix
 pnpm format        # oxfmt --check
 pnpm format:fix    # oxfmt
 ```
+
+The residue check (`lint:brand`) runs `node scripts/rebrand-raayti.mjs --check` and fails on any leftover of the product's old name. Run the codemod itself (`node scripts/rebrand-raayti.mjs`) to fix a hit; see [`docs/rebrand-raayti.md`](docs/rebrand-raayti.md).
 
 Configuration lives in [`.oxlintrc.json`](.oxlintrc.json) and [`.oxfmtrc.json`](.oxfmtrc.json). `oxfmt` also sorts imports, so there is no separate organize-imports step.
 
@@ -219,7 +221,7 @@ Configuration lives in [`.oxlintrc.json`](.oxlintrc.json) and [`.oxfmtrc.json`](
 
 The line, block, and JSX (`{/* … */}`) comment forms all work. A suppression without a reason after `--` is not acceptable — the reason is the entire point, and review should reject one that only restates the rule name.
 
-**Repo-specific rules** live in `toolings/lint` and are scoped per directory in `.oxlintrc.json` `overrides`. They encode invariants this file states in prose but that nothing else checks: semantic colour tokens, RTL-safe logical utilities, icons through the `#/icons` proxy, `apps/web` staying out of `@calibra/panel-kit`, and SDK clients being constructed only in `lib/api.ts`. Add a rule rather than a review checklist whenever an invariant fails silently at runtime — the README explains the shape.
+**Repo-specific rules** live in `toolings/lint` and are scoped per directory in `.oxlintrc.json` `overrides`. They encode invariants this file states in prose but that nothing else checks: semantic colour tokens, RTL-safe logical utilities, icons through the `#/icons` proxy, `apps/web` staying out of `@raayti/panel-kit`, and SDK clients being constructed only in `lib/api.ts`. Add a rule rather than a review checklist whenever an invariant fails silently at runtime — the README explains the shape.
 
 Some rules ship at `warn` because existing call sites predate them. A warning is a backlog item, not a licence: do not add new violations of a warned rule.
 
@@ -227,7 +229,7 @@ Some rules ship at `warn` because existing call sites predate them. A warning is
 
 - Never write inline `//` comments in code; use JSDoc (`/** … */`) blocks instead. Keep `TODO` / `FIXME` / `HACK` / `NOTE` tags and lint or TS pragmas as `//` — those are the exceptions.
 - Don't write deeply-nested ternary chains. Two-level cascades (`a ? x : b ? y : z`) are fine inline. Three-level or deeper cascades go in a named helper with early-return `if`/`else` branches — the helper reads like a decision table and accepts new branches cleanly.
-- Frontend styling is **Tailwind v4** across both apps. No CSS-in-JS, no Stylex. Compose classes with `cn()` from `@calibra/shared`. `lucide-react` is allowed for icons.
+- Frontend styling is **Tailwind v4** across both apps. No CSS-in-JS, no Stylex. Compose classes with `cn()` from `@raayti/shared`. `lucide-react` is allowed for icons.
 - **Storefront (`apps/web`) stays pure Tailwind** — no shadcn, no Radix, no class-variance-authority. Components are written by hand.
 - **Admin (`apps/admin`) uses shadcn/ui** (New York style) for primitives. Class-variance-authority + `@radix-ui/*` ship as a result. The admin and storefront are intentionally different design languages — this asymmetry is the rule, not a temporary state.
 

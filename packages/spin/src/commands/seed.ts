@@ -7,7 +7,7 @@ import { log } from "../log";
 
 /**
  * Re-run the database seeder on demand (`MainSeeder`, provisioning the demo tenants). Always runs
- * on the BYPASSRLS `postgres_admin` connection — seeding on the RLS-enforced `calibra_app` role
+ * on the BYPASSRLS `postgres_admin` connection — seeding on the RLS-enforced `raayti_app` role
  * silently writes zero rows and leaves shops empty.
  */
 export async function runSeed(slug: string): Promise<void> {

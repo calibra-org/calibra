@@ -1,5 +1,5 @@
-import type { StorefrontSchemas } from "@calibra/sdk";
-import type { MoneyFormatConfig } from "@calibra/shared/money";
+import type { StorefrontSchemas } from "@raayti/sdk";
+import type { MoneyFormatConfig } from "@raayti/shared/money";
 
 export type CurrencyConfig = StorefrontSchemas["schemas"]["CurrencyConfig"];
 

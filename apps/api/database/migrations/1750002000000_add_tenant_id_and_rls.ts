@@ -9,8 +9,8 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
  *     `app.current_tenant` GUC.
  *
  * `FORCE` subjects even the table owner to the policy — the only ways to bypass are a superuser or a
- * `BYPASSRLS` role (`calibra_admin`, used by migrations/seeders/worker). The runtime role
- * (`calibra_app`, NOBYPASSRLS) is always filtered. `current_setting('app.current_tenant', true)`
+ * `BYPASSRLS` role (`raayti_admin`, used by migrations/seeders/worker). The runtime role
+ * (`raayti_app`, NOBYPASSRLS) is always filtered. `current_setting('app.current_tenant', true)`
  * returns NULL when unset, so the predicate is false and an un-scoped query returns ZERO rows —
  * fail-closed, never another tenant's data.
  *

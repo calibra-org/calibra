@@ -1,5 +1,5 @@
-import { normalizePageSlug, PAGE_SLUG_MAX, PAGES_SEGMENT, pageSlugPath, pageSlugProblem } from "@calibra/links";
-import type { Locale } from "@calibra/shared/i18n";
+import { normalizePageSlug, PAGE_SLUG_MAX, PAGES_SEGMENT, pageSlugPath, pageSlugProblem } from "@raayti/links";
+import type { Locale } from "@raayti/shared/i18n";
 
 import type { StatusTone } from "#/components/StatusBadge";
 import { ProxyError } from "#/lib/queries/api-client";
@@ -60,7 +60,7 @@ export type SlugState =
     | { kind: "history" };
 
 /**
- * Folds the local rules (`pageSlugProblem` from `@calibra/links`, the same code the API runs) and
+ * Folds the local rules (`pageSlugProblem` from `@raayti/links`, the same code the API runs) and
  * the debounced `slug-check` answer into one state. A local problem wins without waiting on the
  * network; a check for another slug (the typed value moved on) counts as still checking.
  */

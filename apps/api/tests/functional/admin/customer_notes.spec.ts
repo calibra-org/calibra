@@ -6,7 +6,7 @@ import { truncatePhase03Tables } from "#tests/helpers/db";
 
 async function createAdmin() {
     const user = await User.create({
-        email: "admin@calibra.dev",
+        email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",
@@ -37,7 +37,7 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
 
     test("non-admin user gets 403", async ({ client }) => {
         const user = await User.create({
-            email: "u@calibra.dev",
+            email: "u@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -66,7 +66,7 @@ test.group("/api/v1/admin/customers/:customer_id/notes", (group) => {
         list.assertAgainstApiSpec();
         assert.equal(list.body().data.length, 1);
         assert.equal(list.body().data[0].body, "first contact recorded");
-        assert.equal(list.body().data[0].author?.email, "admin@calibra.dev");
+        assert.equal(list.body().data[0].author?.email, "admin@raayti.dev");
 
         const update = await client
             .patch(`/api/v1/admin/customers/${customer.id}/notes/${noteId}`)

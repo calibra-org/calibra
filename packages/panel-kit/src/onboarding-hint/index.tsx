@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
@@ -8,7 +8,7 @@ import { Button } from "../button";
 import { Card, CardContent } from "../card";
 import { type LucideIcon, X } from "../icons";
 
-const STORAGE_PREFIX = "calibra.hints.";
+const STORAGE_PREFIX = "raayti.hints.";
 
 /**
  * Reads the dismissal state for a hint id from localStorage. SSR-safe (returns false during

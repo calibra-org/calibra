@@ -1,7 +1,7 @@
 "use client";
 
-import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import {
     ChevronsDownUp,
     ChevronsUpDown,

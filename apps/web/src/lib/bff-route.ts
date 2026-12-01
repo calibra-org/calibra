@@ -1,5 +1,5 @@
 import "server-only";
-import { isLocale, type Locale } from "@calibra/shared/i18n";
+import { isLocale, type Locale } from "@raayti/shared/i18n";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { fail } from "#/actions/result";

@@ -1,5 +1,5 @@
-import { applyCommand, type Command, type DesignDocument, type PageComposition } from "@calibra/composer";
-import { BAZAAR_MANIFEST } from "@calibra/composer/bazaar";
+import { applyCommand, type Command, type DesignDocument, type PageComposition } from "@raayti/composer";
+import { BAZAAR_MANIFEST } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

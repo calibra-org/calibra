@@ -24,10 +24,10 @@ export function uid(): string {
 /** Create the fixture operator and return a fresh `pat_` bearer. */
 export async function operatorToken(client: ApiClient): Promise<string> {
     await PlatformUser.firstOrCreate(
-        { email: "ops@calibra.dev" },
-        { email: "ops@calibra.dev", passwordHash: "Passw0rd1!", name: "Ops", role: "owner" },
+        { email: "ops@raayti.dev" },
+        { email: "ops@raayti.dev", passwordHash: "Passw0rd1!", name: "Ops", role: "owner" },
     );
-    const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@calibra.dev", password: "Passw0rd1!" });
+    const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
     return login.body().data.token.value as string;
 }
 

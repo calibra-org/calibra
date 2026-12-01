@@ -9,22 +9,22 @@ const nextConfig: NextConfig = {
     output: "standalone",
     reactStrictMode: true,
     /**
-     * `@calibra/shared` and `@calibra/panel-kit` ship as raw TS source — Next compiles them like
+     * `@raayti/shared` and `@raayti/panel-kit` ship as raw TS source — Next compiles them like
      * any local file via `transpilePackages`, and `@tailwindcss/postcss` then scans the compiled
      * output for utility classes. This is the whole mechanism that styles panel-kit primitives;
      * there is no `@source` directive. Drop panel-kit here and its primitives render unstyled.
      */
-    transpilePackages: ["@calibra/shared", "@calibra/panel-kit"],
+    transpilePackages: ["@raayti/shared", "@raayti/panel-kit"],
     /**
      * Allow dev-server cross-origin requests from the per-spin Caddy hostname. The control plane is
-     * a single global host (NOT per-tenant), reached at `console.<slug>.calibra.localhost:<caddyHttps>`
+     * a single global host (NOT per-tenant), reached at `console.<slug>.raayti.localhost:<caddyHttps>`
      * in a spin and `console.localhost:<port>` directly. Next's glob `*` matches one dot-less label,
-     * so `*.calibra.localhost` catches `console.calibra.localhost` and `*.*.calibra.localhost` catches
-     * `console.<slug>.calibra.localhost`. `NEXT_DEV_ALLOWED_ORIGINS` (emitted by spin) is merged in.
+     * so `*.raayti.localhost` catches `console.raayti.localhost` and `*.*.raayti.localhost` catches
+     * `console.<slug>.raayti.localhost`. `NEXT_DEV_ALLOWED_ORIGINS` (emitted by spin) is merged in.
      */
     allowedDevOrigins: [
-        "*.calibra.localhost",
-        "*.*.calibra.localhost",
+        "*.raayti.localhost",
+        "*.*.raayti.localhost",
         "console.localhost",
         ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
             .map((s) => s.trim())

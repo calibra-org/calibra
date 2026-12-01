@@ -36,7 +36,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
                     <span className="grid size-6 place-items-center rounded-md bg-primary font-bold text-primary-foreground text-xs">
                         DS
                     </span>
-                    Calibra Admin Design System
+                    Raayti Admin Design System
                 </Link>
                 <div className="flex items-center gap-3 text-muted-foreground text-xs">
                     <span>{PRIMITIVES.length} primitives</span>

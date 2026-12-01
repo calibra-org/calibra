@@ -22,7 +22,7 @@ test.group("i18n: errors render in the requested locale", () => {
 
     test("non-admin on an admin route gets the Persian 403 message by default", async ({ client, assert }) => {
         const user = await User.create({
-            email: `i18n-plain-${Date.now()}@calibra.dev`,
+            email: `i18n-plain-${Date.now()}@raayti.dev`,
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",

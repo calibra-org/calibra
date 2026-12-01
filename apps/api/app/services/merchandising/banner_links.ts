@@ -1,4 +1,4 @@
-import { coerceLink, type LinkRef, type LinkValue, linkRef, resolveHref } from "@calibra/links";
+import { coerceLink, type LinkRef, type LinkValue, linkRef, resolveHref } from "@raayti/links";
 
 import type Banner from "#models/banner";
 import { currentTemplate, linkEntities } from "#services/links/link_service";

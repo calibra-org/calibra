@@ -1,8 +1,8 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
-import { pageDefinitionOf } from "@calibra/composer";
-import type { DesignTarget } from "@calibra/shared/composer-target";
+import { pageDefinitionOf } from "@raayti/composer";
+import type { DesignTarget } from "@raayti/shared/composer-target";
 import { Check, ChevronsUpDown, FilePlus2, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";

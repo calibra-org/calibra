@@ -392,10 +392,10 @@ export async function removeBulkCatalog(tenantId: number): Promise<number> {
                 })
                 .catch(() => undefined);
         }
-        /** Old demo photos: the bulk seed pool ("Calibra mock N") and `dev:demo-catalog-images` photos, once unreferenced. */
+        /** Old demo photos: the bulk seed pool ("Raayti mock N") and `dev:demo-catalog-images` photos, once unreferenced. */
         const rows = (await trx
             .from("media as m")
-            .where((q) => q.whereILike("m.alt", "Calibra mock %").orWhereRaw("jsonb_exists(m.attributes, 'dev_demo')"))
+            .where((q) => q.whereILike("m.alt", "Raayti mock %").orWhereRaw("jsonb_exists(m.attributes, 'dev_demo')"))
             .whereNotExists((q) => q.from("product_images as i").whereRaw("i.media_id = m.id"))
             .whereNotExists((q) => q.from("product_variations as v").whereRaw("v.image_media_id = m.id"))
             .whereNotExists((q) => q.from("product_categories as c").whereRaw("c.image_media_id = m.id"))
@@ -1597,7 +1597,7 @@ async function seedOrders(tenantId: number, prefix: string, orders: number, log:
     const customers = await admin
         .from("users")
         .where("tenant_id", tenantId)
-        .whereILike("email", "%@bulk.calibra.dev")
+        .whereILike("email", "%@bulk.raayti.dev")
         .count("* as n")
         .first();
     const users = Math.max(Number(customers?.n ?? 0), Math.ceil(orders * 0.75) + 20);

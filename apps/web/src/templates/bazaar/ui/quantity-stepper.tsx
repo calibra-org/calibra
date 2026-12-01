@@ -1,6 +1,6 @@
 "use client";
 
-import { directionFor, isLocale } from "@calibra/shared/i18n";
+import { directionFor, isLocale } from "@raayti/shared/i18n";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 

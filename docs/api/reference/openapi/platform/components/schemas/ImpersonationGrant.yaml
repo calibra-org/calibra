@@ -10,7 +10,7 @@ properties:
         type: string
         format: uri
         description: The tenant's admin panel URL to open with the impersonation token.
-        examples: ["https://aurora.admin.calibra.app"]
+        examples: ["https://aurora.admin.raayti.ir"]
 required:
     - token
     - admin_url

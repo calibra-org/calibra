@@ -1,5 +1,5 @@
 {
-    "name": "@calibra/admin",
+    "name": "@raayti/admin",
     "version": "0.0.0",
     "private": true,
     "type": "module",
@@ -17,15 +17,15 @@
     "dependencies": {
         "@adonisjs/transmit-client": "catalog:",
         "@base-ui/react": "catalog:",
-        "@calibra/links": "workspace:*",
-        "@calibra/panel-kit": "workspace:*",
-        "@calibra/sdk": "workspace:*",
-        "@calibra/shared": "workspace:*",
         "@dnd-kit/core": "catalog:",
         "@dnd-kit/modifiers": "catalog:",
         "@dnd-kit/sortable": "catalog:",
         "@dnd-kit/utilities": "catalog:",
         "@hookform/resolvers": "catalog:",
+        "@raayti/links": "workspace:*",
+        "@raayti/panel-kit": "workspace:*",
+        "@raayti/sdk": "workspace:*",
+        "@raayti/shared": "workspace:*",
         "@radix-ui/react-slot": "catalog:",
         "@tanstack/query-async-storage-persister": "catalog:",
         "@tanstack/react-query": "catalog:",
@@ -61,8 +61,8 @@
         "zod": "catalog:"
     },
     "devDependencies": {
-        "@calibra/typescript-config": "workspace:*",
         "@playwright/test": "catalog:",
+        "@raayti/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "catalog:",
         "@tanstack/react-query-devtools": "catalog:",
         "@types/d3-scale": "catalog:",

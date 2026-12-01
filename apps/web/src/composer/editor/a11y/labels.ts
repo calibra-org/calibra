@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConstraintReason, SectionInstance } from "@calibra/composer";
+import type { ConstraintReason, SectionInstance } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 

@@ -225,14 +225,14 @@ test.group("table_view runtime / relation joins", () => {
         const sql = buildSql(
             emptyQuery({
                 filter: {
-                    "user.email": { field: "user.email", op: "ilike", value: "%@calibra.dev" },
+                    "user.email": { field: "user.email", op: "ilike", value: "%@raayti.dev" },
                     /** Also adding a sort to confirm the same join is reused, not added twice. */
                 },
                 sort: { "user.email": { field: "user.email", dir: "asc" } },
             }),
         );
         assert.include(sql, `inner join "users"`);
-        assert.match(sql, /"users"\."email" ilike '%@calibra\.dev'/i);
+        assert.match(sql, /"users"\."email" ilike '%@raayti\.dev'/i);
         assert.match(sql, /order by "users"\."email" asc/i);
         /** Exactly one join keyword in the SQL — second filter on the same relation must not double-add. */
         const matches = sql.match(/inner join "users"/g) ?? [];

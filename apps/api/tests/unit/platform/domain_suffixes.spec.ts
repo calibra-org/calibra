@@ -20,11 +20,11 @@ test.group("Tenant domain suffixes", (group) => {
         for (const key of KEYS) env.set(key, saved[key] ?? "");
     });
 
-    test("falls back to the reference calibra.app hosts when unset", ({ assert }) => {
-        assert.equal(shopDomainSuffix(), "shops.calibra.app");
-        assert.equal(adminDomainSuffix(), "admin.calibra.app");
-        assert.equal(shopHostFor("aurora"), "aurora.shops.calibra.app");
-        assert.equal(adminUrlFor("aurora"), "https://aurora.admin.calibra.app");
+    test("falls back to the reference raayti.com / raayti.ir hosts when unset", ({ assert }) => {
+        assert.equal(shopDomainSuffix(), "raayti.com");
+        assert.equal(adminDomainSuffix(), "admin.raayti.ir");
+        assert.equal(shopHostFor("aurora"), "aurora.raayti.com");
+        assert.equal(adminUrlFor("aurora"), "https://aurora.admin.raayti.ir");
     });
 
     test("reads the configured suffixes and normalises case and stray dots", ({ assert }) => {

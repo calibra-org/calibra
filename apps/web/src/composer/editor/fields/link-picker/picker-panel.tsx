@@ -18,8 +18,8 @@ import {
     pickerKeyAction,
     type PickerOption,
     pickerSections,
-} from "@calibra/links";
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+} from "@raayti/links";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import {
     AlertTriangle,
     ArrowLeft,
@@ -46,7 +46,7 @@ import { lookupPath, rememberTargets, useLinkSearch, useRecents } from "./use-li
  * everything; kind filter chips narrow it; an empty box shows recents and suggestions, and the
  * Categories filter (or a category's chevron) browses the tree; a pasted shop URL is matched to
  * its target and another site's address becomes an external link (https checked). The list model
- * and the keyboard model are `@calibra/links`'s (`pickerSections`, `pickerKeyAction`), shared with
+ * and the keyboard model are `@raayti/links`'s (`pickerSections`, `pickerKeyAction`), shared with
  * the admin's picker. Focus stays in the search box; the highlighted option is announced through
  * `aria-activedescendant`.
  */

@@ -10,7 +10,7 @@ import { runStatePath } from "./paths";
  * updated as each step starts. It exists ONLY while a spin is coming up (or after a failure);
  * a clean success deletes it. Its whole purpose is **cross-shell visibility** — `list`,
  * `status`, `doctor`, and the TUI in another terminal read it so a multi-minute provision
- * shows as "bringing up step N/M" instead of the bare "stopped" that today's calibra spin
+ * shows as "bringing up step N/M" instead of the bare "stopped" that today's raayti spin
  * infers from an empty `docker compose ps`. This is the single biggest capability the legacy
  * spin lacks.
  */

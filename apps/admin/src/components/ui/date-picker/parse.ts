@@ -1,4 +1,4 @@
-import { toEnglishDigits } from "@calibra/shared/digits";
+import { toEnglishDigits } from "@raayti/shared/digits";
 
 import { dateToValueString, getDateLib, getQuarter, startOfQuarter } from "./date-lib";
 import type { Calendar, Granularity, PeriodString } from "./types";

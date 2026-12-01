@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { coerceLink, type LinkTarget, type LinkValue } from "@calibra/links";
+import { coerceLink, type LinkTarget, type LinkValue } from "@raayti/links";
 import { AlertTriangle, ChevronsUpDown, ExternalLink, Link2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import { rememberTargets, useLinkTarget } from "./use-link-data";
  * thumbnail, name, a small path preview) with "open in a new tab" and "remove", and opens the
  * picker to choose or change it — anchored below the field on desktop, a bottom sheet on phones.
  * The picker's code loads the first time it opens. The value is a structured link
- * (`@calibra/links`); a legacy string link is read into one and saved structured on the next pick.
+ * (`@raayti/links`); a legacy string link is read into one and saved structured on the next pick.
  */
 const LinkPickerPanel = lazy(() => import("./picker-panel"));
 

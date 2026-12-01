@@ -66,7 +66,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function page(base, shop, pathname, extra = {}) {
     const url = new URL(pathname, base);
     const headers = { host: `${shop}.${ROOT}`, "accept-language": "fa", ...extra };
-    if (shop === OTHER) headers.cookie = "calibra_template_preview=bazaar";
+    if (shop === OTHER) headers.cookie = "raayti_template_preview=bazaar";
     return new Promise((resolve, reject) => {
         const started = performance.now();
         let ttfb = 0;
@@ -93,11 +93,11 @@ async function api(method, pathname, { tenant = SHOP, token, editor, tab, body }
     const headers = {
         "content-type": "application/json",
         accept: "application/json",
-        "x-calibra-tenant": tenant,
+        "x-raayti-tenant": tenant,
         "accept-language": "fa",
     };
     if (token) headers.authorization = `Bearer ${token}`;
-    if (editor) headers["x-calibra-editor"] = editor;
+    if (editor) headers["x-raayti-editor"] = editor;
     if (tab) headers["x-composer-tab"] = tab;
     const res = await fetch(`${API}${pathname}`, {
         method,
@@ -210,7 +210,7 @@ if (token) {
     check("the revert shows on A too", reverted !== null, `${reverted} ms`);
 
     /** 4. Composer publish. */
-    const origin = args["admin-origin"] ?? `https://${SHOP}.admin.local.calibra.localhost:13143`;
+    const origin = args["admin-origin"] ?? `https://${SHOP}.admin.local.raayti.localhost:13143`;
     const handoff = await api("POST", "/api/v1/admin/composer/handoff", { token, body: { page: "home" } });
     const startUrl = handoff.json?.data?.start_url;
     const handoffToken = startUrl ? new URL(startUrl).searchParams.get("t") : null;

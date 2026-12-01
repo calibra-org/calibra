@@ -1,4 +1,4 @@
-import { formatDeliveryRange } from "@calibra/shared/delivery-estimate";
+import { formatDeliveryRange } from "@raayti/shared/delivery-estimate";
 import { CalendarClock, PackageCheck, Truck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 

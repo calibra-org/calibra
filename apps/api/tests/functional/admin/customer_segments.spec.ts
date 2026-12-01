@@ -4,7 +4,7 @@ import Customer from "#models/customer";
 import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 
-async function createAdmin(email = "admin@calibra.dev") {
+async function createAdmin(email = "admin@raayti.dev") {
     const user = await User.create({
         email,
         passwordHash: "Passw0rd1!",
@@ -57,8 +57,8 @@ test.group("/api/v1/admin/customer-segments (owner-scoped)", (group) => {
     });
 
     test("admins cannot read each other's segments", async ({ client, assert }) => {
-        const adminA = await createAdmin("a@calibra.dev");
-        const adminB = await createAdmin("b@calibra.dev");
+        const adminA = await createAdmin("a@raayti.dev");
+        const adminB = await createAdmin("b@raayti.dev");
         await client
             .post("/api/v1/admin/customer-segments")
             .withGuard("api")

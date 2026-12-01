@@ -12,7 +12,7 @@ import { resetPhase05 } from "#tests/helpers/orders";
 
 async function createAdmin() {
     const user = await User.create({
-        email: "admin@calibra.dev",
+        email: "admin@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",
@@ -28,7 +28,7 @@ async function createAdmin() {
 
 async function createPlain() {
     const user = await User.create({
-        email: "plain@calibra.dev",
+        email: "plain@raayti.dev",
         passwordHash: "Passw0rd1!",
         role: "customer",
         locale: "fa",

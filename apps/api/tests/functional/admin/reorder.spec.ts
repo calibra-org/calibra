@@ -24,7 +24,7 @@ import { createAdmin, createCategory } from "../catalog/helpers.js";
  * contiguous positions in one transaction, is a no-op (no write, no audit row) when the order is
  * unchanged, and never lets a row of another tenant into the sibling set. The suite connects as the
  * superuser (RLS bypassed), so the "foreign id" cases prove the explicit tenant filter; the RLS
- * policy itself is exercised under `calibra_app` in `reorder_isolation.spec.ts`.
+ * policy itself is exercised under `raayti_app` in `reorder_isolation.spec.ts`.
  */
 const FOREIGN_TENANT_ID = 100_091;
 const FOREIGN_TENANT_SLUG = "reorder-foreign";

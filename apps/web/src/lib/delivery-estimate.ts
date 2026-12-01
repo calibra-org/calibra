@@ -1,4 +1,4 @@
-import { formatDeliveryDay, formatDeliveryRange } from "@calibra/shared/delivery-estimate";
+import { formatDeliveryDay, formatDeliveryRange } from "@raayti/shared/delivery-estimate";
 
 /** The delivery fields every shipping rate carries (cart `shipping_rates`, the shipping estimate). */
 export interface RateDelivery {

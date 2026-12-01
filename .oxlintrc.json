@@ -34,72 +34,72 @@
         {
             "files": ["apps/admin/src/**", "apps/platform/src/**"],
             "rules": {
-                "calibra/semantic-tokens": "error",
-                "calibra/logical-utilities": "warn",
-                "calibra/icons-via-proxy": "warn"
+                "raayti/semantic-tokens": "error",
+                "raayti/logical-utilities": "warn",
+                "raayti/icons-via-proxy": "warn"
             }
         },
         {
             "files": ["apps/admin/src/icons/**"],
             "rules": {
-                "calibra/icons-via-proxy": "off"
+                "raayti/icons-via-proxy": "off"
             }
         },
         {
             "files": ["apps/admin/src/**", "apps/platform/src/**", "packages/panel-kit/src/**"],
             "rules": {
-                "calibra/no-raw-spinner-icon": "error"
+                "raayti/no-raw-spinner-icon": "error"
             }
         },
         {
             "files": ["apps/admin/src/**", "apps/platform/src/**", "apps/web/src/**"],
             "rules": {
-                "calibra/no-native-date-input": "error"
+                "raayti/no-native-date-input": "error"
             }
         },
         {
             "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
             "rules": {
-                "calibra/no-raw-spinner-icon": "off"
+                "raayti/no-raw-spinner-icon": "off"
             }
         },
         {
             "files": ["apps/web/src/**"],
             "rules": {
-                "calibra/no-panel-kit-in-web": "error",
-                "calibra/semantic-tokens": "error",
-                "calibra/logical-utilities": "warn"
+                "raayti/no-panel-kit-in-web": "error",
+                "raayti/semantic-tokens": "error",
+                "raayti/logical-utilities": "warn"
             }
         },
         {
             "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**", "apps/admin/src/**", "apps/platform/src/**"],
             "rules": {
-                "calibra/overlay-open-state": "error"
+                "raayti/overlay-open-state": "error"
             }
         },
         {
             "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
             "rules": {
-                "calibra/field-font-size": "error"
+                "raayti/field-font-size": "error"
             }
         },
         {
             "files": ["apps/web/src/**"],
             "rules": {
-                "calibra/composer-lazy-boundary": "error",
-                "calibra/composer-client-import": "error"
+                "raayti/composer-lazy-boundary": "error",
+                "raayti/composer-client-import": "error"
             }
         },
         {
             "files": ["apps/web/src/**"],
             "rules": {
-                "calibra/no-request-api-in-cache": "error"
+                "raayti/no-request-api-in-cache": "error"
             }
         },
         {
             "files": ["apps/web/src/lib/data/public/**"],
             "rules": {
-                "calibra/public-loader-shape": "error"
+                "raayti/public-loader-shape": "error"
             }
         },
         {
@@ -110,7 +110,7 @@
                 "apps/web/src/lib/page-models/**"
             ],
             "rules": {
-                "calibra/no-render-clock": "error"
+                "raayti/no-render-clock": "error"
             }
         },
         {
@@ -127,20 +127,20 @@
         {
             "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
             "rules": {
-                "calibra/bazaar-shop-link": "error"
+                "raayti/bazaar-shop-link": "error"
             }
         },
         {
             "files": ["apps/web/src/templates/bazaar/ui/link.tsx"],
             "rules": {
-                "calibra/bazaar-shop-link": "off"
+                "raayti/bazaar-shop-link": "off"
             }
         },
         {
             "files": ["apps/web/src/composer/editor/**"],
             "rules": {
-                "calibra/composer-lazy-boundary": "off",
-                "calibra/composer-client-import": "off"
+                "raayti/composer-lazy-boundary": "off",
+                "raayti/composer-client-import": "off"
             }
         },
         {
@@ -169,13 +169,13 @@
         {
             "files": ["apps/web/src/**", "apps/admin/src/**", "apps/platform/src/**"],
             "rules": {
-                "calibra/no-direct-sdk-imports": "warn"
+                "raayti/no-direct-sdk-imports": "warn"
             }
         },
         {
             "files": ["apps/*/src/lib/api.ts", "apps/web/src/lib/data/public/client.ts"],
             "rules": {
-                "calibra/no-direct-sdk-imports": "off"
+                "raayti/no-direct-sdk-imports": "off"
             }
         },
         {
@@ -199,15 +199,15 @@
                 "**/tests/**"
             ],
             "rules": {
-                "calibra/semantic-tokens": "off",
-                "calibra/logical-utilities": "off",
-                "calibra/icons-via-proxy": "off",
-                "calibra/no-direct-sdk-imports": "off",
-                "calibra/no-panel-kit-in-web": "off",
-                "calibra/no-raw-spinner-icon": "off",
-                "calibra/overlay-open-state": "off",
-                "calibra/field-font-size": "off",
-                "calibra/no-native-date-input": "off"
+                "raayti/semantic-tokens": "off",
+                "raayti/logical-utilities": "off",
+                "raayti/icons-via-proxy": "off",
+                "raayti/no-direct-sdk-imports": "off",
+                "raayti/no-panel-kit-in-web": "off",
+                "raayti/no-raw-spinner-icon": "off",
+                "raayti/overlay-open-state": "off",
+                "raayti/field-font-size": "off",
+                "raayti/no-native-date-input": "off"
             }
         }
     ]

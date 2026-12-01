@@ -79,9 +79,9 @@ test.group("GET /api/v1/products", (group) => {
     test("filters by brand slug", async ({ client, assert }) => {
         const p = await createProduct({ fa: { name: "برند الف", slug: "brand-a" }, en: { name: "BrandA", slug: "brand-a-en" } });
         await createProduct({ fa: { name: "برند ب", slug: "brand-b" }, en: { name: "BrandB", slug: "brand-b-en" } });
-        const brand = await createBrand({ fa: { name: "کلیربا", slug: "kalibra" }, en: { name: "Calibra", slug: "calibra" } });
+        const brand = await createBrand({ fa: { name: "رایتی", slug: "raayti-fa" }, en: { name: "Raayti", slug: "raayti" } });
         await brand.related("products").attach([String(p.id)]);
-        const response = await client.get("/api/v1/products?brand=calibra").header("Accept-Language", "en");
+        const response = await client.get("/api/v1/products?brand=raayti").header("Accept-Language", "en");
         assert.equal(response.body().data.length, 1);
         assert.equal(response.body().data[0].id, Number(p.id));
     });

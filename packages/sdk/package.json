@@ -1,5 +1,5 @@
 {
-    "name": "@calibra/sdk",
+    "name": "@raayti/sdk",
     "version": "0.0.0",
     "private": true,
     "license": "MIT",
@@ -17,7 +17,7 @@
         "build": "tsdown",
         "dev": "tsdown --watch",
         "codegen": "pnpm codegen:specs && pnpm codegen:storefront && pnpm codegen:admin && pnpm codegen:platform",
-        "codegen:specs": "pnpm --filter @calibra/api-docs run build:json",
+        "codegen:specs": "pnpm --filter @raayti/api-docs run build:json",
         "codegen:storefront": "openapi-typescript ../../docs/api/dist/storefront.v1.json -o src/generated/storefront.d.ts",
         "codegen:admin": "openapi-typescript ../../docs/api/dist/admin.v1.json -o src/generated/admin.d.ts",
         "codegen:platform": "openapi-typescript ../../docs/api/dist/platform.v1.json -o src/generated/platform.d.ts",
@@ -31,7 +31,7 @@
         "openapi-fetch": "catalog:"
     },
     "devDependencies": {
-        "@calibra/typescript-config": "workspace:*",
+        "@raayti/typescript-config": "workspace:*",
         "@types/node": "catalog:",
         "msw": "catalog:",
         "openapi-typescript": "catalog:",

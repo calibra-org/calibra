@@ -1,7 +1,7 @@
 "use client";
 
-import type { LinkTarget, LinkValue } from "@calibra/links";
-import { cn } from "@calibra/shared";
+import type { LinkTarget, LinkValue } from "@raayti/links";
+import { cn } from "@raayti/shared";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";

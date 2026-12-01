@@ -13,7 +13,7 @@ import {
     rankTargets,
     refKey,
     searchTokens,
-} from "@calibra/links";
+} from "@raayti/links";
 
 import {
     categoryChildren,

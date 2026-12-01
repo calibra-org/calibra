@@ -1,5 +1,5 @@
 /**
- * `@calibra/composer`: the template-agnostic Composer rules shared by the API (authoritative
+ * `@raayti/composer`: the template-agnostic Composer rules shared by the API (authoritative
  * validation) and the storefront (rendering runtime + lazy editor). No React, no DOM, no Node-only
  * APIs.
  */

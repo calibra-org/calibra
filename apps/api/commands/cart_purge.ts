@@ -9,10 +9,10 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
  * **Runs per-tenant.** `carts` is tenant-scoped (RLS) and the abandonment window is a per-tenant
  * setting, so the purge loops every tenant via {@link forEachTenant} (fail-closed runtime role +
  * `app.current_tenant` GUC), resolving each shop's own window and deleting only its carts. A purge
- * on a context-less connection would delete zero rows (fail-closed) under `calibra_app`.
+ * on a context-less connection would delete zero rows (fail-closed) under `raayti_app`.
  *
  * Designed to run nightly via the host cron (suggested line:
- * `0 3 * * * cd /srv/calibra/apps/api && node build/ace.js cart:purge`). The application is
+ * `0 3 * * * cd /srv/raayti/apps/api && node build/ace.js cart:purge`). The application is
  * booted (`startApp: true`) so models, settings cache, and DB pool are all available.
  */
 export default class CartPurge extends BaseCommand {

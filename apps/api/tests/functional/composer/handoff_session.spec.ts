@@ -44,7 +44,7 @@ test.group("Composer handoff (admin → shop)", (group) => {
         const owner = await createOwner();
         const res = await client
             .post("/api/v1/admin/composer/handoff")
-            .header("X-Calibra-Tenant", OTHER_TENANT_SLUG)
+            .header("X-Raayti-Tenant", OTHER_TENANT_SLUG)
             .withGuard("api")
             .loginAs(owner)
             .json({});
@@ -141,7 +141,7 @@ test.group("Composer token exchange", (group) => {
         const token = await mintToken(client, owner);
         const res = await client
             .post("/api/v1/composer/sessions")
-            .header("X-Calibra-Tenant", OTHER_TENANT_SLUG)
+            .header("X-Raayti-Tenant", OTHER_TENANT_SLUG)
             .json({ token, origin: adminUrlFor(OTHER_TENANT_SLUG) });
         res.assertStatus(404);
         /** …and still unused for its own shop. */
@@ -193,7 +193,7 @@ test.group("Composer editor sessions", (group) => {
 
     test("a missing or garbage session header is 401", async ({ client }) => {
         (await client.get("/api/v1/composer/design")).assertStatus(401);
-        (await client.get("/api/v1/composer/design").header("X-Calibra-Editor", `ces_${"z".repeat(43)}`)).assertStatus(401);
+        (await client.get("/api/v1/composer/design").header("X-Raayti-Editor", `ces_${"z".repeat(43)}`)).assertStatus(401);
     });
 
     test("GET /session describes the editor; DELETE ends it", async ({ client, assert }) => {
@@ -228,7 +228,7 @@ test.group("Composer editor sessions", (group) => {
     test("a session is bound to its shop", async ({ client }) => {
         const owner = await createOwner();
         const editor = tab(client, await startSession(client, owner));
-        (await editor.get("/api/v1/composer/session").header("X-Calibra-Tenant", OTHER_TENANT_SLUG)).assertStatus(401);
+        (await editor.get("/api/v1/composer/session").header("X-Raayti-Tenant", OTHER_TENANT_SLUG)).assertStatus(401);
     });
 
     test("an owner demoted to customer mid-session is 403 and the session dies", async ({ client, assert }) => {

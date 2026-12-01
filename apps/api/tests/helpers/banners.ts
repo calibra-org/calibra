@@ -8,13 +8,13 @@ import User from "#models/user";
 /** Shared fixtures for the banner specs (admin CRUD, storefront read, isolation). */
 
 export async function createBannerAdmin(): Promise<User> {
-    const user = await User.create({ email: "admin@calibra.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR", status: "active" });
     return user;
 }
 
 export async function createShopper(): Promise<User> {
-    return User.create({ email: "shopper@calibra.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    return User.create({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
 }
 
 /** A library image in the test tenant, with a 150px `thumbnail` variant the storefront must never get. */

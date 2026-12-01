@@ -1,10 +1,10 @@
 openapi: 3.1.0
 
 info:
-    title: Calibra Platform (Control-Plane) API
+    title: Raayti Platform (Control-Plane) API
     version: "1.0.0"
     description: >
-        Control-plane REST API for the Calibra multi-tenant SaaS. These endpoints are operated by
+        Control-plane REST API for the Raayti multi-tenant SaaS. These endpoints are operated by
         **platform** staff (not shop owners or shoppers) and live under `/api/v1/platform/*`. They are
         global — `tenant_context_middleware` skips them, so no tenant RLS context is established.
 
@@ -18,16 +18,16 @@ info:
         - **Impersonation.** `POST /tenants/{id}/impersonate` mints a short-lived tenant-scoped
           shop-admin token carrying an `impersonated_by:<operatorId>` ability and audits the action.
     contact:
-        name: Calibra Backend Team
-        url: https://calibra.dev/support
-        email: support@calibra.dev
+        name: Raayti Backend Team
+        url: https://raayti.ir/support
+        email: support@raayti.ir
     license:
         name: "UNLICENSED (Proprietary)"
 
 servers:
     - url: http://localhost:3333
       description: Local development
-    - url: https://api.calibra.dev
+    - url: https://api.raayti.ir
       description: Production
 
 tags:

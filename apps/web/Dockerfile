@@ -5,9 +5,9 @@
 #
 #   docker build -f apps/web/Dockerfile \
 #     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.ir \
-#     --build-arg NEXT_PUBLIC_SHOPS_ROOT=shops.example.ir \
-#     --build-arg NEXT_PUBLIC_MEDIA_URL=https://media.example.ir/calibra-media \
-#     -t calibra-web .
+#     --build-arg NEXT_PUBLIC_SHOPS_ROOT=example.com \
+#     --build-arg NEXT_PUBLIC_MEDIA_URL=https://media.example.ir/raayti-media \
+#     -t raayti-web .
 #
 # NEXT_PUBLIC_* values are inlined at BUILD time; each environment needs its own image. At runtime the
 # server may set API_BASE_URL (e.g. an internal service URL) to override NEXT_PUBLIC_API_BASE_URL for
@@ -33,7 +33,7 @@ WORKDIR /repo
 
 FROM base AS pruner
 COPY . .
-RUN pnpm dlx turbo@2.10.12 prune @calibra/web --docker
+RUN pnpm dlx turbo@2.10.12 prune @raayti/web --docker
 
 FROM base AS builder
 COPY --from=pruner /repo/out/json/ ./
@@ -49,14 +49,14 @@ ARG NEXT_PUBLIC_SHOPS_ROOT
 ARG NEXT_PUBLIC_MEDIA_URL
 # The image tag (git sha): Next's deploymentId, so a browser holding the previous build's chunks
 # does a hard navigation instead of a broken client transition during a rolling deploy.
-ARG CALIBRA_TAG
+ARG RAAYTI_TAG
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_SHOPS_ROOT=${NEXT_PUBLIC_SHOPS_ROOT} \
     NEXT_PUBLIC_MEDIA_URL=${NEXT_PUBLIC_MEDIA_URL} \
-    CALIBRA_TAG=${CALIBRA_TAG}
-RUN pnpm turbo run build --filter=@calibra/web \
+    RAAYTI_TAG=${RAAYTI_TAG}
+RUN pnpm turbo run build --filter=@raayti/web \
     && mkdir -p apps/web/public
 
 FROM ${NODE_IMAGE} AS runner

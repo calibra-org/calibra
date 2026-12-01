@@ -1,6 +1,6 @@
 import db from "@adonisjs/lucid/services/db";
-import type { PageDocument } from "@calibra/composer";
 import type { ApiClient } from "@japa/api-client";
+import type { PageDocument } from "@raayti/composer";
 import { DateTime } from "luxon";
 
 import type User from "#models/user";

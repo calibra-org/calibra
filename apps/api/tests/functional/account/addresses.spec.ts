@@ -37,7 +37,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("creates an Iran address with region_id", async ({ client, assert }) => {
-        const { user } = await createCustomer("ir-addr@calibra.dev");
+        const { user } = await createCustomer("ir-addr@raayti.dev");
         const region = await seedTehranRegion();
 
         const response = await client
@@ -69,7 +69,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("creates a US address with region_text and no region_id", async ({ client, assert }) => {
-        const { user } = await createCustomer("us-addr@calibra.dev");
+        const { user } = await createCustomer("us-addr@raayti.dev");
 
         const response = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json({
             kind: "billing",
@@ -93,7 +93,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("rejects an Iran address with no region_id with 422", async ({ client }) => {
-        const { user } = await createCustomer("missing-region@calibra.dev");
+        const { user } = await createCustomer("missing-region@raayti.dev");
         const response = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json({
             kind: "billing",
             first_name: "X",
@@ -108,7 +108,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("rejects an Iran address with an invalid iran_extension national_id with 422", async ({ client }) => {
-        const { user } = await createCustomer("bad-nid@calibra.dev");
+        const { user } = await createCustomer("bad-nid@raayti.dev");
         const region = await seedTehranRegion();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -130,7 +130,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("succeeds for Iran without iran_extension (extension is optional)", async ({ client }) => {
-        const { user } = await createCustomer("no-ext@calibra.dev");
+        const { user } = await createCustomer("no-ext@raayti.dev");
         const region = await seedTehranRegion();
         const response = await client
             .post("/api/v1/account/addresses")
@@ -152,7 +152,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("setting is_default=true unsets sibling defaults of the same kind", async ({ client, assert }) => {
-        const { user } = await createCustomer("default@calibra.dev");
+        const { user } = await createCustomer("default@raayti.dev");
         const region = await seedTehranRegion();
 
         const baseBody = {
@@ -193,7 +193,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("deleting the default promotes the most recently used remaining address", async ({ client, assert }) => {
-        const { user } = await createCustomer("promote-default@calibra.dev");
+        const { user } = await createCustomer("promote-default@raayti.dev");
         const region = await seedTehranRegion();
         const body = (line: string) => ({
             first_name: "A",
@@ -230,8 +230,8 @@ test.group("POST /api/v1/account/addresses", (group) => {
     });
 
     test("cross-tenant access (another customer's address) returns 404", async ({ client }) => {
-        const { user: alice } = await createCustomer("alice@calibra.dev");
-        const { user: bob } = await createCustomer("bob@calibra.dev");
+        const { user: alice } = await createCustomer("alice@raayti.dev");
+        const { user: bob } = await createCustomer("bob@raayti.dev");
         const region = await seedTehranRegion();
 
         const created = await client

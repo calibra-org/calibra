@@ -1,6 +1,6 @@
 # packages/sdk
 
-Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by the storefront ([`apps/web`](../../apps/web)), the admin panel ([`apps/admin`](../../apps/admin)), and the platform console. Runs in Node, the edge runtime, the browser, and React server components without a runtime check.
+Framework-agnostic TypeScript client for the [`@raayti/api`](../../apps/api) AdonisJS backend. Used by the storefront ([`apps/web`](../../apps/web)), the admin panel ([`apps/admin`](../../apps/admin)), and the platform console. Runs in Node, the edge runtime, the browser, and React server components without a runtime check.
 
 ## Public surface
 
@@ -18,7 +18,7 @@ Anything not re-exported from `src/index.ts` is private to the package.
 
 ## Contract with the API
 
-**The OpenAPI spec is the source of truth.** [`docs/api/reference/openapi/storefront.v1.yaml`](../../docs/api/reference/openapi/storefront.v1.yaml), `admin.v1.yaml`, and `platform.v1.yaml` are bundled into JSON by `@calibra/api-docs`, then turned into typed `paths` / `components` via `openapi-typescript`. The output lives in [`src/generated/`](src/generated) and is committed.
+**The OpenAPI spec is the source of truth.** [`docs/api/reference/openapi/storefront.v1.yaml`](../../docs/api/reference/openapi/storefront.v1.yaml), `admin.v1.yaml`, and `platform.v1.yaml` are bundled into JSON by `@raayti/api-docs`, then turned into typed `paths` / `components` via `openapi-typescript`. The output lives in [`src/generated/`](src/generated) and is committed.
 
 Two response envelopes recur across the API:
 
@@ -28,8 +28,8 @@ Two response envelopes recur across the API:
 ## Codegen workflow
 
 ```sh
-pnpm --filter @calibra/sdk codegen          # rebuild spec JSON + .d.ts files
-pnpm --filter @calibra/sdk codegen:check    # asserts no drift between spec and .d.ts
+pnpm --filter @raayti/sdk codegen          # rebuild spec JSON + .d.ts files
+pnpm --filter @raayti/sdk codegen:check    # asserts no drift between spec and .d.ts
 ```
 
 `codegen:check` regenerates and `git diff --exit-code`s — CI invokes it after lint/format so drift fails the build. `pnpm build` runs `codegen` automatically via `prebuild`.

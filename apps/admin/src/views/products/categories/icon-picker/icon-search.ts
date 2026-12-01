@@ -1,9 +1,4 @@
-import {
-    defaultCategoryIcon,
-    foldCategoryText,
-    iconsMatchingKeyword,
-    suggestCategoryIcons,
-} from "@calibra/shared/category-icons";
+import { defaultCategoryIcon, foldCategoryText, iconsMatchingKeyword, suggestCategoryIcons } from "@raayti/shared/category-icons";
 
 /** Icons the grid shows at once; a narrower search reveals the rest. */
 export const ICON_GRID_LIMIT = 120;

@@ -1,7 +1,7 @@
 "use client";
 
-import { FillPage, fillFrameClass, fillGrowClass, OverlayTarget, StableHeight } from "@calibra/panel-kit";
-import type { Locale } from "@calibra/shared/i18n";
+import { FillPage, fillFrameClass, fillGrowClass, OverlayTarget, StableHeight } from "@raayti/panel-kit";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";

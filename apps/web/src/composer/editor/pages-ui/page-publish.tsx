@@ -1,7 +1,7 @@
 "use client";
 
-import { type DesignDocument, type Issue, publishIssues } from "@calibra/composer";
-import { calendarForLocale, formatDateTime, SHOP_TIME_ZONE, todayIn } from "@calibra/shared/date-time";
+import { type DesignDocument, type Issue, publishIssues } from "@raayti/composer";
+import { calendarForLocale, formatDateTime, SHOP_TIME_ZONE, todayIn } from "@raayti/shared/date-time";
 import { CalendarClock, CircleAlert, EyeOff, FileText, Rocket } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";

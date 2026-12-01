@@ -8,8 +8,8 @@ import {
     type PageComposition,
     type PageDocument,
     type TemplateManifest,
-} from "@calibra/composer";
-import type { DesignTarget } from "@calibra/shared/composer-target";
+} from "@raayti/composer";
+import type { DesignTarget } from "@raayti/shared/composer-target";
 
 import type { ResolvedRefs } from "#/composer/runtime/types";
 

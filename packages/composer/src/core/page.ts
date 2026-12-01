@@ -1,4 +1,4 @@
-import { isEntityKind, refKey } from "@calibra/links";
+import { isEntityKind, refKey } from "@raayti/links";
 
 import type { Hint, PageHintRule } from "./hints";
 import { CONTENT_PAGE, type TemplateManifest } from "./manifest";

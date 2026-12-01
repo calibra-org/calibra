@@ -1,6 +1,6 @@
 "use client";
 
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 

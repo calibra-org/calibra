@@ -1,6 +1,6 @@
 "use client";
 
-import { SettledTableBody } from "@calibra/panel-kit";
+import { SettledTableBody } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";

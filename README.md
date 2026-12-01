@@ -1,6 +1,6 @@
-# Calibra Commerce
+# Raayti
 
-The agency's headless commerce baseline. Each client engagement starts from this repo: clone, rebrand, customise. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
+Raayti is a multi-tenant commerce platform: the console and API on raayti.ir, each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
 
 ## What's inside
 
@@ -37,22 +37,13 @@ To stop only the API stack (preserves DB volume): `just down`.
 ```sh
 pnpm build              # turbo build across the workspace
 pnpm typecheck          # tsc --noEmit across the workspace
-pnpm lint               # oxlint (+ custom @calibra/lint rules) + sherif workspace lint
+pnpm lint               # oxlint (+ custom @raayti/lint rules) + sherif workspace lint + old-brand residue check
 pnpm format:fix         # oxfmt
 pnpm test               # vitest (frontend) + japa (API) across the workspace
 just ready              # format + lint + typecheck + build + test (PR gate)
 just api-ace 'migration:run'   # run pending Lucid migrations
 just api-ace 'db:seed'         # seed sample data
 ```
-
-## Customising per client
-
-Calibra forks this repo per engagement. The agency-side rename steps:
-
-1. Rename the `@calibra/*` npm scope to the client's scope (search-and-replace `@calibra/` → `@<client>/`).
-2. Rebrand the admin: edit `apps/admin/messages/{en,fa}.json` and `apps/admin/src/styles/globals.css`.
-3. If the API needs client-specific schema: add migrations under `apps/api/database/migrations/` and seeders under `apps/api/database/seeders/`.
-4. Set Docker image tags and deployment URLs in CI.
 
 ## Deployment
 
@@ -66,4 +57,4 @@ Repo-wide conventions live in [`AGENTS.md`](./AGENTS.md). Each scope has its own
 
 ## License
 
-[MIT](./LICENSE) © Calibra.
+[MIT](./LICENSE) © Raayti.

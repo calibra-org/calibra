@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isThemePreference, resolveTheme, THEME_PREF_COOKIE, type ThemePreference } from "#/lib/theme-preference";
 
 /** localStorage mirror of the preference — the client-side source of truth across tabs/sessions. */
-const STORAGE_KEY = "calibra-admin-theme-pref";
+const STORAGE_KEY = "raayti-admin-theme-pref";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /**

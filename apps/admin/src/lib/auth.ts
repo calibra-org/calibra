@@ -1,5 +1,5 @@
 import "server-only";
-import { BackendError, createApiClient } from "@calibra/sdk";
+import { BackendError, createApiClient } from "@raayti/sdk";
 import { cookies } from "next/headers";
 
 import { redirect } from "#/lib/i18n/navigation";

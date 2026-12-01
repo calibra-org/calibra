@@ -13,7 +13,7 @@ describe("resolveProviderLogo", () => {
         },
     );
 
-    it.each(["cod", "bank_transfer", "mock", "platform"])("gives Calibra's own option %s an icon", (code) => {
+    it.each(["cod", "bank_transfer", "mock", "platform"])("gives Raayti's own option %s an icon", (code) => {
         expect(resolveProviderLogo(code).type).toBe("icon");
     });
 

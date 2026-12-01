@@ -1,6 +1,6 @@
 "use client";
 
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import useEmblaCarousel from "embla-carousel-react";
 import { Images, ZoomIn } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";

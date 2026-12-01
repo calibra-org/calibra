@@ -1,8 +1,8 @@
 import cache from "@adonisjs/cache/services/main";
 import db from "@adonisjs/lucid/services/db";
-import type { DesignDocument } from "@calibra/composer";
-import type { LinkTarget } from "@calibra/links";
 import { test } from "@japa/runner";
+import type { DesignDocument } from "@raayti/composer";
+import type { LinkTarget } from "@raayti/links";
 import { DateTime } from "luxon";
 
 import Banner from "#models/banner";

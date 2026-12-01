@@ -1,8 +1,8 @@
 /**
- * Slug rules and the compose-project naming that is calibra's sole sandbox-isolation
+ * Slug rules and the compose-project naming that is raayti's sole sandbox-isolation
  * primitive. A slug is lowercase kebab-case, 3–40 chars, starts with a letter and ends with
  * an alphanumeric — safely inside Docker Compose's project-name constraints, since the
- * project name is `calibra-spin-<slug>`.
+ * project name is `raayti-spin-<slug>`.
  */
 
 const SLUG_RE = /^[a-z][a-z0-9-]{1,38}[a-z0-9]$/;
@@ -42,5 +42,5 @@ export function assertSlug(slug: string): void {
 
 /** The docker-compose project name for a slug — the per-spin container/network namespace. */
 export function composeProjectName(slug: string): string {
-    return `calibra-spin-${slug}`;
+    return `raayti-spin-${slug}`;
 }

@@ -25,7 +25,7 @@ test.group("/api/v1/admin/products/export — auth", (group) => {
     });
 
     test("non-admin user gets 403 on count", async ({ client }) => {
-        const customer = await createCustomer("nope-exp@calibra.dev");
+        const customer = await createCustomer("nope-exp@raayti.dev");
         const response = await client.get("/api/v1/admin/products/export/count").withGuard("api").loginAs(customer);
         response.assertStatus(403);
     });
@@ -129,7 +129,7 @@ test.group("/api/v1/admin/products/export — start + lifecycle", (group) => {
 
     test("history list returns user's own exports only", async ({ client, assert }) => {
         const admin = await createExportAdmin();
-        const other = await createExportAdmin("export-admin-2@calibra.dev");
+        const other = await createExportAdmin("export-admin-2@raayti.dev");
 
         const a = await client
             .post("/api/v1/admin/products/export/start")

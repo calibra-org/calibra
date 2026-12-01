@@ -1,6 +1,6 @@
 "use client";
 
-import { type DesignDocument, findSection, type Issue, type SectionInstance, SITE_SCOPE } from "@calibra/composer";
+import { type DesignDocument, findSection, type Issue, type SectionInstance, SITE_SCOPE } from "@raayti/composer";
 import { ArrowUpDown, Eye, Palette, PencilLine, Plus, Rocket, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LocalizedValue, TextLocale } from "@calibra/composer";
+import type { LocalizedValue, TextLocale } from "@raayti/composer";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 

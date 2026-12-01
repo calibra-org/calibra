@@ -6,7 +6,7 @@
  */
 
 /** Marker string present in every editor chunk; the bundle check fails if a shopper ever loads it. */
-export const EDITOR_SENTINEL = "__calibra_composer_editor__";
+export const EDITOR_SENTINEL = "__raayti_composer_editor__";
 
 export interface SectionRect {
     id: string;
@@ -146,9 +146,11 @@ export type ShellMessage =
           label?: string;
       }
     /** Start writing a formatted text in place (the settings panel's "Edit on the page"). */
-    | { kind: "rich-focus"; key: string };
+    | { kind: "rich-focus"; key: string }
+    /** Stop writing in place (the settings panel's "Done"). */
+    | { kind: "rich-stop" };
 
-const CHANNEL = "calibra-composer";
+const CHANNEL = "raayti-composer";
 
 type Envelope<T> = { channel: typeof CHANNEL; message: T };
 
@@ -319,6 +321,8 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
                 : null;
         case "rich-focus":
             return isString(m.key) ? (m as ShellMessage) : null;
+        case "rich-stop":
+            return m as ShellMessage;
         default:
             return null;
     }

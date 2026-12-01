@@ -15,7 +15,7 @@ describe("build-time env reaches next build through turbo", () => {
     const declared = new Set([...(turbo.globalEnv ?? []), ...(turbo.tasks.build.env ?? [])]);
     const config = readFileSync(new URL("../../next.config.ts", import.meta.url), "utf8");
 
-    for (const name of ["CALIBRA_TAG", "CALIBRA_CACHE_HANDLERS"]) {
+    for (const name of ["RAAYTI_TAG", "RAAYTI_CACHE_HANDLERS"]) {
         it(`${name} is read by next.config.ts and declared for the build task`, () => {
             assert.ok(config.includes(`process.env.${name}`), `next.config.ts no longer reads ${name}`);
             assert.ok(declared.has(name), `turbo.json does not pass ${name} to the build`);

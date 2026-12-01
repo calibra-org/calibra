@@ -1,4 +1,4 @@
-import { BackendError, createApiClient } from "@calibra/sdk";
+import { BackendError, createApiClient } from "@raayti/sdk";
 import { type NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 

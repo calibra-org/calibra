@@ -100,7 +100,7 @@ export async function persistCartToken(token: string | null): Promise<void> {
 }
 
 /**
- * The Composer editor session token (`__Host-calibra_editor`, or the plain dev name), if this
+ * The Composer editor session token (`__Host-raayti_editor`, or the plain dev name), if this
  * browser holds one. Separate from the shopper session: neither affects the other.
  */
 export async function editorToken(): Promise<string | null> {

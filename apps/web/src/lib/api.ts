@@ -1,5 +1,5 @@
 import "server-only";
-import { type ApiClient, createApiClient } from "@calibra/sdk";
+import { type ApiClient, createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 
@@ -46,7 +46,7 @@ async function tenantRef(fromHost: boolean): Promise<string | null> {
 
 /**
  * Server-only SDK client pinned to this request: the active locale (`Accept-Language`, so product
- * names and error messages come back in the shopper's language), the shop (`X-Calibra-Tenant`), the
+ * names and error messages come back in the shopper's language), the shop (`X-Raayti-Tenant`), the
  * shopper's bearer token, and the anonymous `cart_token` cookie. Any `cart_token` the API sets or
  * clears is mirrored onto the shop's domain (effective in server actions and route handlers).
  *
@@ -102,13 +102,13 @@ export async function hostTenantRef(): Promise<string | null> {
 
 /**
  * Server-only SDK client for the Composer editor surface (`/api/v1/composer/*`): the editor session
- * token (`X-Calibra-Editor`, from the shop's httpOnly editor cookie), the shop from the Host, the
+ * token (`X-Raayti-Editor`, from the shop's httpOnly editor cookie), the shop from the Host, the
  * locale. It never forwards the shopper's bearer or cart cookie, and never caches. The editor BFF
  * route handler forwards raw requests with {@link apiOrigin} + the same headers instead.
  */
 export async function apiEditor(token: string, options: { locale?: string } = {}): Promise<ApiClient> {
     const [activeLocale, tenant] = await Promise.all([getLocale(), hostTenantRef()]);
-    const headers: Record<string, string> = { "x-calibra-editor": token };
+    const headers: Record<string, string> = { "x-raayti-editor": token };
     if (tenant) headers[TENANT_HEADER] = tenant;
     const noStore: typeof fetch = (input, init) =>
         fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(API_TIMEOUT_MS) });

@@ -5,8 +5,8 @@
 # are NOT here — the queue worker registers those itself (apps/api/start/schedules.ts).
 #
 # Host-crontab alternative (no sidecar), from the deploy/ directory:
-#   30 23 * * *  cd /srv/calibra/deploy && docker compose exec -T worker node ace cart:purge
-#   */5 * * * *  cd /srv/calibra/deploy && docker compose exec -T worker node ace payments:reconcile
+#   30 23 * * *  cd /srv/raayti/deploy && docker compose exec -T worker node ace cart:purge
+#   */5 * * * *  cd /srv/raayti/deploy && docker compose exec -T worker node ace payments:reconcile
 #
 # min  hour  dom  mon  dow  command
 

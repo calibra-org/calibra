@@ -6,10 +6,10 @@
  * `LocalizedString` stays as `Record<Locale, string>` deliberately. The API resolves one locale
  * per request (via `Accept-Language`) and returns plain strings; the adapter fans the resolved
  * string out to both `fa` and `en` keys so the existing `row.name[locale]` access pattern keeps
- * working. The wire types in `@calibra/sdk` stay narrow.
+ * working. The wire types in `@raayti/sdk` stay narrow.
  */
 
-import type { Locale } from "@calibra/shared/i18n";
+import type { Locale } from "@raayti/shared/i18n";
 
 import type { OrderPaymentStatus } from "#/lib/payment-status";
 

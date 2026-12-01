@@ -9,7 +9,7 @@ import {
     publishIssues,
     type TemplateManifest,
     validatePageDesign,
-} from "@calibra/composer";
+} from "@raayti/composer";
 import { DateTime } from "luxon";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";

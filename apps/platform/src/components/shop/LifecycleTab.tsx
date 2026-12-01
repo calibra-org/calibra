@@ -1,7 +1,7 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
-import { formatDateTime as formatShopDateTime } from "@calibra/shared/date-time";
+import { SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
+import { formatDateTime as formatShopDateTime } from "@raayti/shared/date-time";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 

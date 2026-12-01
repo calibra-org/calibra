@@ -6,18 +6,18 @@ import { bootstrapRoles } from "#services/db_roles";
 import env from "#start/env";
 
 /**
- * Database-level proof that `media` is tenant-isolated, run against the runtime role `calibra_app`
+ * Database-level proof that `media` is tenant-isolated, run against the runtime role `raayti_app`
  * (NOBYPASSRLS) — the same posture as `foundation/rls_isolation.spec.ts`. The functional suite
  * otherwise runs as the superuser (RLS bypassed), so an HTTP admin-media list cannot prove row
- * isolation; this spec opens a dedicated `calibra_app` connection to exercise the real production
+ * isolation; this spec opens a dedicated `raayti_app` connection to exercise the real production
  * filter. It also asserts the stored `url` carries the per-tenant `t{id}/` path segment that makes
  * the public serving namespace physical.
  */
 const APP_CONNECTION = "media_isolation_app";
-const APP_USER = "calibra_app";
-const APP_PASSWORD = "calibra_app";
-const ADMIN_USER = "calibra_admin";
-const ADMIN_PASSWORD = "calibra_admin";
+const APP_USER = "raayti_app";
+const APP_PASSWORD = "raayti_app";
+const ADMIN_USER = "raayti_admin";
+const ADMIN_PASSWORD = "raayti_admin";
 const TENANT_A = 900_011;
 const TENANT_B = 900_012;
 
@@ -58,7 +58,7 @@ async function seedMedia(su: ReturnType<typeof db.connection>, tenantId: number,
     });
 }
 
-test.group("Media tenant isolation (calibra_app)", (group) => {
+test.group("Media tenant isolation (raayti_app)", (group) => {
     group.setup(async () => {
         const su = db.connection();
         await bootstrapRoles(su, {
@@ -120,13 +120,13 @@ test.group("Media tenant isolation (calibra_app)", (group) => {
      * transaction has `set_config`'d the GUC the placeholder reverts to `''` rather than NULL, which
      * the policy's `::bigint` cast rejects — so this assertion is order-sensitive by design.
      */
-    test("calibra_app with no tenant set sees zero media (fail-closed)", async ({ assert }) => {
+    test("raayti_app with no tenant set sees zero media (fail-closed)", async ({ assert }) => {
         const app = db.connection(APP_CONNECTION);
         const res = await app.rawQuery("SELECT count(*)::int AS count FROM media");
         assert.equal(res.rows[0].count, 0);
     });
 
-    test("calibra_app sees only the media of the tenant set in app.current_tenant", async ({ assert }) => {
+    test("raayti_app sees only the media of the tenant set in app.current_tenant", async ({ assert }) => {
         const app = db.connection(APP_CONNECTION);
         const countFor = (tenantId: number): Promise<number> =>
             app.transaction(async (trx) => {

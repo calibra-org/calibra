@@ -26,15 +26,15 @@ interface Slot {
     at: number;
 }
 
-const G = globalThis as { __calibraTenantLookup?: Map<string, Slot> };
+const G = globalThis as { __raaytiTenantLookup?: Map<string, Slot> };
 
 function store(): Map<string, Slot> {
-    G.__calibraTenantLookup ??= new Map();
-    return G.__calibraTenantLookup;
+    G.__raaytiTenantLookup ??= new Map();
+    return G.__raaytiTenantLookup;
 }
 
 function ledgerExpiredAt(tags: string[]): number {
-    const ledger = (globalThis as { __calibraCacheLedger?: { expiredAt(tags: string[]): number } }).__calibraCacheLedger;
+    const ledger = (globalThis as { __raaytiCacheLedger?: { expiredAt(tags: string[]): number } }).__raaytiCacheLedger;
     return ledger ? ledger.expiredAt(tags) : 0;
 }
 

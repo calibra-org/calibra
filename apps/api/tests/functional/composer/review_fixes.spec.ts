@@ -1,7 +1,7 @@
 import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
-import { canonicalJson } from "@calibra/composer";
 import { test } from "@japa/runner";
+import { canonicalJson } from "@raayti/composer";
 import { createHash, randomUUID } from "node:crypto";
 
 import User from "#models/user";

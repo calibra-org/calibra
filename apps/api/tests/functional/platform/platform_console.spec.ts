@@ -24,8 +24,8 @@ function uid(): string {
 }
 
 async function operatorToken(client: import("@japa/api-client").ApiClient): Promise<string> {
-    await PlatformUser.create({ email: "ops@calibra.dev", passwordHash: "Passw0rd1!", name: "Ops", role: "owner" });
-    const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@calibra.dev", password: "Passw0rd1!" });
+    await PlatformUser.create({ email: "ops@raayti.dev", passwordHash: "Passw0rd1!", name: "Ops", role: "owner" });
+    const login = await client.post("/api/v1/platform/auth/login").json({ email: "ops@raayti.dev", password: "Passw0rd1!" });
     return login.body().data.token.value as string;
 }
 
@@ -41,7 +41,7 @@ async function provision(client: import("@japa/api-client").ApiClient, pat: stri
 test.group("Platform console", (group) => {
     group.each.setup(async () => {
         /**
-         * Clean the user/customer slate first (CASCADE) so fixed fixture emails (`shopper@calibra.dev`)
+         * Clean the user/customer slate first (CASCADE) so fixed fixture emails (`shopper@raayti.dev`)
          * and provisioned owner users left by a sibling spec sharing the shard can't collide
          * (`users_tenant_email_unique`) or block the `cp-%` tenant delete below via `users.tenant_id`.
          * Same isolation the tenant-scoped specs use.
@@ -64,7 +64,7 @@ test.group("Platform console", (group) => {
 
     test("overview rejects a shopper bearer token (401)", async ({ client }) => {
         const shopper = await User.create({
-            email: "shopper@calibra.dev",
+            email: "shopper@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "customer",
             locale: "fa",
@@ -134,7 +134,7 @@ test.group("Platform console", (group) => {
         res.assertStatus(201);
         res.assertAgainstApiSpec();
         assert.equal(res.body().data.slug, slug);
-        assert.equal(res.body().data.shop_url, `https://${slug}.shops.calibra.app`);
+        assert.equal(res.body().data.shop_url, `https://${slug}.raayti.com`);
         assert.equal(res.body().data.domains[0].kind, "subdomain");
     });
 

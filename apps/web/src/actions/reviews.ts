@@ -13,7 +13,7 @@ import type { ReviewVote, ReviewVoteState } from "#/lib/review-votes";
  * ({@link PENDING_REVIEW_VOTE_COOKIE}) that OTP sign-in applies (`verifyOtp` →
  * {@link applyPendingReviewVote}) — the same shape as the heart's pending favourite.
  */
-const PENDING_REVIEW_VOTE_COOKIE = "calibra_pending_review_vote";
+const PENDING_REVIEW_VOTE_COOKIE = "raayti_pending_review_vote";
 
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
 

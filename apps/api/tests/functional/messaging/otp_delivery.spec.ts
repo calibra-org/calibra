@@ -61,16 +61,16 @@ test.group("Messaging / OTP delivery", (group) => {
     });
 
     test("uses the shop's pre-approved lookup template when one is configured", async ({ client, assert }) => {
-        await setTenantSetting("sms", "template_otp", "calibra-otp");
+        await setTenantSetting("sms", "template_otp", "raayti-otp");
         const phone = "09121110103";
         (await client.post(REQUEST).json({ identifier: phone, channel: "sms" })).assertStatus(200);
 
         const sms = mockSmsGateway.list({ phone })[0];
         assert.equal(sms.kind, "template");
-        assert.equal(sms.template, "calibra-otp");
+        assert.equal(sms.template, "raayti-otp");
         assert.match(sms.tokens[0], /^\d{6}$/);
         const [row] = await deliveries({ type: "otp" });
-        assert.equal(row.template, "calibra-otp");
+        assert.equal(row.template, "raayti-otp");
     });
 
     test("wrong codes are counted even though each 422 rolls the request back", async ({ client, assert }) => {

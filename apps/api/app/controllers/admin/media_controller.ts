@@ -151,7 +151,7 @@ export default class AdminMediaController {
         /**
          * Rides the request transaction (GUC-bearing) so the distinct-month scan is tenant-scoped:
          * a bare `db.rawQuery` on a pooled connection has no `app.current_tenant` set and returns
-         * zero rows under the fail-closed `calibra_app` role in production.
+         * zero rows under the fail-closed `raayti_app` role in production.
          */
         const rows = await currentTrx().rawQuery(
             `SELECT DISTINCT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month

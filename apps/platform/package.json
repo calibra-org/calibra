@@ -1,5 +1,5 @@
 {
-    "name": "@calibra/platform",
+    "name": "@raayti/platform",
     "version": "0.0.0",
     "private": true,
     "type": "module",
@@ -15,14 +15,14 @@
     },
     "dependencies": {
         "@base-ui/react": "catalog:",
-        "@calibra/panel-kit": "workspace:*",
-        "@calibra/sdk": "workspace:*",
-        "@calibra/shared": "workspace:*",
         "@dnd-kit/core": "catalog:",
         "@dnd-kit/modifiers": "catalog:",
         "@dnd-kit/sortable": "catalog:",
         "@dnd-kit/utilities": "catalog:",
         "@hookform/resolvers": "catalog:",
+        "@raayti/panel-kit": "workspace:*",
+        "@raayti/sdk": "workspace:*",
+        "@raayti/shared": "workspace:*",
         "@radix-ui/react-slot": "catalog:",
         "@tanstack/react-query": "catalog:",
         "@tanstack/react-table": "catalog:",
@@ -41,8 +41,8 @@
         "zod": "catalog:"
     },
     "devDependencies": {
-        "@calibra/typescript-config": "workspace:*",
         "@playwright/test": "catalog:",
+        "@raayti/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "catalog:",
         "@tanstack/react-query-devtools": "catalog:",
         "@types/node": "catalog:",

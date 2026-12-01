@@ -68,7 +68,7 @@ Every date input flow in the admin opens the Calendar inside a `Dialog`, never i
 When the dialog opens for *something* (a row to edit or delete, a request, `"new"`), mount it through `OverlayTarget` instead of a conditional or an always-mounted root with `open={x !== null}`:
 
 ```tsx
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@raayti/panel-kit";
 
 <OverlayTarget target={editing} identity={(row) => row.id}>
     {(row, { open }) => <TaxClassDialog open={open} taxClass={row} onClose={() => setEditing(null)} />}

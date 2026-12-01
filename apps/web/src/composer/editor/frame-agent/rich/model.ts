@@ -1,5 +1,5 @@
-import { checkRichDoc, type Issue, RICH_TEXT_LIMITS, type RichDoc, richFromProseMirror, richPlainText } from "@calibra/composer";
-import { coerceLink } from "@calibra/links";
+import { checkRichDoc, type Issue, RICH_TEXT_LIMITS, type RichDoc, richFromProseMirror, richPlainText } from "@raayti/composer";
+import { coerceLink } from "@raayti/links";
 
 import type { RichRule } from "../../protocol";
 

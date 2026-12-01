@@ -86,8 +86,8 @@ test.group("Admin products list filters", (group) => {
         const branded = await createProduct({ fa: { name: "برند" }, en: { name: "Branded" } });
         await createProduct({ fa: { name: "بی‌برند" }, en: { name: "Unbranded" } });
         const brand = await createBrand({
-            fa: { name: "کلیربا", slug: "kalibra-admin" },
-            en: { name: "Calibra", slug: "calibra-admin" },
+            fa: { name: "رایتی", slug: "raayti-fa-admin" },
+            en: { name: "Raayti", slug: "raayti-admin" },
         });
         await brand.related("products").attach([String(branded.id)]);
         const response = await client

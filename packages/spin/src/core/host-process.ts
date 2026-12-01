@@ -7,7 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isPortListening } from "./probes";
 
 /**
- * Host-process supervision. Calibra runs the apps (api/queue/admin/web/platform/agent) as host
+ * Host-process supervision. Raayti runs the apps (api/queue/admin/web/platform/agent) as host
  * HMR processes — not containers — so Docker bind-mount overhead doesn't slow HMR. Each process is
  * spawned **detached as its own group leader** (so `kill(-pid)` reaps pnpm's child Next/Adonis
  * workers too), with a pid file, a truncated-per-run log file, and a spawn manifest under the

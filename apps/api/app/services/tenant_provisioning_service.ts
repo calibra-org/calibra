@@ -15,7 +15,7 @@ import { runWithTenant } from "#services/tenant_context";
 
 /**
  * Slugs that must never become a tenant — they collide with platform/system subdomains
- * (`admin.calibra.app`, `api.calibra.app`, …) or reserved hostnames.
+ * (`admin.raayti.ir`, `api.raayti.ir`, …) or reserved hostnames.
  */
 const RESERVED_SLUGS = new Set([
     "www",
@@ -42,6 +42,7 @@ const RESERVED_SLUGS = new Set([
     "help",
     "support",
     "status",
+    "errors",
     "docs",
     "billing",
     "internal",
@@ -61,7 +62,7 @@ export interface ProvisionInput {
     /** Storefront locale + initial template. Default to Persian / `default` when unset. */
     primaryLocale?: string;
     templateKey?: string;
-    /** Hostname suffix for the auto-created subdomain. Defaults to `SHOP_DOMAIN_SUFFIX` (`shops.calibra.app`). */
+    /** Hostname suffix for the auto-created subdomain. Defaults to `SHOP_DOMAIN_SUFFIX` (`raayti.com`). */
     domainSuffix?: string;
     /** Subscription terms. Unset fields fall back to the plan (trial days) and the owner (billing email). */
     billing?: ProvisionBillingInput;
@@ -214,7 +215,7 @@ export class TenantProvisioningService {
 
     /**
      * Seeds the minimal operational defaults every new shop needs. Raw inserts on the admin
-     * transaction with explicit `tenant_id` (the GUC is set, but `calibra_admin` bypasses RLS).
+     * transaction with explicit `tenant_id` (the GUC is set, but `raayti_admin` bypasses RLS).
      */
     private async seedDefaults(
         trx: TransactionClientContract,

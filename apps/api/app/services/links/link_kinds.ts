@@ -16,12 +16,12 @@ import {
     resolveHref,
     SEARCH_DROP,
     SEARCH_FOLD,
-} from "@calibra/links";
+} from "@raayti/links";
 
 import { pickVariantUrl } from "#services/media_variants";
 
 /**
- * The API side of the link kind registry (`@calibra/links` holds the model + URL rules). Each kind
+ * The API side of the link kind registry (`@raayti/links` holds the model + URL rules). Each kind
  * says how to search it, what to suggest with an empty query, how to describe ids for chips, and
  * how to find a row from a pasted slug. Every query runs on the request transaction (RLS) AND filters
  * on the tenant explicitly, so another shop's ids are simply not found.
@@ -604,7 +604,7 @@ const dealsKind: ServerLinkKind = {
 
 /**
  * The server registry. `search`, `url` and `path` links are built in the browser (typed or pasted),
- * so they have no server entry. Adding a kind: add it to `@calibra/links` (model + registry) and an
+ * so they have no server entry. Adding a kind: add it to `@raayti/links` (model + registry) and an
  * entry here (see `packages/links/AGENTS.md`).
  */
 export const SERVER_LINK_KINDS: Partial<Record<LinkKind, ServerLinkKind>> = {

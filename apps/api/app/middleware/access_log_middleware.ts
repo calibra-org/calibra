@@ -39,7 +39,7 @@ function routePattern(ctx: HttpContext): string {
  * Server-level, outermost after the request id: one access-log line per request with what the
  * Prometheus histograms cannot say per call: the route, tenant, status, wall time (including the
  * tenant transaction's commit), whether the answer came from the cache, and whether a tenant
- * transaction was opened at all. The same facts go back on the response as `X-Calibra-Cache`
+ * transaction was opened at all. The same facts go back on the response as `X-Raayti-Cache`
  * (`hit | miss | none`) and `Server-Timing: app;dur=<ms>, db;desc=trx|none`, so the storefront's server can count
  * and attribute its API calls (perf-measure reads the ndjson file).
  */
@@ -52,7 +52,7 @@ export default class AccessLogMiddleware {
         } finally {
             const ms = Math.round((performance.now() - startedAt) * 10) / 10;
             const cache = cacheOutcome(stats);
-            ctx.response.header("X-Calibra-Cache", cache);
+            ctx.response.header("X-Raayti-Cache", cache);
             /** `db;desc=trx` when the tenant transaction was opened, `none` when the request never touched it. */
             ctx.response.header("Server-Timing", `app;dur=${ms}, db;desc=${stats.trxOpened ? "trx" : "none"}`);
 

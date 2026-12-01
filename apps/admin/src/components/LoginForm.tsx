@@ -16,7 +16,7 @@ const initialState: { ok: boolean; error: string | null; redirectTo?: string } =
 
 /** Seed-admin credentials pre-filled only in local dev, so production never ships them in the page. */
 const DEV_PREFILL =
-    process.env.NODE_ENV === "development" ? { email: "admin@bulk.calibra.dev", password: "Passw0rd1!" } : undefined;
+    process.env.NODE_ENV === "development" ? { email: "admin@bulk.raayti.dev", password: "Passw0rd1!" } : undefined;
 
 export function LoginForm({ locale }: LoginFormProps) {
     const t = useTranslations("Login");

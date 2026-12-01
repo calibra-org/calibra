@@ -10,7 +10,7 @@ import type { SpinMeta } from "./meta";
  * boots against the previous resolution. That surfaces as an unrelated-looking build error
  * (`Export X doesn't exist in target module`) or, worse, two copies of a transitive dependency
  * whose behaviour silently diverges. pnpm is a no-op in a second or two when the tree is already
- * in sync, so correctness beats the seconds saved — the same trade-off {@link ensureSdkBuild}
+ * in sync, so correctness beats the seconds saved — the same trade-off {@link ensureWorkspaceBuild}
  * makes just below.
  */
 export async function ensureInstall(meta: SpinMeta): Promise<void> {
@@ -19,13 +19,23 @@ export async function ensureInstall(meta: SpinMeta): Promise<void> {
 }
 
 /**
- * (Re)build `@calibra/sdk` before the apps boot. The Next apps import the SDK's built output, so a
- * missing dist 500s on SSR — but a **stale** dist is worse and silent: a dist built before a client
- * was added (e.g. the Phase-5 `platform` client) leaves `api.platform` undefined, so the platform
- * login throws a generic "sign-in failed". The build is fast (tsdown), so we always rebuild rather
- * than skip on existence — correctness beats the few seconds saved.
+ * Every workspace package an app imports from its built `dist`, before the apps boot or migrate.
+ * Built as the dependency closure (`<app>^...`) of the four apps, so a package added later is
+ * picked up without touching this list.
  */
-export async function ensureSdkBuild(meta: SpinMeta): Promise<void> {
-    log.step("sdk: pnpm --filter @calibra/sdk build");
-    await run("pnpm", ["--filter", "@calibra/sdk", "build"], { cwd: meta.worktreePath });
+const WORKSPACE_BUILD_FILTERS = ["@raayti/api^...", "@raayti/web^...", "@raayti/admin^...", "@raayti/platform^..."];
+
+/**
+ * (Re)build the workspace packages the apps import from `dist` (`@raayti/sdk`, `@raayti/links`,
+ * `@raayti/composer`, …) before the migrations and the apps run. A fresh worktree has no `dist` at
+ * all, and the API imports `@raayti/links` and `@raayti/composer` at runtime, so a migration that
+ * uses them crashes with "Cannot find module". A **stale** dist is worse and silent: an SDK built
+ * before a client was added (e.g. the Phase-5 `platform` client) leaves `api.platform` undefined, so
+ * the platform login throws a generic "sign-in failed". The builds are fast (tsdown), so we always
+ * rebuild rather than skip on existence — correctness beats the few seconds saved.
+ */
+export async function ensureWorkspaceBuild(meta: SpinMeta): Promise<void> {
+    log.step("packages: pnpm build (dependencies of api, web, admin, platform)");
+    const filters = WORKSPACE_BUILD_FILTERS.flatMap((filter) => ["--filter", filter]);
+    await run("pnpm", [...filters, "run", "build"], { cwd: meta.worktreePath });
 }

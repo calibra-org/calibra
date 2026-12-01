@@ -1,9 +1,9 @@
-import { createCn } from "@calibra/shared";
+import { createCn } from "@raayti/shared";
 
 /**
- * The bazaar's class composer: `cn()` from `@calibra/shared`, taught the template's custom type,
+ * The bazaar's class composer: `cn()` from `@raayti/shared`, taught the template's custom type,
  * shadow and radius scales (`styles.css`), so `text-accent-foreground text-body` keeps both classes.
- * Every bazaar component imports `cn` from here, never from `@calibra/shared` directly.
+ * Every bazaar component imports `cn` from here, never from `@raayti/shared` directly.
  */
 export const cn = createCn({
     text: ["caption", "body-sm", "body", "field", "title-sm", "title", "headline", "display", "price-sm", "price", "price-lg"],

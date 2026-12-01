@@ -1,7 +1,7 @@
 "use client";
 
-import { TimePicker } from "@calibra/panel-kit/date-picker";
-import type { Locale } from "@calibra/shared/i18n";
+import { TimePicker } from "@raayti/panel-kit/date-picker";
+import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 

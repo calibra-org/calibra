@@ -9,13 +9,13 @@ import SettingsService from "#services/settings_service";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 
 async function createAdmin() {
-    const user = await User.create({ email: "admin@calibra.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
+    const user = await User.create({ email: "admin@raayti.dev", passwordHash: "Passw0rd1!", role: "admin", locale: "fa" });
     await Customer.create({ userId: user.id, firstName: "Admin", lastName: "User", countryDefault: "IR", status: "active" });
     return user;
 }
 
 async function createCustomer() {
-    return User.create({ email: "shopper@calibra.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+    return User.create({ email: "shopper@raayti.dev", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
 }
 
 const URL = "/api/v1/admin/settings/datetime";

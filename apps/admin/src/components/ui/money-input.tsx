@@ -1,6 +1,6 @@
 "use client";
 
-import { baseMinorToMajor, parseMajorToBaseMinor } from "@calibra/shared/money";
+import { baseMinorToMajor, parseMajorToBaseMinor } from "@raayti/shared/money";
 import { useLocale } from "next-intl";
 
 import { NumberField } from "#/components/ui/number-field";

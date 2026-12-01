@@ -1,8 +1,8 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
-import { formatMoney } from "@calibra/shared/money";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Locale } from "@raayti/shared/i18n";
+import { formatMoney } from "@raayti/shared/money";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";

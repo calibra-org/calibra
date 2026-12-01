@@ -100,7 +100,7 @@ export function fakePersianName(sourceId: string | number): string {
 /** A stable, obviously fake email for the required `reviewer_email` column. */
 export function fakeReviewerEmail(sourceId: string | number): string {
     const digest = createHash("sha256").update(`demo-reviewer:${sourceId}`).digest("hex").slice(0, 12);
-    return `reviewer-${digest}@demo.calibra.invalid`;
+    return `reviewer-${digest}@demo.raayti.invalid`;
 }
 
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;

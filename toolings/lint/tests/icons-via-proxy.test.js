@@ -5,7 +5,7 @@ import { ruleTester } from "./helpers.js";
 ruleTester.run("icons-via-proxy", rule, {
     valid: [
         'import { ChevronIcon } from "#/icons";',
-        'import { cn } from "@calibra/shared";',
+        'import { cn } from "@raayti/shared";',
         /** A package that merely starts with the same characters is a different package. */
         'import x from "lucide-react-native";',
     ],

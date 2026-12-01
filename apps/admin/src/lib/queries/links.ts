@@ -15,14 +15,14 @@ import {
     resolveQueryString,
     searchQueryString,
     writeRecents,
-} from "@calibra/links";
+} from "@raayti/links";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { apiGet } from "./api-client";
 
 /**
- * The link picker's data layer: the shared search controller from `@calibra/links` wired to the
+ * The link picker's data layer: the shared search controller from `@raayti/links` wired to the
  * same-origin admin proxy (`/api/admin/links/*`), a chip cache filled by search results and a
  * batched resolve, and the recently picked targets kept in this browser. Nothing here renders.
  *
@@ -168,7 +168,7 @@ export async function lookupLinkPath(locale: string, path: string, signal?: Abor
 }
 
 /** localStorage key of the admin's recently picked link targets. */
-export const LINK_RECENTS_KEY = "calibra.admin.link-recents";
+export const LINK_RECENTS_KEY = "raayti.admin.link-recents";
 
 function storage(): Storage | null {
     try {

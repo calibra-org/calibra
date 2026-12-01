@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@calibra/shared";
+import { cn } from "@raayti/shared";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useDirection } from "@calibra/panel-kit/direction-provider";
-import type { Locale } from "@calibra/shared/i18n";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useDirection } from "@raayti/panel-kit/direction-provider";
+import type { Locale } from "@raayti/shared/i18n";
 import { ChevronDown, ChevronRight, FolderTree, GripVertical, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";

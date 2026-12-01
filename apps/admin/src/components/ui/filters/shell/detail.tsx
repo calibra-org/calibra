@@ -10,7 +10,7 @@
  * composite-widget contract — ←/Escape hand focus back to the rail — while a text input keeps its
  * own ←/→ cursor movement.
  */
-import { directionFor, type Locale } from "@calibra/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 import { type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { SITE_SCOPE } from "@calibra/composer";
+import { SITE_SCOPE } from "@raayti/composer";
 
 import { Zone } from "#/composer/runtime/render-zone";
 import { resolveDesign } from "#/composer/runtime/resolve-design";

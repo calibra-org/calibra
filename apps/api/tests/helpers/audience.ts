@@ -11,7 +11,7 @@ storefrontConfig.beacon.secret = BEACON_TEST_SECRET;
 
 /**
  * A storefront beacon request (`POST /storefront/visits|vitals`) signed the way the storefront server
- * signs it: `x-calibra-beacon: t=<now>,v1=HMAC(secret, t + "." + body)` over the exact JSON sent.
+ * signs it: `x-raayti-beacon: t=<now>,v1=HMAC(secret, t + "." + body)` over the exact JSON sent.
  */
 export function signedBeacon<R extends { header(name: string, value: string): R; json(body: object): R }>(
     request: R,
@@ -19,7 +19,7 @@ export function signedBeacon<R extends { header(name: string, value: string): R;
     secret: string = BEACON_TEST_SECRET,
 ): R {
     const raw = JSON.stringify(body);
-    return request.header("x-calibra-beacon", signRevalidateBody(raw, secret, Math.floor(Date.now() / 1000))).json(body);
+    return request.header("x-raayti-beacon", signRevalidateBody(raw, secret, Math.floor(Date.now() / 1000))).json(body);
 }
 
 /** One synthetic visit for the Audience specs (defaults: a guest's one-page mobile visit, now). */

@@ -7,8 +7,8 @@ import {
     sealVerifyUrl,
     type SocialNetwork,
     socialUrl,
-} from "@calibra/composer";
-import { coerceLink, type LinkEntities, type LinkValue, labelOf, refKey, resolveHref } from "@calibra/links";
+} from "@raayti/composer";
+import { coerceLink, type LinkEntities, type LinkValue, labelOf, refKey, resolveHref } from "@raayti/links";
 
 import { settingText } from "./home";
 

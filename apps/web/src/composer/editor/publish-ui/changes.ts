@@ -1,4 +1,4 @@
-import { canonicalJson, type DesignDocument, type SectionInstance, SITE_SCOPE, type TemplateManifest } from "@calibra/composer";
+import { canonicalJson, type DesignDocument, type SectionInstance, SITE_SCOPE, type TemplateManifest } from "@raayti/composer";
 
 /**
  * What a publish would change, for the publish dialog (pure): per page, the sections added,

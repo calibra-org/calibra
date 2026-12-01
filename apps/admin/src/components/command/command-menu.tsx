@@ -1,6 +1,6 @@
 "use client";
 
-import { rank } from "@calibra/shared/fuzzy";
+import { rank } from "@raayti/shared/fuzzy";
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import {

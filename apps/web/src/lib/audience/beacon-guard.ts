@@ -7,11 +7,11 @@ import { isVisitorId } from "./visit";
 /**
  * Guards of the Audience beacon (`POST /api/visit`, security review finding 5):
  *
- * - **Signed visitor ids.** The `calibra_vid` cookie holds `<id>.<mac>`, the MAC an HMAC of the id
+ * - **Signed visitor ids.** The `raayti_vid` cookie holds `<id>.<mac>`, the MAC an HMAC of the id
  *   under a key only the shop servers hold. A browser cannot choose its own id (to land in the
  *   Speed sample, or to pose as another visitor): an id the server did not mint is replaced.
  * - **Signed forwards.** The API accepts `POST /storefront/visits|vitals` only with
- *   `x-calibra-beacon: t=…,v1=HMAC(secret, t + "." + body)` (`StorefrontBeaconMiddleware`).
+ *   `x-raayti-beacon: t=…,v1=HMAC(secret, t + "." + body)` (`StorefrontBeaconMiddleware`).
  * - **A per-IP budget** of beacons a minute in each process (generous: many shoppers share one
  *   carrier-grade NAT address).
  *
@@ -20,12 +20,12 @@ import { isVisitorId } from "./visit";
  */
 
 /** The request header the API checks. */
-export const BEACON_SIGNATURE_HEADER = "x-calibra-beacon" as const;
+export const BEACON_SIGNATURE_HEADER = "x-raayti-beacon" as const;
 
 /** Beacons one client address may send per minute (per process). */
 export const BEACONS_PER_IP_PER_MINUTE = 240;
 
-const G = globalThis as { __calibraVisitorKey?: Buffer };
+const G = globalThis as { __raaytiVisitorKey?: Buffer };
 
 function secret(): string | null {
     const value = process.env.STOREFRONT_REVALIDATE_SECRET?.trim();
@@ -34,9 +34,9 @@ function secret(): string | null {
 
 function visitorKey(override?: string): Buffer {
     const shared = override ?? secret();
-    if (shared) return Buffer.from(`calibra-visitor|${shared}`);
-    G.__calibraVisitorKey ??= randomBytes(32);
-    return G.__calibraVisitorKey;
+    if (shared) return Buffer.from(`raayti-visitor|${shared}`);
+    G.__raaytiVisitorKey ??= randomBytes(32);
+    return G.__raaytiVisitorKey;
 }
 
 function mac(id: string, key: Buffer): string {

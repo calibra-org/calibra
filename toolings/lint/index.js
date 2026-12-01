@@ -16,7 +16,7 @@ import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 
 /**
- * The Calibra lint plugin — ESLint-compatible rule modules that run on oxlint through the
+ * The Raayti lint plugin — ESLint-compatible rule modules that run on oxlint through the
  * `jsPlugins` entry in `.oxlintrc.json` and stay portable to ESLint's `RuleTester` for unit tests.
  *
  * Each rule encodes an invariant AGENTS.md already states in prose but nothing enforced:
@@ -27,7 +27,7 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   both frontends default to Persian.
  * - `icons-via-proxy` — icons resolve through `#/icons`, never `lucide-react` directly.
  *   Replaces the Biome `noRestrictedImports` override.
- * - `no-panel-kit-in-web` — the storefront stays pure Tailwind and out of `@calibra/panel-kit`.
+ * - `no-panel-kit-in-web` — the storefront stays pure Tailwind and out of `@raayti/panel-kit`.
  * - `no-direct-sdk-imports` — API clients are built in `lib/api.ts`, the only place that forwards
  *   the active locale to the backend.
  * - `no-raw-spinner-icon` — loading states render the `<Spinner>` component, never a raw
@@ -38,7 +38,7 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   never zooms the page into a focused field.
  * - `composer-lazy-boundary` — the Composer editor and dnd-kit load only through the editor mounts'
  *   dynamic import, so shoppers download zero editor bytes.
- * - `composer-client-import` — no client module outside the lazy editor imports `@calibra/composer`.
+ * - `composer-client-import` — no client module outside the lazy editor imports `@raayti/composer`.
  * - `bazaar-shop-link` — bazaar links go through `ShopLink` (prefetch on intent, through one shared gate).
  * - `no-request-api-in-cache` — a shared `'use cache'` scope never reads the request (cookies,
  *   headers, Draft Mode, session, ambient locale or tenant): one shopper's state would be cached
@@ -54,7 +54,7 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   dates and times go through the shared dialog pickers.
  */
 const plugin = {
-    meta: { name: "calibra" },
+    meta: { name: "raayti" },
     rules: {
         "semantic-tokens": semanticTokens,
         "logical-utilities": logicalUtilities,

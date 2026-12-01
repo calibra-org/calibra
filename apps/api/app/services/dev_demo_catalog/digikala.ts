@@ -15,7 +15,7 @@ import { CrawlFetcher, type FetchStats } from "#services/dev_demo_catalog/fetche
  *   GET https://api.digikala.com/product/v1/products/<id>/
  *       → `data.product` (gallery `images.list`, brand, English title, price)
  *
- * Prices in both are **Rial** (the site renders them ÷10 as Toman), so they map 1:1 onto Calibra's
+ * Prices in both are **Rial** (the site renders them ÷10 as Toman), so they map 1:1 onto Raayti's
  * Rial minor units. Images live on `dkstatics-public.digikala.com/digikala-products/<hash>.jpg`; the
  * `?x-oss-process=…` query is the CDN's resize directive — {@link productImageUrl} strips whatever
  * size the API returned and asks for one fixed edge.

@@ -7,7 +7,7 @@ import { runWithTenant } from "#services/tenant_context";
  * cross-tenant background commands (cart purge, payment reconcile, media variant backfill).
  *
  * Tenant ids are discovered on `postgres_admin` (BYPASSRLS; `tenants` is a global table). Each
- * iteration then opens a transaction on the **default (`calibra_app`) connection**, issues
+ * iteration then opens a transaction on the **default (`raayti_app`) connection**, issues
  * `SET LOCAL app.current_tenant` and runs `body` inside {@link runWithTenant} — exactly what
  * `tenant_context_middleware` does per request. The body therefore rides the fail-closed runtime
  * role, so `Model.query()` / `currentTrx()` reads and writes are RLS-scoped to the one tenant. (A

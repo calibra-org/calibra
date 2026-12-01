@@ -45,11 +45,11 @@ function ctx(http: PspHttpClient, settings: Record<string, unknown>): PspCallCon
 const createRequest: PspCreatePaymentRequest = {
     amount: 15_000,
     amountUnit: "rial",
-    callbackUrl: "https://example.com/calibra-sandbox-callback",
+    callbackUrl: "https://example.com/raayti-sandbox-callback",
     orderRef: "1001",
     attemptRef: "77",
-    description: "Calibra sandbox check",
-    shopName: "Calibra",
+    description: "Raayti sandbox check",
+    shopName: "Raayti",
 };
 
 function refundRequest(overrides: Partial<PspRefundRequest> = {}): PspRefundRequest {
@@ -219,7 +219,7 @@ test.group("ZarinPal — recorded sandbox responses", () => {
         assert.deepInclude(calls[2].body.variables as Record<string, unknown>, {
             session_id: "264242",
             amount: 5_000,
-            description: "calibra:refund-9",
+            description: "raayti:refund-9",
             method: "CARD",
             reason: "CUSTOMER_REQUEST",
         });
@@ -230,7 +230,7 @@ test.group("ZarinPal — recorded sandbox responses", () => {
             { status: 200, body: { data: { Session: [{ id: "264242" }] } } },
             {
                 status: 200,
-                body: { data: { refunds: [{ id: "5501", amount: 5000, status: "DONE", description: "calibra:refund-9" }] } },
+                body: { data: { refunds: [{ id: "5501", amount: 5000, status: "DONE", description: "raayti:refund-9" }] } },
             },
         ]);
         const result = await provider.refund(
@@ -271,8 +271,8 @@ test.group("Zibal — recorded sandbox responses (merchant `zibal`)", () => {
         assert.deepEqual(calls[0].body, {
             merchant: "zibal",
             amount: 15_000,
-            callbackUrl: "https://example.com/calibra-sandbox-callback",
-            description: "Calibra sandbox check",
+            callbackUrl: "https://example.com/raayti-sandbox-callback",
+            description: "Raayti sandbox check",
             orderId: "1001",
             mobile: "09121234567",
         });

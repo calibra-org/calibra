@@ -86,7 +86,7 @@ test.group("dev:demo-shop · anonymization", () => {
         const names = new Set(Array.from({ length: 40 }, (_, i) => fakePersianName(`digikala:${i}`)));
         assert.isAbove(names.size, 20);
         assert.notInclude([...names], REAL_REVIEWER);
-        assert.match(fakeReviewerEmail("digikala:1"), /^reviewer-[0-9a-f]{12}@demo\.calibra\.invalid$/);
+        assert.match(fakeReviewerEmail("digikala:1"), /^reviewer-[0-9a-f]{12}@demo\.raayti\.invalid$/);
     });
 
     test("strips phones (both digit scripts), emails, URLs and long digit runs", ({ assert }) => {
@@ -416,7 +416,7 @@ test.group("dev:demo-shop · quotas and selection", () => {
 test.group("dev:demo-shop · adaptive fetcher", (group) => {
     let cacheDir: string;
     group.each.setup(async () => {
-        cacheDir = await fs.mkdtemp(join(tmpdir(), "calibra-fetcher-"));
+        cacheDir = await fs.mkdtemp(join(tmpdir(), "raayti-fetcher-"));
         return () => fs.rm(cacheDir, { recursive: true, force: true });
     });
 

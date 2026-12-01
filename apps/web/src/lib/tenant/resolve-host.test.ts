@@ -3,31 +3,31 @@ import { describe, it } from "node:test";
 
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
-const ROOT = "shops.calibra.app";
+const ROOT = "raayti.com";
 
 describe("resolveHost", () => {
     it("resolves a shop subdomain under the root, ignoring port and case", () => {
-        assert.deepEqual(resolveHost("Aurora.Shops.Calibra.App:443", ROOT), { kind: "subdomain", slug: "aurora" });
+        assert.deepEqual(resolveHost("Aurora.Raayti.Com:443", ROOT), { kind: "subdomain", slug: "aurora" });
     });
 
     it("resolves the spin's per-shop Caddy host", () => {
-        assert.deepEqual(resolveHost("aurora.web.local.calibra.localhost:13143", ROOT), { kind: "subdomain", slug: "aurora" });
+        assert.deepEqual(resolveHost("aurora.web.local.raayti.localhost:13143", ROOT), { kind: "subdomain", slug: "aurora" });
     });
 
     it("treats the spin's bare web apex and infra hosts as platform", () => {
-        assert.deepEqual(resolveHost("web.local.calibra.localhost:13143", ROOT), { kind: "platform" });
-        assert.deepEqual(resolveHost("api.local.calibra.localhost", ROOT), { kind: "platform" });
+        assert.deepEqual(resolveHost("web.local.raayti.localhost:13143", ROOT), { kind: "platform" });
+        assert.deepEqual(resolveHost("api.local.raayti.localhost", ROOT), { kind: "platform" });
     });
 
     it("treats loopback and the root apex as platform", () => {
-        for (const host of ["localhost:3000", "127.0.0.1", "shops.calibra.app", null, ""]) {
+        for (const host of ["localhost:3000", "127.0.0.1", "raayti.com", null, ""]) {
             assert.deepEqual(resolveHost(host, ROOT), { kind: "platform" });
         }
     });
 
     it("rejects a multi-label or malformed slug", () => {
-        assert.deepEqual(resolveHost("a.b.shops.calibra.app", ROOT), { kind: "platform" });
-        assert.deepEqual(resolveHost("-bad.shops.calibra.app", ROOT), { kind: "platform" });
+        assert.deepEqual(resolveHost("a.b.raayti.com", ROOT), { kind: "platform" });
+        assert.deepEqual(resolveHost("-bad.raayti.com", ROOT), { kind: "platform" });
     });
 
     it("hands any other host to the API as a custom domain", () => {

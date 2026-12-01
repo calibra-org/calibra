@@ -1,5 +1,7 @@
 "use client";
 
+import { DndContext, useDraggable } from "@dnd-kit/core";
+import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import {
     fillFrameClass,
     fillGrowClass,
@@ -7,9 +9,7 @@ import {
     pageHeightEstimate,
     useFrozenWhileClosing,
     useStableHeight,
-} from "@calibra/panel-kit";
-import { DndContext, useDraggable } from "@dnd-kit/core";
-import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
+} from "@raayti/panel-kit";
 import {
     type ColumnOrderState,
     type ColumnSizingState,

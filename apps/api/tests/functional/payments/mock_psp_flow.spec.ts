@@ -110,7 +110,7 @@ test.group("Mock PSP — successful payment", (group) => {
         const psp = mockPayment(submit.body.payment.redirect_url!);
 
         const admin = await User.create({
-            email: "psp-admin@calibra.dev",
+            email: "psp-admin@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "admin",
             locale: "fa",
@@ -430,7 +430,7 @@ test.group("Mock PSP — refunds", (group) => {
         await followCallback(client, click.location!);
 
         const admin = await User.create({
-            email: "psp-refund@calibra.dev",
+            email: "psp-refund@raayti.dev",
             passwordHash: "Passw0rd1!",
             role: "admin",
             locale: "fa",

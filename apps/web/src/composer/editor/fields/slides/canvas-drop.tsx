@@ -1,7 +1,7 @@
 "use client";
 
-import { pageView } from "@calibra/composer";
-import { slidesFieldOf } from "@calibra/composer/bazaar";
+import { pageView } from "@raayti/composer";
+import { slidesFieldOf } from "@raayti/composer/bazaar";
 import { ImagePlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

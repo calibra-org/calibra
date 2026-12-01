@@ -6,7 +6,7 @@
 #
 #   docker build -f deploy/caddy/Dockerfile \
 #     --build-arg CADDY_DNS_MODULE=github.com/caddy-dns/acmedns \
-#     -t <registry>/calibra-caddy:<tag> deploy/caddy
+#     -t <registry>/raayti-caddy:<tag> deploy/caddy
 #
 # Pick the module for wherever the zone's DNS is hosted (RUNBOOK.md §TLS). With no module the result
 # is plain Caddy — enough for CADDY_TLS_MODE=files or internal.

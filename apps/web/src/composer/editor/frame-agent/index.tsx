@@ -259,8 +259,9 @@ function agentCss(
             `${keys.map((key) => `${key}:hover`).join(",")}{box-shadow:0 0 0 2px color-mix(in oklab, var(--color-accent) 35%, transparent)}`,
         );
     }
+    /** A plain text being edited in place gets a ring; the rich-text writer (`.ProseMirror`) stays chrome-free. */
     out.push(
-        `[${ATTR}] [contenteditable]{outline:none;box-shadow:0 0 0 2px var(--color-accent);background:color-mix(in oklab, var(--color-accent) 8%, transparent)}`,
+        `[${ATTR}] [contenteditable]:not(.ProseMirror){outline:none;box-shadow:0 0 0 2px var(--color-accent);background:color-mix(in oklab, var(--color-accent) 8%, transparent)}`,
     );
     return out.join("\n");
 }
@@ -584,6 +585,9 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     break;
                 case "rich-link-set":
                     richBus.answerLink(message);
+                    break;
+                case "rich-stop":
+                    richBus.stop();
                     break;
                 case "rich-focus": {
                     const root = document.querySelector(`[data-cmp-rich="${CSS.escape(message.key)}"]`);

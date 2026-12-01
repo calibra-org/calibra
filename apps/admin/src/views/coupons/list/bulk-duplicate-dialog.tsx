@@ -1,7 +1,7 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
-import type { Locale } from "@calibra/shared/i18n";
+import type { AdminSchemas } from "@raayti/sdk";
+import type { Locale } from "@raayti/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useState } from "react";

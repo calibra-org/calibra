@@ -263,7 +263,7 @@ export default class DevDemoShop extends BaseCommand {
             name: { fa: name, en: titleCaseFromCode(this.slug) },
             tagline: { fa: "", en: "" },
             about: { fa: "", en: "" },
-            ownerEmail: `admin@${this.slug}.calibra.dev`,
+            ownerEmail: `admin@${this.slug}.raayti.dev`,
             provision: true,
             palette: {},
             roots: children.map((child) => ({ code: child.code, titleEn: titleCaseFromCode(child.code), weight: 1 })),

@@ -1,4 +1,4 @@
-import { formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
+import { formatDesignTarget, parseDesignTarget } from "@raayti/shared/composer-target";
 
 /**
  * The launch route's (`app/api/composer/launch`) pure decisions, kept out of the route module (a

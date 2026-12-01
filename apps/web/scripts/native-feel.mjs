@@ -10,7 +10,7 @@
  * root's devDependencies, so the storefront takes on no new dependency.
  *
  * ```sh
- * node apps/web/scripts/native-feel.mjs --base https://electro.web.local.calibra.localhost:13143
+ * node apps/web/scripts/native-feel.mjs --base https://electro.web.local.raayti.localhost:13143
  * node apps/web/scripts/native-feel.mjs --base http://electro.shops.localhost:3000 --device "iPhone 13" --signin
  * ```
  *

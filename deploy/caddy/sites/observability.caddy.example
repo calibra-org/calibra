@@ -1,7 +1,7 @@
 # Enable with the `observability` compose profile: copy to observability.caddy (same folder) and
 # `docker compose restart caddy`. Both UIs have their own login; keep registration closed.
 
-errors.{$CALIBRA_DOMAIN} {
+errors.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import no-framing
@@ -11,7 +11,7 @@ errors.{$CALIBRA_DOMAIN} {
 	reverse_proxy glitchtip:8000
 }
 
-status.{$CALIBRA_DOMAIN} {
+status.{$RAAYTI_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	import no-framing

@@ -1,4 +1,4 @@
-import type { LinkSearchResult, LinkTarget, LinkValue } from "@calibra/links";
+import type { LinkSearchResult, LinkTarget, LinkValue } from "@raayti/links";
 import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

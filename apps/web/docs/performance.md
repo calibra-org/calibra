@@ -294,8 +294,8 @@ There are two layers, introduced in this order.
   `TenantKey = { id: number; ref: string }`.
 - `publicApi(tenant, locale)` is a new **cookie-free** SDK client factory in `lib/api.ts`, the one place allowed to call the API without session headers. It never forwards the bearer token or the cart cookie, and it reads no request API.
 - **The tenant is always an argument, never ambient.** That makes it impossible for one shop's entry to answer another shop: the key includes `tenant.id`, and every tag is prefixed `t{id}:`.
-- A lint rule (`calibra/use-cache-tenant-arg`, in `toolings/lint`) enforces that any function with `"use cache"` in `lib/data/public.ts` takes a `TenantKey` first argument and never imports `#/lib/session` or `next/headers`.
-- The proxy's tenant lookup becomes `getTenantByRef(ref)`, an in-process LRU with a 60 s TTL plus tag `tenant:{ref}`. The proxy cannot use `use cache` (per `proxy.md`). `x-calibra-tenant-data` stays as the fast path for the render.
+- A lint rule (`raayti/use-cache-tenant-arg`, in `toolings/lint`) enforces that any function with `"use cache"` in `lib/data/public.ts` takes a `TenantKey` first argument and never imports `#/lib/session` or `next/headers`.
+- The proxy's tenant lookup becomes `getTenantByRef(ref)`, an in-process LRU with a 60 s TTL plus tag `tenant:{ref}`. The proxy cannot use `use cache` (per `proxy.md`). `x-raayti-tenant-data` stays as the fast path for the render.
 
 **Route layer (Phase 4, for the cached shell).**
 - For PPR to produce a meaningful *shell*, the layout must not read `headers()`. Otherwise the whole layout becomes a dynamic hole.
@@ -339,7 +339,7 @@ admin write ─► controller ─► CacheInvalidation.productChanged(tenantId, 
                                   │  job: coalesce 250 ms per tenant, dedupe tags, retry 5× with backoff
                                   ▼
         POST {STOREFRONT_INTERNAL_URL}/api/internal/revalidate        (http://web:3000 on the edge network)
-        headers: x-calibra-signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>
+        headers: x-raayti-signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>
         body:    { "tenant_id": 4, "tags": ["t4:product:812","t4:catalog"], "id": "<uuid>" }
                                   ▼
 web app/api/internal/revalidate/route.ts
@@ -352,7 +352,7 @@ web app/api/internal/revalidate/route.ts
 - **Signing.** Reuse `signHmacSha256` / `verifyHmacSha256` (`app/services/payments/psp_signature.ts:4-13`). The secret `STOREFRONT_REVALIDATE_SECRET` is shared by api, worker and web via compose env.
 - **Single choke point.** Every public bust goes through `CacheInvalidation`. The three direct callers move into it first: currency in `settings_general_controller.ts:68`, tenant in `platform/tenant_cache.ts:12`, settings in `settings_service.ts:93-94`.
 - **Writes that are missing today** get calls: inventory movements, import and rollback, media, reviews, currency_code, and taxonomy → `catalog` (F-10).
-- **Failure mode.** If the web is down, the job retries. If it still fails, the 5-min `revalidate` in `cacheLife` is the safety net. Each send is logged and counted (`calibra_storefront_revalidate_total{result}`).
+- **Failure mode.** If the web is down, the job retries. If it still fails, the 5-min `revalidate` in `cacheLife` is the safety net. Each send is logged and counted (`raayti_storefront_revalidate_total{result}`).
 - **Why `{ expire: 0 }` and not `"max"`.** Owner decision 1 is *instant*. `"max"` would serve one more stale response, which is fine for a blog but not for a price. The cost is one blocking miss per busted entry.
 
 **Multiple instances: a shared cache handler, not per-instance memory.**
@@ -374,7 +374,7 @@ Composer edit mode and drafts must **never** be cached, at any layer:
 2. **`resolveDesign` split.** `publishedDesign(tenant, template)` is `use cache: remote` with tags `t{id}:design` and `t{id}:page:*`. The draft path (`getDraftDesign`, `apiEditor`) stays uncached and is reachable only under draft mode.
 3. **HTTP layer.** The proxy keeps `Cache-Control: private, no-store`, `Vary: Cookie` and `noindex` for any request with an editor cookie (`proxy.ts:86-94`). Next replaces any `Vary` a page sets, so Caddy appends `Vary: Cookie` for editor cookies at the edge (`deploy/caddy/Caddyfile`, `@composer_editor`). With a CDN (§3.10), requests carrying the editor or draft cookie must bypass the CDN.
 4. **Messages.** `i18n/request.ts` stops reading `headers()`. The Composer catalog is loaded by the frame-agent mount instead (it is already lazy), so the shopper layout no longer depends on the frame header.
-5. **Version preview.** The editor's read-only preview of a published version (`?_cmp=frame&_cmpv=<id>` → `x-calibra-composer-version`, `getDesignVersion()` in `lib/data.ts`) is another editor-only render and follows the same rule: draft mode only, never cached.
+5. **Version preview.** The editor's read-only preview of a published version (`?_cmp=frame&_cmpv=<id>` → `x-raayti-composer-version`, `getDesignVersion()` in `lib/data.ts`) is another editor-only render and follows the same rule: draft mode only, never cached.
 6. **Test.** A Japa/Playwright check publishes nothing, opens the frame with a draft change, then loads the same URL as a shopper and asserts the draft is absent. It also asserts the shopper response is a cache hit afterwards (check the `x-nextjs-cache` / `x-nextjs-stale-time` headers).
 
 ### 3.6 Personal holes (components to split)
@@ -478,7 +478,7 @@ Composer edit mode and drafts must **never** be cached, at any layer:
 - Sampling: 100% under 10 k pageviews per day per shop, else 25%. The rate is chosen server-side and sent in the seed.
 
 **Web route.**
-- `/api/visit` accepts `k: "v"`, reuses `buildVisit`'s bot/prefetch/webdriver drop and the `calibra_vid` cookie, and forwards to `POST /api/v1/storefront/vitals`.
+- `/api/visit` accepts `k: "v"`, reuses `buildVisit`'s bot/prefetch/webdriver drop and the `raayti_vid` cookie, and forwards to `POST /api/v1/storefront/vitals`.
 
 **API.**
 - **Raw table `analytics_vitals`:**
@@ -505,7 +505,7 @@ Composer edit mode and drafts must **never** be cached, at any layer:
 
 ```sh
 # against a running shop (spin or next start); --api-log needs PERF_API_LOG (see below)
-node apps/web/scripts/perf-measure.mjs --base https://electro.web.local.calibra.localhost:13143 \
+node apps/web/scripts/perf-measure.mjs --base https://electro.web.local.raayti.localhost:13143 \
   --routes "/,/products,/category/<slug>,/product/<slug>,/deals,/cart" --runs 3 --device mobile --throttle \
   --label before --out perf-out
 node apps/web/scripts/perf-measure.mjs --compare perf-out/before.json perf-out/after.json
@@ -600,7 +600,7 @@ Phases are sequential. Inside a phase the work packages (WP) own disjoint files 
 | **Composer draft served to shoppers** | Draft mode means no store and no read (§3.5). Editor-cookie responses are `private, no-store`. A frame-vs-shopper test runs in CI against `next start`. |
 | **Memory growth** | The in-memory `use cache` LRU is bounded by `cacheMaxMemorySize`. Redis entries carry a TTL equal to `expire` (evictable under `volatile-lru`, 512 MB shared with the API), with a key prefix and a dashboard on `next:*` key count. List keys are bounded by canonical queries: the web canonicalizes and clamps `limit`/`page`, and caches no `search=` results (those stay live). React Query `gcTime` is 30 min, per tab. |
 | **Cache-key explosion from query strings** | Only canonical catalog params are part of keys (`lib/catalog-query.ts` already normalizes). Unknown params are dropped before the cached call. Page numbers above 50 are not cached. |
-| **Webhook lost or web down** | A queue job with retries plus the 5-min revalidate safety net. The `calibra_storefront_revalidate_total{result="failed"}` metric alerts. |
+| **Webhook lost or web down** | A queue job with retries plus the 5-min revalidate safety net. The `raayti_storefront_revalidate_total{result="failed"}` metric alerts. |
 | **Webhook forged** | HMAC with a timestamp window and id replay guard. The receiver is called on the internal network (`http://web:3000`). Caddy's `block-internal` snippet (`deploy/caddy/Caddyfile:90-93`) currently 404s only `/metrics`, `/health/ready` and `/internal*`, so either serve the receiver at `/internal/revalidate` (outside the proxy matcher) or add `/api/internal/*` to that snippet. |
 | **Multi-instance drift / deploy topology** | A shared Redis handler from Phase 3 with `refreshTags`. The same `deploymentId` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on every replica. Entries do not survive a deploy (build id is in the key); the first request per entry after a deploy is a miss, which is acceptable and could be prewarmed by a post-deploy crawl of each shop's home. |
 | **CDN in front (if enabled)** | `revalidateTag` does not purge a CDN. Either keep HTML and RSC uncached at the CDN (cache only `/_next/static` and media), or add a purge step to the webhook. `_rsc` must be in the CDN key, and editor/draft cookies bypass it. |
@@ -708,7 +708,7 @@ const nextConfig: NextConfig = {
         remote: path.resolve(import.meta.dirname, "cache/remote-handler.mjs"),          // 'use cache: remote' API data: L1 LRU + Redis
     },
     cacheMaxMemorySize: 0,               // our handlers size their own L1 (CACHE_L1_MB)
-    deploymentId: process.env.CALIBRA_TAG, // skew protection across replicas during a rolling deploy
+    deploymentId: process.env.RAAYTI_TAG, // skew protection across replicas during a rolling deploy
     experimental: { staleTimes: { dynamic: 30, static: 300 } },
     images: { /* unchanged + */ minimumCacheTTL: 31536000 },  // no customCacheHandler: optimized images stay on the .next/cache volume
 };
@@ -778,7 +778,7 @@ Quantity-only stock movements above the threshold bust **nothing**, because the 
 export interface TenantKey { readonly slug: string }            // validated: /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/ or "__shell__"
 export const SHELL_TENANT: TenantKey = { slug: "__shell__" };
 export function publicApi(tenant: TenantKey, locale: Locale): ApiClient;
-// X-Calibra-Tenant: slug, Accept-Language: locale, x-request-id; never a bearer, cart cookie, or request API;
+// X-Raayti-Tenant: slug, Accept-Language: locale, x-request-id; never a bearer, cart cookie, or request API;
 // 15 s timeout; base API_BASE_URL ?? NEXT_PUBLIC_API_BASE_URL; "__shell__" → fixtures, no network.
 
 /** One loader shape, everywhere in lib/data/public/*: */
@@ -816,7 +816,7 @@ export function ShopLink(props: ShopLinkProps): ReactElement;
 
 - **Gate** (`lib/client/prefetch-gate.ts`): at most 2 arms in flight (a slot frees after 1.5 s); the newest intent wins, and the queue keeps 4; each href arms at most once per 5 min.
 - **Constrained network.** This means `navigator.connection.saveData`, `effectiveType` of `slow-2g`, `2g` or `3g`, or `deviceMemory` ≤ 2. On a constrained network, `eager` and `viewport` degrade to `intent`, and `intent` arms only on `touchstart` / `focus`.
-- **Lint.** `calibra/bazaar-shop-link` bans the raw i18n `Link` in `templates/bazaar/**` and `app/bazaar/**`, except `ui/link.tsx` itself.
+- **Lint.** `raayti/bazaar-shop-link` bans the raw i18n `Link` in `templates/bazaar/**` and `app/bazaar/**`, except `ui/link.tsx` itself.
 
 ### 8.8 Cache handler behaviour (Redis)
 
@@ -832,7 +832,7 @@ export function ShopLink(props: ShopLinkProps): ReactElement;
   - Tags written during an outage go into a pending queue that is replayed on `ready`.
   - L1 keeps serving its entries for at most 60 s past the last successful ledger sync, then misses.
   - The webhook answers **503** when it could not write the ledger, so the API job retries.
-  - Errors are logged at most once per 5 s per process, with a `calibra_web_cache_redis_errors_total` counter for the follow-up metrics work.
+  - Errors are logged at most once per 5 s per process, with a `raayti_web_cache_redis_errors_total` counter for the follow-up metrics work.
 - **Never stored.** Draft-mode renders (Next skips them; S2) and anything for a request carrying an editor cookie.
 
 ### 8.9 Edit mode (S2 applied)
@@ -841,7 +841,7 @@ export function ShopLink(props: ShopLinkProps): ReactElement;
 - **Proxy.**
   - It strips `__prerender_bypass` from the forwarded request unless an editor cookie is present.
   - It keeps `private, no-store`, `Vary: Cookie` and `noindex` for editor-cookie requests.
-  - The frame and version headers (`x-calibra-composer*`) are set only with an editor cookie, as today.
+  - The frame and version headers (`x-raayti-composer*`) are set only with an editor cookie, as today.
 - **Rendering.**
   - The layout and `i18n/request.ts` read `headers()` / `cookies()` **only inside `if ((await draftMode()).isEnabled)`**. The draft theme, the frame-agent mount, the Composer catalog and the version preview all live behind that branch.
   - `editorContext()` still validates the session with the API before any draft is shown.
@@ -851,7 +851,7 @@ export function ShopLink(props: ShopLinkProps): ReactElement;
 
 ### 8.10 Phases and file ownership
 
-Within a phase the WPs own disjoint files and run in parallel. Phases run in order, except the vitals WPs (P-V), which can run any time. The SDK is regenerated with `pnpm --filter @calibra/sdk codegen` by whichever WP lands second; generated files are never hand-merged.
+Within a phase the WPs own disjoint files and run in parallel. Phases run in order, except the vitals WPs (P-V), which can run any time. The SDK is regenerated with `pnpm --filter @raayti/sdk codegen` by whichever WP lands second; generated files are never hand-merged.
 
 **P1: quick wins (parallel)**
 
@@ -872,7 +872,7 @@ Within a phase the WPs own disjoint files and run in parallel. Phases run in ord
 |---|---|---|
 | 3a web-data | `lib/data/public/**` (new), `lib/api.ts` (`publicApi`), `lib/data.ts` (public loaders removed; personal kept), `lib/page-models/*`, `templates/bazaar/home/load-home.ts`, `templates/bazaar/shell/load-shell.ts`, `composer/runtime/resolve-design.ts`, `lib/tenant/current-tenant.ts` (`tenantKey()`) | §8.6; tenant as argument; personal data out of public loaders (F-9) |
 | 3b web-revalidate | `app/internal/revalidate/route.ts`, `lib/revalidate/**` (+tests), `proxy.ts` matcher line only | HMAC `t=…,v1=…` over `t + "." + body`, ±300 s window, id-replay LRU (10 min), namespace guard (§8.5), 503 on ledger failure |
-| 3c api-notify | `app/jobs/storefront_revalidate_job.ts`, `app/services/cache_invalidation.ts` (dispatch hook only, after 1e), `start/env.ts`, `config/storefront.ts` | Coalesce 250 ms per tenant, dedupe, retry 5× with backoff; id → slug; `calibra_storefront_revalidate_total{result}` |
+| 3c api-notify | `app/jobs/storefront_revalidate_job.ts`, `app/services/cache_invalidation.ts` (dispatch hook only, after 1e), `start/env.ts`, `config/storefront.ts` | Coalesce 250 ms per tenant, dedupe, retry 5× with backoff; id → slug; `raayti_storefront_revalidate_total{result}` |
 | 3d api-perf | migrations, `catalog_sql.ts`, `product_listing.ts`, `product_transformer.ts` (card projection), `collection_service.ts`, attributes/products controllers, OpenAPI + SDK | A3–A8, A12 |
 | 3e lint | `toolings/lint` | `use-cache-tenant-arg`, request APIs banned in `lib/data/public/**`, `no-render-clock` (`Date.now` / `new Date()` / `Math.random` outside `'use cache'` in bazaar server files) |
 | 3f cache-handler | `apps/web/cache/**`, `next.config.ts` (`cacheHandler(s)`, `cacheMaxMemorySize`, `deploymentId`), `pnpm-workspace.yaml` + `apps/web/package.json` (`ioredis`, `web-vitals` via the catalog) | §8.8 |
@@ -920,14 +920,14 @@ Status: **implemented** on `perf/shell` (it also merges `perf/web-cache`, `perf/
 - **Per-shop shells** (§8.10 P5a–c): `app/bazaar/[tenant]/[locale]`, the proxy rewrites to `/bazaar/{slug}/{locale}`, and the proxy's tenant lookup is an in-process cache (60 s; 10 s for misses; dropped by a `t:{slug}` / `t:{slug}:tenant` bust on that replica and by the shared ledger on the others).
 - **Holes:** `SessionSeedHole` (cart, favourites, session → the query cache), `DeliverToHole` (desktop chip and phone line), the PDP's `PdpViewerHole` (alerts, review votes, form prefill → `usePdpViewer`) and its shipping row. The recently viewed rails (home, PDP) and the header search box's query are client-only. Cart, checkout, login, account, verify-email and alert-unsubscribe keep `instant = false`. Countdowns already ran on the client clock (`draftClock` is editor-only).
 - **Edit mode:** every editor-only read (`editorContext`, the draft theme, the editing bar, the Composer copy shipped to the browser) sits behind `draftMode().isEnabled`; Caddy's `@composer_editor` matcher includes `__prerender_bypass`.
-- **Lint** `calibra/no-render-clock`; **deploy:** `cache-redis`, web on `data`, `API_BASE_URL=http://api:3333`, the `web_next_cache` volume, `CALIBRA_TAG` as `deploymentId`, a post-deploy warm-up in `deploy.sh`, RUNBOOK §Storefront cache and the CDN rule (static + `/_next/image` + media only).
+- **Lint** `raayti/no-render-clock`; **deploy:** `cache-redis`, web on `data`, `API_BASE_URL=http://api:3333`, the `web_next_cache` volume, `RAAYTI_TAG` as `deploymentId`, a post-deploy warm-up in `deploy.sh`, RUNBOOK §Storefront cache and the CDN rule (static + `/_next/image` + media only).
 
 ### 9.2 Where the implementation differs from §8
 
 1. **Shop and locale come from root params** (`next/root-params`), not from arguments threaded through every page: `lib/data.ts` and `i18n/request.ts` read `tenant()` / `locale()` and fall back to the proxy's headers only outside the bazaar tree. This is what keeps `loading.tsx` (rendered before `setRequestLocale` runs) and every shared loader in the shell.
 2. **No component-level `'use cache'` yet** (zones, header, footer). The route shell already serves the whole page from Redis at 5–15 ms; caching components only matters for the resume of the few dynamic pages, and it adds a key per component. Left for later.
 3. **`partialPrefetching: false`** (explicit, the build warns otherwise), as S1 found.
-4. **`normalizeDesign` reads no clock** (`@calibra/composer`): the read path called `Date.now()` for write-time warnings, a runtime 500 on every bazaar URL under the shell. Found by the first `next start`, which is why the lint rule exists.
+4. **`normalizeDesign` reads no clock** (`@raayti/composer`): the read path called `Date.now()` for write-time warnings, a runtime 500 on every bazaar URL under the shell. Found by the first `next start`, which is why the lint rule exists.
 5. **Reviews on the cached PDP are the guest list**; a signed-in shopper's own votes come from the viewer hole and re-key the vote toggle when they land.
 
 ### 9.3 Results
@@ -962,7 +962,7 @@ Two web instances sharing Redis (`scripts/shell-probe.mjs`, 16/16): a page rende
 
 Measured on 2026-12-01 on `integration/perf` (the shell phase plus the two integration fixes below) with the same script, routes and machine as §1: `next build` + two `next start` instances sharing a private Redis 7.4 (`allkeys-lru`), this branch's API (with `API_ACCESS_LOG_FILE` for the call counts) on the spin database, Meilisearch and Redis, and the webhook pointed at instance A. Desktop is 3 runs, throttled mobile (Pixel 7, 150 ms RTT, 1.6 Mbps) 3 runs; medians. The server caches were warm (the post-deploy warm-up state); "cold" and "warm" are the browser's. The baseline is §1.2 / §1.4.
 
-**How to reproduce.** `next start` re-reads `next.config.ts`, so start it with the same `CALIBRA_TAG` the build used. Without it the HTML carries the build id while dynamic RSC responses carry the deployment id, and every client navigation turns into a full page load (the standalone server of the production image bakes the config, so production is not affected). The optimizer's local-IP guard was lifted locally, uncommitted, as in §1.1.
+**How to reproduce.** `next start` re-reads `next.config.ts`, so start it with the same `RAAYTI_TAG` the build used. Without it the HTML carries the build id while dynamic RSC responses carry the deployment id, and every client navigation turns into a full page load (the standalone server of the production image bakes the config, so production is not affected). The optimizer's local-IP guard was lifted locally, uncommitted, as in §1.1.
 
 ### 10.1 Page loads, desktop (baseline → now)
 
@@ -1049,16 +1049,16 @@ Two reviews of `integration/perf` (a cache isolation and security review, and a 
 
 | # | finding | fix |
 |---|---|---|
-| 1 | Anyone could fill the shared Redis with unknown URLs and random filter values | A not-found or error render (status ≥ 400) and a loader's "no such slug" (`calibra:local-only` tag) stay in a small per-process store for a minute and never reach Redis (`cache/quota.mjs`). A list or facets key is shared only when each taxonomy value names something the shop has (`known.ts`, `sharedListAllowed()`); a browser's `?ids=` list is read live. Each shop may write `CACHE_SHOP_QUOTA_MB` (64) per hour. Unknown categories and products now answer 404 (decided in the shell). Probe: 105 unknown URLs and filter values add 0 keys (was 15–33 per 15). |
+| 1 | Anyone could fill the shared Redis with unknown URLs and random filter values | A not-found or error render (status ≥ 400) and a loader's "no such slug" (`raayti:local-only` tag) stay in a small per-process store for a minute and never reach Redis (`cache/quota.mjs`). A list or facets key is shared only when each taxonomy value names something the shop has (`known.ts`, `sharedListAllowed()`); a browser's `?ids=` list is read live. Each shop may write `CACHE_SHOP_QUOTA_MB` (64) per hour. Unknown categories and products now answer 404 (decided in the shell). Probe: 105 unknown URLs and filter values add 0 keys (was 15–33 per 15). |
 | 2 | An evicted ledger let a fresh replica serve busted data | `cache-redis` runs `volatile-lru` (every entry has a TTL, the ledger has none). The ledger also fails closed: `next:tags` holds an epoch (`HSETNX`), every entry records the epoch it was written under, and a lost ledger gets a new epoch that makes every older entry a miss. Probe: deleting `next:tags` after a bust, a fresh replica re-reads `/deals` (1 API call). |
 | 3 | `/bazaar/<shop>/fa/x.png` skipped the proxy | The matcher also runs the proxy for `/bazaar` and `/bazaar/:path*` (no static-file exclusion; a test ties the list to `RESERVED_SEGMENTS`), so such a path renders the host shop's 404. `shopProfile()` throws instead of caching `null`. |
-| 4 | The build-wide Draft Mode value switched the cache off on any shop | `/__editor/start` sets `calibra_editor_scope`: an HMAC over host, expiry and the editor session's token, keyed from `STOREFRONT_REVALIDATE_SECRET`. The proxy honours Draft Mode only with a valid scope (Web Crypto, no network call), at most 120 renders a minute per session, and otherwise strips it (clearing it unless only rate-limited). Probe: the build value next to `ces_x` costs 0 API calls and is cleared. |
-| 5 | The Web Vitals and visits endpoints were open and their numbers fakeable | The API accepts both only with `x-calibra-beacon: t=…,v1=HMAC(secret, t + "." + rawBody)` from the storefront (401 otherwise; Caddy also answers 404 for them on the public api host). The visitor cookie is `<id>.<HMAC>` and only ids the server signed are forwarded; `/api/visit` needs `Sec-Fetch-Site: same-origin` and allows 240 beacons per address per minute. Vitals rows are keyed `(tenant, visitor_hash, metric_id)`, capped at 250 per visitor per day, a batch without a user agent is dropped, and a path gets its own rollup row only once two visitors measured it. |
+| 4 | The build-wide Draft Mode value switched the cache off on any shop | `/__editor/start` sets `raayti_editor_scope`: an HMAC over host, expiry and the editor session's token, keyed from `STOREFRONT_REVALIDATE_SECRET`. The proxy honours Draft Mode only with a valid scope (Web Crypto, no network call), at most 120 renders a minute per session, and otherwise strips it (clearing it unless only rate-limited). Probe: the build value next to `ces_x` costs 0 API calls and is cleared. |
+| 5 | The Web Vitals and visits endpoints were open and their numbers fakeable | The API accepts both only with `x-raayti-beacon: t=…,v1=HMAC(secret, t + "." + rawBody)` from the storefront (401 otherwise; Caddy also answers 404 for them on the public api host). The visitor cookie is `<id>.<HMAC>` and only ids the server signed are forwarded; `/api/visit` needs `Sec-Fetch-Site: same-origin` and allows 240 beacons per address per minute. Vitals rows are keyed `(tenant, visitor_hash, metric_id)`, capped at 250 per visitor per day, a batch without a user agent is dropped, and a path gets its own rollup row only once two visitors measured it. |
 | 6 | The cart's `max_quantity` exposed exact stock | A managed-stock line's `max_quantity` and the add / update guard stop at `PUBLIC_LINE_QUANTITY_CAP` (20), so neither the field nor "add N until refused" reveals more than "20 or more". Unmanaged and backorderable items stay uncapped. |
 | 7 | A captured webhook could be replayed on another replica | The receiver claims the delivery id in Redis (`SET next:rv:<id> 1 NX EX 600`) after its local guard, and gives it back on a failed delivery. Probe: replay on B answers `duplicate`. |
 | 8 | Made-up tags could grow the ledger | `isTenantTag` accepts only the known kinds, and numeric ids for `product` / `reviews`. The wrong "leaked secret" comment is corrected (one global secret: the prefix check guards against sender bugs). |
 | 9 | The storefront sat on the `data` network | `web` is on `edge` + a new internal `cache` network shared only with `cache-redis`, which now requires `CACHE_REDIS_PASSWORD`. The socket-proxy comment is corrected. |
-| 10 | Browser-sent tenant headers were trusted where the proxy does not run | The proxy adds a random per-process mark (`x-calibra-proxy`); `currentTenant()`, `currentTenantRef()` and `apiServer()` read the tenant headers only next to it, otherwise the Host decides. |
+| 10 | Browser-sent tenant headers were trusted where the proxy does not run | The proxy adds a random per-process mark (`x-raayti-proxy`); `currentTenant()`, `currentTenantRef()` and `apiServer()` read the tenant headers only next to it, otherwise the Host decides. |
 | 11 | The Postgres search fallback used the raw text | `likeNeedles()` caps the typed and folded text at 120 characters and escapes `%`, `_` and `\`; the suggest fallback uses it too. |
 
 Not done: **per-IP rate limiting of uncached renders at Caddy**. Stock Caddy has no rate limiter (it needs a third-party plugin built into the image), and many Iranian mobile users share carrier-grade NAT addresses, so a per-IP render budget would throttle real shoppers. Findings 1–3 remove the shared-cache flooding; what remains is ordinary render load, which the Caddy plugin or an upstream WAF can cap if it ever shows up.
@@ -1067,7 +1067,7 @@ Not done: **per-IP rate limiting of uncached renders at Caddy**. Stock Caddy has
 
 1. **Memory grew with every page view** (TanStack's 30-minute `gcTime` left three timers per server render, each holding the render alive). The server's query client now uses `gcTime: Infinity` (no timer; `queryGcMs()`). 300 home loads: 256 → 515 MB peak → 278 MB idle (was 186 → 849 MB and climbing); 1,100 mixed loads level off at 641 MB, 364 MB idle (was 2,545 MB and an out-of-memory crash).
 2. **A scheduled sale showed 5–7+ minutes late.** The boundary sweep now deletes the API's own cache entries for what crossed a boundary (lists, details, the deals block, banners, the design) before it notifies the storefront, variation sale windows count too, and the product detail's API TTL stops at the product's or a variation's next sale edge, not only at deal edges.
-3. **Production images lost the deployment id.** `turbo.json` passes `CALIBRA_TAG` and `CALIBRA_CACHE_HANDLERS` to the build task (turbo's strict env mode dropped them).
+3. **Production images lost the deployment id.** `turbo.json` passes `RAAYTI_TAG` and `RAAYTI_CACHE_HANDLERS` to the build task (turbo's strict env mode dropped them).
 4. **The first add-to-cart downloaded ≈ 650 KB again.** A cookie set inside a server action empties Next's whole router cache. The first add now opens the cart through `POST /api/cart` (a route handler sets the cookie) and then runs the action: 2 requests and 62 KB in the browser (was 7–8 requests, ≈ 712 KB), still 2 API calls.
 5. **Listing revisits between 30 s and 5 min showed the grid skeleton.** Visited pages are now kept as long as prefetched ones (`staleTimes.dynamic` 300 s), still refreshed quietly after a minute; and a revisit of the cart page re-reads the cart query instead of `router.refresh()`, which emptied the whole router cache and put every later revisit back on its skeleton.
 

@@ -221,23 +221,23 @@ test.group("order numbering — allocator", (group) => {
     });
 });
 
-test.group("order numbering — runtime role (calibra_app, RLS enforced)", (group) => {
+test.group("order numbering — runtime role (raayti_app, RLS enforced)", (group) => {
     const APP_CONNECTION = "order_numbering_app";
 
     group.setup(async () => {
         await bootstrapRoles(db.connection(), {
-            appUser: "calibra_app",
-            appPassword: "calibra_app",
-            adminUser: "calibra_admin",
-            adminPassword: "calibra_admin",
+            appUser: "raayti_app",
+            appPassword: "raayti_app",
+            adminUser: "raayti_admin",
+            adminPassword: "raayti_admin",
         });
         db.manager.add(APP_CONNECTION, {
             client: "pg",
             connection: {
                 host: env.get("DB_HOST"),
                 port: env.get("DB_PORT"),
-                user: "calibra_app",
-                password: "calibra_app",
+                user: "raayti_app",
+                password: "raayti_app",
                 database: env.get("DB_DATABASE"),
             },
         });
@@ -256,7 +256,7 @@ test.group("order numbering — runtime role (calibra_app, RLS enforced)", (grou
         };
     });
 
-    /** Allocate on calibra_app inside a request-shaped transaction scoped to `tenantId`. */
+    /** Allocate on raayti_app inside a request-shaped transaction scoped to `tenantId`. */
     async function allocateAsApp(tenantId: number): Promise<number> {
         return db.connection(APP_CONNECTION).transaction(async (trx) => {
             await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);

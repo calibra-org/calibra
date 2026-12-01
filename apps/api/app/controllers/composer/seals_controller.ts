@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { MAX_SEAL_SNIPPET, parseSealSnippet, SEAL_PROVIDERS, sealVerifyUrl } from "@calibra/composer";
+import { MAX_SEAL_SNIPPET, parseSealSnippet, SEAL_PROVIDERS, sealVerifyUrl } from "@raayti/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
@@ -15,7 +15,7 @@ const parseValidator = vine.compile(
 /**
  * Trust seals (eNamad, Samandehi, Ecunion) for the footer's seal block. A merchant pastes the
  * provider's official embed snippet (or its verification URL); the server reads only the seal's
- * identifiers out of it (`parseSealSnippet`, `@calibra/composer`) and answers them with the
+ * identifiers out of it (`parseSealSnippet`, `@raayti/composer`) and answers them with the
  * verification URL the storefront will link to. The pasted text is never stored, logged or echoed:
  * the design document only ever holds `{ provider, id, code }`, which the validator checks again.
  */

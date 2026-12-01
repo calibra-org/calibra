@@ -8,7 +8,7 @@ import {
     type SectionGroup,
     SITE_SCOPE,
     type TemplateManifest,
-} from "@calibra/composer";
+} from "@raayti/composer";
 
 /**
  * What the "add a section" gallery offers at one insertion point (pure): every type the page and

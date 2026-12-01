@@ -19,7 +19,7 @@ export function shouldRunDevSeeders(nodeEnvironment: string): boolean {
  *
  * - **always** the SYSTEM set (`database/seed_modules/system/*`) — currencies, plans, provinces;
  * - **only in development / test** the LOCAL-DEV set (`database/seed_modules/dev/*`) — the
- *   `platform@calibra.dev` operator and the aurora / mehr / kasra demo tenants.
+ *   `platform@raayti.dev` operator and the aurora / mehr / kasra demo tenants.
  *
  * The seed modules live outside `database/seeders/` on purpose: Lucid scans that directory
  * recursively and would otherwise run every module on its own, alphabetically, before this one.

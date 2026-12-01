@@ -1,6 +1,6 @@
 "use client";
 
-import { PAGE_SLUG_MAX, pageSlugProblem } from "@calibra/links";
+import { PAGE_SLUG_MAX, pageSlugProblem } from "@raayti/links";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
@@ -34,7 +34,7 @@ export function settledSlug(value: string): string {
 
 /**
  * A page's address field: Latin or Persian, normalized as it is typed (the same rules the API runs,
- * from `@calibra/links`), with a live preview of the address and a debounced `slug-check`. The
+ * from `@raayti/links`), with a live preview of the address and a debounced `slug-check`. The
  * verdict is reported up through `onStateChange` so the form can hold Save while the slug is taken.
  */
 export function SlugField({

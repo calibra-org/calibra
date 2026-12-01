@@ -8,7 +8,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
  * the saved mapping and shows an amber "applied previous mapping" banner. The user can override or
  * promote a one-off run to a named, persistent preset.
  *
- * `header_hash` is the 8-hex FNV-1a digest computed by `@calibra/shared/import-fields#hashHeaderSet`.
+ * `header_hash` is the 8-hex FNV-1a digest computed by `@raayti/shared/import-fields#hashHeaderSet`.
  * Mapping JSON is `{ csv_header: field_key | null }`.
  */
 export default class extends BaseSchema {

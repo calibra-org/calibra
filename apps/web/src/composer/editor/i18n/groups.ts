@@ -6,7 +6,7 @@ import {
     textIn,
     translatableTexts,
     type TranslatableText,
-} from "@calibra/composer";
+} from "@raayti/composer";
 
 /**
  * The translations view's data (pure, tested in `groups.test.ts`): the translatable texts of each

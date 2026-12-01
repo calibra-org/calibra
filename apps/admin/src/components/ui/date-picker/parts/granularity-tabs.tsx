@@ -1,6 +1,6 @@
 "use client";
 
-import { useDirection } from "@calibra/panel-kit/direction-provider";
+import { useDirection } from "@raayti/panel-kit/direction-provider";
 import { useEffect, useRef } from "react";
 
 import { inlineArrow } from "#/lib/rtl-keys";

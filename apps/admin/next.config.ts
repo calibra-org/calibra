@@ -9,37 +9,37 @@ const nextConfig: NextConfig = {
     output: "standalone",
     reactStrictMode: true,
     /**
-     * `@calibra/shared` and `@calibra/panel-kit` ship as raw TS source — Next compiles them like
+     * `@raayti/shared` and `@raayti/panel-kit` ship as raw TS source — Next compiles them like
      * any local file via `transpilePackages`. Note this is a webpack/Turbopack mechanism only: it
      * does NOT feed Tailwind's content scanner, which ignores `node_modules`. Tailwind picks up
      * panel-kit's utility classes via the explicit `@source` directive in `src/styles/globals.css`
      * (mirroring `apps/platform`). Both pieces are required — drop either and panel-kit primitives
      * render unsized / unstyled.
      */
-    transpilePackages: ["@calibra/shared", "@calibra/panel-kit"],
+    transpilePackages: ["@raayti/shared", "@raayti/panel-kit"],
     /**
      * Allow dev-server cross-origin requests from the per-spin Caddy hostnames. The spin
-     * fronts the dev server at `https://admin.<slug>.calibra.localhost:<caddyHttps>`; without
+     * fronts the dev server at `https://admin.<slug>.raayti.localhost:<caddyHttps>`; without
      * this list Next.js 15.3+ blocks `/_next/webpack-hmr` and other dev resources because
      * they originate from a hostname other than the dev server's own.
      *
-     * Next's glob `*` matches a single dot-less segment, so `*.calibra.localhost` only catches
-     * `<one>.calibra.localhost`. Our hostnames have two labels before `.calibra.localhost`
-     * (`admin.<slug>.calibra.localhost`), so we also include `*.*.calibra.localhost`. Spin.mjs
+     * Next's glob `*` matches a single dot-less segment, so `*.raayti.localhost` only catches
+     * `<one>.raayti.localhost`. Our hostnames have two labels before `.raayti.localhost`
+     * (`admin.<slug>.raayti.localhost`), so we also include `*.*.raayti.localhost`. Spin.mjs
      * additionally emits `NEXT_DEV_ALLOWED_ORIGINS` with the literal hostnames as belt-and-
      * suspenders for any pattern Next doesn't accept; we merge that in here.
      */
     allowedDevOrigins: [
-        "*.calibra.localhost",
-        "*.*.calibra.localhost",
+        "*.raayti.localhost",
+        "*.*.raayti.localhost",
         /**
          * Per-tenant admin subdomains in dev (Phase 4). A shop's admin is reached at
          * `<slug>.admin.localhost:<port>`; Next's glob `*` matches a single dot-less label, so
          * `*.admin.localhost` catches `aurora.admin.localhost` / `mehr.admin.localhost`.
          */
         "*.admin.localhost",
-        /** Per-tenant admin via the spin's Caddy: `<tenant>.admin.<spin>.calibra.localhost`. */
-        "*.admin.*.calibra.localhost",
+        /** Per-tenant admin via the spin's Caddy: `<tenant>.admin.<spin>.raayti.localhost`. */
+        "*.admin.*.raayti.localhost",
         ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
             .map((s) => s.trim())
             .filter(Boolean) ?? []),

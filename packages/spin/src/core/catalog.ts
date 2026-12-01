@@ -7,9 +7,9 @@ import { DB_ROLES, MINIO } from "./secrets";
  * {@link PortRole}. It drives the Caddyfile render (Phase 2), the snapshot/probes (Phase 5), the
  * handoff card, and the panels. `services-config.test.ts` pins its internal consistency.
  *
- * Calibra runs **datastores + observability as containers** and **all apps as host HMR
+ * Raayti runs **datastores + observability as containers** and **all apps as host HMR
  * processes** (api/queue/admin/web/platform/agent). Caddy fronts everything over local TLS at
- * `<sub>.<slug>.calibra.localhost`; host apps are reached via `host.docker.internal:<port>`.
+ * `<sub>.<slug>.raayti.localhost`; host apps are reached via `host.docker.internal:<port>`.
  */
 
 export { DB_ROLES, MINIO };
@@ -33,7 +33,7 @@ export type ServiceKind = "container" | "host";
 
 /** How Caddy reverse-proxies a service. */
 export interface CaddyRoute {
-    /** Subdomain label; `""` is the apex `<slug>.calibra.localhost`. e.g. `api`, `grafana`, `console`. */
+    /** Subdomain label; `""` is the apex `<slug>.raayti.localhost`. e.g. `api`, `grafana`, `console`. */
     subdomain: string;
     /**
      * Upstream target. `"host"` → `host.docker.internal:<the service's host port>` (host HMR apps);
@@ -41,7 +41,7 @@ export interface CaddyRoute {
      */
     upstream: "host" | { service: string; port: number };
     /**
-     * Also emit a per-tenant wildcard (`*.<subdomain>.<slug>.calibra.localhost`) and explicit
+     * Also emit a per-tenant wildcard (`*.<subdomain>.<slug>.raayti.localhost`) and explicit
      * per-seeded-tenant blocks. Only the multi-tenant surfaces (admin, web) set this.
      */
     tenantWildcard?: boolean;
@@ -177,7 +177,7 @@ export const SERVICES: ServiceDef[] = [
          * S3-compatible media object storage — the dev twin of production's ArvanCloud bucket, so
          * uploads run the same S3 code path locally. The S3 API is published on the `minio` port
          * (the api writes to it and browsers read public objects from it); the web console is
-         * Caddy-only at `storage.<slug>.calibra.localhost`.
+         * Caddy-only at `storage.<slug>.raayti.localhost`.
          */
         id: "minio",
         label: "MinIO (media)",
@@ -362,16 +362,16 @@ export interface DemoTenant {
  * means advertised shop URLs 404. All owners share the password `Passw0rd1!`.
  */
 export const DEMO_TENANTS: DemoTenant[] = [
-    { slug: "aurora", name: "Aurora", ownerEmail: "admin@bulk.calibra.dev" },
-    { slug: "mehr", name: "Mehr", ownerEmail: "admin@mehr.calibra.dev" },
-    { slug: "kasra", name: "Kasra", ownerEmail: "admin@kasra.calibra.dev" },
+    { slug: "aurora", name: "Aurora", ownerEmail: "admin@bulk.raayti.dev" },
+    { slug: "mehr", name: "Mehr", ownerEmail: "admin@mehr.raayti.dev" },
+    { slug: "kasra", name: "Kasra", ownerEmail: "admin@kasra.raayti.dev" },
 ];
 
 /** Shared dev password for every seeded tenant owner. */
 export const DEMO_TENANT_PASSWORD = "Passw0rd1!";
 
 /** Platform (control-plane) operator login, seeded alongside the demo tenants. */
-export const PLATFORM_LOGIN = { email: "platform@calibra.dev", password: DEMO_TENANT_PASSWORD };
+export const PLATFORM_LOGIN = { email: "platform@raayti.dev", password: DEMO_TENANT_PASSWORD };
 
 export interface GrafanaDashboard {
     uid: string;
@@ -380,16 +380,16 @@ export interface GrafanaDashboard {
 
 /**
  * The committed Grafana dashboards (`docker/observability/grafana/dashboards/*.json`). The panel
- * deep-links each at `https://grafana.<slug>.calibra.localhost:<caddyHttps>/d/<uid>/`. Keep in sync
+ * deep-links each at `https://grafana.<slug>.raayti.localhost:<caddyHttps>/d/<uid>/`. Keep in sync
  * with the dashboard JSON `uid` fields.
  */
 export const GRAFANA_DASHBOARDS: GrafanaDashboard[] = [
-    { uid: "calibra-api-overview", title: "API — request overview" },
-    { uid: "calibra-api-by-route", title: "API — by route" },
-    { uid: "calibra-node-runtime", title: "API — Node runtime" },
-    { uid: "calibra-auth-ratelimits", title: "Auth & rate limits" },
-    { uid: "calibra-cache-queue", title: "Cache & queue" },
-    { uid: "calibra-orders-inventory", title: "Orders & inventory" },
-    { uid: "calibra-checkout-payments", title: "Checkout & payments" },
-    { uid: "calibra-imports-exports", title: "CSV imports & exports" },
+    { uid: "raayti-api-overview", title: "API — request overview" },
+    { uid: "raayti-api-by-route", title: "API — by route" },
+    { uid: "raayti-node-runtime", title: "API — Node runtime" },
+    { uid: "raayti-auth-ratelimits", title: "Auth & rate limits" },
+    { uid: "raayti-cache-queue", title: "Cache & queue" },
+    { uid: "raayti-orders-inventory", title: "Orders & inventory" },
+    { uid: "raayti-checkout-payments", title: "Checkout & payments" },
+    { uid: "raayti-imports-exports", title: "CSV imports & exports" },
 ];

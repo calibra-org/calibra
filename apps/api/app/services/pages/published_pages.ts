@@ -5,8 +5,8 @@ import {
     pageShowsAddress,
     type TemplateManifest,
     validatePageDocument,
-} from "@calibra/composer";
-import { manifestFor } from "@calibra/composer/registry";
+} from "@raayti/composer";
+import { manifestFor } from "@raayti/composer/registry";
 
 import ShopPage from "#models/shop_page";
 import ShopPageSlug from "#models/shop_page_slug";

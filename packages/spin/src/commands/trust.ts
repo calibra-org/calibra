@@ -5,13 +5,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { platform } from "node:os";
 import { join } from "node:path";
 
+import { CADDY_CA_IMAGE } from "../core/caddy-ca";
 import { capture, run } from "../core/exec";
 import { SHARED_CADDY_CA_DIR, STATE_DIR } from "../core/paths";
 import { log } from "../log";
 
 /**
- * Install Caddy's local root CA into the OS trust store so `https://*.calibra.localhost` shows a
- * green lock. The compose file mounts `~/.calibra/caddy-ca` into Caddy's `pki/authorities/local`,
+ * Install Caddy's local root CA into the OS trust store so `https://*.raayti.localhost` shows a
+ * green lock. The compose file mounts `~/.raayti/caddy-ca` into Caddy's `pki/authorities/local`,
  * so one root signs every spin on this host — trusting it once covers every future spin, and it
  * survives `spin stop --purge` (which only drops per-spin volumes).
  *
@@ -20,9 +21,6 @@ import { log } from "../log";
  */
 
 const HOST_ROOT_CRT = join(SHARED_CADDY_CA_DIR, "root.crt");
-
-/** Image used only to read the root-owned CA back out of the shared mount. Already pulled by every spin. */
-const CA_READER_IMAGE = "caddy:2.8-alpine";
 
 function isWsl(): boolean {
     try {
@@ -58,7 +56,7 @@ async function readRootCa(): Promise<string> {
         "--rm",
         "-v",
         `${SHARED_CADDY_CA_DIR}:/ca:ro`,
-        CA_READER_IMAGE,
+        CADDY_CA_IMAGE,
         "cat",
         "/ca/root.crt",
     ]);
@@ -107,10 +105,10 @@ async function installOnWindows(pem: string): Promise<void> {
     const winTemp = await powershell("Write-Output $env:TEMP");
     if (winTemp === "") throw new Error("could not resolve the Windows %TEMP% directory via powershell.exe");
     const stagedWsl = (await capture("wslpath", ["-u", winTemp])).stdout.trim();
-    await writeFile(join(stagedWsl, "calibra-root-ca.crt"), pem);
+    await writeFile(join(stagedWsl, "raayti-root-ca.crt"), pem);
 
     log.step("trust: importing into the Windows CurrentUser root store");
-    const result = await capture("certutil.exe", ["-user", "-addstore", "-f", "Root", `${winTemp}\\calibra-root-ca.crt`]);
+    const result = await capture("certutil.exe", ["-user", "-addstore", "-f", "Root", `${winTemp}\\raayti-root-ca.crt`]);
     if (result.exitCode !== 0) {
         throw new Error(`certutil failed: ${(result.stderr || result.stdout).replace(/\r/g, "").trim()}`);
     }
@@ -123,7 +121,7 @@ async function installOnWindows(pem: string): Promise<void> {
 
 async function installOnLinux(certPath: string): Promise<void> {
     log.step("trust: installing into the Linux system store (sudo)");
-    await run("sudo", ["cp", certPath, "/usr/local/share/ca-certificates/calibra-root.crt"]);
+    await run("sudo", ["cp", certPath, "/usr/local/share/ca-certificates/raayti-root.crt"]);
     await run("sudo", ["update-ca-certificates"]);
     log.success("installed into the Linux system store");
 }
@@ -145,7 +143,7 @@ async function installOnMac(certPath: string): Promise<void> {
 
 function printManualInstructions(certPath: string): void {
     log.info("Trust the CA manually:");
-    log.info(`  Linux:   sudo cp ${certPath} /usr/local/share/ca-certificates/calibra-root.crt && sudo update-ca-certificates`);
+    log.info(`  Linux:   sudo cp ${certPath} /usr/local/share/ca-certificates/raayti-root.crt && sudo update-ca-certificates`);
     log.info(`  macOS:   sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ${certPath}`);
     log.info(`  Windows: certutil -user -addstore -f Root <path>   (from PowerShell, cert copied out of WSL first)`);
     log.info("  Firefox keeps its own store — import there too if it still warns.");
@@ -192,7 +190,7 @@ export async function runTrust(opts: { install?: boolean }): Promise<void> {
 export function registerTrust(program: Command): void {
     program
         .command("trust")
-        .description("install Caddy's local root CA so https://*.calibra.localhost is trusted (WSL: updates the Windows store)")
+        .description("install Caddy's local root CA so https://*.raayti.localhost is trusted (WSL: updates the Windows store)")
         .option("--install", "also install into the OS system store (uses sudo on Linux/macOS)")
         .action(async (opts: { install?: boolean }) => {
             await runTrust(opts);

@@ -6,21 +6,21 @@ import {
     type ProviderKind,
     type ProviderName,
     providerName,
-} from "@calibra/shared/provider-logos";
+} from "@raayti/shared/provider-logos";
 import type { LucideIcon } from "lucide-react";
 
 import { FileText, FlaskConical, HandCoins, Landmark, Mail, Server, Store, Truck } from "../icons";
 
 export { monogramLetter, type ProviderKind, type ProviderName, providerName };
 
-/** A third-party provider: its official logo, bundled as a local asset (`@calibra/shared/provider-logos`). */
+/** A third-party provider: its official logo, bundled as a local asset (`@raayti/shared/provider-logos`). */
 export interface ProviderLogoImage {
     kind: ProviderKind;
     name: ProviderName;
     src: string;
 }
 
-/** One of Calibra's own options, which has no brand logo and shows an icon from the registry instead. */
+/** One of Raayti's own options, which has no brand logo and shows an icon from the registry instead. */
 export interface ProviderLogoIcon {
     kind: ProviderKind;
     name: ProviderName;
@@ -29,7 +29,7 @@ export interface ProviderLogoIcon {
 
 export type ProviderLogoEntry = ProviderLogoImage | ProviderLogoIcon;
 
-/** The icons of Calibra's own options (they have no brand logo). */
+/** The icons of Raayti's own options (they have no brand logo). */
 const INTERNAL_ICONS: Record<string, LucideIcon> = {
     own_courier: Truck,
     pickup: Store,
@@ -48,8 +48,8 @@ function entryOf(code: string, brand: ProviderBrand): ProviderLogoEntry | null {
 
 /**
  * Every provider a panel can name, keyed by the machine code the API uses. The brands and their
- * logos live in the shared registry (`@calibra/shared/provider-logos`, also read by the
- * storefront); this adds the panels' icons for Calibra's own options.
+ * logos live in the shared registry (`@raayti/shared/provider-logos`, also read by the
+ * storefront); this adds the panels' icons for Raayti's own options.
  */
 export const providerLogos: Readonly<Record<string, ProviderLogoEntry>> = Object.fromEntries(
     Object.entries(providerBrands).flatMap(([code, brand]) => {

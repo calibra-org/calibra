@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Nightly Calibra backup: Postgres (pg_dump custom format, compressed) + the api storage volume
+# Nightly Raayti backup: Postgres (pg_dump custom format, compressed) + the api storage volume
 # (uploads, import/export files), optional encryption, local retention, optional off-box copy.
 #
 #   deploy/backup/backup.sh                  # reads deploy/.env
-#   ENV_FILE=/srv/calibra/deploy/.env deploy/backup/backup.sh
+#   ENV_FILE=/srv/raayti/deploy/.env deploy/backup/backup.sh
 #
 # Host crontab (root), 02:15 Asia/Tehran = 22:45 UTC:
-#   45 22 * * *  /srv/calibra/deploy/backup/backup.sh >>/var/log/calibra-backup.log 2>&1
+#   45 22 * * *  /srv/raayti/deploy/backup/backup.sh >>/var/log/raayti-backup.log 2>&1
 #
 # Layout:  $BACKUP_DIR/daily/<UTC stamp>/{db.dump,storage.tar.gz}[.age|.gpg] + SHA256SUMS
 #          Sundays are also kept under weekly/, the 1st of the month under monthly/ (hard links).
@@ -34,9 +34,9 @@ COMPOSE="docker compose --project-directory $DEPLOY_DIR -f $DEPLOY_DIR/compose.y
 PG_EXEC="${PG_EXEC:-$COMPOSE exec -T postgres}"
 STORAGE_EXEC="${STORAGE_EXEC:-$COMPOSE exec -T api}"
 STORAGE_PATH="${STORAGE_PATH:-/app/storage}"
-POSTGRES_USER="${POSTGRES_USER:-calibra}"
-POSTGRES_DB="${POSTGRES_DB:-calibra}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/calibra}"
+POSTGRES_USER="${POSTGRES_USER:-raayti}"
+POSTGRES_DB="${POSTGRES_DB:-raayti}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/raayti}"
 KEEP_DAILY="${BACKUP_KEEP_DAILY:-7}"
 KEEP_WEEKLY="${BACKUP_KEEP_WEEKLY:-4}"
 KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-6}"

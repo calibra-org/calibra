@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { MAX_RESOLVE_REFS } from "@calibra/links";
+import { MAX_RESOLVE_REFS } from "@raayti/links";
 import vine from "@vinejs/vine";
 
 import { kindContext, parseKinds, resolveLinks, searchLinks } from "#services/links/link_service";

@@ -1,5 +1,5 @@
 import "server-only";
-import type { StorefrontSchemas } from "@calibra/sdk";
+import type { StorefrontSchemas } from "@raayti/sdk";
 import { headers } from "next/headers";
 import { cache } from "react";
 
@@ -35,7 +35,7 @@ export async function requireTenant(): Promise<StorefrontTenant> {
     return tenant;
 }
 
-/** The tenant reference forwarded to the API (`X-Calibra-Tenant`), set by the proxy (marked requests only). */
+/** The tenant reference forwarded to the API (`X-Raayti-Tenant`), set by the proxy (marked requests only). */
 export async function currentTenantRef(): Promise<string | null> {
     const store = await headers();
     if (!isProxyMarked(store.get(PROXY_MARK_HEADER))) return null;

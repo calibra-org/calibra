@@ -43,7 +43,7 @@ export interface AccountWelcome {
     claimedOrders: number;
 }
 
-const WELCOME_KEY = "calibra:checkout-account";
+const WELCOME_KEY = "raayti:checkout-account";
 
 /** The note once read in this page's lifetime: a remounted reader (React strict mode) gets it again. */
 let taken: AccountWelcome | null | undefined;

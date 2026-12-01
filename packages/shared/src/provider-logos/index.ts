@@ -33,12 +33,12 @@ import zibal from "./logos/zibal.logo.svg";
  * THE registry of third-party brand logos (payment gateways, SMS providers, carriers, social
  * networks, trust seals): one entry per provider code, each logo a local asset in `logos/` (see
  * `logos/SOURCES.md`), never hotlinked. Pure data, no UI: the operator panels draw it through
- * `<ProviderLogo>` (`@calibra/panel-kit/provider-logo`, which adds icons for Calibra's own options)
+ * `<ProviderLogo>` (`@raayti/panel-kit/provider-logo`, which adds icons for Raayti's own options)
  * and the storefront through its own components (social icons, trust seals). A new provider adds
  * its file, a row in `SOURCES.md` and an entry here.
  */
 
-/** What a provider does. `internal` covers Calibra's own options (COD, the platform account, …). */
+/** What a provider does. `internal` covers Raayti's own options (COD, the platform account, …). */
 export type ProviderKind = "payment" | "sms" | "email" | "carrier" | "internal" | "social" | "trust_seal";
 
 /** A provider's brand name in both locales. */
@@ -63,7 +63,7 @@ export type LogoStyle = "color" | "mono";
 export interface ProviderBrand {
     kind: ProviderKind;
     name: ProviderName;
-    /** The bundled logo; absent for Calibra's own options (they show an icon instead). */
+    /** The bundled logo; absent for Raayti's own options (they show an icon instead). */
     logo?: LogoAsset;
     style?: LogoStyle;
 }

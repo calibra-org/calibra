@@ -1,4 +1,4 @@
-import { type LinkRef, refKey } from "@calibra/links";
+import { type LinkRef, refKey } from "@raayti/links";
 
 import { type CollectedRefs, checkField, emptyRefs, type FieldDefinition, settingsDefaults } from "./fields";
 import { canonicalJson, isValidId, utf8Length } from "./ids";

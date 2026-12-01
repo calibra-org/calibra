@@ -1,5 +1,5 @@
-import { applyCommand, defaultDesign, type Slide, type SlidesField } from "@calibra/composer";
-import { BAZAAR_MANIFEST, HERO, PROMO_TILES, slidesFieldOf } from "@calibra/composer/bazaar";
+import { applyCommand, defaultDesign, type Slide, type SlidesField } from "@raayti/composer";
+import { BAZAAR_MANIFEST, HERO, PROMO_TILES, slidesFieldOf } from "@raayti/composer/bazaar";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

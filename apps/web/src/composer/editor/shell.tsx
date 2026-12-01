@@ -2,7 +2,7 @@
 
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { manifestFor } from "@calibra/composer/registry";
+import { manifestFor } from "@raayti/composer/registry";
 import {
     CircleHelp,
     ExternalLink,
