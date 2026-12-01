@@ -3,7 +3,7 @@
  * §8.8). Loaded by Next outside the app bundle, so it is plain ESM and keeps its state on
  * `globalThis` (the three handlers and the webhook route may each get their own module instance).
  *
- * Configured by `CACHE_REDIS_URL` (the dedicated `cache-redis`, `allkeys-lru`). Without it every
+ * Configured by `CACHE_REDIS_URL` (the dedicated `cache-redis`, `volatile-lru`, password protected). Without it every
  * handler runs in-process only: still correct for one replica, which is what dev and tests use.
  *
  * The client fails fast and never blocks a render: no offline queue (a command while disconnected

@@ -4,11 +4,14 @@
  * ledger, so a bust on any replica reaches them all (docs/performance.md §8.8).
  *
  * Stored form in Redis: one buffer, a JSON meta line (`tags`, `stale`, `timestamp`, `expire`,
- * `revalidate`) then the value bytes, with a TTL of the entry's `expire`. Next's cache key already
+ * `revalidate`, `epoch`: the ledger epoch it was written under) then the value bytes, with a TTL of the entry's `expire`. Next's cache key already
  * holds the build id, the function id and the serialized arguments, so it carries the tenant.
+ * An entry tagged `calibra:local-only` (a loader's "not found") never reaches Redis, and every shared
+ * write counts against its shop's hourly byte budget (`quota.mjs`).
  */
 import { l1 } from "./l1.mjs";
-import { l1Trusted, expiredAt, refresh, verdict, write } from "./ledger.mjs";
+import { currentEpoch, l1Trusted, expiredAt, refresh, verdict, write } from "./ledger.mjs";
+import { admitShared, isLocalOnlyTags, readLocalOnly, storeLocalOnly } from "./quota.mjs";
 import { key, metrics, readyClient, redis, reportError } from "./redis.mjs";
 
 /** Entries without a finite `expire` still get a TTL, so nothing lives in Redis forever. */
@@ -43,7 +46,7 @@ export function decodeEntry(raw) {
 
 /** The entry as Next wants it, or `undefined` when a tag (or soft tag) was busted after it was stored. */
 function serve(meta, value, softTags) {
-    const state = verdict(meta.tags, meta.timestamp);
+    const state = verdict(meta.tags, meta.timestamp, meta.epoch);
     if (state === "miss" || expiredAt(softTags) > meta.timestamp) {
         metrics().tagMisses += 1;
         return undefined;
@@ -73,6 +76,11 @@ export function createUseCacheHandler({ namespace, shared }) {
                 if (served) return served;
                 /** Busted here, but another replica may already have stored the fresh entry: ask Redis. */
                 l1().delete(localKey(cacheKey));
+            }
+            const localOnly = readLocalOnly(localKey(cacheKey));
+            if (localOnly) {
+                const served = serve(localOnly.meta, localOnly.value, softTags);
+                if (served) return served;
             }
             const client = shared ? await readyClient() : null;
             if (!client) {
@@ -106,17 +114,23 @@ export function createUseCacheHandler({ namespace, shared }) {
             try {
                 const entry = await pendingEntry;
                 const value = new Uint8Array(await new Response(entry.value).arrayBuffer());
+                const epoch = await currentEpoch();
                 const meta = {
                     tags: entry.tags,
                     stale: entry.stale,
                     timestamp: entry.timestamp,
                     expire: entry.expire,
                     revalidate: entry.revalidate,
+                    epoch,
                 };
-                l1().set(localKey(cacheKey), { meta, value }, value.byteLength + 256);
                 metrics().sets += 1;
-                const client = shared ? await readyClient() : null;
-                if (client) {
+                if (isLocalOnlyTags(entry.tags)) {
+                    storeLocalOnly(localKey(cacheKey), { meta, value }, value.byteLength + 256);
+                    return;
+                }
+                l1().set(localKey(cacheKey), { meta, value }, value.byteLength + 256);
+                const client = shared && epoch !== null ? await readyClient() : null;
+                if (client && (await admitShared(client, entry.tags, value.byteLength))) {
                     const ttl = Number.isFinite(entry.expire) ? Math.max(1, Math.ceil(entry.expire)) : FALLBACK_TTL_S;
                     await client.set(remoteKey(cacheKey), encodeEntry(meta, value), "EX", ttl);
                 }

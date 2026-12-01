@@ -24,6 +24,13 @@ export type TagKind =
 /** Kind tags scoped to one row (`t:{slug}:product:{id}`). */
 export type ScopedTagKind = "product" | "reviews";
 
+/**
+ * Added to an entry that must stay in the replica's own memory (a cached "no such slug"): the shared
+ * cache handlers never write it to Redis and serve it for a minute (`apps/web/cache/quota.mjs`, same
+ * string). Anyone can ask for endless unknown slugs, so those answers must not fill the shared store.
+ */
+export const LOCAL_ONLY_TAG = "calibra:local-only";
+
 /** Whether a string is a valid shop slug (or the build placeholder). */
 export function isTenantSlug(slug: string): boolean {
     return SLUG_RE.test(slug);
@@ -49,17 +56,34 @@ export function tagsFor(slug: string, ...tags: string[]): string[] {
     return [...new Set([tenantRootTag(slug), ...tags])];
 }
 
-/** `t:{slug}:{kind}` or `t:{slug}:{kind}:{id}`: kinds are lowercase words, ids are short and URL-safe. */
-const KIND_TAG_RE = /^t:([a-z0-9-]+|__shell__):[a-z-]+(?::[A-Za-z0-9_-]{1,64})?$/;
+/** Every kind tag without an id, as the API sends it (`apps/api` `storefront_revalidate/tags.ts`). */
+const TAG_KINDS: ReadonlySet<string> = new Set<TagKind>([
+    "tenant",
+    "design",
+    "catalog",
+    "categories",
+    "taxonomy",
+    "deals",
+    "collections",
+    "banners",
+    "shipping",
+]);
+
+/** Every row-scoped kind; their ids are database ids (positive integers). */
+const SCOPED_TAG_KINDS: ReadonlySet<string> = new Set<ScopedTagKind>(["product", "reviews"]);
 
 /**
- * Whether `tag` belongs to the shop `slug`'s namespace: exactly `t:{slug}`, or a kind tag under it.
- * The revalidation webhook refuses any other tag, so even a leaked secret signed for one shop cannot
- * purge another shop's entries.
+ * Whether `tag` is a tag of the shop `slug`: exactly `t:{slug}`, a known kind `t:{slug}:{kind}`, or a
+ * row-scoped kind with a numeric id `t:{slug}:{kind}:{id}`. The revalidation webhook refuses any other
+ * tag, so a delivery can neither name another shop nor grow the tag ledger with made-up tags. (There
+ * is one shared webhook secret, so this protects against a buggy sender, not a leaked secret.)
  */
 export function isTenantTag(slug: string, tag: string): boolean {
     if (!isTenantSlug(slug) || tag.length > 256) return false;
     if (tag === tenantRootTag(slug)) return true;
-    const match = KIND_TAG_RE.exec(tag);
-    return match !== null && match[1] === slug;
+    const prefix = `${tenantRootTag(slug)}:`;
+    if (!tag.startsWith(prefix)) return false;
+    const parts = tag.slice(prefix.length).split(":");
+    if (parts.length === 1) return TAG_KINDS.has(parts[0]!);
+    return parts.length === 2 && SCOPED_TAG_KINDS.has(parts[0]!) && /^[1-9]\d{0,17}$/.test(parts[1]!);
 }

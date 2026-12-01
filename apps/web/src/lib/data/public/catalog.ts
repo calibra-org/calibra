@@ -6,9 +6,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import { type BatchLoader, createBatchLoader } from "#/lib/batch-loader";
 
 import { publicApi, type TenantKey } from "./client";
-import { canonicalKey } from "./keys";
+import { canonicalKey, isCacheableList } from "./keys";
+import { hasTaxonomyValues, isKnownListQuery } from "./known";
 import { boundaryLife } from "./life";
+import { collectionBySlug } from "./shop";
 import { tagsFor, tenantTag } from "./tags";
+import { attributesWithTerms, brands, categories } from "./taxonomy";
 
 type Schemas = StorefrontSchemas["schemas"];
 export type Product = Schemas["Product"];
@@ -116,4 +119,32 @@ export async function productFacets(tenant: TenantKey, locale: Locale, key: stri
     const query = JSON.parse(key) as ProductListQuery;
     const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/products/facets", { params: { query } });
     return data?.data ?? null;
+}
+
+/** A listing's facets read live (a key the shared cache must not hold, see {@link sharedListAllowed}). */
+export async function productFacetsLive(tenant: TenantKey, locale: Locale, key: string): Promise<ProductFacets | null> {
+    const query = JSON.parse(key) as ProductListQuery;
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/products/facets", { params: { query } });
+    return data?.data ?? null;
+}
+
+/**
+ * Whether a list (or facets) query may be served from, and stored in, the shared cache: it must be
+ * cacheable by shape ({@link isCacheableList}: no search, price range, deep page or oversized limit)
+ * AND every taxonomy value in it must name something this shop has (its cached categories, brands,
+ * attribute terms and collections; `known.ts`). A visitor who types random filter values gets a live
+ * read instead of a new shared entry (security review finding 1).
+ */
+export async function sharedListAllowed(tenant: TenantKey, locale: Locale, query: ProductListQuery): Promise<boolean> {
+    if (!isCacheableList(query)) return false;
+    if (query.collection !== undefined && query.collection !== null && query.collection !== "") {
+        if ((await collectionBySlug(tenant, locale, String(query.collection))) === null) return false;
+    }
+    if (!hasTaxonomyValues(query)) return true;
+    const [categoryRows, brandRows, attributeRows] = await Promise.all([
+        categories(tenant, locale),
+        brands(tenant, locale),
+        attributesWithTerms(tenant, locale),
+    ]);
+    return isKnownListQuery(query, { categories: categoryRows, brands: brandRows, attributes: attributeRows });
 }

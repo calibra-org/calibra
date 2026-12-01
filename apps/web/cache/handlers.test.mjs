@@ -8,7 +8,19 @@ import { beforeEach, describe, test } from "node:test";
 
 import CalibraRouteCache, { entryTags, packEnvelope, renderStartedAt, unpackEnvelope } from "./isr-handler.mjs";
 import { ByteLru, l1 } from "./l1.mjs";
-import { expiredAt, l1Trusted, refresh, resetLedgerForTests, verdict, write } from "./ledger.mjs";
+import {
+    claimDelivery,
+    currentEpoch,
+    EPOCH_FIELD,
+    expiredAt,
+    l1Trusted,
+    refresh,
+    releaseDelivery,
+    resetLedgerForTests,
+    verdict,
+    write,
+} from "./ledger.mjs";
+import { LOCAL_ONLY_TAG, LOCAL_ONLY_TTL_MS, localOnlyStore } from "./quota.mjs";
 import { metrics, setRedisForTests } from "./redis.mjs";
 import { decodeEntry, encodeEntry, createUseCacheHandler } from "./use-cache-handler.mjs";
 
@@ -33,10 +45,23 @@ class FakeRedis {
         this.guard("get");
         return this.kv.get(k) ?? null;
     }
-    async set(k, v) {
+    async set(k, v, ...args) {
         this.guard("set");
+        if (args.includes("NX") && this.kv.has(k)) return null;
         this.kv.set(k, Buffer.from(v));
         return "OK";
+    }
+    async hget(k, f) {
+        this.guard("hget");
+        return this.hashes.get(k)?.get(f) ?? null;
+    }
+    async hsetnx(k, f, v) {
+        this.guard("hsetnx");
+        const h = this.hashes.get(k) ?? new Map();
+        this.hashes.set(k, h);
+        if (h.has(f)) return 0;
+        h.set(f, v);
+        return 1;
     }
     async del(k) {
         this.guard("del");
@@ -72,6 +97,15 @@ class FakeRedis {
                 }),
                 chain
             ),
+            incrby: (k, n) => (
+                ops.push(() => {
+                    const next = Number(this.kv.get(k)?.toString() ?? 0) + n;
+                    this.kv.set(k, Buffer.from(String(next)));
+                    return next;
+                }),
+                chain
+            ),
+            expire: () => (ops.push(() => 1), chain),
             hdel: (k, ...fields) => (ops.push(() => fields.forEach((f) => this.hashes.get(k)?.delete(f))), chain),
             zremrangebyscore: (k, lo, hi) => (
                 ops.push(() => {
@@ -81,8 +115,7 @@ class FakeRedis {
             ),
             exec: async () => {
                 this.guard("exec");
-                ops.forEach((op) => op());
-                return ops.map(() => [null, 1]);
+                return ops.map((op) => [null, op() ?? 1]);
             },
         };
         return chain;
@@ -92,7 +125,13 @@ class FakeRedis {
 /** Forget everything this "process" knows, as a second replica would. */
 function switchReplica() {
     l1().clear();
+    localOnlyStore().clear();
     resetLedgerForTests();
+}
+
+/** The keys of shared cache entries (not the ledger, quota counters or delivery claims). */
+function entryKeys() {
+    return [...fake.kv.keys()].filter((k) => k.startsWith("next:uc:") || k.startsWith("next:isr:"));
 }
 
 function pendingEntry(bytes, tags, timestamp = Date.now()) {
@@ -145,28 +184,31 @@ describe("ByteLru", () => {
 describe("ledger", () => {
     test("an immediate bust (`{ expire: 0 }` or none) expires the tag now; `max` only marks it stale", async () => {
         const before = Date.now() - 1;
+        const epoch = await currentEpoch();
         await write(["t:electro:catalog"], { expire: 0 });
-        assert.equal(verdict(["t:electro:catalog"], before), "miss");
+        assert.equal(verdict(["t:electro:catalog"], before, epoch), "miss");
         await write(["t:electro:design"], { expire: 3600 });
-        assert.equal(verdict(["t:electro:design"], before), "stale");
-        assert.equal(verdict(["t:aurora:catalog"], before), "fresh");
+        assert.equal(verdict(["t:electro:design"], before, epoch), "stale");
+        assert.equal(verdict(["t:aurora:catalog"], before, epoch), "fresh");
     });
 
     test("another replica learns a bust through the shared store", async () => {
         const stored = Date.now() - 1;
+        const epoch = await currentEpoch();
         await write(["t:electro:catalog"]);
         switchReplica();
-        assert.equal(verdict(["t:electro:catalog"], stored), "fresh");
         assert.equal(await refresh(), true);
-        assert.equal(verdict(["t:electro:catalog"], stored), "miss");
-        assert.equal(verdict(["t:aurora:catalog"], stored), "fresh");
+        assert.equal(verdict(["t:electro:catalog"], stored, epoch), "miss");
+        assert.equal(verdict(["t:aurora:catalog"], stored, epoch), "fresh");
     });
 
     test("a write while Redis is down applies locally, reports failure, and is replayed later", async () => {
+        const epoch = await currentEpoch();
         fake.down = true;
         const stored = Date.now() - 1;
         assert.equal(await write(["t:electro:product:7"]), false);
-        assert.equal(verdict(["t:electro:product:7"], stored), "miss");
+        assert.equal(verdict(["t:electro:product:7"], stored, epoch), "miss");
+        assert.equal(verdict(["t:electro:other-kind"], stored, epoch), "fresh");
         fake.down = false;
         await write(["t:electro:other"]);
         assert.ok(fake.hashes.get("next:tags").has("t:electro:other"));
@@ -249,7 +291,7 @@ describe("use-cache handlers", () => {
     test("remote: a busted L1 entry falls through to the fresh entry another replica stored", async () => {
         const handler = createUseCacheHandler({ namespace: "uc", shared: true });
         await handler.set("k", pendingEntry("old", ["t:electro", "t:electro:design"], Date.now() - 10));
-        const [stored] = fake.kv.keys();
+        const [stored] = entryKeys();
         await handler.updateTags(["t:electro:design"], { expire: 0 });
         await new Promise((r) => setTimeout(r, 2));
         /** Replica A re-rendered after the bust and wrote the fresh value; this replica's L1 still holds "old". */
@@ -259,6 +301,7 @@ describe("use-cache handlers", () => {
             timestamp: Date.now(),
             expire: 3600,
             revalidate: 300,
+            epoch: await currentEpoch(),
         };
         fake.kv.set(stored, encodeEntry(fresh, new TextEncoder().encode("new")));
         await handler.refreshTags();
@@ -300,7 +343,7 @@ describe("route (ISR) handler", () => {
         await a.set("/bazaar/electro/fa", page("t:electro,t:electro:catalog"), {
             cacheControl: { revalidate: 300, expire: 3600 },
         });
-        assert.ok([...fake.kv.keys()].some((k) => k.startsWith("next:isr:") && k.endsWith("/bazaar/electro/fa")));
+        assert.ok(entryKeys().some((k) => k.startsWith("next:isr:") && k.endsWith("/bazaar/electro/fa")));
         switchReplica();
         const b = new CalibraRouteCache({ serverDistDir: "/nonexistent/server" });
         const hit = await b.get("/bazaar/electro/fa");
@@ -334,13 +377,21 @@ describe("route (ISR) handler", () => {
     test("a busted shell in L1 falls through to the fresh shell another replica stored", async () => {
         const b = new CalibraRouteCache({});
         await b.set("/bazaar/electro/fa", page("t:electro,t:electro:design"), {});
-        const [stored] = fake.kv.keys();
+        const [stored] = entryKeys();
         await new Promise((r) => setTimeout(r, 2));
         await b.revalidateTag(["t:electro:design"], { expire: 0 });
         await new Promise((r) => setTimeout(r, 2));
         /** Replica A re-rendered after the bust; this replica's L1 still holds the pre-bust shell. */
         const fresh = { ...page("t:electro,t:electro:design"), html: "<p>new</p>" };
-        fake.kv.set(stored, packEnvelope({ value: fresh, lastModified: Date.now(), tags: ["t:electro", "t:electro:design"] }));
+        fake.kv.set(
+            stored,
+            packEnvelope({
+                value: fresh,
+                lastModified: Date.now(),
+                tags: ["t:electro", "t:electro:design"],
+                epoch: await currentEpoch(),
+            }),
+        );
         assert.equal((await b.get("/bazaar/electro/fa")).value.html, "<p>new</p>");
     });
 
@@ -355,5 +406,94 @@ describe("route (ISR) handler", () => {
         await a.set("/x", page("t:s"), {});
         switchReplica();
         assert.equal(await new CalibraRouteCache({}).get("/x"), null);
+    });
+});
+
+describe("shared store guards (security review findings 1, 2, 7)", () => {
+    const page = (tag, status = 200) => ({
+        kind: "APP_PAGE",
+        html: "<p>page</p>",
+        rscData: Buffer.from("rsc"),
+        headers: { "x-next-cache-tags": tag },
+        status,
+    });
+
+    test("a lost ledger (evicted `next:tags`) makes every entry written before it a miss on every replica", async () => {
+        const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+        const route = new CalibraRouteCache({});
+        await handler.set("k", pendingEntry("pre-loss", ["t:electro", "t:electro:deals"], Date.now() - 5));
+        await route.set("/bazaar/electro/fa/deals", page("t:electro,t:electro:deals"), {});
+        fake.hashes.delete("next:tags");
+        switchReplica();
+        await handler.refreshTags();
+        assert.equal(await handler.get("k", []), undefined);
+        assert.equal(await new CalibraRouteCache({}).get("/bazaar/electro/fa/deals"), null);
+        assert.ok(fake.hashes.get("next:tags").get(EPOCH_FIELD));
+    });
+
+    test("an entry from the previous ledger also misses in this replica's own L1", async () => {
+        const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+        await handler.refreshTags();
+        await handler.set("k", pendingEntry("v", ["t:electro"], Date.now() - 5));
+        assert.equal(await text(await handler.get("k", [])), "v");
+        fake.hashes.delete("next:tags");
+        resetLedgerForTests();
+        await handler.refreshTags();
+        assert.equal(await handler.get("k", []), undefined);
+    });
+
+    test("an unstamped (legacy) entry in Redis is a miss", async () => {
+        const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+        await handler.refreshTags();
+        fake.kv.set("next:uc:legacy", encodeEntry({ tags: ["t:s"], timestamp: Date.now() }, new Uint8Array([1])));
+        assert.equal(await handler.get("legacy", []), undefined);
+    });
+
+    test("a not-found render is served locally for a minute and never written to Redis", async () => {
+        const a = new CalibraRouteCache({});
+        await a.set("/bazaar/electro/fa/product/nope", page("t:electro,t:electro:catalog", 404), {});
+        assert.deepEqual(entryKeys(), []);
+        assert.equal((await a.get("/bazaar/electro/fa/product/nope")).value.status, 404);
+        const slot = localOnlyStore().get(a.localKey("/bazaar/electro/fa/product/nope"));
+        slot.storedAt -= LOCAL_ONLY_TTL_MS + 1;
+        assert.equal(await a.get("/bazaar/electro/fa/product/nope"), null);
+        switchReplica();
+        assert.equal(await new CalibraRouteCache({}).get("/bazaar/electro/fa/product/nope"), null);
+    });
+
+    test("a loader entry tagged local-only (a cached 'no such slug') never reaches Redis", async () => {
+        const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+        await handler.set("miss", pendingEntry("null", ["t:electro", "t:electro:catalog", LOCAL_ONLY_TAG], Date.now() - 5));
+        assert.deepEqual(entryKeys(), []);
+        assert.equal(await text(await handler.get("miss", [])), "null");
+        await write(["t:electro:catalog"]);
+        assert.equal(await handler.get("miss", []), undefined);
+    });
+
+    test("past its hourly byte budget a shop's entries stay in-process; other shops still share", async () => {
+        process.env.CACHE_SHOP_QUOTA_MB = "0.00002";
+        try {
+            const handler = createUseCacheHandler({ namespace: "uc", shared: true });
+            await handler.set("e1", pendingEntry("x".repeat(15), ["t:electro"]));
+            await handler.set("e2", pendingEntry("x".repeat(15), ["t:electro"]));
+            await handler.set("a1", pendingEntry("x".repeat(15), ["t:aurora"]));
+            assert.deepEqual(entryKeys().sort(), ["next:uc:a1", "next:uc:e1"]);
+            assert.equal(await text(await handler.get("e2", [])), "x".repeat(15));
+            assert.ok(metrics().quotaDenied >= 1);
+        } finally {
+            delete process.env.CACHE_SHOP_QUOTA_MB;
+        }
+    });
+
+    test("a webhook delivery id is claimed once across replicas and can be released for a retry", async () => {
+        assert.equal(await claimDelivery("d-1"), true);
+        switchReplica();
+        assert.equal(await claimDelivery("d-1"), false);
+        await releaseDelivery("d-1");
+        assert.equal(await claimDelivery("d-1"), true);
+        fake.down = true;
+        assert.equal(await claimDelivery("d-2"), null);
+        setRedisForTests(null);
+        assert.equal(await claimDelivery("d-3"), null);
     });
 });

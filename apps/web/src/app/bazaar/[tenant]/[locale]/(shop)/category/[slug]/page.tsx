@@ -41,14 +41,20 @@ export default async function CategoryPage({
     params: Promise<{ locale: string; slug: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [{ locale, slug }, raw] = await Promise.all([params, searchParams]);
+    const { locale, slug } = await params;
     setRequestLocale(locale);
-    const [model, shell, design] = await Promise.all([loadCategory(slug), getBazaarShell(), resolveDesign("bazaar")]);
+    /**
+     * Resolve the category before reading the query string: an unknown slug is then decided in the
+     * page's shell, so it answers a real 404 (never a 200 page that streams a not-found) and is never
+     * stored as a shared shell.
+     */
+    const model = await loadCategory(slug);
     if (!model) notFound();
     const { category, trail, children, descendants } = model;
     if (category.slug && decodeURIComponent(slug) !== category.slug) {
         redirect({ href: categoryPath(category), locale });
     }
+    const [raw, shell, design] = await Promise.all([searchParams, getBazaarShell(), resolveDesign("bazaar")]);
 
     const toNode = (c: typeof category): CategoryNode => ({
         id: c.id,

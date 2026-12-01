@@ -8,13 +8,15 @@ import { cache } from "react";
 import { apiEditor, apiServer, hostTenantRef } from "#/lib/api";
 import {
     productFacets,
+    productFacetsLive,
     type ProductListPage,
     type ProductListQuery,
     productListLive,
     productListPage,
+    sharedListAllowed,
 } from "#/lib/data/public/catalog";
 import { type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
-import { canonicalKey, isCacheableList } from "#/lib/data/public/keys";
+import { canonicalKey } from "#/lib/data/public/keys";
 import { productBySlug, productReviews, variationImages } from "#/lib/data/public/product";
 import {
     cities as cachedCities,
@@ -150,9 +152,7 @@ export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
 export const getShopProfile = cache(async (): Promise<StorefrontTenant> => {
     const routed = await routeScope();
     if (routed) {
-        const profile = await shopProfile(routed.tenant, routed.locale);
-        if (!profile) throw new Error(`getShopProfile(): no shop "${routed.tenant.slug}"`);
-        return profile;
+        return shopProfile(routed.tenant, routed.locale);
     }
     const tenant = await currentTenant();
     if (!tenant) throw new Error("getShopProfile(): no tenant on the request");
@@ -202,7 +202,8 @@ export type ProductFacets = Schemas["ProductFacets"];
 /** Request-memoized by the query's VALUE, like {@link listProducts}. */
 const productFacetsByKey = cache(async (key: string): Promise<ProductFacets | null> => {
     const { tenant, locale } = await requireScope();
-    return productFacets(tenant, locale, key);
+    const shared = await sharedListAllowed(tenant, locale, JSON.parse(key) as ProductListQuery);
+    return shared ? productFacets(tenant, locale, key) : productFacetsLive(tenant, locale, key);
 });
 
 /**
@@ -233,14 +234,16 @@ export const getPlacements = cache(async (): Promise<StorefrontPlacement[]> => {
 const listProductsByKey = cache(async (key: string): Promise<ProductListPage> => {
     const { tenant, locale } = await requireScope();
     const query = JSON.parse(key) as ProductListQuery;
-    return isCacheableList(query) ? productListPage(tenant, locale, key) : productListLive(tenant, locale, query);
+    return (await sharedListAllowed(tenant, locale, query))
+        ? productListPage(tenant, locale, key)
+        : productListLive(tenant, locale, query);
 });
 
 /**
  * One page of the catalog. Identical queries in one render share one read, however each caller
  * spelled the object (key order and `undefined` fields don't matter). Cacheable lists come from the
- * shared cache (and their misses ride one batched API round trip per moment); search, price ranges
- * and deep pages go to the API live.
+ * shared cache (and their misses ride one batched API round trip per moment); search, price ranges,
+ * deep pages and filter values the shop does not have go to the API live.
  */
 export function listProducts(query: ProductListQuery): Promise<ProductListPage> {
     return listProductsByKey(canonicalKey(query as Parameters<typeof canonicalKey>[0]));

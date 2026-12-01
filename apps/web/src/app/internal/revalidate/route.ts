@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { MAX_BODY_BYTES, readDelivery } from "#/lib/revalidate/guard";
-import { sharedLedger } from "#/lib/revalidate/shared-ledger";
+import { claimDelivery, releaseDelivery, sharedLedger } from "#/lib/revalidate/shared-ledger";
 import { ReplayGuard, SIGNATURE_HEADER, verifySignature } from "#/lib/revalidate/verify";
 import { forgetTenantSlug } from "#/lib/tenant/tenant-lookup";
 
@@ -48,10 +48,11 @@ async function readBody(request: Request): Promise<string | null> {
  * - the HMAC-SHA256 signature (`x-calibra-signature: t=…,v1=…` over `t + "." + body`) matches the
  *   shared `STOREFRONT_REVALIDATE_SECRET`, in constant time;
  * - its timestamp is within ±300 s of this server's clock;
- * - its id was not seen in the last 10 minutes (a repeat is answered 200 `duplicate` and not re-run,
- *   so a sender's retry after a lost response is harmless);
- * - every tag is in the named shop's namespace (`t:{slug}` or `t:{slug}:…`), so even a leaked secret
- *   cannot purge another shop's entries in the same delivery.
+ * - its id was not seen in the last 10 minutes by this replica or, through the shared store, by any
+ *   other (a repeat is answered 200 `duplicate` and not re-run, so a sender's retry after a lost
+ *   response is harmless and a captured delivery cannot be replayed against another replica);
+ * - every tag is a known tag of the named shop (`t:{slug}`, `t:{slug}:{kind}`, `t:{slug}:{product|reviews}:{id}`).
+ *   The secret is shared by every shop, so this guards against a sender bug, not a leaked secret.
  *
  * Answers: 204 applied, 200 duplicate, 400 bad body, 401 bad signature, 403 foreign tag, 413 too
  * large, 503 not configured or the cache could not record the expiry (the sender retries).
@@ -66,14 +67,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     const read = readDelivery(body);
     if (!read.ok) return answer(read.reason === "foreign-tag" ? 403 : 400, { error: read.reason });
     const { delivery } = read;
-    if (!replays.claim(delivery.id, Date.now())) return answer(200, { status: "duplicate" });
+    const ledger = sharedLedger();
+    if (!(await claimDelivery(replays, ledger, delivery.id, Date.now()))) return answer(200, { status: "duplicate" });
     /**
      * The shared ledger first (every replica's handlers read it): when Redis is configured but did not
      * take the write, answer 503 so the API retries. This replica has applied the expiry locally already.
      */
-    const ledger = sharedLedger();
     if (ledger && !(await ledger.write(delivery.tags, { expire: 0 }).catch(() => false))) {
-        replays.release(delivery.id);
+        await releaseDelivery(replays, ledger, delivery.id);
         return answer(503, { error: "cache-unavailable" });
     }
     /** A whole-shop or tenant-profile bust also drops the proxy's cached tenant lookup on this replica. */
@@ -83,7 +84,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     try {
         for (const tag of delivery.tags) revalidateTag(tag, { expire: 0 });
     } catch {
-        replays.release(delivery.id);
+        await releaseDelivery(replays, ledger, delivery.id);
         return answer(503, { error: "cache-unavailable" });
     }
     return answer(204);

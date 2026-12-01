@@ -11,6 +11,9 @@
  *   is a miss, whichever replica received the bust.
  * - Optimized images never come here (`images.customCacheHandler` is off): they stay on the
  *   `.next/cache` volume.
+ * - A not-found or error render (status ≥ 400) never reaches Redis: it is kept in-process for a
+ *   minute (`quota.mjs`), so unknown URLs cannot fill the shared store. Every shared write also counts
+ *   against its shop's hourly byte budget, and records the ledger epoch it was written under.
  * - Fails open: any Redis error is a miss or a no-op, never a render error.
  */
 import { readFileSync } from "node:fs";
@@ -19,7 +22,8 @@ import v8 from "node:v8";
 import zlib from "node:zlib";
 
 import { l1 } from "./l1.mjs";
-import { l1Trusted, refresh, verdict, write } from "./ledger.mjs";
+import { currentEpoch, l1Trusted, refresh, verdict, write } from "./ledger.mjs";
+import { admitShared, isErrorRender, localOnlyStore, readLocalOnly, storeLocalOnly } from "./quota.mjs";
 import { key, metrics, readyClient, redis, reportError } from "./redis.mjs";
 
 const G = globalThis;
@@ -103,7 +107,7 @@ export default class CalibraRouteCache {
 
     /** An envelope as Next wants it, or `null` when one of its tags was busted after it was stored. */
     serve(envelope) {
-        if (verdict(envelope.tags ?? [], envelope.lastModified) === "miss") {
+        if (verdict(envelope.tags ?? [], envelope.lastModified, envelope.epoch) === "miss") {
             metrics().tagMisses += 1;
             return null;
         }
@@ -120,6 +124,11 @@ export default class CalibraRouteCache {
             if (served) return served;
             /** Busted here, but another replica may already have stored the fresh shell: ask Redis. */
             l1().delete(this.localKey(cacheKey));
+        }
+        const localOnly = readLocalOnly(this.localKey(cacheKey));
+        if (localOnly) {
+            const served = this.serve(localOnly);
+            if (served) return served;
         }
         const client = await readyClient();
         if (!client) {
@@ -147,6 +156,7 @@ export default class CalibraRouteCache {
         try {
             if (!data) {
                 l1().delete(local);
+                localOnlyStore().delete(local);
                 const client = await readyClient();
                 if (client) await client.del(key(local));
                 return;
@@ -156,12 +166,19 @@ export default class CalibraRouteCache {
                 lastModified: renderStartedAt(cacheKey),
                 cacheControl: ctx?.cacheControl,
                 tags: entryTags(data, ctx?.tags),
+                epoch: await currentEpoch(),
             };
             const packed = packEnvelope(envelope);
-            l1().set(local, envelope, packed.byteLength * 4);
             metrics().sets += 1;
-            const client = await readyClient();
-            if (client) await client.set(key(local), packed, "EX", ttlOf(ctx));
+            if (isErrorRender(data)) {
+                storeLocalOnly(local, envelope, packed.byteLength * 4);
+                return;
+            }
+            l1().set(local, envelope, packed.byteLength * 4);
+            const client = envelope.epoch !== null ? await readyClient() : null;
+            if (client && (await admitShared(client, envelope.tags, packed.byteLength))) {
+                await client.set(key(local), packed, "EX", ttlOf(ctx));
+            }
         } catch (error) {
             reportError("route set", error);
         }

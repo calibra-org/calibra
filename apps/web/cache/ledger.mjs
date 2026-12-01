@@ -9,10 +9,16 @@
  *
  * Fail-open rules:
  * - a write that cannot reach Redis is applied locally and queued, then replayed on reconnect;
- * - a sync that fails leaves the mirror as it was; entries served from the in-process L1 are trusted
+ * - a sync that fails leaves the mirror as it was;
+ * - fail closed on a lost ledger: the hash carries an epoch field ({@link EPOCH_FIELD}, a random id
+ *   created with `HSETNX` by whichever replica first finds it missing) and every stored entry records
+ *   the epoch it was written under. If `next:tags` is ever evicted or flushed, the next sync creates a
+ *   new epoch and every entry written before it misses, so no replica serves data whose busts were lost; entries served from the in-process L1 are trusted
  *   for at most {@link L1_TRUST_MS} past the last good sync, after that they miss (the remote copy
  *   is gone with Redis anyway), so a replica cut off from the ledger cannot serve stale pages for long.
  */
+import { randomBytes } from "node:crypto";
+
 import { configured, key, onReady, ready, readyClient, redis, reportError } from "./redis.mjs";
 
 const G = globalThis;
@@ -26,6 +32,8 @@ const SYNC_OVERLAP_MS = 5_000;
 /** Ledger rows older than the longest `expire` (the `reference` profile, 7 days) plus an hour are dropped. */
 const PRUNE_AFTER_MS = (604_800 + 3_600) * 1_000;
 const PRUNE_EVERY_MS = 60_000;
+/** The field of `next:tags` holding the ledger's epoch (never a tag: tags start with `t:` or `_N_T_`). */
+export const EPOCH_FIELD = "__epoch__";
 
 /**
  * @typedef {{ stale?: number, expired?: number }} TagState
@@ -42,6 +50,8 @@ const STATE = (G.__calibraCacheLedgerState ??= {
     /** @type {Promise<boolean> | null} */
     inflight: null,
     hooked: false,
+    /** @type {string | null} the ledger epoch learned at the last good sync (`null` = not known yet) */
+    epoch: null,
 });
 
 if (!STATE.hooked) {
@@ -78,6 +88,7 @@ export async function refresh() {
     STATE.inflight ??= (async () => {
         const startedAt = Date.now();
         try {
+            STATE.epoch = await readEpoch(client);
             const changed = await client.zrangebyscore(key("taglog"), Math.max(0, STATE.lastSync - SYNC_OVERLAP_MS), "+inf");
             if (changed.length > 0) {
                 const values = await client.hmget(key("tags"), ...changed);
@@ -97,6 +108,37 @@ export async function refresh() {
         }
     })();
     return STATE.inflight;
+}
+
+/** The ledger's epoch, created (first writer wins) when the hash has none: a new or a lost ledger. */
+async function readEpoch(client) {
+    const current = await client.hget(key("tags"), EPOCH_FIELD);
+    if (current) return current;
+    await client.hsetnx(key("tags"), EPOCH_FIELD, randomBytes(12).toString("base64url"));
+    const created = await client.hget(key("tags"), EPOCH_FIELD);
+    if (!created) throw new Error("ledger epoch could not be created");
+    return created;
+}
+
+/**
+ * The epoch a new entry is stamped with: `""` without a shared store, the shared ledger's epoch
+ * otherwise (synced first when this process does not know it yet), or `null` when it cannot be
+ * learned: such an entry must not be written to Redis.
+ */
+export async function currentEpoch() {
+    if (!configured()) return "";
+    if (STATE.epoch === null) await refresh();
+    return STATE.epoch;
+}
+
+/**
+ * Whether an entry stamped with `entryEpoch` belongs to the ledger this process last synced. Without
+ * a shared store every entry does; with one, an entry from another (lost) ledger, an unstamped entry
+ * and anything read before the epoch is known all miss.
+ */
+export function epochMatches(entryEpoch) {
+    if (!configured()) return true;
+    return STATE.epoch !== null && entryEpoch === STATE.epoch;
 }
 
 async function prune(client, now) {
@@ -197,10 +239,11 @@ export function staleAt(tags) {
 }
 
 /**
- * What an entry stored at `timestamp` with `tags` is worth now: `"miss"` (a tag expired after it was
- * stored), `"stale"` (serve, refresh in the background) or `"fresh"`.
+ * What an entry stored at `timestamp` with `tags` under ledger epoch `entryEpoch` is worth now:
+ * `"miss"` (another ledger's entry, or a tag expired after it was stored), `"stale"` (serve, refresh in the background) or `"fresh"`.
  */
-export function verdict(tags, timestamp) {
+export function verdict(tags, timestamp, entryEpoch) {
+    if (!epochMatches(entryEpoch)) return "miss";
     if (expiredAt(tags) > timestamp) return "miss";
     if (staleAt(tags) > timestamp) return "stale";
     return "fresh";
@@ -212,6 +255,37 @@ export function l1Trusted(now = Date.now()) {
     return now - STATE.lastOk <= L1_TRUST_MS;
 }
 
+/** How long a webhook delivery id is claimed in the shared store (the receiver's replay window). */
+const DELIVERY_TTL_S = 600;
+
+/**
+ * Claim a revalidation delivery id across every replica (`SET next:rv:<id> 1 NX EX 600`): `true` when
+ * this is its first arrival anywhere, `false` when another replica (or this one) already took it, and
+ * `null` when the shared store is not configured or unreachable (the caller relies on its local guard).
+ */
+export async function claimDelivery(id) {
+    if (!configured()) return null;
+    const client = await readyClient();
+    if (!client) return null;
+    try {
+        return (await client.set(key(`rv:${id}`), "1", "EX", DELIVERY_TTL_S, "NX")) === "OK";
+    } catch (error) {
+        reportError("delivery claim", error);
+        return null;
+    }
+}
+
+/** Give a claimed delivery id back (its delivery failed, so the sender's retry must be applied). */
+export async function releaseDelivery(id) {
+    const client = configured() ? redis() : null;
+    if (!ready(client)) return;
+    try {
+        await client.del(key(`rv:${id}`));
+    } catch (error) {
+        reportError("delivery release", error);
+    }
+}
+
 /** Tests only: forget every tag and sync mark. */
 export function resetLedgerForTests() {
     STATE.tags.clear();
@@ -220,12 +294,14 @@ export function resetLedgerForTests() {
     STATE.lastOk = 0;
     STATE.lastPrune = 0;
     STATE.inflight = null;
+    STATE.epoch = null;
 }
 
 /**
  * The surface the app bundle reaches through `globalThis` (it cannot import this file: Next loads the
  * handlers outside the bundle, so an import would be a second, empty copy). The revalidation webhook
- * awaits `write` to answer 503 when the shared ledger was not reached; the proxy's tenant lookup asks
+ * awaits `write` to answer 503 when the shared ledger was not reached and claims each delivery id
+ * across replicas (`claimDelivery`); the proxy's tenant lookup asks
  * `expiredAt` whether a shop was purged since it cached the shop.
  */
-G.__calibraCacheLedger = { write, expiredAt, refresh };
+G.__calibraCacheLedger = { write, expiredAt, refresh, claimDelivery, releaseDelivery };

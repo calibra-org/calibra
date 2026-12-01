@@ -4,9 +4,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { hostTenantRef } from "#/lib/api";
 import { readCatalogParams, toProductQuery } from "#/lib/catalog-query";
 import { toCardProduct } from "#/lib/client/card-product";
-import { productListLive, productListPage, type ProductListQuery } from "#/lib/data/public/catalog";
+import { productListLive, productListPage, type ProductListQuery, sharedListAllowed } from "#/lib/data/public/catalog";
 import { tenantKeyOf } from "#/lib/data/public/client";
-import { canonicalKey, isCacheableList } from "#/lib/data/public/keys";
+import { canonicalKey } from "#/lib/data/public/keys";
 import { currencyDisplay } from "#/lib/data/public/shop";
 import { fallbackMoneyConfig, toMoneyConfig } from "#/lib/format";
 import { tenantSlugForRef } from "#/lib/tenant/tenant-by-ref";
@@ -24,11 +24,12 @@ const MAX_IDS = 24;
  * page is always the continuation of the server one. Items are trimmed to card fields.
  *
  * `?ids=3,1,2` instead returns exactly those products as cards, in that order (up to
- * {@link MAX_IDS}; unknown or unpublished ids are skipped) — a guest's recently viewed list.
+ * {@link MAX_IDS}; unknown or unpublished ids are skipped) — a guest's recently viewed list, read
+ * live (each browser's list is its own, so it would only fill the shared cache).
  *
  * The tenant comes from the Host (`/api` sits outside the proxy). Reads go through the same cached,
  * cookie-free loaders as the server render (`lib/data/public/*`), so a scroll page another shopper
- * already loaded costs no API call. Never throws: an API failure is a 502 with an empty page, which
+ * already loaded costs no API call; filter values the shop does not have are read live. Never throws: an API failure is a 502 with an empty page, which
  * the infinite list shows as a retryable error.
  */
 export async function GET(request: NextRequest) {
@@ -44,8 +45,8 @@ export async function GET(request: NextRequest) {
         const slug = await tenantSlugForRef(await hostTenantRef());
         if (!slug) return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } }, { status: 404 });
         const tenant = tenantKeyOf(slug);
-        const list = (query: ProductListQuery) =>
-            isCacheableList(query)
+        const list = async (query: ProductListQuery) =>
+            (await sharedListAllowed(tenant, locale, query))
                 ? productListPage(tenant, locale, canonicalKey(query))
                 : productListLive(tenant, locale, query);
         if (idsParam !== null) {
@@ -58,7 +59,8 @@ export async function GET(request: NextRequest) {
                 ),
             ].slice(0, MAX_IDS);
             if (ids.length === 0) return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } });
-            const data = await list({ include: ids.join(","), limit: ids.length });
+            /** A browser's own id list: every combination would be a new shared entry, so it is read live. */
+            const data = await productListLive(tenant, locale, { include: ids.join(","), limit: ids.length });
             const byId = new Map(data.data.map((product) => [product.id, product]));
             const ordered = ids.flatMap((id) => {
                 const product = byId.get(id);

@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MAX_TAGS, readDelivery } from "./guard";
+import { claimDelivery, releaseDelivery, type SharedLedger } from "./shared-ledger";
 import {
     parseSignature,
     REPLAY_TTL_MS,
@@ -142,8 +143,53 @@ describe("readDelivery", () => {
     });
 
     it("accepts exactly MAX_TAGS tags", () => {
-        const tags = Array.from({ length: MAX_TAGS }, (_, i) => `t:electro:product:${i}`);
+        const tags = Array.from({ length: MAX_TAGS }, (_, i) => `t:electro:product:${i + 1}`);
         const read = readDelivery(body({ ...base, tags }));
         assert.equal(read.ok, true);
+    });
+});
+
+describe("claimDelivery (replay across replicas)", () => {
+    /** One shared store, as Redis `SET NX` would be, seen by two replicas with their own local guards. */
+    function sharedStore(): SharedLedger & { down: boolean } {
+        const taken = new Set<string>();
+        const store = {
+            down: false,
+            write: async () => true,
+            expiredAt: () => 0,
+            async claimDelivery(id: string) {
+                if (store.down) return null;
+                if (taken.has(id)) return false;
+                taken.add(id);
+                return true;
+            },
+            async releaseDelivery(id: string) {
+                taken.delete(id);
+            },
+        };
+        return store;
+    }
+
+    it("a delivery applied on replica A is a duplicate on replica B", async () => {
+        const store = sharedStore();
+        assert.equal(await claimDelivery(new ReplayGuard(), store, "abcdef12", NOW), true);
+        assert.equal(await claimDelivery(new ReplayGuard(), store, "abcdef12", NOW), false);
+    });
+
+    it("a released (failed) delivery is accepted again by either replica", async () => {
+        const store = sharedStore();
+        const a = new ReplayGuard();
+        assert.equal(await claimDelivery(a, store, "abcdef12", NOW), true);
+        await releaseDelivery(a, store, "abcdef12");
+        assert.equal(await claimDelivery(new ReplayGuard(), store, "abcdef12", NOW), true);
+    });
+
+    it("falls back to the local guard when the shared store is down or absent", async () => {
+        const store = sharedStore();
+        store.down = true;
+        const a = new ReplayGuard();
+        assert.equal(await claimDelivery(a, store, "abcdef12", NOW), true);
+        assert.equal(await claimDelivery(a, store, "abcdef12", NOW), false);
+        assert.equal(await claimDelivery(new ReplayGuard(), null, "abcdef12", NOW), true);
     });
 });

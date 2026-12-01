@@ -8,7 +8,7 @@ import type { CurrencyDisplay } from "#/lib/format";
 
 import { publicApi, type TenantKey } from "./client";
 import { boundaryLife } from "./life";
-import { tagsFor, tenantTag } from "./tags";
+import { LOCAL_ONLY_TAG, tagsFor, tenantTag } from "./tags";
 
 type Schemas = StorefrontSchemas["schemas"];
 export type StorefrontPlacement = Schemas["StorefrontPlacement"];
@@ -21,22 +21,19 @@ export type Region = Schemas["Region"];
 export type StorefrontTenant = Schemas["StorefrontTenant"];
 
 /**
- * The shop's public profile and branding (`GET /storefront/tenant`), or `null` when the slug names no
- * shop. The proxy already validated the shop for this request; this is the cached copy the shell
- * renders from (name, logo, palette, fonts), busted by `t:{slug}:tenant` (branding, theme publish)
- * and `t:{slug}` (status, template, domain). A suspended shop's 503 throws: never cached.
+ * The shop's public profile and branding (`GET /storefront/tenant`). The proxy already validated the
+ * shop for this request; this is the cached copy the shell renders from (name, logo, palette, fonts),
+ * busted by `t:{slug}:tenant` (branding, theme publish) and `t:{slug}` (status, template, domain).
+ * Anything but a profile throws, so nothing is cached for it: a slug that names no shop (a 404) or a
+ * suspended shop (503) never becomes a shared entry.
  */
-export async function shopProfile(tenant: TenantKey, locale: Locale): Promise<StorefrontTenant | null> {
+export async function shopProfile(tenant: TenantKey, locale: Locale): Promise<StorefrontTenant> {
     "use cache: remote";
     cacheLife("shop");
     cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "tenant")));
-    try {
-        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/tenant");
-        return data?.data ?? null;
-    } catch (error) {
-        if (isNotFound(error)) return null;
-        throw error;
-    }
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/tenant");
+    if (!data?.data) throw new Error(`shopProfile(): no shop "${tenant.slug}"`);
+    return data.data;
 }
 
 /** The shop's display-currency settings (`GET /currency`), or `null` when the API has none. */
@@ -99,20 +96,27 @@ export async function deals(tenant: TenantKey, locale: Locale, category: number 
     return block;
 }
 
-/** A public collection's header by slug, or `null` when it is missing or private. */
+/**
+ * A public collection's header by slug, or `null` when it is missing or private (a `null` is kept a
+ * minute in this replica only, see `LOCAL_ONLY_TAG`).
+ */
 export async function collectionBySlug(tenant: TenantKey, locale: Locale, slug: string): Promise<StorefrontCollection | null> {
     "use cache: remote";
-    cacheLife("shop");
     cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "collections")));
     try {
         const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/collections/{slug}", {
             params: { path: { slug } },
         });
-        return data?.data ?? null;
+        if (data?.data) {
+            cacheLife("shop");
+            return data.data;
+        }
     } catch (error) {
-        if (isNotFound(error)) return null;
-        throw error;
+        if (!isNotFound(error)) throw error;
     }
+    cacheLife("shop");
+    cacheTag(LOCAL_ONLY_TAG);
+    return null;
 }
 
 /** The collections shown as home rails (with their products). */
