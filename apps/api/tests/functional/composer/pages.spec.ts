@@ -483,7 +483,7 @@ test.group("Composer content pages", (group) => {
         const unpatched = ShopPageVersion.create;
         const original = unpatched.bind(ShopPageVersion);
         ShopPageVersion.create = (async (values: Parameters<typeof original>[0], options?: Parameters<typeof original>[1]) => {
-            if (Number(values?.pageId) === broken.id) throw new Error("boom");
+            if (Number((values as { pageId?: unknown } | undefined)?.pageId) === broken.id) throw new Error("boom");
             return original(values, options);
         }) as typeof ShopPageVersion.create;
         try {
