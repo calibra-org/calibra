@@ -15,6 +15,7 @@ import { getMoneyFormatConfig } from "#/lib/currency/server";
 import { DateTimeFormatProvider } from "#/lib/datetime/provider";
 import { getDateTimeConfig } from "#/lib/datetime/server";
 import { QueryProvider } from "#/lib/queries/QueryProvider";
+import { getShopInfo } from "#/lib/shop/server";
 
 interface LayoutProps {
     children: ReactNode;
@@ -23,16 +24,17 @@ interface LayoutProps {
 
 /**
  * Authenticated shell. Guards every page inside `(authenticated)`: unauthenticated requests are
- * redirected to `/login` from {@link requireSession}. The resolved user is passed down into the
- * `Topbar`'s user menu so the sign-out form can submit the right server action.
+ * redirected to `/login` from {@link requireSession}. The resolved user and the shop (name + live
+ * storefront URL, fetched alongside) are passed down into the `Topbar`'s account menu and "View shop".
  */
 export default async function AuthenticatedLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const [{ session, impersonatedBy }, moneyConfig, dateTimeConfig] = await Promise.all([
+    const [{ session, impersonatedBy }, moneyConfig, dateTimeConfig, shop] = await Promise.all([
         requireSession(locale),
         getMoneyFormatConfig(),
         getDateTimeConfig(),
+        getShopInfo(),
     ]);
 
     return (
@@ -71,7 +73,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                 <div className="flex min-h-0 flex-1">
                                     <Sidebar />
                                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                                        <Topbar user={{ email: session.email, displayName: session.displayName }} />
+                                        <Topbar user={{ email: session.email, displayName: session.displayName }} shop={shop} />
                                         <main
                                             className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6 dark:bg-transparent ${fillHostClass}`}
                                         >

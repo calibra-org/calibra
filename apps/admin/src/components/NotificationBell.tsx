@@ -13,6 +13,7 @@ import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, RotateCcw, Upload } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
+import { formatBadgeCount } from "#/lib/notification-badge";
 import { downloadOrderExport } from "#/lib/order-exports/api";
 import {
     type AdminNotification,
@@ -156,27 +157,19 @@ export function NotificationBell() {
         if (item.entity_kind === "order_export" && item.entity_id !== null) void downloadOrderExportOrOpenList(item.entity_id);
     };
 
-    const badge = unread > 99 ? "99+" : formatNumber(unread, locale);
-
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={(props) => (
                     <IconButton
                         {...props}
-                        variant="outline"
+                        variant="ghost"
                         className="relative"
+                        data-testid="topbar-notifications"
                         aria-label={unread > 0 ? t("labelWithCount", { count: unread }) : t("label")}
                     >
-                        <Bell className="size-4" aria-hidden="true" />
-                        {unread > 0 && (
-                            <span
-                                aria-hidden="true"
-                                className="absolute -end-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-semibold text-[10px] text-primary-foreground tabular-nums leading-none"
-                            >
-                                {badge}
-                            </span>
-                        )}
+                        <Bell className="size-[1.125rem]" aria-hidden="true" />
+                        <NotificationCountBadge count={unread} locale={locale} />
                     </IconButton>
                 )}
             />
@@ -270,6 +263,27 @@ export function NotificationBell() {
                 )}
             </PopoverContent>
         </Popover>
+    );
+}
+
+/**
+ * The bell's unread pill: one digit or `9+` in the viewer's digits (kept LTR so `۹+` never flips to
+ * `+۹`), on the ghost button's top inline-end corner. It reaches 2px past the button, well inside the
+ * 56px bar's 10px slack, so nothing clips it; a ring in the bar's background colour lifts it off the
+ * glyph. Capped at one digit so it is always the same small pill. Decorative: the button's label
+ * carries the exact count.
+ */
+export function NotificationCountBadge({ count, locale }: { count: number; locale: Locale }) {
+    const text = formatBadgeCount(count, locale);
+    if (text === null) return null;
+    return (
+        <span
+            aria-hidden="true"
+            data-testid="notification-badge"
+            className="pointer-events-none absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-semibold text-[0.625rem] text-primary-foreground tabular-nums leading-none ring-2 ring-background"
+        >
+            <bdi dir="ltr">{text}</bdi>
+        </span>
     );
 }
 

@@ -75,17 +75,22 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
             onClick={open}
             aria-label={t("open")}
             aria-keyshortcuts={mod === "⌘" ? "Meta+K" : "Control+K"}
+            data-testid="topbar-search"
             className={cn(
-                "flex h-9 items-center gap-2 rounded-md border border-input bg-field px-3 text-muted-foreground text-sm shadow-xs outline-none transition-colors",
-                "hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "flex h-9 items-center gap-2 rounded-md text-muted-foreground text-sm outline-none transition-colors motion-reduce:transition-none",
+                "focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: a quiet field. */
+                "w-9 justify-center hover:bg-accent hover:text-accent-foreground",
+                "sm:w-auto sm:justify-start sm:border sm:border-border sm:bg-muted/50 sm:ps-3 sm:pe-1.5 sm:hover:bg-muted sm:hover:text-foreground",
+                "sm:focus-visible:border-ring",
                 className,
             )}
         >
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
             <span dir="ltr" className="ms-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
-                <Kbd>{mod}</Kbd>
-                <Kbd>K</Kbd>
+                <Kbd className="h-6 min-w-6 bg-background font-sans text-[0.6875rem]">{mod}</Kbd>
+                <Kbd className="h-6 min-w-6 bg-background font-sans text-[0.6875rem]">K</Kbd>
             </span>
         </button>
     );
