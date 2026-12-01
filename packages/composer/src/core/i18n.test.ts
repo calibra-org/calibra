@@ -100,6 +100,20 @@ describe("translatableTexts", () => {
         expect(texts[0]).toMatchObject({ part: "slide_alt", path: [0, "alt"], required: true });
         expect(texts.some((text) => text.part === "slide_title")).toBe(true);
     });
+
+    it("lists each FAQ item's question and answer, and writes a translation back in place", () => {
+        const faq = manifest.sections["bazaar.faq"]!;
+        const field = faq.settings.find((candidate) => candidate.kind === "faq_items")!;
+        const settings = { [field.key]: [{ id: "q_one", q: { fa: "ارسال؟" }, a: { fa: "دو روزه" } }] };
+        const texts = translatableTexts([field], settings);
+        expect(texts.map((text) => [text.part, text.path, text.multiline])).toEqual([
+            ["faq_question", [0, "q"], false],
+            ["faq_answer", [0, "a"], true],
+        ]);
+        expect(countMissing(texts, ["fa", "en"])).toBe(2);
+        const next = applyText(settings, texts[1]!, "en", "Two days") as { a: { fa: string; en?: string } }[];
+        expect(next[0]!.a).toEqual({ fa: "دو روزه", en: "Two days" });
+    });
 });
 
 describe("applyText", () => {
