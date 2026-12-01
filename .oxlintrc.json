@@ -121,7 +121,7 @@
                 "apps/web/src/app/\\[locale\\]/login/page.tsx"
             ],
             "rules": {
-                "calibra/personal-read-in-hole": "error"
+                "raayti/personal-read-in-hole": "error"
             }
         },
         {

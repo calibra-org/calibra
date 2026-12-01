@@ -16,7 +16,7 @@
  * repo root's devDependencies.
  *
  * ```sh
- * pnpm --filter @calibra/web dev > /tmp/web.log 2>&1 &
+ * pnpm --filter @raayti/web dev > /tmp/web.log 2>&1 &
  * node apps/web/scripts/insights-crawl.mjs --base http://electro.shops.localhost:3000 \
  *     --api http://localhost:13134 --phone 09358155162 --seed --server-log /tmp/web.log
  * ```
@@ -30,7 +30,7 @@
  *   a return request through the API (idempotent; writes to the API's database, so point it at a
  *   copy or a spin you own).
  * - `--template bazaar|default` (repeatable; default both): which template trees to crawl. Every
- *   tree is previewed on the one shop through the dev-only `calibra_template_preview` cookie.
+ *   tree is previewed on the one shop through the dev-only `raayti_template_preview` cookie.
  * - `--identity guest|shopper` (repeatable; default both).
  * - `--mode load|nav` (repeatable; default both): a hard load, and a client navigation
  *   (`router.push`) from the template's home page and from a sibling page of the same layout.
@@ -123,7 +123,7 @@ function publicPattern(rel) {
 
 /** An API GET through the shop's tenant, `null` on any failure. */
 async function apiGet(pathname, token) {
-    const headers = { "X-Calibra-Tenant": TENANT, "Accept-Language": "fa", Accept: "application/json" };
+    const headers = { "X-Raayti-Tenant": TENANT, "Accept-Language": "fa", Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${API}${pathname}`, { headers }).catch(() => null);
     if (!res || !res.ok) return null;
@@ -132,7 +132,7 @@ async function apiGet(pathname, token) {
 
 /** An API write through the shop's tenant; answers `{ status, body }`. */
 async function apiSend(method, pathname, body, token) {
-    const headers = { "X-Calibra-Tenant": TENANT, "Content-Type": "application/json", Accept: "application/json" };
+    const headers = { "X-Raayti-Tenant": TENANT, "Content-Type": "application/json", Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${API}${pathname}`, {
         method,
@@ -518,9 +518,9 @@ async function main() {
             .filter((r) => r.url && selected(r.url));
         for (const identity of IDENTITIES) {
             const context = await browser.newContext({ locale: "fa-IR" });
-            const cookies = [{ name: "calibra_template_preview", value: template, domain: HOST, path: "/" }];
+            const cookies = [{ name: "raayti_template_preview", value: template, domain: HOST, path: "/" }];
             if (identity === "shopper")
-                cookies.push({ name: "calibra_session", value: token, domain: HOST, path: "/", httpOnly: true });
+                cookies.push({ name: "raayti_session", value: token, domain: HOST, path: "/", httpOnly: true });
             await context.addCookies(cookies);
             for (const route of routes) {
                 if (MODES.includes("load")) await visit(context, { template, identity, mode: "load", ...route });

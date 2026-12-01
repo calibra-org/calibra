@@ -18,7 +18,7 @@ export type Shopper = NonNullable<Awaited<ReturnType<typeof getMe>>>;
  * Any read of the shopper's data (session, cart, orders, alerts, lists, addresses) or of the
  * request (`searchParams`, cookies) goes inside a hole. A read in the route component itself
  * blocks the whole page and every navigation into it (`next dev` reports a blocking-route
- * insight; lint `calibra/personal-read-in-hole`; crawler `scripts/insights-crawl.mjs`).
+ * insight; lint `raayti/personal-read-in-hole`; crawler `scripts/insights-crawl.mjs`).
  */
 export function LiveHole({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
     return <Suspense fallback={fallback}>{children}</Suspense>;

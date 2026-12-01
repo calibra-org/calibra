@@ -9,7 +9,7 @@
  */
 
 /** The httpOnly cookie that holds the API bearer token (written by the OTP sign-in). */
-export const SESSION_COOKIE = "calibra_session";
+export const SESSION_COOKIE = "raayti_session";
 
 /** The signed-in-only area, without the locale prefix. */
 const ACCOUNT_PREFIX = "/account";

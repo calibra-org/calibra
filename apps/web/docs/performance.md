@@ -1116,4 +1116,4 @@ With Cache Components on, `next dev` validates every page for instant navigation
 ### 12.2 Regressions
 
 - `node apps/web/scripts/insights-crawl.mjs` (see the header and `apps/web/AGENTS.md`): every `page.tsx` of both trees, guest and shopper, hard load and client navigation; exit 1 on any insight. Run it in batches (`--only`, `--only-exact`) on a small machine: `next dev` keeps every compiled route in memory.
-- Lint `calibra/personal-read-in-hole`: a personal loader or `await searchParams` in a route component's body outside a hole (metadata may read it: Next streams it once the page has a hole), unless the page has its own `loading.tsx`.
+- Lint `raayti/personal-read-in-hole`: a personal loader or `await searchParams` in a route component's body outside a hole (metadata may read it: Next streams it once the page has a hole), unless the page has its own `loading.tsx`.
