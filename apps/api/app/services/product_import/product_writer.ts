@@ -360,19 +360,20 @@ async function syncBrandLinks(trx: TransactionClientContract, productId: number,
         .insert(ids.map((id) => ({ product_id: productId, brand_id: id, created_at: now, updated_at: now })));
 }
 
+/**
+ * Write the product-level inventory row. A new row takes the import's values with defaults; an
+ * existing row changes only the columns the import row carries, so a file that sets only a quantity
+ * keeps the row's tracking, backorders and status. The status of a row that tracks stock is derived
+ * by the database from its quantity and backorders (an imported `stock_status` only sticks on an
+ * untracked row).
+ */
 async function upsertInventory(trx: TransactionClientContract, productId: number, dto: ProductImportDTO): Promise<void> {
     const now = DateTime.utc().toSQL();
-    const record: Record<string, unknown> = {
-        product_id: productId,
-        variation_id: null,
-        location_id: null,
-        manage_stock: dto.manage_stock ?? true,
-        stock_quantity: dto.stock_quantity ?? 0,
-        stock_status: dto.stock_status ?? "instock",
-        backorders: dto.backorders_allowed === true ? "yes" : "no",
-        created_at: now,
-        updated_at: now,
-    };
+    const provided: Record<string, unknown> = {};
+    if (dto.manage_stock !== undefined) provided.manage_stock = dto.manage_stock;
+    if (dto.stock_quantity !== undefined && dto.stock_quantity !== null) provided.stock_quantity = dto.stock_quantity;
+    if (dto.stock_status !== undefined) provided.stock_status = dto.stock_status;
+    if (dto.backorders_allowed !== undefined) provided.backorders = dto.backorders_allowed === true ? "yes" : "no";
 
     /**
      * The unique index is `(product_id, COALESCE(variation_id, 0), COALESCE(location_id, 0))`.
@@ -386,13 +387,24 @@ async function upsertInventory(trx: TransactionClientContract, productId: number
         .first();
 
     if (existing === null || existing === undefined) {
-        await trx.table("inventory_items").insert(record);
+        await trx.table("inventory_items").insert({
+            product_id: productId,
+            variation_id: null,
+            location_id: null,
+            /** A file without a quantity creates an untracked, in-stock row (what the shop sold before). */
+            manage_stock: provided.stock_quantity !== undefined,
+            stock_quantity: 0,
+            stock_status: "instock",
+            backorders: "no",
+            ...provided,
+            created_at: now,
+            updated_at: now,
+        });
     } else {
-        const { created_at: _created, ...updates } = record;
         await trx
             .from("inventory_items")
             .where("id", String((existing as { id: number | bigint }).id))
-            .update(updates);
+            .update({ ...provided, updated_at: now });
     }
 }
 

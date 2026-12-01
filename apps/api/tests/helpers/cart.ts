@@ -124,16 +124,18 @@ export async function createTaxableProduct(options: CreateProductOptions): Promi
         },
     ]);
 
+    /** Managed stock: the database derives the status, so the requested one is expressed as quantity + backorders. */
     if (!options.virtual) {
+        const status = options.stockStatus ?? "instock";
         await InventoryItem.create({
             productId: product.id,
             variationId: null,
             locationId: null,
-            stockQuantity: 100,
+            stockQuantity: status === "instock" ? 100 : 0,
             manageStock: true,
-            backorders: "no",
+            backorders: status === "onbackorder" ? "notify" : "no",
             lowStockThreshold: null,
-            stockStatus: options.stockStatus ?? "instock",
+            stockStatus: status,
         });
     }
 

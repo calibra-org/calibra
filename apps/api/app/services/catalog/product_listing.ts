@@ -1,4 +1,5 @@
 import type Product from "#models/product";
+import { type StockStatus, whereProductStockStatus } from "#services/catalog/stock_availability";
 import {
     LISTED_PRICE_SQL,
     DEAL_ENDS_AT_SQL,
@@ -42,44 +43,24 @@ export function isStorefrontSort(value: unknown): value is StorefrontSort {
 }
 
 /**
- * Wire values of the `stock_status` filter → `inventory_items.stock_status` values. The documented
- * wire form is snake_case (`in_stock`); the raw column values are accepted too.
+ * Wire values of the `stock_status` filter → product-level statuses (`products.stock_status`, see
+ * `#services/catalog/stock_availability`). The documented wire form is snake_case (`in_stock`); the
+ * raw column values are accepted too. `in_stock` means "can be bought": in stock or on backorder,
+ * including unmanaged products; `out_of_stock` is the product-level sold-out state.
  */
-const STOCK_STATUS_WIRE: Record<string, string> = {
-    in_stock: "instock",
-    out_of_stock: "outofstock",
-    on_backorder: "onbackorder",
-    instock: "instock",
-    outofstock: "outofstock",
-    onbackorder: "onbackorder",
+const STOCK_STATUS_WIRE: Record<string, StockStatus[]> = {
+    in_stock: ["instock", "onbackorder"],
+    out_of_stock: ["outofstock"],
+    on_backorder: ["onbackorder"],
+    instock: ["instock", "onbackorder"],
+    outofstock: ["outofstock"],
+    onbackorder: ["onbackorder"],
 };
 
-/**
- * Narrow the listing by stock state. A product with no inventory row is unmanaged and always
- * purchasable (the cart's `assertInStock` semantic), so `in_stock` keeps it alongside products with
- * at least one buyable row (in stock or on backorder); `out_of_stock` keeps managed products none of
- * whose rows can be bought.
- */
+/** Narrow the listing by the product's stock state. Unknown wire values are ignored. */
 export function applyStockStatusFilter(query: ProductQuery, wire: string): void {
-    const status = STOCK_STATUS_WIRE[wire];
-    if (!status) return;
-    if (status === "instock") {
-        query.where((q) => {
-            q.whereNotIn("id", (sub) => sub.select("product_id").from("inventory_items")).orWhereIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").whereIn("stock_status", ["instock", "onbackorder"]),
-            );
-        });
-        return;
-    }
-    if (status === "outofstock") {
-        query
-            .whereIn("id", (sub) => sub.select("product_id").from("inventory_items"))
-            .whereNotIn("id", (sub) =>
-                sub.select("product_id").from("inventory_items").whereIn("stock_status", ["instock", "onbackorder"]),
-            );
-        return;
-    }
-    query.whereIn("id", (sub) => sub.select("product_id").from("inventory_items").where("stock_status", status));
+    const statuses = STOCK_STATUS_WIRE[wire];
+    if (statuses) whereProductStockStatus(query, statuses);
 }
 
 /**
