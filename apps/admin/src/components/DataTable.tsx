@@ -32,6 +32,12 @@ interface Column<T> {
      * `"actions"` forms its footer row, `"hidden"` is dropped. Default: a label / value row.
      */
     card?: "title" | "actions" | "hidden";
+    /**
+     * Row actions (edit / delete icons) that stay hidden until the row is hovered or holds focus
+     * (spec §4.6), so a list doesn't repeat the same icons down every row. Touch screens always show
+     * them, and keyboard focus reveals them, so they stay reachable.
+     */
+    revealOnHover?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -60,9 +66,13 @@ interface DataTableProps<T> {
     page?: { total: number; limit: number } | undefined;
 }
 
-/** Approximate height of one body row (`py-3` + `text-sm`) and of the header band: the page floor's estimate until a full page is measured. */
-const ROW_HEIGHT = 56;
-const HEADER_HEIGHT = 41;
+/** Height of one body row (`h-11`, the spec's cozy density) and of the header band (`h-8` + its hairline): the page floor's estimate until a full page is measured. */
+const ROW_HEIGHT = 44;
+const HEADER_HEIGHT = 33;
+
+/** Hidden until the row is hovered or focused; always shown on touch (`revealOnHover`). */
+const REVEAL_CLASS =
+    "opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-hover/row:duration-0 group-focus-within/row:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none";
 
 /**
  * Opaque header tint for a pinned header cell — the row's translucent `bg-muted/40` laid over the card surface.
@@ -70,11 +80,11 @@ const HEADER_HEIGHT = 41;
  * row tint over it, so the fade's solid edge matches the pinned cell and a covered header reads as scrolled.
  */
 const PINNED_HEAD =
-    "sticky end-0 z-20 bg-card bg-linear-to-b from-muted/40 to-muted/40 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r after:pointer-events-none after:absolute after:inset-y-0 after:-start-4 after:w-4 after:bg-linear-to-l after:from-muted/40 after:to-transparent rtl:after:bg-linear-to-r";
+    "sticky end-0 z-20 bg-card before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
 
 /** Pinned body cell: opaque card surface that picks up the row hover tint, plus a fade over content scrolling beneath it. */
 const PINNED_CELL =
-    "sticky end-0 z-10 bg-card group-hover:bg-linear-to-b group-hover:from-muted/40 group-hover:to-muted/40 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
+    "sticky end-0 z-10 bg-card group-hover:bg-linear-to-b group-hover:from-accent/60 group-hover:to-accent/60 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
 
 /**
  * Lean generic table. Renders a single `<table>`; pagination, sorting, and selection are caller
@@ -108,7 +118,7 @@ export function DataTable<T>({
     return (
         <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-border border-dashed bg-card p-12 text-center text-muted-foreground text-sm">
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
                     {emptyState}
                 </div>
             ) : (
@@ -138,12 +148,18 @@ function DataTableRows<T>({
     const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
     const renderCells = (row: T, index: number) =>
         columns.map((column) => (
-            <td key={column.id} className={cn("px-4 py-2", column.pinned === "end" && PINNED_CELL, column.className)}>
-                {/** Clamped to the 40px content box so every row is exactly `h-14`; long text truncates. */}
-                <div className="max-h-10 overflow-clip [overflow-clip-margin:4px]">{column.cell(row, index)}</div>
+            <td
+                key={column.id}
+                className={cn("px-3 py-1 first:ps-4 last:pe-4", column.pinned === "end" && PINNED_CELL, column.className)}
+            >
+                {/** Clamped to the 36px content box so every row is exactly `h-11`; long text truncates. */}
+                <div className={cn("max-h-9 overflow-clip [overflow-clip-margin:4px]", column.revealOnHover && REVEAL_CLASS)}>
+                    {column.cell(row, index)}
+                </div>
             </td>
         ));
-    const rowClassName = "group h-14 border-border border-b transition last:border-b-0 hover:bg-muted/40";
+    const rowClassName =
+        "group group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0";
 
     let stacked: ReactNode = null;
     if (stackOnMobile && sortable !== undefined) {
@@ -172,17 +188,17 @@ function DataTableRows<T>({
                     isRefetching && "opacity-60 delay-150",
                 )}
             >
-                <table className="w-full text-sm">
+                <table className="w-full text-ui">
                     <thead>
-                        <tr className="border-border border-b text-muted-foreground text-xs uppercase tracking-wide">
+                        <tr className="border-border border-b text-meta text-muted-foreground">
                             {sortable === undefined ? null : (
-                                <SortableHeaderCell className="sticky top-0 z-[11] bg-card bg-linear-to-b from-muted/40 to-muted/40" />
+                                <SortableHeaderCell className="sticky top-0 z-[11] h-8 bg-card py-0" />
                             )}
                             {columns.map((column) => (
                                 <th
                                     key={column.id}
                                     className={cn(
-                                        "sticky top-0 z-[11] whitespace-nowrap bg-card bg-linear-to-b from-muted/40 to-muted/40 px-4 py-3 text-start font-medium",
+                                        "sticky top-0 z-[11] h-8 whitespace-nowrap bg-card px-3 text-start font-medium first:ps-4 last:pe-4",
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
                                     )}
@@ -222,7 +238,7 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
             {rows.map((row, index) => (
                 <li
                     key={getRowKey?.(row, index) ?? index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-sm"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
                 >
                     <CardBody columns={columns} row={row} index={index} />
                 </li>
@@ -247,7 +263,7 @@ function CardBody<T>({ columns, row, index }: { columns: Column<T>[]; row: T; in
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
                     {fields.map((column) => (
                         <div key={column.id} className="contents">
-                            <dt className="text-muted-foreground text-xs">{column.header}</dt>
+                            <dt className="text-meta text-muted-foreground">{column.header}</dt>
                             <dd className="min-w-0 text-end">{column.cell(row, index)}</dd>
                         </div>
                     ))}

@@ -23,7 +23,7 @@ export interface DataTableSortable<T> {
 export function SortableHeaderCell({ className }: { className?: string }) {
     const t = useTranslations("Sortable");
     return (
-        <th className={cn("w-10 px-2 py-3", className)}>
+        <th className={cn("w-10 ps-2 pe-0 py-1", className)}>
             <span className="sr-only">{t("column")}</span>
         </th>
     );
@@ -71,7 +71,7 @@ function SortableTableRow({ id, className, children }: { id: SortableId; classNa
     const { setNodeRef, style, isDragging, handle, dataAttributes } = useSortableItem(id);
     return (
         <tr ref={setNodeRef} style={style} {...dataAttributes} className={cn(className, isDragging && "opacity-35")}>
-            <td className="w-10 px-2 py-3">
+            <td className="w-10 ps-2 pe-0 py-1">
                 <SortableHandle {...handle} />
             </td>
             {children}
@@ -84,7 +84,7 @@ function RowPreview({ source, children }: { source: HTMLElement | null; children
     const widths = source === null ? [] : Array.from(source.children, (cell) => cell.getBoundingClientRect().width);
     const dir = source === null ? undefined : getComputedStyle(source).direction;
     return (
-        <table dir={dir} className="w-full table-fixed bg-card text-sm" style={{ width: source?.getBoundingClientRect().width }}>
+        <table dir={dir} className="w-full table-fixed bg-card text-ui" style={{ width: source?.getBoundingClientRect().width }}>
             {widths.length > 0 ? (
                 <colgroup>
                     {widths.map((width, index) => (
@@ -95,7 +95,7 @@ function RowPreview({ source, children }: { source: HTMLElement | null; children
             ) : null}
             <tbody>
                 <tr>
-                    <td className="w-10 px-2 py-3">
+                    <td className="w-10 ps-2 pe-0 py-1">
                         <span className="inline-flex size-7 items-center justify-center text-foreground">
                             <GripVertical className="size-4" aria-hidden="true" />
                         </span>
@@ -133,7 +133,7 @@ export function SortableStackedRows<T>({
             canMove={sortable.canMove}
             disabled={sortable.disabled}
             renderOverlay={(row, source) => (
-                <div className="rounded-lg bg-card p-4 text-sm" style={{ width: source?.getBoundingClientRect().width }}>
+                <div className="rounded-lg bg-card p-4 text-ui" style={{ width: source?.getBoundingClientRect().width }}>
                     {renderCard(row, indexOf.get(row) ?? 0)}
                 </div>
             )}
@@ -156,7 +156,7 @@ function SortableCard({ id, children }: { id: SortableId; children: ReactNode })
             ref={setNodeRef}
             style={style}
             {...dataAttributes}
-            className={cn("flex gap-2 rounded-lg border border-border bg-card p-4 text-sm", isDragging && "opacity-35")}
+            className={cn("flex gap-2 rounded-lg border border-border bg-card p-4 text-ui", isDragging && "opacity-35")}
         >
             <SortableHandle {...handle} className="-ms-2 -mt-1" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
