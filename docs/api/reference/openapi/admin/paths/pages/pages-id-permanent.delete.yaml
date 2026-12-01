@@ -1,0 +1,22 @@
+operationId: adminPagesDestroy
+summary: Delete a page permanently (admin)
+description: >
+    Only from the trash (409 `E_PAGE_NOT_TRASHED`) and only when nothing links to it (409
+    `E_PAGE_REFERENCED` with `references`). Frees every slug it held. Audited `pages.delete`.
+tags: [Admin / Pages]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

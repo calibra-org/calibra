@@ -2,7 +2,7 @@
  * Guards on what may be written to the SHARED store (docs/performance.md §8.8). Redis is one budget
  * for every shop, so nothing a visitor can mint without limit may land there:
  *
- * - **Local-only entries.** A not-found render (route status ≥ 400) and a `'use cache'` entry tagged
+ * - **Local-only entries.** A redirect, not-found or error render (route status 300–399 or ≥ 400) and a `'use cache'` entry tagged
  *   {@link LOCAL_ONLY_TAG} (a loader's "no such slug" answer) stay in a small in-process store for
  *   {@link LOCAL_ONLY_TTL_MS}: an unknown URL costs this replica one render a minute, never a shared
  *   entry that pushes real pages out.
@@ -46,9 +46,12 @@ export function storeLocalOnly(localKey, entry, bytes, now = Date.now()) {
     localOnlyStore().set(localKey, { entry, storedAt: now }, bytes);
 }
 
-/** Whether a route value is a render that must not be shared (a 404 / error page). */
-export function isErrorRender(value) {
-    return Boolean(value) && typeof value.status === "number" && value.status >= 400;
+/**
+ * Whether a route value is a render that must not be shared: a redirect (3xx: whatever path a
+ * visitor typed can mint one), a 404 or an error page. Only a 200-class render may reach Redis.
+ */
+export function isLocalRender(value) {
+    return Boolean(value) && typeof value.status === "number" && value.status >= 300;
 }
 
 /** Whether a `'use cache'` entry's tags mark it local-only. */

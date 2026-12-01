@@ -92,7 +92,9 @@
         "analyticsAudience": "Audience",
         "marketing": "Marketing",
         "deals": "Deals",
-        "collections": "Collections"
+        "collections": "Collections",
+        "onlineStore": "Online store",
+        "pages": "Pages"
     },
     "Topbar": {
         "search": "Search…",
@@ -4524,7 +4526,7 @@
             "discard": "Discard",
             "saveError": "Couldn't save — try again.",
             "dateTitle": "Date format",
-            "dateSubtitle": "Choose how dates are shown across the panel.",
+            "dateSubtitle": "Choose how dates are shown across the admin panel.",
             "timeTitle": "Time format",
             "timeSubtitle": "Choose how times are shown.",
             "custom": "Custom",
@@ -4943,7 +4945,8 @@
             "page": "Page",
             "search": "Search",
             "url": "Another website",
-            "path": "Shop address"
+            "path": "Shop address",
+            "shop_page": "Content page"
         },
         "pages": {
             "home": "Home page",
@@ -5480,7 +5483,7 @@
     },
     "Profile": {
         "title": "Profile",
-        "subtitle": "Your name, contact details and password for this shop's admin.",
+        "subtitle": "Your name, contact details and password for the admin panel.",
         "loadFailed": "Couldn't load your profile.",
         "save": "Save changes",
         "saveFailed": "Couldn't save your profile.",
@@ -5547,7 +5550,7 @@
         "title": "Reset your password",
         "subtitle": "Choose a new password for your admin account.",
         "inviteTitle": "Set your shop password",
-        "inviteSubtitle": "Welcome! Choose the password you'll use to sign in to your shop admin.",
+        "inviteSubtitle": "Welcome! Choose the password you'll use to sign in to the admin panel.",
         "password": "New password",
         "passwordHint": "At least 8 characters, with a letter and a number.",
         "confirm": "Repeat password",
@@ -5952,6 +5955,276 @@
             "live": "Version {number} is live",
             "default": "Default layout",
             "unpublished": "You have unpublished changes"
+        }
+    },
+    "Pages": {
+        "title": "Pages",
+        "subtitle": "Your shop's own pages: About, Contact, FAQ, policies and landing pages. Design each one in the Composer.",
+        "newPage": "New page",
+        "createRecommended": "Create recommended pages",
+        "search": "Search by title or address…",
+        "refresh": "Refresh view",
+        "tabsLabel": "Page status",
+        "tabs": {
+            "all": "All",
+            "published": "Published",
+            "hidden": "Hidden",
+            "draft": "Drafts",
+            "trash": "Trash"
+        },
+        "status": {
+            "published": "Published",
+            "hidden": "Hidden",
+            "draft": "Draft",
+            "scheduled": "Scheduled",
+            "trashed": "In trash"
+        },
+        "unpublishedChanges": "Unpublished changes",
+        "table": {
+            "title": "Page",
+            "status": "Status",
+            "updated": "Updated",
+            "published": "Published",
+            "actions": "Actions",
+            "actionsFor": "Actions for {title}"
+        },
+        "actions": {
+            "editInComposer": "Edit in Composer",
+            "editInComposerFor": "Design “{title}” in the Composer",
+            "viewOnStoreFor": "View “{title}” on the store",
+            "settings": "Settings",
+            "viewOnStore": "View on store",
+            "duplicate": "Duplicate",
+            "trash": "Move to trash",
+            "restore": "Restore",
+            "deletePermanently": "Delete permanently"
+        },
+        "sort": {
+            "asc": "Ascending",
+            "desc": "Descending",
+            "hide": "Hide column"
+        },
+        "toolbar": {
+            "clearAll": "Clear all",
+            "clearFilter": "Remove",
+            "viewOptions": "View",
+            "columns": "Columns",
+            "density": "Density",
+            "densityComfortable": "Comfortable",
+            "densityCozy": "Cozy",
+            "densityCompact": "Compact"
+        },
+        "bulk": {
+            "selectedCount": "{count} selected"
+        },
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
+        },
+        "empty": {
+            "title": "No pages yet",
+            "body": "Start with a blank page or a ready-made one, or add the pages most shops need (About, Contact, Terms, Privacy, Returns, Shipping) in one go.",
+            "bodyNotComposable": "Pages are designed in the Composer, which needs the Bazaar template.",
+            "filteredTitle": "No pages match.",
+            "filteredBody": "Try another search or tab.",
+            "trashTitle": "The trash is empty",
+            "trashBody": "Pages you move to the trash wait here until you restore them or delete them for good."
+        },
+        "errorTitle": "Couldn't load the pages.",
+        "errorRetry": "Retry",
+        "notComposable": {
+            "title": "Pages need the Bazaar template",
+            "body": "A page's content is designed in the Composer, which works with the Bazaar template. You can still manage existing pages here, but new pages can't be created on your current template.",
+            "designLink": "Go to Shop design"
+        },
+        "feedback": {
+            "recommendedCreated": "{count, plural, one {# page added as a draft} other {# pages added as drafts}}",
+            "recommendedNone": "Your shop already has every recommended page.",
+            "recommendedFailed": "Couldn't create the recommended pages.",
+            "duplicated": "Copy created as a hidden draft",
+            "duplicateFailed": "Couldn't duplicate the page.",
+            "trashed": "Moved to the trash",
+            "trashFailed": "Couldn't move the page to the trash.",
+            "restored": "Page restored",
+            "restoreFailed": "Couldn't restore the page.",
+            "deleted": "Page deleted permanently",
+            "deleteFailed": "Couldn't delete the page."
+        },
+        "presetNames": {
+            "blank": "Blank page",
+            "about": "About us",
+            "contact": "Contact us",
+            "faq": "FAQ",
+            "terms": "Terms and conditions",
+            "privacy": "Privacy policy",
+            "returns": "Returns policy",
+            "shipping": "Shipping policy",
+            "landing": "Campaign page"
+        },
+        "dialogs": {
+            "trashTitle": "Move “{title}” to the trash?",
+            "trashBody": "Shoppers can't open it any more, and links to it stop showing on your store. You can restore it from the trash.",
+            "trashConfirm": "Move to trash",
+            "trashLinked": "{count, plural, one {One place links to this page. That link will be hidden until you restore it.} other {# places link to this page. Those links will be hidden until you restore it.}}",
+            "deleteTitle": "Delete “{title}” permanently?",
+            "deleteBody": "This can't be undone. The page, its history and its addresses are removed, and its addresses become free for other pages.",
+            "deleteConfirm": "Delete permanently",
+            "deleteLinked": "{count, plural, one {One place still links to this page. Remove that link in the Composer first.} other {# places still link to this page. Remove those links in the Composer first.}}",
+            "deleteOpenComposer": "Open in the Composer to remove the link",
+            "deleteNotTrashed": "Only pages in the trash can be deleted permanently.",
+            "deleteFailed": "Couldn't delete the page."
+        },
+        "references": {
+            "footer": "Shop footer",
+            "design": {
+                "home": "Home page design",
+                "product": "Product page design",
+                "listing": "Listing page design",
+                "other": "Shop design"
+            },
+            "live": "Live",
+            "draftOnly": "Draft only",
+            "liveAndDraft": "Live and draft",
+            "checking": "Checking where this page is linked from…",
+            "openInComposer": "Open in the Composer"
+        },
+        "slug": {
+            "label": "Address (slug)",
+            "preview": "Address:",
+            "empty": "Enter an address for the page.",
+            "state": {
+                "checking": "Checking…",
+                "available": "This address is free.",
+                "invalid": "Use letters (Persian or English), numbers and dashes, with at least one letter.",
+                "reserved": "This address is reserved. Choose another one.",
+                "taken": "Another page already uses this address.",
+                "history": "Another page used this address before, and it still redirects there."
+            }
+        },
+        "create": {
+            "title": "New page",
+            "subtitle": "Pick a starting point, name the page and check its address. It's created as a hidden draft.",
+            "back": "Pages",
+            "presetTitle": "Start from",
+            "presetHint": "Ready-made pages come with sections and suggested copy you can change in the Composer.",
+            "presets": {
+                "blank": "Just a heading. Build it from scratch.",
+                "about": "Your story, what you sell and why shoppers can trust you.",
+                "contact": "Shop details, opening hours and short answers.",
+                "faq": "Common questions grouped by topic.",
+                "terms": "An outline of your terms with blanks to fill in.",
+                "privacy": "An outline of how you handle shoppers' data.",
+                "returns": "How returns work, with the minimum window.",
+                "shipping": "Methods, costs, delivery times and tracking.",
+                "landing": "A campaign page with a banner, product rails and questions."
+            },
+            "legalBadge": "Legal",
+            "existsBadge": "Already added",
+            "legalHint": "Legal pages are an outline, not finished legal text. Fill in the marked blanks and have them checked before you publish.",
+            "detailsTitle": "Title and address",
+            "titleFa": "Persian title",
+            "titleEn": "English title",
+            "optional": "(optional)",
+            "titleEnHint": "Leave empty if your store is Persian only.",
+            "titleEnLiveHint": "The English address goes live only after you write and publish the page's English text in the Composer.",
+            "titleRequired": "Enter a Persian title.",
+            "cancel": "Cancel",
+            "create": "Create",
+            "createAndDesign": "Create and design",
+            "created": "Page created",
+            "popupBlocked": "Your browser blocked the new tab. Use “Edit in Composer” on the page.",
+            "errors": {
+                "limit": "Your shop has reached the page limit.",
+                "notComposable": "Pages can't be created on your current template.",
+                "failed": "Couldn't create the page."
+            }
+        },
+        "settings": {
+            "metaTitle": "Page settings",
+            "notFound": "Page not found",
+            "notFoundBody": "It may have been deleted permanently.",
+            "backToList": "Back to pages",
+            "loadFailed": "Couldn't load the page.",
+            "retry": "Retry",
+            "sections": {
+                "general": "Title and address",
+                "seo": "SEO",
+                "social": "Social sharing image",
+                "visibility": "Visibility",
+                "linkedFrom": "Linked from",
+                "details": "Details"
+            },
+            "titleFa": "Persian title",
+            "titleEn": "English title",
+            "optional": "(optional)",
+            "titleEnHint": "Leave empty if your store is Persian only.",
+            "titleEnLiveHint": "The English address goes live only after you write and publish the page's English text in the Composer.",
+            "titleEnRemoved": "Saving removes the English version of this page, with its English SEO.",
+            "titleRequired": "Enter a Persian title.",
+            "renameNotice": "The old address will redirect to the new one automatically.",
+            "oldSlugs": "Old addresses (they redirect here)",
+            "ogImage": "Image",
+            "ogImageHint": "Shown when the page is shared on messengers and social networks. 1200 × 630 works best.",
+            "notLinked": "Nothing links to this page yet.",
+            "detail": {
+                "published": "Last published",
+                "never": "Never",
+                "updated": "Updated",
+                "preset": "Started from",
+                "limit": "Pages in your shop",
+                "limitValue": "{used} of {max}"
+            },
+            "unsaved": "You have unsaved changes",
+            "save": "Save",
+            "discard": "Discard",
+            "saved": "Saved",
+            "savedRenamed": "Saved. The old address now redirects here.",
+            "saveFailed": "Couldn't save the page.",
+            "fixErrors": "Check the highlighted fields.",
+            "more": "More actions",
+            "resetLayout": "Reset card layout",
+            "trashedBanner": "This page is in the trash. Shoppers can't open it. Restore it to edit it again."
+        },
+        "seo": {
+            "language": "SEO language",
+            "fa": "Persian",
+            "en": "English",
+            "enNeedsTitle": "Add an English title to write English SEO.",
+            "title": "SEO title",
+            "titleHint": "Leave empty to use the page title.",
+            "description": "Meta description",
+            "descriptionHint": "Leave empty to use the start of the page.",
+            "hint": {
+                "short": "a little short",
+                "long": "may be cut off"
+            },
+            "preview": "Search result preview",
+            "previewNoTitle": "Page title",
+            "previewNoDescription": "Search engines will show the start of the page.",
+            "noindex": "Hide from search engines",
+            "noindexHint": "Adds noindex and leaves the page out of the sitemap. Shoppers can still open it."
+        },
+        "visibility": {
+            "label": "Visible on store",
+            "shownHint": "Shoppers can open this page.",
+            "hiddenHint": "Hidden: shoppers get “page not found”. The published version is kept.",
+            "neverPublished": "Publish the page in the Composer first. It becomes visible on its first publish.",
+            "hideWarning": "{count, plural, one {One place links to this page. Hiding it also hides that link.} other {# places link to this page. Hiding it also hides those links.}}",
+            "footerTip": "Add it to your footer so shoppers can find it.",
+            "openFooter": "Open footer in Composer",
+            "failed": "Couldn't change the page's visibility.",
+            "trashed": "In the trash: shoppers can't open it."
+        },
+        "dnd": {
+            "grabHandle": "Move card",
+            "collapse": "Collapse",
+            "expand": "Expand"
         }
     }
 }

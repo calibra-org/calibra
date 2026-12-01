@@ -51,8 +51,14 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
     const fallbackKey =
         (definition.kind === "text" ? definition.placeholder : undefined) ??
         (definition.kind === "text" && definition.inline ? sectionLabel : null);
+    /** The page heading's title falls back to the page's own title, in the language being edited. */
+    const pageTitle = useEditor((s) =>
+        definition.kind === "text" && definition.fallbackPageTitle && s.pageTarget
+            ? ((s.pageTarget.meta.title[binding.locale]?.trim() || s.pageTarget.meta.title.fa) ?? null)
+            : null,
+    );
     /** The template's own copy is in the interface's language: offered only when that is the language being edited. */
-    const fallback = fallbackKey && binding.locale === uiLocale ? label(fallbackKey) : null;
+    const fallback = pageTitle || (fallbackKey && binding.locale === uiLocale ? label(fallbackKey) : null);
 
     const count = [...binding.draft].length;
     const showsDefault = fallback !== null && binding.draft.trim() === "" && !binding.missing && !definition.required;

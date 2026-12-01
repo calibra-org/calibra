@@ -9,6 +9,7 @@ import {
     BadgePercent,
     BarChart3,
     Box,
+    FileText,
     Boxes,
     ImageIcon,
     Layers,
@@ -38,7 +39,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-    titleKey: "overview" | "catalog" | "sales" | "marketing" | "analytics" | "customersSection" | "configuration";
+    titleKey: "overview" | "catalog" | "sales" | "marketing" | "onlineStore" | "analytics" | "customersSection" | "configuration";
     items: NavItem[];
 }
 
@@ -74,6 +75,10 @@ export const NAV_GROUPS: NavGroup[] = [
             { href: "/marketing/deals", labelKey: "deals", icon: Timer },
             { href: "/marketing/collections", labelKey: "collections", icon: Layers },
         ],
+    },
+    {
+        titleKey: "onlineStore",
+        items: [{ href: "/pages", labelKey: "pages", icon: FileText }],
     },
     {
         titleKey: "analytics",

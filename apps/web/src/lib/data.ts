@@ -17,6 +17,7 @@ import {
 } from "#/lib/data/public/catalog";
 import { type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
 import { canonicalKey } from "#/lib/data/public/keys";
+import { publishedPage, shopOrigin, type StorefrontPage as StorefrontPagePayload } from "#/lib/data/public/pages";
 import { productBySlug, productReviews, variationImages } from "#/lib/data/public/product";
 import {
     cities as cachedCities,
@@ -634,6 +635,57 @@ export const getDraftDesign = cache(async (): Promise<ComposerDraft | null> => {
         const api = await apiEditor(token);
         const { data } = await api.storefront.GET("/api/v1/composer/design");
         return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+export type ComposerPageDraft = Schemas["ComposerPageDraft"];
+export type ComposerPageVersionDetail = Schemas["ComposerPageVersionDetail"];
+
+/** A content page's private DRAFT (editor session only; `no-store`, never in a shared cache). */
+export const getPageDraft = cache(async (id: number): Promise<ComposerPageDraft | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/pages/{id}/design", { params: { path: { id } } });
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/** One published version of a content page (the editor's read-only preview; editor session only). */
+export const getPageVersion = cache(async (id: number, versionId: number): Promise<ComposerPageVersionDetail | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/pages/{id}/versions/{versionId}", {
+            params: { path: { id, versionId } },
+        });
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/**
+ * A LIVE content page (published body + meta) bound to this request's shop and locale, or `null`
+ * (not live: a race with a hide or a trash; the proxy only rewrites ids from the live index). An
+ * outage throws (the route's error boundary offers a retry; an error is never cached).
+ */
+export const getPublishedPage = cache(async (id: number): Promise<StorefrontPagePayload | null> => {
+    const { tenant, locale } = await requireScope();
+    return publishedPage(tenant, locale, id);
+});
+
+/** The shop's primary origin for absolute canonical URLs, or `null` when unreadable (canonicals are then left out). */
+export const getShopOrigin = cache(async (): Promise<string | null> => {
+    try {
+        const { tenant, locale } = await requireScope();
+        return await shopOrigin(tenant, locale);
     } catch {
         return null;
     }

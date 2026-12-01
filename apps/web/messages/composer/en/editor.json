@@ -21,6 +21,7 @@
         "previewFa": "Persian preview",
         "previewEn": "English preview",
         "skipToCanvas": "Skip to the shop preview",
+        "publishPage": "Publish page",
         "translations": "Translations on this page"
     },
     "save": {
@@ -30,6 +31,8 @@
         "retry": "Retry",
         "unpublished": "Draft, not published",
         "published": "Everything is published",
+        "siteUnpublished": "Site-wide changes unpublished",
+        "publishedHidden": "Published · hidden on the store",
         "readOnly": "View only"
     },
     "canvas": {
@@ -125,7 +128,8 @@
         "published": "Published, version {number, number}",
         "lockLost": "{name} took over editing",
         "tookOver": "You are editing now",
-        "refused": "Not done: {reason}"
+        "refused": "Not done: {reason}",
+        "pagePublished": "\"{title}\" is published"
     },
     "history": {
         "move": "Move {name}",
@@ -192,6 +196,37 @@
         "unsupported": "This setting is edited in its own editor",
         "defaultBadge": "Default",
         "defaultHint": "Left empty, the shop shows this text.",
+        "faq": {
+            "count": "{count, number} of {max, number} questions",
+            "untitled": "Question {number}",
+            "question": "Question",
+            "answer": "Answer",
+            "move": "Move \"{question}\"",
+            "remove": "Remove \"{question}\"",
+            "add": "Add a question",
+            "edit": "Edit “{question}”",
+            "removed": "Question removed"
+        },
+        "rich": {
+            "help": "Each row is a heading, a paragraph, a quote or a list (one item per line). Drag rows to reorder them",
+            "empty": "Nothing written yet: start with the buttons below",
+            "move": "Move {type}",
+            "remove": "Remove this row",
+            "listPlaceholder": "One item per line",
+            "types": {
+                "h2": "Heading",
+                "h3": "Subheading",
+                "p": "Paragraph",
+                "quote": "Quote",
+                "ul": "Bulleted list",
+                "ol": "Numbered list"
+            },
+            "add": {
+                "h2": "Heading",
+                "p": "Paragraph",
+                "ul": "List"
+            }
+        },
         "iconItemMove": "Move “{name}”",
         "iconItemEdit": "Edit “{name}”",
         "iconItemRemoved": "Item removed"
@@ -223,7 +258,12 @@
         "email_invalid": "This email isn't valid",
         "social_invalid": "This isn't a username or link of this network",
         "seal_invalid": "This seal's identifiers aren't valid",
-        "items_max": "Up to {max, number}"
+        "items_max": "Up to {max, number}",
+        "link_missing": "What this link pointed to no longer exists: change or remove the link",
+        "rich_text_invalid": "This text isn't in a valid shape: edit it again",
+        "rich_text_too_long": "This text is longer than allowed",
+        "faq_too_many": "There are more questions than allowed",
+        "faq_item_invalid": "A question or answer is incomplete or not valid"
     },
     "hints": {
         "title": "Tips",
@@ -293,7 +333,8 @@
         "backToEditing": "Back to editing",
         "changes": "What changed",
         "changesFailed": "Couldn't load this version's changes",
-        "discardsDraft": "Your unpublished draft changes will be replaced."
+        "discardsDraft": "Your unpublished draft changes will be replaced.",
+        "pageDescription": "Every publish of this page is a version. Go back to any of them in one click; going back is itself a new version."
     },
     "lock": {
         "readOnly": "{name} is editing. You can look around.",
@@ -318,6 +359,7 @@
     "notice": {
         "stale": "This design was changed somewhere else. The latest version was loaded.",
         "error": "Your editor access ended. Open it again from the admin.",
+        "unsaved": "This page has changes that aren't saved yet. Retry the save before switching to another page.",
         "dismiss": "Dismiss"
     },
     "tour": {
@@ -371,6 +413,8 @@
         "autoCategoriesHint": "Lists your first six categories and stays up to date",
         "addLink": "Add link",
         "removeLink": "Remove link",
+        "linkGone": "This link's target no longer exists, so shoppers don't see it.",
+        "linkHidden": "This link goes to a page that is hidden, unpublished or in the trash, so shoppers don't see it.",
         "dragLink": "Move link “{name}”",
         "linkLabel": "Link text",
         "linkLabelHint": "Leave empty to show the page's own name",
@@ -440,7 +484,122 @@
             "slide_cta": "Button text",
             "item_title": "Title",
             "item_body": "Line",
-            "column_title": "Title"
+            "column_title": "Title",
+            "question": "Question {n}",
+            "faq_question": "Question",
+            "faq_answer": "Answer"
+        }
+    },
+    "pages": {
+        "switch": "Page: {page}",
+        "search": "Search pages",
+        "storePages": "Store pages",
+        "yourPages": "Your pages",
+        "none": "You haven't made any pages yet",
+        "noResults": "No pages found",
+        "new": "New page…",
+        "unpublished": "Unpublished",
+        "status": {
+            "published": "Published",
+            "hidden": "Hidden",
+            "draft": "Draft",
+            "scheduled": "Scheduled",
+            "trashed": "Trash"
+        },
+        "create": {
+            "title": "New page",
+            "description": "Pick a starter and give the page a title. It is created as a draft, so shoppers don't see it until you publish.",
+            "preset": "Start from",
+            "titleFa": "Title (Persian)",
+            "titleEn": "Title (English)",
+            "titleEnHint": "Leave empty if your store is Persian only",
+            "optional": "(optional)",
+            "titleRequired": "Write the Persian title",
+            "cancel": "Cancel",
+            "submit": "Create page",
+            "presets": {
+                "blank": {
+                    "label": "Blank page",
+                    "description": "Just a heading. Build it from scratch"
+                },
+                "about": {
+                    "label": "About us",
+                    "description": "Your story, what you sell and why shoppers can trust you"
+                },
+                "contact": {
+                    "label": "Contact us",
+                    "description": "Shop details, opening hours and short answers"
+                },
+                "faq": {
+                    "label": "FAQ",
+                    "description": "Common questions grouped by topic"
+                },
+                "terms": {
+                    "label": "Terms and conditions",
+                    "description": "An outline of your terms with blanks to fill in"
+                },
+                "privacy": {
+                    "label": "Privacy policy",
+                    "description": "An outline of how you handle shoppers' data"
+                },
+                "returns": {
+                    "label": "Returns policy",
+                    "description": "How returns work, with the minimum window"
+                },
+                "shipping": {
+                    "label": "Shipping policy",
+                    "description": "Methods, costs, delivery times and tracking"
+                },
+                "landing": {
+                    "label": "Campaign page",
+                    "description": "A campaign page with a banner, product rails and questions"
+                }
+            },
+            "errors": {
+                "generic": "The page couldn't be created. Try again",
+                "E_PAGES_LIMIT": "You've reached the most pages a shop can have",
+                "E_COMPOSER_NO_LOCK": "You need to hold the editor to create a page",
+                "E_COMPOSER_NOT_COMPOSABLE": "This template has no custom pages"
+            }
+        },
+        "publish": {
+            "title": "Publish page",
+            "ships": "What ships",
+            "thisPage": "This page: {title}",
+            "withDesign": "Site-wide changes (theme, footer)",
+            "withDesignPending": "Counting changes…",
+            "withDesignCount": "{count, plural, =0 {No site-wide changes} one {# unpublished change to the theme, footer or other pages} other {# unpublished changes to the theme, footer or other pages}}. Tick it only if they're ready.",
+            "laterPageOnly": "A scheduled publish ships this page only; publish site-wide changes separately.",
+            "hidden": "This page is hidden on your store.",
+            "firstPublish": "The first publish shows the page on your store.",
+            "blocked": "Fix these before you publish",
+            "issues": {
+                "page_empty": "The page is empty: add at least one section",
+                "placeholder_left": "{count, plural, one {# blank} other {# blanks}} left in “{section}”{locale, select, en { (English text)} other {}}",
+                "other": "Check \"{section}\""
+            },
+            "publish": "Publish",
+            "publishAndShow": "Publish and show",
+            "keepHidden": "Publish, keep hidden",
+            "scheduleKeepHidden": "Schedule, keep hidden",
+            "scheduleAndShow": "Schedule publish and show",
+            "later": "Publish later",
+            "when": "Publish at",
+            "whenRequired": "Pick when to publish",
+            "schedule": "Schedule publish",
+            "scheduled": "The page is scheduled to publish",
+            "scheduledFor": "Scheduled to publish on {date}",
+            "cancelSchedule": "Cancel schedule",
+            "titleRequired": "This page has no Persian title; add one in the page settings",
+            "failed": "Publishing failed. Try again"
+        },
+        "gone": {
+            "trashedTitle": "This page was moved to the trash",
+            "trashedBody": "This page was moved to the trash in the admin, so its autosave has stopped. You can download your unsaved changes.",
+            "deletedTitle": "This page was deleted",
+            "deletedBody": "This page was deleted in the admin, so its autosave has stopped. You can download your unsaved changes.",
+            "download": "Download changes",
+            "home": "Go to the home page"
         }
     }
 }

@@ -1,0 +1,10 @@
+title: AdminPagePreset
+type: object
+required: [key, slug, title, legal, recommended, exists]
+properties:
+    key: { type: string, enum: [blank, about, contact, faq, terms, privacy, returns, shipping, landing] }
+    slug: { type: string, description: "The preset's slug (`\"\"` for blank and landing)." }
+    title: { $ref: "../../../storefront/components/schemas/ComposerLocalizedText.yaml" }
+    legal: { type: boolean }
+    recommended: { type: boolean }
+    exists: { type: boolean, description: "A page already uses the preset's slug." }

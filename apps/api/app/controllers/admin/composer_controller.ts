@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import { manifestFor } from "@raayti/composer/registry";
 import vine from "@vinejs/vine";
+import type { FieldContext } from "@vinejs/vine/types";
 
 import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
@@ -10,11 +11,21 @@ import { composableTemplate } from "#services/composer/design_service";
 import { HANDOFF_PAGES, mintHandoff } from "#services/composer/handoff_service";
 import { personName } from "#services/composer/lock_service";
 import { deletedAdminsById } from "#services/deleted_admins";
+import { findEditablePage } from "#services/pages/page_service";
 import { shopUrlFor } from "#services/platform/shop_url";
 import { currentTenantId } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
 
-const handoffValidator = vine.compile(vine.object({ page: vine.enum(HANDOFF_PAGES).optional() }));
+/** A fixed page (`home`, `product`, `listing`) or a content page (`page:<id>`). */
+const PAGE_TARGET = /^page:([1-9]\d{0,17})$/;
+const handoffPageRule = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
+    if (typeof value !== "string") return;
+    if ((HANDOFF_PAGES as readonly string[]).includes(value) || PAGE_TARGET.test(value)) return;
+    field.report("The selected {{ field }} is invalid", "enum", field);
+});
+const handoffValidator = vine.compile(
+    vine.object({ page: vine.string().trim().maxLength(24).use(handoffPageRule()).optional() }),
+);
 
 /**
  * The admin side of the Composer: the "Customize shop" entry and the design status card. The admin
@@ -29,6 +40,9 @@ export default class AdminComposerController {
     async handoff(ctx: HttpContext) {
         const { page = "home" } = await ctx.request.validateUsing(handoffValidator);
         await composableTemplate(ctx);
+        const target = PAGE_TARGET.exec(page);
+        /** A content page must be one of THIS shop's pages, not in the trash. */
+        if (target) await findEditablePage(ctx, Number(target[1]));
         const tenant = await resolveTenantByRef(String(currentTenantId()));
         const user = ctx.auth.getUserOrFail();
         const { token, expiresAt } = await mintHandoff(Number(user.id), page);

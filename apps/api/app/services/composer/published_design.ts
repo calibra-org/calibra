@@ -1,6 +1,6 @@
 import cache from "@adonisjs/cache/services/main";
-import { normalizeDesign, validateDocument } from "@raayti/composer";
-import type { DesignDocument, TemplateManifest } from "@raayti/composer";
+import { normalizeDesign, validateDocument } from "@calibra/composer";
+import type { DesignDocument, PageComposition, TemplateManifest } from "@calibra/composer";
 
 import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
@@ -36,7 +36,7 @@ async function loadUncached(
     if (!version) return null;
     const document = normalizeDesign(version.document, manifest);
     const { refs } = validateDocument(document, manifest);
-    const resolved = await resolveRefs(refIds(refs), locale);
+    const resolved = await resolveRefs(refIds(refs), locale, { publicOnly: true });
     return {
         version: { id: Number(version.id), number: version.number, published_at: version.createdAt.toISO()! },
         document,
@@ -44,32 +44,46 @@ async function loadUncached(
     };
 }
 
+/**
+ * One composition with its slides filtered at `now`: slides outside their schedule window, switched
+ * off, or whose desktop artwork is gone (`media` holds the resolved media ids) are dropped. Shared by
+ * the design and content pages.
+ */
+export function scheduleComposition(
+    composition: PageComposition,
+    manifest: TemplateManifest,
+    media: Record<string, unknown>,
+    now: Date,
+): PageComposition {
+    const time = now.getTime();
+    const zones: PageComposition["zones"] = {};
+    for (const [zoneKey, sections] of Object.entries(composition.zones)) {
+        zones[zoneKey] = sections.map((section) => {
+            const fields = manifest.sections[section.type]?.settings.filter((field) => field.kind === "slides") ?? [];
+            if (fields.length === 0) return section;
+            const settings = { ...section.settings };
+            for (const field of fields) {
+                const slides = Array.isArray(settings[field.key]) ? (settings[field.key] as Record<string, unknown>[]) : [];
+                settings[field.key] = slides.filter((slide) => {
+                    const image = (slide.image as { media_id?: number } | undefined)?.media_id;
+                    if (image === undefined || !media[String(image)]) return false;
+                    if (slide.active === false) return false;
+                    const start = typeof slide.starts_at === "string" ? Date.parse(slide.starts_at) : null;
+                    const end = typeof slide.ends_at === "string" ? Date.parse(slide.ends_at) : null;
+                    return (start === null || start <= time) && (end === null || end > time);
+                });
+            }
+            return { ...section, settings };
+        });
+    }
+    return { ...composition, zones };
+}
+
 /** Drops slides outside their schedule window at `now`, switched off, or whose desktop artwork is gone. */
 export function applySchedules(payload: PublishedDesignPayload, manifest: TemplateManifest, now: Date): PublishedDesignPayload {
-    const time = now.getTime();
     const pages: DesignDocument["pages"] = {};
     for (const [pageKey, page] of Object.entries(payload.document.pages)) {
-        const zones: typeof page.zones = {};
-        for (const [zoneKey, sections] of Object.entries(page.zones)) {
-            zones[zoneKey] = sections.map((section) => {
-                const fields = manifest.sections[section.type]?.settings.filter((field) => field.kind === "slides") ?? [];
-                if (fields.length === 0) return section;
-                const settings = { ...section.settings };
-                for (const field of fields) {
-                    const slides = Array.isArray(settings[field.key]) ? (settings[field.key] as Record<string, unknown>[]) : [];
-                    settings[field.key] = slides.filter((slide) => {
-                        const image = (slide.image as { media_id?: number } | undefined)?.media_id;
-                        if (image === undefined || !payload.refs.media[String(image)]) return false;
-                        if (slide.active === false) return false;
-                        const start = typeof slide.starts_at === "string" ? Date.parse(slide.starts_at) : null;
-                        const end = typeof slide.ends_at === "string" ? Date.parse(slide.ends_at) : null;
-                        return (start === null || start <= time) && (end === null || end > time);
-                    });
-                }
-                return { ...section, settings };
-            });
-        }
-        pages[pageKey] = { ...page, zones };
+        pages[pageKey] = scheduleComposition(page, manifest, payload.refs.media, now);
     }
     return { ...payload, document: { ...payload.document, pages } };
 }

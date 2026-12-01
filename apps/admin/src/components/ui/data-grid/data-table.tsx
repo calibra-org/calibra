@@ -116,6 +116,7 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, conte
         let force = true;
         let lastOffset = Number.NaN;
         let lastWidth = Number.NaN;
+        let lastHeight = Number.NaN;
         let lastStart: boolean | undefined;
         let lastEnd: boolean | undefined;
         const update = () => {
@@ -144,6 +145,14 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, conte
              * buttons never fall off-screen behind the scroll band.
              */
             if (clientWidth !== lastWidth) el.style.setProperty("--dt-viewport-width", `${clientWidth}px`);
+            /**
+             * Viewport height, read by the empty state so it can fill the room under the header and
+             * centre itself there (a fill-height list would otherwise show it hugging the top).
+             */
+            if (el.clientHeight !== lastHeight) {
+                el.style.setProperty("--dt-viewport-height", `${el.clientHeight}px`);
+                lastHeight = el.clientHeight;
+            }
             lastOffset = offset;
             lastWidth = clientWidth;
         };
@@ -323,6 +332,8 @@ export interface DataTableProps<TData extends RowData> {
 
     /** Primary call to action of the never-had-data empty state (e.g. "Add product"). */
     emptyAction?: { label: ReactNode; onClick: () => void };
+    /** Second, quieter call to action of the never-had-data empty state (e.g. "Create recommended pages"). */
+    emptySecondaryAction?: { label: ReactNode; onClick: () => void };
 
     /**
      * A new view is loading over the rows already on screen (the query keeps the previous page as
@@ -406,6 +417,7 @@ export function DataTable<TData extends RowData>({
     viewKey,
     activeFilterChips,
     emptyAction,
+    emptySecondaryAction,
     isError = false,
     onRetry,
     toolbar,
@@ -764,7 +776,7 @@ export function DataTable<TData extends RowData>({
         description: filtered ? labels.filtered.description : labels.empty.description,
         filters: filtered ? activeFilterChips : undefined,
         primaryAction: filtered ? clearAction : emptyAction,
-        secondaryAction: filtered ? emptyAction : undefined,
+        secondaryAction: filtered ? emptyAction : emptySecondaryAction,
     };
 
     const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -1036,7 +1048,20 @@ export function DataTable<TData extends RowData>({
                                                             className={VIEWPORT_CELL_CONTENT_CLASS}
                                                             style={VIEWPORT_CELL_CONTENT_STYLE}
                                                         >
-                                                            <DataTableEmpty {...emptyProps} />
+                                                            {/**
+                                                             * In fill mode the scroll viewport has a fixed height, so the
+                                                             * empty state takes the room under the header and centres in
+                                                             * it. Outside fill mode the table sizes to its content and the
+                                                             * empty state keeps its natural height (no measuring loop).
+                                                             */}
+                                                            <div
+                                                                className="flex items-center justify-center fill-page:min-h-[calc(var(--dt-viewport-height)-var(--dt-header-height))]"
+                                                                style={
+                                                                    { "--dt-header-height": `${headerHeight}px` } as CSSProperties
+                                                                }
+                                                            >
+                                                                <DataTableEmpty {...emptyProps} />
+                                                            </div>
                                                         </div>
                                                     </TableCell>
                                                 </TableRow>

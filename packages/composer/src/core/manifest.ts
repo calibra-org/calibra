@@ -1,6 +1,15 @@
 import type { FieldDefinition } from "./fields";
 import type { HintRule, PageHintRule } from "./hints";
-import type { CornerStyle, MessageKey, NeutralMode, PageComposition, ThemeSettings, Tone } from "./types";
+import type {
+    CornerStyle,
+    LocalizedText,
+    MessageKey,
+    NeutralMode,
+    PageComposition,
+    TextLocale,
+    ThemeSettings,
+    Tone,
+} from "./types";
 
 /**
  * The registry contract: what a template registers so the Composer can edit it. Code owns
@@ -18,8 +27,53 @@ export interface TemplateManifest {
      * Absent = the template has no site-wide region.
      */
     site?: SiteDefinition;
+    /**
+     * Merchant-made content pages (About, FAQ, Terms, landing pages…): one page definition every
+     * such page shares, under the key {@link CONTENT_PAGE}. Each page's body is its own document
+     * (`PageDocument`), never part of the design. Absent = the template has no composable content
+     * pages.
+     */
+    contentPage?: ContentPageDefinition;
     /** Hard caps the validator enforces for every page / the whole document. */
-    limits: { maxSectionsPerPage: number; maxDocumentBytes: number };
+    limits: PageLimits;
+}
+
+/** Section and size caps of one document scope. */
+export interface PageLimits {
+    maxSectionsPerPage: number;
+    maxDocumentBytes: number;
+}
+
+/**
+ * The page key of a merchant content page. The editor merges the open page's composition into the
+ * design under this key (`withPageComposition`), so commands, the outline and hints work on it
+ * like on any fixed page; it is never stored in the design itself.
+ */
+export const CONTENT_PAGE = "content";
+
+/** A starting point for a new content page. */
+export interface PagePreset {
+    key: "blank" | "about" | "contact" | "faq" | "terms" | "privacy" | "returns" | "shipping" | "landing";
+    /** The page's slug (`about`…); `""` for blank and landing, whose slug comes from the title. */
+    slug: string;
+    /** The page title a new page starts with (the admin prefills it). */
+    title: LocalizedText;
+    /** A legal text (terms, privacy, returns, shipping): the editor shows a review disclaimer. */
+    legal: boolean;
+    /** Part of the "Create recommended pages" bundle. */
+    recommended: boolean;
+    /**
+     * The starting sections, with fresh ids on every call. Copy is seeded only for `locales`
+     * (`fa` always; `en` when the owner gave an English title). Text the merchant must replace is
+     * wrapped in `⟦…⟧` and blocks publishing until it is.
+     */
+    composition(locales: readonly TextLocale[]): PageComposition;
+}
+
+/** The content page definition: a page definition plus its own caps and presets. */
+export interface ContentPageDefinition extends PageDefinition {
+    limits: PageLimits;
+    presets: PagePreset[];
 }
 
 /**
@@ -55,9 +109,23 @@ export function sectionDefinitionOf(manifest: TemplateManifest, type: string): S
     return Object.hasOwn(manifest.sections, type) ? manifest.sections[type] : undefined;
 }
 
-/** The page definition registered under `key`, or `undefined` (own properties only, like `sectionDefinitionOf`). */
+/**
+ * The page definition registered under `key`, or `undefined` (own properties only, like
+ * `sectionDefinitionOf`). {@link CONTENT_PAGE} names the template's content page definition.
+ */
 export function pageDefinitionOf(manifest: TemplateManifest, key: string): PageDefinition | undefined {
+    if (key === CONTENT_PAGE) return manifest.contentPage;
     return Object.hasOwn(manifest.pages, key) ? manifest.pages[key] : undefined;
+}
+
+/**
+ * The caps of the scope a page key names: a content page has its own (more sections: a policy page
+ * is long), every fixed page the manifest's. The editor's commands and the API's validator both
+ * read them here, so they agree.
+ */
+export function pageLimits(manifest: TemplateManifest, key: string): PageLimits {
+    if (key === CONTENT_PAGE && manifest.contentPage) return manifest.contentPage.limits;
+    return manifest.limits;
 }
 
 /**
@@ -75,7 +143,7 @@ export interface PageDefinition {
     key: string;
     label: MessageKey;
     /** Which sample the canvas frame opens for this page. */
-    sample: "home" | "product" | "category";
+    sample: "home" | "product" | "category" | "content";
     /** In render order, locked zones included (the outline shows them with a lock). */
     zones: ZoneDefinition[];
     /** Page-level settings (listing: default sort, card style). */

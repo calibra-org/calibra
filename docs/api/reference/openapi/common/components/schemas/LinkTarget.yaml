@@ -9,7 +9,7 @@ properties:
     key: { type: string, description: "Stable target key (`category:12`, `page:cart`, `deals`)." }
     kind:
         type: string
-        enum: [product, category, brand, tag, collection, deals, page, search, url, path]
+        enum: [product, category, brand, tag, collection, shop_page, deals, page, search, url, path]
     link: { $ref: "./LinkValue.yaml" }
     label: { type: string }
     secondary: { type: [string, "null"] }

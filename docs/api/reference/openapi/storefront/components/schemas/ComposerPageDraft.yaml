@@ -1,0 +1,16 @@
+title: ComposerPageDraft
+type: object
+description: A content page's private draft as the editor gets it.
+required: [page, document, refs, revision, hash, published_version_id, business_address]
+properties:
+    page: { $ref: "./ComposerPageMeta.yaml" }
+    document: { $ref: "./PageDocument.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }
+    revision: { type: integer }
+    hash: { type: string }
+    published_version_id: { type: [integer, "null"] }
+    business_address:
+        description: The shop's address from General settings, so the canvas shows a contact section as shoppers will see it.
+        anyOf:
+            - type: "null"
+            - $ref: "./StorefrontBusinessAddress.yaml"

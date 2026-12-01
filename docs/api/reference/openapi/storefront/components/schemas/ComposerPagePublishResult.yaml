@@ -1,0 +1,11 @@
+title: ComposerPagePublishResult
+type: object
+required: [page, version, design_version_id]
+properties:
+    page: { $ref: "./ComposerPageSummary.yaml" }
+    version:
+        description: The live version (`null` when the publish was scheduled).
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerPageVersion.yaml"
+    design_version_id: { type: [integer, "null"], description: "The design version published with it, if any." }

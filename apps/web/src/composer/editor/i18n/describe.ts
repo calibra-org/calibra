@@ -39,6 +39,9 @@ export function useTextLabel(): (text: TranslatableText, contentLocale: TextLoca
                     return t("item", { parent: column(), part: t("column_title") });
                 case "link_label":
                     return t("item", { parent: column(), part: t("link", { n: n(text.linkIndex) }) });
+                case "faq_question":
+                case "faq_answer":
+                    return t("item", { parent: t("question", { n: n(text.index) }), part: t(text.part) });
             }
         },
         [t, label, uiLocale],

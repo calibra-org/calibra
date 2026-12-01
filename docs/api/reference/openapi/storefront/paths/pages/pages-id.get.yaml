@@ -1,0 +1,26 @@
+operationId: storefrontPagesShow
+summary: A content page (public)
+description: >
+    A live page's published body (never a draft) with its refs resolved for the request locale, its
+    SEO and the shop's business address. 404 for a draft, hidden, trashed or unknown page (never
+    cached: the id is checked against the cached index first). Slide schedules apply per request.
+tags: [Tenant]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontPage.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

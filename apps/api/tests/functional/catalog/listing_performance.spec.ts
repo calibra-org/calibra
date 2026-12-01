@@ -250,6 +250,13 @@ test.group("Lazy tenant transaction", (group) => {
         assert.include(signedIn.header("server-timing"), "db;desc=trx", "a bearer keeps the eager transaction");
     });
 
+    test("an unknown content page id is a 404 from the cached index, with no page query", async ({ client, assert }) => {
+        (await get(client, "/api/v1/storefront/pages/index")).assertStatus(200);
+        const missing = await get(client, "/api/v1/storefront/pages/12345");
+        missing.assertStatus(404);
+        assert.include(missing.header("server-timing"), "db;desc=none", "the cached index answers; nothing is queried");
+    });
+
     test("categories, attribute terms and storefront reads serve from the cache without a transaction", async ({
         client,
         assert,
@@ -270,6 +277,8 @@ test.group("Lazy tenant transaction", (group) => {
             "/api/v1/storefront/deals",
             "/api/v1/storefront/home-collections",
             "/api/v1/storefront/placements",
+            "/api/v1/storefront/pages/index",
+            "/api/v1/storefront/pages/sitemap",
         ]) {
             const cold = await get(client, url);
             cold.assertStatus(200);

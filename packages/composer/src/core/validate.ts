@@ -2,9 +2,17 @@ import { type LinkRef, refKey } from "@raayti/links";
 
 import { type CollectedRefs, checkField, emptyRefs, type FieldDefinition, settingsDefaults } from "./fields";
 import { canonicalJson, isValidId, utf8Length } from "./ids";
-import { pageDefinitionOf, SITE_SCOPE, sectionDefinitionOf, type TemplateManifest, type ZoneDefinition } from "./manifest";
+import {
+    CONTENT_PAGE,
+    pageDefinitionOf,
+    pageLimits,
+    SITE_SCOPE,
+    sectionDefinitionOf,
+    type TemplateManifest,
+    type ZoneDefinition,
+} from "./manifest";
 import { checkTheme } from "./theme";
-import type { DesignDocument, Issue, PageComposition, SectionInstance, SiteComposition } from "./types";
+import type { DesignDocument, Issue, PageComposition, PageDocument, SectionInstance, SiteComposition } from "./types";
 
 /**
  * The validator. One walk over the document serves both directions:
@@ -20,12 +28,12 @@ import type { DesignDocument, Issue, PageComposition, SectionInstance, SiteCompo
  * every page shows, like the footer). Both are walked by the same rules; section ids are unique
  * across the whole document.
  */
-export interface ValidationResult {
+export interface ValidationResult<D = DesignDocument> {
     ok: boolean;
     errors: Issue[];
     warnings: Issue[];
     /** The canonical document (normalized values, unknown keys dropped). */
-    document: DesignDocument;
+    document: D;
     /** Tenant references to check against the shop's data. */
     refs: CollectedRefs;
 }
@@ -33,6 +41,18 @@ export interface ValidationResult {
 export interface ValidateOptions {
     /** The clock for slide schedules ("every slide expired" warning). */
     now?: number;
+    /**
+     * Section ids taken outside this document (a content page is validated against the site ids of
+     * the main draft: the editor shows both in one view, so a clash is `duplicate_id`).
+     */
+    reservedIds?: ReadonlySet<string>;
+    /**
+     * Link refKeys (`shop_page:5`) already present in the STORED draft. A link to a row that no
+     * longer exists is only a `link_missing` warning for these, so a row deleted under a draft never
+     * blocks the next save; a link that is new in this write still gets `link_not_found` (an error).
+     * The API passes `linkRefKeys(storedDraft)`.
+     */
+    tolerateMissingLinks?: ReadonlySet<string>;
 }
 
 type Mode = "write" | "read";
@@ -278,7 +298,8 @@ function walk(rawInput: unknown, manifest: TemplateManifest, mode: Mode, options
 
     const pagesIn = input.pages;
     for (const key of Object.keys(pagesIn)) {
-        if (!pageDefinitionOf(manifest, key)) errors.push({ code: "unknown_page", path: ["pages", key] });
+        if (key === CONTENT_PAGE) errors.push({ code: "content_page_in_design", path: ["pages", key] });
+        else if (!pageDefinitionOf(manifest, key)) errors.push({ code: "unknown_page", path: ["pages", key] });
     }
 
     const state: WalkState = { manifest, errors, warnings, refs, seenIds: new Set<string>(), now };
@@ -310,7 +331,7 @@ function walk(rawInput: unknown, manifest: TemplateManifest, mode: Mode, options
                 path: ["pages", pageKey],
                 zones: page.zones,
                 settings: page.settings,
-                maxSections: manifest.limits.maxSectionsPerPage,
+                maxSections: pageLimits(manifest, pageKey).maxSectionsPerPage,
                 defaultComposition: page.defaultComposition,
             },
             state,
@@ -341,14 +362,16 @@ export interface RefResolver {
     links?(refs: LinkRef[]): Promise<Map<string, { published: boolean }>>;
 }
 
-/** Full write validation: {@link validateDocument} plus every tenant reference through `resolver`. */
-export async function validateDesign(
-    input: unknown,
-    manifest: TemplateManifest,
+/**
+ * Checks a validated result's tenant references through `resolver`: missing media / collections /
+ * categories are errors; a link target that does not exist is `link_not_found` (an error) unless its
+ * refKey is in `tolerate` (`link_missing`, a warning); one shoppers cannot open is `link_unpublished`.
+ */
+async function checkReferences<D>(
+    result: ValidationResult<D>,
     resolver: RefResolver,
-    options: ValidateOptions = {},
-): Promise<ValidationResult> {
-    const result = validateDocument(input, manifest, options);
+    tolerate: ReadonlySet<string> | undefined,
+): Promise<ValidationResult<D>> {
     if (result.errors.some((issue) => issue.code === "invalid_document" || issue.code === "document_too_large")) return result;
     const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
     const linkRefs = [
@@ -371,12 +394,25 @@ export async function validateDesign(
     const warnings = [...result.warnings];
     if (resolver.links) {
         for (const ref of result.refs.links) {
-            const found = links.get(refKey(ref.kind, ref.id));
-            if (!found) errors.push({ code: "link_not_found", path: ref.path, params: { kind: ref.kind } });
-            else if (!found.published) warnings.push({ code: "link_unpublished", path: ref.path, params: { kind: ref.kind } });
+            const key = refKey(ref.kind, ref.id);
+            const found = links.get(key);
+            if (!found) {
+                if (tolerate?.has(key)) warnings.push({ code: "link_missing", path: ref.path, params: { kind: ref.kind } });
+                else errors.push({ code: "link_not_found", path: ref.path, params: { kind: ref.kind } });
+            } else if (!found.published) warnings.push({ code: "link_unpublished", path: ref.path, params: { kind: ref.kind } });
         }
     }
     return { ...result, ok: errors.length === 0, errors, warnings };
+}
+
+/** Full write validation: {@link validateDocument} plus every tenant reference through `resolver`. */
+export async function validateDesign(
+    input: unknown,
+    manifest: TemplateManifest,
+    resolver: RefResolver,
+    options: ValidateOptions = {},
+): Promise<ValidationResult> {
+    return checkReferences(validateDocument(input, manifest, options), resolver, options.tolerateMissingLinks);
 }
 
 /**
@@ -389,4 +425,103 @@ export async function validateDesign(
  */
 export function normalizeDesign(input: unknown, manifest: TemplateManifest): DesignDocument {
     return walk(input, manifest, "read", { now: 0 }).document;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Content page documents (`PageDocument`): one page's body, stored on its own page row.
+ * -----------------------------------------------------------------------------------------------*/
+
+/** The current page document schema version. */
+export const PAGE_DOCUMENT_SCHEMA = 1;
+
+function emptyComposition(): PageComposition {
+    return { zones: {}, settings: {} };
+}
+
+function walkPage(
+    raw: unknown,
+    manifest: TemplateManifest,
+    mode: Mode,
+    options: ValidateOptions,
+): ValidationResult<PageDocument> {
+    const definition = manifest.contentPage;
+    const refs = emptyRefs();
+    const fallback = (): PageDocument => ({
+        schema: PAGE_DOCUMENT_SCHEMA,
+        template: manifest.template,
+        page: definition ? definition.defaultComposition() : emptyComposition(),
+    });
+    const fail = (issue: Issue): ValidationResult<PageDocument> => ({
+        ok: false,
+        errors: mode === "write" ? [issue] : [],
+        warnings: [],
+        document: fallback(),
+        refs,
+    });
+    if (!definition) return fail({ code: "unknown_page", path: ["page"] });
+    if (!isRecord(raw) || raw.schema !== PAGE_DOCUMENT_SCHEMA || !isRecord(raw.page)) {
+        return fail({ code: "invalid_document", path: [] });
+    }
+    if (mode === "write" && raw.template !== manifest.template) return fail({ code: "unknown_template", path: ["template"] });
+    if (mode === "write" && utf8Length(canonicalJson(raw)) > definition.limits.maxDocumentBytes) {
+        return fail({ code: "document_too_large", path: [], params: { max: definition.limits.maxDocumentBytes } });
+    }
+    const errors: Issue[] = [];
+    const warnings: Issue[] = [];
+    const state: WalkState = {
+        manifest,
+        errors,
+        warnings,
+        refs,
+        seenIds: new Set(options.reservedIds ?? []),
+        now: options.now ?? Date.now(),
+    };
+    const page = walkScope(
+        raw.page,
+        {
+            key: CONTENT_PAGE,
+            path: ["page"],
+            zones: definition.zones,
+            settings: definition.settings,
+            maxSections: definition.limits.maxSectionsPerPage,
+            defaultComposition: definition.defaultComposition,
+        },
+        state,
+    );
+    return {
+        ok: errors.length === 0,
+        errors: mode === "write" ? errors : [],
+        warnings,
+        document: { schema: PAGE_DOCUMENT_SCHEMA, template: manifest.template, page },
+        refs,
+    };
+}
+
+/**
+ * Synchronous write validation of a content page document: its `main` zone (and any zone the
+ * manifest gives content pages) against the section registry, the content page caps
+ * (`contentPage.limits`) and every setting rule. Section ids must also be clear of
+ * `options.reservedIds` (the main draft's site ids).
+ */
+export function validatePageDocument(
+    raw: unknown,
+    manifest: TemplateManifest,
+    options: ValidateOptions = {},
+): ValidationResult<PageDocument> {
+    return walkPage(raw, manifest, "write", options);
+}
+
+/** Full write validation of a page document: {@link validatePageDocument} plus tenant references. */
+export async function validatePageDesign(
+    raw: unknown,
+    manifest: TemplateManifest,
+    resolver: RefResolver,
+    options: ValidateOptions = {},
+): Promise<ValidationResult<PageDocument>> {
+    return checkReferences(validatePageDocument(raw, manifest, options), resolver, options.tolerateMissingLinks);
+}
+
+/** Read-path normalization of a stored page document. Never throws, reads no clock. */
+export function normalizePageDocument(raw: unknown, manifest: TemplateManifest): PageDocument {
+    return walkPage(raw, manifest, "read", { now: 0 }).document;
 }

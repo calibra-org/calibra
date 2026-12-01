@@ -1,0 +1,24 @@
+operationId: adminPagesPresets
+summary: Page presets (admin)
+description: >
+    The template's starter pages (empty on a template that cannot design pages), each marked when a
+    page already uses its slug.
+tags: [Admin / Pages]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Presets.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPagePreset.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

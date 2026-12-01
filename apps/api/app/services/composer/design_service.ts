@@ -1,7 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { canonicalJson, defaultDesign, normalizeDesign, validateDesign } from "@raayti/composer";
-import type { DesignDocument, Issue, TemplateManifest } from "@raayti/composer";
-import { manifestFor } from "@raayti/composer/registry";
+import { canonicalJson, defaultDesign, normalizeDesign, validateDesign } from "@calibra/composer";
+import type { DesignDocument, Issue, TemplateManifest, ValidateOptions } from "@calibra/composer";
+import { manifestFor } from "@calibra/composer/registry";
 import { DateTime } from "luxon";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
@@ -98,13 +98,18 @@ export function assertRevision(ctx: HttpContext, design: StorefrontDesign, baseR
     if (design.draftRevision !== baseRevision) stale(ctx, design);
 }
 
-/** Validates a submitted document (422 with issues / 413 too large) and returns the canonical one. */
+/**
+ * Validates a submitted document (422 with issues / 413 too large) and returns the canonical one.
+ * Pass `tolerateMissingLinks: linkRefKeys(storedDraft)`: a link the stored draft already had whose
+ * target was deleted since is a `link_missing` warning, never a failed save.
+ */
 export async function validateSubmitted(
     ctx: HttpContext,
     input: unknown,
     manifest: TemplateManifest,
+    options: ValidateOptions = {},
 ): Promise<{ document: DesignDocument; warnings: Issue[] }> {
-    const result = await validateDesign(input, manifest, apiRefResolver);
+    const result = await validateDesign(input, manifest, apiRefResolver, options);
     if (result.errors.some((issue) => issue.code === "document_too_large")) {
         throw new ComposerRuleException(
             "E_COMPOSER_TOO_LARGE",

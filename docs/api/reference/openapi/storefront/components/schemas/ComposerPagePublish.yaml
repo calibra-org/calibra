@@ -1,0 +1,23 @@
+title: ComposerPagePublish
+type: object
+required: [base_revision]
+properties:
+    base_revision: { type: integer, minimum: 0, description: "The page draft revision." }
+    note: { type: [string, "null"], maxLength: 200 }
+    show:
+        type: boolean
+        description: >
+            Also make a hidden page visible ("Publish and show"). With `publish_at` it is kept and applied
+            when the scheduled publish runs.
+    design_base_revision:
+        type: integer
+        minimum: 0
+        description: >
+            Also publish the main design draft (theme, footer) in the same transaction. Not allowed with
+            `publish_at` (422 `E_PAGE_SCHEDULE_WITH_DESIGN`).
+    publish_at:
+        type: [string, "null"]
+        format: date-time
+        description: >
+            Schedule the publish instead (an instant in the future, with its offset, at most a year ahead;
+            else 422 `E_PAGE_SCHEDULE_INVALID`). Covers the page only.

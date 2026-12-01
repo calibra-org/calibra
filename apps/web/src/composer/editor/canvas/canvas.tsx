@@ -1,6 +1,14 @@
 "use client";
 
 import {
+    checkPlainText,
+    type LocalizedText,
+    pageDefinitionOf,
+    pageView,
+    type SectionInstance,
+    type TextField,
+} from "@calibra/composer";
+import {
     DndContext,
     type DragEndEvent,
     type DragStartEvent,
@@ -438,7 +446,7 @@ export function Canvas({
         if (!id || !writable) return [];
         const located = sections.get(id);
         if (!located) return [];
-        const zone = manifest.pages[page]?.zones.find((z) => z.key === located.zone);
+        const zone = pageDefinitionOf(manifest, page)?.zones.find((z) => z.key === located.zone);
         if (!zone || zone.locked || zone.accepts.length === 0) return [];
         const boxes = zoneBoxes(located.zone);
         return [located.index, located.index + 1].flatMap((index) => {

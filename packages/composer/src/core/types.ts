@@ -125,6 +125,17 @@ export interface DesignDocument {
     pages: Record<string, PageComposition>;
 }
 
+/**
+ * One merchant content page's body (About, FAQ, a policy, a landing page). Stored on the page's own
+ * row, versioned on its own, published on its own; the theme and the site-wide footer come from the
+ * design. Its composition is the template's content page (`CONTENT_PAGE`).
+ */
+export interface PageDocument {
+    schema: 1;
+    template: string;
+    page: PageComposition;
+}
+
 /** One validation finding: a stable code, where it is, and optional parameters for the message. */
 export interface Issue {
     code: IssueCode;
@@ -172,7 +183,15 @@ export type IssueCode =
     | "email_invalid"
     | "social_invalid"
     | "seal_invalid"
-    | "items_max";
+    | "items_max"
+    | "rich_text_invalid"
+    | "rich_text_too_long"
+    | "faq_too_many"
+    | "faq_item_invalid"
+    | "page_empty"
+    | "placeholder_left"
+    | "content_page_in_design"
+    | "link_missing";
 
 /** Why a command is not allowed: a message key (`composer.reasons.*`) plus its parameters. */
 export interface ConstraintReason {

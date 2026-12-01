@@ -102,7 +102,7 @@ describe("home catalogue registration", () => {
     });
 
     it("shared types name the product and listing zones they are meant for", () => {
-        expect(COLLECTION_RAIL.pages).toEqual(["home", "product", "listing"]);
+        expect(COLLECTION_RAIL.pages).toEqual(["home", "product", "listing", "content"]);
         expect(COLLECTION_RAIL.zones).toEqual(expect.arrayContaining(["rails", "landing", "above_grid"]));
         expect(SERVICE_BADGES.zones).toEqual(expect.arrayContaining(["details", "landing", "above_grid"]));
     });

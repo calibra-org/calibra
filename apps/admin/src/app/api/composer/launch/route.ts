@@ -2,10 +2,10 @@ import type { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 
 import { CSRF_COOKIE, getSession } from "#/lib/auth";
+import { launchTarget, upstreamRefusal } from "#/lib/composer/launch";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
-const PAGES = new Set(["home", "product", "listing"]);
 const LOCALES = new Set(["fa", "en"]);
 
 /**
@@ -70,8 +70,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const csrf = form?.get("csrf");
     const cookie = request.cookies.get(CSRF_COOKIE)?.value;
     if (typeof csrf !== "string" || !cookie || csrf !== cookie) return refuse(403);
-    const rawPage = form?.get("page");
-    const page = typeof rawPage === "string" && PAGES.has(rawPage) ? rawPage : "home";
+    const page = launchTarget(form?.get("page"));
     const rawLocale = form?.get("locale");
     const locale = typeof rawLocale === "string" && LOCALES.has(rawLocale) ? rawLocale : "fa";
 
@@ -90,7 +89,7 @@ export async function POST(request: NextRequest): Promise<Response> {
         body: JSON.stringify({ page }),
         cache: "no-store",
     }).catch(() => null);
-    if (!upstream || upstream.status !== 201) return refuse(upstream?.status === 403 ? 403 : 502);
+    if (!upstream || upstream.status !== 201) return refuse(upstreamRefusal(upstream?.status));
     const { data } = (await upstream.json()) as { data: { start_url: string } };
     let start: URL;
     try {

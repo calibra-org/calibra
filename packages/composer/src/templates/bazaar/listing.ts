@@ -1,6 +1,6 @@
 import type { FieldDefinition, TextField } from "../../core/fields";
 import { type HintRule, pageTooLong } from "../../core/hints";
-import type { PageDefinition, SectionDefinition } from "../../core/manifest";
+import { CONTENT_PAGE, type PageDefinition, type SectionDefinition } from "../../core/manifest";
 import type { LocalizedText, Slide } from "../../core/types";
 
 import { defineSection, dividerFields, instance } from "./shared";
@@ -205,6 +205,8 @@ export const CAT_COLLECTION = anywhere("cat_collection", {
 
 /** A heading, a paragraph and an optional link: buying advice, a size note, a seasonal message. */
 export const CAT_TEXT = anywhere("cat_text", {
+    pages: [PAGE, CONTENT_PAGE],
+    zones: ["landing", "above_grid", "main"],
     group: "content",
     icon: "Type",
     limits: { maxPerPage: 3, duplicable: true },

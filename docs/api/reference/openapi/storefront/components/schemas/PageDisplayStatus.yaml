@@ -1,0 +1,7 @@
+title: PageDisplayStatus
+type: string
+description: >
+    A content page's status, derived (first match wins): `trashed` (in the trash), `scheduled` (a
+    publish is scheduled), `draft` (never published), `hidden` (published, "Visible on store" off),
+    `published` (live).
+enum: [draft, published, hidden, scheduled, trashed]

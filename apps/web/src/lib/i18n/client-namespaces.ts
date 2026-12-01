@@ -21,6 +21,8 @@ export const BAZAAR_CLIENT_MESSAGES = {
     /** A category: its listing, or its landing (hero banners, promo footer links). */
     category: ["bazaar.catalog", "bazaar.home.hero", "bazaar.shell.footer"],
     product: ["bazaar.pdp", "alerts", "reviews"],
+    /** A merchant's content page: its reused home rails and banners. */
+    content: ["bazaar.home"],
     cart: ["bazaar.cart", "cart"],
     /** Sign-in, e-mail verification, alert unsubscribe. */
     auth: ["auth", "bazaar.auth", "alerts", "verifyEmail"],

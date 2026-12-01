@@ -152,9 +152,25 @@ function everyStorefrontTag(tenantId: TenantId): string[] {
         CacheTags.storefrontTenant(tenantId),
         CacheTags.storefrontBanners(tenantId),
         CacheTags.storefrontDesign(tenantId),
+        CacheTags.storefrontPageIndex(tenantId),
+        CacheTags.storefrontPageRefs(tenantId),
+        CacheTags.storefrontSitemap(tenantId),
         CacheTags.merchandisingCollections(tenantId),
         CacheTags.merchandisingDeals(tenantId),
     ];
+}
+
+/**
+ * The tags of every payload that embeds resolved refs (media, collections, categories, linked
+ * pages): the published design and every content page. One list, so a helper that busts the design
+ * for its refs can never forget the pages.
+ */
+function refTags(tenantId: TenantId): string[] {
+    return [CacheTags.storefrontDesign(tenantId), CacheTags.storefrontPageRefs(tenantId)];
+}
+
+function pageTags(tenantId: TenantId, pageIds: ReadonlyArray<number | bigint>): string[] {
+    return [...new Set(pageIds.map(Number))].map((id) => CacheTags.storefrontPage(tenantId, id));
 }
 
 function productTags(tenantId: TenantId, productIds: ReadonlyArray<ProductId>): string[] {
@@ -244,7 +260,7 @@ export const CacheInvalidation = {
             CacheTags.catalogCategories(tenantId),
             CacheTags.catalogTaxonomy(tenantId),
             CacheTags.storefrontBanners(tenantId),
-            CacheTags.storefrontDesign(tenantId),
+            ...refTags(tenantId),
         ]);
     },
 
@@ -265,7 +281,7 @@ export const CacheInvalidation = {
         await bustAfterCommit([
             CacheTags.merchandisingCollections(tenantId),
             CacheTags.catalogProducts(tenantId),
-            CacheTags.storefrontDesign(tenantId),
+            ...refTags(tenantId),
         ]);
     },
 
@@ -279,7 +295,7 @@ export const CacheInvalidation = {
             CacheTags.catalogTaxonomy(tenantId),
             CacheTags.catalogCategories(tenantId),
             CacheTags.catalogProducts(tenantId),
-            CacheTags.storefrontDesign(tenantId),
+            ...refTags(tenantId),
         ]);
         /** Product search documents embed category, brand and tag names; suggestions list them. */
         syncSearch(tenantId, { taxonomy: true });
@@ -309,6 +325,50 @@ export const CacheInvalidation = {
             CacheTags.storefrontTenant(tenantId),
             CacheTags.storefrontBanners(tenantId),
         ]);
+    },
+
+    /**
+     * Something every resolved ref may embed changed without a more specific helper (a media
+     * library edit through another path, a bulk fix): the design and every page payload.
+     */
+    refsChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit(refTags(tenantId));
+    },
+
+    /**
+     * A content page body went live (publish, restore, scheduled run): its payload and the sitemap
+     * (`lastmod`). When the publish changed whether the page is live (first publish, `show: true`)
+     * its links in the design, banners and other pages start resolving, and the index changes.
+     */
+    pagePublished: async (tenantId: TenantId, pageId: number | bigint, options: { livenessChanged: boolean }): Promise<void> => {
+        const tags = [...pageTags(tenantId, [pageId]), CacheTags.storefrontSitemap(tenantId)];
+        if (options.livenessChanged) {
+            tags.push(CacheTags.storefrontPageIndex(tenantId), CacheTags.storefrontBanners(tenantId), ...refTags(tenantId));
+        }
+        await bustAfterCommit(tags);
+    },
+
+    /**
+     * Pages' meta changed. SEO / noindex / OG image only: their payloads and the sitemap.
+     * `linkAffecting` (slug, title, visibility, trash, restore, delete, create): links to them
+     * resolve differently everywhere, so also the index, the design, the banners and every page
+     * payload (`pagerefs`).
+     */
+    pagesChanged: async (
+        tenantId: TenantId,
+        pageIds: ReadonlyArray<number | bigint>,
+        options: { linkAffecting: boolean },
+    ): Promise<void> => {
+        const tags = [...pageTags(tenantId, pageIds), CacheTags.storefrontSitemap(tenantId)];
+        if (options.linkAffecting) {
+            tags.push(CacheTags.storefrontPageIndex(tenantId), CacheTags.storefrontBanners(tenantId), ...refTags(tenantId));
+        }
+        await bustAfterCommit(tags);
+    },
+
+    /** The shop's General settings address changed: `contact_details` shows it on content pages. */
+    storeAddressChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit([CacheTags.storefrontPageRefs(tenantId)]);
     },
 
     /** Merchandising banner write (create, edit, toggle, reorder, delete). */

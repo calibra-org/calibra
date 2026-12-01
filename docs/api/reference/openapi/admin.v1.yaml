@@ -44,6 +44,8 @@ tags:
       description: Order notes (internal + customer-facing).
     - name: Admin / Coupons
       description: Coupon CRUD.
+    - name: Admin / Pages
+      description: Merchant content pages (About, Contact, FAQ, policies, landing pages); bodies are designed in the Composer.
     - name: Admin / Marketing
       description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
@@ -1058,6 +1060,57 @@ paths:
     /api/v1/admin/notifications/{id}/read:
         post:
             $ref: "./admin/paths/notifications/notifications-id-read.post.yaml"
+    /api/v1/admin/pages:
+        get:
+            $ref: "./admin/paths/pages/pages.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/pages/pages.post.yaml"
+    /api/v1/admin/pages/counts:
+        get:
+            $ref: "./admin/paths/pages/pages-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/pages/presets:
+        get:
+            $ref: "./admin/paths/pages/pages-presets.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/pages/slug-check:
+        get:
+            $ref: "./admin/paths/pages/pages-slug-check.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/pages/recommended:
+        post:
+            $ref: "./admin/paths/pages/pages-recommended.post.yaml"
+    /api/v1/admin/pages/{id}:
+        get:
+            $ref: "./admin/paths/pages/pages-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/pages/pages-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/pages/pages-id.delete.yaml"
+    /api/v1/admin/pages/{id}/visibility:
+        post:
+            $ref: "./admin/paths/pages/pages-id-visibility.post.yaml"
+    /api/v1/admin/pages/{id}/duplicate:
+        post:
+            $ref: "./admin/paths/pages/pages-id-duplicate.post.yaml"
+    /api/v1/admin/pages/{id}/restore:
+        post:
+            $ref: "./admin/paths/pages/pages-id-restore.post.yaml"
+    /api/v1/admin/pages/{id}/permanent:
+        delete:
+            $ref: "./admin/paths/pages/pages-id-permanent.delete.yaml"
+    /api/v1/admin/pages/{id}/references:
+        get:
+            $ref: "./admin/paths/pages/pages-id-references.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/composer/handoff:
         post:
             $ref: "./admin/paths/composer/handoff.post.yaml"

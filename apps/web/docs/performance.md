@@ -762,6 +762,12 @@ Every entry carries `t:{slug}` plus its kind tags. The webhook accepts a tag onl
 | `t:{slug}:banners` | placements | `bannersChanged`, `designPublished` |
 | `t:{slug}:reviews:{productId}` | review list and summary | review approve, moderate, reply |
 | `t:{slug}:shipping` | public shipping methods | `shippingZonesChanged` |
+| `t:{slug}:pages` | the content page index (slugs, old slugs, liveness): the proxy's in-process index cache only, never a page payload or shell | `pagesChanged` with `linkAffecting` (slug, title, visibility, trash, restore, delete), `pagePublished` when liveness changed |
+| `t:{slug}:page:{id}` | one content page's payload and its route shell (`/pages/{slug}` renders `/pages/{id}`) | `pagePublished` (publish, restore, scheduled run), `pagesChanged` (that page) |
+| `t:{slug}:pagerefs` | every content page payload (the refs embedded in page bodies + the General settings address) | `refsChanged` (taxonomy, collections, media), link-affecting `pagesChanged`, General settings `store_address` |
+| `t:{slug}:sitemap` | `/sitemap.xml` (live, indexable pages, `lastmod`) | `pagePublished`, `pagesChanged` |
+
+Content pages (docs/pages.md §6.5, §7.1): no page payload or shell carries `pages`, so publishing page A never busts page B. The page route reads the shop's primary origin (absolute canonicals) from a separate loader tagged `tenant` only, never `sitemap`. Slug resolution happens in the proxy against an in-process index cache (`lib/content-page/proxy-pages.ts`: 60 s fresh, up to 24 h stale through an API outage, at most 200 shops, dropped by a `t:{slug}` / `t:{slug}:pages` bust on the replica that received it and by the shared tag ledger everywhere else); unknown slugs and variants become the template's 404 without any API call or shared entry, and old slugs a real `301` (`Cache-Control: public, max-age=86400`). `cache/quota.mjs` keeps every 3xx and ≥ 400 route render local-only.
 
 Quantity-only stock movements above the threshold bust **nothing**, because the storefront no longer shows quantities (owner decision). The API sends `revalidateTag(tag, { expire: 0 })` semantics for every tag (decision 1: no stale serve after a write).
 

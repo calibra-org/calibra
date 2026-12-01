@@ -19,6 +19,7 @@ const LIST_VIEWS = [
     "media/media-view.tsx",
     "messages/messages-log.tsx",
     "orders/list/orders-list.tsx",
+    "pages/list/pages-list.tsx",
     "products/attributes/attributes-view.tsx",
     "products/brands/brands-view.tsx",
     "products/categories/categories-view.tsx",

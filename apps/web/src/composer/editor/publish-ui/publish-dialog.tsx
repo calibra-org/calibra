@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useAnnounce } from "../a11y/announcer";
 import { useLabel, useSectionName } from "../a11y/labels";
 import { warningHint } from "../hints-ui/collect";
+import { PagePublishBody } from "../pages-ui/page-publish";
 import { useEditorUi } from "../panels/editor-ui";
 import { useEditor, useEditorStore } from "../state/context";
 import { Button, Dialog, Spinner, useToast } from "../ui";
@@ -21,16 +22,22 @@ import { type ChangeSummary, summarizeChanges } from "./changes";
  */
 export function PublishDialog() {
     const t = useTranslations("composer.editor.publish");
+    const pages = useTranslations("composer.editor.pages.publish");
     const ui = useEditorUi();
+    /** A content page publishes its own body (and, if chosen, the design's pending changes). */
+    const onPage = useEditor((s) => s.pageTarget !== null);
+    const done = () => ui.setPublishOpen(false);
+    let body = <div className="h-40" />;
+    if (ui.publishOpen) body = onPage ? <PagePublishBody onDone={done} /> : <PublishBody onDone={done} />;
     return (
         <Dialog
             open={ui.publishOpen}
             onOpenChange={ui.setPublishOpen}
-            title={t("title")}
+            title={onPage ? pages("title") : t("title")}
             size="md"
             initialFocus={() => document.querySelector<HTMLElement>("[data-composer-publish-note]")}
         >
-            {ui.publishOpen ? <PublishBody onDone={() => ui.setPublishOpen(false)} /> : <div className="h-40" />}
+            {body}
         </Dialog>
     );
 }

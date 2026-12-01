@@ -21,6 +21,9 @@
 | `keyboard.ts` | the picker's keyboard model (`pickerKeyAction`: ↑/↓/Home/End/PageUp/PageDown, Enter, Esc, Tab between filters, RTL-aware tree arrows) |
 | `search.ts` | `createLinkSearch`: debounced, abortable, cached search controller (wrap it with `useSyncExternalStore`; clean up with `cancel()`, not `dispose()`, because Strict Mode replays effects) |
 | `client.ts` | query strings of the two endpoints, recents (`pushRecent` / `readRecents` / `writeRecents`, storage-guarded) |
+| `page-slug.ts` | shop page slugs (`/pages/{slug}`): `normalizePageSlug` (NFKC, Arabic yeh / kaf → Persian, harakat / tatweel dropped, digits → ASCII, an explicit Persian letter list, everything else → `-`, ≤ 80), `isValidPageSlug` / `pageSlugProblem` (normalized, a letter, not reserved), `nextFreeSlug` (`-2`, `-3`, … within 80), `pageSlugPath` (encodes once), `PAGE_ID_PATTERN`, `PAGES_SEGMENT`, `RESERVED_PAGE_SLUGS` |
+
+**Content pages** are the `shop_page` kind (`{ id }`, an entity kind, picker group `pages`, icon `file-text`): `url` `/pages/{slug}` on every template (encoded once by `entityDefinition`), `stable` `/pages/{id}` (the storefront 301s it), `fromPath` looks pasted `/pages/{slug}` paths up by their normalized slug (old slugs included, server-side). A link to a page that is not live (never published, hidden, trashed) resolves `published: false` and renders as plain text.
 
 Back-compat: every reader goes through `coerceLink`, so stored strings keep working (`/category/253` → category 253, `/deals` → deals, `/about` → a `path` link, `https://…` → `url`). Writes store the structured value.
 

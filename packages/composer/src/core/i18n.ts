@@ -111,7 +111,9 @@ export type TranslatablePart =
     | "item_title"
     | "item_body"
     | "column_title"
-    | "link_label";
+    | "link_label"
+    | "faq_question"
+    | "faq_answer";
 
 /** One translatable text of a section's settings. */
 export interface TranslatableText {
@@ -156,8 +158,8 @@ export const ICON_ITEM_LIMITS = { title: 60, body: 120 } as const;
  * Every translatable text of one section's settings, in form order: plain `text` / `textarea`
  * settings, each slide's alt text and copy, each promise's title and line, each footer column's
  * title and each link label override (labels only when one is set: without one, the link shows its
- * target's own name, which is already per language). Texts of an automatic column are left out (the
- * shop never shows them).
+ * target's own name, which is already per language), and each FAQ item's question and answer. Texts
+ * of an automatic column are left out (the shop never shows them).
  */
 export function translatableTexts(fields: readonly FieldDefinition[], settings: Record<string, unknown>): TranslatableText[] {
     const out: TranslatableText[] = [];
@@ -279,6 +281,35 @@ export function translatableTexts(fields: readonly FieldDefinition[], settings: 
                             maxNewlines: 0,
                             required: false,
                         });
+                    });
+                });
+                break;
+            }
+            case "faq_items": {
+                if (!Array.isArray(raw)) break;
+                const answerNewlines = Math.min(field.maxAnswerNewlines, TEXT_LIMITS.faqAnswerNewlines);
+                raw.forEach((item: Record<string, unknown>, index) => {
+                    if (!item || typeof item !== "object") return;
+                    const common = { ...base(field), index, shape: "localized" as const, required: false };
+                    out.push({
+                        ...common,
+                        key: `${field.key}:${index}:q`,
+                        part: "faq_question",
+                        path: [index, "q"],
+                        value: asText(item.q),
+                        maxLength: TEXT_LIMITS.faqQuestion,
+                        multiline: false,
+                        maxNewlines: 0,
+                    });
+                    out.push({
+                        ...common,
+                        key: `${field.key}:${index}:a`,
+                        part: "faq_answer",
+                        path: [index, "a"],
+                        value: asText(item.a),
+                        maxLength: TEXT_LIMITS.faqAnswer,
+                        multiline: true,
+                        maxNewlines: answerNewlines,
                     });
                 });
                 break;

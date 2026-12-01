@@ -51,6 +51,7 @@ export async function dropOtherTenant(): Promise<void> {
         "composer_handoff_tokens",
         "storefront_designs",
         "storefront_design_versions",
+        "shop_pages",
         "media",
         "users",
     ]) {

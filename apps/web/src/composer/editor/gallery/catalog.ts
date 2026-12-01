@@ -3,6 +3,7 @@ import {
     type ConstraintReason,
     type DesignDocument,
     isSiteZone,
+    pageDefinitionOf,
     type SectionDefinition,
     type SectionGroup,
     SITE_SCOPE,
@@ -35,7 +36,7 @@ export function galleryFor(
     zone: string,
     index: number,
 ): GalleryGroup[] {
-    const zoneDefinition = manifest.pages[page]?.zones.find((z) => z.key === zone);
+    const zoneDefinition = pageDefinitionOf(manifest, page)?.zones.find((z) => z.key === zone);
     if (!zoneDefinition || zoneDefinition.locked) return [];
     const entries = zoneDefinition.accepts
         .map((type) => manifest.sections[type])

@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { normalizeDesign, validateDocument } from "@raayti/composer";
+import { linkRefKeys, normalizeDesign, validateDocument } from "@calibra/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
@@ -113,7 +113,8 @@ export default class ComposerVersionsController {
          * since, or break a rule the manifest has tightened. Normalizing first drops what the
          * current registry no longer knows; anything still invalid is a 422 with its issues.
          */
-        const { document } = await validateSubmitted(ctx, normalizeDesign(source.document, manifest), manifest);
+        const restored = normalizeDesign(source.document, manifest);
+        const { document } = await validateSubmitted(ctx, restored, manifest, { tolerateMissingLinks: linkRefKeys(restored) });
         const version = (await publishDocument(design, document, Number(user.id), {
             source: "restore",
             restoredFromId: Number(source.id),

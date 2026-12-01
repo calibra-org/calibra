@@ -55,10 +55,16 @@ export function refIds(refs: CollectedRefs): { media: number[]; collections: num
     };
 }
 
-/** Resolves the referenced ids of a document for rendering in `locale` (missing ones are absent). */
+/**
+ * Resolves the referenced ids of a document for rendering in `locale` (missing ones are absent).
+ * `publicOnly` (every shopper-facing payload) leaves out link targets shoppers cannot open: a
+ * never-published, hidden or trashed page, a draft product… render exactly like a missing one, and
+ * their slugs and titles never reach the public. The editor keeps them (it warns about them).
+ */
 export async function resolveRefs(
     refs: { media: number[]; collections: number[]; categories: number[]; links?: LinkRef[] },
     locale: string,
+    options: { publicOnly?: boolean } = {},
 ): Promise<ResolvedRefs> {
     const tenant = String(currentTenantId());
     const out: ResolvedRefs = { media: {}, collections: {}, categories: {}, links: {} };
@@ -74,9 +80,9 @@ export async function resolveRefs(
         refs.categories.length
             ? ProductCategory.query().whereIn("id", refs.categories).where("tenant_id", tenant).preload("translations")
             : Promise.resolve([]),
-        refs.links?.length ? linkEntities(refs.links, locale) : Promise.resolve({}),
+        refs.links?.length ? linkEntities(refs.links, locale) : Promise.resolve<LinkEntities>({}),
     ]);
-    out.links = links;
+    out.links = options.publicOnly ? Object.fromEntries(Object.entries(links).filter(([, entity]) => entity.published)) : links;
     for (const row of media) {
         out.media[String(row.id)] = {
             url: row.url,

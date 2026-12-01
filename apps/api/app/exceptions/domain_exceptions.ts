@@ -115,3 +115,40 @@ export class ComposerRuleException extends DomainException {
         this.meta = meta;
     }
 }
+
+/**
+ * A Pages rule refused the request (`E_PAGE_*`, `E_PAGES_LIMIT`): page not found (404), never
+ * published / trashed / still referenced (409), not publishable (422 + `issues`). Same envelope as
+ * {@link ComposerRuleException}; `meta` carries what the admin and the editor show (`references`,
+ * `issues`).
+ */
+export class PageRuleException extends DomainException {
+    constructor(code: string, message: string, status: number, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
+/**
+ * A page field was refused (`E_PAGE_SLUG_INVALID`, `E_PAGE_SLUG_TAKEN`, `E_PAGE_MEDIA_NOT_FOUND`),
+ * answered in the VineJS 422 shape so forms put the message on the field: `{ errors: [{ message,
+ * rule: <code>, field }] }`.
+ */
+export class PageFieldException extends Exception {
+    static status = 422;
+
+    constructor(
+        readonly rule: string,
+        readonly field: string,
+        message: string,
+        readonly meta?: Record<string, unknown>,
+    ) {
+        super(message, { status: 422, code: rule });
+    }
+
+    async handle(error: this, ctx: HttpContext) {
+        const item: Record<string, unknown> = { message: error.message, rule: error.rule, field: error.field };
+        if (error.meta) item.meta = error.meta;
+        return ctx.response.status(422).json({ errors: [item] });
+    }
+}

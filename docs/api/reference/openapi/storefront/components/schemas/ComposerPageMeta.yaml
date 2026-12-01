@@ -1,0 +1,10 @@
+title: ComposerPageMeta
+description: The page summary plus what the editor's hints and publish dialog read.
+allOf:
+    - $ref: "./ComposerPageSummary.yaml"
+    - type: object
+      required: [preset, seo, published_at]
+      properties:
+          preset: { type: [string, "null"], description: "The preset the page was created from (`terms`…)." }
+          seo: { $ref: "./PageSeo.yaml" }
+          published_at: { type: [string, "null"], format: date-time }

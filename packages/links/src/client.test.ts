@@ -24,7 +24,7 @@ describe("query strings", () => {
     it("search", () => {
         expect(searchQueryString({ q: " گوشی ", group: "all", parent: 4 })).toBe(`q=${encodeURIComponent("گوشی")}`);
         expect(searchQueryString({ q: "", group: "categories", parent: 4 })).toBe("kinds=category&parent=4");
-        expect(searchQueryString({ q: "", group: "pages", parent: null })).toBe("kinds=deals%2Cpage%2Csearch%2Cpath");
+        expect(searchQueryString({ q: "", group: "pages", parent: null })).toBe("kinds=deals%2Cpage%2Csearch%2Cpath%2Cshop_page");
     });
 
     it("resolve keeps entity refs only, deduped", () => {

@@ -338,6 +338,7 @@ function StorySection({ settings, section, context }: SectionArgs<undefined>) {
             link={sectionHref(settings.link, context.refs)}
             imageEnd={settings.layout === "image_end"}
             surface={toneClasses(settings.tone, "muted")}
+            imageSlot={Boolean(context.edit)}
             attrs={{
                 title: mark(context, section, "title"),
                 body: mark(context, section, "body"),

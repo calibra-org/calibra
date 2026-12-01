@@ -1,0 +1,27 @@
+title: AdminPageUpdate
+type: object
+description: >
+    Meta only (the body is edited in the Composer). A changed slug keeps the old one as a redirect.
+    English SEO is kept only while the page has an English title; `title.en: null` removes it.
+properties:
+    title:
+        type: object
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 120 }
+            en: { type: [string, "null"], maxLength: 120 }
+    slug: { type: string, minLength: 1, maxLength: 200 }
+    seo:
+        type: object
+        properties:
+            fa:
+                type: object
+                properties:
+                    title: { type: [string, "null"], maxLength: 120 }
+                    description: { type: [string, "null"], maxLength: 320 }
+            en:
+                type: object
+                properties:
+                    title: { type: [string, "null"], maxLength: 120 }
+                    description: { type: [string, "null"], maxLength: 320 }
+    noindex: { type: boolean }
+    og_image_id: { type: [integer, "null"] }

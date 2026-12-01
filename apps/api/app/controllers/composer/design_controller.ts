@@ -1,6 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { defaultDesign, normalizeDesign, validateDocument } from "@raayti/composer";
-import type { DesignDocument } from "@raayti/composer";
+import { defaultDesign, linkRefKeys, normalizeDesign, validateDocument } from "@calibra/composer";
+import type { DesignDocument } from "@calibra/composer";
 import vine from "@vinejs/vine";
 
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
@@ -80,8 +80,10 @@ export default class ComposerDesignController {
         await requireLock(ctx, template);
         const design = await loadDraft(template, manifest, shopName, Number(user.id), true);
         assertRevision(ctx, design, baseRevision);
-        const { document, warnings } = await validateSubmitted(ctx, input, manifest);
         const before = draftDocument(design, manifest);
+        const { document, warnings } = await validateSubmitted(ctx, input, manifest, {
+            tolerateMissingLinks: linkRefKeys(before),
+        });
         const changed = await writeDraft(design, document, Number(user.id));
         if (changed) {
             await auditComposer(ctx, "composer.draft.save", design.id, {
@@ -136,7 +138,8 @@ export default class ComposerDesignController {
         const design = await loadDraft(template, manifest, shopName, Number(user.id), true);
         assertRevision(ctx, design, baseRevision);
         /** Re-validated: a referenced image or collection may have gone since the last save. */
-        const { document } = await validateSubmitted(ctx, draftDocument(design, manifest), manifest);
+        const draft = draftDocument(design, manifest);
+        const { document } = await validateSubmitted(ctx, draft, manifest, { tolerateMissingLinks: linkRefKeys(draft) });
         const version = await publishDocument(design, document, Number(user.id), { source: "publish", note: note ?? null });
         if (!version) {
             const current = await publishedVersion(design);

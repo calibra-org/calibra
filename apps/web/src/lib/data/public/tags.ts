@@ -19,10 +19,16 @@ export type TagKind =
     | "deals"
     | "collections"
     | "banners"
-    | "shipping";
+    | "shipping"
+    /** The content page index (slugs, old slugs, liveness): busted on a slug or visibility change. */
+    | "pages"
+    /** The refs embedded in content page bodies (taxonomy, collections, media, linked pages, address). */
+    | "pagerefs"
+    /** The sitemap (live, indexable pages and their `lastmod`). */
+    | "sitemap";
 
-/** Kind tags scoped to one row (`t:{slug}:product:{id}`). */
-export type ScopedTagKind = "product" | "reviews";
+/** Kind tags scoped to one row (`t:{slug}:product:{id}`, `t:{slug}:page:{id}`: one content page). */
+export type ScopedTagKind = "product" | "reviews" | "page";
 
 /**
  * Added to an entry that must stay in the replica's own memory (a cached "no such slug"): the shared
@@ -67,10 +73,13 @@ const TAG_KINDS: ReadonlySet<string> = new Set<TagKind>([
     "collections",
     "banners",
     "shipping",
+    "pages",
+    "pagerefs",
+    "sitemap",
 ]);
 
 /** Every row-scoped kind; their ids are database ids (positive integers). */
-const SCOPED_TAG_KINDS: ReadonlySet<string> = new Set<ScopedTagKind>(["product", "reviews"]);
+const SCOPED_TAG_KINDS: ReadonlySet<string> = new Set<ScopedTagKind>(["product", "reviews", "page"]);
 
 /**
  * Whether `tag` is a tag of the shop `slug`: exactly `t:{slug}`, a known kind `t:{slug}:{kind}`, or a

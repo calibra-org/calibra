@@ -60,6 +60,21 @@ export const CacheTags = {
      * by writes that change a referenced entity's public face (collections, categories).
      */
     storefrontDesign: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:design`,
+    /**
+     * The content page index (`GET /storefront/pages/index`: live pages' slugs and old-slug
+     * redirects). Busted only when a slug or a page's liveness changes.
+     */
+    storefrontPageIndex: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pages`,
+    /** One live content page's payload (`GET /storefront/pages/{id}`): its body or its meta changed. */
+    storefrontPage: (tenantId: TenantId, pageId: number | bigint): string =>
+        `${tenantSegment(tenantId)}:storefront:page:${String(pageId)}`,
+    /**
+     * Every content page payload: the refs embedded in page bodies (taxonomy, collections, media,
+     * linked pages) and the General settings address. Busted wherever `design` is busted for refs.
+     */
+    storefrontPageRefs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pagerefs`,
+    /** The sitemap data (`GET /storefront/pages/sitemap`): live, indexable pages and their lastmod. */
+    storefrontSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:sitemap`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
     /**
      * Audience report reads (`/api/v1/admin/reports/audience*`). Busted by the `audience-rollup`
@@ -207,6 +222,13 @@ export const CacheKeys = {
         /** The published Composer design of a template with its references resolved, per locale. */
         design: (tenantId: TenantId, template: string, locale: string): string =>
             `${tenantSegment(tenantId)}:storefront:design:${template}:${locale}`,
+        /** The content page index (live slugs + old-slug redirects), locale-free. */
+        pageIndex: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pages:index`,
+        /** One live content page's payload in `locale`. */
+        page: (tenantId: TenantId, pageId: number, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:pages:page:${pageId}:${locale}`,
+        /** The sitemap data, locale-free. */
+        pageSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pages:sitemap`,
     },
     admin: {
         topProducts: (tenantId: TenantId, days: number, limit: number, locale: string): string =>

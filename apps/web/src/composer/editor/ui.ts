@@ -4,7 +4,7 @@
  * place.
  */
 export { Button, IconButton } from "#/templates/bazaar/ui/button";
-export { Switch, RadioGroup } from "#/templates/bazaar/ui/controls";
+export { Checkbox, Switch, RadioGroup } from "#/templates/bazaar/ui/controls";
 export { Skeleton } from "#/templates/bazaar/ui/feedback";
 export { Dialog } from "#/templates/bazaar/ui/dialog";
 export { Field, Input } from "#/templates/bazaar/ui/field";

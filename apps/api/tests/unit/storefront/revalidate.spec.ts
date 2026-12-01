@@ -53,6 +53,19 @@ test.group("Storefront revalidation — API tag → storefront tag mapping", () 
         );
     });
 
+    test("maps the content page tags: index, one page, embedded refs, the sitemap", ({ assert }) => {
+        const map = storefrontKindsByTenant([
+            CacheTags.storefrontPageIndex(4),
+            CacheTags.storefrontPage(4, 17),
+            CacheTags.storefrontPageRefs(4),
+            CacheTags.storefrontSitemap(4),
+        ]);
+        assert.sameMembers([...map.get("4")!], ["pages", "page:17", "pagerefs", "sitemap"]);
+        const tags = wireTags("electro", { purge: false, kinds: map.get("4")! }, 100);
+        assert.deepEqual(tags, ["t:electro:page:17", "t:electro:pagerefs", "t:electro:pages", "t:electro:sitemap"]);
+        for (const tag of tags) assert.isTrue(receiverAccepts("electro", tag), tag);
+    });
+
     test("never mixes tenants: each API tag lands under its own tenant id", ({ assert }) => {
         const map = storefrontKindsByTenant([CacheTags.catalogProduct(4, 1), CacheTags.catalogProduct(5, 2)]);
         assert.deepEqual([...map.get("4")!], ["product:1"]);

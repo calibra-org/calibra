@@ -1,0 +1,15 @@
+title: AdminPageCreate
+type: object
+required: [preset, title]
+properties:
+    preset: { type: string, enum: [blank, about, contact, faq, terms, privacy, returns, shipping, landing] }
+    title:
+        type: object
+        required: [fa]
+        properties:
+            fa: { type: string, minLength: 1, maxLength: 120 }
+            en: { type: [string, "null"], maxLength: 120, description: "Seeds English copy too." }
+    slug:
+        type: [string, "null"]
+        maxLength: 200
+        description: Normalized server-side; omitted = the preset's slug or one from the title.

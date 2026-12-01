@@ -1,6 +1,7 @@
 "use client";
 
-import type { Hint } from "@raayti/composer";
+import type { Hint } from "@calibra/composer";
+import { useLocale } from "next-intl";
 import {
     createContext,
     type ReactNode,
@@ -12,6 +13,7 @@ import {
     useSyncExternalStore,
 } from "react";
 
+import { contentPageHints, contentPageMeta } from "../pages-ui/page-hints";
 import { useEditor } from "../state/context";
 import { same } from "../state/delta";
 
@@ -102,12 +104,22 @@ export function HintsProvider({ children }: { children: ReactNode }) {
     const manifest = useEditor((s) => s.manifest);
     const page = useEditor((s) => s.page);
     const warnings = useEditor((s) => s.warnings);
+    const pageTarget = useEditor((s) => s.pageTarget);
+    const pages = useEditor((s) => s.pages);
+    const locale = useLocale();
     const [store] = useState(createHintsStore);
     const [dismissed, setDismissed] = useState<Set<string>>(() => (typeof window === "undefined" ? new Set() : readDismissed()));
 
     useEffect(
-        () => whenIdle(() => store.set(collectHints(doc, manifest, page, warnings, dismissed)), 400),
-        [store, doc, manifest, page, warnings, dismissed],
+        () =>
+            whenIdle(() => {
+                const extra = {
+                    contentPage: pageTarget ? contentPageMeta(pageTarget) : undefined,
+                    hints: contentPageHints({ doc, manifest, pageTarget, pages, locale }),
+                };
+                store.set(collectHints(doc, manifest, page, warnings, dismissed, extra));
+            }, 400),
+        [store, doc, manifest, page, warnings, dismissed, pageTarget, pages, locale],
     );
 
     const dismiss = useCallback((sectionId: string | null, hint: Hint) => {
