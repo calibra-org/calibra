@@ -54,6 +54,11 @@ const slugs = new Map<string, string>();
  * The shop slug for a tenant id, read on the control-plane connection (the `tenants` table is
  * global; this runs after commit, outside any tenant transaction). `null` when the tenant is gone.
  */
+/** Forget memoised slugs (specs reuse tenant ids across files with different slugs). */
+export function clearTenantSlugs(): void {
+    slugs.clear();
+}
+
 export async function slugForTenant(tenantId: string | number | bigint): Promise<string | null> {
     const key = String(tenantId);
     const known = slugs.get(key);

@@ -5392,7 +5392,32 @@
     "PanelKit": {
         "close": "Close",
         "increment": "Increment",
-        "decrement": "Decrement"
+        "decrement": "Decrement",
+        "datePicker": {
+            "pickDate": "Pick a date",
+            "pickDateTime": "Pick a date and time",
+            "pickTime": "Pick a time",
+            "previousMonth": "Previous month",
+            "nextMonth": "Next month",
+            "clear": "Clear",
+            "cancel": "Cancel",
+            "apply": "Apply",
+            "time": "Time (24-hour)",
+            "hour": "Hour",
+            "minute": "Minute",
+            "timePlaceholder": "e.g. 14:30",
+            "invalidTime": "Type a 24-hour time, like 09:00 or 14:30.",
+            "endOfDay": "End of day (24:00)",
+            "nothingPicked": "Nothing picked yet",
+            "tehranTime": "Tehran time",
+            "preset": {
+                "now": "Now",
+                "today": "Today",
+                "tomorrow": "Tomorrow",
+                "next_week": "In a week",
+                "end_of_month": "End of month"
+            }
+        }
     },
     "Command": {
         "title": "Command palette",

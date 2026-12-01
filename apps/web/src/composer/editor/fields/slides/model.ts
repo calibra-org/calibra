@@ -2,8 +2,8 @@ import { checkPlainText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS
 
 /**
  * The slides editor's pure rules (tested in `model.test.ts`): building, ordering and patching slides,
- * the per-slide copy limits, the file checks before an upload, the schedule's local-time round trip
- * and adoption of a legacy placement. Every value it produces passes the package validator, so a
+ * the per-slide copy limits, the file checks before an upload, the schedule's window rule and
+ * adoption of a legacy placement. Every value it produces passes the package validator, so a
  * dispatched change is never refused for a shape the editor itself made.
  */
 
@@ -83,36 +83,8 @@ export function removeSlide(slides: readonly Slide[], id: string): Slide[] {
     return slides.filter((slide) => slide.id !== id);
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** ISO instant → the `datetime-local` input's value in the browser's zone (`""` when unset). */
-export function toLocalInput(iso: string | null | undefined): string {
-    if (!iso) return "";
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return "";
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** The `datetime-local` value (browser zone) → ISO instant, `null` when empty or invalid. */
-export function fromLocalInput(value: string): string | null {
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-/** Whether a window is acceptable: the end, when both are set, is after the start. */
-export function windowProblem(start: string | null | undefined, end: string | null | undefined): "order" | null {
-    if (!start || !end) return null;
-    return Date.parse(end) <= Date.parse(start) ? "order" : null;
-}
-
-/** The date in the shop's calendar for the schedule summary (Jalali for Persian). */
-export function scheduleLabel(iso: string, locale: string): string {
-    const tag = locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB";
-    return new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(
-        new Date(iso),
-    );
-}
+/** Whether a window is acceptable: the end, when both are set, is after the start (the shared picker rule). */
+export { windowProblem } from "@calibra/shared/date-time";
 
 /** A legacy placement's slides as this field takes them: capped at the field's maximum. */
 export function adoptable(slides: readonly Slide[], field: Pick<SlidesField, "max" | "fields">): Slide[] {

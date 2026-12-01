@@ -53,6 +53,10 @@
         "./composer-target": {
             "types": "./src/composer-target.ts",
             "import": "./src/composer-target.ts"
+        },
+        "./date-time": {
+            "types": "./src/date-time.ts",
+            "import": "./src/date-time.ts"
         }
     },
     "scripts": {

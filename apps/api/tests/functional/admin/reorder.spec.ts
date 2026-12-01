@@ -49,7 +49,7 @@ async function ensureForeignTenant(): Promise<void> {
             updated_at: now,
         })
         .onConflict("id")
-        .ignore();
+        .merge(["slug", "name", "template_key", "status"]);
 }
 
 /** Inserts a row owned by the foreign tenant (bypassing RLS) and returns its id. */

@@ -1,11 +1,12 @@
 "use client";
 
+import { TimePicker } from "@calibra/panel-kit/date-picker";
 import { formatDeliveryDay, formatDeliveryRange } from "@calibra/shared/delivery-estimate";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
+import { Button } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -14,7 +15,7 @@ import { ProviderLogo } from "#/components/ui/provider-logo";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { CalendarDays, X } from "#/icons";
+import { CalendarDays } from "#/icons";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import {
     type AdminShippingEstimatePreviewInput,
@@ -302,26 +303,12 @@ export function ShippingMethodDialog({
                             </div>
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor={`${formId}-cutoff`}>{t("cutoff")}</Label>
-                                <div className="flex items-center gap-1">
-                                    <Input
-                                        id={`${formId}-cutoff`}
-                                        type="time"
-                                        dir="ltr"
-                                        value={draft.cutoff ?? ""}
-                                        onChange={(e) => patch({ cutoff: e.target.value === "" ? null : e.target.value })}
-                                    />
-                                    {draft.cutoff !== null ? (
-                                        <IconButton
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            aria-label={t("clearCutoff")}
-                                            onClick={() => patch({ cutoff: null })}
-                                        >
-                                            <X aria-hidden="true" />
-                                        </IconButton>
-                                    ) : null}
-                                </div>
+                                <TimePicker
+                                    id={`${formId}-cutoff`}
+                                    label={t("cutoff")}
+                                    value={draft.cutoff}
+                                    onChange={(next) => patch({ cutoff: next })}
+                                />
                                 <span className="text-muted-foreground text-xs">{t("cutoffHelp")}</span>
                             </div>
                             {draft.mode === "carrier" ? (
