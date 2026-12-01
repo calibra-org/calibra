@@ -5591,6 +5591,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload or replace the signed-in admin's profile photo
+         * @description Single-file multipart upload; the form field name is `avatar`. Accepts JPEG, PNG or WebP (by the decoded content, not the claimed type) up to 5 MB. The image is auto-rotated, stripped of all metadata, center-cropped to a square and stored as 64 / 128 / 256 px WebP renditions in the media bucket under `tenants/{tenantId}/media/avatars/{userId}/`. The previous photo's objects are deleted. Records an `admin.profile.avatar_added` or `admin.profile.avatar_replaced` audit row. A missing file, another format, or a larger file returns 422 with `field: "avatar"`.
+         */
+        post: operations["adminProfileAvatarUpload"];
+        /**
+         * Remove the signed-in admin's profile photo
+         * @description Clears the photo (the panels fall back to initials) and deletes its objects from the media bucket, recording an `admin.profile.avatar_removed` audit row. Removing when there is no photo is a no-op that returns the profile unchanged.
+         */
+        delete: operations["adminProfileAvatarRemove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shop": {
         parameters: {
             query?: never;
@@ -9849,6 +9873,27 @@ export interface components {
             }[];
         };
         /**
+         * AdminAvatar
+         * @description A user's profile photo as three square WebP renditions in the media bucket (public, immutable URLs). Pick the one closest to the rendered size times the device pixel ratio.
+         */
+        AdminAvatar: {
+            /**
+             * Format: uri
+             * @description 64 × 64 px.
+             */
+            small: string;
+            /**
+             * Format: uri
+             * @description 128 × 128 px.
+             */
+            medium: string;
+            /**
+             * Format: uri
+             * @description 256 × 256 px.
+             */
+            large: string;
+        };
+        /**
          * AdminProfile
          * @description The signed-in shop admin's own profile — matches `AdminProfileTransformer.toObject()`. The password hash is never picked.
          */
@@ -9862,6 +9907,8 @@ export interface components {
             /** @enum {string} */
             locale: "fa" | "en";
             role: string;
+            /** @description The profile photo, or `null` when none is set (show initials). */
+            avatar: components["schemas"]["AdminAvatar"] | null;
             /** Format: date-time */
             last_login_at: string | null;
             /** Format: date-time */
@@ -19150,6 +19197,72 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminProfileAvatarUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The photo (JPEG, PNG or WebP, at most 5 MB).
+                     */
+                    avatar: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The profile with its new photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminProfileAvatarRemove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile without a photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     adminShopShow: {
