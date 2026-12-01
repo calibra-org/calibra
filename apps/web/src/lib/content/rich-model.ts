@@ -38,11 +38,17 @@ export function richToc(doc: RichDoc, prefix: string): TocEntry[] {
     );
 }
 
-/** Whether a block has anything to show (empty paragraphs and headings are skipped when rendering). */
+/** Whether a block has text (empty paragraphs and headings are skipped when rendering; a divider has none). */
 export function blockHasText(block: RichBlock): boolean {
     if ("text" in block) return block.text.trim() !== "";
     if ("runs" in block) return runsHaveText(block.runs);
-    return block.items.some(runsHaveText);
+    if ("items" in block) return block.items.some(runsHaveText);
+    return false;
+}
+
+/** Whether a block renders: a block with text, or a section divider. */
+export function blockShows(block: RichBlock): boolean {
+    return block.t === "hr" || blockHasText(block);
 }
 
 function runsHaveText(runs: readonly RichRun[]): boolean {

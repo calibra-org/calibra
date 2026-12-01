@@ -143,7 +143,8 @@
         "pageSetting": "Change {field}",
         "discard": "Discard draft",
         "unsaved": "Unsaved step",
-        "translate": "Translate {name}"
+        "translate": "Translate {name}",
+        "richText": "Edit text of {name}"
     },
     "toast": {
         "removed": "{name} deleted",
@@ -208,24 +209,10 @@
             "removed": "Question removed"
         },
         "rich": {
-            "help": "Each row is a heading, a paragraph, a quote or a list (one item per line). Drag rows to reorder them",
-            "empty": "Nothing written yet: start with the buttons below",
-            "move": "Move {type}",
-            "remove": "Remove this row",
-            "listPlaceholder": "One item per line",
-            "types": {
-                "h2": "Heading",
-                "h3": "Subheading",
-                "p": "Paragraph",
-                "quote": "Quote",
-                "ul": "Bulleted list",
-                "ol": "Numbered list"
-            },
-            "add": {
-                "h2": "Heading",
-                "p": "Paragraph",
-                "ul": "List"
-            }
+            "help": "Write on the page itself: click the text. Type / for headings, lists, quotes and dividers; select words for bold, italic and links.",
+            "empty": "Nothing written in this language yet",
+            "stats": "{words, number} words · {chars, number} of {max, number} characters",
+            "editOnPage": "Write on the page"
         },
         "iconItemMove": "Move “{name}”",
         "iconItemEdit": "Edit “{name}”",
@@ -601,5 +588,32 @@
             "download": "Download changes",
             "home": "Go to the home page"
         }
+    },
+    "rich": {
+        "label": "Text",
+        "placeholderEmpty": "Start writing… type / for headings, lists and more",
+        "placeholderLine": "Type / for blocks",
+        "toolbar": "Text formatting",
+        "bold": "Bold (Ctrl+B)",
+        "italic": "Italic (Ctrl+I)",
+        "link": "Link (Ctrl+K)",
+        "addBlock": "Add a block",
+        "menuTitle": "Blocks",
+        "menuEmpty": "No matching block",
+        "blocks": {
+            "p": "Text",
+            "h2": "Heading",
+            "h3": "Subheading",
+            "ul": "Bulleted list",
+            "ol": "Numbered list",
+            "quote": "Quote",
+            "hr": "Divider"
+        },
+        "counts": "{words} words · {chars}/{max}",
+        "done": "Done",
+        "doneHint": "Finish writing (Esc)",
+        "fallbackNote": "English shoppers see the Persian text until you write this one",
+        "linkTitle": "Link the selected text",
+        "removeLink": "Remove link"
     }
 }

@@ -16,6 +16,7 @@ import {
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
 import { refIds, resolveRefs } from "#services/composer/ref_resolver";
+import { untrimmedBody } from "#services/composer/untrimmed_body";
 import { deletedAdminsById } from "#services/deleted_admins";
 import {
     assertPageRevision,
@@ -126,7 +127,9 @@ export default class ComposerPagesController {
      */
     async update(ctx: HttpContext) {
         const { user } = editorOf(ctx);
-        const { base_revision: baseRevision, document: input } = await ctx.request.validateUsing(pageDraftWriteValidator);
+        const { base_revision: baseRevision, document: input } = await ctx.request.validateUsing(pageDraftWriteValidator, {
+            data: untrimmedBody(ctx),
+        });
         const { template, manifest, shopName } = await composableTemplate(ctx);
         await requireLock(ctx, template);
         const page = await findEditablePage(ctx, ctx.params.id, { lock: true });

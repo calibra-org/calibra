@@ -49,6 +49,31 @@ export interface PatchAttr {
 }
 
 /**
+ * A formatted text (`rich_text`) as a patch carries it: the setting's whole stored value (one
+ * structured document per language, never markup; `null`: cleared). The frame shows its own
+ * language's document in place.
+ */
+export interface PatchRich {
+    key: string;
+    value: Record<string, unknown> | null;
+}
+
+/** One formatted text the merchant may write in place (`<section id>:<field>`) and its caps per language. */
+export interface RichRule {
+    key: string;
+    maxBlocks: number;
+    maxChars: number;
+}
+
+/** A box in the frame's viewport (CSS pixels of the frame). */
+export interface FrameBox {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+}
+
+/**
  * The shell's optimistic view of the page, applied by the frame without a server render: a zone's
  * section order (sections missing from it are removed), per-device visibility, inline texts
  * (`<section id>:<field>`) and attribute-mirrored settings. Each part is the full current value of
@@ -60,6 +85,7 @@ export interface FramePatch {
     hidden?: { id: string; mobile: boolean; desktop: boolean }[];
     texts?: PatchText[];
     attrs?: PatchAttr[];
+    riches?: PatchRich[];
 }
 
 /** Frame → shell. */
@@ -74,6 +100,25 @@ export type FrameMessage =
     /** `id: null` = the merchant clicked empty space or pressed Esc in the frame: clear the selection. */
     | { kind: "select"; id: string | null }
     | { kind: "text-commit"; id: string; field: string; locale: string; value: string }
+    /**
+     * A formatted text written in place: one language's structured document (`RichDoc` JSON, `null`
+     * when emptied). The shell checks it with the package's rules before it becomes a draft change.
+     */
+    | {
+          kind: "rich-commit";
+          id: string;
+          field: string;
+          locale: string;
+          doc: Record<string, unknown> | null;
+          /** This change is an undo step of its own (a paste, a block or format change), not more typing. */
+          boundary?: boolean;
+      }
+    /** Undo / redo pressed while writing in place: the shell's history owns every step. */
+    | { kind: "rich-history"; action: "undo" | "redo" }
+    /** The writer asks for the link picker for its selection (`box`: where, in the frame's viewport). */
+    | { kind: "rich-link"; key: string; box: FrameBox; link: unknown }
+    /** Which formatted text is being written in place (`null`: none). */
+    | { kind: "rich-editing"; key: string | null }
     | { kind: "navigate-blocked"; href: string };
 
 /** Shell → frame. */
@@ -89,7 +134,19 @@ export type ShellMessage =
     | { kind: "slide"; id: string; index: number }
     | { kind: "refresh" }
     | { kind: "device"; device: "mobile" | "desktop" }
-    | { kind: "text-rules"; rules: TextRule[] };
+    | { kind: "text-rules"; rules: TextRule[] }
+    | { kind: "rich-rules"; rules: RichRule[] }
+    /** The link picker's answer for the writer's selection: a link, a removal, or nothing (closed). */
+    | {
+          kind: "rich-link-set";
+          key: string;
+          action: "set" | "remove" | "cancel";
+          link?: Record<string, unknown>;
+          /** The target's name: the link text when nothing was selected. */
+          label?: string;
+      }
+    /** Start writing a formatted text in place (the settings panel's "Edit on the page"). */
+    | { kind: "rich-focus"; key: string };
 
 const CHANNEL = "calibra-composer";
 
@@ -133,9 +190,28 @@ function isPatchAttr(value: unknown): value is PatchAttr {
     return isRecord(value) && isString(value.id) && isString(value.key) && SETTING_KEY.test(value.key) && isString(value.value);
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => isRecord(value) && !Array.isArray(value);
+
+function isPatchRich(value: unknown): value is PatchRich {
+    return isRecord(value) && isString(value.key) && (value.value === null || isObject(value.value));
+}
+
+function isRichRule(value: unknown): value is RichRule {
+    return (
+        isRecord(value) &&
+        isString(value.key) &&
+        Number.isInteger(value.maxBlocks) &&
+        (value.maxBlocks as number) > 0 &&
+        Number.isInteger(value.maxChars) &&
+        (value.maxChars as number) > 0
+    );
+}
+
+const isBox = (value: unknown): value is FrameBox => isRecord(value) && BOX_KEYS.every((key) => typeof value[key] === "number");
+
 function isPatch(value: unknown): value is FramePatch {
     if (!isRecord(value)) return false;
-    const { orders, hidden, texts, attrs } = value;
+    const { orders, hidden, texts, attrs, riches } = value;
     const ordersOk =
         orders === undefined ||
         (Array.isArray(orders) && orders.every((order) => isRecord(order) && isString(order.zone) && isIds(order.ids)));
@@ -151,7 +227,8 @@ function isPatch(value: unknown): value is FramePatch {
             ));
     const textsOk = texts === undefined || (Array.isArray(texts) && texts.every(isPatchText));
     const attrsOk = attrs === undefined || (Array.isArray(attrs) && attrs.every(isPatchAttr));
-    return ordersOk && hiddenOk && textsOk && attrsOk;
+    const richesOk = riches === undefined || (Array.isArray(riches) && riches.every(isPatchRich));
+    return ordersOk && hiddenOk && textsOk && attrsOk && richesOk;
 }
 
 function isRect(value: unknown): value is SectionRect {
@@ -187,6 +264,20 @@ export function parseFrameMessage(data: unknown): FrameMessage | null {
             return isString(m.id) && isString(m.field) && isString(m.locale) && isString(m.value) ? (m as FrameMessage) : null;
         case "navigate-blocked":
             return isString(m.href) ? (m as FrameMessage) : null;
+        case "rich-commit":
+            return isString(m.id) &&
+                isString(m.field) &&
+                isString(m.locale) &&
+                (m.doc === null || isObject(m.doc)) &&
+                (m.boundary === undefined || typeof m.boundary === "boolean")
+                ? (m as FrameMessage)
+                : null;
+        case "rich-history":
+            return m.action === "undo" || m.action === "redo" ? (m as FrameMessage) : null;
+        case "rich-link":
+            return isString(m.key) && isBox(m.box) ? (m as FrameMessage) : null;
+        case "rich-editing":
+            return m.key === null || isString(m.key) ? (m as FrameMessage) : null;
         default:
             return null;
     }
@@ -217,6 +308,17 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
             return m.device === "mobile" || m.device === "desktop" ? (m as ShellMessage) : null;
         case "text-rules":
             return Array.isArray(m.rules) && m.rules.every(isTextRule) ? (m as ShellMessage) : null;
+        case "rich-rules":
+            return Array.isArray(m.rules) && m.rules.every(isRichRule) ? (m as ShellMessage) : null;
+        case "rich-link-set":
+            return isString(m.key) &&
+                (m.action === "set" || m.action === "remove" || m.action === "cancel") &&
+                (m.action !== "set" || isObject(m.link)) &&
+                (m.label === undefined || isString(m.label))
+                ? (m as ShellMessage)
+                : null;
+        case "rich-focus":
+            return isString(m.key) ? (m as ShellMessage) : null;
         default:
             return null;
     }
