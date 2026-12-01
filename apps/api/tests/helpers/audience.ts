@@ -1,7 +1,26 @@
 import db from "@adonisjs/lucid/services/db";
 import { randomUUID } from "node:crypto";
 
+import { storefrontConfig } from "#config/storefront";
+import { signRevalidateBody } from "#services/storefront_revalidate/signature";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
+
+/** The beacon secret the specs sign with (the storefront's `STOREFRONT_REVALIDATE_SECRET` in production). */
+export const BEACON_TEST_SECRET = "beacon-test-secret-0123456789abcdef0123";
+storefrontConfig.beacon.secret = BEACON_TEST_SECRET;
+
+/**
+ * A storefront beacon request (`POST /storefront/visits|vitals`) signed the way the storefront server
+ * signs it: `x-calibra-beacon: t=<now>,v1=HMAC(secret, t + "." + body)` over the exact JSON sent.
+ */
+export function signedBeacon<R extends { header(name: string, value: string): R; json(body: object): R }>(
+    request: R,
+    body: object,
+    secret: string = BEACON_TEST_SECRET,
+): R {
+    const raw = JSON.stringify(body);
+    return request.header("x-calibra-beacon", signRevalidateBody(raw, secret, Math.floor(Date.now() / 1000))).json(body);
+}
 
 /** One synthetic visit for the Audience specs (defaults: a guest's one-page mobile visit, now). */
 export interface SeedVisit {
@@ -79,6 +98,8 @@ export interface SeedVital {
     pageType?: string;
     device?: "mobile" | "tablet" | "desktop";
     occurredAt?: Date;
+    /** Defaults to a fresh visitor per sample. */
+    visitorHash?: string;
 }
 
 /** Insert raw vitals samples straight into `analytics_vitals` (admin connection, explicit tenant). */
@@ -90,6 +111,7 @@ export async function seedVitals(samples: SeedVital[]): Promise<void> {
         .insert(
             samples.map((s) => ({
                 tenant_id: s.tenantId ?? TEST_TENANT_ID,
+                visitor_hash: s.visitorHash ?? randomUUID().replaceAll("-", ""),
                 metric_id: `v6-${randomUUID()}`,
                 occurred_at: s.occurredAt ?? new Date(),
                 path: s.path ?? "/",

@@ -2,11 +2,12 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
-import { AUDIENCE_TZ } from "#services/audience/rollup";
+import { AUDIENCE_TZ, rollupAudience } from "#services/audience/rollup";
 import { visitorHash } from "#services/audience/visit_ingest";
 import { keepSample } from "#services/audience/vitals";
-import { resetVitalsRateCache, sampleDraw } from "#services/audience/vitals_ingest";
-import { clearAudience, seedVisits } from "#tests/helpers/audience";
+import { MAX_VITALS_PER_VISITOR_DAY, resetVitalsRateCache, sampleDraw } from "#services/audience/vitals_ingest";
+import { signRevalidateBody } from "#services/storefront_revalidate/signature";
+import { clearAudience, seedVisits, seedVitals, signedBeacon } from "#tests/helpers/audience";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const ENDPOINT = "/api/v1/storefront/vitals";
@@ -55,7 +56,7 @@ test.group("POST /api/v1/storefront/vitals — ingestion", (group) => {
     });
 
     test("stores each metric with the normalized path, page type and a server-derived rating", async ({ client, assert }) => {
-        const response = await client.post(ENDPOINT).json(batch());
+        const response = await signedBeacon(client.post(ENDPOINT), batch());
         response.assertStatus(204);
 
         const stored = await rows();
@@ -72,8 +73,8 @@ test.group("POST /api/v1/storefront/vitals — ingestion", (group) => {
     });
 
     test("a re-reported metric id updates its row instead of adding one", async ({ client, assert }) => {
-        await client.post(ENDPOINT).json(batch({}, [{ name: "INP", value: 120, id: "v6-2-inp", path: "/" }]));
-        await client.post(ENDPOINT).json(batch({}, [{ name: "INP", value: 640, id: "v6-2-inp", path: "/" }]));
+        await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "INP", value: 120, id: "v6-2-inp", path: "/" }]));
+        await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "INP", value: 640, id: "v6-2-inp", path: "/" }]));
         const stored = await rows();
         assert.lengthOf(stored, 1);
         assert.equal(Number(stored[0].value), 640);
@@ -82,16 +83,18 @@ test.group("POST /api/v1/storefront/vitals — ingestion", (group) => {
 
     test("links the visitor's open session", async ({ client, assert }) => {
         const [sessionId] = await seedVisits([{ visitorHash: visitorHash(TEST_TENANT_ID, VISITOR), paths: ["/"] }]);
-        await client.post(ENDPOINT).json(batch({}, [{ name: "FCP", value: 900, id: "v6-3-fcp", path: "/" }]));
+        await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "FCP", value: 900, id: "v6-3-fcp", path: "/" }]));
         const [row] = await rows();
         assert.equal(Number(row.session_id), sessionId);
     });
 
     test("bots and out-of-range values are dropped with a 204", async ({ client, assert }) => {
-        (await client.post(ENDPOINT).json(batch({ user_agent: "Googlebot/2.1 (+http://www.google.com/bot.html)" }))).assertStatus(
-            204,
-        );
-        (await client.post(ENDPOINT).json(batch({}, [{ name: "CLS", value: 80, id: "v6-4-cls", path: "/" }]))).assertStatus(204);
+        (
+            await signedBeacon(client.post(ENDPOINT), batch({ user_agent: "Googlebot/2.1 (+http://www.google.com/bot.html)" }))
+        ).assertStatus(204);
+        (
+            await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "CLS", value: 80, id: "v6-4-cls", path: "/" }]))
+        ).assertStatus(204);
         assert.lengthOf(await rows(), 0);
     });
 
@@ -102,16 +105,97 @@ test.group("POST /api/v1/storefront/vitals — ingestion", (group) => {
             .insert({ tenant_id: TEST_TENANT_ID, day: tehranToday(), dimension: "total", key: "", pageviews: 25_000 });
         const out = visitorFor(false);
         const kept = visitorFor(true);
-        (await client.post(ENDPOINT).json(batch({ visitor_id: out }))).assertStatus(204);
+        (await signedBeacon(client.post(ENDPOINT), batch({ visitor_id: out }))).assertStatus(204);
         assert.lengthOf(await rows(), 0);
-        (await client.post(ENDPOINT).json(batch({ visitor_id: kept }))).assertStatus(204);
+        (await signedBeacon(client.post(ENDPOINT), batch({ visitor_id: kept }))).assertStatus(204);
         assert.lengthOf(await rows(), 3);
     });
 
     test("rejects a malformed batch with 422", async ({ client }) => {
-        (await client.post(ENDPOINT).json(batch({ device: "watch" }))).assertStatus(422);
-        (await client.post(ENDPOINT).json(batch({}, []))).assertStatus(422);
-        (await client.post(ENDPOINT).json(batch({}, [{ name: "FID", value: 1, id: "x", path: "/" }]))).assertStatus(422);
-        (await client.post(ENDPOINT).json(batch({}, [{ name: "LCP", value: 1, id: "x", path: "no-slash" }]))).assertStatus(422);
+        (await signedBeacon(client.post(ENDPOINT), batch({ device: "watch" }))).assertStatus(422);
+        (await signedBeacon(client.post(ENDPOINT), batch({}, []))).assertStatus(422);
+        (await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "FID", value: 1, id: "x", path: "/" }]))).assertStatus(422);
+        (
+            await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "LCP", value: 1, id: "x", path: "no-slash" }]))
+        ).assertStatus(422);
+    });
+});
+
+test.group("POST /api/v1/storefront/vitals — only the storefront server (security review finding 5)", (group) => {
+    group.each.setup(async () => {
+        await clearAudience();
+        resetVitalsRateCache();
+    });
+
+    test("an unsigned, wrongly signed or stale beacon is refused and writes nothing", async ({ client, assert }) => {
+        (await client.post(ENDPOINT).json(batch())).assertStatus(401);
+        (await signedBeacon(client.post(ENDPOINT), batch(), "another-secret-0123456789abcdef0123456")).assertStatus(401);
+        const raw = JSON.stringify(batch());
+        const stale = signRevalidateBody(raw, "beacon-test-secret-0123456789abcdef0123", Math.floor(Date.now() / 1000) - 600);
+        (await client.post(ENDPOINT).header("x-calibra-beacon", stale).json(batch())).assertStatus(401);
+        const signedOther = signRevalidateBody(
+            JSON.stringify(batch({ device: "desktop" })),
+            "beacon-test-secret-0123456789abcdef0123",
+            Math.floor(Date.now() / 1000),
+        );
+        (await client.post(ENDPOINT).header("x-calibra-beacon", signedOther).json(batch())).assertStatus(401);
+        assert.lengthOf(await rows(), 0);
+    });
+
+    test("a batch without a user agent is not a browser's and is dropped", async ({ client, assert }) => {
+        const { user_agent: _ua, ...noUa } = batch();
+        (await signedBeacon(client.post(ENDPOINT), noUa)).assertStatus(204);
+        assert.lengthOf(await rows(), 0);
+    });
+
+    test("another visitor naming the same metric id gets its own row instead of overwriting", async ({ client, assert }) => {
+        const one = [{ name: "LCP", value: 100, id: "v6-same-lcp", path: "/" }];
+        await signedBeacon(client.post(ENDPOINT), batch({ visitor_id: "visitorAAAAAAAAAAAAAAAA" }, one));
+        await signedBeacon(
+            client.post(ENDPOINT),
+            batch({ visitor_id: "visitorBBBBBBBBBBBBBBBB" }, [{ ...one[0], value: 59_000 }]),
+        );
+        const stored = await rows();
+        assert.sameMembers(
+            stored.map((row) => Number(row.value)),
+            [100, 59_000],
+        );
+    });
+
+    test("one visitor cannot store more than the daily cap", async ({ client, assert }) => {
+        const hash = visitorHash(TEST_TENANT_ID, VISITOR);
+        await seedVitals(Array.from({ length: MAX_VITALS_PER_VISITOR_DAY - 1 }, () => ({ visitorHash: hash })));
+        (await signedBeacon(client.post(ENDPOINT), batch())).assertStatus(204);
+        assert.lengthOf(await rows(), MAX_VITALS_PER_VISITOR_DAY - 1);
+        (
+            await signedBeacon(client.post(ENDPOINT), batch({}, [{ name: "LCP", value: 1, id: "v6-last", path: "/" }]))
+        ).assertStatus(204);
+        assert.lengthOf(await rows(), MAX_VITALS_PER_VISITOR_DAY);
+    });
+
+    test("a path measured by a single visitor gets no per-page rollup key", async ({ assert }) => {
+        const today = tehranToday();
+        await seedVitals([
+            { path: "/product/real", pageType: "product", visitorHash: "a".repeat(32) },
+            { path: "/product/real", pageType: "product", visitorHash: "b".repeat(32) },
+            { path: "/product/attacker-made-up-1", pageType: "product", visitorHash: "c".repeat(32) },
+            { path: "/product/attacker-made-up-1", pageType: "product", visitorHash: "c".repeat(32) },
+        ]);
+        await rollupAudience(today, today, { tenantId: TEST_TENANT_ID });
+        const pages = await db
+            .connection("postgres_admin")
+            .from("analytics_vitals_daily")
+            .where({ tenant_id: TEST_TENANT_ID, dimension: "page" })
+            .distinct("key");
+        assert.deepEqual(
+            pages.map((row) => row.key),
+            ["/product/real"],
+        );
+        const types = await db
+            .connection("postgres_admin")
+            .from("analytics_vitals_daily")
+            .where({ tenant_id: TEST_TENANT_ID, dimension: "page_type", key: "product" })
+            .first();
+        assert.equal(Number(types.samples), 4);
     });
 });

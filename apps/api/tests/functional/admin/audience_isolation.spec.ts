@@ -151,6 +151,8 @@ test.group("Audience tenant isolation (calibra_app)", (group) => {
         const batch = (id: string) => ({
             visitorId: "sharedCookieAAAAAAAAAAA",
             device: "mobile" as const,
+            userAgent:
+                "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
             metrics: [{ name: "LCP" as const, value: 1800, id, path: "/" }],
         });
         await asTenant(TENANT_A, () => recordVitals(batch("v6-same-id")));

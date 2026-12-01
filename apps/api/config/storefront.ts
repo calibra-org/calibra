@@ -38,4 +38,12 @@ export const storefrontConfig = {
          */
         maxTagsPerRequest: 100,
     },
+    /**
+     * Audience beacons forwarded by the storefront server (`POST /storefront/visits`, `/vitals`) are
+     * signed with the same shared secret (`StorefrontBeaconMiddleware`); `null` refuses them all.
+     * Mutable: specs set a test secret.
+     */
+    beacon: {
+        secret: env.get("STOREFRONT_REVALIDATE_SECRET")?.trim() || null,
+    },
 };

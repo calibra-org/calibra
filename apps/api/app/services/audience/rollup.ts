@@ -30,6 +30,13 @@ export const VITALS_DAILY_RETENTION_DAYS = 395;
 export const VITALS_DIMENSIONS = ["total", "device", "page_type", "page", "device_page_type"] as const;
 
 /**
+ * A path gets its own `page` rollup row only once this many distinct visitors measured it that day.
+ * Paths come from the browser, so a single visitor cannot mint rollup keys with made-up paths; such
+ * samples still count towards every other dimension (security review finding 5).
+ */
+export const VITALS_PAGE_MIN_VISITORS = 2;
+
+/**
  * Every dimension the rollup writes, one `(dimension, key)` row per value per day. `total` (key
  * `''`) is the day's whole; `referrer` keys are `<category>:<name>`; `device_audience` keys are
  * `<device>:<guest|member>`. `page` rows come from raw pageviews; every other dimension describes
@@ -179,6 +186,7 @@ async function rollupVitalsDays(
         fromTs: from.toUTC().toISO()!,
         toTs: to.plus({ days: 1 }).toUTC().toISO()!,
         tz: AUDIENCE_TZ,
+        minPageVisitors: VITALS_PAGE_MIN_VISITORS,
     };
     if (tenantId !== undefined) params.tenantId = tenantId;
     const tenantFilter = tenantId === undefined ? "" : "AND tenant_id = :tenantId";
@@ -197,13 +205,21 @@ async function rollupVitalsDays(
              FROM analytics_vitals
              WHERE occurred_at >= :fromTs AND occurred_at < :toTs ${tenantFilter}
          ) v
+         LEFT JOIN (
+             SELECT tenant_id, (occurred_at AT TIME ZONE :tz)::date AS day, path
+             FROM analytics_vitals
+             WHERE occurred_at >= :fromTs AND occurred_at < :toTs ${tenantFilter}
+             GROUP BY 1, 2, 3
+             HAVING COUNT(DISTINCT visitor_hash) >= :minPageVisitors
+         ) seen ON seen.tenant_id = v.tenant_id AND seen.day = v.day AND seen.path = v.path
          CROSS JOIN LATERAL (VALUES
              ('total', ''),
              ('device', v.device),
              ('page_type', v.page_type),
-             ('page', v.path),
+             ('page', CASE WHEN seen.path IS NOT NULL THEN v.path END),
              ('device_page_type', v.device || ':' || v.page_type)
          ) AS d(dimension, key)
+         WHERE d.key IS NOT NULL
          GROUP BY v.tenant_id, v.day, v.metric, d.dimension, d.key`,
         params,
     );

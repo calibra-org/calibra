@@ -1,5 +1,7 @@
 import router from "@adonisjs/core/services/router";
 
+import { middleware } from "#start/kernel";
+
 const StorefrontTenantController = () => import("#controllers/storefront/tenant_controller");
 const CheckoutOptionsController = () => import("#controllers/storefront/checkout_options_controller");
 const StorefrontPlacementsController = () => import("#controllers/storefront/placements_controller");
@@ -15,7 +17,8 @@ router
         router.get("/shipping-estimate", [CheckoutOptionsController, "shippingEstimate"]).as("storefront.shipping_estimate");
         router.get("/payment-methods", [CheckoutOptionsController, "paymentMethods"]).as("storefront.payment_methods.index");
         router.get("/checkout-settings", [CheckoutOptionsController, "settings"]).as("storefront.checkout_settings.show");
-        router.post("/visits", [VisitsController, "store"]).as("storefront.visits.store");
-        router.post("/vitals", [VitalsController, "store"]).as("storefront.vitals.store");
+        /** Signed by the storefront server only (`StorefrontBeaconMiddleware`); Caddy refuses them on the public host. */
+        router.post("/visits", [VisitsController, "store"]).as("storefront.visits.store").use(middleware.storefrontBeacon());
+        router.post("/vitals", [VitalsController, "store"]).as("storefront.vitals.store").use(middleware.storefrontBeacon());
     })
     .prefix("/api/v1/storefront");

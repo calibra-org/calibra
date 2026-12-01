@@ -37,7 +37,16 @@ export interface VitalsBatchInput {
     at?: Date;
 }
 
-export type VitalsOutcome = { recorded: number; sampleRate: number } | { recorded: 0; reason: "bot" | "sampled_out" | "empty" };
+export type VitalsOutcome =
+    | { recorded: number; sampleRate: number }
+    | { recorded: 0; reason: "bot" | "sampled_out" | "empty" | "capped" };
+
+/**
+ * The most samples one visitor may store per Tehran day (≈ 50 page views × 5 metrics). A real
+ * shopper stays far below it; past it the batch is dropped, so one browser cannot flood a shop's
+ * Speed numbers.
+ */
+export const MAX_VITALS_PER_VISITOR_DAY = 250;
 
 /** Per-process cache of each shop's sampling rate: one PK lookup per shop per hour. */
 const RATE_TTL_MS = 60 * 60 * 1000;
@@ -90,11 +99,14 @@ function cleanTarget(target: string | null | undefined): string | null {
 
 /**
  * Record one batch. Drops bots and sampled-out visitors, de-duplicates the batch by metric id (the
- * last value wins), links the visitor's open session when there is one, and upserts the rows:
- * `ON CONFLICT (tenant_id, metric_id)` keeps the latest value for a metric the browser re-reported.
+ * last value wins), refuses a visitor past {@link MAX_VITALS_PER_VISITOR_DAY} samples today, links the
+ * visitor's open session when there is one, and upserts the rows: `ON CONFLICT (tenant_id,
+ * visitor_hash, metric_id)` keeps the latest value for a metric THIS visitor's browser re-reported
+ * (another visitor naming the same metric id gets its own row).
  */
 export async function recordVitals(input: VitalsBatchInput): Promise<VitalsOutcome> {
-    if (isBotUserAgent(input.userAgent)) return { recorded: 0, reason: "bot" };
+    /** The storefront always forwards the UA; a batch without one is not a browser's. */
+    if (!input.userAgent || isBotUserAgent(input.userAgent)) return { recorded: 0, reason: "bot" };
     const at = input.at ?? new Date();
     const tenantId = currentTenantId();
     const hash = visitorHash(tenantId, input.visitorId);
@@ -110,6 +122,13 @@ export async function recordVitals(input: VitalsBatchInput): Promise<VitalsOutco
     if (byId.size === 0) return { recorded: 0, reason: "empty" };
 
     const trx = currentTrx();
+    const dayStart = DateTime.fromJSDate(at, { zone: AUDIENCE_TZ }).startOf("day").toJSDate();
+    const stored = await trx.rawQuery<{ rows: Array<{ n: string | number }> }>(
+        `SELECT COUNT(*) AS n FROM analytics_vitals WHERE tenant_id = ? AND visitor_hash = ? AND occurred_at >= ?`,
+        [String(tenantId), hash, dayStart],
+    );
+    if (Number(stored.rows[0]?.n ?? 0) + byId.size > MAX_VITALS_PER_VISITOR_DAY) return { recorded: 0, reason: "capped" };
+
     const open = await trx.rawQuery<{ rows: Array<{ id: string | number }> }>(
         `SELECT id FROM analytics_sessions
          WHERE tenant_id = ? AND visitor_hash = ? AND last_seen_at >= ?
@@ -123,6 +142,7 @@ export async function recordVitals(input: VitalsBatchInput): Promise<VitalsOutco
         return {
             tenant_id: String(tenantId),
             session_id: sessionId,
+            visitor_hash: hash,
             metric_id: metric.id,
             occurred_at: at,
             path,
@@ -140,7 +160,7 @@ export async function recordVitals(input: VitalsBatchInput): Promise<VitalsOutco
     await trx
         .table("analytics_vitals")
         .insert(rows)
-        .onConflict(["tenant_id", "metric_id"])
+        .onConflict(["tenant_id", "visitor_hash", "metric_id"])
         .merge(["value", "rating", "target", "occurred_at"]);
 
     return { recorded: rows.length, sampleRate };

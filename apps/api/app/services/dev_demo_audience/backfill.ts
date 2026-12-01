@@ -326,6 +326,7 @@ const PAGE_FACTOR: Record<string, number> = { product: 1.2, home: 1.1, listing: 
 
 export interface PlannedVital {
     metricId: string;
+    visitorHash: string;
     occurredAt: Date;
     path: string;
     pageType: string;
@@ -363,6 +364,7 @@ export function planVitals(tenantId: number, sessions: PlannedSession[], now: Da
                 const value = metric === "CLS" ? Math.round(Math.min(raw, 3) * 10_000) / 10_000 : Math.round(raw);
                 out.push({
                     metricId: `demo-${session.visitorHash.slice(0, 13)}-${index}-${metric}-${at}`,
+                    visitorHash: session.visitorHash,
                     occurredAt: view.at,
                     path,
                     pageType,
@@ -482,6 +484,7 @@ export async function backfillShop(
         await admin.table("analytics_vitals").insert(
             vitals.slice(i, i + 2000).map((v) => ({
                 tenant_id: tenantId,
+                visitor_hash: v.visitorHash,
                 metric_id: v.metricId,
                 occurred_at: v.occurredAt,
                 path: v.path.slice(0, 255),

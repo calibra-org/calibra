@@ -46,4 +46,5 @@ export const middleware = router.named({
     cart: () => import("#middleware/cart_middleware"),
     idempotency: () => import("#middleware/idempotency_middleware"),
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),
+    storefrontBeacon: () => import("#middleware/storefront_beacon_middleware"),
 });
