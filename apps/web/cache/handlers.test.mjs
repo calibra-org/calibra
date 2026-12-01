@@ -461,6 +461,16 @@ describe("shared store guards (security review findings 1, 2, 7)", () => {
         assert.equal(await new CalibraRouteCache({}).get("/bazaar/electro/fa/product/nope"), null);
     });
 
+    test("a redirect render (3xx) stays local like a not-found one; a 200 is shared", async () => {
+        const a = new CalibraRouteCache({});
+        await a.set("/bazaar/electro/fa/pages/old", page("t:electro,t:electro:page:4", 301), {});
+        await a.set("/bazaar/electro/fa/pages/moved", page("t:electro,t:electro:page:4", 308), {});
+        assert.deepEqual(entryKeys(), []);
+        assert.equal((await a.get("/bazaar/electro/fa/pages/old")).value.status, 301);
+        await a.set("/bazaar/electro/fa/pages/4", page("t:electro,t:electro:page:4", 200), {});
+        assert.equal(entryKeys().length, 1);
+    });
+
     test("a loader entry tagged local-only (a cached 'no such slug') never reaches Redis", async () => {
         const handler = createUseCacheHandler({ namespace: "uc", shared: true });
         await handler.set("miss", pendingEntry("null", ["t:electro", "t:electro:catalog", LOCAL_ONLY_TAG], Date.now() - 5));

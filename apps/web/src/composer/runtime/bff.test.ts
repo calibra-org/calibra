@@ -8,6 +8,7 @@ import {
     forwardedQuery,
     jsonTooDeep,
     matchEditorRoute,
+    PAGE_JSON_LIMIT,
     publicOriginOf,
     readLimited,
 } from "./bff";
@@ -32,6 +33,27 @@ describe("editor BFF allowlist", () => {
         assert.equal(matchEditorRoute("POST", "sessions"), null);
         assert.equal(matchEditorRoute("GET", "../admin/staff"), null);
         assert.equal(matchEditorRoute("GET", "versions/1/../2"), null);
+    });
+
+    test("maps the content page routes with both ids and their own limits", () => {
+        assert.equal(matchEditorRoute("GET", "pages")?.upstream, "/api/v1/composer/pages");
+        assert.equal(matchEditorRoute("POST", "pages")?.route.limit, 2048);
+        assert.equal(matchEditorRoute("PUT", "pages/7/design")?.upstream, "/api/v1/composer/pages/7/design");
+        assert.equal(matchEditorRoute("PUT", "pages/7/design")?.route.limit, PAGE_JSON_LIMIT);
+        assert.equal(PAGE_JSON_LIMIT, 220 * 1024);
+        assert.equal(matchEditorRoute("POST", "pages/7/design/discard")?.route.limit, 4096);
+        assert.equal(matchEditorRoute("POST", "pages/7/publish")?.route.limit, 4096);
+        assert.equal(matchEditorRoute("DELETE", "pages/7/schedule")?.upstream, "/api/v1/composer/pages/7/schedule");
+        assert.equal(matchEditorRoute("GET", "pages/7/versions/12")?.upstream, "/api/v1/composer/pages/7/versions/12");
+        assert.equal(
+            matchEditorRoute("POST", "pages/7/versions/12/restore")?.upstream,
+            "/api/v1/composer/pages/7/versions/12/restore",
+        );
+        assert.deepEqual(matchEditorRoute("GET", "pages/7/versions")?.route.query, ["page", "limit", "sort[]", "filter[]"]);
+        assert.equal(matchEditorRoute("PUT", "pages/0/design"), null);
+        assert.equal(matchEditorRoute("PUT", "pages/07/design"), null);
+        assert.equal(matchEditorRoute("DELETE", "pages/7"), null);
+        assert.equal(matchEditorRoute("GET", "pages/7/../../design"), null);
     });
 
     test("writes must be same-origin fetches with the marker, the right type and size", () => {

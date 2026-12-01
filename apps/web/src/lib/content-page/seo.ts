@@ -1,0 +1,207 @@
+import { pageSlugPath } from "@calibra/links";
+import type { StorefrontSchemas } from "@calibra/sdk";
+
+type Schemas = StorefrontSchemas["schemas"];
+
+/**
+ * A content page's SEO, pure (docs/pages.md §7.2): metadata (title, description, self-canonical,
+ * hreflang, `noindex`, Open Graph), the JSON-LD graph, the shop's `/sitemap.xml` and `/robots.txt`.
+ * Both templates call these, so the two trees can never disagree on a URL.
+ */
+
+/** The page fields SEO reads (a `StorefrontPage` without its body). */
+export type SeoPage = Pick<Schemas["StorefrontPage"], "slug" | "title" | "seo" | "noindex" | "has_en" | "published_at">;
+
+/** What `generateMetadata` returns for a page (a subset of Next's `Metadata`, kept plain for tests). */
+export interface PageMetadata {
+    title: string | { absolute: string };
+    description?: string;
+    metadataBase?: URL;
+    alternates?: { canonical: string; languages: Record<string, string> };
+    robots?: { index: false; follow: true };
+    openGraph: { type: "website"; title: string; description?: string; url?: string; images?: { url: string }[] };
+}
+
+const DEFAULT_LOCALE = "fa";
+
+/** The visitor path of a page in a locale (`/pages/x`, `/en/pages/x`). */
+export function pagePath(slug: string, locale: string): string {
+    return `${locale === DEFAULT_LOCALE ? "" : `/${locale}`}${pageSlugPath(slug)}`;
+}
+
+/** The locale a page's CONTENT is shown in: English only when the page has English (else Persian). */
+export function contentLocale(page: Pick<SeoPage, "has_en">, locale: string): "fa" | "en" {
+    return locale === "en" && page.has_en ? "en" : "fa";
+}
+
+const text = (value: string | null | undefined) => (value?.trim() ? value.trim() : null);
+
+/** The page's title in a locale (English falls back to Persian). */
+export function pageTitleIn(page: Pick<SeoPage, "title">, locale: string): string {
+    return (locale === "en" ? text(page.title.en) : null) ?? text(page.title.fa) ?? "";
+}
+
+/**
+ * The page's metadata. The layouts already wrap titles as `"%s | {shop}"`, so the plain page title
+ * is returned (never a second suffix); the merchant's SEO title replaces the whole `<title>`
+ * (`{ absolute }`). The canonical is the page itself in the locale its content is in, so an English
+ * URL of a Persian-only page points search engines at the Persian one. Without the shop's origin
+ * (`baseUrl`) the canonical and the alternates are left out rather than guessed.
+ */
+export function pageMetadata(input: {
+    page: SeoPage;
+    locale: string;
+    /** The meta description when the merchant set none (`pageExcerpt`). */
+    excerpt: string;
+    baseUrl: string | null;
+    /** The Open Graph image: the page's own (its `og_image` resolved through `refs.media`), else the shop logo. */
+    image?: string | null;
+}): PageMetadata {
+    const { page, locale } = input;
+    const shown = contentLocale(page, locale);
+    const seo = page.seo[shown];
+    const plain = pageTitleIn(page, shown);
+    const override = text(seo?.title);
+    const description = text(seo?.description) ?? text(input.excerpt) ?? undefined;
+    const image = input.image ?? null;
+    const metadata: PageMetadata = {
+        title: override ? { absolute: override } : plain,
+        ...(description ? { description } : {}),
+        openGraph: {
+            type: "website",
+            title: override ?? plain,
+            ...(description ? { description } : {}),
+            ...(image ? { images: [{ url: image }] } : {}),
+        },
+    };
+    if (page.noindex) metadata.robots = { index: false, follow: true };
+    if (input.baseUrl) {
+        const languages: Record<string, string> = { fa: pagePath(page.slug, "fa") };
+        if (page.has_en) languages.en = pagePath(page.slug, "en");
+        languages["x-default"] = languages.fa!;
+        const canonical = pagePath(page.slug, shown);
+        metadata.metadataBase = new URL(input.baseUrl);
+        metadata.alternates = { canonical, languages };
+        metadata.openGraph.url = canonical;
+    }
+    return metadata;
+}
+
+/** Absolute URL of a path on the shop's origin. */
+function absolute(baseUrl: string, path: string): string {
+    return new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`).toString();
+}
+
+/**
+ * The page's JSON-LD: a `BreadcrumbList` (home › page) always, `FAQPage` when it answers questions,
+ * `ContactPage` with the shop's `Organization.contactPoint` when it shows contact details. Rendered
+ * only through `components/seo/json-ld.ts` (which escapes `<`).
+ */
+export function pageStructuredData(input: {
+    page: SeoPage;
+    locale: string;
+    baseUrl: string | null;
+    shopName: string;
+    homeLabel: string;
+    faq: { q: string; a: string }[];
+    contact: { phones: string[]; email: string | null } | null;
+}): Record<string, unknown>[] {
+    const { page, locale } = input;
+    const shown = contentLocale(page, locale);
+    const name = pageTitleIn(page, shown);
+    const url = (path: string) => (input.baseUrl ? absolute(input.baseUrl, path) : path);
+    const pageUrl = url(pagePath(page.slug, shown));
+    const out: Record<string, unknown>[] = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+                { "@type": "ListItem", position: 1, name: input.homeLabel, item: url(shown === "fa" ? "/" : "/en") },
+                { "@type": "ListItem", position: 2, name, item: pageUrl },
+            ],
+        },
+    ];
+    if (input.faq.length > 0) {
+        out.push({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            inLanguage: shown,
+            mainEntity: input.faq.map((entry) => ({
+                "@type": "Question",
+                name: entry.q,
+                acceptedAnswer: { "@type": "Answer", text: entry.a },
+            })),
+        });
+    }
+    if (input.contact) {
+        const points = [
+            ...input.contact.phones.map((telephone) => ({ "@type": "ContactPoint", contactType: "customer service", telephone })),
+            ...(input.contact.email
+                ? [{ "@type": "ContactPoint", contactType: "customer service", email: input.contact.email }]
+                : []),
+        ];
+        out.push({
+            "@context": "https://schema.org",
+            "@type": "ContactPage",
+            name,
+            url: pageUrl,
+            inLanguage: shown,
+            about: {
+                "@type": "Organization",
+                name: input.shopName,
+                ...(input.baseUrl ? { url: absolute(input.baseUrl, "/") } : {}),
+                ...(points.length > 0 ? { contactPoint: points } : {}),
+            },
+        });
+    }
+    return out;
+}
+
+/** XML text escaping (the five predefined entities). */
+function xml(value: string): string {
+    return value.replace(/[<>&'"]/g, (char) => `&${{ "<": "lt", ">": "gt", "&": "amp", "'": "apos", '"': "quot" }[char]};`);
+}
+
+/** The date part of an ISO instant (`lastmod`), or `null` when it is not a date. */
+function day(iso: string): string | null {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+}
+
+/**
+ * The shop's `/sitemap.xml`: the home page in Persian and English, then every live, indexable page
+ * (its Persian URL, plus the English one when it has English), absolute on the shop's origin.
+ * Catalog URLs are not listed yet (docs/pages.md, Later).
+ */
+export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"]): string {
+    const rows: { loc: string; lastmod: string | null }[] = [
+        { loc: absolute(sitemap.base_url, "/"), lastmod: null },
+        { loc: absolute(sitemap.base_url, "/en"), lastmod: null },
+    ];
+    for (const entry of sitemap.entries) {
+        const lastmod = day(entry.lastmod);
+        rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "fa")), lastmod });
+        if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "en")), lastmod });
+    }
+    const body = rows
+        .map((row) => `<url><loc>${xml(row.loc)}</loc>${row.lastmod ? `<lastmod>${row.lastmod}</lastmod>` : ""}</url>`)
+        .join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+/** The shop paths search engines should skip (personal, transactional or editor), in both locales where localized. */
+export const ROBOTS_DISALLOW = ["/cart", "/checkout", "/account", "/login", "/search"] as const;
+
+/** The shop's `/robots.txt`. */
+export function robotsTxt(baseUrl: string): string {
+    const lines = [
+        "User-agent: *",
+        "Allow: /",
+        ...ROBOTS_DISALLOW.flatMap((path) => [`Disallow: ${path}`, `Disallow: /en${path}`]),
+        "Disallow: /__editor",
+        "Disallow: /api",
+        "",
+        `Sitemap: ${absolute(baseUrl, "/sitemap.xml")}`,
+    ];
+    return `${lines.join("\n")}\n`;
+}

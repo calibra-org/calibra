@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { LocaleAlternate } from "#/components/layout/locale-alternate";
+import { JsonLd } from "#/components/seo/json-ld";
 import { Zone } from "#/composer/runtime/render-zone";
 import { pageSetting } from "#/composer/runtime/resolve-design";
 import type { ResolvedDesign } from "#/composer/runtime/types";
@@ -138,10 +139,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
             }}
         >
             <LocaleAlternate path={`/product/${product.id}`} />
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(model.jsonLd).replace(/</g, "\\u003c") }}
-            />
+            <JsonLd data={model.jsonLd} />
             <PdpToolbar tree={data.tree} name={name} />
 
             <Container as="section" className="pb-28 lg:pb-12">

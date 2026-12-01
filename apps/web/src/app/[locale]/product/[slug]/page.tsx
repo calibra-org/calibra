@@ -23,6 +23,7 @@ import { ShareButton } from "#/components/product/share-button";
 import { ShippingEstimateLine } from "#/components/product/shipping-estimate";
 import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
 import { RecordView } from "#/components/recently-viewed/record-view";
+import { JsonLd } from "#/components/seo/json-ld";
 import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
 import { Badge, Stars } from "#/components/ui/misc";
 import { HeartButton } from "#/components/wishlist/heart-button";
@@ -208,10 +209,7 @@ export default async function ProductPage({ params }: { params: Params }) {
     return (
         <article className="space-y-12">
             <LocaleAlternate path={`/product/${product.id}`} />
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-            />
+            <JsonLd data={jsonLd} />
             <div>
                 <Breadcrumbs items={trail} />
                 <ProductHero

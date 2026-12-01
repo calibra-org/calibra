@@ -1085,5 +1085,9 @@
         "estimateHowBody": "An estimate: the shop's handling time plus the carrier's transit time, excluding Fridays and public holidays.",
         "pdpEstimate": "Estimated delivery {range}",
         "pdpEstimateBy": "Estimated delivery {range} with {carrier}"
+    },
+    "ContentPage": {
+        "updated": "Last updated {date}",
+        "toc": "On this page"
     }
 }

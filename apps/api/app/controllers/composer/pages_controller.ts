@@ -28,6 +28,7 @@ import {
     writePageDraft,
 } from "#services/pages/page_design_service";
 import { auditPage, createPage, findEditablePage, liveHashes } from "#services/pages/page_service";
+import { businessAddress } from "#services/pages/published_pages";
 import { currentTenantId } from "#services/tenant_context";
 import { composerPageVersionsView } from "#table_views/composer/page_versions";
 import { toComposerPageMeta, toComposerPageSummary, toPageVersion } from "#transformers/pages_transformer";
@@ -96,7 +97,7 @@ export default class ComposerPagesController {
     private async draftPayload(ctx: HttpContext, page: ShopPage, document: PageDocument) {
         const { manifest } = await composableTemplate(ctx);
         const { refs } = validatePageDocument(document, manifest);
-        const liveHash = await liveHashOf(page);
+        const [liveHash, address] = await Promise.all([liveHashOf(page), businessAddress()]);
         return {
             page: toComposerPageMeta(page, liveHash),
             document,
@@ -104,6 +105,7 @@ export default class ComposerPagesController {
             revision: page.draftRevision,
             hash: page.draftHash,
             published_version_id: page.publishedVersionId === null ? null : Number(page.publishedVersionId),
+            business_address: address,
         };
     }
 

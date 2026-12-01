@@ -1,3 +1,4 @@
+import { formatDesignTarget, parseDesignTarget } from "@calibra/shared/composer-target";
 import { draftMode } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -8,9 +9,6 @@ import { continueTo, handoffFailed, type Interstitial } from "#/composer/runtime
 import { apiOrigin } from "#/lib/api";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
-
-/** Which editor page each handoff page opens on. */
-const PAGES = new Set(["home", "product", "listing"]);
 
 /** The `?locale=` / form field the admin passes: the editor's own interface language. */
 const LOCALES = new Set(["fa", "en"]);
@@ -67,8 +65,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
      * shopper's cache entry and never write one (the proxy honours it only next to the editor cookie).
      */
     (await draftMode()).enable();
-    const page = PAGES.has(exchanged.page) ? exchanged.page : "home";
-    const response = respond(continueTo(`/__editor?page=${page}`));
+    /** A fixed page or `page:<id>` (a content page); anything else opens the home page. */
+    const page = formatDesignTarget(parseDesignTarget(exchanged.page) ?? { kind: "fixed", key: "home" });
+    const response = respond(continueTo(`/__editor?page=${encodeURIComponent(page)}`));
     const secure = isSecureRequest(request.headers.get("x-forwarded-proto"));
     const { name, ...attributes } = editorCookie(secure);
     response.cookies.set(name, exchanged.session_token, attributes);

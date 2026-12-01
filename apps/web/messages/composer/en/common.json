@@ -3,7 +3,8 @@
         "home": "Home",
         "product": "Product page",
         "listing": "Listing & category",
-        "site": "Every page (footer)"
+        "site": "Every page (footer)",
+        "content": "Your page"
     },
     "zones": {
         "header": "Header",
@@ -81,7 +82,15 @@
     "hints": {
         "hidden_everywhere": "Nobody sees this section",
         "hero_first": "The hero works best at the top",
-        "page_too_long": "A very long page tires shoppers"
+        "page_too_long": "A very long page tires shoppers",
+        "empty_page": "This page has no sections yet: start with \"Add a section\"",
+        "legal_review": "This text is a template, not final legal copy. Match it to how your shop really works before you publish, and have it reviewed if you need to",
+        "missing_seo_description": "No SEO description: search engines will show part of the page's text instead. Write one in the page settings",
+        "placeholder_left": "A blank \"⟦…⟧\" is still here: fill it in before you publish",
+        "path_link_to_page": "This link goes to the address {path}. Link it to the page \"{title}\" so it survives a rename",
+        "legal_page_not_linked": "\"{title}\" is published, but no link in your footer points to it",
+        "link_unpublished": "This link points to a hidden or deleted page, so shoppers don't see it",
+        "link_missing": "What this link pointed to no longer exists"
     },
     "shell": {
         "title": "Shop design",
