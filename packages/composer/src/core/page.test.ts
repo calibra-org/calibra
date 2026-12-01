@@ -12,6 +12,8 @@ import {
     linkRefKeys,
     mergeRefs,
     pageExcerpt,
+    pageHasLocaleContent,
+    pageShowsAddress,
     publishIssues,
     type RefMaps,
     splitPageComposition,
@@ -256,10 +258,56 @@ describe("derived text", () => {
     ]);
 
     it("pageExcerpt summarizes in the locale with Persian fallback, cut at a word", () => {
-        expect(pageExcerpt(doc, "en")).toBe("A short intro The main text of the page. A one پاسخ دو");
+        expect(pageExcerpt(doc, "en")).toBe("A short intro. The main text of the page. A one. پاسخ دو.");
         expect(pageExcerpt(doc, "fa", 20)).toMatch(/…$/);
         expect(Array.from(pageExcerpt(doc, "fa", 20)).length).toBeLessThanOrEqual(20);
         expect(pageExcerpt(pageOf([]), "fa")).toBe("");
+    });
+
+    it("pageExcerpt ends every line as a sentence (no run-on heading + text)", () => {
+        const lines = pageOf([
+            {
+                id: "s_rich_0002",
+                type: "bazaar.rich_text",
+                v: 1,
+                settings: {
+                    body: {
+                        fa: {
+                            v: 1,
+                            blocks: [
+                                { t: "h2", text: "درباره ما" },
+                                { t: "p", runs: [{ text: "ما فروشگاهی کوچک هستیم؟" }] },
+                            ],
+                        },
+                    },
+                },
+            },
+        ]);
+        expect(pageExcerpt(lines, "fa")).toBe("درباره ما. ما فروشگاهی کوچک هستیم؟");
+    });
+
+    it("pageHasLocaleContent needs copy of a shown section in that language", () => {
+        expect(pageHasLocaleContent(doc, "en")).toBe(true);
+        expect(pageHasLocaleContent(pageOf([rich("s_rich_0001", "فقط فارسی")]), "en")).toBe(false);
+        expect(pageHasLocaleContent(pageOf([heading("s_heading1", { intro: { fa: "x", en: "  " } })]), "en")).toBe(false);
+        const hiddenEn = { ...rich("s_rich_0001", "فارسی", "English"), hidden: { mobile: true, desktop: true } };
+        expect(pageHasLocaleContent(pageOf([hiddenEn]), "en")).toBe(false);
+        expect(pageHasLocaleContent(null, "en")).toBe(false);
+    });
+
+    it("pageShowsAddress only for a shown contact section that keeps the address on", () => {
+        const contact = (settings: Record<string, unknown>, hidden?: boolean): SectionInstance => ({
+            id: "s_contact_01",
+            type: "bazaar.contact_details",
+            v: 1,
+            settings,
+            ...(hidden ? { hidden: { mobile: true, desktop: true } } : {}),
+        });
+        expect(pageShowsAddress(pageOf([rich("s_rich_0001", "x")]))).toBe(false);
+        expect(pageShowsAddress(pageOf([contact({ show_address: true })]))).toBe(true);
+        expect(pageShowsAddress(pageOf([contact({})]))).toBe(true);
+        expect(pageShowsAddress(pageOf([contact({ show_address: false })]))).toBe(false);
+        expect(pageShowsAddress(pageOf([contact({ show_address: true }, true)]))).toBe(false);
     });
 
     it("faqEntries lists answered questions of shown FAQ sections", () => {

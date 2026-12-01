@@ -196,6 +196,22 @@ function baseType(type: string): string {
     return dot >= 0 ? type.slice(dot + 1) : type;
 }
 
+/** Punctuation that already ends a sentence (Latin and Persian). */
+const SENTENCE_END = /[.!?؟…:;؛]$/u;
+
+/**
+ * Lines (a heading, a paragraph, an answer) joined into running text, each ending in a full stop
+ * unless it already ends a sentence, so "About us" + "We are…" never reads as one run-on line.
+ */
+function asSentences(parts: readonly string[]): string {
+    return parts
+        .flatMap((part) => part.split("\n"))
+        .map((line) => line.replace(/\s+/g, " ").trim())
+        .filter((line) => line !== "")
+        .map((line) => (SENTENCE_END.test(line) ? line : `${line}.`))
+        .join(" ");
+}
+
 /**
  * A plain-text summary of the page for its meta description when none is set: the first words of
  * its heading intro, rich text, FAQ answers and text sections, cut at a word boundary.
@@ -226,11 +242,7 @@ export function pageExcerpt(doc: PageDocument, locale: TextLocale, max = 155): s
         }
         if (parts.join(" ").length > max * 2) break;
     }
-    const text = parts
-        .join(" ")
-        .replace(new RegExp(`[${PLACEHOLDER_OPEN}${PLACEHOLDER_CLOSE}]`, "g"), "")
-        .replace(/\s+/g, " ")
-        .trim();
+    const text = asSentences(parts.map((part) => part.replace(new RegExp(`[${PLACEHOLDER_OPEN}${PLACEHOLDER_CLOSE}]`, "g"), "")));
     const chars = Array.from(text);
     if (chars.length <= max) return text;
     const head = chars.slice(0, max - 1).join("");
@@ -242,6 +254,43 @@ export function pageExcerpt(doc: PageDocument, locale: TextLocale, max = 155): s
 function pageSectionsOf(doc: PageDocument): { section: SectionInstance }[] {
     const zones = isRecord(doc?.page?.zones) ? doc.page.zones : {};
     return Object.values(zones).flatMap((list) => (Array.isArray(list) ? list.map((section) => ({ section })) : []));
+}
+
+/** Whether a localized value holds text in `locale`: a non-empty string, or rich text with blocks. */
+function hasLocaleValue(value: unknown): boolean {
+    if (typeof value === "string") return value.trim() !== "";
+    return isRecord(value) && Array.isArray(value.blocks) && value.blocks.length > 0;
+}
+
+/**
+ * Whether the page's shown sections carry their own copy in `locale` (a localized text or rich text
+ * with an `en` member, say). The API stores it on each published version: an English title alone
+ * does not give a page an English URL, canonical and sitemap entry; English content does.
+ */
+export function pageHasLocaleContent(doc: PageDocument | null | undefined, locale: TextLocale): boolean {
+    if (!doc) return false;
+    let found = false;
+    for (const { section } of pageSectionsOf(doc)) {
+        if (!shown(section)) continue;
+        visitObjects(section.settings, (object) => {
+            if (!found && Object.hasOwn(object, locale) && hasLocaleValue(object[locale])) found = true;
+        });
+        if (found) return true;
+    }
+    return false;
+}
+
+/**
+ * Whether the page shows the shop's postal address: a shown `contact_details` section that keeps
+ * "Show address" on. The public payload carries `business_address` only then, so a shop run from
+ * home never publishes its address through a page that does not show it.
+ */
+export function pageShowsAddress(doc: PageDocument | null | undefined): boolean {
+    if (!doc) return false;
+    return pageSectionsOf(doc).some(
+        ({ section }) =>
+            baseType(section.type) === "contact_details" && shown(section) && section.settings.show_address !== false,
+    );
 }
 
 /** The page's questions and answers in `locale` (for `FAQPage` structured data); empty ones skipped. */
