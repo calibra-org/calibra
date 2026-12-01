@@ -27,7 +27,7 @@ export function StatusFlyout({ orderId, current, successMessage, errorMessage, p
     const mutation = useUpdateOrderStatus();
     const targets = legalNextStatuses(current);
     if (targets.length === 0) {
-        return <span className="text-muted-foreground text-xs">{labelFor(current)}</span>;
+        return <span className="text-muted-foreground text-meta">{labelFor(current)}</span>;
     }
     return (
         <Select
@@ -43,7 +43,7 @@ export function StatusFlyout({ orderId, current, successMessage, errorMessage, p
                 );
             }}
         >
-            <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectTrigger className="h-7 w-40">
                 <SelectValue placeholder={placeholder}>
                     {(value) => (typeof value === "string" ? labelFor(value as OrderStatus) : placeholder)}
                 </SelectValue>
@@ -84,7 +84,7 @@ export function StatusChangeControl({ orderId, current, labels, labelFor }: Stat
     const [target, setTarget] = useState<OrderStatus | null>(null);
     const targets = legalNextStatuses(current);
     if (targets.length === 0) {
-        return <p className="text-muted-foreground text-xs">{labels.final}</p>;
+        return <p className="text-muted-foreground text-meta">{labels.final}</p>;
     }
     const pick = target !== null && targets.includes(target) ? target : null;
     const apply = () => {
@@ -103,7 +103,7 @@ export function StatusChangeControl({ orderId, current, labels, labelFor }: Stat
     return (
         <div className="flex min-w-0 flex-1 items-center gap-2">
             <Select value={pick} onValueChange={(value) => setTarget(typeof value === "string" ? (value as OrderStatus) : null)}>
-                <SelectTrigger className="h-8 min-w-0 flex-1 text-xs" aria-label={labels.placeholder}>
+                <SelectTrigger className="h-8 min-w-0 flex-1 text-meta" aria-label={labels.placeholder}>
                     <SelectValue placeholder={labels.placeholder}>
                         {(value) => (typeof value === "string" ? labelFor(value as OrderStatus) : labels.placeholder)}
                     </SelectValue>

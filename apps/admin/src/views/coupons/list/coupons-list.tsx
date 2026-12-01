@@ -335,32 +335,32 @@ export function CouponsListClient() {
     }, [tv]);
 
     return (
-        <FillPage className="gap-4">
+        <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
                 actions={
-                    <div className="flex items-center gap-2">
-                        <Button asChild variant="outline">
-                            <a
-                                href={buildExportUrl({
-                                    tab,
-                                    q: tv.q,
-                                    discountType: facetValues.discount_type,
-                                })}
-                                download
-                            >
-                                <Download className="me-2 size-4" aria-hidden="true" />
-                                {t("exportCsv")}
-                            </a>
-                        </Button>
-                        <Button variant="primary" asChild>
-                            <Link href="/coupons/new">
-                                <Plus className="me-2 size-4" aria-hidden="true" />
-                                {t("newCoupon")}
-                            </Link>
-                        </Button>
-                    </div>
+                    <Button asChild variant="outline" size="sm">
+                        <a
+                            href={buildExportUrl({
+                                tab,
+                                q: tv.q,
+                                discountType: facetValues.discount_type,
+                            })}
+                            download
+                        >
+                            <Download aria-hidden="true" />
+                            {t("exportCsv")}
+                        </a>
+                    </Button>
+                }
+                primaryAction={
+                    <Button variant="primary" size="sm" asChild>
+                        <Link href="/coupons/new">
+                            <Plus aria-hidden="true" />
+                            {t("newCoupon")}
+                        </Link>
+                    </Button>
                 }
             />
 
@@ -544,7 +544,7 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
         <Link prefetch={false} href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
                 <span className="font-medium font-mono">{coupon.code}</span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     {coupon.discountType === "percent"
                         ? formatPercent(coupon.amountPercent ?? 0, locale)
                         : coupon.discountType === "free_shipping"
@@ -553,9 +553,9 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                 </span>
             </div>
             {coupon.description[locale] && (
-                <span className="line-clamp-1 text-muted-foreground text-sm">{coupon.description[locale]}</span>
+                <span className="line-clamp-1 text-muted-foreground text-ui">{coupon.description[locale]}</span>
             )}
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-meta">
                 <span className="tabular-nums">
                     {formatNumber(coupon.usageCount, locale)}
                     {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}

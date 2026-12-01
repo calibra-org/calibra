@@ -87,7 +87,7 @@ export function TimelineCard({ order, locale }: TimelineCardProps) {
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="text-muted-foreground text-xs">{t("subtitle")}</p>
+            <p className="text-muted-foreground text-meta">{t("subtitle")}</p>
             <div className="flex flex-col gap-2">
                 <Textarea
                     rows={2}
@@ -97,7 +97,7 @@ export function TimelineCard({ order, locale }: TimelineCardProps) {
                     data-detail-action="note-body"
                 />
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-ui">
                         <Switch
                             checked={!internal}
                             onCheckedChange={(value) => setInternal(!(value === true))}
@@ -114,7 +114,7 @@ export function TimelineCard({ order, locale }: TimelineCardProps) {
             <Separator />
 
             {entries.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("empty")}</p>
+                <p className="text-muted-foreground text-ui">{t("empty")}</p>
             ) : (
                 <ol className="flex flex-col gap-3">
                     {entries.map((entry) => (
@@ -164,7 +164,7 @@ function TimelineRow({ entry, locale, tStatus, t }: TimelineRowProps) {
                 {entry.kind === "refund" && <RotateCcw className="size-3.5" />}
             </span>
             <div className="flex flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2 text-ui">
                     {entry.kind === "status" && (
                         <>
                             <span>{t("statusChange", { status: tStatus(entry.to) })}</span>
@@ -172,7 +172,7 @@ function TimelineRow({ entry, locale, tStatus, t }: TimelineRowProps) {
                         </>
                     )}
                     {entry.kind === "note" && (
-                        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                        <span className="font-medium text-muted-foreground text-meta">
                             {entry.visibility === "customer" ? t("customerNote") : t("internalNote")}
                         </span>
                     )}
@@ -182,14 +182,14 @@ function TimelineRow({ entry, locale, tStatus, t }: TimelineRowProps) {
                             {t("refundEntry", { number: entry.number, amount: formatMoney(entry.amount, locale) })}
                         </span>
                     )}
-                    <span className="text-muted-foreground text-xs">{formatDateTime(entry.at, locale)}</span>
+                    <span className="text-muted-foreground text-meta">{formatDateTime(entry.at, locale)}</span>
                 </div>
-                {entry.kind === "note" && <p className="text-sm">{entry.body}</p>}
+                {entry.kind === "note" && <p className="text-ui">{entry.body}</p>}
                 {entry.kind === "status" && entry.reason !== null && (
-                    <p className="text-muted-foreground text-xs">{reasonLabel(entry.reason, t)}</p>
+                    <p className="text-muted-foreground text-meta">{reasonLabel(entry.reason, t)}</p>
                 )}
                 {entry.kind === "refund" && entry.reason !== null && (
-                    <p className="text-muted-foreground text-xs">{entry.reason}</p>
+                    <p className="text-muted-foreground text-meta">{entry.reason}</p>
                 )}
             </div>
         </li>

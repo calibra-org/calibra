@@ -73,7 +73,7 @@ function Section({
 }) {
     return (
         <section className="border-border border-b last:border-b-0">
-            <h3 className="sticky top-0 z-10 flex h-9 items-center gap-2 bg-dialog/95 px-5 font-medium text-muted-foreground text-xs backdrop-blur-sm">
+            <h3 className="sticky top-0 z-10 flex h-9 items-center gap-2 bg-dialog/95 px-5 font-medium text-muted-foreground text-meta backdrop-blur-sm">
                 <span aria-hidden="true" className="[&_svg]:size-3.5">
                     {icon}
                 </span>
@@ -114,7 +114,7 @@ function CopyValue({ value, label }: { value: string; label: string }) {
 /** A label / value line used across the money, payment and shipping blocks. */
 function Row({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
     return (
-        <div className={cn("flex min-h-7 items-center justify-between gap-3 text-sm", className)}>
+        <div className={cn("flex min-h-7 items-center justify-between gap-3 text-ui", className)}>
             <span className="shrink-0 text-muted-foreground">{label}</span>
             <span className="min-w-0 text-end">{children}</span>
         </div>
@@ -164,7 +164,7 @@ function CustomerSection({ order }: { order: AdminOrder }) {
         >
             <div className="flex flex-col gap-1.5">
                 <div className="flex min-w-0 items-center gap-2">
-                    <CustomerDisplayName identity={identity} className="truncate font-medium text-base" />
+                    <CustomerDisplayName identity={identity} className="truncate font-medium text-body" />
                     {order.isGuest && (
                         <Badge variant="outline" className="shrink-0">
                             {t("guestBadge")}
@@ -172,9 +172,9 @@ function CustomerSection({ order }: { order: AdminOrder }) {
                     )}
                 </div>
                 {phone.length === 0 && email.length === 0 ? (
-                    <p className="text-muted-foreground text-xs">{t("noContact")}</p>
+                    <p className="text-muted-foreground text-meta">{t("noContact")}</p>
                 ) : (
-                    <div className="flex flex-col gap-0.5 text-sm">
+                    <div className="flex flex-col gap-0.5 text-ui">
                         {phone.length > 0 && (
                             <div className="flex items-center gap-2">
                                 <Phone className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -206,7 +206,7 @@ function ItemsSection({ order, locale }: { order: AdminOrder; locale: Locale }) 
     return (
         <Section icon={<Package />} title={t("sections.items")} count={formatNumber(units, locale)}>
             {order.lineItems.length === 0 ? (
-                <p className="py-2 text-muted-foreground text-sm">{t("noItems")}</p>
+                <p className="py-2 text-muted-foreground text-ui">{t("noItems")}</p>
             ) : (
                 <ul className="flex flex-col divide-y divide-border/70">
                     {order.lineItems.map((line) => (
@@ -240,12 +240,12 @@ function LineRow({ line, locale }: { line: AdminOrderLineItem; locale: Locale })
             <LineThumb url={line.imageUrl} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-start justify-between gap-3">
-                    <p className="line-clamp-2 font-medium text-sm leading-snug">
+                    <p className="line-clamp-2 font-medium text-ui leading-snug">
                         <UserText value={line.name[locale] || `#${line.productId}`} />
                     </p>
-                    <span className="shrink-0 font-medium text-sm tabular-nums">{formatMoney(line.total, locale)}</span>
+                    <span className="shrink-0 font-medium text-ui tabular-nums">{formatMoney(line.total, locale)}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-meta">
                     <span className="tabular-nums">
                         {t("qtyTimes", { qty: formatNumber(line.quantity, locale), price: formatMoney(line.unitPrice, locale) })}
                     </span>
@@ -365,7 +365,7 @@ function PaymentSection({ order, locale, attempts, isPending }: PaymentSectionPr
                 <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1" data-testid="payment-status">
                     <PaymentStatusBadge status={order.paymentStatus} />
                     {isPaymentReceived(order.paymentStatus) && order.paidAt !== null && (
-                        <span className="text-muted-foreground text-xs">{formatDateTime(order.paidAt, locale)}</span>
+                        <span className="text-muted-foreground text-meta">{formatDateTime(order.paidAt, locale)}</span>
                     )}
                 </span>
             </Row>
@@ -379,7 +379,7 @@ function PaymentSection({ order, locale, attempts, isPending }: PaymentSectionPr
                     <span className="text-muted-foreground">{t("payment.noAttempts")}</span>
                 ) : (
                     <span className="inline-flex items-center gap-2">
-                        <span className="text-muted-foreground text-xs tabular-nums">
+                        <span className="text-muted-foreground text-meta tabular-nums">
                             {t("payment.attemptCount", {
                                 count: attempts?.length ?? 0,
                                 label: formatNumber(attempts?.length ?? 0, locale),
@@ -394,7 +394,7 @@ function PaymentSection({ order, locale, attempts, isPending }: PaymentSectionPr
             {reference !== null && (
                 <Row label={t("payment.reference")}>
                     <span className="inline-flex items-center gap-1">
-                        <LtrValue className="font-mono text-xs">{reference}</LtrValue>
+                        <LtrValue className="font-mono text-meta">{reference}</LtrValue>
                         <CopyValue value={reference} label={t("payment.reference")} />
                     </span>
                 </Row>
@@ -429,7 +429,7 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
             action={hasAddress ? <CopyValue value={addressText(address)} label={t("shipping.address")} /> : undefined}
         >
             {hasAddress ? (
-                <div className="flex gap-2 text-sm">
+                <div className="flex gap-2 text-ui">
                     <MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <p className="font-medium">
@@ -442,14 +442,14 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
                                 digits
                             />
                         </p>
-                        <AddressPlaqueUnit address={address} locale={locale} className="text-sm" />
-                        <p className="text-muted-foreground text-xs">
+                        <AddressPlaqueUnit address={address} locale={locale} className="text-ui" />
+                        <p className="text-muted-foreground text-meta">
                             <AddressLocality address={address} locale={locale} />
                         </p>
                     </div>
                 </div>
             ) : (
-                <p className="text-muted-foreground text-sm">{t("shipping.noAddress")}</p>
+                <p className="text-muted-foreground text-ui">{t("shipping.noAddress")}</p>
             )}
             <div className="mt-2 flex flex-col">
                 <Row label={t("shipping.method")}>{method || <span className="text-muted-foreground">—</span>}</Row>
@@ -468,10 +468,10 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
                         <span className="inline-flex items-center gap-1">
                             {trackingUrl !== null ? (
                                 <a href={trackingUrl} target="_blank" rel="noreferrer" className="text-link hover:underline">
-                                    <LtrValue className="font-mono text-xs">{tracking}</LtrValue>
+                                    <LtrValue className="font-mono text-meta">{tracking}</LtrValue>
                                 </a>
                             ) : (
-                                <LtrValue className="font-mono text-xs">{tracking}</LtrValue>
+                                <LtrValue className="font-mono text-meta">{tracking}</LtrValue>
                             )}
                             <CopyValue value={tracking} label={t("shipping.tracking")} />
                         </span>
@@ -490,7 +490,7 @@ function TimelineSection({ order, locale }: { order: AdminOrder; locale: Locale 
     return (
         <Section icon={<History />} title={t("sections.timeline")} count={formatNumber(entries.length, locale)}>
             {entries.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("noTimeline")}</p>
+                <p className="text-muted-foreground text-ui">{t("noTimeline")}</p>
             ) : (
                 <ol className="relative flex flex-col gap-3 pt-1">
                     <span aria-hidden="true" className="absolute start-[4.5px] top-2.5 bottom-2.5 w-px bg-border" />
@@ -509,13 +509,13 @@ function TimelineSection({ order, locale }: { order: AdminOrder; locale: Locale 
                                     <time
                                         dateTime={entry.occurredAt}
                                         title={formatDateTime(entry.occurredAt, locale)}
-                                        className="text-muted-foreground text-xs"
+                                        className="text-muted-foreground text-meta"
                                     >
                                         {formatRelativeTime(entry.occurredAt, locale)}
                                     </time>
                                 </div>
                                 {entry.reason !== null && entry.reason.length > 0 && (
-                                    <p className="text-muted-foreground text-xs">
+                                    <p className="text-muted-foreground text-meta">
                                         <UserText value={entry.reason} />
                                     </p>
                                 )}
@@ -616,7 +616,7 @@ function ShipForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
                 onChange={(event) => setTracking(event.target.value)}
                 placeholder={t("trackingPlaceholder")}
                 aria-label={t("trackingPlaceholder")}
-                className="h-8 flex-1 text-sm"
+                className="h-8 flex-1 text-ui"
             />
             <Button type="button" variant="ghost" size="sm" onClick={onDone}>
                 {t("cancel")}
@@ -660,7 +660,7 @@ function NoteForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
                 onChange={(event) => setBody(event.target.value)}
                 placeholder={t("notePlaceholder")}
                 aria-label={t("notePlaceholder")}
-                className="min-h-16 text-sm"
+                className="min-h-16 text-ui"
             />
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={onDone}>

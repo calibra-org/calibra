@@ -10,6 +10,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
 import {
     type ColumnDef,
@@ -24,7 +25,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { Keyboard, Plus } from "#/icons";
+import { Keyboard, MoreHorizontal, Plus } from "#/icons";
 import { orderCustomerIdentity } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -424,36 +425,17 @@ export function OrdersList() {
     const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
 
     return (
-        <FillPage className="gap-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-                    <p className="text-muted-foreground text-sm">{headerSubtitle}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {trackedExport.row !== null && (
-                        <OrderExportPill
-                            row={trackedExport.row}
-                            canDownload={trackedExport.canDownload}
-                            locale={locale}
-                            onDownload={trackedExport.download}
-                            onDismiss={trackedExport.dismiss}
-                        />
-                    )}
-                    <IconButton
-                        variant="outline"
-                        className="max-md:hidden"
-                        aria-label={t("keyboardShortcuts")}
-                        onClick={() => setHelpOpen(true)}
-                    >
-                        <Keyboard className="size-4" aria-hidden="true" />
-                    </IconButton>
+        <FillPage className="gap-3">
+            <PageHeader
+                title={t("title")}
+                subtitle={headerSubtitle}
+                overflow={
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (
-                                <Button {...props} variant="outline">
-                                    {t("secondaryActions")}
-                                </Button>
+                                <IconButton {...props} size="sm" aria-label={t("secondaryActions")}>
+                                    <MoreHorizontal aria-hidden="true" />
+                                </IconButton>
                             )}
                         />
                         <DropdownMenuContent align="end">
@@ -468,14 +450,32 @@ export function OrdersList() {
                             <DropdownMenuItem onClick={() => void runExport()} disabled={exportOrders.isPending}>
                                 {t("export")}
                             </DropdownMenuItem>
+                            {/** The shortcuts sheet lives here, labelled, instead of an unexplained keyboard icon in the header. */}
+                            <DropdownMenuItem className="max-md:hidden" onClick={() => setHelpOpen(true)}>
+                                <Keyboard aria-hidden="true" />
+                                {t("keyboardShortcuts")}
+                            </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button variant="primary" onClick={() => router.push("/orders/new" as never)}>
-                        <Plus className="size-4" aria-hidden="true" />
+                }
+                actions={
+                    trackedExport.row === null ? undefined : (
+                        <OrderExportPill
+                            row={trackedExport.row}
+                            canDownload={trackedExport.canDownload}
+                            locale={locale}
+                            onDownload={trackedExport.download}
+                            onDismiss={trackedExport.dismiss}
+                        />
+                    )
+                }
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={() => router.push("/orders/new" as never)}>
+                        <Plus aria-hidden="true" />
                         {t("newOrder")}
                     </Button>
-                </div>
-            </header>
+                }
+            />
 
             <StatusTabs value={status} onChange={onTabChange} counts={counts} locale={locale} />
 
@@ -635,17 +635,17 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
             className="flex w-full cursor-pointer flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <div className="flex w-full items-center justify-between">
-                <span className="font-medium text-sm">#{formatOrderNumber(order.orderNumber, locale)}</span>
-                <span className="font-medium text-sm tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
+                <span className="font-medium text-ui">#{formatOrderNumber(order.orderNumber, locale)}</span>
+                <span className="font-medium text-ui tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
-            <div className="flex w-full min-w-0 items-center justify-between gap-2 text-xs">
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 text-meta">
                 <CustomerDisplayName
                     identity={orderCustomerIdentity(order)}
                     className="min-w-0 truncate text-muted-foreground [text-align:match-parent]"
                 />
                 <OrderStatusBadge status={order.status} />
             </div>
-            <div className="flex w-full items-center justify-between text-muted-foreground text-xs">
+            <div className="flex w-full items-center justify-between text-muted-foreground text-meta">
                 <span>{formatRelativeTime(order.createdAt, locale)}</span>
                 <RiskFlagsRow flags={order.riskFlags} />
             </div>

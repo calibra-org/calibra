@@ -127,7 +127,7 @@ export function BulkDuplicateDialog({ open, onOpenChange, ids, onDone, t }: Bulk
                     maxLength={40}
                     className="font-mono"
                 />
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-meta">
                     {t("bulk.duplicateExample")}{" "}
                     <span className="font-mono" dir="ltr">
                         {example}

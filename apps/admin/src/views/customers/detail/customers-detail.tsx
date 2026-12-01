@@ -38,7 +38,7 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
     if (isError || customer === null) {
         return (
             <section className="flex flex-col gap-3 p-6 text-center">
-                <p className="text-muted-foreground text-sm">{isError ? detailT("loadError") : detailT("notFound")}</p>
+                <p className="text-muted-foreground text-ui">{isError ? detailT("loadError") : detailT("notFound")}</p>
                 <Button variant="outline" size="sm" onClick={() => refetch()} className="self-center">
                     {detailT("retry")}
                 </Button>
@@ -110,7 +110,7 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
     ];
 
     return (
-        <section className="flex flex-col gap-6">
+        <section className="flex max-w-[72rem] flex-col gap-4">
             <DetailHeader
                 customer={customer}
                 locale={locale}
@@ -118,7 +118,7 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
                 statusT={(key) => statusT(key as never)}
             />
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
                 <DraggableSectionGrid storageKey={MAIN_GRID_KEY} sections={mainSections} labels={dragLabels} />
                 <DraggableSectionGrid storageKey={SIDEBAR_GRID_KEY} sections={sidebarSections} labels={dragLabels} />
             </div>

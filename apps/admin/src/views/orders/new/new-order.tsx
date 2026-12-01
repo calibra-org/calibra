@@ -64,7 +64,7 @@ export function NewOrder() {
     if (gateways === undefined) {
         return (
             <section className="flex flex-col gap-3 p-6 text-center">
-                <p className="text-muted-foreground text-sm">{tCommon("errorLoading")}</p>
+                <p className="text-muted-foreground text-ui">{tCommon("errorLoading")}</p>
                 <Button variant="outline" size="sm" onClick={() => refetch()} className="self-center">
                     {tCommon("retry")}
                 </Button>
@@ -80,7 +80,7 @@ function NewOrderSkeleton() {
     return (
         <section className="flex flex-col gap-6">
             <Skeleton className="h-12 w-64" />
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-4">
                     <Skeleton className="h-48 w-full" />
                     <Skeleton className="h-32 w-full" />
@@ -152,10 +152,19 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
     };
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+        <section className="flex max-w-[72rem] flex-col gap-4">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                back={{ href: "/orders", label: t("backToOrders") }}
+                primaryAction={
+                    <Button variant="primary" size="sm" onClick={submit} disabled={create.isPending}>
+                        {t("place")}
+                    </Button>
+                }
+            />
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-4">
                     <AddressCard
                         title={t("billing")}
@@ -168,8 +177,8 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                     />
                     <Card>
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
-                            <CardTitle className="shrink-0 text-sm">{t("shipping")}</CardTitle>
-                            <div className="flex items-center gap-2 text-xs">
+                            <CardTitle className="shrink-0 text-ui">{t("shipping")}</CardTitle>
+                            <div className="flex items-center gap-2 text-meta">
                                 <Switch
                                     id="shipping-same-as-billing"
                                     checked={shippingSame}
@@ -193,7 +202,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
 
                     <Card>
                         <CardHeader className="pb-2">
-                            <CardTitle className="text-sm">{t("items")}</CardTitle>
+                            <CardTitle className="text-ui">{t("items")}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3">
                             <ProductPicker
@@ -221,15 +230,15 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                 hideChips
                             />
                             {lines.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">{t("noItems")}</p>
+                                <p className="text-muted-foreground text-ui">{t("noItems")}</p>
                             ) : (
                                 <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
                                     {lines.map((line) => (
-                                        <li key={line.productId} className="flex items-center gap-3 p-2 text-sm">
+                                        <li key={line.productId} className="flex items-center gap-3 p-2 text-ui">
                                             <div className="flex min-w-0 grow flex-col">
                                                 <span className="truncate">{line.label}</span>
                                                 {line.sublabel !== undefined && (
-                                                    <span className="truncate text-muted-foreground text-xs" dir="ltr">
+                                                    <span className="truncate text-muted-foreground text-meta" dir="ltr">
                                                         {line.sublabel}
                                                     </span>
                                                 )}
@@ -273,7 +282,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
 
                     <Card>
                         <CardHeader className="pb-2">
-                            <CardTitle className="text-sm">{t("notes")}</CardTitle>
+                            <CardTitle className="text-ui">{t("notes")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Textarea rows={3} value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} />
@@ -284,7 +293,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                 <aside className="flex flex-col gap-4">
                     <Card>
                         <CardHeader className="pb-2">
-                            <CardTitle className="text-sm">{t("payment")}</CardTitle>
+                            <CardTitle className="text-ui">{t("payment")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Select
@@ -318,10 +327,6 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                             </Select>
                         </CardContent>
                     </Card>
-
-                    <Button variant="primary" onClick={submit} disabled={create.isPending}>
-                        {t("place")}
-                    </Button>
                 </aside>
             </div>
         </section>
@@ -339,7 +344,7 @@ function AddressCard({ title, addressT, value, onChange }: AddressCardProps) {
     return (
         <Card>
             <CardHeader className="pb-2">
-                <CardTitle className="text-sm">{title}</CardTitle>
+                <CardTitle className="text-ui">{title}</CardTitle>
             </CardHeader>
             <CardContent>
                 <AddressFields addressT={addressT} value={value} onChange={onChange} />

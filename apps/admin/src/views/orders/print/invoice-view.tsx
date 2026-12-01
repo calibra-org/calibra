@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { formatPhone } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
@@ -59,7 +60,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                 <SellerBlock locale={locale} />
                 <header className="flex items-start justify-between gap-4 border-black/10 border-b pb-6">
                     <div>
-                        <h1 className="font-bold text-2xl">{t("invoice")}</h1>
+                        <h1 className="font-semibold text-2xl">{t("invoice")}</h1>
                         <p className="text-black/60 text-sm">
                             {t("issuedAt")}: {formatDateTime(new Date().toISOString(), locale)}
                         </p>
@@ -79,9 +80,9 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                     <thead>
                         <tr className="border-black/20 border-b text-start">
                             <th className="py-2 text-start">{t("item")}</th>
-                            <th className="py-2 text-end">{t("quantity")}</th>
-                            <th className="py-2 text-end">{t("unit")}</th>
-                            <th className="py-2 text-end">{t("total")}</th>
+                            <th className="py-2 ps-4 text-end">{t("quantity")}</th>
+                            <th className="py-2 ps-4 text-end">{t("unit")}</th>
+                            <th className="py-2 ps-4 text-end">{t("total")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -93,9 +94,9 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                                     </div>
                                     {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
                                 </td>
-                                <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
-                                <td className="py-2 text-end tabular-nums">{formatMoney(line.unitPrice, locale)}</td>
-                                <td className="py-2 text-end font-medium tabular-nums">{formatMoney(line.total, locale)}</td>
+                                <td className="py-2 ps-4 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
+                                <td className="py-2 ps-4 text-end tabular-nums">{formatMoney(line.unitPrice, locale)}</td>
+                                <td className="py-2 ps-4 text-end font-medium tabular-nums">{formatMoney(line.total, locale)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -151,7 +152,7 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
     const locale = useLocale() as Locale;
     return (
         <div>
-            <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{title}</h3>
+            <h3 className="mb-2 font-semibold text-xs">{title}</h3>
             <p className="font-medium">
                 <AddressName address={address} />
             </p>
@@ -174,7 +175,7 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
             </p>
             {address.phone && (
                 <p className="text-black/70">
-                    <LtrValue>{address.phone}</LtrValue>
+                    <LtrValue>{formatPhone(address.phone, locale)}</LtrValue>
                 </p>
             )}
         </div>

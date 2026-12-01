@@ -58,7 +58,7 @@ function ChannelToggle({
         <li className="flex items-center justify-between gap-3 px-3 py-2.5">
             <div className="flex flex-col">
                 <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground text-xs">{statusLine}</span>
+                <span className="text-muted-foreground text-meta">{statusLine}</span>
             </div>
             <Switch checked={pending} onCheckedChange={() => setPending(!pending)} aria-label={label} />
         </li>
@@ -78,8 +78,8 @@ export function MarketingPrefsCard({ customerId, locale, t }: MarketingPrefsCard
         : [];
 
     return (
-        <div className="flex flex-col gap-3 text-sm">
-            <p className="text-muted-foreground text-xs">{t("marketingHint")}</p>
+        <div className="flex flex-col gap-3 text-ui">
+            <p className="text-muted-foreground text-meta">{t("marketingHint")}</p>
             <ul className="flex flex-col divide-y divide-border rounded-md border">
                 {rows.map((r) => (
                     <ChannelToggle
@@ -95,7 +95,7 @@ export function MarketingPrefsCard({ customerId, locale, t }: MarketingPrefsCard
                 ))}
             </ul>
             {history.length > 0 && (
-                <details className="text-xs">
+                <details className="text-meta">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                         {t("consentHistory")} ({history.length})
                     </summary>

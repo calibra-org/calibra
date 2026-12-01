@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
+import { formatPhone } from "#/lib/customer-display";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
 import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
@@ -41,7 +42,7 @@ export function AddressesCard({ order, locale: _locale }: AddressesCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-5 text-xs">
+        <div className="flex flex-col gap-5 text-meta">
             <Block
                 heading={t("billing")}
                 address={order.billingAddress}
@@ -96,7 +97,7 @@ function Block({ heading, address, editing, onEdit, onCancel: _onCancel, childre
     if (editing) {
         return (
             <section className="flex flex-col gap-2">
-                <h4 className="text-muted-foreground text-xs uppercase tracking-wide">{heading}</h4>
+                <h4 className="text-muted-foreground text-meta">{heading}</h4>
                 {children}
             </section>
         );
@@ -104,7 +105,7 @@ function Block({ heading, address, editing, onEdit, onCancel: _onCancel, childre
     return (
         <section className="group/address relative flex flex-col gap-1">
             <div className="flex items-center justify-between">
-                <h4 className="text-muted-foreground text-xs uppercase tracking-wide">{heading}</h4>
+                <h4 className="text-muted-foreground text-meta">{heading}</h4>
                 <IconButton
                     type="button"
                     variant="ghost"
@@ -128,7 +129,7 @@ function AddressView({ address }: { address: AdminOrderAddress }) {
     }
     return (
         <div className="flex flex-col gap-0.5">
-            <p className="text-sm">
+            <p className="text-ui">
                 <AddressName address={address} />
             </p>
             {address.company && (
@@ -150,7 +151,7 @@ function AddressView({ address }: { address: AdminOrderAddress }) {
             </p>
             {address.phone && (
                 <p className="text-muted-foreground">
-                    <LtrValue>{address.phone}</LtrValue>
+                    <LtrValue>{formatPhone(address.phone, locale)}</LtrValue>
                 </p>
             )}
         </div>

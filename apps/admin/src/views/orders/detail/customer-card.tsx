@@ -26,14 +26,14 @@ export function CustomerCard({ order, locale }: CustomerCardProps) {
     const t = useTranslations("Orders.detail.customerCard");
     const identity = orderCustomerIdentity(order);
     return (
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-3 text-ui">
             <div className="flex flex-col gap-1">
                 <span className="flex items-center gap-2">
                     <CustomerDisplayName identity={identity} className="font-medium" />
                     {order.isGuest && <Badge variant="outline">{t("guest")}</Badge>}
                 </span>
                 {identity.email && (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+                    <span className="inline-flex items-center gap-1 text-muted-foreground text-meta">
                         <Mail className="size-3" aria-hidden="true" />
                         <a href={`mailto:${identity.email}`} className="hover:underline">
                             <LtrValue>{identity.email}</LtrValue>
@@ -41,7 +41,7 @@ export function CustomerCard({ order, locale }: CustomerCardProps) {
                     </span>
                 )}
                 {identity.phone && (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+                    <span className="inline-flex items-center gap-1 text-muted-foreground text-meta">
                         <Phone className="size-3" aria-hidden="true" />
                         <a href={phoneHref(identity.phone)} className="tabular-nums hover:underline">
                             <LtrValue>{formatPhone(identity.phone, locale)}</LtrValue>

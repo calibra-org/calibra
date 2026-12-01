@@ -126,7 +126,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
         <header className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
             <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                    <SheetTitle render={<span />} className="font-semibold text-lg tabular-nums leading-none">
+                    <SheetTitle render={<span />} className="font-semibold text-heading tabular-nums leading-none">
                         #{formatOrderNumber(order.orderNumber, locale)}
                     </SheetTitle>
                     <OrderStatusBadge status={order.status} />
@@ -172,7 +172,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                     />
                 </div>
             </div>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ui">
                 <span className="font-semibold tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
                 <span aria-hidden="true" className="text-muted-foreground">
                     ·
@@ -180,7 +180,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                 <time dateTime={order.createdAt} title={absolute} className="text-muted-foreground">
                     {formatRelativeTime(order.createdAt, locale)}
                 </time>
-                <span className="text-muted-foreground/80 text-xs tabular-nums">{absolute}</span>
+                <span className="text-muted-foreground/80 text-meta tabular-nums">{absolute}</span>
             </div>
         </header>
     );
@@ -193,7 +193,7 @@ function PreviewError({ onRetry, standalone = false }: { onRetry: () => void; st
         <div className={standalone ? "flex flex-1 items-center justify-center p-6" : "flex justify-center px-5 py-10"}>
             <div className="flex max-w-xs flex-col items-center gap-3 text-center">
                 <TriangleAlert className="size-5 text-warning" aria-hidden="true" />
-                <p className="text-muted-foreground text-sm">{t("loadError")}</p>
+                <p className="text-muted-foreground text-ui">{t("loadError")}</p>
                 <Button variant="outline" size="sm" onClick={onRetry}>
                     {t("retry")}
                 </Button>

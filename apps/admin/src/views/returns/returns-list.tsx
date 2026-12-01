@@ -26,7 +26,7 @@ const PER_PAGE = 25;
 export function ReturnsList() {
     const t = useTranslations("Returns");
     const locale = useLocale() as Locale;
-    const [tab, setTab] = useQueryState("tab", parseAsStringEnum<ReturnTab>(RETURN_TABS).withDefault("requested"));
+    const [tab, setTab] = useQueryState("tab", parseAsStringEnum<ReturnTab>(RETURN_TABS).withDefault("all"));
     const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
     const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
     const counts = useReturnCounts();
@@ -35,19 +35,20 @@ export function ReturnsList() {
     const meta = list.data?.meta;
 
     return (
-        <FillPage className="gap-6">
+        <FillPage className="gap-3">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <CountTabs
-                    tabs={RETURN_TABS.map((key) => ({ key, label: t(`tabs.${key}`), count: counts.data?.[key] }))}
-                    value={tab}
-                    onChange={(next) => {
-                        void setTab(next);
-                        void setPage(1);
-                    }}
-                    locale={locale}
-                    aria-label={t("title")}
-                />
+            <CountTabs
+                tabs={RETURN_TABS.map((key) => ({ key, label: t(`tabs.${key}`), count: counts.data?.[key] }))}
+                value={tab}
+                onChange={(next) => {
+                    void setTab(next);
+                    void setPage(1);
+                }}
+                locale={locale}
+                aria-label={t("title")}
+            />
+            {/** The toolbar row under the tabs (spec §6.2): search at the inline start, one height. */}
+            <div className="flex items-center gap-2">
                 <Input
                     type="search"
                     value={q}
@@ -57,7 +58,7 @@ export function ReturnsList() {
                     }}
                     placeholder={t("searchPlaceholder")}
                     aria-label={t("searchPlaceholder")}
-                    className="w-full sm:w-64"
+                    className="h-7 w-full sm:w-60"
                 />
             </div>
             <DataTable<AdminReturnRequest>
@@ -67,8 +68,8 @@ export function ReturnsList() {
                 getRowKey={(row) => row.id}
                 rows={rows}
                 emptyState={
-                    <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground text-sm">
-                        <RotateCcw className="size-6" aria-hidden="true" />
+                    <div className="flex max-w-80 flex-col items-center gap-2 text-center text-muted-foreground text-ui">
+                        <RotateCcw className="size-5" aria-hidden="true" />
                         {list.isPending ? t("loading") : t("empty")}
                     </div>
                 }
@@ -78,7 +79,10 @@ export function ReturnsList() {
                         header: t("columns.number"),
                         card: "title",
                         cell: (row) => (
-                            <Link href={`/returns/${row.id}`} className="font-semibold text-link hover:underline">
+                            <Link
+                                href={`/returns/${row.id}`}
+                                className="font-medium text-foreground underline-offset-4 hover:underline"
+                            >
                                 {t("number", { number: formatNumber(row.return_number, locale) })}
                             </Link>
                         ),
@@ -117,7 +121,7 @@ export function ReturnsList() {
                 ]}
             />
             {meta && meta.lastPage > 1 ? (
-                <div className="flex items-center justify-center gap-3 text-sm">
+                <div className="flex items-center justify-center gap-3 text-ui">
                     <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => void setPage(page - 1)}>
                         {t("previous")}
                     </Button>

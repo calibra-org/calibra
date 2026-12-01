@@ -34,8 +34,8 @@ export function PaymentsCard({ order, locale }: PaymentsCardProps) {
     const t = useTranslations("Orders.detail.paymentsCard");
     const { data: attempts, isPending } = useOrderPaymentAttempts(order.id);
 
-    if (isPending) return <p className="text-muted-foreground text-sm">…</p>;
-    if (!attempts || attempts.length === 0) return <p className="text-muted-foreground text-sm">{t("empty")}</p>;
+    if (isPending) return <p className="text-muted-foreground text-ui">…</p>;
+    if (!attempts || attempts.length === 0) return <p className="text-muted-foreground text-ui">{t("empty")}</p>;
 
     return (
         <ul className="flex flex-col gap-3">
@@ -64,24 +64,24 @@ function AttemptRow({ attempt, locale }: { attempt: OrderPaymentAttempt; locale:
     if (attempt.error_code) rows.push({ key: "error", label: t("error"), value: attempt.error_code, mono: true });
 
     return (
-        <li className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm" data-testid="payment-attempt">
+        <li className="flex flex-col gap-2 rounded-md border border-border p-3 text-ui" data-testid="payment-attempt">
             <div className="flex items-center justify-between gap-2">
                 {attempt.gateway_code ? (
-                    <span className="inline-flex min-w-0 items-center gap-2 font-medium text-sm">
+                    <span className="inline-flex min-w-0 items-center gap-2 font-medium text-ui">
                         <ProviderLogo code={attempt.gateway_code} size="md" name={attempt.gateway_code} />
                         <span className="truncate">{providerName(attempt.gateway_code, locale) ?? attempt.gateway_code}</span>
                     </span>
                 ) : (
-                    <span className="font-medium font-mono text-xs">—</span>
+                    <span className="font-medium font-mono text-meta">—</span>
                 )}
                 <StatusBadge tone={STATUS_TONE[status] ?? "neutral"}>{statusLabel}</StatusBadge>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                 {rows.map((row) => (
                     <div key={row.key} className="contents">
-                        <dt className="text-muted-foreground text-xs">{row.label}</dt>
+                        <dt className="text-muted-foreground text-meta">{row.label}</dt>
                         <dd
-                            className={row.mono ? "truncate text-end font-mono text-xs" : "text-end text-xs"}
+                            className={row.mono ? "truncate text-end font-mono text-meta" : "text-end text-meta"}
                             dir={row.mono ? "ltr" : undefined}
                         >
                             {row.value}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -24,6 +24,7 @@ import {
     useUpdateOrderLineItem,
 } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderLineItem } from "#/lib/types";
+import { cn } from "#/lib/utils";
 import { UserText } from "#/views/orders/shared/address-parts";
 
 interface ItemsCardProps {
@@ -109,8 +110,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
 
     return (
         <div className="@container flex flex-col gap-4">
-            <ItemsToolbar
-                orderId={order.id}
+            <ItemsAddBar
                 readOnly={readOnly}
                 onAddProduct={(productId, quantity, price) =>
                     addLineItem.mutateAsync({
@@ -120,16 +120,11 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
                         price_override_minor: price ?? null,
                     })
                 }
-                onAddFee={(title, amount) => addFee.mutateAsync({ id: order.id, title, amount_minor: amount })}
-                onAddShipping={(method, title, total) =>
-                    addShipping.mutateAsync({ id: order.id, method_code: method, title, total_minor: total })
-                }
-                onApplyCoupon={(code) => applyCoupon.mutateAsync({ id: order.id, code })}
                 onRecalculate={() => recalc.mutateAsync({ id: order.id })}
             />
 
             {order.lineItems.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{tItems("empty")}</p>
+                <p className="text-muted-foreground text-ui">{tItems("empty")}</p>
             ) : (
                 <>
                     {/** Below a 42rem card the five columns can't fit, so each line stacks as a card instead of a sideways-scrolling table. */}
@@ -148,7 +143,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
                     </ul>
                     <Table className="hidden @2xl:table">
                         <TableHeader>
-                            <TableRow className="border-border/40 border-b bg-muted/30">
+                            <TableRow>
                                 <TableHead className="px-2">{t("items")}</TableHead>
                                 <TableHead className="text-end">{tItems("quantity")}</TableHead>
                                 <TableHead className="text-end">{tItems("price")}</TableHead>
@@ -173,9 +168,19 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
                 </>
             )}
 
+            {!readOnly && (
+                <ItemsAdjustments
+                    onAddFee={(title, amount) => addFee.mutateAsync({ id: order.id, title, amount_minor: amount })}
+                    onAddShipping={(method, title, total) =>
+                        addShipping.mutateAsync({ id: order.id, method_code: method, title, total_minor: total })
+                    }
+                    onApplyCoupon={(code) => applyCoupon.mutateAsync({ id: order.id, code })}
+                />
+            )}
+
             {dirtyCount > 0 && (
-                <div className="sticky bottom-2 z-10 mt-2 flex items-center justify-between rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm shadow-sm">
-                    <span className="text-link">{tItems("dirtyBar", { count: dirtyCount })}</span>
+                <div className="sticky bottom-2 z-10 mt-2 flex items-center justify-between rounded-md border border-border bg-popover px-3 py-2 text-ui shadow-popover">
+                    <span className="text-foreground">{tItems("dirtyBar", { count: dirtyCount })}</span>
                     <div className="flex items-center gap-2">
                         <Button size="sm" variant="ghost" onClick={onCancelAll}>
                             {tItems("cancelAll")}
@@ -206,20 +211,20 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     const lineTotal = quantity * priceMinor;
     const isDirty = dirty !== undefined;
     return (
-        <TableRow className={`border-border/40 ${isDirty ? "bg-warning/40" : ""}`}>
-            <TableCell className="min-w-48 whitespace-normal px-2 py-3">
+        <TableRow className={isDirty ? "bg-warning/10" : undefined}>
+            <TableCell className="min-w-48 whitespace-normal px-2 py-2">
                 <div className="flex items-center gap-3">
                     {line.imageUrl !== null ? (
                         // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                        <img src={line.imageUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+                        <img src={line.imageUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" />
                     ) : (
-                        <div className="size-10 shrink-0 rounded-md bg-muted" aria-hidden="true" />
+                        <div className="size-8 shrink-0 rounded-md bg-muted" aria-hidden="true" />
                     )}
                     <div className="flex min-w-0 flex-col">
                         <Link href={`/products/${line.productId}` as never} className="font-medium hover:underline">
                             <UserText value={line.name[locale]} />
                         </Link>
-                        <span className="font-mono text-muted-foreground text-xs">{line.sku || "—"}</span>
+                        <span className="font-mono text-muted-foreground text-meta">{line.sku || "—"}</span>
                     </div>
                 </div>
             </TableCell>
@@ -253,14 +258,13 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
             <TableCell className="px-2 text-end">
                 <IconButton
                     type="button"
-                    variant="ghost"
                     size="xs"
                     tone="danger"
                     disabled={readOnly}
                     onClick={onRemove}
                     aria-label={tItems("removeLine")}
                 >
-                    <Trash2 className="size-4" aria-hidden="true" />
+                    <Trash2 aria-hidden="true" />
                 </IconButton>
             </TableCell>
         </TableRow>
@@ -273,7 +277,7 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
     const quantity = dirty?.quantity ?? line.quantity;
     const priceMinor = dirty?.priceMinor ?? line.unitPrice;
     return (
-        <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning/40" : ""}`}>
+        <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning/10" : ""}`}>
             <div className="flex items-center gap-3">
                 {line.imageUrl !== null ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
@@ -282,10 +286,10 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
                     <div className="size-10 shrink-0 rounded-md bg-muted" aria-hidden="true" />
                 )}
                 <div className="flex min-w-0 flex-col">
-                    <Link href={`/products/${line.productId}` as never} className="font-medium text-sm hover:underline">
+                    <Link href={`/products/${line.productId}` as never} className="font-medium text-ui hover:underline">
                         <UserText value={line.name[locale]} />
                     </Link>
-                    <span className="font-mono text-muted-foreground text-xs">{line.sku || "—"}</span>
+                    <span className="font-mono text-muted-foreground text-meta">{line.sku || "—"}</span>
                 </div>
             </div>
             <div className="flex items-center gap-2">
@@ -313,49 +317,31 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
                 />
             </div>
             <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-sm tabular-nums">{formatMoney(quantity * priceMinor, locale)}</span>
+                <span className="font-medium text-ui tabular-nums">{formatMoney(quantity * priceMinor, locale)}</span>
                 <IconButton
                     type="button"
-                    variant="ghost"
                     size="xs"
                     tone="danger"
                     disabled={readOnly}
                     onClick={onRemove}
                     aria-label={tItems("removeLine")}
                 >
-                    <Trash2 className="size-4" aria-hidden="true" />
+                    <Trash2 aria-hidden="true" />
                 </IconButton>
             </div>
         </li>
     );
 }
 
-interface ItemsToolbarProps {
-    orderId: number;
+interface ItemsAddBarProps {
     readOnly: boolean;
     onAddProduct: (productId: number, quantity: number, priceMinor: number | null) => Promise<unknown>;
-    onAddFee: (title: string, amountMinor: number) => Promise<unknown>;
-    onAddShipping: (method: string, title: string, totalMinor: number) => Promise<unknown>;
-    onApplyCoupon: (code: string) => Promise<unknown>;
     onRecalculate: () => Promise<unknown>;
 }
 
-function ItemsToolbar({
-    orderId: _orderId,
-    readOnly,
-    onAddProduct,
-    onAddFee,
-    onAddShipping,
-    onApplyCoupon,
-    onRecalculate,
-}: ItemsToolbarProps) {
+/** Above the items: add a product, and recalculate. A locked order shows its notice instead. */
+function ItemsAddBar({ readOnly, onAddProduct, onRecalculate }: ItemsAddBarProps) {
     const tItems = useTranslations("Orders.detail.itemsEditor");
-    const [feeTitle, setFeeTitle] = useState("");
-    const [feeAmount, setFeeAmount] = useState<number | null>(null);
-    const [shipMethod, setShipMethod] = useState("");
-    const [shipTitle, setShipTitle] = useState("");
-    const [shipTotal, setShipTotal] = useState<number | null>(null);
-    const [coupon, setCoupon] = useState("");
 
     const addProduct = async (id: number) => {
         if (!Number.isFinite(id) || id <= 0) return;
@@ -366,6 +352,56 @@ function ItemsToolbar({
             toast.add({ title: tItems("productAddFailed"), timeout: 3500, data: { tone: "error" } });
         }
     };
+
+    if (readOnly) {
+        return <p className="text-muted-foreground text-meta">{tItems("lockedNotice")}</p>;
+    }
+
+    return (
+        <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_auto]" data-detail-action="add-item">
+            <ProductPicker
+                selectedIds={[]}
+                onSelectionChange={() => undefined}
+                onAdd={(option) => void addProduct(Number(option.id))}
+                placeholder={tItems("addProduct")}
+                hideChips
+            />
+            <Button
+                variant="outline"
+                onClick={() =>
+                    onRecalculate().then(() =>
+                        toast.add({ title: tItems("recalculated"), timeout: 2000, data: { tone: "success" } }),
+                    )
+                }
+            >
+                {tItems("recalculate")}
+            </Button>
+        </div>
+    );
+}
+
+type Adjustment = "fee" | "shipping" | "coupon";
+
+interface ItemsAdjustmentsProps {
+    onAddFee: (title: string, amountMinor: number) => Promise<unknown>;
+    onAddShipping: (method: string, title: string, totalMinor: number) => Promise<unknown>;
+    onApplyCoupon: (code: string) => Promise<unknown>;
+}
+
+/**
+ * Below the items (spec §8.A): fees, shipping and coupons are adjustments to the order, so they sit
+ * under the lines as quiet ghost "+ Add …" actions; each opens its small inline form on demand
+ * instead of three always-open rows outweighing the items themselves.
+ */
+function ItemsAdjustments({ onAddFee, onAddShipping, onApplyCoupon }: ItemsAdjustmentsProps) {
+    const tItems = useTranslations("Orders.detail.itemsEditor");
+    const [open, setOpen] = useState<Adjustment | null>(null);
+    const [feeTitle, setFeeTitle] = useState("");
+    const [feeAmount, setFeeAmount] = useState<number | null>(null);
+    const [shipMethod, setShipMethod] = useState("");
+    const [shipTitle, setShipTitle] = useState("");
+    const [shipTotal, setShipTotal] = useState<number | null>(null);
+    const [coupon, setCoupon] = useState("");
 
     const addFeeRow = async () => {
         const amount = feeAmount;
@@ -406,60 +442,69 @@ function ItemsToolbar({
         }
     };
 
-    if (readOnly) {
-        return <p className="text-muted-foreground text-xs">{tItems("lockedNotice")}</p>;
-    }
+    const toggle = (next: Adjustment) => setOpen((current) => (current === next ? null : next));
+    const trigger = (key: Adjustment, label: string) => (
+        <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-expanded={open === key}
+            className={cn("text-muted-foreground", open === key && "bg-accent text-foreground")}
+            onClick={() => toggle(key)}
+        >
+            <Plus aria-hidden="true" />
+            {label}
+        </Button>
+    );
 
     return (
-        <div className="flex flex-col gap-2 rounded-md border border-border/60 border-dashed bg-muted/30 p-3">
-            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_auto]" data-detail-action="add-item">
-                <ProductPicker
-                    selectedIds={[]}
-                    onSelectionChange={() => undefined}
-                    onAdd={(option) => void addProduct(Number(option.id))}
-                    placeholder={tItems("addProduct")}
-                    hideChips
-                />
-                <Button
-                    variant="outline"
-                    onClick={() =>
-                        onRecalculate().then(() =>
-                            toast.add({ title: tItems("recalculated"), timeout: 2000, data: { tone: "success" } }),
-                        )
-                    }
-                >
-                    {tItems("recalculate")}
-                </Button>
+        <div className="flex flex-col gap-2 border-border border-t pt-3">
+            <div className="flex flex-wrap items-center gap-1">
+                {trigger("fee", tItems("addFee"))}
+                {trigger("shipping", tItems("addShipping"))}
+                {trigger("coupon", tItems("applyCoupon"))}
             </div>
-            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_180px_auto]">
-                <Input value={feeTitle} onChange={(event) => setFeeTitle(event.target.value)} placeholder={tItems("feeTitle")} />
-                <MoneyInput valueMinor={feeAmount} onChangeMinor={setFeeAmount} nullable placeholder={tItems("feeAmount")} />
-                <Button variant="outline" onClick={addFeeRow} disabled={feeTitle.trim().length === 0 || feeAmount === null}>
-                    {tItems("addFee")}
-                </Button>
-            </div>
-            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[120px_1fr_180px_auto]">
-                <Input
-                    value={shipMethod}
-                    onChange={(event) => setShipMethod(event.target.value)}
-                    placeholder={tItems("shipMethod")}
-                />
-                <Input
-                    value={shipTitle}
-                    onChange={(event) => setShipTitle(event.target.value)}
-                    placeholder={tItems("shipTitle")}
-                />
-                <MoneyInput valueMinor={shipTotal} onChangeMinor={setShipTotal} nullable placeholder={tItems("shipTotal")} />
-                <Button variant="outline" onClick={addShippingRow}>
-                    {tItems("addShipping")}
-                </Button>
-            </div>
-            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_auto]">
-                <Input value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder={tItems("couponCode")} />
-                <Button variant="outline" onClick={apply} disabled={coupon.trim().length === 0}>
-                    {tItems("applyCoupon")}
-                </Button>
-            </div>
+            {open === "fee" && (
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[1fr_180px_auto]">
+                    <Input
+                        value={feeTitle}
+                        onChange={(event) => setFeeTitle(event.target.value)}
+                        placeholder={tItems("feeTitle")}
+                    />
+                    <MoneyInput valueMinor={feeAmount} onChangeMinor={setFeeAmount} nullable placeholder={tItems("feeAmount")} />
+                    <Button onClick={addFeeRow} disabled={feeTitle.trim().length === 0 || feeAmount === null}>
+                        {tItems("addFee")}
+                    </Button>
+                </div>
+            )}
+            {open === "shipping" && (
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[120px_1fr_180px_auto]">
+                    <Input
+                        value={shipMethod}
+                        onChange={(event) => setShipMethod(event.target.value)}
+                        placeholder={tItems("shipMethod")}
+                    />
+                    <Input
+                        value={shipTitle}
+                        onChange={(event) => setShipTitle(event.target.value)}
+                        placeholder={tItems("shipTitle")}
+                    />
+                    <MoneyInput valueMinor={shipTotal} onChangeMinor={setShipTotal} nullable placeholder={tItems("shipTotal")} />
+                    <Button onClick={addShippingRow}>{tItems("addShipping")}</Button>
+                </div>
+            )}
+            {open === "coupon" && (
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[1fr_auto]">
+                    <Input
+                        value={coupon}
+                        onChange={(event) => setCoupon(event.target.value)}
+                        placeholder={tItems("couponCode")}
+                    />
+                    <Button onClick={apply} disabled={coupon.trim().length === 0}>
+                        {tItems("applyCoupon")}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }

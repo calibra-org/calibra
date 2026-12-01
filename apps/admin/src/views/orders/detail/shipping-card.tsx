@@ -63,12 +63,12 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
         <div className="@container flex flex-col gap-3">
             {order.deliverySlot ? (
                 <div
-                    className="flex items-start gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+                    className="flex items-start gap-2 rounded-md border bg-muted/40 px-3 py-2 text-ui"
                     data-testid="order-delivery-slot"
                 >
                     <Timer className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-muted-foreground text-xs">{t("deliverySlot")}</span>
+                        <span className="text-muted-foreground text-meta">{t("deliverySlot")}</span>
                         <span className="font-medium">
                             {formatSlotDay(order.deliverySlot.date, locale)}{" "}
                             <bdi dir="ltr" className="tabular-nums">
@@ -76,14 +76,14 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
                             </bdi>
                         </span>
                         {order.deliverySlot.surcharge > 0 ? (
-                            <span className="text-muted-foreground text-xs">
+                            <span className="text-muted-foreground text-meta">
                                 {t("deliverySurcharge", { amount: formatMoney(order.deliverySlot.surcharge, locale) })}
                             </span>
                         ) : null}
                     </div>
                 </div>
             ) : null}
-            {info?.shippedAt && <p className="text-muted-foreground text-xs">{formatDateTime(info.shippedAt, locale)}</p>}
+            {info?.shippedAt && <p className="text-muted-foreground text-meta">{formatDateTime(info.shippedAt, locale)}</p>}
             <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="shipping-tracking">{t("tracking")}</Label>
@@ -110,7 +110,7 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
                 </div>
             </div>
             <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm">
+                <div className="flex items-center gap-2 text-ui">
                     <Switch checked={notify} onCheckedChange={(value) => setNotify(value === true)} aria-label={t("save")} />
                     <span>{t("save")}</span>
                 </div>

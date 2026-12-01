@@ -8,7 +8,7 @@ import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
 import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { DraggableSectionGrid, resetSectionGridStorage, type SectionSpec } from "#/components/sections/draggable-section-grid";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -18,7 +18,7 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
-import { FileText, Keyboard, Mail, Printer, RotateCcw, Trash2, Truck } from "#/icons";
+import { FileText, Keyboard, Mail, MoreHorizontal, Printer, RotateCcw, Trash2, Truck } from "#/icons";
 import { formatDateTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
@@ -151,7 +151,7 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
     if (isError || order === undefined) {
         return (
             <section className="flex flex-col gap-3 p-6 text-center">
-                <p className="text-muted-foreground text-sm">{t("notFound")}</p>
+                <p className="text-muted-foreground text-ui">{t("notFound")}</p>
                 <Button variant="outline" size="sm" onClick={() => refetch()} className="self-center">
                     {tCommon("retry")}
                 </Button>
@@ -195,21 +195,66 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
     };
 
     return (
-        <section className="flex flex-col gap-6">
+        <section className="flex max-w-[72rem] flex-col gap-4">
             <PageHeader
-                title={
-                    <span className="flex items-center gap-3">
-                        {t("titleEditable", { number: formatOrderNumber(order.orderNumber, locale) })}
+                title={t("titleEditable", { number: formatOrderNumber(order.orderNumber, locale) })}
+                badges={
+                    <>
                         <OrderStatusBadge status={order.status} />
-                        <span data-testid="payment-status">
+                        <span data-testid="payment-status" className="inline-flex">
                             <PaymentStatusBadge status={order.paymentStatus} />
                         </span>
-                    </span>
+                    </>
                 }
+                back={{ href: "/orders", label: tActions("backToOrders") }}
                 subtitle={t("subtitle", { date: formatDateTime(order.createdAt, locale) })}
+                overflow={
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={(props) => (
+                                <IconButton {...props} size="sm" aria-label={tActions("more")}>
+                                    <MoreHorizontal aria-hidden="true" />
+                                </IconButton>
+                            )}
+                        />
+                        <DropdownMenuContent align="end">
+                            {order.status === "processing" && (
+                                <DropdownMenuItem onClick={onMarkShipped}>
+                                    <Truck aria-hidden="true" />
+                                    {tActions("markShipped")}
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={onResend}>
+                                <Mail aria-hidden="true" />
+                                {tActions("resend")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/invoice?print=1`, "_blank")}>
+                                <Printer aria-hidden="true" />
+                                {tActions("printInvoice")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/packing-slip?print=1`, "_blank")}>
+                                <FileText aria-hidden="true" />
+                                {tActions("printPacking")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setHelpOpen(true)}>
+                                <Keyboard aria-hidden="true" />
+                                {tGrid("shortcuts")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={onResetLayout}>
+                                <RotateCcw aria-hidden="true" />
+                                {tGrid("resetOrder")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
+                                <Trash2 aria-hidden="true" />
+                                {tList("actions.trash")}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                }
                 actions={
-                    <div className="flex items-center gap-2">
-                        <MarkPaidButton order={order} />
+                    <>
                         <StatusFlyout
                             orderId={order.id}
                             current={order.status}
@@ -218,58 +263,14 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
                             errorMessage={t("statusUpdateFailed")}
                             labelFor={(status) => tStatus(status)}
                         />
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={(props) => (
-                                    <Button {...props} variant="outline" size="sm">
-                                        {tActions("more")}
-                                    </Button>
-                                )}
-                            />
-                            <DropdownMenuContent align="end">
-                                {order.status === "processing" && (
-                                    <DropdownMenuItem onClick={onMarkShipped}>
-                                        <Truck className="size-3.5" aria-hidden="true" />
-                                        {tActions("markShipped")}
-                                    </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem onClick={onResend}>
-                                    <Mail className="size-3.5" aria-hidden="true" />
-                                    {tActions("resend")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/invoice?print=1`, "_blank")}>
-                                    <Printer className="size-3.5" aria-hidden="true" />
-                                    {tActions("printInvoice")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    onClick={() => window.open(`/orders/${order.id}/packing-slip?print=1`, "_blank")}
-                                >
-                                    <FileText className="size-3.5" aria-hidden="true" />
-                                    {tActions("printPacking")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => setHelpOpen(true)}>
-                                    <Keyboard className="size-3.5" aria-hidden="true" />
-                                    {tGrid("shortcuts")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={onResetLayout}>
-                                    <RotateCcw className="size-3.5" aria-hidden="true" />
-                                    {tGrid("resetOrder")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
-                                    <Trash2 className="size-3.5" aria-hidden="true" />
-                                    {tList("actions.trash")}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
+                        <MarkPaidButton order={order} size="sm" />
+                    </>
                 }
             />
 
             <LockedBanner order={order} />
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
                 <DraggableSectionGrid
                     storageKey={MAIN_GRID_KEY}
                     sections={mainSections}

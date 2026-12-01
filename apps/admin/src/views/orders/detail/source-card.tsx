@@ -22,9 +22,9 @@ export function SourceCard({ order, locale: _locale }: SourceCardProps) {
     const browser = parseBrowser(order.userAgent);
 
     return (
-        <div className="flex flex-col gap-2 text-sm">
+        <div className="flex flex-col gap-2 text-ui">
             <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs">{t("origin")}</span>
+                <span className="text-muted-foreground text-meta">{t("origin")}</span>
                 <span className="inline-flex items-center gap-1.5">
                     <Globe className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     {sourceLabel}
@@ -32,20 +32,20 @@ export function SourceCard({ order, locale: _locale }: SourceCardProps) {
             </div>
             {order.ipAddress && (
                 <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs">{t("ip")}</span>
-                    <span className="font-mono text-xs">{order.ipAddress}</span>
+                    <span className="text-muted-foreground text-meta">{t("ip")}</span>
+                    <span className="font-mono text-meta">{order.ipAddress}</span>
                 </div>
             )}
             {browser && (
                 <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs">{t("browser")}</span>
-                    <span className="text-xs">{browser}</span>
+                    <span className="text-muted-foreground text-meta">{t("browser")}</span>
+                    <span className="text-meta">{browser}</span>
                 </div>
             )}
             {order.referrer && (
                 <div className="flex items-center justify-between gap-2">
-                    <span className="shrink-0 text-muted-foreground text-xs">{t("referrer")}</span>
-                    <span className="truncate text-xs" title={order.referrer}>
+                    <span className="shrink-0 text-muted-foreground text-meta">{t("referrer")}</span>
+                    <span className="truncate text-meta" title={order.referrer}>
                         {order.referrer}
                     </span>
                 </div>

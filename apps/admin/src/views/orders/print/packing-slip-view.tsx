@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { formatPhone } from "#/lib/customer-display";
 import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
@@ -57,7 +58,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                 <SellerBlock locale={locale} />
                 <header className="flex items-start justify-between gap-4 border-black/10 border-b pb-6">
                     <div>
-                        <h1 className="font-bold text-2xl">{t("packingSlip")}</h1>
+                        <h1 className="font-semibold text-2xl">{t("packingSlip")}</h1>
                         <p className="text-black/60 text-sm">
                             {t("issuedAt")}: {formatDateTime(new Date().toISOString(), locale)}
                         </p>
@@ -69,7 +70,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                 </header>
 
                 <section className="text-sm">
-                    <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{t("shipTo")}</h3>
+                    <h3 className="mb-2 font-semibold text-xs">{t("shipTo")}</h3>
                     <p className="font-medium">
                         <AddressName address={order.shippingAddress} />
                     </p>
@@ -87,7 +88,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                     </p>
                     {order.shippingAddress.phone && (
                         <p className="text-black/70">
-                            <LtrValue>{order.shippingAddress.phone}</LtrValue>
+                            <LtrValue>{formatPhone(order.shippingAddress.phone, locale)}</LtrValue>
                         </p>
                     )}
                     {order.deliverySlot && (
@@ -105,7 +106,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                     <thead>
                         <tr className="border-black/20 border-b text-start">
                             <th className="py-2 text-start">{t("item")}</th>
-                            <th className="py-2 text-end">{t("quantity")}</th>
+                            <th className="py-2 ps-4 text-end">{t("quantity")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -117,7 +118,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                                     </div>
                                     {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
                                 </td>
-                                <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
+                                <td className="py-2 ps-4 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
                             </tr>
                         ))}
                     </tbody>

@@ -2,6 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 
+import { StatusBadge as StatusPill } from "#/components/StatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -102,9 +103,9 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                 <Link
                     prefetch={false}
                     href={`/coupons/${row.original.id}` as never}
-                    className="font-medium font-mono hover:underline"
+                    className="font-medium font-mono underline-offset-4 hover:underline"
                 >
-                    {row.original.code}
+                    <bdi dir="ltr">{row.original.code}</bdi>
                 </Link>
             ),
         },
@@ -140,7 +141,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                 const text = row.original.description[locale];
                 if (!text) return <span className="text-muted-foreground">—</span>;
                 return (
-                    <span className="line-clamp-1 max-w-xs text-muted-foreground text-sm" title={text}>
+                    <span className="line-clamp-1 max-w-xs text-muted-foreground text-ui" title={text}>
                         {text}
                     </span>
                 );
@@ -161,7 +162,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
             id: "startsAt",
             header: sortableHeader("starts_at", t("table.startsAt")),
             cell: ({ row }) => (
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     {row.original.startsAt === null ? "—" : formatDate(row.original.startsAt, locale)}
                 </span>
             ),
@@ -275,21 +276,13 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
     ];
 }
 
+/** The discount type is a category, not a state: a neutral label (spec §6.7), never a coloured chip. */
 function DiscountTypeChip({ type, t }: { type: AdminCoupon["discountType"]; t: (key: string) => string }) {
-    /** Soft tinted tones, matching the status pills elsewhere instead of solid saturated fills. */
-    const tone =
-        type === "percent"
-            ? "bg-info/12 text-info ring-info/25"
-            : type === "free_shipping"
-              ? "bg-success/12 text-success ring-success/25"
-              : "bg-warning/15 text-warning ring-warning/30";
     return (
-        <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium text-xs ring-1 ring-inset ${tone}`}
-        >
-            {type === "percent" && <Percent className="size-3" aria-hidden="true" />}
+        <Badge>
+            {type === "percent" && <Percent aria-hidden="true" />}
             {t(`discountType.${type}`)}
-        </span>
+        </Badge>
     );
 }
 
@@ -315,9 +308,7 @@ function ConstraintChips({
     return (
         <div className="flex flex-wrap gap-1">
             {chips.map((chip) => (
-                <Badge key={chip} variant="outline" className="text-xs">
-                    {chip}
-                </Badge>
+                <Badge key={chip}>{chip}</Badge>
             ))}
         </div>
     );
@@ -337,13 +328,13 @@ function UsageCell({
     const percent = limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : null;
     return (
         <div className="flex min-w-[7rem] flex-col gap-1">
-            <div className="flex items-center justify-start gap-1 text-xs tabular-nums">
+            <div className="flex items-center justify-start gap-1 text-meta tabular-nums">
                 <span className="font-medium">{formatNumber(used, locale)}</span>
                 <span className="text-muted-foreground">/&nbsp;{limit === null ? "∞" : formatNumber(limit, locale)}</span>
             </div>
             {percent !== null ? <Progress value={percent} className="h-1" /> : null}
             {coupon.recentRedemptions7d > 0 ? (
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-meta">
                     {t("table.recent7d", { n: formatNumber(coupon.recentRedemptions7d, locale) })}
                 </span>
             ) : null}
@@ -360,35 +351,38 @@ function ExpiresCell({
     locale: Locale;
     t: (key: string, values?: Record<string, string | number>) => string;
 }) {
-    if (expiresAt === null) return <span className="text-muted-foreground text-xs">{t("neverExpires")}</span>;
+    if (expiresAt === null) return <span className="text-muted-foreground text-meta">{t("neverExpires")}</span>;
     const now = Date.now();
     const expires = new Date(expiresAt).getTime();
     const diffDays = Math.ceil((expires - now) / 86_400_000);
     if (diffDays < 0) {
         return (
-            <Badge variant="destructive" className="text-xs">
+            <Badge variant="secondary" tone="danger">
                 {t("expiredBadge")}
             </Badge>
         );
     }
     return (
         <div className="flex flex-col">
-            <span className="text-xs">{formatDate(expiresAt, locale)}</span>
+            <span className="text-meta">{formatDate(expiresAt, locale)}</span>
             {diffDays <= 30 && (
-                <span className="text-muted-foreground text-xs">{t("daysToExpiry", { n: formatNumber(diffDays, locale) })}</span>
+                <span className="text-muted-foreground text-meta">
+                    {t("daysToExpiry", { n: formatNumber(diffDays, locale) })}
+                </span>
             )}
         </div>
     );
 }
 
+/** The coupon's state as the shared status pill (spec §6.7): a 6px dot carries the tone, the word the meaning. */
 function StatusBadge({ coupon, t }: { coupon: AdminCoupon; t: (key: string) => string }) {
-    if (coupon.deletedAt !== null) return <Badge variant="outline">{t("statusBadge.trashed")}</Badge>;
+    if (coupon.deletedAt !== null) return <StatusPill tone="neutral">{t("statusBadge.trashed")}</StatusPill>;
     if (coupon.expiresAt !== null && new Date(coupon.expiresAt).getTime() < Date.now())
-        return <Badge variant="destructive">{t("statusBadge.expired")}</Badge>;
-    if (coupon.status === "disabled") return <Badge variant="outline">{t("statusBadge.disabled")}</Badge>;
+        return <StatusPill tone="danger">{t("statusBadge.expired")}</StatusPill>;
+    if (coupon.status === "disabled") return <StatusPill tone="neutral">{t("statusBadge.disabled")}</StatusPill>;
     if (coupon.startsAt !== null && new Date(coupon.startsAt).getTime() > Date.now())
-        return <Badge variant="secondary">{t("statusBadge.scheduled")}</Badge>;
-    return <Badge variant="secondary">{t("statusBadge.active")}</Badge>;
+        return <StatusPill tone="info">{t("statusBadge.scheduled")}</StatusPill>;
+    return <StatusPill tone="success">{t("statusBadge.active")}</StatusPill>;
 }
 
 export { formatRelativeTime };

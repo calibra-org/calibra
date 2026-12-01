@@ -121,27 +121,35 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
 
     return (
         <>
-            <div className="flex flex-col gap-2 text-sm">
+            {/** A quiet list of ghost actions (spec §5.1 (5)): card-level actions are never loud. */}
+            <div className="-mx-2 flex flex-col gap-0.5 text-ui">
                 {customer.hasAccount ? (
                     <>
                         {customer.status === "active" ? (
-                            <Button variant="outline" onClick={onSuspend} disabled={status.isPending}>
+                            <Button variant="ghost" className="justify-start" onClick={onSuspend} disabled={status.isPending}>
                                 {t("rowActions.suspend")}
                             </Button>
                         ) : (
-                            <Button variant="outline" onClick={onActivate} disabled={status.isPending}>
+                            <Button variant="ghost" className="justify-start" onClick={onActivate} disabled={status.isPending}>
                                 {t("rowActions.activate")}
                             </Button>
                         )}
-                        <Button variant="outline" onClick={onReset} disabled={reset.isPending}>
+                        <Button variant="ghost" className="justify-start" onClick={onReset} disabled={reset.isPending}>
                             {t("detail.sendPasswordReset")}
                         </Button>
-                        <Button variant="outline" onClick={onImpersonate} disabled={impersonate.isPending}>
+                        <Button
+                            variant="ghost"
+                            className="justify-start"
+                            onClick={onImpersonate}
+                            disabled={impersonate.isPending}
+                        >
                             {t("detail.loginAsCustomer")}
                         </Button>
                     </>
                 ) : (
-                    <Button onClick={() => setConvertOpen(true)}>{t("detail.convertToAccount")}</Button>
+                    <Button variant="ghost" className="justify-start" onClick={() => setConvertOpen(true)}>
+                        {t("detail.convertToAccount")}
+                    </Button>
                 )}
             </div>
 
@@ -174,7 +182,7 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setConvertOpen(false)}>
+                        <Button variant="ghost" onClick={() => setConvertOpen(false)}>
                             {t("cancel")}
                         </Button>
                         <Button variant="primary" onClick={onSubmitConvert} disabled={convert.isPending}>

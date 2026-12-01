@@ -95,8 +95,8 @@ export function NewCustomerSheet() {
 
             {successId !== null ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-                    <div className="font-semibold text-lg">{t("new.successTitle")}</div>
-                    <div className="text-muted-foreground text-sm">{t("new.successBody")}</div>
+                    <div className="font-semibold text-heading">{t("new.successTitle")}</div>
+                    <div className="text-muted-foreground text-ui">{t("new.successBody")}</div>
                     <div className="flex gap-2 pt-2">
                         <Button
                             variant="primary"
@@ -114,17 +114,17 @@ export function NewCustomerSheet() {
             ) : (
                 <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
                     <fieldset className="flex flex-col gap-2">
-                        <legend className="mb-1 text-muted-foreground text-xs uppercase tracking-wide">{t("new.kind")}</legend>
+                        <legend className="mb-1 text-muted-foreground text-meta">{t("new.kind")}</legend>
                         <RadioGroup
                             value={kind}
                             onValueChange={(v) => setValue("kind", v as "guest" | "account")}
                             className="flex gap-4"
                         >
-                            <label htmlFor="customer-kind-guest" className="flex items-center gap-2 text-sm">
+                            <label htmlFor="customer-kind-guest" className="flex items-center gap-2 text-ui">
                                 <Radio id="customer-kind-guest" value="guest" />
                                 {t("new.guest")}
                             </label>
-                            <label htmlFor="customer-kind-account" className="flex items-center gap-2 text-sm">
+                            <label htmlFor="customer-kind-account" className="flex items-center gap-2 text-ui">
                                 <Radio id="customer-kind-account" value="account" />
                                 {t("new.hasAccount")}
                             </label>
@@ -135,12 +135,12 @@ export function NewCustomerSheet() {
                         <div className="flex flex-col gap-1">
                             <Label htmlFor="first_name">{t("new.firstName")}</Label>
                             <Input id="first_name" {...register("first_name")} />
-                            {errors.first_name && <span className="text-destructive text-xs">{t("new.required")}</span>}
+                            {errors.first_name && <span className="text-destructive text-meta">{t("new.required")}</span>}
                         </div>
                         <div className="flex flex-col gap-1">
                             <Label htmlFor="last_name">{t("new.lastName")}</Label>
                             <Input id="last_name" {...register("last_name")} />
-                            {errors.last_name && <span className="text-destructive text-xs">{t("new.required")}</span>}
+                            {errors.last_name && <span className="text-destructive text-meta">{t("new.required")}</span>}
                         </div>
                     </div>
 
@@ -172,12 +172,12 @@ export function NewCustomerSheet() {
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="email">{t("new.email")}</Label>
                                 <Input id="email" type="email" {...register("email")} dir="ltr" />
-                                {errors.email && <span className="text-destructive text-xs">{t("new.invalidEmail")}</span>}
+                                {errors.email && <span className="text-destructive text-meta">{t("new.invalidEmail")}</span>}
                             </div>
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="password">{t("new.password")}</Label>
                                 <Input id="password" type="password" {...register("password")} dir="ltr" />
-                                {errors.password && <span className="text-destructive text-xs">{t("new.passwordRule")}</span>}
+                                {errors.password && <span className="text-destructive text-meta">{t("new.passwordRule")}</span>}
                             </div>
                         </>
                     )}

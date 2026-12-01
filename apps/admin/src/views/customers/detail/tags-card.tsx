@@ -27,7 +27,7 @@ export function TagsCard({ customer, t }: TagsCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-3 text-ui">
             {customer.tags.length === 0 ? (
                 <span className="text-muted-foreground">{t("noTags")}</span>
             ) : (
@@ -35,7 +35,7 @@ export function TagsCard({ customer, t }: TagsCardProps) {
                     {customer.tags.map((tag) => {
                         const tagRow = suggestions.find((s) => s.name === tag);
                         return (
-                            <Badge key={tag} variant="secondary" className="gap-1 ps-2.5 pe-1.5 text-xs">
+                            <Badge key={tag} variant="secondary" className="gap-1 ps-2.5 pe-1.5 text-meta">
                                 {tag}
                                 {tagRow !== undefined && (
                                     <button
@@ -74,7 +74,7 @@ export function TagsCard({ customer, t }: TagsCardProps) {
                         <button
                             type="button"
                             key={s.id}
-                            className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs hover:bg-accent hover:text-accent-foreground"
+                            className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-meta hover:bg-accent hover:text-accent-foreground"
                             onClick={() => {
                                 setInput(s.name);
                                 attach.mutate(s.name);

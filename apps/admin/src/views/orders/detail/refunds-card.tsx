@@ -94,7 +94,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                             onChange={(event) => setReason(event.target.value)}
                         />
                     </div>
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-ui">
                         <Switch
                             checked={restock}
                             onCheckedChange={(value) => setRestock(value === true)}
@@ -124,12 +124,12 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                     {refunds.map((refund) => (
                         <li
                             key={refund.id}
-                            className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm"
+                            className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-ui"
                         >
                             <span>
                                 #{refund.refund_number} · {formatMoney(refund.amount_minor, locale)}
                             </span>
-                            <span className="text-muted-foreground text-xs">
+                            <span className="text-muted-foreground text-meta">
                                 {refund.processed_at !== null ? formatDateTime(refund.processed_at, locale) : "—"}
                             </span>
                         </li>

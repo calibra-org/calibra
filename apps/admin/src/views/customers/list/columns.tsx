@@ -5,6 +5,7 @@ import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX 
 import { memo } from "react";
 
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
+import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -23,13 +24,15 @@ import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-d
 import { formatCountry, formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCustomer } from "#/lib/types";
+import { localDigits } from "#/views/orders/shared/address-parts";
 
 /** Initials chip — avatar replacement until we wire real avatars from the user table. */
+/** A neutral 28px monogram; a nameless customer gets a person glyph instead of a "?". */
 function Initials({ first, last }: { first: string; last: string }) {
-    const value = `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
+    const value = `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase();
     return (
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 font-semibold text-link text-xs ring-1 ring-primary/15">
-            {value}
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted font-medium text-micro text-muted-foreground">
+            {value.length > 0 ? value : <User className="size-3.5" aria-hidden="true" />}
         </span>
     );
 }
@@ -53,12 +56,12 @@ export const CustomerCard = memo(function CustomerCard({ customer: c, locale, gu
             <Initials first={c.firstName} last={c.lastName} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                    <CustomerDisplayName identity={identity} className="truncate font-medium text-sm [text-align:match-parent]" />
-                    <span className="shrink-0 whitespace-nowrap font-medium text-sm tabular-nums">
+                    <CustomerDisplayName identity={identity} className="truncate font-medium text-ui [text-align:match-parent]" />
+                    <span className="shrink-0 whitespace-nowrap font-medium text-ui tabular-nums">
                         {formatMoney(c.totalSpent, locale)}
                     </span>
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground text-xs">
+                <div className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground text-meta">
                     {c.hasAccount ? (
                         <CustomerContact identity={identity} className="truncate [text-align:match-parent]" />
                     ) : (
@@ -149,10 +152,10 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                             {c.hasAccount ? (
                                 <CustomerContact
                                     identity={customerRecordIdentity(c)}
-                                    className="block truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                    className="block truncate text-muted-foreground text-meta [text-align:match-parent]"
                                 />
                             ) : (
-                                <span className="truncate text-muted-foreground text-xs">{t("guest")}</span>
+                                <span className="truncate text-muted-foreground text-meta">{t("guest")}</span>
                             )}
                         </div>
                     </div>
@@ -164,9 +167,9 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             header: t("table.nationalId"),
             cell: ({ row }) =>
                 row.original.nationalId !== null ? (
-                    <span dir="ltr" className="text-xs">
-                        {row.original.nationalId}
-                    </span>
+                    <bdi dir="ltr" className="text-meta tabular-nums">
+                        {localDigits(row.original.nationalId, locale)}
+                    </bdi>
                 ) : (
                     <span className="text-muted-foreground">—</span>
                 ),
@@ -177,7 +180,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             size: 140,
             cell: ({ row }) =>
                 row.original.phone ? (
-                    <a href={phoneHref(row.original.phone)} dir="ltr" className="text-xs tabular-nums hover:underline">
+                    <a href={phoneHref(row.original.phone)} dir="ltr" className="text-meta tabular-nums hover:underline">
                         {formatPhone(row.original.phone, locale)}
                     </a>
                 ) : (
@@ -187,23 +190,23 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "country",
             header: t("table.country"),
-            cell: ({ row }) => <span className="text-xs">{formatCountry(row.original.countryDefault, locale) ?? "—"}</span>,
+            cell: ({ row }) => <span className="text-meta">{formatCountry(row.original.countryDefault, locale) ?? "—"}</span>,
         },
         {
             id: "channel",
             header: t("table.channel"),
-            cell: ({ row }) => <span className="text-xs">{row.original.acquisitionChannel ?? "—"}</span>,
+            cell: ({ row }) => <span className="text-meta">{row.original.acquisitionChannel ?? "—"}</span>,
         },
         {
             id: "ordersCount",
             header: t("table.orders"),
             size: 90,
-            cell: ({ row }) => <span className="font-medium">{formatNumber(row.original.ordersCount, locale)}</span>,
+            cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.ordersCount, locale)}</span>,
         },
         {
             id: "totalSpent",
             header: t("table.spent"),
-            cell: ({ row }) => <span className="font-medium">{formatMoney(row.original.totalSpent, locale)}</span>,
+            cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.totalSpent, locale)}</span>,
         },
         {
             id: "aov",
@@ -216,7 +219,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             size: 130,
             cell: ({ row }) =>
                 row.original.lastOrderAt !== null ? (
-                    <span title={formatDate(row.original.lastOrderAt, locale)} className="text-muted-foreground text-xs">
+                    <span title={formatDate(row.original.lastOrderAt, locale)} className="text-muted-foreground text-meta">
                         {formatRelativeTime(row.original.lastOrderAt, locale)}
                     </span>
                 ) : (
@@ -227,7 +230,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             id: "createdAt",
             header: sortableHeader("created_at", t("table.createdAt")),
             cell: ({ row }) => (
-                <span title={formatDate(row.original.createdAt, locale)} className="text-muted-foreground text-xs">
+                <span title={formatDate(row.original.createdAt, locale)} className="text-muted-foreground text-meta">
                     {formatRelativeTime(row.original.createdAt, locale)}
                 </span>
             ),
@@ -242,15 +245,9 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                 return (
                     <div className="flex flex-wrap gap-1">
                         {visible.map((tag) => (
-                            <Badge key={tag} variant="secondary" className="text-xs">
-                                {tag}
-                            </Badge>
+                            <Badge key={tag}>{tag}</Badge>
                         ))}
-                        {overflow > 0 && (
-                            <Badge variant="outline" className="text-xs">
-                                +{overflow}
-                            </Badge>
-                        )}
+                        {overflow > 0 && <Badge>+{formatNumber(overflow, locale)}</Badge>}
                     </div>
                 );
             },
@@ -261,12 +258,16 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             size: 110,
             cell: ({ row }) => {
                 const status = row.original.status;
-                const tone = status === "active" ? "secondary" : status === "suspended" ? "destructive" : "outline";
-                return (
-                    <Badge variant={tone} className="text-xs">
-                        {row.original.hasAccount === false ? t("guest") : statusT(status)}
-                    </Badge>
-                );
+                /** One status, one tone (spec §6.7): active is success here exactly as on payments and deals. */
+                const tone: StatusTone =
+                    row.original.hasAccount === false
+                        ? "neutral"
+                        : status === "active"
+                          ? "success"
+                          : status === "suspended"
+                            ? "danger"
+                            : "neutral";
+                return <StatusBadge tone={tone}>{row.original.hasAccount === false ? t("guest") : statusT(status)}</StatusBadge>;
             },
         },
         {
@@ -275,27 +276,21 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             cell: ({ row }) => {
                 const c = row.original;
                 return (
-                    <div className="flex items-center justify-end">
+                    /** Row actions wait for hover / focus (spec §4.6); touch keeps them visible. */
+                    <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-[[data-popup-open]]:opacity-100">
                         <IconButton
                             type="button"
-                            variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() => onOpenPreview(c)}
                             aria-label={t("rowActions.quickPreview")}
                         >
-                            <ArrowUpRight className="size-4" aria-hidden="true" />
+                            <ArrowUpRight aria-hidden="true" />
                         </IconButton>
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={(props) => (
-                                    <IconButton
-                                        {...props}
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={t("table.actions")}
-                                    >
-                                        <MoreHorizontal className="size-4" aria-hidden="true" />
+                                    <IconButton {...props} type="button" size="xs" aria-label={t("table.actions")}>
+                                        <MoreHorizontal aria-hidden="true" />
                                     </IconButton>
                                 )}
                             />
@@ -350,7 +345,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             },
             enableSorting: false,
             enableHiding: false,
-            size: 96,
+            size: 72,
         },
     ];
 }
