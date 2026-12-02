@@ -162,7 +162,7 @@ export function ProductDetail({
 
     useEffect(() => {
         const handler = (event: KeyboardEvent) => {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+            if ((event.ctrlKey || event.metaKey) && (event.key ?? "").toLowerCase() === "s") {
                 event.preventDefault();
                 submit();
             }

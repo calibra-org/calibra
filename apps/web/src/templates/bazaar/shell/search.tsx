@@ -293,7 +293,7 @@ export function SearchPanel({ tree, className }: SearchData & { className?: stri
         const onKey = (event: globalThis.KeyboardEvent) => {
             const target = event.target as HTMLElement | null;
             const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-            if ((event.key === "/" && !typing) || (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey))) {
+            if ((event.key === "/" && !typing) || ((event.key ?? "").toLowerCase() === "k" && (event.metaKey || event.ctrlKey))) {
                 event.preventDefault();
                 inputRef.current?.focus();
             }

@@ -40,7 +40,8 @@ export function CommandMenuProvider({ userId, children }: { userId: number | str
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+            if ((event.key ?? "").toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
+                return;
             event.preventDefault();
             setIsOpen((current) => {
                 if (!current) setSession((s) => s + 1);

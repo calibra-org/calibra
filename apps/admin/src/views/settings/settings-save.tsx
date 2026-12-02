@@ -59,7 +59,7 @@ export function SettingsSaveButton({ label }: { label?: string }) {
     useEffect(() => {
         if (!canSave || formId === undefined) return;
         const onKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+            if (!(event.ctrlKey || event.metaKey) || (event.key ?? "").toLowerCase() !== "s") return;
             const form = document.getElementById(formId);
             if (!(form instanceof HTMLFormElement)) return;
             event.preventDefault();

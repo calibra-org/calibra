@@ -131,7 +131,7 @@ export function FiltersRail({
                 break;
             default:
                 /** A lone printable character drives type-ahead; Escape bubbles to the popover. */
-                if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) onType(list, event.key);
+                if ((event.key ?? "").length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) onType(list, event.key);
         }
     };
 

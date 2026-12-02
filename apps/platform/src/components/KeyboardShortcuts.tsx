@@ -36,7 +36,7 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
         function onKeyDown(event: KeyboardEvent) {
             const editable = isEditableTarget(event.target);
 
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            if ((event.metaKey || event.ctrlKey) && (event.key ?? "").toLowerCase() === "k") {
                 event.preventDefault();
                 onTogglePalette();
                 return;

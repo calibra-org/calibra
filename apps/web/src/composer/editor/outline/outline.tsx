@@ -337,7 +337,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
             requestAnimationFrame(() => mainRef.current?.focus());
             return;
         }
-        if (mod && event.key.toLowerCase() === "d") {
+        if (mod && (event.key ?? "").toLowerCase() === "d") {
             event.preventDefault();
             commands.duplicate(section.id);
             return;
@@ -352,11 +352,11 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
         if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
             ui.confirmRemove.open({ id: section.id, opener: event.currentTarget });
-        } else if (event.key.toLowerCase() === "s") {
+        } else if ((event.key ?? "").toLowerCase() === "s") {
             event.preventDefault();
             store.select(section.id);
             ui.openSettings({ kind: "section", id: section.id });
-        } else if (event.key.toLowerCase() === "h") {
+        } else if ((event.key ?? "").toLowerCase() === "h") {
             event.preventDefault();
             commands.setHidden(section.id, device, !hiddenHere);
         }
