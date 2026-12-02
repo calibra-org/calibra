@@ -11,9 +11,9 @@
  *   node scripts/perf/stack.mjs api-down  --out <dir>
  *   node scripts/perf/stack.mjs down      --out <dir>   # api-down + db-down
  *
- * The database copy is its own database (`--db`, default `raayti_perf`) in the shared CI Postgres
- * (`--pg-container`, default `calibra-ci-pg`, published on `--pg-port`, default 5432), restored from
- * `pg_dump -Fc` of `--source` (default `calibra-spin-local-db-1`, read only). Only the two runtime
+ * The database copy is its own database (`--db`, else `PERF_DB`, default `raayti_perf`) in the shared CI
+ * Postgres (`--pg-container`, default {@link DEFAULT_PG_CONTAINER}, published on `--pg-port`, default 5432),
+ * restored from `pg_dump -Fc` of `--source` (default {@link DEFAULT_SOURCE}, read only). Only the two runtime
  * roles (`raayti_app`, `raayti_admin`) are copied over from `pg_dumpall --roles-only`, with the
  * spin's password hashes, so the API logs in with the spin's credentials; existing roles are never
  * altered. `down` drops the database (the two roles stay; they own nothing).
@@ -43,11 +43,27 @@ const stateFile = path.join(out, "stack.json");
 const state = readJson(stateFile) ?? {};
 const save = () => writeJson(stateFile, state);
 
-const PG_CONTAINER = args["pg-container"] ?? state.db?.container ?? "calibra-ci-pg";
+/**
+ * The machine's existing containers and the CI cluster's superuser still carry their pre-rename names;
+ * the harness only ever reads them (and creates its own database in the CI cluster).
+ */
+/** rebrand-raayti:keep-next-line — the CI Postgres container's real name. */
+const DEFAULT_PG_CONTAINER = "calibra-ci-pg";
+/** rebrand-raayti:keep-next-line — the CI Postgres cluster's real superuser. */
+const DEFAULT_PG_SUPERUSER = "calibra";
+/** rebrand-raayti:keep-next-line — the in-place spin's database container. */
+const DEFAULT_SOURCE = "calibra-spin-local-db-1";
+/** rebrand-raayti:keep-next-line — the CI Redis container's real name. */
+const DEFAULT_REDIS_CONTAINER = "calibra-ci-redis";
+
+const PG_CONTAINER = args["pg-container"] ?? state.db?.container ?? DEFAULT_PG_CONTAINER;
 const PG_PORT = Number(args["pg-port"] ?? state.db?.port ?? 5432);
-const PG_SUPERUSER = args["pg-superuser"] ?? state.db?.superuser ?? "calibra";
-const SOURCE = args.source ?? "calibra-spin-local-db-1";
-const DB_NAME = args.db ?? state.db?.database ?? "raayti_perf";
+const PG_SUPERUSER = args["pg-superuser"] ?? state.db?.superuser ?? DEFAULT_PG_SUPERUSER;
+const SOURCE = args.source ?? DEFAULT_SOURCE;
+/** Two agents measuring at once each pass their own `PERF_DB` (and `PERF_PORT_BASE`), so neither drops the other's copy. */
+const DB_NAME = args.db ?? state.db?.database ?? process.env.PERF_DB ?? "raayti_perf";
+/** The API's Redis key prefix (`APP_NAME`): one per database copy, so `api-cold` only empties this stack's keys. */
+const API_APP_NAME = DB_NAME === "raayti_perf" ? "raayti-api-perf" : `raayti-api-${DB_NAME.replaceAll("_", "-")}`;
 
 function sh(file, argv, opts = {}) {
     return execFileSync(file, argv, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...opts });
@@ -196,7 +212,7 @@ function env() {
         NODE_ENV: "production",
         PORT: PORTS.api,
         HOST: "127.0.0.1",
-        APP_NAME: "raayti-api-perf",
+        APP_NAME: API_APP_NAME,
         LOG_LEVEL: "warn",
         DB_HOST: state.db.host,
         DB_PORT: state.db.port,
@@ -279,15 +295,15 @@ async function apiDown(quiet = false) {
 }
 
 /**
- * Empties the API's caches: deletes the `raayti-api-perf:*` keys (only those) from the Redis the
+ * Empties the API's caches: deletes the `<APP_NAME>:*` keys (only those) from the Redis the
  * stack uses and restarts the API, which drops its in-process L1. Runtime runs start from here so
  * the crawl's API and database cost is the same on every run.
  */
 async function apiCold() {
     const [host, port] = String(state.env?.redis ?? "127.0.0.1:6379").split(":");
-    const container = args["redis-container"] ?? "calibra-ci-redis";
+    const container = args["redis-container"] ?? DEFAULT_REDIS_CONTAINER;
     if (host !== "127.0.0.1" && host !== "localhost") throw new Error(`api-cold only knows the local CI Redis, not ${host}`);
-    const prefix = "raayti-api-perf:";
+    const prefix = `${API_APP_NAME}:`;
     const keys = sh("docker", ["exec", container, "redis-cli", "-p", "6379", "--scan", "--pattern", `${prefix}*`])
         .split("\n")
         .filter((k) => k.startsWith(prefix));
