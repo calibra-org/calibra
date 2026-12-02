@@ -2,6 +2,7 @@ import "server-only";
 import { createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 
+import { apiOrigin } from "./api-origin";
 import { getSession } from "./auth";
 
 /**
@@ -13,7 +14,7 @@ import { getSession } from "./auth";
 export async function apiServer() {
     const [locale, session] = await Promise.all([getLocale(), getSession()]);
     return createApiClient({
-        baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+        baseUrl: apiOrigin(),
         locale,
         ...(session ? { token: session.token } : {}),
     });

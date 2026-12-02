@@ -1,11 +1,12 @@
 "use server";
 
 import { BackendError, createApiClient } from "@raayti/sdk";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
 import { getPathname } from "#/lib/i18n/navigation";
 
+import { apiOrigin, clientIpHeaders } from "./api-origin";
 import { CSRF_COOKIE, SESSION_COOKIE } from "./auth";
 
 interface LoginState {
@@ -42,7 +43,8 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         };
     }
 
-    const api = createApiClient({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL, locale });
+    /** The browser's IP, so the API's per-IP sign-in limit counts this visitor, not the server. */
+    const api = createApiClient({ baseUrl: apiOrigin(), locale, headers: clientIpHeaders(await headers()) });
     /** The login response is the standard `{ data: PlatformAuthSession }` envelope — unwrap `.data`. */
     let loginData:
         | { platform_user: { id: number; email: string; name: string | null; role: string }; token: { value: string } }
