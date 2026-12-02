@@ -20,12 +20,19 @@ import { reportQueryError } from "../lib/report-query-error";
 const STATUS_TONE: Record<string, StatusTone> = { instock: "success", outofstock: "danger", onbackorder: "warning" };
 const STATUS_FILTERS: NonNullable<StockParams["status"]>[] = ["all", "instock", "lowstock", "outofstock", "onbackorder"];
 
-export function StockView() {
+function isStatusFilter(value: string | undefined): value is NonNullable<StockParams["status"]> {
+    return STATUS_FILTERS.includes(value as NonNullable<StockParams["status"]>);
+}
+
+/** `initialStatus` (from `?status=`) picks the filter the report opens on; anything unknown opens on all. */
+export function StockView({ initialStatus }: { initialStatus?: string }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const [page, setPage] = useState(1);
     const [q, setQ] = useState("");
-    const [status, setStatus] = useState<NonNullable<StockParams["status"]>>("all");
+    const [status, setStatus] = useState<NonNullable<StockParams["status"]>>(
+        isStatusFilter(initialStatus) ? initialStatus : "all",
+    );
     const report = useStockReport({ page, q: q || undefined, status, orderBy: "name", orderDir: "asc" });
     const num = (v: number) => formatNumber(v, locale);
     const counts = report.data?.counts;

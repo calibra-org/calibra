@@ -24,7 +24,7 @@ interface CountyListProps {
  * between modes the sidebar measures the same height and there's zero layout shift.
  */
 export function CountyList({ counties, metric, locale }: CountyListProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const tCommon = useTranslations("Common");
 
     const ranked = [...counties].sort((a, b) => metricValue(b, metric) - metricValue(a, metric));

@@ -2,10 +2,10 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { AnimatePresence, LayoutGroup } from "motion/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { useMemo, useState } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Card, CardContent, CardHeader } from "#/components/ui/card";
 import type { DateFilterValue } from "#/components/ui/date-picker";
 import { useRegionalProvinceDetail, useRegionalProvinces } from "#/lib/queries/regional";
 
@@ -17,13 +17,12 @@ import { RegionalMapHeader } from "./regional-map-header";
 import { useTopX } from "./use-top-x";
 
 /**
- * Regional insights — full Card hosting the country↔province state machine. Lives in the admin
- * dashboard between Customer summary and Recent orders. Shares one `LayoutGroup` so the
+ * Regional insights — full Card hosting the country↔province state machine, the body of the
+ * Analytics → Orders map report (its title is the page header). Shares one `LayoutGroup` so the
  * country path morphs into the province silhouette and back when the operator toggles modes.
  */
 export function RegionalMapCard() {
     const locale = useLocale() as Locale;
-    const t = useTranslations("Dashboard.regional");
 
     const [metric, setMetric] = useState<HeatmapMetric>("orders");
     const [dateFilter, setDateFilter] = useState<DateFilterValue | null>(null);
@@ -37,11 +36,7 @@ export function RegionalMapCard() {
 
     return (
         <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0 pb-2">
-                <div>
-                    <CardTitle className="text-body">{t("title")}</CardTitle>
-                    <CardDescription>{t("subtitle")}</CardDescription>
-                </div>
+            <CardHeader className="flex flex-row flex-wrap items-center gap-4 space-y-0 pb-2">
                 <RegionalMapHeader
                     metric={metric}
                     onMetricChange={setMetric}
