@@ -512,6 +512,7 @@ node apps/web/scripts/perf-measure.mjs --compare perf-out/before.json perf-out/a
 ```
 
 - It measures cold and warm loads, TTFB/FCP/LCP/CLS/INP~, JS and total bytes, request counts, and a click/back/forward tour that records skeletons and RSC requests per navigation.
+- **Hydration INP (round 2, B0).** Both `perf-measure.mjs` and `scripts/perf/runtime-web.mjs` use one method, `scripts/hydration-inp.mjs`: a fresh visit taps a point with nothing interactive under it (text first) every 100 ms from first contentful paint until the page has loaded and stayed quiet for 1.5 s, at 4× CPU on the throttled phone; INP is `web-vitals`' INP for the visit (the slowest tap), reported with its attribution (input delay, processing, presentation delay, the long animation frames and their scripts). `runtime-web.mjs` keeps a gzipped Chrome trace of each route's first run. The older INP~ numbers above (one click after load, or one tap at FCP) are not comparable with it. What the method found: the slowest tap's time is mostly React hydrating the tapped boundary synchronously on `pointerdown` (processing 200–600 ms at 4× CPU), not waiting behind a long task.
 - Phase 1 makes the API-call counter permanent: `lib/api.ts` writes one ndjson line per call when `PERF_API_LOG` is set (server-only, off by default). Until then, the local patch in the scratchpad (`local-instrumentation.patch`) does it.
 - The production target for "after" is `next build && next start` with `API_BASE_URL` set to the spin API and `dangerouslyAllowLocalIP` enabled locally (§1.1).
 
