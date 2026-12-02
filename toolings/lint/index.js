@@ -13,6 +13,7 @@ import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import noTokenAlpha from "./rules/no-token-alpha.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
+import panelHeavyLazyBoundary from "./rules/panel-heavy-lazy-boundary.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
@@ -42,6 +43,8 @@ import singlePrimaryAction from "./rules/single-primary-action.js";
  * - `composer-lazy-boundary` — the Composer editor and dnd-kit load only through the editor mounts'
  *   dynamic import, so shoppers download zero editor bytes.
  * - `composer-client-import` — no client module outside the lazy editor imports `@raayti/composer`.
+ * - `panel-heavy-lazy-boundary` — the panels import recharts and tiptap only in their designated lazy
+ *   modules, so neither lands in a route's first load.
  * - `bazaar-shop-link` — bazaar links go through `ShopLink` (prefetch on intent, through one shared gate).
  * - `no-request-api-in-cache` — a shared `'use cache'` scope never reads the request (cookies,
  *   headers, Draft Mode, session, ambient locale or tenant): one shopper's state would be cached
@@ -74,6 +77,7 @@ const plugin = {
         "overlay-open-state": overlayOpenState,
         "field-font-size": fieldFontSize,
         "composer-lazy-boundary": composerLazyBoundary,
+        "panel-heavy-lazy-boundary": panelHeavyLazyBoundary,
         "composer-client-import": composerClientImport,
         "bazaar-shop-link": bazaarShopLink,
         "no-request-api-in-cache": noRequestApiInCache,
