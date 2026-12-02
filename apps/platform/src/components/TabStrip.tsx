@@ -131,7 +131,7 @@ export function TabStrip<T extends string>({
                                     className={cn(
                                         "rounded px-1 font-normal text-[11px] leading-4",
                                         active ? "bg-selected text-link" : "bg-muted text-muted-foreground",
-                                        counts[item.key] === 0 && "opacity-60",
+                                        counts[item.key] === 0 && !active && "text-faint",
                                     )}
                                 />
                             ) : null}
