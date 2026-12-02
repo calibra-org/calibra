@@ -8,6 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Navigation and payload performance
+
+Measured in `docs/performance-round-2/a-dashboards.md`.
+
+- **Visited pages are reused for 5 minutes** (`experimental.staleTimes`); data freshness stays with TanStack Query (30 s default). A query that comes back 401 sends the browser to `/login`.
+- **No `loading.tsx`**: the console's pages render in tens of milliseconds, and a loading boundary held each first visit back by React's fallback reveal (measured slower). Revisit this only with numbers.
+- **Sidebar links prefetch on intent** (`#/components/IntentLink`), not on sight.
+- **The browser gets only the messages its client components use**: `CONSOLE_ROOT_MESSAGES` in the root layout, `CONSOLE_SHELL_MESSAGES` in the `(authenticated)` and `(print)` layouts (`#/lib/i18n/client-namespaces`), and each page wraps its view in `<ClientMessages namespaces={[…]}>`. `client-namespaces.test.ts` names the page that must ship a new namespace.
+- **recharts loads lazily** (`InfraPlot`, `MetricsChart` through `lazyComponent` from `@raayti/panel-kit/lazy-module`, which never suspends: `next/dynamic` held each chart back by React's fallback-reveal throttle, about 300 ms); keep it out of a page's static graph.
+
 ## Shop owners
 
 A shop's only admin accounts are its owners (there are no shop staff, roles or permissions). The shop page's **Owners & access** tab lists them (`OwnersPanel`, `useShopOwners`) and is the only place an owner is added (email + optional name → one-time password in `OwnerHandoffCard`) or removed (deletes the account; the last owner can't be removed — the button is disabled and the API answers 409 `E_LAST_OWNER`). Plans carry no staff cap. The console's own operator roles (`owner` / `staff` on `platform_users`) are a separate thing and unaffected.
