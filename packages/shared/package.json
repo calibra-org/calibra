@@ -38,6 +38,10 @@
             "types": "./src/category-icons.ts",
             "import": "./src/category-icons.ts"
         },
+        "./lucide-icons": {
+            "types": "./src/lucide-icons.ts",
+            "import": "./src/lucide-icons.ts"
+        },
         "./palette-memory": {
             "types": "./src/palette-memory.ts",
             "import": "./src/palette-memory.ts"

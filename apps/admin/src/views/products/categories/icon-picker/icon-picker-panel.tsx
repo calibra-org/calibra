@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { CircleSlash, Search } from "#/icons";
-import { DynamicIcon } from "#/icons/dynamic";
+import { CatalogueIcon } from "#/icons/lucide-catalogue";
 import { LUCIDE_ICON_NAMES } from "#/icons/lucide-icon-names";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
@@ -37,9 +37,9 @@ export interface IconPickerPanelProps {
  * The searchable lucide catalogue behind the category icon field, on Base UI's inline
  * Autocomplete in `grid` mode: typing filters, arrow keys move through the grid (↑ / ↓ by a row),
  * Enter picks the highlighted icon. Filtering is ours (`filter={null}` + {@link searchIcons}) so
- * fa/en commerce keywords match too. This module is the lazy chunk: it pulls in the full name
- * list and `lucide-react/dynamic` and is only loaded once the picker opens. Each cell is a
- * `DynamicIcon` (its own tiny chunk) and the grid is capped at {@link ICON_GRID_LIMIT} cells, so
+ * fa/en commerce keywords match too. This module is a lazy chunk with the full name list, only
+ * loaded once the picker opens. Each cell is a `CatalogueIcon` drawn from the one shared geometry
+ * chunk (already loaded by the category rows) and the grid is capped at {@link ICON_GRID_LIMIT} cells, so
  * a blank search never mounts ~2,000 icons.
  */
 export function IconPickerPanel({ value, categoryName, locale, onSelect }: IconPickerPanelProps) {
@@ -171,11 +171,11 @@ function IconCell({
             {item === NONE ? (
                 <CircleSlash aria-hidden="true" className="size-4 text-muted-foreground" />
             ) : (
-                <DynamicIcon
-                    name={item as never}
+                <CatalogueIcon
+                    name={item}
                     aria-hidden="true"
                     className="size-4"
-                    fallback={() => <span aria-hidden="true" className="size-4" />}
+                    fallback={<span aria-hidden="true" className="size-4" />}
                 />
             )}
         </Autocomplete.Item>

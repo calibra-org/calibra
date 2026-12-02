@@ -13,6 +13,7 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
     - `locales`, `Locale`, `isLocale`, `directionFor` — shared locale registry. `defaultLocale` is intentionally **not** exported; each app picks its own.
 - Subpath `@raayti/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
 - Subpath `@raayti/shared/category-icons` — `suggestCategoryIcons`, `defaultCategoryIcon`, `iconsMatchingKeyword`, `CATEGORY_ICON_KEYWORDS`: the fa/en category-name → lucide icon vocabulary behind the admin icon picker's suggestions/search and the storefront's default category icons.
+- Subpath `@raayti/shared/lucide-icons` — `loadLucideIconCatalogue`, `loadedLucideIconCatalogue`, `parseLucideIconNodes`: every lucide icon's SVG geometry by name, loaded through ONE `import()` of the generated `lucide-icon-nodes.ts` (`pnpm icons:sync`), so bundlers emit the catalogue as a single lazy chunk. Data-driven icons (category icons) render it with lucide's `Icon`; never use `lucide-react/dynamic` or `dynamicIconImports` (one chunk per icon).
 - Subpath `@raayti/shared/palette-memory` — `createPaletteMemory(namespace)` + `boostOf`: per-device palette recents and frecency, one namespace per panel.
 
 - Subpath `@raayti/shared/delivery-estimate` — `formatDeliveryDay`, `formatDeliveryWeekday`, `formatDeliveryRange`, `daysBetween`: print the API's delivery-estimate dates (Tehran `YYYY-MM-DD`; Jalali in Persian, «۱۳ تا ۱۶ آذر») for the storefront checkout and the admin method preview.

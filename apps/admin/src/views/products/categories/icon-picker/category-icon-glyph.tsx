@@ -1,34 +1,20 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
+import { CatalogueIcon } from "#/icons/lucide-catalogue";
 import { cn } from "#/lib/utils";
 
 /**
- * Same box as the icon, so the slot never changes size while the icon's chunk loads (and when a
- * name cannot be loaded it simply stays empty).
+ * A lucide icon by its kebab-case name, as picked for a category. Decorative. Drawn from the
+ * lazily loaded catalogue (one chunk for every icon, shared with the picker); until it arrives,
+ * and for a name lucide no longer has, an empty box of the same size holds the slot.
  */
-function GlyphPlaceholder({ className }: { className?: string }) {
-    return <span aria-hidden="true" className={cn("inline-block shrink-0", className)} />;
-}
-
-/**
- * `lucide-react/dynamic` is only reached through this lazy boundary: the catalogue map (one lazy
- * import per icon) loads the first time a picked icon renders, and each icon is its own chunk.
- */
-const DynamicIcon = dynamic(() => import("#/icons/dynamic").then((m) => m.DynamicIcon), {
-    ssr: false,
-    loading: () => <GlyphPlaceholder className="size-4" />,
-});
-
-/** A lucide icon by its kebab-case name, as picked for a category. Decorative. */
 export function CategoryIconGlyph({ name, className }: { name: string; className?: string }) {
     return (
-        <DynamicIcon
-            name={name as never}
+        <CatalogueIcon
+            name={name}
             aria-hidden="true"
             className={cn("size-4 shrink-0", className)}
-            fallback={() => <GlyphPlaceholder className={cn("size-4", className)} />}
+            fallback={<span aria-hidden="true" className={cn("inline-block size-4 shrink-0", className)} />}
         />
     );
 }

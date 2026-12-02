@@ -13,7 +13,7 @@ import { LayoutGrid, X } from "#/icons";
 import { CategoryIconGlyph } from "./category-icon-glyph";
 import { automaticIcon } from "./icon-search";
 
-/** The catalogue (names + `lucide-react/dynamic`) is a separate chunk, fetched when the picker first opens. */
+/** The picker (the searchable name list) is a separate chunk, fetched when the picker first opens. */
 const IconPickerPanel = dynamic(() => import("./icon-picker-panel").then((m) => m.IconPickerPanel), {
     ssr: false,
     loading: () => (

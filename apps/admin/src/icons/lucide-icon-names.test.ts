@@ -5,6 +5,7 @@ import {
     iconsMatchingKeyword,
     suggestCategoryIcons,
 } from "@raayti/shared/category-icons";
+import { loadedLucideIconCatalogueVersion, loadLucideIconCatalogue, parseLucideIconNodes } from "@raayti/shared/lucide-icons";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -30,6 +31,42 @@ describe("lucide icon names", () => {
         expect(installed.names.length).toBeGreaterThan(1000);
         expect(LUCIDE_VERSION).toBe(installed.version);
         expect([...LUCIDE_ICON_NAMES]).toEqual(installed.names);
+    });
+
+    it("the geometry catalogue covers exactly the same icons, at the same version", async () => {
+        const catalogue = await loadLucideIconCatalogue();
+        expect(loadedLucideIconCatalogueVersion()).toBe(LUCIDE_VERSION);
+        expect([...catalogue.keys()].sort()).toEqual([...LUCIDE_ICON_NAMES]);
+    });
+
+    it("the catalogue holds lucide's own geometry, with a React key per child", async () => {
+        const catalogue = await loadLucideIconCatalogue();
+        const lucideDir = dirname(createRequire(import.meta.url).resolve("lucide-react/package.json"));
+        for (const name of ["smartphone", "layout-grid", "gamepad-2"]) {
+            const iconModule = (await import(/* @vite-ignore */ join(lucideDir, "dist/esm/icons", `${name}.mjs`))) as {
+                __iconData: { node: [string, Record<string, string>][] };
+            };
+            const strip = (node: [string, Record<string, string>][]) =>
+                node.map(([tag, { key: _key, ...attrs }]) => [tag, attrs]);
+            expect(strip(catalogue.get(name)!)).toEqual(strip(iconModule.__iconData.node));
+            const keys = catalogue.get(name)!.map(([, attrs]) => attrs.key);
+            expect(new Set(keys).size).toBe(keys.length);
+        }
+    });
+
+    it("parses the generated shape", () => {
+        const parsed = parseLucideIconNodes(
+            JSON.stringify({
+                dot: [
+                    ["circle", { r: "1" }],
+                    ["path", { d: "M0 0" }],
+                ],
+            }),
+        );
+        expect(parsed.get("dot")).toEqual([
+            ["circle", { r: "1", key: "dot-0" }],
+            ["path", { d: "M0 0", key: "dot-1" }],
+        ]);
     });
 
     it("every icon of the shared category vocabulary exists in lucide", () => {
