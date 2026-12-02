@@ -71,12 +71,6 @@
             }
         },
         {
-            "files": ["apps/admin/src/components/Sidebar.tsx", "apps/admin/src/components/SettingsNav.tsx"],
-            "rules": {
-                "raayti/no-token-alpha": "warn"
-            }
-        },
-        {
             "files": ["apps/admin/src/icons/**"],
             "rules": {
                 "raayti/icons-via-proxy": "off"
