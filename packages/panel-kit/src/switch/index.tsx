@@ -22,7 +22,7 @@ export function Switch({ className, ...props }: SwitchProps) {
                 "peer inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent outline-none transition-colors duration-150",
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "disabled:cursor-not-allowed disabled:opacity-60",
-                "data-[checked]:bg-primary data-[unchecked]:bg-input",
+                "data-[checked]:bg-primary data-[unchecked]:bg-[hsl(var(--control,var(--input)))]",
                 className,
             )}
             {...props}
