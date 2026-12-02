@@ -69,6 +69,17 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),
     },
+    experimental: {
+        /**
+         * Reuse a visited page's server render for 5 minutes (the default for dynamic pages is 0:
+         * every click waits on the server). Every authenticated route is dynamic (the layout reads
+         * cookies), but its pages render only the shell; their data comes from TanStack Query, whose
+         * own `staleTime` decides when it refetches. 300 s matches the storefront and the queries'
+         * 5-minute default. A 401 from the BFF on a reused page sends the browser to `/login`
+         * (`QueryProvider`), since no server render runs to bounce it.
+         */
+        staleTimes: { dynamic: 300, static: 300 },
+    },
     /**
      * The `@adonisjs/transmit-client` hard-codes `${baseUrl}/__transmit/events` for the SSE
      * handshake and `/__transmit/{subscribe,unsubscribe}` for channel management — there is no

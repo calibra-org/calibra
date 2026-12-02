@@ -2,6 +2,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { OrdersMapView } from "#/views/analytics/map/orders-map-view";
 
 interface PageProps {
@@ -17,5 +18,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function AnalyticsMapPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <OrdersMapView />;
+    return (
+        <ClientMessages namespaces={["OrdersMap"]}>
+            <OrdersMapView />
+        </ClientMessages>
+    );
 }

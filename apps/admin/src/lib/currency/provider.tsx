@@ -25,12 +25,13 @@ export function deriveMoneyConfig(settings: AdminGeneralSettings): MoneyFormatCo
 
 /**
  * App-wide money-format config. Seeded from a server fetch (`config`) for the first paint, then kept
- * live by the shared General-settings query — so when an operator saves a new currency, the mutation
- * updates that query and **every** price across the admin re-renders without a reload. Also points
+ * live by the shared General-settings query, which it observes but never fetches — so when an
+ * operator saves a new currency, the mutation updates that query and **every** price across the
+ * admin re-renders without a reload. Also points
  * the pure `formatMoney` singleton (used by non-context column builders) at the same config.
  */
 export function MoneyFormatProvider({ config, children }: { config: MoneyFormatConfig; children: ReactNode }) {
-    const { data } = useGeneralSettings();
+    const { data } = useGeneralSettings({ observeOnly: true });
     const resolved = data ? deriveMoneyConfig(data) : config;
     setActiveMoneyConfig(resolved);
     return <MoneyConfigContext.Provider value={resolved}>{children}</MoneyConfigContext.Provider>;

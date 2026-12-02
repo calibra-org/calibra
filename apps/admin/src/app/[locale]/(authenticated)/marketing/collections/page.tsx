@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { CollectionsView } from "#/views/marketing/collections/collections-view";
 
 interface PageProps {
@@ -17,5 +18,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CollectionsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <CollectionsView />;
+    return (
+        <ClientMessages namespaces={["Marketing.collections"]}>
+            <CollectionsView />
+        </ClientMessages>
+    );
 }

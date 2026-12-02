@@ -7,6 +7,7 @@ import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
 
 interface PageProps {
@@ -29,29 +30,31 @@ export default async function ForgotPasswordPage({ params }: PageProps) {
     const t = await getTranslations("ForgotPassword");
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
-            <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
-                <ThemeToggle />
-                <LocaleSwitch />
-            </div>
-            <div className="flex w-full max-w-sm flex-col gap-6">
-                <AuthBrand />
-                <Card>
-                    <CardHeader className="items-center pb-4 text-center">
-                        <CardTitle className="text-heading">
-                            {/** The page's one heading (preflight resets h1 to the card title's size). */}
-                            <h1>{t("title")}</h1>
-                        </CardTitle>
-                        <CardDescription>{t("subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ForgotPasswordForm locale={locale} />
-                    </CardContent>
-                </Card>
-                <Button asChild variant="ghost" size="sm" className="self-center">
-                    <Link href="/login">{t("backToLogin")}</Link>
-                </Button>
-            </div>
-        </main>
+        <ClientMessages namespaces={["ForgotPassword", "Theme"]}>
+            <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
+                <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
+                    <ThemeToggle />
+                    <LocaleSwitch />
+                </div>
+                <div className="flex w-full max-w-sm flex-col gap-6">
+                    <AuthBrand />
+                    <Card>
+                        <CardHeader className="items-center pb-4 text-center">
+                            <CardTitle className="text-heading">
+                                {/** The page's one heading (preflight resets h1 to the card title's size). */}
+                                <h1>{t("title")}</h1>
+                            </CardTitle>
+                            <CardDescription>{t("subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <ForgotPasswordForm locale={locale} />
+                        </CardContent>
+                    </Card>
+                    <Button asChild variant="ghost" size="sm" className="self-center">
+                        <Link href="/login">{t("backToLogin")}</Link>
+                    </Button>
+                </div>
+            </main>
+        </ClientMessages>
     );
 }

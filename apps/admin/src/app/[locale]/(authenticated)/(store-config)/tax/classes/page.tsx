@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { TaxClassesView } from "#/views/store-config/tax/tax-classes-view";
 
 interface PageProps {
@@ -20,8 +21,10 @@ export default async function TaxClassesPage({ params }: PageProps) {
     const t = await getTranslations("Tax");
 
     return (
-        <section className="flex flex-col gap-3">
-            <TaxClassesView header={{ title: t("title"), subtitle: t("subtitle") }} />
-        </section>
+        <ClientMessages namespaces={["Tax.classes", "Tax.tabs"]}>
+            <section className="flex flex-col gap-3">
+                <TaxClassesView header={{ title: t("title"), subtitle: t("subtitle") }} />
+            </section>
+        </ClientMessages>
     );
 }

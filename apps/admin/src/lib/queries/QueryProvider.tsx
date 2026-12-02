@@ -1,7 +1,7 @@
 "use client";
 
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { type Query, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type Query, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
     type PersistQueryClientOptions,
     persistQueryClientRestore,
@@ -9,7 +9,9 @@ import {
     removeOldestQuery,
 } from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+import { useHydrated } from "#/lib/hooks/use-hydrated";
 
 import { skipUnchangedWrites } from "./persist";
 
@@ -48,32 +50,60 @@ function storeName(): string {
     return `raayti-admin-query-cache:${window.location.host}`;
 }
 
+/** How long data counts as fresh, per query family. */
+const LIST_STALE_MS = 30 * 1000;
+const ANALYTICS_STALE_MS = 2 * 60 * 1000;
+const SETTINGS_STALE_MS = 10 * 60 * 1000;
+
+/**
+ * A query that comes back 401 means the session is gone (the BFF has already cleared the cookie).
+ * A page reused from the router cache (`staleTimes`) never renders on the server, so nothing else
+ * would bounce the operator to the sign-in page: do it here, once, with a full load so no state of
+ * the old session survives.
+ */
+let signingOut = false;
+function redirectOnUnauthorized(error: unknown): void {
+    if (signingOut || typeof window === "undefined") return;
+    if ((error as { status?: unknown } | null)?.status !== 401) return;
+    signingOut = true;
+    const prefix = document.documentElement.lang === "en" ? "/en" : "";
+    window.location.assign(`${prefix}/login`);
+}
+
 /**
  * Builds a QueryClient with admin-panel defaults:
  *
- * - `staleTime: 5 min` so dashboard widgets dedupe across components that mount together.
+ * - `staleTime: 30 s` for everything not named below (lists, records, counts): a page the operator
+ *   comes back to within half a minute paints from the cache with no request, and anything older
+ *   refetches in the background on mount while the cached rows stay on screen. Hooks that set their
+ *   own `staleTime` keep it.
+ * - Analytics (`["analytics", …]`) 2 min; settings (`["admin", "settings", …]`) 10 min, since only
+ *   a save changes them and the save writes the cache itself.
+ * - The persisted dashboard (`["dashboard", …]`) keeps `refetchOnMount: "always"`: its snapshot can
+ *   come back from IndexedDB a day old (or from an empty environment), so every mount still asks the
+ *   network, and the snapshot is only the optimistic first paint.
  * - `gcTime: 30 min` so a hot back-nav has the data ready for the optimistic first paint.
  * - `retry: 1` (keeps the UI snappy when the API is down without spinning on every render).
  * - `refetchOnWindowFocus: true` (operators bouncing between admin and another tab want fresh
- *   numbers, not a stale snapshot).
- * - `refetchOnMount: "always"` — even when persisted data rehydrates as `success` within
- *   `staleTime`, every page mount also fires a fresh network request in the background. The
- *   cache is purely an optimistic paint layer; the network is authoritative. Without this, a
- *   stale persisted snapshot (e.g. empty arrays cached from a previous build, a deleted
- *   environment, or a logged-out session) could trap the operator on skeletons forever.
+ *   numbers once they are stale).
  */
 function buildClient(): QueryClient {
-    return new QueryClient({
+    const client = new QueryClient({
+        queryCache: new QueryCache({ onError: redirectOnUnauthorized }),
         defaultOptions: {
             queries: {
-                staleTime: 5 * 60 * 1000,
+                staleTime: LIST_STALE_MS,
                 gcTime: 30 * 60 * 1000,
                 retry: 1,
                 refetchOnWindowFocus: true,
-                refetchOnMount: "always",
+                refetchOnMount: true,
             },
         },
     });
+    client.setQueryDefaults(["dashboard"], { staleTime: 5 * 60 * 1000, refetchOnMount: "always" });
+    client.setQueryDefaults(["analytics"], { staleTime: ANALYTICS_STALE_MS });
+    client.setQueryDefaults(["admin", "settings"], { staleTime: SETTINGS_STALE_MS });
+    return client;
 }
 
 /**
@@ -159,25 +189,6 @@ function usePersistedCache(client: QueryClient, persister: ReturnType<typeof bui
  *
  * @see {@link https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr}
  */
-/** Never notifies: the hydrated flag below only needs its server vs client snapshot. */
-function subscribeNever(): () => void {
-    return () => undefined;
-}
-
-/**
- * `false` on the server and during hydration, `true` afterwards. The devtools are kept out of the
- * SSR tree with it: when a page opens on a `?sheets=` deep link, Base UI's modal marks every
- * sibling of the open sheet `aria-hidden` + `inert` before hydration, and the devtools container
- * then mismatches its server HTML.
- */
-function useHydrated(): boolean {
-    return useSyncExternalStore(
-        subscribeNever,
-        () => true,
-        () => false,
-    );
-}
-
 export function QueryProvider({ children }: { children: React.ReactNode }) {
     const [client] = useState(buildClient);
     const [persister] = useState(buildPersister);

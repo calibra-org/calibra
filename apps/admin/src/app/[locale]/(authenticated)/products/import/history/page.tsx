@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ImportHistory } from "#/views/products/import/import-history";
 
 interface PageProps {
@@ -16,5 +17,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ImportHistoryPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <ImportHistory />;
+    return (
+        <ClientMessages namespaces={["ProductsImport.done", "ProductsImport.history"]}>
+            <ImportHistory />
+        </ClientMessages>
+    );
 }

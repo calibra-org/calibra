@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { CouponEditor } from "#/views/coupons/detail/coupon-editor";
 
 interface PageProps {
@@ -20,5 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function NewCouponPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <CouponEditor id={null} />;
+    return (
+        <ClientMessages namespaces={["Coupons"]}>
+            <CouponEditor id={null} />
+        </ClientMessages>
+    );
 }

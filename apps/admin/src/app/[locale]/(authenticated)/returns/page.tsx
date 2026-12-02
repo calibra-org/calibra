@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ReturnsList } from "#/views/returns/returns-list";
 
 interface PageProps {
@@ -17,5 +18,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ReturnsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <ReturnsList />;
+    return (
+        <ClientMessages namespaces={["Returns"]}>
+            <ReturnsList />
+        </ClientMessages>
+    );
 }

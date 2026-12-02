@@ -5,6 +5,7 @@ import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Store } from "#/icons";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -27,32 +28,34 @@ export default async function UnknownShopPage({ params }: PageProps) {
     const t = await getTranslations("UnknownShop");
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
-            <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
-                <ThemeToggle />
-                <LocaleSwitch />
-            </div>
-
-            <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
-                <div className="flex flex-col items-center gap-3 text-center">
-                    <div className="grid size-10 place-items-center rounded-lg border border-border bg-card">
-                        <Store className="size-5 text-foreground" aria-hidden="true" />
-                    </div>
+        <ClientMessages namespaces={["Theme"]}>
+            <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
+                <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
+                    <ThemeToggle />
+                    <LocaleSwitch />
                 </div>
 
-                <Card>
-                    <CardHeader className="items-center text-center">
-                        <CardTitle className="text-heading">
-                            {/** The page's one heading (preflight resets h1 to the card title's size). */}
-                            <h1>{t("title")}</h1>
-                        </CardTitle>
-                        <CardDescription>{t("subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-center text-muted-foreground text-ui leading-relaxed">{t("hint")}</p>
-                    </CardContent>
-                </Card>
-            </div>
-        </main>
+                <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                        <div className="grid size-10 place-items-center rounded-lg border border-border bg-card">
+                            <Store className="size-5 text-foreground" aria-hidden="true" />
+                        </div>
+                    </div>
+
+                    <Card>
+                        <CardHeader className="items-center text-center">
+                            <CardTitle className="text-heading">
+                                {/** The page's one heading (preflight resets h1 to the card title's size). */}
+                                <h1>{t("title")}</h1>
+                            </CardTitle>
+                            <CardDescription>{t("subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-center text-muted-foreground text-ui leading-relaxed">{t("hint")}</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </main>
+        </ClientMessages>
     );
 }

@@ -1,22 +1,11 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
-import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ReferenceLine,
-    ResponsiveContainer,
-    Tooltip,
-    type TooltipContentProps,
-    type TooltipValueType,
-    XAxis,
-    YAxis,
-} from "recharts";
+import type { TooltipContentProps, TooltipValueType } from "recharts";
 
-import { useMountOnlyAnimation } from "#/components/charts/use-mount-only-animation";
 import { Button } from "#/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -59,6 +48,17 @@ import {
 } from "./vitals-lib";
 
 type T = ReturnType<typeof useTranslations<"Analytics.audience.speed">>;
+
+/**
+ * recharts (+ d3) is the audience page's heaviest dependency: the trend's plot is its own chunk,
+ * downloaded beside hydration, behind a block of the plot's height (220px). `lazyComponent`, not
+ * `next/dynamic`: nothing suspends, so the plot is not held back by the fallback-reveal throttle.
+ */
+const VitalTrendPlot = lazyComponent(
+    () => import("./vital-trend-plot").then((m) => m.VitalTrendPlot),
+    () => <Skeleton className="w-full rounded-md" style={{ height: 220 }} />,
+    { preload: true },
+);
 
 /** `metric → value` as the card prints it, in the shopper-facing unit (s / ms / score). */
 function useVitalFormat() {
@@ -234,7 +234,6 @@ function DiagnosticRow({ summary, t }: { summary: VitalSummary; t: T }) {
 function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoint[]; thresholds: VitalThreshold[]; t: T }) {
     const locale = useLocale() as Locale;
     const format = useVitalFormat();
-    const animation = useMountOnlyAnimation();
     const [metric, setMetric] = useState<VitalMetric>("LCP");
     const threshold = thresholds.find((row) => row.metric === metric);
     const data = useMemo(
@@ -291,65 +290,17 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
                 </SegmentedControl>
             </div>
             {hasPoints ? (
-                <ResponsiveContainer width="100%" height={220} className="[&_svg]:[direction:ltr]">
-                    <LineChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke="hsl(var(--chart-grid))" vertical={false} />
-                        <XAxis
-                            dataKey="date"
-                            tickFormatter={(value: string) => formatDate(value, locale, { month: "short", day: "numeric" })}
-                            tickLine={false}
-                            axisLine={false}
-                            tickMargin={6}
-                            minTickGap={16}
-                            tick={{ fontSize: 11, fill: "hsl(var(--faint))" }}
-                        />
-                        <YAxis
-                            domain={[0, ceiling]}
-                            tickFormatter={(value: number) => format(metric, value, ceiling)}
-                            tickLine={false}
-                            axisLine={false}
-                            width={64}
-                            tick={{ fontSize: 11, fill: "hsl(var(--faint))" }}
-                        />
-                        {threshold ? (
-                            <>
-                                <ReferenceLine
-                                    y={threshold.good}
-                                    stroke={RATING_COLOR.good}
-                                    strokeDasharray="4 4"
-                                    label={{
-                                        value: t("trend.good"),
-                                        position: "insideTopRight",
-                                        fontSize: 11,
-                                        fill: "hsl(var(--muted-foreground))",
-                                    }}
-                                />
-                                <ReferenceLine
-                                    y={threshold.poor}
-                                    stroke={RATING_COLOR.poor}
-                                    strokeDasharray="4 4"
-                                    label={{
-                                        value: t("trend.poor"),
-                                        position: "insideTopRight",
-                                        fontSize: 11,
-                                        fill: "hsl(var(--muted-foreground))",
-                                    }}
-                                />
-                            </>
-                        ) : null}
-                        <Tooltip cursor={{ stroke: "hsl(var(--muted-foreground))", strokeWidth: 1 }} content={renderTooltip} />
-                        <Line
-                            type="monotone"
-                            dataKey="value"
-                            stroke="hsl(var(--chart-1))"
-                            strokeWidth={2}
-                            dot={false}
-                            activeDot={{ r: 4, stroke: "hsl(var(--card))", strokeWidth: 2 }}
-                            connectNulls={false}
-                            {...animation}
-                        />
-                    </LineChart>
-                </ResponsiveContainer>
+                <VitalTrendPlot
+                    data={data}
+                    metric={metric}
+                    threshold={threshold}
+                    ceiling={ceiling}
+                    locale={locale}
+                    format={format}
+                    renderTooltip={renderTooltip}
+                    goodLabel={t("trend.good")}
+                    poorLabel={t("trend.poor")}
+                />
             ) : (
                 <p className="py-10 text-center text-muted-foreground text-ui">{t("trend.empty")}</p>
             )}

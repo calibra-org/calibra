@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { PageSettings } from "#/views/pages/detail/page-settings";
 
 interface PageProps {
@@ -20,5 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PageSettingsPage({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
-    return <PageSettings id={/^[1-9]\d{0,17}$/.test(id) ? Number(id) : 0} />;
+    return (
+        <ClientMessages namespaces={["Pages"]}>
+            <PageSettings id={/^[1-9]\d{0,17}$/.test(id) ? Number(id) : 0} />
+        </ClientMessages>
+    );
 }

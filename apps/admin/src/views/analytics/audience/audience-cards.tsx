@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -23,10 +24,20 @@ import {
     roundedShares,
     VISITOR_COLOR,
 } from "./audience-lib";
-import { DeviceTrendChart } from "./device-trend-chart";
 import { type RankedRow, RankedBars, ShareBar, type ShareSegment, Swatch, ViewToggle, type ViewMode } from "./share-parts";
 
 type T = ReturnType<typeof useTranslations<"Analytics.audience">>;
+
+/**
+ * recharts (+ d3) is the audience page's heaviest dependency: the device trend is its own chunk,
+ * downloaded beside hydration, behind a block of the chart's height (260px). `lazyComponent`, not
+ * `next/dynamic`: nothing suspends, so the chart is not held back by the fallback-reveal throttle.
+ */
+const DeviceTrendChart = lazyComponent(
+    () => import("./device-trend-chart").then((m) => m.DeviceTrendChart),
+    () => <Skeleton className="w-full rounded-md" style={{ height: 260 }} />,
+    { preload: true },
+);
 
 function useFormatters() {
     const locale = useLocale() as Locale;

@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { TabCount, useStableCounts } from "#/components/ui/tab-count";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { formatNumber } from "#/lib/format";
+import { useHydrated } from "#/lib/hooks/use-hydrated";
 import { cn } from "#/lib/utils";
 
 export interface CountTab<K extends string> {
@@ -35,6 +36,10 @@ interface CountTabsProps<K extends string> {
  * `–` until the first count lands), counts are remembered across refetches
  * ({@link useStableCounts}), and the trigger keeps one font weight active or not — so switching tabs
  * or refetching counts never re-measures the strip.
+ *
+ * Counts wait for hydration: the shell's sidebar shares the counts query, and when its fetch lands
+ * before the page's loading boundary hydrates, the strip would render numbers over the server's `–`
+ * (a hydration mismatch that makes React re-render the whole page client-side).
  */
 export function CountTabs<K extends string>({
     tabs,
@@ -45,7 +50,10 @@ export function CountTabs<K extends string>({
     listClassName,
     scrollable = true,
 }: CountTabsProps<K>) {
-    const counts = useStableCounts<K>(Object.fromEntries(tabs.map((tab) => [tab.key, tab.count])) as Partial<Record<K, number>>);
+    const hydrated = useHydrated();
+    const counts = useStableCounts<K>(
+        Object.fromEntries(tabs.map((tab) => [tab.key, hydrated ? tab.count : undefined])) as Partial<Record<K, number>>,
+    );
     return (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
             <TabsList scrollable={scrollable} className={cn("gap-4 px-0", listClassName)}>

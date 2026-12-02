@@ -12,9 +12,15 @@ export type AdminGeneralSettingsUpdate = AdminSchemas["schemas"]["AdminGeneralSe
 const KEY = (locale: string) => ["admin", "settings", "general", { locale }] as const;
 
 /** Reads the General-tab settings + option lists through the same-origin admin proxy. */
-export function useGeneralSettings() {
+export function useGeneralSettings({ observeOnly = false }: { observeOnly?: boolean } = {}) {
     const locale = useLocale();
     return useQuery({
+        /**
+         * `observeOnly` reads whatever the cache holds (a settings screen's fetch, a save's
+         * `setQueryData`) without ever requesting it: the app-wide money provider starts from the
+         * config the layout already fetched on the server, so it never needs its own call.
+         */
+        enabled: !observeOnly,
         queryKey: KEY(locale),
         queryFn: ({ signal }) => apiGet<{ data: AdminGeneralSettings }>("settings/general", { locale, signal }),
         select: (res) => res.data,
