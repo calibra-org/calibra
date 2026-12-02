@@ -1,4 +1,3 @@
-import { DbAccessTokensProvider } from "@adonisjs/auth/access_tokens";
 import type { AccessToken } from "@adonisjs/auth/access_tokens";
 import { withAuthFinder } from "@adonisjs/auth/mixins/lucid";
 import { compose } from "@adonisjs/core/helpers";
@@ -9,6 +8,7 @@ import type { HasOne } from "@adonisjs/lucid/types/relations";
 import { UserSchema } from "#database/schema";
 import { TenantScoped } from "#models/concerns/tenant_scoped";
 import Customer from "#models/customer";
+import { RequestAccessTokensProvider } from "#services/auth/access_tokens_provider";
 
 /**
  * `withAuthFinder` adds three things to the model: a `beforeSave` hook that hashes the password
@@ -39,7 +39,7 @@ export default class User extends compose(UserSchema, AuthFinder, TenantScoped) 
      * override per call (`User.accessTokens.create(user, [], { expiresIn })`) when a short-lived
      * token is needed (e.g. an admin impersonation).
      */
-    static accessTokens = DbAccessTokensProvider.forModel(User, {
+    static accessTokens = RequestAccessTokensProvider.forModel(User, {
         expiresIn: "30 days",
         prefix: "oat_",
         table: "auth_access_tokens",
