@@ -14,6 +14,15 @@ export interface CouponListStats {
     descriptionEn: string | null;
 }
 
+/** The detail view's performance sidecar, attached by `show` as `$extras.performance`. */
+export interface CouponPerformance {
+    redemptionsCount: number;
+    recentRedemptions7d: number;
+    lastRedeemedAt: string | null;
+    discountTotalMinor: number;
+    revenueMinor: number;
+}
+
 /**
  * Owns the response shape for the `/admin/coupons` resource. Storefront-facing applied-coupon
  * lines are rendered inline by {@link CartTransformer} (the cart view already aggregates per-coupon
@@ -79,6 +88,7 @@ export default class CouponTransformer extends BaseTransformer<Coupon> {
             })),
             email_restrictions: (coupon.emailRestrictions ?? []).map((row) => row.emailPattern),
             attributes: coupon.attributes ?? {},
+            ...performanceFields((coupon.$extras.performance ?? null) as CouponPerformance | null),
         };
     }
 
@@ -106,4 +116,16 @@ export default class CouponTransformer extends BaseTransformer<Coupon> {
             updated_at: c.updatedAt?.toISO() ?? null,
         };
     }
+}
+
+/** The detail view's stats, present only when `show` loaded them (create / update answers skip them). */
+function performanceFields(performance: CouponPerformance | null) {
+    if (performance === null) return {};
+    return {
+        redemptions_count: performance.redemptionsCount,
+        recent_redemptions_7d: performance.recentRedemptions7d,
+        last_redeemed_at: performance.lastRedeemedAt,
+        discount_total_minor: performance.discountTotalMinor,
+        revenue_minor: performance.revenueMinor,
+    };
 }

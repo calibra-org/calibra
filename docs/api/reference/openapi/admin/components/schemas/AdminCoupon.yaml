@@ -65,8 +65,11 @@ properties:
     category_constraints_count: { type: integer, description: "Sidecar count, list view only." }
     brand_constraints_count: { type: integer, description: "Sidecar count, list view only." }
     email_restrictions_count: { type: integer, description: "Sidecar count, list view only." }
-    redemptions_count: { type: integer, description: "Sidecar count, list view only." }
-    recent_redemptions_7d: { type: integer, description: "Sidecar count, list view only." }
+    redemptions_count: { type: integer, description: "Sidecar count, list view and the detail (`show`) view." }
+    recent_redemptions_7d: { type: integer, description: "Sidecar count, list view and the detail (`show`) view." }
+    last_redeemed_at: { type: [string, "null"], format: date-time, description: "Detail view only: the newest redemption." }
+    discount_total_minor: { type: integer, description: "Detail view only: discount given across every redemption (order coupon-line snapshots), minor units." }
+    revenue_minor: { type: integer, description: "Detail view only: grand total of the redeeming orders that are not draft, cancelled, failed or refunded, minor units." }
     description_fa: { type: [string, "null"], description: "Locale-fa description for list rendering." }
     description_en: { type: [string, "null"], description: "Locale-en description for list rendering." }
     email_restrictions:

@@ -3,7 +3,8 @@ summary: List a coupon's redemption ledger
 description: >
     Paginated list of every `coupon_redemptions` row for the coupon. Each row carries the order
     id, the customer (or null + email snapshot for guest redemptions), and the redemption
-    timestamp. Sorted newest first.
+    timestamp, plus the order's number and total and this coupon's discount on it. Sorted newest
+    first. `limit` (or the older `perPage`) sets the page size.
 tags: [Admin / Coupons]
 
 parameters:
@@ -28,9 +29,14 @@ responses:
                                     id: { type: integer }
                                     coupon_id: { type: integer }
                                     order_id: { type: integer }
+                                    order_number: { type: [integer, "null"] }
+                                    order_total_minor: { type: [integer, "null"], description: "The redeeming order's grand total, minor units." }
+                                    discount_minor: { type: [integer, "null"], description: "This coupon's discount on the order, minor units." }
                                     customer_id: { type: [integer, "null"] }
-                                    email_snapshot: { type: string }
-                                    redeemed_at: { type: string, format: date-time }
+                                    customer_name: { type: [string, "null"] }
+                                    email_snapshot: { type: [string, "null"] }
+                                    redeemed_at: { type: [string, "null"], format: date-time }
+                                    created_at: { type: [string, "null"], format: date-time }
                         meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

@@ -1,4 +1,5 @@
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
 
 import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
@@ -53,7 +54,14 @@ test.group("POST /api/v1/admin/orders/:id/status (transition matrix)", (group) =
         illegal.assertStatus(422);
         assert.equal(illegal.body().message, "تغییر وضعیت سفارش غیرمجاز است: pending ← completed.");
 
-        /** pending → processing → completed (legal pair). */
+        /**
+         * pending → processing → completed (legal pair). The free status endpoint only moves a paid
+         * order to processing (unpaid ones go through mark-paid), so the payment lands first, as a
+         * PSP verify would stamp it.
+         */
+        await draft.refresh();
+        draft.datePaidAt = DateTime.utc();
+        await draft.save();
         const b = await client.post(`/api/v1/admin/orders/${draft.id}/status`).loginAs(admin).json({ to_status: "processing" });
         b.assertStatus(200);
         b.assertAgainstApiSpec();

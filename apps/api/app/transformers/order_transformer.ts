@@ -14,6 +14,7 @@ import type OrderStatusHistory from "#models/order_status_history";
 import type OrderTaxLine from "#models/order_tax_line";
 import type ProductImage from "#models/product_image";
 import { pickVariantUrl } from "#services/media_variants";
+import { snapshotVariantTerms, type VariantTerm, variantLabel } from "#services/order_variant_terms";
 
 /**
  * Window after which a terminal order (refunded/cancelled/failed/completed) automatically locks
@@ -290,6 +291,10 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             total_tax: Number(line.totalTax),
             tax_class_id: line.taxClassIdSnapshot === null ? null : Number(line.taxClassIdSnapshot),
             attributes_snapshot: (line.attributesSnapshot as Record<string, unknown>) ?? {},
+            /** «مشکی / ۱۲۸GB»: the snapshot's terms, else (older orders) the variation's current ones; `null` for simple products. */
+            variant_label: variantLabel(
+                snapshotVariantTerms(line.attributesSnapshot) ?? ((line.$extras.variantTerms ?? null) as VariantTerm[] | null),
+            ),
             image_url: lineImageUrl(line),
         };
     }

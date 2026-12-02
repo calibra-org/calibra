@@ -5890,9 +5890,12 @@ export interface components {
                 total: number;
                 total_tax?: number;
                 tax_class_id?: number | null;
+                /** @description Line snapshot. `variant_terms` (`[{ attribute, term }]`) holds the variation's term names at the time of sale. */
                 attributes_snapshot: {
                     [key: string]: unknown;
                 };
+                /** @description The variation's term names joined with " / " («مشکی / ۱۲۸GB»), from `variant_terms`; the admin endpoints fall back to the variation's current terms for older orders. Null for simple products. */
+                variant_label?: string | null;
                 /** @description Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null. */
                 image_url?: string | null;
             }[];

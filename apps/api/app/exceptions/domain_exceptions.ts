@@ -94,6 +94,14 @@ export class AddressRuleException extends DomainException {
  */
 export class ShopperRuleException extends CartRuleException {}
 
+/** An order action the state machine allows but the admin must take another way (`E_ORDER_USE_MARK_PAID`, …). */
+export class OrderRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
 /** 422 — request was well-formed but violates a business rule (state machine, totals, …). */
 export class BusinessRuleException extends DomainException {
     static status = 422;

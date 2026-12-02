@@ -5,6 +5,11 @@ description: >
     `processing` order to `completed`. Idempotent — a tracking update against an already-shipped
     order overwrites metadata without re-triggering the transition or the email. Sends a
     customer notification unless `notify_customer` is `false`.
+
+
+    Cash on delivery ships before it is paid: on a `pending` / `on_hold` COD order it records the
+    shipment and notifies the customer with no status change; mark-paid later takes the order through
+    `processing` to `completed`.
 tags: [Admin / Orders]
 
 parameters:

@@ -711,6 +711,11 @@ paths:
             $ref: "./admin/paths/catalog/products-id-favorite.put.yaml"
         delete:
             $ref: "./admin/paths/catalog/products-id-favorite.delete.yaml"
+    /api/v1/admin/products/{id}/performance:
+        get:
+            $ref: "./admin/paths/catalog/products-id-performance.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/products/{id}/inventory:
         get:
             $ref: "./admin/paths/catalog/products-id-inventory.get.yaml"

@@ -1,5 +1,6 @@
 import type Order from "#models/order";
 import { loadRefundedTotal } from "#services/order_refunded_total";
+import { resolveVariantTerms, snapshotVariantTerms } from "#services/order_variant_terms";
 
 /**
  * Loads every relation `OrderTransformer.forAdmin()` reads: the line items (with the product's
@@ -27,4 +28,18 @@ export async function loadAdminOrder(order: Order): Promise<void> {
     await order.load("meta");
     await order.load("customer", (customer) => customer.preload("user"));
     await loadRefundedTotal(order);
+    await loadVariantTerms(order);
+}
+
+/**
+ * Older lines carry no `variant_terms` in their snapshot: resolve their variation's current term
+ * names once for the whole order (`$extras.variantTerms`), so every line can show «مشکی / ۱۲۸GB».
+ */
+async function loadVariantTerms(order: Order): Promise<void> {
+    const missing = (order.lineItems ?? []).filter(
+        (line) => line.variationId !== null && snapshotVariantTerms(line.attributesSnapshot) === null,
+    );
+    if (missing.length === 0) return;
+    const terms = await resolveVariantTerms(missing.map((line) => line.variationId as number | bigint));
+    for (const line of missing) line.$extras.variantTerms = terms.get(Number(line.variationId)) ?? null;
 }
