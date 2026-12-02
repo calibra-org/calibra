@@ -19,7 +19,7 @@
  *    straight to the API (bearer + tenant header) and through the panel's BFF route handler.
  *
  * "Settled" counts the panel's own skeletons (`[data-slot=skeleton]`, `[aria-busy=true]`) inside
- * `<main>` and BFF calls (`/api/admin/*`, `/api/platform/*`); the transmit SSE stream is ignored.
+ * `<main>` that are on screen (a lazy widget parked below the fold does not count) and BFF calls (`/api/admin/*`, `/api/platform/*`); the transmit SSE stream is ignored.
  * Writes `<out>/runtime-<app>.json`, `<out>/pgss-<app>-crawl.json` and `<out>/runtime-<app>.log`.
  */
 import { execFileSync } from "node:child_process";
@@ -115,7 +115,11 @@ async function settle(page, tracker, t0, quietMs = 300) {
         const probe = await page
             .evaluate(() => {
                 const main = document.querySelector("main") ?? document.body;
-                const visible = (el) => el.getClientRects().length > 0;
+                /** On screen only: a placeholder parked below the fold on purpose (a lazy widget) is not something the user waits for. */
+                const visible = (el) => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+                };
                 const skel = [...main.querySelectorAll('[data-slot="skeleton"], [aria-busy="true"]')].filter(visible);
                 const text = (main.innerText ?? "").trim().length;
                 return {
@@ -157,6 +161,9 @@ try {
     const page = await context.newPage();
     report.signInMs = await signIn(page, app);
     const tracker = track(page);
+
+    /** Every run starts from empty API caches (`--warm-api` keeps them), so the crawl's API and DB cost is comparable. */
+    if (!args["warm-api"]) stack("api-cold");
 
     /** Phase 1: crawl. */
     stack("pgss-reset");

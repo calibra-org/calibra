@@ -8,7 +8,7 @@ Results are JSON plus one `summary.md`, written to `--out <dir>` (keep it outsid
 
 ```sh
 OUT=/path/outside/the/repo/perf-baseline
-node scripts/perf/run-all.mjs --out $OUT                  # everything, one step at a time (~45 min)
+node scripts/perf/run-all.mjs --out $OUT                  # everything, one step at a time (~60 min)
 node scripts/perf/summarize.mjs --out $OUT --compare $BEFORE   # before → after tables
 node scripts/perf/stack.mjs down --out $OUT               # stop the API, drop the database copy
 ```
@@ -21,6 +21,7 @@ node scripts/perf/stack.mjs down --out $OUT               # stop the API, drop t
 |---|---|
 | `up` | copies the spin database (`pg_dump` of `calibra-spin-local-db-1`, read only) into its own database `raayti_perf` in the CI Postgres (`calibra-ci-pg`), reads fixtures (ids and slugs of the shop `electro`) and writes this checkout's `apps/*/.env*` to point at the perf ports |
 | `api-up [--build]` | `node ace build`, then this checkout's API in production mode on `:14501` (Redis: the CI Redis under the `raayti-api-perf:` prefix; Meilisearch and MinIO: the spin's, read only) |
+| `api-cold` | deletes the `raayti-api-perf:*` keys (only those) and restarts the API, so its caches are empty; both runtime scripts start with it unless `--warm-api` |
 | `pgss-reset` / `pgss-top --label x` | statement statistics of the copy between the two calls (see below) |
 | `api-down`, `db-down`, `down` | stop / drop |
 
@@ -32,7 +33,7 @@ Ports: API 14501, web 14502, admin 14503, platform 14504 (`PERF_PORT_BASE` shift
 
 | script | measures |
 |---|---|
-| `build.mjs --app X` | `next build` wall time, compile / typecheck split, peak RSS; per-route first-load JS (raw / gzip / brotli) from `.next/diagnostics/route-bundle-stats.json`, shared JS, total client JS |
+| `build.mjs --app X [--runs 3]` | cold `next build` (`.next` removed) wall time, compile / typecheck split, peak RSS, medians over `--runs`; per-route first-load JS (raw / gzip / brotli) from `.next/diagnostics/route-bundle-stats.json`, shared JS, total client JS |
 | `runtime-panel.mjs --app admin\|platform` | `next start`: 30-page hard-load crawl, 8-page client-navigation loop (first visit and revisit), time to first data row on list pages, HTML and RSC payloads, top-15 GET endpoints' p50 / p95 straight to the API and through the BFF |
 | `runtime-web.mjs` | `next start`: server-cold TTFB, a 30-page crawl (API calls and DB statements), Web Vitals (TTFB, FCP, LCP, CLS, INP from `web-vitals`) on desktop and on a throttled Pixel 7 (150 ms RTT, 1.6 Mbps, 4× CPU), HTML and RSC payloads |
 | `dev-loop.mjs --app X` | `next dev`: cold start, cold and warm load of 6 routes, HMR edit and revert time, RSS and chunk count after a 30-page crawl, the dev log's `next.js` / `generate-params` / app split, then a restart with the disk cache |

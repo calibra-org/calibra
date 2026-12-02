@@ -2,9 +2,9 @@
 /**
  * Runs the whole harness one step at a time (never two servers or a build next to a server):
  *
- *   node scripts/perf/run-all.mjs --out <dir> [--apps admin,platform,web] [--steps build,runtime,dev] [--fresh-db]
+ *   node scripts/perf/run-all.mjs --out <dir> [--apps admin,platform,web] [--steps build,runtime,dev] [--build-runs 3] [--fresh-db]
  *
- * Per app: `build.mjs` (production build + bundle stats) → `runtime-*.mjs` (`next start` + browser) →
+ * Per app: `build.mjs` (cold production build, median of `--build-runs`, + bundle stats) → `runtime-*.mjs` (`next start` + browser) →
  * `dev-loop.mjs` (`next dev`; it removes only `.next/dev`, so the production build survives).
  * The perf stack (database copy, env files, API) is brought up first if `<out>/stack.json` has no
  * database yet (or with `--fresh-db`), and the API is (re)started from a fresh `node ace build`.
@@ -28,7 +28,7 @@ const run = (script, ...argv) => {
 if (args["fresh-db"] || !readJson(path.join(out, "stack.json"))?.db) run("stack.mjs", "up");
 run("stack.mjs", "api-up", "--build");
 for (const app of apps) {
-    if (steps.has("build")) run("build.mjs", "--app", app);
+    if (steps.has("build")) run("build.mjs", "--app", app, "--runs", String(args["build-runs"] ?? 3));
     if (steps.has("runtime"))
         run(app === "web" ? "runtime-web.mjs" : "runtime-panel.mjs", ...(app === "web" ? [] : ["--app", app]));
     if (steps.has("dev")) run("dev-loop.mjs", "--app", app);

@@ -4,7 +4,7 @@
  * client JavaScript it ships. Run it with no dev or production server of the same machine budget
  * running (builds are the heaviest step).
  *
- *   node scripts/perf/build.mjs --app admin|web|platform --out <dir> [--keep-cache] [--stats-only]
+ *   node scripts/perf/build.mjs --app admin|web|platform --out <dir> [--runs 3] [--keep-cache] [--stats-only]
  *
  * Bundle numbers come from Next's own `.next/diagnostics/route-bundle-stats.json` (Next 16 writes
  * the first-load chunk list of every route there): per route the first-load JS is the union of
@@ -18,7 +18,19 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
-import { APP_DIR, dirStats, groupRss, machine, nextBin, nextEnv, outDir, parseArgs, startServer, writeJson } from "./lib.mjs";
+import {
+    APP_DIR,
+    dirStats,
+    groupRss,
+    machine,
+    median,
+    nextBin,
+    nextEnv,
+    outDir,
+    parseArgs,
+    startServer,
+    writeJson,
+} from "./lib.mjs";
 
 const args = parseArgs();
 const app = args.app;
@@ -30,9 +42,9 @@ const out = outDir(args);
 const dir = APP_DIR(app);
 const report = { app, machine: machine() };
 
-if (!args["stats-only"]) {
+/** One `next build`: wall time, peak RSS of its process group, and the phase times Next prints. */
+async function buildOnce(logFile) {
     if (!args["keep-cache"]) rmSync(path.join(dir, ".next"), { recursive: true, force: true });
-    const logFile = path.join(out, `build-${app}.log`);
     rmSync(logFile, { force: true });
     const t0 = performance.now();
     const proc = startServer({
@@ -52,18 +64,49 @@ if (!args["stats-only"]) {
     }, 500);
     const { code } = await proc.exited;
     clearInterval(sampler);
-    report.buildMs = Math.round(performance.now() - t0);
-    report.exitCode = code;
-    report.peakRssMb = peak;
     const text = readFileSync(logFile, "utf8");
-    report.compiledIn = /Compiled successfully in ([\d.]+\s*m?s)/.exec(text)?.[1] ?? null;
-    report.typecheckIn = /Finished TypeScript in ([\d.]+\s*m?s)/.exec(text)?.[1] ?? null;
-    report.staticGenIn = /Generating static pages[^\n]*in ([\d.]+\s*m?s)/.exec(text)?.[1] ?? null;
-    if (code !== 0) {
-        writeJson(path.join(out, `build-${app}.json`), report);
-        console.error(`build failed, see ${logFile}`);
-        process.exit(1);
+    const secs = (re) => {
+        const v = re.exec(text)?.[1];
+        if (!v) return null;
+        return v.endsWith("ms") ? Number.parseFloat(v) / 1000 : Number.parseFloat(v);
+    };
+    return {
+        buildMs: Math.round(performance.now() - t0),
+        exitCode: code,
+        peakRssMb: peak,
+        compileS: secs(/Compiled successfully in ([\d.]+\s*m?s)/),
+        typecheckS: secs(/Finished TypeScript in ([\d.]+\s*m?s)/),
+        staticGenS: secs(/Generating static pages[^\n]*in ([\d.]+\s*m?s)/),
+    };
+}
+
+if (!args["stats-only"]) {
+    /** `--runs N` repeats the cold build and reports medians: build times swing with machine load. */
+    const runs = Number(args.runs ?? 1);
+    const samples = [];
+    for (let i = 0; i < runs; i += 1) {
+        const logFile = path.join(out, `build-${app}.log`);
+        const sample = await buildOnce(logFile);
+        samples.push(sample);
+        console.log(
+            `${app} build ${i + 1}/${runs}: ${sample.buildMs} ms (compile ${sample.compileS} s, typecheck ${sample.typecheckS} s)`,
+        );
+        if (sample.exitCode !== 0) {
+            writeJson(path.join(out, `build-${app}.json`), { ...report, samples });
+            console.error(`build failed, see ${logFile}`);
+            process.exit(1);
+        }
     }
+    const med = (k) => median(samples.map((x) => x[k]));
+    Object.assign(report, {
+        runs,
+        buildMs: med("buildMs"),
+        peakRssMb: Math.max(...samples.map((x) => x.peakRssMb)),
+        compiledIn: `${med("compileS")}s`,
+        typecheckIn: `${med("typecheckS")}s`,
+        staticGenIn: `${med("staticGenS")}s`,
+        samples,
+    });
 }
 
 const sizeCache = new Map();

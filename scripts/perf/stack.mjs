@@ -5,6 +5,7 @@
  *
  *   node scripts/perf/stack.mjs up        --out <dir>   # db-up + fixtures + env
  *   node scripts/perf/stack.mjs api-up    --out <dir> [--build]
+ *   node scripts/perf/stack.mjs api-cold  --out <dir>   # empty the API's caches (its Redis keys + a restart)
  *   node scripts/perf/stack.mjs pgss-reset --out <dir>
  *   node scripts/perf/stack.mjs pgss-top  --out <dir> --label <name> [--limit 25]
  *   node scripts/perf/stack.mjs api-down  --out <dir>
@@ -277,6 +278,25 @@ async function apiDown(quiet = false) {
     if (!quiet) console.log("api stopped");
 }
 
+/**
+ * Empties the API's caches: deletes the `raayti-api-perf:*` keys (only those) from the Redis the
+ * stack uses and restarts the API, which drops its in-process L1. Runtime runs start from here so
+ * the crawl's API and database cost is the same on every run.
+ */
+async function apiCold() {
+    const [host, port] = String(state.env?.redis ?? "127.0.0.1:6379").split(":");
+    const container = args["redis-container"] ?? "calibra-ci-redis";
+    if (host !== "127.0.0.1" && host !== "localhost") throw new Error(`api-cold only knows the local CI Redis, not ${host}`);
+    const prefix = "raayti-api-perf:";
+    const keys = sh("docker", ["exec", container, "redis-cli", "-p", "6379", "--scan", "--pattern", `${prefix}*`])
+        .split("\n")
+        .filter((k) => k.startsWith(prefix));
+    for (let i = 0; i < keys.length; i += 500)
+        sh("docker", ["exec", container, "redis-cli", "-p", "6379", "del", ...keys.slice(i, i + 500)]);
+    console.log(`flushed ${keys.length} ${prefix}* keys (port ${port} on the host)`);
+    await apiUp();
+}
+
 function pgssReset() {
     state.pgssSince = new Date().toISOString();
     save();
@@ -387,6 +407,9 @@ switch (cmd) {
     case "api-up":
         await apiUp();
         break;
+    case "api-cold":
+        await apiCold();
+        break;
     case "api-down":
         await apiDown();
         break;
@@ -404,6 +427,8 @@ switch (cmd) {
         dbDown();
         break;
     default:
-        console.error("usage: stack.mjs up|db-up|fixtures|env|api-up|api-down|pgss-reset|pgss-top|db-down|down --out <dir>");
+        console.error(
+            "usage: stack.mjs up|db-up|fixtures|env|api-up|api-cold|api-down|pgss-reset|pgss-top|db-down|down --out <dir>",
+        );
         process.exit(2);
 }

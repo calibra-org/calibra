@@ -231,6 +231,9 @@ try {
     report.readyMs = ready.ms;
     report.rssAfterReadyMb = server.rss().totalMb;
 
+    /** Every run starts from empty API caches (`--warm-api` keeps them), so the crawl's API and DB cost is comparable. */
+    if (!args["warm-api"]) stack("api-cold");
+
     /** Phase 1: server-cold first requests. */
     report.serverCold = [];
     for (const route of routes.vitals) {
