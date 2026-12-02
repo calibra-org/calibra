@@ -83,6 +83,13 @@ parameters:
       in: query
       description: 'With `include=facet_counts`, only these facets (comma list of type, stock_status, category, brand, tag, catalog_visibility).'
       schema: { type: string }
+    - name: view
+      in: query
+      description: >
+          `summary` returns slim rows (`AdminProductSummary`: name and slug per locale, thumbnail,
+          SKU, prices, status, stock status) with the same filters, sort and pagination, in a
+          fraction of the bytes and statements. `include=facet_counts` is ignored with it.
+      schema: { type: string, enum: [summary] }
     - name: include
       in: query
       schema:
@@ -100,7 +107,10 @@ responses:
                     properties:
                         data:
                             type: array
-                            items: { $ref: "../../components/schemas/AdminProduct.yaml" }
+                            items:
+                                anyOf:
+                                    - { $ref: "../../components/schemas/AdminProduct.yaml" }
+                                    - { $ref: "../../components/schemas/AdminProductSummary.yaml" }
                         meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
                         facets:
                             type: object

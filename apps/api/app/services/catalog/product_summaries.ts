@@ -1,8 +1,8 @@
 import { pickVariantUrl } from "#services/media_variants";
 import { currentTrx } from "#services/tenant_context";
 
-/** What the admin's review list shows about a review's product: its name, link and thumbnail. */
-export interface ReviewProductSummary {
+/** What an admin list needs to show a product it mentions: its name and slug per locale and a thumbnail. */
+export interface ProductSummary {
     id: number;
     translations: { locale: string; name: string; slug: string }[];
     image_url: string | null;
@@ -15,15 +15,16 @@ interface SummaryRow {
 }
 
 /**
- * One statement for every product on a page of reviews: each product's per-locale name and slug,
- * and its first image's thumbnail. Replaces the admin's 500-product lookup (12.9 MB) that only
- * existed to put a name next to each review (docs/performance-round-2.md, F6 and D6). Soft-deleted
- * products keep their names, so an old review still says what it was about. Runs on the request
- * transaction (RLS); ids outside this shop simply return nothing.
+ * One statement for a whole page of products: each one's per-locale name and slug, and its first
+ * image's thumbnail. The admin review list embeds it (it replaced a 500-product, 12.9 MB lookup that
+ * only put a name next to each review), and so does the products list's summary view
+ * (docs/performance-round-2.md, D6 and D7). Soft-deleted products keep their names, so an old review
+ * still says what it was about. Runs on the request transaction (RLS); ids outside this shop simply
+ * return nothing.
  */
-export async function reviewProductSummaries(productIds: readonly number[]): Promise<Map<number, ReviewProductSummary>> {
+export async function productSummaries(productIds: readonly number[]): Promise<Map<number, ProductSummary>> {
     const ids = [...new Set(productIds.filter((id) => Number.isSafeInteger(id) && id > 0))];
-    const out = new Map<number, ReviewProductSummary>();
+    const out = new Map<number, ProductSummary>();
     if (ids.length === 0) return out;
 
     const result = await currentTrx().rawQuery<{ rows: SummaryRow[] }>(

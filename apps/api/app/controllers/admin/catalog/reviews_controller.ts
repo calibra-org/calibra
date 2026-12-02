@@ -1,7 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import ProductReview from "#models/product_review";
-import { reviewProductSummaries } from "#services/catalog/review_products";
+import { productSummaries } from "#services/catalog/product_summaries";
 import { currentTrx } from "#services/tenant_context";
 import { adminReviewsView } from "#table_views/admin/reviews";
 import { collection, resource } from "#transformers/api_envelope";
@@ -19,7 +19,7 @@ export default class AdminReviewsController {
     async index(ctx: HttpContext) {
         const parsed = await adminReviewsListValidator.validate(ctx.request.qs());
         const { data: rows, meta } = await adminReviewsView.run<ProductReview>(ProductReview.query(), parsed);
-        const products = await reviewProductSummaries(rows.map((row) => Number(row.productId)));
+        const products = await productSummaries(rows.map((row) => Number(row.productId)));
         for (const row of rows) row.$extras.product = products.get(Number(row.productId)) ?? null;
         const { data } = await collection<unknown>(ProductReviewTransformer.transform(rows).useVariant("forAdmin"));
         return { data, meta };

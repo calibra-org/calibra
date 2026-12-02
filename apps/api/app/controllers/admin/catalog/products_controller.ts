@@ -8,6 +8,7 @@ import Product from "#models/product";
 import ProductAttributeTerm from "#models/product_attribute_term";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { productSummaries } from "#services/catalog/product_summaries";
 import {
     defaultLowStockThreshold,
     isStockStatus,
@@ -88,6 +89,12 @@ const adminProductsListTableViewValidator = adminProductsView.compileStrict({
         created_to: vine.string().trim().maxLength(40).optional(),
         ids: vine.string().trim().maxLength(2000).optional(),
         include: vine.string().trim().maxLength(120).optional(),
+        /**
+         * `summary`: rows carry only what a picker, the command palette or a collection editor shows
+         * (name and slug per locale, thumbnail, SKU, prices, status, stock status), read in one
+         * statement for the page instead of six relation preloads.
+         */
+        view: vine.enum(["summary"] as const).optional(),
         /** With `include=facet_counts`: only these facets (CSV of {@link FACET_COUNT_KEYS}); all when absent. */
         facets: csvList().optional(),
     },
@@ -144,6 +151,32 @@ export default class AdminProductsController {
      * Sort is the TableView `sort[]=field:dir` grammar; `name` and `stock_quantity` use the
      * view's `sortRaw` hook to target joined-subquery ORDER BYs.
      */
+    /**
+     * The `view=summary` list: the same filters, sort and pagination as {@link index}, with no
+     * relation preloads; each row's names, slugs and thumbnail come from `productSummaries` (one
+     * statement for the page). About 15 KB for 20 rows instead of about 300 KB.
+     */
+    private async summaryIndex(
+        ctx: HttpContext,
+        parsed: Awaited<ReturnType<typeof adminProductsListTableViewValidator.validate>>,
+    ) {
+        const query = Product.query();
+        this.applyListFilters(query, ctx.request, await defaultLowStockThreshold());
+        if (truthy(ctx.request.input("favorites"))) {
+            const userId = ctx.auth.user?.id;
+            if (userId === undefined) query.whereRaw("1 = 0");
+            else
+                query.whereIn("id", (sub) => sub.select("product_id").from("product_favorites").where("user_id", Number(userId)));
+        }
+        const { data: rows, meta } = await adminProductsView.run<Product>(query, parsed);
+        const summaries = await productSummaries(rows.map((row) => Number(row.id)));
+        for (const row of rows) row.$extras.summary = summaries.get(Number(row.id)) ?? null;
+        const { data } = await collection<unknown>(
+            ProductTransformer.transform(rows, ctx.i18n.locale, {}).useVariant("forAdminSummary"),
+        );
+        return { data, meta };
+    }
+
     async index(ctx: HttpContext) {
         const { request } = ctx;
         /** Parse the TableView portion (page/limit/filter[]/filterOr[]/sort[]). Bespoke
@@ -151,6 +184,7 @@ export default class AdminProductsController {
          * multi-column `q` ILIKE, soft-delete scope, stock-level aggregate). */
         const qs = request.qs();
         const parsed = await adminProductsListTableViewValidator.validate(qs);
+        if (parsed.view === "summary") return this.summaryIndex(ctx, parsed);
 
         const query = Product.query()
             .preload("translations")

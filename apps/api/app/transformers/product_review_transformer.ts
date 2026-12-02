@@ -1,7 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ProductReview from "#models/product_review";
-import type { ReviewProductSummary } from "#services/catalog/review_products";
+import type { ProductSummary } from "#services/catalog/product_summaries";
 import type { ReviewVoteValue } from "#services/review_votes";
 
 /** A jsonb string list (pros / cons); anything else reads as empty. */
@@ -59,8 +59,8 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
             ...base,
             reviewer_email: r.reviewerEmail,
             updated_at: r.updatedAt?.toISO(),
-            /** The list embeds its product (`reviewProductSummaries`); single-row responses leave it out. */
-            ...(r.$extras.product === undefined ? {} : { product: r.$extras.product as ReviewProductSummary | null }),
+            /** The list embeds its product (`productSummaries`); single-row responses leave it out. */
+            ...(r.$extras.product === undefined ? {} : { product: r.$extras.product as ProductSummary | null }),
             reply:
                 base.reply === null
                     ? null
