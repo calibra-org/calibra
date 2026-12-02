@@ -9,6 +9,8 @@ import { QueryProvider } from "#/components/QueryProvider";
 import { Sidebar } from "#/components/Sidebar";
 import { Topbar } from "#/components/Topbar";
 import { requireSession } from "#/lib/auth";
+import { ClientMessages } from "#/lib/i18n/client-messages";
+import { CONSOLE_SHELL_MESSAGES } from "#/lib/i18n/client-namespaces";
 
 interface LayoutProps {
     children: ReactNode;
@@ -26,30 +28,32 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
     const session = await requireSession(locale);
 
     return (
-        <NuqsAdapter>
-            <QueryProvider>
-                <CommandProvider userId={session.userId}>
-                    {/**
-                     * Document pages scroll the window. A list page (`<FillPage>` from panel-kit) pins the
-                     * shell to one viewport instead (`fill-host:` matches through `:has([data-fill-page])`),
-                     * makes `<main>` the scroll container and hands the page exactly the height left under
-                     * the top bar, so its table scrolls inside its panel and the pager stays in view.
-                     */}
-                    <div className="flex min-h-dvh fill-host:h-dvh fill-host:overflow-hidden">
-                        <Sidebar />
-                        <div className="flex min-w-0 flex-1 flex-col fill-host:min-h-0">
-                            <Topbar name={session.name} email={session.email} />
-                            <main
-                                className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 md:px-6 fill-host:min-h-0 fill-host:overflow-y-auto ${fillHostClass}`}
-                            >
-                                {children}
-                            </main>
+        <ClientMessages namespaces={CONSOLE_SHELL_MESSAGES}>
+            <NuqsAdapter>
+                <QueryProvider>
+                    <CommandProvider userId={session.userId}>
+                        {/**
+                         * Document pages scroll the window. A list page (`<FillPage>` from panel-kit) pins the
+                         * shell to one viewport instead (`fill-host:` matches through `:has([data-fill-page])`),
+                         * makes `<main>` the scroll container and hands the page exactly the height left under
+                         * the top bar, so its table scrolls inside its panel and the pager stays in view.
+                         */}
+                        <div className="flex min-h-dvh fill-host:h-dvh fill-host:overflow-hidden">
+                            <Sidebar />
+                            <div className="flex min-w-0 flex-1 flex-col fill-host:min-h-0">
+                                <Topbar name={session.name} email={session.email} />
+                                <main
+                                    className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 md:px-6 fill-host:min-h-0 fill-host:overflow-y-auto ${fillHostClass}`}
+                                >
+                                    {children}
+                                </main>
+                            </div>
                         </div>
-                    </div>
-                    {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
-                    <PrimaryActionAudit />
-                </CommandProvider>
-            </QueryProvider>
-        </NuqsAdapter>
+                        {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
+                        <PrimaryActionAudit />
+                    </CommandProvider>
+                </QueryProvider>
+            </NuqsAdapter>
+        </ClientMessages>
     );
 }

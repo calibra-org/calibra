@@ -1,13 +1,15 @@
 import { DirectionProvider } from "@raayti/panel-kit/direction-provider";
+import { type MessageTree, pickMessages } from "@raayti/shared";
 import { directionFor, type Locale, locales } from "@raayti/shared/i18n";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { Inter, Vazirmatn } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { TooltipProvider } from "#/components/ui/tooltip";
+import { CONSOLE_ROOT_MESSAGES } from "#/lib/i18n/client-namespaces";
 import { routing } from "#/lib/i18n/routing";
 import { getResolvedTheme } from "#/lib/theme";
 import { cn } from "#/lib/utils";
@@ -55,6 +57,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     setRequestLocale(locale);
 
     const theme = await getResolvedTheme();
+    /**
+     * Only the namespaces every page's client components share; the shell and each page add their
+     * own (`ClientMessages`). Without `messages` the provider would inline the whole catalog into
+     * every HTML document.
+     */
+    const messages = pickMessages((await getMessages()) as MessageTree, CONSOLE_ROOT_MESSAGES);
 
     return (
         <html
@@ -65,7 +73,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
             suppressHydrationWarning
         >
             <body className="min-h-dvh bg-background text-foreground antialiased">
-                <NextIntlClientProvider>
+                <NextIntlClientProvider messages={messages}>
                     <DirectionProvider direction={directionFor(locale)}>
                         <TooltipProvider>{children}</TooltipProvider>
                     </DirectionProvider>
