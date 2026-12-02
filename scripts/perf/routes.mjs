@@ -51,7 +51,8 @@ export function routesFor(app, fx) {
             dev,
             crawl,
             hmr: { file: "src/components/PageHeader.tsx", anchor: "<h1", route: "/products" },
-            nav: ["/dashboard", "/orders", "/products", "/customers", "/coupons", "/analytics", "/media", "/settings"],
+            /** The sidebar's settings link opens `/settings/general` (`/settings` only redirects there). */
+            nav: ["/dashboard", "/orders", "/products", "/customers", "/coupons", "/analytics", "/media", "/settings/general"],
             lists: ["/products", "/orders", "/customers", "/coupons", "/products/reviews", "/pages"],
             rsc: [
                 "/dashboard",
