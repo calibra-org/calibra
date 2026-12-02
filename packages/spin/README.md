@@ -77,6 +77,33 @@ Metas written before profiles existed migrate to **full**, not lite: they were a
 whole estate, and silently demoting them would strand those containers outside the compose file set
 where nothing could clean them up. Run `spin downgrade` to move one to lite deliberately.
 
+## Memory guard for the Next dev servers
+
+Turbopack's `next dev` grows over a long session — an admin dev server was measured at 12.7 GB RSS
+after 13.5 hours, and past a few GB every request pays for it in GC pauses. The spin agent (the
+panel server, which every spin already runs) checks the `admin`, `web` and `platform` dev servers
+every 30 s. When one's process group is over the threshold **and idle**, it restarts that one
+service the same way the panel's restart button does. The disk cache survives, so the next page
+load is warm.
+
+- **Idle** means the service's log (`.spin/logs/<service>.log`) has been silent for the idle window.
+  `next dev` logs every request and compile, so a server someone is using is left alone and gets
+  restarted at the next quiet moment.
+- A service is never restarted within 10 minutes of its last start, so a server whose baseline is
+  over the threshold can't loop.
+- Each restart is logged to `.spin/logs/agent.log`, for example
+  `memory guard: restarting admin — RSS 6380 MB > 6144 MB, idle 214s (pid 12345)`.
+
+| Setting | Default | Env (wins) | Meta (`.claude/spin/<slug>.json`) |
+| --- | --- | --- | --- |
+| On / off | on | `SPIN_MEMORY_GUARD=off` | `"memoryGuard": { "enabled": false }` |
+| Threshold | 6144 MB | `SPIN_MEMORY_GUARD_MAX_RSS_MB` | `"memoryGuard": { "maxRssMb": 8192 }` |
+| Idle window | 120 s | `SPIN_MEMORY_GUARD_IDLE_SECONDS` | `"memoryGuard": { "idleSeconds": 300 }` |
+
+The env is read by the agent when it starts, so set it on the `pnpm spin` / `just spin` command
+line. Meta edits apply at the next check. A spin started before the guard existed picks it up once
+its agent process restarts (`spin stop` then start it again).
+
 ## Media object storage (MinIO)
 
 Product images and uploads never touch the server disk — the api writes them to an S3-compatible

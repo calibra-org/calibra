@@ -70,6 +70,17 @@ export const MetaSchema = z.object({
     profile: z.enum(["lite", "full"]).default("lite"),
     /** `--no-tls` clears this. */
     tls: z.boolean().default(true),
+    /**
+     * Per-spin overrides for the `next dev` memory guard (see `core/memory-guard.ts`). Absent =
+     * defaults; env (`SPIN_MEMORY_GUARD*`) wins over these.
+     */
+    memoryGuard: z
+        .object({
+            enabled: z.boolean().optional(),
+            maxRssMb: z.number().positive().optional(),
+            idleSeconds: z.number().positive().optional(),
+        })
+        .optional(),
     createdAt: z.string(),
     updatedAt: z.string().optional(),
 });

@@ -10,6 +10,7 @@ import { type ComposeOptions, composeRestart } from "../core/compose";
 import { buildComposeOptions } from "../core/compose-assembly";
 import { hostLogFile, restartHostProcess } from "../core/host-process";
 import { type LogStream, readServiceLogTail, streamContainerLog, streamHostLog } from "../core/log-stream";
+import { startMemoryGuard } from "../core/memory-guard";
 import { loadMetaOrFail, type SpinMeta } from "../core/meta";
 import { spinLogDir } from "../core/paths";
 import { buildSnapshot } from "../core/snapshot";
@@ -281,6 +282,11 @@ if (invokedPath === fileURLToPath(import.meta.url) || invokedPath.endsWith(join(
         process.exit(1);
     }
     startAgentServer(opts);
+    /** Lines land in `.spin/logs/agent.log` (the agent's stdout/stderr), timestamped. */
+    startMemoryGuard(
+        () => loadMetaOrFail(opts.slug),
+        (message) => process.stderr.write(`[${new Date().toISOString()}] ${message}\n`),
+    );
     process.stderr.write(
         `spin agent (v${pkg.version}) listening on http://${opts.host ?? "127.0.0.1"}:${opts.port} (slug=${opts.slug})\n`,
     );
