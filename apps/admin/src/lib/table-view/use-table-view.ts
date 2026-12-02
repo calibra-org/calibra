@@ -4,7 +4,6 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { DateFilterValue } from "#/components/ui/date-picker/types";
-import { usePathname, useRouter } from "#/lib/i18n/navigation";
 
 import { dateFilterValueToTableViewFilter } from "./date-adapter";
 import { extrasIdentityKey } from "./extras-key";
@@ -16,13 +15,17 @@ import type { TableViewFilter, TableViewQuery, TableViewSort } from "./types";
  * URL-backed state hook for a {@link TableViewQuery}. Every list page that migrates to the
  * unified TableView grammar pulls its filter / sort / pagination through this hook.
  *
- * The hook is intentionally a thin wrapper around `useSearchParams` + `router.replace`:
+ * The hook is intentionally a thin wrapper around `useSearchParams` + `history.replaceState`:
  *
  *  - Reads the current `URLSearchParams` and parses them into a `TableViewQuery` via the
  *    canonical {@link parseTableViewQuery} so the deep-link grammar matches the server's.
- *  - Writes back by re-serialising via {@link serializeTableViewQuery} and calling
- *    `router.replace` with the encoded query string. No history pollution per keystroke (we use
- *    `replace`, not `push`). Params the hook doesn't own (e.g. `?sheets=`) are preserved.
+ *  - Writes back by re-serialising via {@link serializeTableViewQuery} and calling the native
+ *    `window.history.replaceState` with the encoded query string, which Next folds into the router
+ *    so `useSearchParams` re-renders the list. No server round trip: every list page renders its
+ *    data on the client and its server page never reads the search params, so a `router.replace`
+ *    only re-rendered the same shell on the server and held the tab / filter / sort / page change
+ *    until it came back. No history pollution per keystroke (`replace`, not `push`). Params the
+ *    hook doesn't own (e.g. `?sheets=`) are preserved.
  *  - Resets `page` to `1` on every predicate change. The operator never expects the page index
  *    to survive a filter toggle.
  *  - Optional `extras` carry the endpoint's bespoke top-level params (`q`, `tab`, `trashed`,
@@ -103,23 +106,23 @@ export type UseTableViewReturn<E extends ExtraParsers | undefined = undefined> =
     ExtrasValues<E> &
     ExtrasSetters<E> & {
         /**
-         * Write several extras in one `router.replace`. Use when two keys must move together — e.g.
+         * Write several extras in one URL write. Use when two keys must move together — e.g.
          * a date range that maps to `last_order_after` + `last_order_before` — since the per-key
          * setters each capture the same render's snapshot and would clobber each other if chained.
          */
         setExtras(partial: Partial<ExtrasValues<E>>): void;
         /**
          * Clear `filter[]` + `filterOr[]` AND reset the supplied extras (to empty/default values),
-         * in a single `router.replace`. This is the correct primitive for a "Clear all filters"
+         * in a single URL write. This is the correct primitive for a "Clear all filters"
          * affordance: chaining `clearFilters()` with several per-key extra setters silently fails
-         * because each call captures the same stale render snapshot and the last `router.replace`
+         * because each call captures the same stale render snapshot and the last write
          * wins, leaving every earlier change clobbered. `sort` + `limit` + any extra not listed are
          * preserved.
          */
         resetFilters(extras?: Partial<ExtrasValues<E>>): void;
         /**
          * Write a partial query (filter/filterOr/sort/limit) AND partial extras together in a
-         * single `router.replace`. The escape hatch for a state change that touches both the
+         * single URL write. The escape hatch for a state change that touches both the
          * grammar and an extra at once — e.g. a status tab that is a `filter[]=status:eq` entry
          * plus a `trashed` extra. `page` resets to `1` unless `query.page` is given.
          */
@@ -129,8 +132,6 @@ export type UseTableViewReturn<E extends ExtraParsers | undefined = undefined> =
 export function useTableView<E extends ExtraParsers | undefined = undefined>(
     options: UseTableViewOptions<E> = {},
 ): UseTableViewReturn<E> {
-    const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
 
     /**
@@ -167,18 +168,20 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
      * life of the page (they are deps of the lists' column memos), while still composing on the
      * state of the last committed render — exactly what the closure-captured versions did.
      */
-    const latest = useRef({ query, extraValues, extras, searchParams, pathname, router });
+    const latest = useRef({ query, extraValues, extras, searchParams });
     useLayoutEffect(() => {
-        latest.current = { query, extraValues, extras, searchParams, pathname, router };
+        latest.current = { query, extraValues, extras, searchParams };
     });
 
     /** Single write path: re-encode the TableView wire keys + declared extras via
      * {@link mergeTableViewSearch}, which carries every param this hook doesn't own (e.g. the
      * `?sheets=` stack) through untouched. Empty / default extras are stripped so the URL stays clean. */
     const writeAll = useCallback((nextQuery: TableViewQuery, nextExtras: Record<string, unknown>) => {
-        const { searchParams: params, extras: parsers, pathname: path, router: r } = latest.current;
+        const { searchParams: params, extras: parsers } = latest.current;
         const qs = mergeTableViewSearch(params, nextQuery, nextExtras, parsers);
-        r.replace(qs.length === 0 ? path : `${path}?${qs}`);
+        /** The browser's own path keeps the locale prefix (`/en/…`) that the next-intl pathname strips. */
+        const path = window.location.pathname;
+        window.history.replaceState(null, "", qs.length === 0 ? path : `${path}?${qs}`);
     }, []);
 
     const writeQuery = useCallback((next: TableViewQuery) => writeAll(next, latest.current.extraValues), [writeAll]);
@@ -225,7 +228,7 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
     );
 
     /** Batched extra writer — merges `partial` into the current extras and writes once, so keys
-     * that must move together don't race through separate `router.replace` calls. */
+     * that must move together don't race through separate URL writes. */
     const setExtras = useCallback(
         (partial: Partial<ExtrasValues<E>>) =>
             writeAll(
@@ -254,7 +257,7 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
     );
 
     /** Build the typed `setX` mutators for each declared extra. Each setter merges into the
-     * current extras map then writes both the query and the extras in one router.replace, so
+     * current extras map then writes both the query and the extras in one URL write, so
      * back-to-back filter toggles don't race on URL state. */
     const extraSetters = useMemo<Record<string, (value: unknown) => void>>(() => {
         const out: Record<string, (value: unknown) => void> = {};
