@@ -12,9 +12,15 @@ export type AdminDateTimeSettingsUpdate = AdminSchemas["schemas"]["AdminDateTime
 const KEY = (locale: string) => ["admin", "settings", "datetime", { locale }] as const;
 
 /** Reads the Date & Time-tab formats + preset lists through the same-origin admin proxy. */
-export function useDateTimeSettings() {
+export function useDateTimeSettings({ observeOnly = false }: { observeOnly?: boolean } = {}) {
     const locale = useLocale();
     return useQuery({
+        /**
+         * `observeOnly` reads whatever the cache holds (a settings screen's fetch, a save's
+         * `setQueryData`) without ever requesting it: the app-wide date/time provider starts from the
+         * config the layout already fetched on the server, so it never needs its own call.
+         */
+        enabled: !observeOnly,
         queryKey: KEY(locale),
         queryFn: ({ signal }) => apiGet<{ data: AdminDateTimeSettings }>("settings/datetime", { locale, signal }),
         select: (res) => res.data,
