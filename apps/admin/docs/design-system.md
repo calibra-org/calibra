@@ -6,7 +6,8 @@ This spec sets the visual language of the shop-owner admin (`apps/admin`). The p
 - **Code architecture** stays in [`src/design-system/DESIGN_SYSTEM.md`](../src/design-system/DESIGN_SYSTEM.md): tiers, folders, `tv()` and data-slots. That file's §3.10 (Buttons) and §4 (token reference) are rewritten to point here as part of the foundation step (§8.0).
 - **Versions.**
   - v1 (2026-12-01) set the sizes, type and action rules.
-  - v2 (2026-12-02) replaces the colour system (§2) and the sidebar (§6.11) after the owner's review. It also updates the colour references in §1, §4, §5 and §6. §8.C is its rollout.
+  - v2 (2026-12-02) replaced the colour system (§2) and the sidebar (§6.11) after the owner's review. §8.C was its rollout.
+  - Calm Neutral (2026-12-02) replaces v2's colours in the admin with the owner-approved palette variant A (§2) and rebuilds the top bar to its prototype. The console keeps v2 (§2.9).
 - **Source of the values.** Every number here is a decision, not a suggestion. They come from:
   - the owner's Raayti brand board;
   - a read of Linear's production stylesheet and bundles (2026-12-01);
@@ -18,632 +19,272 @@ This spec sets the visual language of the shop-owner admin (`apps/admin`). The p
     - a nav study of Shopify, Stripe, Linear, WooCommerce and Salla.
 
     Every v2 ratio was computed, and the chart palettes were run through the dataviz palette validator.
-- **Where values live.** Colour values exist once, in `apps/admin/src/styles/globals.css`. Platform has its own token blocks in `apps/platform/src/styles/globals.css`. Everything else reads semantic tokens.
+- **Where values live.** Colour values exist once, in `apps/admin/src/styles/globals.css` (Calm Neutral). Platform has its own token blocks in `apps/platform/src/styles/globals.css` (v2). Everything else reads semantic tokens.
 
 ---
 
 ## 1. Principles
 
-1. **Calm.** Colour means something. The brand violet marks the one action you came to take, the current selection, focus and where you are in the nav. Everything else comes from one brand-tinted neutral scale. No rainbow icon chips, filled status pills or saturated chart blocks.
+1. **Calm.** Colour means something. The brand violet marks the one action you came to take, checked controls, the current selection, focus, links and the first chart series. Everything else comes from one cool grey scale. No rainbow icon chips, outlined or saturated status pills, or loud chart blocks.
 2. **Dense, not cramped.** The admin is a tool the owner uses all day. Use 32px controls, 44px rows (56px when a table holds two-line cells), 13px UI text and a 4px spacing grid. Smaller chrome makes room for data. Persian text stays readable through generous line heights, never by tracking or weight tricks.
 3. **Premium through restraint, not faintness.**
-   - Three readable planes: frame, canvas and card.
-   - Visible but quiet edges.
-   - One soft shadow on cards, and stronger ones only on floating surfaces.
+   - A near-white canvas and white cards; the frame (sidebar, top bar) is the canvas itself.
+   - Hairline edges, capped and measured (§2.7).
+   - No shadow on cards; shadows only on floating surfaces.
    - One radius family, and one icon size per context.
    - Exact alignment. Hover is instant, while fade-outs and overlays move at 150ms and 260ms.
 4. **One loud thing per view.** Each view has exactly one filled primary button (§5). The top bar never has one.
-5. **Raayti, not Linear.** Linear supplies the proportions. Raayti supplies the identity: violet light on deep ink in dark, violet on a lavender-tinted canvas in light, and Persian-first typography.
+5. **Raayti, not Linear.** Linear supplies the proportions. Raayti supplies the identity: a rationed violet on cool greys in light, a graphite ladder with translucent white lines in dark, and Persian-first typography.
 
 ---
 
 ## 2. Colour
 
-**v2 (2026-12-02)** replaces v1's colour sections. The owner reviewed the light dashboard and said it was "too faint": the surfaces and borders did not separate, and the palette needed more shades used properly. The BEFORE measurement (fa, light, 1440×900) confirmed it:
+**Calm Neutral (variant A, 2026-12-02)** replaces the v2 colour system. The owner rejected v2 as "aggressive, borders too strong, inputs and backgrounds look unconsidered" and approved variant A of the palette study (`raayti-palettes/variants/a`: tokens, generator, measured contrast and target screenshots). This section is that variant mapped onto the admin's token names. The console (`apps/platform`) is **not** part of it: it keeps its own v2 tokens and must render unchanged (§2.9).
 
-- The canvas, sidebar, cards and top bar differed by 1.00 to 1.09:1, so everything read as one near-white plane.
-- Hairlines measured 1.19 to 1.30:1, row dividers 1.12 to 1.20:1, and no form control reached the 3:1 boundary that WCAG 1.4.11 asks for (inputs 1.29 to 1.41, checkboxes 2.0).
-- Secondary text had a single tone, and `text-faint` (2.6 to 2.9:1) was used for real text.
-- Fills were alpha tints (`bg-muted/40`, `border-border/60`, `bg-success/10`), which turn muddy on a tinted canvas.
+Three ideas carry it:
 
-v2 answers each cause with a decision:
+1. **Near-white canvas, white paper, hairlines.** Cards are white on a G1 canvas (1.04:1) and separate by a hairline alone (1.25:1). Cards have no shadow; only floating layers do.
+2. **Greys are grey.** The neutral ramp shares the brand hue (OKLCH h 286) at chroma 0.012 or less, so it reads as grey, not lavender.
+3. **Violet is rationed.** It appears only on the single primary button, checked controls, selection, focus, links and chart series 1. The tab indicator, the active nav fill, avatars, count chips and tags are neutral; the active nav item's icon is the only violet in the sidebar.
 
-1. **More shades, each with one job.** Four scales: a brand-tinted neutral (12 steps), the violet (12 steps), and four status scales (6 steps each). Every step's job is written down in §2.1 to §2.3.
-2. **Three planes in light.** Frame (sidebar, N4), canvas (N3), then white cards with a visible N6 edge and a soft `shadow-xs`. Dark builds the same order from lightness: frame N1, canvas N2, card N3, popover N4.
-3. **Four border strengths:** subtle (inside cards), default (card edges), strong (outline buttons, shell lines), control (form fields, 3:1).
-4. **Three text tiers, all AA,** plus a disabled tier that WCAG exempts.
-5. **Alpha lives in tokens, not classes.** Only hover, pressed, the scrim, shadows and the listed exceptions are translucent (§2.8, enforced by §7.4).
-
-Rules that still hold: **HSL triples only, no OKLCH** (`apps/admin/AGENTS.md`); colour literals exist only in each panel's `globals.css`; components read semantic tokens only (`raayti/semantic-tokens`); panel-kit stays token-only. Hex values below are the 8-bit rounding of each triple, and every ratio was computed on that hex with the WCAG 2 formula.
+Rules that still hold: **HSL triples only, no OKLCH** (`apps/admin/AGENTS.md`); colour literals live only in `globals.css`; components read semantic tokens only (`raayti/semantic-tokens`); panel-kit stays token-only. Every triple is the exact 8-bit round trip of the hex in the variant (`hslToRgb` in `@raayti/panel-kit/contrast` reproduces it), and every ratio below was measured on that hex with the WCAG 2 formula.
 
 **Two layers.**
 
-- **Palette.** Raw triples, defined in `:root` and redefined in the `@variant theme-dark` block. They are not in `@theme`, so they generate no utilities. Names: `--neutral-1…12`, `--violet-1…12`, `--{success,warning,danger,info}-{3,6,9,10,11,12}` and `--brand-purple`. This document writes them as N3, V9, "success 11".
-- **Semantic.** The tokens in §2.4, mapped onto palette steps per theme. Components, panel-kit and charts use only these.
+- **Palette.** Raw triples in `:root`, redefined under `@variant theme-dark`. Not in `@theme`, so they generate no utilities. Names: `--gray-1…12`, `--violet-*`, `--{green,amber,red,blue}-{bg,fg,solid,fill,fill-hover}`, `--series-1…8`, `--brand-purple`, `--on-solid`, `--on-solid-ink`. This document writes them as G3, V9.
+- **Semantic.** The tokens in §2.4, which components, panel-kit and charts use.
 
-### 2.1 Brand scale (`--violet-*`, hue 251–252)
+### 2.1 Neutral scale (`--gray-*`, OKLCH hue 286)
 
-Light and dark are separate scales. Steps 9 and 10 carry white text, so the fill and its hover are the same in both themes; everything else is tuned per theme.
+| Step | Light | Job (light) | Dark | Job (dark) |
+|---|---|---|---|---|
+| G1 | `#FAFAFB` | canvas, sidebar, top bar, outline-button hover | `#0E0E10` | canvas, sidebar, field well |
+| G2 | `#F7F7F9` | field fill, wells (`--inset`) | `#151518` | card |
+| G3 | `#F3F3F6` | muted: count chips, tracks, tags, neutral pill, skeleton | `#1A1A1D` | wells (`--inset`) |
+| G4 | `#F0F0F3` | `--border-subtle`, row rules, chart grid, shell line | `#1E1E22` | popover, dialog |
+| G5 | `#EBEBEE` | `--table-rule`, nav guide, secondary hover | `#242428` | muted, neutral pill, skeleton |
+| G6 | `#E6E6E9` | `--border`: card edge, outline button | `#2B2B2F` | secondary hover, map land |
+| G7 | `#DFDFE3` | `--border-strong`, `--input` (field edge at rest), scrollbar | `#353539` | scrollbar |
+| G8 | `#BDBDC2` | disabled text, comparison series | `#4C4C52` | disabled text, comparison series |
+| G9 | `#8D8D92` | the only 3:1 grey: `--control`, `--input-hover`, chart 6 | `#6A6A70` | same |
+| G10 | `#6C6D72` | low text (`--faint`), placeholders, table header labels | `#97989E` | low text |
+| G11 | `#4C4C53` | medium text, nav labels | `#C0C0C5` | medium text |
+| G12 | `#26262C` | high text (15:1 on white, not 18:1) | `#E9E9EC` | high text |
 
-**Light** (contrast against the white card):
+Dark borders are translucent white: 5.5% subtle and row rules, 7% table rule, 8.5% card edge, 11% strong, 12% field edge.
 
-| Step | HSL | Hex | vs white | White text on it | Job |
-|---|---|---|---|---|---|
-| 1 | `252 100% 99.4%` | `#FDFCFF` | 1.02 | — | Not mapped. |
-| 2 | `252 100% 98.3%` | `#F8F6FF` | 1.07 | — | Not mapped. |
-| 3 | `252 100% 96.5%` | `#F1EDFF` | 1.15 | — | **Selected** (`--selected`): selected row, checked item, pressed toggle, brand wash. |
-| 4 | `252 100% 94.2%` | `#E7E1FF` | 1.26 | — | Selected + hover (`--selected-hover`). |
-| 5 | `252 100% 91.6%` | `#DDD4FF` | 1.41 | — | Not mapped. |
-| 6 | `252 95% 88%` | `#CFC3FD` | 1.63 | — | Brand border (`--selected-border`): brand-tinted chips and cards. |
-| 7 | `252 88% 82.5%` | `#BBABFA` | 2.04 | — | Sequential ramp step 1. |
-| 8 | `252 82% 74%` | `#9C86F3` | 2.95 | 2.95 | Sequential ramp step 2. |
-| 9 | `251 89% 63.7%` | `#6E50F5` | 5.09 | 5.09 | **Primary fill** (`--primary`), **focus ring** (`--ring`), switch and checkbox on, chart series 1, sequential step 3. |
-| 10 | `251 76% 57%` | `#5D3EE5` | 6.39 | 6.39 | **Primary hover and pressed** (`--primary-hover`). |
-| 11 | `252 58% 49%` | `#5134C5` | 7.93 | 7.93 | **Link and accent text** (`--link`), active nav icon, sequential step 4. |
-| 12 | `252 55% 23%` | `#271A5B` | 15.16 | 15.16 | Sequential step 5. |
+### 2.2 Violet (`--violet-*`, OKLCH hue 289)
 
-**Dark** (contrast against the card, N3):
+| Step | Light | Dark | Job |
+|---|---|---|---|
+| V1 | — | `#17161F` | dark selected row |
+| V2 | `#F6F6FF` | `#1C1A2B` | light selected row and accent pill (C 0.012, a hint); dark selected hover |
+| V3 | `#EFEEFF` | `#24203A` | light selected hover and pill edge; dark accent pill |
+| V4 | — | `#2D274D` | dark selected / pill edge |
+| V5–V8 | `#DFDCFF` · `#C2B8FF` · `#A999FF` | `#372E63` … `#866EEA` | the map ramp; dark V8 is the focus colour |
+| **V9** | **`#7654E2`** | same | primary fill, checked controls, light focus, active nav icon (light) |
+| V10 | `#6948CD` | `#6F4DD7` | primary hover |
+| V11 | `#5E40B8` | `#BBB3FB` | links, accent text, active nav icon (dark) |
+| V12 | `#432E86` | `#DCD9FE` | map ramp end |
 
-| Step | HSL | Hex | vs card | White text on it | Job |
-|---|---|---|---|---|---|
-| 1 | `252 28% 9%` | `#13111D` | 1.08 | — | Not mapped. |
-| 2 | `252 34% 13%` | `#1A162C` | 1.02 | — | Not mapped. |
-| 3 | `252 42% 20%` | `#261E48` | 1.12 | — | **Selected** (`--selected`). |
-| 4 | `252 44% 24%` | `#2D2258` | 1.22 | — | Selected + hover (`--selected-hover`). |
-| 5 | `252 46% 28.5%` | `#35276A` | 1.36 | — | Not mapped. |
-| 6 | `252 48% 34%` | `#3E2D80` | 1.56 | — | Brand border (`--selected-border`). |
-| 7 | `252 50% 45%` | `#5039AC` | 2.07 | — | Sequential ramp step 1. |
-| 8 | `251 76% 57%` | `#5D3EE5` | 2.70 | 6.39 | **Primary hover and pressed** (`--primary-hover`): fills darken in dark too, so white text stays above 4.5:1. |
-| 9 | `251 89% 63.7%` | `#6E50F5` | 3.39 | 5.09 | **Primary fill** (`--primary`), switch and checkbox on, sequential step 2. |
-| 10 | `252 95% 70.5%` | `#896CFB` | 4.61 | 3.75 | **Focus ring** (`--ring`), chart series 1, sequential step 3. |
-| 11 | `252 100% 82%` | `#B6A3FF` | 7.95 | 2.17 | **Link and accent text** (`--link`), active nav icon, sequential step 4. |
-| 12 | `252 100% 94%` | `#E7E0FF` | 13.57 | 1.27 | Sequential step 5. |
+V9 is the same in both themes, so the primary button looks identical in light and dark. It is a little darker and calmer than the brand (C 0.205 against 0.230): white text on it is 5.08:1, where white on Raayti Purple `#7A5CFF` is 4.37:1. The logo tile keeps the exact brand purple (`--brand-purple`).
 
-- **Raayti Purple** `#7A5CFF` (`--brand-purple: 251 100% 68%`) stays the colour of the logo mark only. White text on it is 4.37:1, under AA for 13px labels, so it is never a button fill. The primary fill stays v1's `251 89% 63.7%` (V9).
-- **Hover darkens in both themes.** Light uses V10 and dark uses V8, the same `#5D3EE5`, so white text keeps 6.39:1. Dark V10 is the brighter violet for the focus ring and chart series 1.
-- **Unmapped steps** (light 1, 2, 5; dark 1, 2, 5) are part of the scale and stay unused until a job needs them.
+### 2.3 Status scales
 
-### 2.2 Neutral scale (`--neutral-*`, hue 250)
+Each tone has a pale fill (`bg`), a dark same-hue text (`fg`) and a mid `solid` that carries the hue (status dot, donut slice, error edge). Pills and callouts have **no stroke**. A filled tone button or solid count badge needs white text at 4.5:1, which the mid solids do not reach, so it sits on `fill` (the light fg, in both themes) with `fill-hover` 0.05 L darker; amber keeps its own fill with ink text.
 
-The scale is tinted toward the brand hue at hue 250 (Ink, Slate and Cloud sit at 245–250). Saturation falls as the steps darken, so the greys stay calm.
+| Tone | bg (light / dark) | fg | solid (dot) | fill · hover |
+|---|---|---|---|---|
+| success h158 | `#E5FBED` / `#13281C` | `#006D42` / `#7BDCA6` | `#1EA662` / `#3BB974` | `#006D42` · `#005D36` |
+| warning h60–85 | `#FFF4D7` / `#2E2210` | `#915313` / `#F4C677` | `#E69825` / `#EBA941` | `#E69825` · `#DA8A11` (ink text) |
+| danger h22–25 | `#FFEFEE` / `#361C1C` | `#B12C2E` / `#FDA19E` | `#DE3B3D` / `#F3625D` | `#B12C2E` · `#9D1F23` |
+| info h245–250 | `#E9F6FF` / `#142533` | `#1C62A0` / `#8FC8F8` | `#3587D3` / `#4FA6E9` | `#1C62A0` · `#0F538D` |
+| neutral | G3 / G5 | G11 | G9 | — |
 
-**Light** (contrast against the white card and the N3 canvas):
-
-| Step | HSL | Hex | vs white | vs canvas N3 | Job |
-|---|---|---|---|---|---|
-| 1 | `250 40% 99.2%` | `#FCFCFE` | 1.02 | 1.11 | Not mapped (reserved for a lifted panel on the canvas). |
-| 2 | `250 30% 97.6%` | `#F8F7FB` | 1.07 | 1.06 | Skeleton shimmer highlight. |
-| 3 | `250 24% 95.4%` | `#F1F0F6` | 1.13 | 1.00 | **Canvas** (`--background`, the top bar) and **inset wells** (`--inset`). |
-| 4 | `250 20% 93%` | `#EBEAF1` | 1.20 | 1.05 | **Sidebar plane**, muted fills (`--muted`), secondary button (`--secondary`), skeleton base. |
-| 5 | `250 18% 90.6%` | `#E4E3EB` | 1.27 | 1.12 | **Subtle border** (dividers inside cards), secondary-button hover. |
-| 6 | `250 16% 87.6%` | `#DCDAE4` | 1.38 | 1.22 | **Default border** (cards, tables, popovers, dialogs), sidebar count chip. |
-| 7 | `250 13% 81%` | `#CAC8D5` | 1.65 | 1.46 | **Strong border** (outline buttons, chips, hovered cards), **shell lines** (sidebar edge, top bar, tree guide), scrollbar thumb. |
-| 8 | `250 8% 56%` | `#898698` | 3.54 | 3.13 | **Control border** (inputs, checkbox, radio, switch-off track; 3:1), disabled text, chart comparison and «سایر». |
-| 9 | `250 8% 50%` | `#79758A` | 4.44 | 3.92 | Control border on hover, neutral marks, scrollbar thumb on hover. |
-| 10 | `250 10% 41%` | `#625E73` | 6.24 | 5.50 | **Low text** (`--faint`): timestamps, placeholders, kbd, axis labels, inactive nav icons, chevrons; chart «لغوشده». |
-| 11 | `250 13% 34%` | `#4F4B62` | 8.35 | 7.37 | **Medium text** (`--muted-foreground`): labels, descriptions, table headers, inactive tabs and nav labels. |
-| 12 | `250 24% 10%` | `#151320` | 18.33 | 16.18 | **High text** (`--foreground`): body, values, headings; inverse surfaces (tooltip, bulk bar). |
-
-White (`0 0% 100%`) is the light card, popover, dialog and field surface. It is not a scale step.
-
-**Dark** (contrast against the card N3 and the popover N4):
-
-| Step | HSL | Hex | vs card N3 | vs popover N4 | Job |
-|---|---|---|---|---|---|
-| 1 | `250 16% 6.3%` | `#0E0D13` | 1.12 | 1.21 | **Sidebar plane** (the frame, close to Ink). |
-| 2 | `250 14% 8.6%` | `#141319` | 1.07 | 1.16 | **Canvas** (`--background`, the top bar) and **inset wells** (`--inset`). |
-| 3 | `250 13% 11.6%` | `#1B1A21` | 1.00 | 1.08 | **Card** and **field**. |
-| 4 | `250 12% 14.6%` | `#22212A` | 1.08 | 1.00 | **Popover, menu, dialog, sheet**, sidebar active pill. |
-| 5 | `250 11% 17.6%` | `#2A2832` | 1.19 | 1.10 | Muted fills, secondary button, **subtle border**, **shell lines**, skeleton base. |
-| 6 | `250 10% 21%` | `#32303B` | 1.33 | 1.23 | **Default border**, secondary-button hover, sidebar count chip, skeleton highlight. |
-| 7 | `250 9% 26.5%` | `#403D4A` | 1.63 | 1.50 | **Strong border**, scrollbar thumb. |
-| 8 | `250 8% 45%` | `#6D6A7C` | 3.29 | 3.03 | **Control border** (3:1 on card and popover), disabled text, chart comparison and «سایر». |
-| 9 | `250 7% 52%` | `#7F7C8D` | 4.25 | 3.92 | Control border on hover, neutral marks, scrollbar thumb on hover. |
-| 10 | `250 8% 64%` | `#9E9CAB` | 6.41 | 5.91 | **Low text** (`--faint`), inactive nav icons, chevrons; chart «لغوشده». |
-| 11 | `250 12% 76%` | `#BDBAC9` | 9.07 | 8.36 | **Medium text** (`--muted-foreground`). |
-| 12 | `250 25% 94%` | `#EDECF4` | 14.72 | 13.58 | **High text** (`--foreground`); inverse surfaces. |
-
-- **Text never uses pure white.** N12 dark is a soft off-white, and N12 light is near Ink.
-- **N8 is the 3:1 step.** The jump from N7 to N8 is deliberate: N7 is the last decorative border, and N8 is the first boundary WCAG counts.
-
-### 2.3 Status scales (`--{tone}-{3,6,9,10,11,12}`)
-
-Each tone has six steps. Steps 3 and 6 are tuned per hue to the same contrast (light 1.14 and 1.55 against white; dark about 1.16 and 1.70 against the card), so no tone looks fainter than another.
-
-| Step | Job |
-|---|---|
-| 3 | Subtle background: attention pill, callout and banner, toned ghost and outline hover |
-| 6 | Border: callout and banner edge, toned outline button |
-| 9 | Solid fill: destructive confirm, toned primary, a solid count badge |
-| 10 | Solid fill on hover and press |
-| 11 | Text, the 6px dot, icons, an invalid field's border, progress in a tone |
-| 12 | Emphasis text on the subtle background (a callout title) |
-
-**Light:**
-
-| Tone | 3 subtle | 6 border | 9 solid | 10 solid hover | 11 text | 12 emphasis |
-|---|---|---|---|---|---|---|
-| success | `152 58% 91.3%` `#DCF6EA` | `152 48% 74.2%` `#9EDDBF` | `152 72% 29%` `#157F4D` | `152 72% 25%` `#126E43` | `152 70% 25%` `#136C43` | `152 50% 16%` `#143D2A` |
-| warning | `40 92% 90.7%` `#FDEFD1` | `40 85% 70.8%` `#F4CA75` | `40 96% 50%` `#FAA805` | `38 96% 46%` `#E69305` | `30 85% 30%` `#8E4C0B` | `30 70% 16%` `#45290C` |
-| danger | `358 85% 96%` `#FDECED` | `358 75% 86.6%` `#F6C3C5` | `358 74% 46%` `#CC1E24` | `358 74% 41%` `#B61B20` | `358 72% 40%` `#AF1D21` | `358 70% 18%` `#4E0E10` |
-| info | `212 88% 94.9%` `#E7F1FD` | `212 78% 83.5%` `#B4D3F6` | `212 88% 42%` `#0D65C9` | `212 88% 37%` `#0B59B1` | `212 88% 34%` `#0A52A3` | `212 80% 18%` `#092B53` |
-
-| Tone | 3 vs card | 6 vs card | 11 on card | 11 on canvas | 11 on its 3 | 12 on its 3 | Text on 9 | Text on 10 |
-|---|---|---|---|---|---|---|---|---|
-| success | 1.14 | 1.55 | 6.45 | 5.70 | 5.66 | 10.64 | white 5.03 | white 6.29 |
-| warning | 1.14 | 1.55 | 6.59 | 5.81 | 5.78 | 11.71 | ink 9.31 | ink 7.45 |
-| danger | 1.14 | 1.55 | 6.95 | 6.14 | 6.09 | 13.20 | white 5.56 | white 6.63 |
-| info | 1.14 | 1.55 | 7.64 | 6.74 | 6.69 | 12.41 | white 5.64 | white 6.82 |
-
-**Dark:**
-
-| Tone | 3 subtle | 6 border | 9 solid | 10 solid hover | 11 text | 12 emphasis |
-|---|---|---|---|---|---|---|
-| success | `152 32% 12.9%` `#162B22` | `152 36% 21%` `#224937` | `152 62% 30%` `#1D7C50` | `152 62% 26%` `#196B45` | `152 58% 58%` `#56D298` | `152 60% 88%` `#CEF3E2` |
-| warning | `38 42% 13.3%` `#302614` | `38 46% 21.7%` `#513E1E` | `40 92% 52%` `#F5AA14` | `40 92% 58%` `#F6B531` | `40 90% 62%` `#F5BB47` | `38 70% 88%` `#F6E6CB` |
-| danger | `358 42% 18.4%` `#431B1D` | `358 46% 30.3%` `#712A2C` | `358 68% 50%` `#D6292F` | `358 68% 45%` `#C1252A` | `358 90% 74%` `#F88185` | `358 70% 88%` `#F6CBCC` |
-| info | `212 42% 16.2%` `#18283B` | `212 46% 27%` `#254365` | `212 85% 44%` `#116AD0` | `212 85% 39%` `#0F5EB8` | `212 90% 70%` `#6EAEF7` | `212 70% 88%` `#CBDFF6` |
-
-| Tone | 3 vs card | 6 vs card | 11 on card | 11 on canvas | 11 on its 3 | 12 on its 3 | Text on 9 | Text on 10 |
-|---|---|---|---|---|---|---|---|---|
-| success | 1.15 | 1.71 | 9.10 | 9.73 | 7.89 | 12.51 | white 5.18 | white 6.50 |
-| warning | 1.16 | 1.69 | 9.93 | 10.63 | 8.55 | 12.10 | ink 9.29 | ink 10.10 |
-| danger | 1.16 | 1.70 | 6.96 | 7.45 | 5.99 | 10.14 | white 4.98 | white 5.89 |
-| info | 1.16 | 1.70 | 7.45 | 7.97 | 6.45 | 10.97 | white 5.25 | white 6.34 |
-
-- **Text on solids.** Success, danger and info solids carry white text in both themes. Warning solids carry ink (`250 24% 10%`) in both themes.
-- **Hover direction.** A white-text solid darkens on hover in both themes. The ink-on-amber warning solid darkens in light and lightens in dark, which raises its contrast either way.
-- **Light warning 9 is 1.97:1 against white.** It is therefore never a standalone mark: dots, icons and progress use step 11, and the amber fill always carries ink text.
+The fills sit at L 0.966–0.97 (light) and 0.255–0.262 (dark), so all four pills are one band and no status shouts.
 
 ### 2.4 Semantic layer
 
-The shadcn names stay, so the existing call sites keep working (over a thousand `text-muted-foreground` and `border-border` in admin alone). Their values change, and the new tokens are marked *(new)*. Each new token gets a `--color-*` entry in the `@theme inline` map (§2.4.8).
+The shadcn names keep their jobs (over a thousand call sites), Calm Neutral gives them new values, and a few tokens are new (*new*). Each has a `--color-*` entry in the `@theme inline` map unless noted.
 
-#### 2.4.1 Surfaces and planes
-
-| Token | Utility | Light | Dark | Job |
-|---|---|---|---|---|
-| `--background` | `bg-background` | N3 `#F1F0F6` | N2 `#141319` | **Canvas**: the page behind cards, and the top bar. |
-| `--sidebar` | `bg-sidebar` | N4 `#EBEAF1` | N1 `#0E0D13` | **Frame**: sidebar and the mobile nav sheet. One step below the canvas in both themes. |
-| `--card` | `bg-card` | white `#FFFFFF` | N3 `#1B1A21` | Cards, table cards, inspectors, the outline-button fill. |
-| `--popover` | `bg-popover` | white `#FFFFFF` | N4 `#22212A` | **Raised**: menus, selects, popovers, combobox lists, hover cards, toasts. |
-| `--dialog` | `bg-dialog` | white `#FFFFFF` | N4 `#22212A` | **Overlay**: dialogs, sheets, the command palette. |
-| `--field` | `bg-field` | white `#FFFFFF` | N3 `#1B1A21` | Inputs, select triggers, textareas, date triggers, the top-bar search. |
-| `--inset` *(new)* | `bg-inset` | N3 `#F1F0F6` | N2 `#141319` | **Inset**: wells inside a card, the table header row, sticky card footers, code, drop zones, the stat-tile icon chip. |
-| `--muted` | `bg-muted` | N4 `#EBEAF1` | N5 `#2A2832` | Small quiet fills: progress and slider track, segmented track, kbd, count chip, avatar fallback, skeleton base. |
-| `--overlay` | `bg-overlay` | ink at 25% (`250 24% 10% / 0.25`) | `250 16% 3% / 0.55` | Scrim behind dialogs and sheets. |
-
-**The separation recipe** (what fixes "everything is near-white"):
-
-- **Light, three planes.** The sidebar (N4) sits one step below the canvas (N3) and has an N7 shell line. Cards are white on the canvas (1.13:1) with an N6 edge and `shadow-xs`. Inside a card, dividers use N5 and wells use `bg-inset`. The top bar shares the canvas and is closed by the same N7 shell line as the brand cell, so the sidebar and top bar read as one frame.
-- **Dark, a lightness ladder.** Frame N1, then canvas N2, card N3, and popover, menu and dialog N4. Edges carry the separation: N6 on cards, and N6 plus a stronger shadow on floating surfaces. A shadow never separates anything in dark.
-- **Controls on the canvas are raised.** A field, search box or outline button sitting directly on the canvas is white (`bg-field`, `bg-card`) with its border, never transparent. That is what keeps toolbars and page headers crisp on the tint.
-- **Inverse surface.** The tooltip, the bulk bar and the active granularity tab use the inverse pair `bg-foreground text-background` (16.18:1 light, 15.75:1 dark). In dark the tooltip and the bulk bar switch to `bg-popover` instead.
-
-#### 2.4.2 Interactive states
-
-| Token | Utility | Light | Dark | Job |
-|---|---|---|---|---|
-| `--accent` | `bg-accent` | ink 5% (`250 24% 10% / 0.05`, `#F3F3F4` on white) | white 6% (`0 0% 100% / 0.06`, `#29282E` on card) | **Hover** on any surface (rows, menu items, ghost buttons, nav rows) and an open trigger. Translucent, so one token works on white, canvas, sidebar and popover. |
-| `--pressed` *(new)* | `bg-pressed` | ink 9% (`250 24% 10% / 0.09`, `#EAEAEB` on white) | white 10% (`0 0% 100% / 0.1`, `#323137` on card) | **Pressed** (`active:`) for ghost buttons and nav rows. |
-| `--secondary` | `bg-secondary` | N4 `#EBEAF1` | N5 `#2A2832` | Secondary button fill, and the outline button's hover. |
-| `--secondary-hover` | `bg-secondary-hover` | N5 `#E4E3EB` | N6 `#32303B` | Secondary button hover and press; the dark active segment of a SegmentedControl. |
-| `--selected` | `bg-selected` | V3 `#F1EDFF` | V3 `#261E48` | **Selected**: selected row, checked menu item, `aria-pressed` toggle, selected option card; also the rare decorative brand wash. |
-| `--selected-hover` *(new)* | `bg-selected-hover` | V4 `#E7E1FF` | V4 `#2D2258` | A selected row or item under the pointer. |
-| `--selected-border` *(new)* | `border-selected-border` | V6 `#CFC3FD` | V6 `#3E2D80` | Brand-tinted edge of a brand-washed chip or card. A selection that must be told apart by its edge uses `border-ring`. |
-| `--primary` | `bg-primary` | V9 `#6E50F5` | V9 `#6E50F5` | Fill only: primary button, switch on, checkbox and radio checked, progress, slider range, unread dot. |
-| `--primary-hover` *(new)* | `bg-primary-hover` | V10 `#5D3EE5` | V8 `#5D3EE5` | Primary hover and press (both darken, so white text stays at 6.39:1). |
-| `--primary-foreground` | `text-primary-foreground` | white `#FFFFFF` | white `#FFFFFF` | Text and icons on `--primary`. |
-
-- **Hover is translucent.** One `--accent` reads on every plane: white, canvas, sidebar, popover and the selected wash. A row that is selected uses `--selected-hover` instead of stacking `--accent`.
-- **Rows:** hover `bg-accent`, selected `bg-selected`, selected and hovered `bg-selected-hover`. There is never a ring on a row.
-
-#### 2.4.3 Borders
-
-| Token | Utility | Light | Dark | Job |
-|---|---|---|---|---|
-| `--border-subtle` *(new)* | `border-border-subtle`, `divide-border-subtle` | N5 `#E4E3EB` | N5 `#2A2832` | Dividers **inside** a card: table body rows, list rows, section rules, the segmented track edge. |
-| `--border` | `border-border` | N6 `#DCDAE4` | N6 `#32303B` | **Default edge** of cards, table cards, popovers, menus, dialogs, sheets, inspectors; the table header rule; the neutral status pill. |
-| `--border-strong` *(new)* | `border-border-strong` | N7 `#CAC8D5` | N7 `#403D4A` | Outline buttons, filter chips, a hovered interactive card, scrollbar thumb. |
-| `--input` | `border-input` | N8 `#898698` | N8 `#6D6A7C` | **Form controls** (3:1): input, select trigger, textarea, combobox, number field, date trigger, checkbox, radio, switch-off track (`bg-input`), drop-zone dashes. |
-| `--input-hover` *(new)* | `border-input-hover` | N9 `#79758A` | N9 `#7F7C8D` | A form control under the pointer. |
-| `--ring` | `outline-ring`, `border-ring`, `ring-ring` | V9 `#6E50F5` | V10 `#896CFB` | Focus outline, focused-input border, a selection told apart by its edge, a drag ring. |
-| `--sidebar-border` | `border-sidebar-border` | N7 `#CAC8D5` | N5 `#2A2832` | **Shell lines**: sidebar edge, brand-cell rule, sidebar footer rule, **top-bar bottom rule**, nav tree guide. |
-
-#### 2.4.4 Text
-
-| Token | Utility | Light | Dark | Job |
-|---|---|---|---|---|
-| `--foreground` | `text-foreground` | N12 `#151320` | N12 `#EDECF4` | **High**: body, cell values, headings, KPI values, the active nav label. |
-| `--foreground-heading` | `text-foreground-heading` | N12 `#151320` | N12 `#EDECF4` | Kept as an alias of `--foreground` for page and dialog titles. |
-| `--muted-foreground` | `text-muted-foreground` | N11 `#4F4B62` | N11 `#BDBAC9` | **Medium**: labels, descriptions, helper text, table headers, inactive tabs, inactive nav labels, control icons. |
-| `--faint` | `text-faint` | N10 `#625E73` | N10 `#9E9CAB` | **Low** (now AA): timestamps, placeholders, kbd hints, tab counts, chart axis text, nav icons and chevrons. |
-| `--disabled` *(new)* | `text-disabled` | N8 `#898698` | N8 `#6D6A7C` | **Disabled** control labels only (exempt from AA by WCAG 1.4.3). |
-| `--link` | `text-link` | V11 `#5134C5` | V11 `#B6A3FF` | **Link and accent text**: inline links, accent icons, the active nav icon. |
-| `--primary-foreground` | `text-primary-foreground` | white `#FFFFFF` | white `#FFFFFF` | **On solid**: text on `--primary` and on the white-text tone solids. |
-
-- **The tiers moved one step darker in light and lighter in dark.** `text-muted-foreground` is now the medium tier (8.35:1 on white, up from 5.83), which is most of what makes the UI stop looking faint. `text-faint` is now the AA low tier (6.24:1 on white, up from 2.87), so placeholders, kbd hints and tab counts are legible.
-- **`text-primary` is still never text.** Accent text is `text-link`.
-- **Icons** follow their label's tier. Inactive nav icons and chevrons use `text-faint`; icons inside controls use `text-muted-foreground`.
-
-#### 2.4.5 Status tokens
-
-| Token | Utility | Step (both themes) | Job |
-|---|---|---|---|
-| `--{tone}` | `text-{tone}`, `bg-{tone}` (dot), `fill-{tone}`, `border-{tone}` (invalid field) | 11 | Tone text, 6px dot, tone icon, progress in a tone, invalid border |
-| `--{tone}-subtle` *(new)* | `bg-{tone}-subtle` | 3 | Attention pill, callout and banner, toned hover |
-| `--{tone}-border` *(new)* | `border-{tone}-border` | 6 | Callout and banner edge, toned outline button |
-| `--{tone}-solid` *(new)* | `bg-{tone}-solid` | 9 | Destructive confirm (danger), toned primary, solid count badge |
-| `--{tone}-solid-hover` *(new)* | `bg-{tone}-solid-hover` | 10 | Hover and press of the solid |
-| `--{tone}-foreground` | `text-{tone}-foreground` | white; warning: ink `250 24% 10%` | Text on the solid |
-| `--{tone}-emphasis` *(new)* | `text-{tone}-emphasis` | 12 | Callout title on the subtle background |
-
-`{tone}` is `success`, `warning`, `danger` or `info`. `--destructive` and `--destructive-foreground` alias `--danger-solid` and `--danger-foreground` until the §2.8 sweep is done, and then they are deleted.
-
-#### 2.4.6 Sidebar tokens
-
-| Token | Utility | Light | Dark | Job |
-|---|---|---|---|---|
-| `--sidebar-foreground` | `text-sidebar-foreground` | N11 `#4F4B62` | N11 `#BDBAC9` | Inactive nav labels. |
-| `--sidebar-accent` | `bg-sidebar-accent` | white `#FFFFFF` | N4 `#22212A` | **Active nav pill** (with `shadow-xs`). |
-| `--sidebar-accent-foreground` | `text-sidebar-accent-foreground` | N12 `#151320` | N12 `#EDECF4` | Active nav label; count-chip digits. |
-| `--sidebar-chip` *(new)* | `bg-sidebar-chip` | N6 `#DCDAE4` | N6 `#32303B` | Count chip fill. |
-| `--sidebar-primary` | `bg-sidebar-primary` | Raayti Purple `#7A5CFF` | Raayti Purple `#7A5CFF` | The logo-mark tile only (Raayti Purple `251 100% 68%`, both themes). |
-| `--sidebar-primary-foreground` | `text-sidebar-primary-foreground` | white `#FFFFFF` | white `#FFFFFF` | The glyph on the mark tile. |
-| `--sidebar-ring` | `outline-sidebar-ring` | V9 `#6E50F5` | V10 `#896CFB` | Same as `--ring`. |
-
-The sidebar's hover and press use the global `--accent` and `--pressed`, and its inactive icons use `--faint`. §6.11 has the anatomy.
-
-#### 2.4.7 Elevation and shadows
-
-| Token | Light (shadow colour `250 30% 15%`) | Dark |
-|---|---|---|
-| `--shadow-xs` *(new; overrides Tailwind's `shadow-xs`)* | `0 1px 2px hsl(250 30% 15% / 0.06)` | `inset 0 1px 0 hsl(0 0% 100% / 0.04)` (a top highlight, not a drop) |
-| `--shadow-popover` | `0 4px 12px -2px hsl(250 30% 15% / 0.10), 0 2px 4px -2px hsl(250 30% 15% / 0.06)` | `0 8px 24px -4px hsl(0 0% 0% / 0.45), inset 0 1px 0 hsl(0 0% 100% / 0.04)` |
-| `--shadow-modal` | `0 16px 40px -8px hsl(250 30% 15% / 0.18), 0 4px 8px -4px hsl(250 30% 15% / 0.08)` | `0 24px 48px -12px hsl(0 0% 0% / 0.60), inset 0 1px 0 hsl(0 0% 100% / 0.05)` |
-
-§4.2 says which surface takes which shadow. The skeleton uses `--skeleton-base` (light N4, dark N5) and `--skeleton-highlight` (light N2, dark N6). The `.custom-scrollbar` thumb is N7, and N8 on hover.
-
-#### 2.4.8 Tailwind map
-
-- **Add** `--color-*` entries for `inset`, `pressed`, `selected-hover`, `selected-border`, `primary-hover`, `border-subtle`, `border-strong`, `input-hover`, `disabled`, `sidebar-chip`, `chart-6`…`chart-8`, `chart-comparison`, `chart-other` and `chart-seq-1`…`chart-seq-5`, and for `{tone}-subtle`, `{tone}-border`, `{tone}-solid`, `{tone}-solid-hover` and `{tone}-emphasis` per tone.
-- **Tone keys reference the palette step directly** (`--color-success: hsl(var(--success-11))`, `--color-success-subtle: hsl(var(--success-3))`). This keeps v1's workaround for the `@theme inline` resolver, which drops the `hsl()` wrap when a tone key goes through a same-named middle token. The semantic `--success` alias stays for `hsl(var(--success))` in chart code.
-- **Shadows:** `--shadow-xs: var(--shadow-xs-value)` joins `--shadow-popover` and `--shadow-modal`.
-- **Remove** `--color-destructive` and `--color-destructive-foreground` once the sweep is done.
-
-**Platform.** `apps/platform/src/styles/globals.css` defines the same palette names and the same semantic map, so every panel-kit primitive renders identically in both panels.
-
-- The neutral scale uses **hue 226** with the same saturation and lightness.
-- The violet uses **hue 262** with the same steps, except light V9 `262 85% 61%` and V10 `262 72% 54%`, and dark V8 `262 72% 54%` and V9 `262 85% 61%`. That gives white text 5.05:1 on the fill and 6.38:1 on hover.
-- The status scales and the chart palette are shared verbatim.
-- Checked with the same pairs as §2.7, the tightest platform values are 4.55:1 (light low text on sidebar hover) and 3.07:1 (light control border on the canvas). Both pass.
-
-### 2.5 Focus
-
-| Element | Classes |
-|---|---|
-| Buttons, tabs, menu triggers, links, nav rows | `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`. Nav rows and list rows use `-outline-offset-2` (inset). |
-| Inputs, selects, textareas, date triggers | `focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20` |
-| Inside menus and lists | No ring; the highlighted row (`bg-accent`) is the focus. |
-
-The ring is V9 in light (5.09:1 on white, 4.49 on the canvas, 4.26 on the sidebar) and V10 in dark (4.61 on the card, 4.25 on a popover, 5.16 on the sidebar). The 3px `ring-ring/50` glow stays gone.
-
-### 2.6 Charts
-
-**Categorical palette.** The order is fixed and never cycled. A chart with *k* categories uses slots 1 to *k*. Slot 1 is the brand violet.
-
-| Slot | Hue | Light | vs white | Dark | vs card |
-|---|---|---|---|---|---|
-| `--chart-1` | violet | V9 `251 89% 63.7%` `#6E50F5` | 5.09 | V10 `252 95% 70.5%` `#896CFB` | 4.61 |
-| `--chart-2` | teal | `170 100% 30%` `#009980` | 3.58 | `174 70% 40%` `#1FAD9F` | 6.20 |
-| `--chart-3` | amber | `34 95% 42%` `#D17905` | 3.26 | `36 85% 45%` `#D48611` | 5.93 |
-| `--chart-4` | pink | `330 68% 50%` `#D62980` | 4.68 | `330 72% 62%` `#E4589E` | 5.09 |
-| `--chart-5` | sky | `205 85% 44%` `#1180D0` | 4.18 | `205 80% 55%` `#309CE8` | 5.79 |
-| `--chart-6` | green | `140 55% 34%` `#278647` | 4.58 | `140 48% 44%` `#3AA65E` | 5.59 |
-| `--chart-7` | plum | `285 55% 45%` `#9234B2` | 6.26 | `285 55% 64%` `#BC71D6` | 5.32 |
-| `--chart-8` | orange | `18 85% 50%` `#EC5413` | 3.59 | `20 85% 58%` `#EF7639` | 6.02 |
-
-- **Validated with the dataviz `validate_palette` checks** (lightness band, chroma floor, CVD and normal-vision separation of neighbours, 3:1 against the surface). Light on white: worst neighbouring pair ΔE 11.1 colour-blind and 21.5 normal. Dark on the card: 13.4 and 20.9.
-- **Charts where any two marks can touch** (scatter, maps) use slots 1 to 3 only. Those are the slots that pass every pairing.
-
-**Neutral and comparison series.**
+#### 2.4.1 Surfaces
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| `--chart-comparison` *(new)* | N8 `#898698` (3.54) | N8 `#6D6A7C` (3.29) | Previous-period series, always dashed |
-| `--chart-other` *(new)* | N8 `#898698` | N8 `#6D6A7C` | The donut's folded «سایر» slice, and «پیش‌نویس» |
-| gridlines | `--border-subtle` | `--border-subtle` | `stroke="hsl(var(--border-subtle))"` |
-| axis and legend text | `--faint` / `--muted-foreground` | same | Axis ticks `--faint`, legend labels `--muted-foreground` |
-| area fill | `--chart-1` at 12% → 0% | same | The one allowed alpha fill in charts |
+| `--background` | G1 | G1 | **Canvas** behind cards; also the top bar. |
+| `--sidebar` | G1 | G1 | The frame is the canvas: sidebar and top bar are one plane closed by a `--sidebar-border` hairline. |
+| `--card` | white | G2 | Cards, table cards, inspectors, the table header. |
+| `--popover`, `--dialog` | white | G4 | Menus, selects, popovers, toasts; dialogs, sheets, the palette. |
+| `--field` | G2 | G1 | **Filled** inputs, select and date triggers, textareas, the top-bar search. In dark the field is a darker well. |
+| `--inset` | G2 | G3 | Wells inside a card: card footers, code, drop zones, addons, the stat-tile icon chip. Never a table header. |
+| `--muted` | G3 | G5 | Count chips, tracks, tags, segmented track, avatar fallback. |
+| `--overlay` | ink 32% | black 60% | Scrim. |
 
-**Order-status donut.** The colour follows the status, and the slice order is completed → processing → pending → cancelled → failed → on-hold → refunded → «سایر» (draft and the folded remainder).
+#### 2.4.2 States
 
-| Status | Token | Light | Dark |
+| Token | Light | Dark | Job |
 |---|---|---|---|
-| completed | `--chart-status-completed` → `--chart-6` | `#278647` | `#3AA65E` |
-| processing | `--chart-status-processing` → `--chart-5` | `#1180D0` | `#309CE8` |
-| pending | `--chart-status-pending` → `--chart-3` | `#D17905` | `#D48611` |
-| cancelled | `--chart-status-cancelled` → N10 | `#625E73` | `#9E9CAB` |
-| failed | `--chart-status-failed` → danger 9 | `#CC1E24` | `#D6292F` |
-| on-hold | `--chart-status-on-hold` → `--chart-2` | `#009980` | `#1FAD9F` |
-| refunded | `--chart-status-refunded` → `--chart-7` | `#9234B2` | `#BC71D6` |
-| draft and «سایر» | `--chart-status-draft`, `--chart-other` → N8 | `#898698` | `#6D6A7C` |
+| `--accent` | ink 3.5% | white 3.5% | Hover on any plane (rows, menu items, ghost buttons, nav rows). |
+| `--pressed` | ink 6% | white 6.5% | Pressed. |
+| `--secondary` / `-hover` | G3 / G5 | G5 / G6 | The neutral pill and the quiet secondary button. |
+| `--selected` / `-hover` | V2 / V3 | V1 / V2 | Selected row, checked item, `aria-pressed` toggle: a violet hint, never a ring or a stripe. |
+| `--selected-border` | V3 | V4 | The whisper edge of a brand-washed chip. |
+| `--accent-subtle` / `-foreground` *(new)* | V2 / V11 | V3 / V11 | The accent pill and the active filter chip. |
+| `--primary` / `-hover` / `-foreground` | V9 / V10 / white | V9 / V10 / white | Fills only. Accent text is `--link`. |
 
-The order was searched over every permutation, including the pair where the ring wraps from the last slice back to the first. Light: worst neighbour ΔE 11.1 colour-blind and 17.2 normal. Dark: 8.8 and 16.4. Every slice is at least 3:1 against the card. The two greys are never neighbours, and the chroma check reports only them, by design. Slices keep a 2px card-coloured gap, and the legend always shows the values.
+#### 2.4.3 Borders, fields and focus
 
-**Other meaning palettes** (the tokens keep their names, and their values become references):
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--border-subtle` | G4 (1.14:1) | white 5.5% | Row rules, dividers inside a card, the tab rule. |
+| `--border` | G6 (1.25:1) | white 8.5% | Card edges, popovers, menus, dialogs; outline buttons (via `--button-border`). |
+| `--border-strong` | G7 (1.33:1) | white 11% | Rare emphasis: dashed chips, drop zones, the chart cursor. |
+| `--table-rule` *(new)* | G5 (1.19:1) | white 7% | The rule under a table header. |
+| `--input` | G7 (1.33:1) | white 12% | Field edge **at rest**. Soft on purpose: the fill, the label above and a 4.5:1 placeholder identify the field (WCAG 1.4.11 Understanding: a control needs no 3:1 boundary when identifiable otherwise). |
+| `--input-hover` | G9 (3.30:1) | G9 (3.39:1) | Field edge on hover. |
+| `--control` *(new)* | G9 | G9 | Checkbox, radio and switch-off edge (3:1): these have no label inside them. |
+| `--control-fill` *(new, no utility)* | white | G1 | The unchecked box. |
+| `--ring` | V9 (5.08:1) | V8 (4.71:1) | Focus outline and focused-field edge. |
+| `--focus-halo` *(new)* | V9 at 16% | `#967CF0` at 26% | The 3px halo around a focused field (`ring-[3px] ring-focus-halo`). |
 
-| Token | Maps to |
+If the owner or an auditor asks for the strict reading of 1.4.11, set `--input: var(--gray-9)` and `--input-hover: var(--gray-10)` in both theme blocks; nothing else changes.
+
+#### 2.4.4 Text
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--foreground`, `--foreground-heading` | G12 | G12 | High: values, titles, active labels. |
+| `--muted-foreground` | G11 | G11 | Medium: body labels, nav labels, descriptions. |
+| `--faint` | G10 | G10 | Low (AA): help, meta, placeholders, **table header labels**, axis text, idle icons. |
+| `--disabled` | G8 | G8 | Disabled labels (exempt). |
+| `--link` | V11 | V11 | Links and accent text. Never `text-primary`. |
+
+#### 2.4.5 Status tokens
+
+| Token | Utility | Value | Job |
+|---|---|---|---|
+| `--{tone}` | `text-{tone}`, `border-{tone}` | fg | Tone text, tone icon, invalid edge. |
+| `--{tone}-subtle` | `bg-{tone}-subtle` | bg | Pill, callout, banner, toned hover. |
+| `--{tone}-border` | `border-{tone}-border` | bg (same as the fill) | Kept so callouts and toned outlines need no change: they render borderless. |
+| `--{tone}-dot` *(new)* | `bg-{tone}-dot` | solid | Status dot, donut slice. |
+| `--{tone}-solid` / `-hover` | `bg-{tone}-solid` | fill / fill-hover | Destructive confirm, toned primary, solid count badge. |
+| `--{tone}-foreground` | `text-{tone}-foreground` | white (warning: ink G12) | Text on the solid. |
+
+`--{tone}-emphasis` is gone (nothing used it).
+
+#### 2.4.6 Sidebar and top bar
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--sidebar-foreground` | G11 | G11 | Inactive nav labels. |
+| `--sidebar-accent` | ink 6% | white 7% | Active nav item: a neutral wash (with `shadow-xs`). |
+| `--sidebar-accent-foreground` | G12 | G12 | Active nav label. |
+| `--sidebar-accent-icon` *(new)* | V9 | V11 | The active item's icon: the only violet in the sidebar. |
+| `--sidebar-chip` | G3 | G5 | Count chip (a full pill, G11 digits). |
+| `--sidebar-primary` | `#7A5CFF` | same | The logo tile. |
+| `--sidebar-border` | G4 | white 5.5% | Sidebar edge, brand-cell rule, footer rule, top-bar bottom rule. |
+| `--sidebar-guide` *(new)* | G5 | white 8% | The vertical guide beside a group's children. |
+
+The top bar is 52px (the sidebar's brand cell matches): the filled 280×34 search field with `Ctrl` `K` keycaps at the inline start; at the inline end the quiet storefront actions (icon + label), an 18px divider, the theme toggle, the bell (an ink unread dot) and the 28px neutral initials avatar. Everything is a 28px ghost.
+
+#### 2.4.7 Elevation
+
+| Token | Light | Dark |
+|---|---|---|
+| `--shadow-xs` | `0 1px 1px` ink 4% (buttons, fields, the active segment and nav item) | none |
+| `--card-shadow` *(hook, no utility)* | none | none |
+| `--shadow-popover` | `0 2px 4px -2px` 6% + `0 10px 24px -6px` 12% | `0 2px 6px` 30% + `0 16px 36px -8px` 55% black |
+| `--shadow-modal` | `0 4px 8px -4px` 6% + `0 20px 44px -10px` 16% | `0 4px 10px` 30% + `0 24px 48px -12px` 60% black |
+
+One separation cue per surface: cards use the hairline only. The skeleton is G3 → G1 (dark G5 → G6), the scrollbar thumb G7 (G8 on hover).
+
+#### 2.4.8 Panel-kit hooks
+
+The primitives are shared with the console, which must not change, so the Calm Neutral treatments that differ in structure read **optional hooks with a fallback to the console's token**. The admin defines them; the console does not, and computes exactly what it did before.
+
+| Hook | Read by | Admin value | Console fallback |
+|---|---|---|---|
+| `--card-shadow` | `Card` root | `none` | `--shadow-xs-value` |
+| `--control`, `--control-fill` | `Checkbox`, `RadioGroup`, `Switch` off track | G9, white / G1 | `--input`, `--field` |
+| `--table-header`, `--table-rule`, `--table-header-foreground` | panel-kit `Table` header | `--card`, G5, `--faint` | `--inset`, `--border-strong`, `--muted-foreground` |
+| `--button-border`, `--button-hover` | `outline` button | `--border`, G1 (dark G5) | `--border-strong`, `--secondary` |
+| `--tabs-rule` | `Tabs` list rule | `--border-subtle` | `--border` |
+| `--{tone}-dot` | `Badge dot tinted` | the tone solid | `--{tone}` |
+
+`Badge` also gained the opt-in `tinted` flag: with `dot`, a borderless pill tinted by its tone (the admin's status pill). The admin's own tables (`data-grid`, the simple `DataTable`, `HEAD_ROW_CLASS`) use `bg-card`, `text-faint` and `--table-rule` directly.
+
+### 2.5 Focus
+
+| Element | Treatment |
 |---|---|
-| `--chart-device-mobile`, `-desktop`, `-tablet` | `--chart-1`, `--chart-2`, `--chart-3` |
-| `--chart-audience-member`, `-guest` | `--chart-1`, `--chart-2` |
-| `--chart-visitor-new`, `-returning` | `--chart-1`, `--chart-2` |
-| `--chart-vital-good`, `-ni`, `-poor` | `--chart-6`, `--chart-3`, danger 9 |
-| `--chart-ink-on-fill` | Deleted. Labels never sit inside a chart fill: no single text colour passes 4.5:1 on every light slot. They go in the legend row or beside the mark. |
+| Buttons, tabs, links, nav rows, checkboxes | 2px `outline-ring`, offset 2 (nav and list rows inset). |
+| Fields, selects, the top-bar search | edge `border-ring` plus the halo (`ring-focus-halo`, or the panel-kit `ring-ring/20`). |
+| Inside menus and lists | No ring; the highlighted row (`bg-accent`) is the focus. |
 
-**Sequential ramp** (`--chart-seq-1…5`, magnitude and heatmaps):
+The outline is V9 in light (5.08:1 on white, 4.87 on the canvas) and V8 in dark (4.71 on the card, 4.99 on the canvas).
 
-- Light: V7 `#BBABFA` → V8 `#9C86F3` → V9 `#6E50F5` → V11 `#5134C5` → V12 `#271A5B`.
-- Dark: V7 `#5039AC` → V9 `#6E50F5` → V10 `#896CFB` → V11 `#B6A3FF` → V12 `#E7E0FF`.
-- Both pass the ordinal check: lightness only moves one way, each step differs from the next by OKLCH ΔL 0.06 or more, and the lightest step clears 2:1 against the surface (2.04 light, 2.07 dark).
+### 2.6 Charts
 
-**Single-series charts and sparklines:** the line is `--chart-1`, the area is `--chart-1` from 12% to 0%, gridlines are `--border-subtle`, and axis text is `--faint`.
+All series share one band (L 0.56–0.64, C 0.11–0.17 light; L 0.70–0.76 dark), so none shouts. Slot 1 is a violet calmer than the primary.
 
-### 2.7 Contrast verification
+| Slot | Light | vs white | Dark | vs card |
+|---|---|---|---|---|
+| `--chart-1` violet | `#745DD0` | 4.98 | `#9D8CF5` | 6.51 |
+| `--chart-2` teal | `#009583` | 3.73 | `#43BBA7` | 7.73 |
+| `--chart-3` blue | `#2D86C8` | 3.92 | `#58A5E4` | 6.87 |
+| `--chart-4` amber | `#C77618` | 3.48 | `#E4A249` | 8.30 |
+| `--chart-5` rose | `#C0558D` | 4.26 | `#DE77AB` | 6.36 |
+| `--chart-6` grey | `#8D8D92` | 3.30 | `#74747A` | 3.92 |
+| `--chart-7` olive *(extension)* | `#668F33` | 3.79 | `#8CB460` | 7.65 |
+| `--chart-8` brick *(extension)* | `#BB584A` | 4.56 | `#E68677` | 6.98 |
 
-These are the floors that CI checks (§7.5). Text needs 4.5:1 and graphics 3:1, in both themes, on every surface where the pairing can appear, hover and selection included.
+Slots 7 and 8 extend the variant's six in the same band for the few reports with more series.
 
-**Light — text on resting surfaces**
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--chart-comparison` | G8 | G8 | Previous period, always dashed (decorative; the legend names it). |
+| `--chart-other` | G10 | G10 | The donut's folded «سایر» slice and drafts. |
+| `--chart-grid` | G4 | white 5.5% | Gridlines, solid. |
+| `--chart-area` | V9 at 8% | `#A088F5` at 16% | Area fill under series 1, fading to 0. |
+| `--chart-seq-1…5` | V5 · V7 · V8 · V9 · V12 | V5 · V6 · V7 · V8 · V11 | The orders map and heatmaps, light → dark (dark → light in dark). |
+| `--map-zero`, `--map-stroke` *(no utility)* | G5, G7 | G6, G7 | The map's empty land and coastline: opaque, because the map resolves tokens to hex. |
 
-| Text | card / popover / dialog / field | canvas | sidebar | inset | muted / secondary | selected | active pill |
-|---|---|---|---|---|---|---|---|
-| High `--foreground` `#151320` | 18.33 | 16.18 | 15.33 | 16.18 | 15.33 | 15.97 | 18.33 |
-| Medium `--muted-foreground` `#4F4B62` | 8.35 | 7.37 | 6.99 | 7.37 | 6.99 | 7.27 | 8.35 |
-| Low `--faint` `#625E73` | 6.24 | 5.50 | 5.22 | 5.50 | 5.22 | 5.43 | 6.24 |
-| Link `--link` `#5134C5` | 7.93 | 7.00 | 6.64 | 7.00 | 6.64 | 6.91 | 7.93 |
+**Order-status donut** (the colour follows the status, as in the prototype): completed `--chart-1`, processing `--chart-2`, pending `--chart-3`, on-hold `--chart-4`, cancelled `--chart-5`, failed `--danger-dot`, refunded `--chart-6`, draft and «سایر» `--chart-other`. Device, audience and visitor palettes map to slots 1–3; Web Vitals good / needs improvement / poor to `--chart-2`, `--chart-4`, `--danger-dot`.
 
-**Light — text on states**
+The tooltip cursor is a dashed `--border-strong` line; axis text is `--faint`.
 
-| Text | hover on card | hover on canvas | hover on sidebar | hover on popover | pressed on card | secondary hover | selected + hover |
-|---|---|---|---|---|---|---|---|
-| High `--foreground` `#151320` | 16.53 | 14.64 | 13.86 | 16.53 | 15.24 | 14.39 | 14.50 |
-| Medium `--muted-foreground` `#4F4B62` | 7.53 | 6.67 | 6.31 | 7.53 | 6.94 | 6.55 | 6.60 |
-| Low `--faint` `#625E73` | 5.62 | 4.98 | 4.71 | 5.62 | 5.19 | 4.89 | 4.93 |
-| Link `--link` `#5134C5` | 7.15 | 6.34 | 6.00 | 7.15 | 6.60 | 6.23 | 6.28 |
+### 2.7 Contrast
 
-**Light — specific pairs**
+Measured on the exact hex, translucent tokens composited over the surface they sit on. `apps/admin/src/styles/contrast.test.ts` checks every row below in both themes (§7.5), floors **and ceilings**: the hairlines are capped so a token edit cannot bring the loud borders back.
 
-| Pair | Tokens | Ratio |
-|---|---|---|
-| Text on the primary fill | white on `--primary` | 5.09 |
-| Text on the primary hover | white on `--primary-hover` | 6.39 |
-| Placeholder | `--faint` on `--field` | 6.24 |
-| kbd hint, count chip | `--faint` / `--muted-foreground` on `--muted` | 5.22 / 6.99 |
-| Neutral label chip | `--muted-foreground` on `--secondary` | 6.99 |
-| Sidebar label, inactive | `--sidebar-foreground` on `--sidebar` / hover | 6.99 / 6.31 |
-| Sidebar label, active | `--sidebar-accent-foreground` on `--sidebar-accent` | 18.33 |
-| Sidebar count digits | `--sidebar-accent-foreground` on `--sidebar-chip` | 13.26 |
-| Tooltip (inverse) | `--background` on `--foreground` | 16.18 |
+| Group | Pair | Light | Dark | Target |
+|---|---|---|---|---|
+| Text | high on card · canvas | 15.04 · 14.42 | 15.04 · 15.92 | ≥ 4.5 |
+| Text | medium on card · inset | 8.52 · 7.96 | 10.06 · 9.58 | ≥ 4.5 |
+| Text | low on card · canvas · inset · muted | 5.16 · 4.95 · 4.82 · 4.66 | 6.34 · 6.70 · 6.04 · 5.38 | ≥ 4.5 |
+| Text | placeholder on field | 4.82 | 6.70 | ≥ 4.5 |
+| Text | nav label on sidebar · active label on active item | 8.16 · 12.89 | 10.64 · 13.60 | ≥ 4.5 |
+| Text | link on card | 7.24 | 9.51 | ≥ 4.5 |
+| Text | white on primary · primary hover | 5.08 · 6.16 | 5.08 · 5.65 | ≥ 4.5 |
+| Text | accent pill · high text on selected row | 6.74 · 14.00 | 8.16 · 14.80 | ≥ 4.5 |
+| Status | success · warning · danger · info pill | 5.93 · 5.56 · 5.76 · 5.78 | 9.37 · 9.75 · 8.04 · 8.78 | ≥ 4.5 |
+| Status | white on success · danger · info fill; ink on warning fill | 6.43 · 6.42 · 6.36; 6.36 | same | ≥ 4.5 |
+| Controls | field edge on hover (card · fill) | 3.30 · 3.09 | 3.39 · 3.59 | ≥ 3 |
+| Controls | checkbox / radio / switch-off edge | 3.30 | 3.39 | ≥ 3 |
+| Controls | focus outline on card · canvas | 5.08 · 4.87 | 4.71 · 4.99 | ≥ 3 |
+| Controls | checked fill on card | 5.08 | 3.59 | ≥ 3 |
+| Decorative | row rule · table rule · card edge · strong edge | 1.14 · 1.19 · 1.25 · 1.33 | 1.15 · 1.20 · 1.26 · 1.36 | ≤ 1.2 · 1.25 · 1.3 · 1.4 |
+| Decorative | field edge at rest | 1.33 | 1.41 | ≤ 1.45 |
+| Decorative | card vs canvas · row hover · selected row | 1.04 · 1.04 · 1.07 | 1.06 · 1.06 · 1.02 | ≤ 1.12 · 1.1 · 1.12 |
 
-**Light — graphics (3:1)**
+### 2.8 Alpha
 
-| Graphic (needs 3:1) | Against | Ratio |
-|---|---|---|
-| Control border `--input` | card · canvas · popover | 3.54 · 3.13 · 3.54 |
-| Switch-off track `bg-input` | card | 3.54 |
-| Focus ring `--ring` | card · canvas · sidebar · popover · inset | 5.09 · 4.49 · 4.26 · 5.09 · 4.49 |
-| Checked checkbox, switch on, progress `--primary` | card · popover | 5.09 · 5.09 |
-| Active nav icon `--link` | active pill | 7.93 |
-| Active guide segment `--link` | sidebar | 6.64 |
-| Unread and closed-group dot `--primary` | sidebar · canvas | 4.26 · 4.49 |
-| Inactive nav icon and chevron `--faint` | sidebar · hover | 5.22 · 4.71 |
-| success dot `--success` | card · canvas | 6.45 · 5.70 |
-| warning dot `--warning` | card · canvas | 6.59 · 5.81 |
-| danger dot `--danger` | card · canvas | 6.95 · 6.14 |
-| info dot `--info` | card · canvas | 7.64 · 6.74 |
+Alpha lives in tokens, not classes (`raayti/no-token-alpha`, §7.4): hover, pressed, the active nav wash, the dark borders, the scrim, the focus halo and the chart area are translucent **tokens**. The class allowlist is unchanged: `ring-ring/*` and `ring-danger/*` focus halos, blur chrome (`bg-card/{80,90,95}`, `bg-background/*`, `bg-popover/95`, `bg-dialog/95`) and overlays on images or the inverse surface.
 
-**Light — planes and edges** (design targets, not WCAG)
+### 2.9 The console
 
-| Plane or edge | Ratio |
-|---|---|
-| Canvas against card | 1.13 |
-| Sidebar against canvas | 1.05 |
-| Popover against card | 1.00 |
-| Default border against card · canvas | 1.38 · 1.22 |
-| Subtle border against card | 1.27 |
-| Strong border against card · canvas | 1.65 · 1.46 |
-| Shell line against sidebar · canvas | 1.38 · 1.46 |
-| Inset against card | 1.13 |
-| Muted / secondary against card | 1.20 |
-| Hover against card · canvas · sidebar · popover | 1.11 · 1.11 · 1.11 · 1.11 |
-| Selected against card | 1.15 |
-| Active pill against sidebar | 1.20 |
-| Count chip against sidebar · pill | 1.16 · 1.38 |
-
-**Dark — text on resting surfaces**
-
-| Text | card / field | popover / dialog | canvas | sidebar | inset | muted / secondary | selected | active pill |
-|---|---|---|---|---|---|---|---|---|
-| High `--foreground` `#EDECF4` | 14.72 | 13.58 | 15.75 | 16.49 | 15.75 | 12.37 | 13.15 | 13.58 |
-| Medium `--muted-foreground` `#BDBAC9` | 9.07 | 8.36 | 9.70 | 10.16 | 9.70 | 7.62 | 8.10 | 8.36 |
-| Low `--faint` `#9E9CAB` | 6.41 | 5.91 | 6.86 | 7.18 | 6.86 | 5.38 | 5.73 | 5.91 |
-| Link `--link` `#B6A3FF` | 7.95 | 7.33 | 8.51 | 8.91 | 8.51 | 6.68 | 7.10 | 7.33 |
-
-**Dark — text on states**
-
-| Text | hover on card | hover on canvas | hover on sidebar | hover on popover | pressed on card | secondary hover | selected + hover |
-|---|---|---|---|---|---|---|---|
-| High `--foreground` `#EDECF4` | 12.46 | 13.62 | 14.47 | 11.43 | 10.98 | 11.04 | 12.09 |
-| Medium `--muted-foreground` `#BDBAC9` | 7.67 | 8.39 | 8.91 | 7.04 | 6.77 | 6.80 | 7.45 |
-| Low `--faint` `#9E9CAB` | 5.43 | 5.93 | 6.30 | 4.98 | 4.78 | 4.81 | 5.26 |
-| Link `--link` `#B6A3FF` | 6.73 | 7.36 | 7.82 | 6.17 | 5.93 | 5.96 | 6.53 |
-
-**Dark — specific pairs**
-
-| Pair | Tokens | Ratio |
-|---|---|---|
-| Text on the primary fill | white on `--primary` | 5.09 |
-| Text on the primary hover | white on `--primary-hover` | 6.39 |
-| Placeholder | `--faint` on `--field` | 6.41 |
-| kbd hint, count chip | `--faint` / `--muted-foreground` on `--muted` | 5.38 / 7.62 |
-| Neutral label chip | `--muted-foreground` on `--secondary` | 7.62 |
-| Sidebar label, inactive | `--sidebar-foreground` on `--sidebar` / hover | 10.16 / 8.91 |
-| Sidebar label, active | `--sidebar-accent-foreground` on `--sidebar-accent` | 13.58 |
-| Sidebar count digits | `--sidebar-accent-foreground` on `--sidebar-chip` | 11.04 |
-| Tooltip (inverse) | `--background` on `--foreground` | 15.75 |
-
-**Dark — graphics (3:1)**
-
-| Graphic (needs 3:1) | Against | Ratio |
-|---|---|---|
-| Control border `--input` | card · canvas · popover | 3.29 · 3.52 · 3.03 |
-| Switch-off track `bg-input` | card | 3.29 |
-| Focus ring `--ring` | card · canvas · sidebar · popover · inset | 4.61 · 4.93 · 5.16 · 4.25 · 4.93 |
-| Checked checkbox, switch on, progress `--primary` | card · popover | 3.39 · 3.13 |
-| Active nav icon `--link` | active pill | 7.33 |
-| Active guide segment `--link` | sidebar | 8.91 |
-| Unread and closed-group dot `--primary` | sidebar · canvas | 3.80 · 3.63 |
-| Inactive nav icon and chevron `--faint` | sidebar · hover | 7.18 · 6.30 |
-| success dot `--success` | card · canvas | 9.10 · 9.73 |
-| warning dot `--warning` | card · canvas | 9.93 · 10.63 |
-| danger dot `--danger` | card · canvas | 6.96 · 7.45 |
-| info dot `--info` | card · canvas | 7.45 · 7.97 |
-
-**Dark — planes and edges**
-
-| Plane or edge | Ratio |
-|---|---|
-| Canvas against card | 1.07 |
-| Sidebar against canvas | 1.05 |
-| Popover against card | 1.08 |
-| Default border against card · canvas | 1.33 · 1.43 |
-| Subtle border against card | 1.19 |
-| Strong border against card · canvas | 1.63 · 1.75 |
-| Shell line against sidebar · canvas | 1.33 · 1.27 |
-| Inset against card | 1.07 |
-| Muted / secondary against card | 1.19 |
-| Hover against card · canvas · sidebar · popover | 1.18 · 1.16 · 1.14 · 1.19 |
-| Selected against card | 1.12 |
-| Active pill against sidebar | 1.21 |
-| Count chip against sidebar · pill | 1.49 · 1.23 |
-
-**Status text** (attention pills, callouts, solids): see the two contrast tables in §2.3. Every step-11 text is at least 5.66:1 on white, the canvas and its own subtle background in light, and at least 5.99:1 in dark. Every solid carries its text at 4.98:1 or more.
-
-**Low margins, on purpose and still passing.** Light `--faint` on sidebar hover is 4.71; dark `--faint` on a pressed card is 4.78; the dark control border on a popover is 3.03. Don't lighten N10 (light), N8 (dark) or the hover alphas without re-running §7.5.
-
-### 2.8 Migration map
-
-Apply it mechanically, in this order. "Keep the prefix" means a variant such as `hover:`, `dark:`, `data-[…]:` or `aria-invalid:` stays in front of the new class.
-
-**1. Palette (`globals.css` only).** Delete v1's `--color-gray-*`, `--color-brand-*`, `--{tone}-h` and `--{tone}-foreground-h`, and the intermediate aliases `--background-base`, `--background-layer-1`, `--background-layer-2`, `--background-subdued`, `--background-elevated`, `--foreground-base`, `--foreground-subdued` and `--foreground-disabled`. Paste the §2.1 to §2.3 scales and `--brand-purple`. The only direct palette reads outside CSS are platform's `hsl(var(--warning-h))` and `hsl(var(--danger-h))` in `components/charts/severity.ts` and `SeverityMarker.tsx`; they become `hsl(var(--warning))` and `hsl(var(--danger))`.
-
-**2. Semantic token values** (`globals.css`; the class names stay):
-
-| Token | v1 light → v2 light | v1 dark → v2 dark |
-|---|---|---|
-| `--background` | gray-75 `#F5F4FA` → N3 `#F1F0F6` | gray-75 `#121119` → N2 `#141319` |
-| `--sidebar` | `#F0EFF6` → N4 `#EBEAF1` | Ink `#0B0A14` → N1 `#0E0D13` |
-| `--card`, `--card-foreground` | white, gray-900 → white, N12 | `#17161E`, gray-800 → N3, N12 |
-| `--popover` | white → white | `#1C1B24` → N4 `#22212A` |
-| `--dialog` | white → white | `#201F28` → N4 `#22212A` |
-| `--field` | white → white | white at 3.5% → N3 `#1B1A21` |
-| `--muted` | gray-100 `#EFEEF5` → N4 | gray-150 → N5 `#2A2832` |
-| `--secondary` | gray-100 → N4 | gray-200 → N5 |
-| `--secondary-hover` | gray-150 → N5 | gray-300 → N6 |
-| `--accent` | gray-150 (solid) → ink 5% | gray-200 (solid) → white 6% |
-| `--selected` | brand-100 `#EEE9FF` → V3 `#F1EDFF` | `#211B3D` → V3 `#261E48` |
-| `--border` | gray-200 `#E2E1EA` → N6 `#DCDAE4` | `#26252F` → N6 `#32303B` |
-| `--input` | `#D9D8E2` → N8 `#898698` | `#2F2E39` → N8 `#6D6A7C` |
-| `--ring`, `--sidebar-ring` | brand-500 `#7A5CFF` → V9 `#6E50F5` | brand-500 → V10 `#896CFB` |
-| `--foreground`, `--foreground-heading`, `--*-foreground` (card, popover, dialog, secondary, accent) | gray-900 → N12 `#151320` | gray-800 / gray-900 → N12 `#EDECF4` |
-| `--muted-foreground` | gray-500 `#656377` → N11 `#4F4B62` | gray-500 `#8E8D9A` → N11 `#BDBAC9` |
-| `--faint` | gray-400 `#9897A6` → N10 `#625E73` | gray-400 `#5F5E6B` → N10 `#9E9CAB` |
-| `--primary` | brand-600 → V9 (same value) | same |
-| `--link` | brand-700 `#5E3FE0` → V11 `#5134C5` | brand-400 `#9B7BFF` → V11 `#B6A3FF` |
-| `--success`, `--warning`, `--danger`, `--info` | `-h` light → step 11 | `-h` dark → step 11 |
-| `--{tone}-foreground` | white → white (warning: ink) | near-black → white (warning: ink) |
-| `--destructive`, `--destructive-foreground` | → aliases of `--danger-solid`, `--danger-foreground`, then deleted | same |
-| `--sidebar-foreground` | gray-600 Slate → N11 | gray-600 → N11 |
-| `--sidebar-accent` | gray-150 → white | gray-150 → N4 |
-| `--sidebar-accent-foreground` | gray-900 → N12 | gray-900 → N12 |
-| `--sidebar-border` | gray-200 → N7 `#CAC8D5` | `246 12% 13%` → N5 `#2A2832` |
-| `--sidebar-primary` | brand-500 → `--brand-purple` (same value) | same |
-| `--overlay` | `246 33% 6% / 0.25` → `250 24% 10% / 0.25` | `246 33% 3% / 0.55` → `250 16% 3% / 0.55` |
-| `--shadow-popover-value`, `--shadow-modal-value` | → §2.4.7 | → §2.4.7 |
-| `--skeleton-base`, `--skeleton-highlight` | gray-150, white → N4, N2 | `247 13% 14.5%`, `247 12% 19%` → N5, N6 |
-| `--chart-1`…`--chart-5` | brand and grey steps → §2.6 categorical | same |
-| `--chart-status-*`, `-device-*`, `-audience-*`, `-visitor-*`, `-vital-*` | hex → triples referencing §2.6 | same |
-
-New tokens, all defined in §2.4: `--inset`, `--pressed`, `--selected-hover`, `--selected-border`, `--primary-hover`, `--border-subtle`, `--border-strong`, `--input-hover`, `--disabled`, `--sidebar-chip`, `--{tone}-subtle`, `--{tone}-border`, `--{tone}-solid`, `--{tone}-solid-hover`, `--{tone}-emphasis`, `--chart-6`…`8`, `--chart-comparison`, `--chart-other`, `--chart-seq-1`…`5`, `--shadow-xs-value`.
-
-**3. Class migrations** (in `apps/admin/src`, `apps/platform/src` and `packages/panel-kit/src`; keep the prefix):
-
-| v1 class | v2 class | Note |
-|---|---|---|
-| `bg-muted/20` … `bg-muted/70` (resting) | `bg-inset` | wells, card footers, previews, drop zones |
-| `hover:bg-muted`, `hover:bg-muted/40` … `/70` | `hover:bg-accent` | |
-| `bg-accent/30` … `/60` | `bg-accent` | the token is already translucent |
-| `border-border/40` … `/70`, `divide-border/40` … `/70`, `bg-border/60` … `/70` | `border-border-subtle`, `divide-border-subtle`, `bg-border-subtle` | |
-| `border-border` on a row divider inside a card | `border-border-subtle` | table body rows, list rows; card edges stay `border-border` |
-| `text-muted-foreground/30` … `/80`, `text-foreground/40` | `text-faint` | |
-| `text-foreground/70` … `/80` | `text-muted-foreground` | |
-| `bg-{tone}/5` … `/20` (plus any `dark:bg-{tone}/14`) | `bg-{tone}-subtle` | delete the `dark:` duplicate |
-| `bg-destructive/5` … `/10` | `bg-danger-subtle` | |
-| `hover:bg-{tone}/10`, `data-[highlighted]:bg-danger/10` | `hover:bg-{tone}-subtle`, `data-[highlighted]:bg-danger-subtle` | |
-| `border-{tone}/30` … `/50`, `border-destructive/30` … `/40` | `border-{tone}-border`, `border-danger-border` | |
-| `bg-{tone}` with `text-{tone}-foreground` (a filled control or badge) | `bg-{tone}-solid` | a 6px dot keeps `bg-{tone}` |
-| `hover:bg-{tone}/90`, `hover:bg-danger/90` | `hover:bg-{tone}-solid-hover` | |
-| `text-destructive`, `bg-destructive`, `text-destructive-foreground`, `border-destructive` | `text-danger`, `bg-danger-solid`, `text-danger-foreground`, `border-danger` | |
-| `ring-destructive/20` … `/40` | `ring-danger/20` | a focus halo, allowed alpha |
-| `bg-primary/[0.04]`, `bg-primary/5` … `/20` | `bg-selected` | |
-| `border-primary/20` … `/60` | `border-selected-border` | |
-| `ring-primary/20` … `/70`, `ring-ring/40` … `/50` (selection, drag, today) | `ring-ring` | at the stated ring width, no alpha |
-| `bg-primary/30` … `/60` (connectors, resize handles) | `bg-primary`, or `hover:bg-ring` for a handle | |
-| `hover:bg-primary/90`, `active:bg-primary/85` | `hover:bg-primary-hover active:bg-primary-hover` | |
-| `hover:border-ring/40` on a field or picker | `hover:border-input-hover` | |
-| `hover:border-ring/40` on a card | `hover:border-border-strong` | |
-| `border-foreground/20` … `/60` on a checkbox, radio or control | `border-input`, with hover `border-input-hover` | |
-| `bg-muted-foreground/35` … `/40`, `dark:bg-foreground/70` (switch-off track) | `bg-input` | |
-| `bg-muted-foreground/40` … `/50` (decorative dots, idle bars) | `bg-border-strong` | |
-| `hover:bg-muted-foreground/15`, `hover:bg-foreground/8` … `/10` | `hover:bg-accent` | |
-| `bg-foreground/25`, `hover:bg-foreground/40` (scrollbar thumb) | `bg-border-strong`, `hover:bg-input` | |
-| `bg-secondary` used as a track | `bg-muted` | |
-| `bg-background` inside a card (a nested surface) | `bg-inset` | review each one |
-| `shadow-xs` or `shadow-sm` on a card | `shadow-xs` (new value) | buttons and inputs carry no shadow |
-
-**Alpha that stays** (the §7.4 allowlist): focus halos `ring-ring/20` and `ring-danger/20`; the scrim `bg-overlay`; translucent sticky chrome with `backdrop-blur` (`bg-card/90` … `/95`, `bg-background/80` … `/95`, `bg-popover/95`, `bg-dialog/95`); overlays on images and on the inverse surface (`bg-foreground/…`, `bg-background/…`, `text-background/…`); and the chart area fill.
-
-**4. Panel-kit primitives:**
-
-| Primitive | v2 colour classes |
-|---|---|
-| Button | §5.2 |
-| Input, Textarea, NumberField, date trigger | `border-input bg-field hover:border-input-hover placeholder:text-faint` plus the §2.5 input focus; `aria-invalid:border-danger aria-invalid:ring-danger/20`; NumberField stepper `hover:bg-accent` |
-| Select | Trigger as Input, plus `data-[popup-open]:border-ring`. Popup `bg-popover border-border shadow-popover`, highlighted `bg-accent` |
-| Checkbox, Radio | `border-input bg-field hover:border-input-hover`; checked `bg-primary border-primary text-primary-foreground`; a radio card when checked `bg-selected border-ring` |
-| Switch | off `bg-input`, on `bg-primary` |
-| Card | `rounded-lg border border-border bg-card shadow-xs`; toned card `border-{tone}-border` |
-| Badge | §6.7 |
-| Tabs (`line`) | inactive `text-muted-foreground hover:text-foreground`; active `text-foreground` with the 2px `bg-foreground` indicator; list rule `border-b border-border`; `hover:bg-muted/50` becomes `hover:bg-accent` |
-| SegmentedControl | Track `bg-muted border-border-subtle`. Indicator `bg-card border-border shadow-xs dark:bg-secondary-hover`. Item `text-muted-foreground`, checked `text-foreground` |
-| Dialog, Sheet, AlertDialog, CommandPalette | `bg-dialog border-border shadow-modal`, scrim `bg-overlay`; palette well `bg-inset`; rows `hover:bg-accent`, highlighted `bg-accent` |
-| DropdownMenu, Popover, HoverCard, Toast | `bg-popover border-border shadow-popover`; highlighted `bg-accent`; destructive item `text-danger`, highlighted `bg-danger-subtle`; shortcut `text-faint` |
-| Tooltip | unchanged: `bg-foreground text-background` in light, `dark:bg-popover dark:border-border dark:text-popover-foreground` |
-| Progress | track `bg-muted`; bar `bg-primary`, or `bg-{tone}` (step 11) |
-| Slider | track `bg-muted`; range `bg-primary`; thumb `bg-card border-primary`; focus per §2.5 (drop `ring-ring/50`) |
-| TabCount | `text-faint` |
-| EmptyState | icon `text-muted-foreground`; drop zone `border-dashed border-input bg-inset` |
-| ScrollArea | thumb `bg-border-strong hover:bg-input` |
-| OnboardingHint | `bg-selected border-selected-border`; icon disc `bg-selected text-link`; well `bg-inset` |
-| StickyActionBar | `bg-popover/95 backdrop-blur border-border shadow-popover` (allowed alpha) |
-
-**5. Charts:**
-
-- Every chart token is now an HSL triple. Code that reads `var(--chart-…)` as a colour wraps it: `hsl(var(--chart-status-completed))`.
-- The comparison series moves from `hsl(var(--chart-2))` to `hsl(var(--chart-comparison))`. The donut's `OTHER_COLOR` moves to `hsl(var(--chart-other))`.
-- `STATUS_ORDER` becomes completed, processing, pending, cancelled, failed, on_hold, refunded, draft, with «سایر» folded last.
-- Axis ticks move from `hsl(var(--muted-foreground))` to `hsl(var(--faint))`. Gridlines move from `hsl(var(--border))` to `hsl(var(--border-subtle))`. Chart tooltips keep `--popover` and `--border`.
-- Audience share bars stop printing labels inside the fill (`--chart-ink-on-fill` is deleted). The label and value go in the legend row.
+`apps/platform` keeps the v2 palette (neutral hue 226, violet 262) in its own `globals.css`, and the owner wants it unchanged. Every panel-kit change made for Calm Neutral is a hook with a console fallback (§2.4.8) or an opt-in prop, and the console was verified pixel-identical before and after (overview, tenants, plans, settings, light and dark).
 
 ---
 
@@ -708,9 +349,9 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 
 | Surface | Shadow |
 |---|---|
-| Cards, table cards, inspectors, stat tiles | `shadow-xs`: a soft 1px drop in light, a top highlight in dark |
-| The sidebar's active pill, the active segment of a SegmentedControl | `shadow-xs` |
-| Buttons, inputs, selects, badges | none |
+| Cards, table cards, inspectors, stat tiles | none: the hairline alone (`--card-shadow: none`) |
+| The sidebar's active item, the active segment of a SegmentedControl, buttons, the top-bar search | `shadow-xs`: a 4% 1px drop in light, none in dark |
+| Badges, pills, chips | none |
 | Popovers, menus, selects, tooltips, toasts, the sticky action bar | `shadow-popover` |
 | Dialogs, sheets, the command palette | `shadow-modal` |
 
@@ -914,20 +555,21 @@ See §4.6. In short: 44px rows (56px for two-line tables), hairlines, actions on
 ### 6.7 Badges and pills
 
 - **Status pill (the default).**
-  - `h-5 rounded-full border border-border px-2 gap-1.5 text-meta font-medium text-foreground`.
-  - It has a leading 6px dot in the tone colour (`bg-success` and so on, step 11), and **no background fill**.
-  - This is what `StatusBadge` renders.
+  - `h-5 rounded-full px-2 gap-1.5 text-meta font-medium bg-{tone}-subtle text-{tone}`: a **borderless tinted pill**.
+  - It has a leading 6px dot in the tone's mid solid (`bg-{tone}-dot`), which carries the hue; neutral is `bg-secondary text-muted-foreground` with a `bg-control` dot.
+  - This is what `StatusBadge` renders, and what panel-kit `<Badge dot tinted tone=…>` renders.
 - **Attention pill** (for states that need action: out of stock, payment failed, awaiting review):
   - `h-5 rounded-full px-2 text-meta font-medium bg-{tone}-subtle text-{tone}`.
   - The classes are the same in both themes, with no `dark:` duplicate. Step 11 on step 3 measures at least 5.66:1 in light and 5.99:1 in dark.
   - Use at most one per row.
 - **Neutral label / chip** (guest, type, variants): `h-5 rounded-sm bg-secondary px-1.5 text-meta text-muted-foreground` (6.99:1 light, 7.62:1 dark).
-- **Count chip:** `h-4.5 min-w-4.5 rounded-sm bg-muted px-1 text-micro tabular-nums text-muted-foreground`.
-- **Callout / banner:** `rounded-lg border border-{tone}-border bg-{tone}-subtle px-3 py-2.5`. Title `text-{tone}-emphasis`, body `text-foreground`, icon `text-{tone}`.
+- **Count chip:** `h-4.5 min-w-5 rounded-full bg-muted px-1.5 text-micro font-semibold tabular-nums text-muted-foreground`.
+- **Tag** (product tags, chips in a field): `rounded-md bg-muted px-2 text-meta text-muted-foreground`, no edge.
+- **Callout / banner:** `rounded-lg border border-{tone}-border bg-{tone}-subtle px-3 py-2.5` (the border token equals the fill, so it reads borderless). Title and icon `text-{tone}`, body `text-foreground`.
 - **Consistency.** One status maps to one tone everywhere. Active is success on customers, payments and deals alike. The map lives in one `status-tone.ts` per domain.
 - **Banned:**
   - filled tone badges (a solid is only for a count badge);
-  - violet-outlined pills;
+  - outlined pills of any colour;
   - alpha tints (`bg-success/10`, `dark:bg-success/14`);
   - mono chips for Persian;
   - more than two badges next to a title.
@@ -1233,7 +875,7 @@ Extend `raayti/semantic-tokens` with a `typeScale` check, or add a sibling rule,
 
 ### 7.4 Lint: `raayti/no-token-alpha` (toolings/lint)
 
-v2 moves every tint into a step token (§2.8), and this rule keeps it that way.
+Every tint is a token (§2.8), and this rule keeps it that way.
 
 - **Severity.** `warn` in `apps/{admin,platform}/src` and `packages/panel-kit/src` until the §8.C sweep lands, then `error`.
 - **What it reports.** An opacity modifier (`/NN` or `/[…]`) on a colour utility whose colour is a semantic token. The colour utilities are `bg-`, `text-`, `border-`, `divide-`, `ring-`, `outline-`, `fill-`, `stroke-`, `from-`, `via-`, `to-`, `placeholder-` and `decoration-`. `messageId: "alpha"`, "Use a v2 step token (spec §2.8)".
@@ -1249,15 +891,15 @@ v2 moves every tint into a step token (§2.8), and this rule keeps it that way.
 
 ### 7.5 Test: contrast floors
 
-`apps/admin/src/styles/contrast.test.ts`, with a twin in `apps/platform`.
+`apps/admin/src/styles/contrast.test.ts` (Calm Neutral). The console keeps its own v2 test in `apps/platform`, on panel-kit's `contrastFailures`.
 
 - **What it does.**
   1. Reads `globals.css` and resolves the light `:root` block and the dark `@variant theme-dark` block into two maps.
-  2. Resolves every semantic token through `var()` to an HSL triple, compositing alpha over the stated surface.
+  2. Resolves every semantic token through `var()` to an HSL triple, compositing translucent tokens over the surface they sit on.
   3. Rounds to 8-bit sRGB, as this spec does.
-  4. Asserts every §2.7 pair: text at 4.5:1 or more, graphics at 3:1 or more.
-  5. Asserts the plane floors: light canvas against card at 1.12 or more, default border against card at 1.33 or more, and the shell line against the sidebar at 1.3 or more.
-- **Why.** A token edit that drops a pairing under AA fails CI instead of shipping.
+  4. Asserts every §2.7 floor (text at 4.5:1, controls, focus, checked fills and chart series at 3:1) and every **ceiling** (row rule ≤ 1.2, table rule ≤ 1.25, card edge ≤ 1.3, strong edge ≤ 1.4, field edge at rest ≤ 1.45, planes and row states ≤ 1.12).
+  5. Pins the anchors of the approved palette (high text 15.04, low text 5.16 / 6.34, white on primary 5.08, card edge 1.25, control edge 3.30, dark focus 4.71), so a drift from variant A fails.
+- **Why.** A token edit that drops a pairing under AA, or brings back loud borders, fails CI instead of shipping.
 
 ---
 
