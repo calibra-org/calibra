@@ -12,7 +12,7 @@ import { useMountOnlyAnimation } from "./use-mount-only-animation";
 /** Static chart props hoisted so recharts sees stable identities across renders. */
 const CHART_MARGIN = { top: 10, right: 12, left: 0, bottom: 0 };
 const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--faint))" };
-const TOOLTIP_CURSOR = { stroke: "hsl(var(--ring))", strokeDasharray: 3 };
+const TOOLTIP_CURSOR = { stroke: "hsl(var(--border-strong))", strokeDasharray: 3 };
 const TOOLTIP_CONTENT_STYLE = {
     background: "hsl(var(--popover))",
     border: "1px solid hsl(var(--border))",
@@ -64,11 +64,11 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
             <AreaChart data={data} margin={CHART_MARGIN}>
                 <defs>
                     <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
+                        <stop offset="0%" stopColor="hsl(var(--chart-area))" />
+                        <stop offset="100%" stopColor="hsl(var(--chart-area))" stopOpacity={0} />
                     </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border-subtle))" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--chart-grid))" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}

@@ -53,7 +53,7 @@ export function VitalTrendPlot({
     return (
         <ResponsiveContainer width="100%" height={220} className="[&_svg]:[direction:ltr]">
             <LineChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="hsl(var(--border-subtle))" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--chart-grid))" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={(value: string) => formatDate(value, locale, { month: "short", day: "numeric" })}

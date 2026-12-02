@@ -103,19 +103,25 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
             data-testid="topbar-search"
             className={cn(
                 "flex h-7 items-center gap-2 rounded-md text-muted-foreground text-ui outline-none pointer-coarse:h-8",
-                "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
-                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
-                /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: a raised white field on the canvas (spec §4.4). */
+                "transition-[color,border-color,box-shadow] duration-150 hover:duration-0 motion-reduce:transition-none",
+                /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: the filled field of the approved prototype (spec §4.4). */
                 "w-7 justify-center hover:bg-accent hover:text-accent-foreground",
-                "sm:w-auto sm:justify-start sm:border sm:border-border sm:bg-field sm:ps-2 sm:pe-1 sm:text-faint sm:hover:border-border-strong sm:hover:bg-field sm:hover:text-faint",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
+                "sm:h-[34px] sm:w-auto sm:justify-start sm:gap-2 sm:border sm:border-input sm:bg-field sm:px-2.5 sm:text-faint sm:shadow-xs",
+                "sm:hover:border-input-hover sm:hover:bg-field sm:hover:text-faint",
+                "sm:focus-visible:border-ring sm:focus-visible:outline-none sm:focus-visible:ring-[3px] sm:focus-visible:ring-focus-halo",
                 className,
             )}
         >
-            <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Search className="size-4 shrink-0 text-faint" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
-            <span dir="ltr" className="ms-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
-                <Kbd className="h-5 min-w-5 border-transparent bg-muted font-sans text-faint text-micro">{mod}</Kbd>
-                <Kbd className="h-5 min-w-5 border-transparent bg-muted font-sans text-faint text-micro">K</Kbd>
+            <span dir="ltr" className="ms-auto hidden items-center gap-[3px] sm:flex" aria-hidden="true">
+                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
+                    {mod}
+                </Kbd>
+                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
+                    K
+                </Kbd>
             </span>
         </button>
     );

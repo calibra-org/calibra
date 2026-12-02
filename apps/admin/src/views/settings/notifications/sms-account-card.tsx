@@ -87,7 +87,7 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
                         <KeyRound className="size-4 text-muted-foreground" aria-hidden />
                         {t("title")}
                     </CardTitle>
-                    <Badge variant="secondary" tone={data.active_account === "shop" ? "success" : "default"} dot>
+                    <Badge variant="secondary" tone={data.active_account === "shop" ? "success" : "default"} dot tinted>
                         {data.active_account === "shop" ? t("activeShop") : t("activePlatform")}
                     </Badge>
                 </div>

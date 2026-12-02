@@ -27,7 +27,7 @@ const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "nu
 
 const SERIES_STROKE = "hsl(var(--chart-1))";
 const COMPARE_STROKE = "hsl(var(--chart-comparison))";
-const GRID_STROKE = "hsl(var(--border-subtle))";
+const GRID_STROKE = "hsl(var(--chart-grid))";
 
 export interface ReportSeriesPlotProps {
     data: SeriesPoint[];

@@ -139,10 +139,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
 
     return (
         <div className="flex flex-col gap-4">
-            <section
-                aria-labelledby="import-mode-title"
-                className="rounded-lg border bg-card shadow-xs p-4 text-card-foreground sm:p-5"
-            >
+            <section aria-labelledby="import-mode-title" className="rounded-lg border bg-card p-4 text-card-foreground sm:p-5">
                 <h2 id="import-mode-title" className="font-semibold text-heading">
                     {t("mode.title")}
                 </h2>
@@ -196,7 +193,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
             <section
                 aria-labelledby="import-outcome-title"
                 aria-busy={pending}
-                className="rounded-lg border bg-card shadow-xs text-card-foreground"
+                className="rounded-lg border bg-card text-card-foreground"
             >
                 <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5 sm:pt-5">
                     <h2 id="import-outcome-title" className="font-semibold text-heading">

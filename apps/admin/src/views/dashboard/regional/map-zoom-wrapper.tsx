@@ -150,7 +150,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
 
     return (
         <div
-            className={cn("relative select-none overflow-hidden rounded-lg border bg-card shadow-xs", className)}
+            className={cn("relative select-none overflow-hidden rounded-lg border bg-card", className)}
             ref={containerRef}
             style={{ cursor }}
             onPointerDown={onPointerDown}

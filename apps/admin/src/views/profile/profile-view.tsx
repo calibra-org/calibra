@@ -294,7 +294,7 @@ function AccountFacts({ profile }: { profile: AdminProfile }) {
         });
     };
     return (
-        <dl className="grid gap-3 rounded-lg border border-border bg-card shadow-xs p-4 text-ui sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-ui sm:grid-cols-2">
             <div className="flex flex-col gap-0.5">
                 <dt className="text-muted-foreground text-meta">{t("lastLogin")}</dt>
                 <dd>{format(profile.last_login_at)}</dd>

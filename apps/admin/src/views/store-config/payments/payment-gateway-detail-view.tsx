@@ -140,7 +140,7 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
         return (
             <section className="flex flex-col gap-5">
                 <BackToPayments />
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center">
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-10 text-center">
                     <SearchX className="size-5 text-muted-foreground" aria-hidden="true" />
                     <h1 className="font-semibold text-heading">{t("notFoundTitle")}</h1>
                     <p className="max-w-md text-balance text-muted-foreground text-ui">{t("notFoundBody")}</p>

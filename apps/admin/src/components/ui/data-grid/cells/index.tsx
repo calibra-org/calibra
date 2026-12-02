@@ -109,7 +109,7 @@ export interface DataGridCellStatusProps {
 
 export function DataGridCellStatus({ tone, children, className }: DataGridCellStatusProps) {
     return (
-        <Badge variant="secondary" tone={tone} dot className={className}>
+        <Badge variant="secondary" tone={tone} dot tinted className={className}>
             {children}
         </Badge>
     );

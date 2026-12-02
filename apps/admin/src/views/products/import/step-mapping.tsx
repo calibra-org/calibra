@@ -118,7 +118,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
 
     return (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
-            <section className="order-2 min-w-0 rounded-lg border bg-card shadow-xs text-card-foreground xl:order-1">
+            <section className="order-2 min-w-0 rounded-lg border bg-card text-card-foreground xl:order-1">
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                     <div className="flex min-w-0 flex-col gap-1">
                         <h2 className="font-semibold text-heading">{t("title")}</h2>
@@ -138,7 +138,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
 
                 <table className="w-full text-ui md:table-fixed">
                     <caption className="sr-only">{t("tableCaption")}</caption>
-                    <thead className="text-muted-foreground text-meta max-md:hidden">
+                    <thead className="text-faint text-meta max-md:hidden">
                         <tr className="border-b">
                             <th scope="col" className="px-5 py-2.5 text-start font-medium">
                                 {t("columnHeader")}
@@ -340,7 +340,7 @@ function ChecklistPanel({ checklist, className }: { checklist: MappingChecklist;
     return (
         <aside
             aria-labelledby="mapping-checklist-title"
-            className={cn("rounded-lg border bg-card shadow-xs p-4 text-card-foreground ", className)}
+            className={cn("rounded-lg border bg-card p-4 text-card-foreground ", className)}
         >
             <h3 id="mapping-checklist-title" className="font-semibold text-ui">
                 {t("title")}

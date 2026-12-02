@@ -53,7 +53,7 @@ export function ListPageSkeleton({ tabs = true }: { tabs?: boolean }) {
                 <Skeleton className="h-8 w-20" />
                 <Skeleton className="h-8 w-20" />
             </div>
-            <div className={cn("overflow-hidden rounded-lg border border-border bg-card shadow-xs", fillGrowClass)}>
+            <div className={cn("overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}>
                 <div className="flex h-10 items-center gap-4 border-border-strong border-b bg-inset px-4">
                     {COLUMNS.map((k) => (
                         <Skeleton key={k} className="h-3 flex-1" />
@@ -76,7 +76,7 @@ export function ListPageSkeleton({ tabs = true }: { tabs?: boolean }) {
 /** A card of the document skeletons: a heading line over a body of the given height. */
 function CardSkeleton({ className }: { className?: string }) {
     return (
-        <div className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-xs", className)}>
+        <div className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-4", className)}>
             <Skeleton className="h-4 w-32" />
             <Skeleton className="min-h-0 w-full flex-1" />
         </div>

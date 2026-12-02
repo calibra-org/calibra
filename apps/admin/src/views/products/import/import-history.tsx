@@ -84,15 +84,11 @@ export function ImportHistory(): React.JSX.Element {
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : rows === null || rows.length === 0 ? (
-                <EmptyState
-                    icon={HistoryIcon}
-                    description={t("empty")}
-                    className="rounded-lg border border-border bg-card shadow-xs"
-                />
+                <EmptyState icon={HistoryIcon} description={t("empty")} className="rounded-lg border border-border bg-card" />
             ) : (
                 <>
                     {/** Below `sm` the eight-column table cannot fit, so each import collapses into a stacked card. */}
-                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card shadow-xs sm:hidden">
+                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card sm:hidden">
                         {rows.map((row) => (
                             <li key={row.id} className="flex flex-col gap-2 p-3">
                                 <div className="flex items-start justify-between gap-2">
@@ -123,9 +119,9 @@ export function ImportHistory(): React.JSX.Element {
                             </li>
                         ))}
                     </ul>
-                    <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-xs sm:block">
+                    <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
                         <table className="w-full text-ui">
-                            <thead className="text-meta text-muted-foreground">
+                            <thead className="text-meta text-faint">
                                 <tr className={HEAD_ROW_CLASS}>
                                     <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                         {t("col.file")}
