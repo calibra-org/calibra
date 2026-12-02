@@ -187,12 +187,18 @@ if (web) {
             ];
         }),
     );
+    /**
+     * Hydration INP: B0's method (`report.hydration`, a tap stream from FCP) replaced the single tap
+     * at FCP (`hydrationInp`). The two are not comparable, so a before taken with the old method
+     * shows no arrow.
+     */
+    const hydrationInp = (report, route) => report?.hydration?.find((h) => h.route === route)?.inp;
     for (const profile of ["desktop", "mobile"]) {
         const rows = web.vitals?.[profile] ?? [];
         if (!rows.length) continue;
         push(
             profile === "mobile"
-                ? "**Mobile** (Pixel 7, 150 ms RTT, 1.6 Mbps, 4× CPU). Times in ms, medians; INP~ is one synthetic tap after load, hydration INP~ a tap at FCP in a fresh context:"
+                ? "**Mobile** (Pixel 7, 150 ms RTT, 1.6 Mbps, 4× CPU). Times in ms, medians; INP~ is one synthetic tap after load, hydration INP~ the worst of a tap stream from FCP in a fresh context (B0):"
                 : "**Desktop** (1440×900, unthrottled). Times in ms, medians; INP~ is one synthetic tap after load:",
             "",
         );
@@ -206,6 +212,7 @@ if (web) {
                 "CLS",
                 "INP~",
                 ...(profile === "mobile" ? ["hydration INP~"] : []),
+                "HTML (wire)",
                 "JS (wire)",
                 "total (wire)",
                 "LCP element",
@@ -220,7 +227,8 @@ if (web) {
                     cell(r.warm.lcp, b?.warm?.lcp, ""),
                     cell(r.cold.cls, b?.cold?.cls, ""),
                     cell(r.cold.inp, b?.cold?.inp, ""),
-                    ...(profile === "mobile" ? [cell(r.hydrationInp, b?.hydrationInp, "")] : []),
+                    ...(profile === "mobile" ? [cell(hydrationInp(web, r.route), hydrationInp(webB, r.route), "")] : []),
+                    cell(r.cold.htmlWireKb, b?.cold?.htmlWireKb, " KB"),
                     cell(r.cold.jsKb, b?.cold?.jsKb, " KB"),
                     cell(r.cold.totalKb, b?.cold?.totalKb, " KB"),
                     r.cold.lcpEl ?? "–",
