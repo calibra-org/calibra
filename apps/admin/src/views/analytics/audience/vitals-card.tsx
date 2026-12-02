@@ -57,6 +57,7 @@ type T = ReturnType<typeof useTranslations<"Analytics.audience.speed">>;
 const VitalTrendPlot = lazyComponent(
     () => import("./vital-trend-plot").then((m) => m.VitalTrendPlot),
     () => <Skeleton className="w-full rounded-md" style={{ height: 220 }} />,
+    { preload: true },
 );
 
 /** `metric → value` as the card prints it, in the shopper-facing unit (s / ms / score). */

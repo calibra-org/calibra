@@ -36,6 +36,7 @@ type T = ReturnType<typeof useTranslations<"Analytics.audience">>;
 const DeviceTrendChart = lazyComponent(
     () => import("./device-trend-chart").then((m) => m.DeviceTrendChart),
     () => <Skeleton className="w-full rounded-md" style={{ height: 260 }} />,
+    { preload: true },
 );
 
 function useFormatters() {
