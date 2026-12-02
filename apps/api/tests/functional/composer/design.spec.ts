@@ -593,5 +593,6 @@ test.group("Composer owners", (group) => {
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.isTrue((res.body() as { data: { composable: boolean } }).data.composable);
+        assert.property((res.body() as { data: object }).data, "draft_updated_at");
     });
 });

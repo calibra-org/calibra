@@ -74,7 +74,7 @@ export function ExportHistory(): React.JSX.Element {
                     icon={FileDown}
                     title={t("empty")}
                     description={t("emptyDescription")}
-                    className="rounded-lg border border-border bg-card shadow-xs"
+                    className="rounded-lg border border-border bg-card"
                     action={
                         /** The one place an empty state keeps a primary: nothing else on this page is primary (spec §5.1 (3)). */
                         <Button variant="primary" size="sm" asChild>
@@ -86,9 +86,9 @@ export function ExportHistory(): React.JSX.Element {
                     }
                 />
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-xs">
+                <div className="overflow-x-auto rounded-lg border border-border bg-card">
                     <table className="w-full text-ui">
-                        <thead className="text-meta text-muted-foreground">
+                        <thead className="text-meta text-faint">
                             <tr className={HEAD_ROW_CLASS}>
                                 <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.file")}

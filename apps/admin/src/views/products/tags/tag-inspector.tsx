@@ -87,7 +87,7 @@ export function TagInspector({
 function InspectorIdle() {
     const t = useTranslations("Tags.inspector.empty");
     return (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center">
+        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
             <TagIcon className="size-5 text-muted-foreground" aria-hidden="true" />
             <p className="max-w-64 text-muted-foreground text-ui">{t("idle")}</p>
         </div>

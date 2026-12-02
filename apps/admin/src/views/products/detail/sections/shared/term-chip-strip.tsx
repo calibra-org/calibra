@@ -177,7 +177,7 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
             style={style}
             {...attributes}
             className={cn(
-                "inline-flex items-center overflow-hidden rounded-md border border-selected-border bg-selected text-meta transition-colors",
+                "inline-flex items-center overflow-hidden rounded-md bg-muted text-meta text-muted-foreground transition-colors",
                 isDragging && "opacity-70 ring-2 ring-ring",
             )}
         >
@@ -186,8 +186,8 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
                 {...(sortable ? listeners : {})}
                 aria-label="reorder"
                 className={cn(
-                    "flex items-center justify-center self-stretch border-selected-border border-e px-1 text-faint transition-colors",
-                    "hover:bg-selected-hover hover:text-foreground active:cursor-grabbing",
+                    "flex items-center justify-center self-stretch border-e border-background px-1 text-faint transition-colors",
+                    "hover:bg-pressed hover:text-foreground active:cursor-grabbing",
                     sortable && "cursor-grab",
                 )}
             >

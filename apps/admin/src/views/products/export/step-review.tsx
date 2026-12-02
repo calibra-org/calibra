@@ -124,7 +124,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
     return (
         <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+            <section className="rounded-lg border bg-card p-5 text-card-foreground">
                 <h2 className="font-semibold text-heading">{t("title")}</h2>
                 <p className="mt-1 text-muted-foreground text-ui">{t("subtitle")}</p>
 
@@ -146,7 +146,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
                 <aside className="flex flex-col gap-4">
-                    <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+                    <section className="rounded-lg border bg-card p-5 text-card-foreground">
                         <header className="flex items-center gap-2">
                             <Sliders className="size-4 text-muted-foreground" aria-hidden />
                             <h3 className="font-semibold text-body">{t("formatTitle")}</h3>
@@ -195,7 +195,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                 </aside>
 
                 <div className="flex flex-col gap-4">
-                    <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+                    <section className="rounded-lg border bg-card p-5 text-card-foreground">
                         <header className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 className="font-semibold text-body">{t("previewTitle")}</h3>
@@ -221,7 +221,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
                         <div className="mt-3 overflow-x-auto rounded-md border">
                             <table className="w-full text-meta">
-                                <thead className="bg-inset text-muted-foreground">
+                                <thead className="bg-card text-faint">
                                     <tr>
                                         {state.preview.columns.map((c) => (
                                             <th
@@ -250,7 +250,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                         </div>
                     </section>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card shadow-xs p-4 text-card-foreground">
+                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
                         <Button variant="ghost" onClick={onBackToFilter}>
                             <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
                             {t("backToFilter")}

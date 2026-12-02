@@ -2,7 +2,6 @@
 
 import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import type { ReportWindow } from "#/lib/queries/analytics";
@@ -74,35 +73,6 @@ function tableQuery(win: ReportWindow, params: AudienceTableParams) {
         order_by: params.orderBy,
         order_dir: params.orderDir,
     };
-}
-
-/**
- * The dashboard's Audience card: the last 30 Tehran days. Keyed under `["dashboard", …]` so the
- * dashboard's Refresh covers it; a single summary, so a plain query (no keep-previous list semantics).
- */
-export function useAudienceSummary(days = 30) {
-    const locale = useLocale() as Locale;
-    const today = todayInTehran();
-    const from = shiftDay(today, -(days - 1));
-    return useQuery({
-        queryKey: ["dashboard", "audience", { locale, from, to: today }],
-        queryFn: () =>
-            apiGet<AudienceReport>("reports/audience", {
-                locale,
-                query: { date_from: from, date_to: `${today}T23:59:59.999Z`, interval: "day" },
-            }),
-    });
-}
-
-/** Today's calendar day in Tehran (the shop calendar the report's days use), as `YYYY-MM-DD`. */
-function todayInTehran(now: Date = new Date()): string {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(now);
-}
-
-function shiftDay(day: string, delta: number): string {
-    const date = new Date(`${day}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + delta);
-    return date.toISOString().slice(0, 10);
 }
 
 /** Traffic sources by name (Instagram, Torob, Google, …). */

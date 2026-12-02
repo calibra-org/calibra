@@ -17,7 +17,7 @@ export function RevenueBarChart({ data, height = 280, asMoney = true }: RevenueB
     return (
         <ResponsiveContainer width="100%" height={height}>
             <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border-subtle))" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--chart-grid))" vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "hsl(var(--faint))" }} />
                 <YAxis
                     tickFormatter={(value: number) => formatAxisTick(value, locale, { money: asMoney })}

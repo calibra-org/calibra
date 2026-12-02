@@ -184,7 +184,7 @@ export function WorkbenchInspectorIdle({
     children: ReactNode;
 }) {
     return (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center">
+        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
             <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
             <p className="max-w-64 text-muted-foreground text-ui">{children}</p>
         </div>

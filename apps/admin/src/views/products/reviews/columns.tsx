@@ -65,7 +65,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "select",
             meta: {
-                headerClassName: "!px-2 sticky start-0 z-20 bg-inset",
+                headerClassName: "!px-2 sticky start-0 z-20 bg-card",
                 cellClassName: "!px-2 sticky start-0 z-10 bg-inherit [background-image:inherit]",
             },
             header: ({ table }) => {

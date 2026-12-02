@@ -43,7 +43,7 @@ interface DragState {
  * zoom over the map and never propagates to the document scroll.
  */
 export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const locale = useLocale() as Locale;
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -150,7 +150,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
 
     return (
         <div
-            className={cn("relative select-none overflow-hidden rounded-lg border bg-card shadow-xs", className)}
+            className={cn("relative select-none overflow-hidden rounded-lg border bg-card", className)}
             ref={containerRef}
             style={{ cursor }}
             onPointerDown={onPointerDown}

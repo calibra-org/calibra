@@ -53,7 +53,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card shadow-xs p-6 text-card-foreground ")}>
+            <section className={cn("rounded-lg border bg-card p-6 text-card-foreground ")}>
                 <header className="flex items-start gap-3">
                     <StatusIcon className={cn("size-6 shrink-0", statusTone)} aria-hidden />
                     <div className="flex-1">

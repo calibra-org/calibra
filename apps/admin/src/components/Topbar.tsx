@@ -1,4 +1,3 @@
-import { Separator } from "#/components/ui/separator";
 import type { ShopInfo } from "#/lib/shop/shop-info";
 
 import { AccountMenu } from "./AccountMenu";
@@ -6,6 +5,7 @@ import { CommandMenuTrigger } from "./command/command-menu-provider";
 import { CustomizeShopButton, ViewShopButton } from "./composer/customize-shop";
 import { MobileNav } from "./MobileNav";
 import { NotificationBell } from "./NotificationBell";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface TopbarProps {
     user: { email: string; displayName: string };
@@ -14,26 +14,26 @@ interface TopbarProps {
 }
 
 /**
- * The authenticated shell's top bar (spec §4.4): one quiet 44px band level with the sidebar's brand
- * cell. Every control is `sm` (28px) and ghost — the top bar never holds a primary, so the page's own
- * primary stays the one loud action. Grouped by job: navigation + search at the inline start; at the
- * inline end the storefront actions (View shop, Customize shop), a divider, then the personal ones
- * (notifications, the account menu, which also holds language and theme). Below `lg` the storefront
- * actions drop their labels; below `sm` the search becomes an icon and "View shop" moves into the
- * account menu.
+ * The authenticated shell's top bar (spec §4.4), laid out as the approved Calm Neutral prototype: a
+ * 52px band on the canvas colour, level with the sidebar's brand cell and closed by the same subtle
+ * hairline. At the inline start the filled search field (the command palette, with its shortcut
+ * keycaps); at the inline end the quiet storefront actions (View shop, Customize shop), a thin
+ * divider, then the theme toggle, the notification bell and the account avatar. Every control is a
+ * 28px ghost — the top bar never holds a primary, so the page's own primary stays the one loud
+ * action. Below `lg` the storefront actions drop their labels; below `sm` the search becomes an icon
+ * and "View shop" moves into the account menu.
  */
 export function Topbar({ user, shop }: TopbarProps) {
     return (
-        <header className="flex h-11 shrink-0 items-center gap-1 border-sidebar-border border-b bg-background px-3 sm:gap-1.5 sm:px-4">
+        <header className="flex h-13 shrink-0 items-center gap-1 border-sidebar-border border-b bg-background px-3 sm:gap-2 sm:px-5">
             <MobileNav />
-            <CommandMenuTrigger className="sm:w-64 sm:min-w-0 sm:max-w-md" />
+            <CommandMenuTrigger className="sm:w-[280px] sm:min-w-0 sm:max-w-full" />
 
             <div className="ms-auto flex shrink-0 items-center gap-1">
-                <div className="flex items-center gap-0.5">
-                    <ViewShopButton storefrontUrl={shop?.storefrontUrl} className="max-sm:hidden" />
-                    <CustomizeShopButton />
-                </div>
-                <Separator orientation="vertical" className="mx-1.5 h-4 max-sm:hidden" />
+                <ViewShopButton storefrontUrl={shop?.storefrontUrl} className="max-sm:hidden" />
+                <CustomizeShopButton />
+                <span aria-hidden="true" className="mx-1.5 h-[18px] w-px shrink-0 bg-border max-sm:hidden" />
+                <ThemeToggle variant="ghost" />
                 <NotificationBell />
                 <AccountMenu
                     displayName={user.displayName}

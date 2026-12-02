@@ -67,7 +67,7 @@ export function MapTooltip({ position, children }: MapTooltipProps) {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ duration: 0.12 }}
-                    className="z-(--z-popover) rounded-md border bg-popover px-3 py-2 text-popover-foreground text-meta shadow-lg"
+                    className="z-(--z-popover) rounded-md border bg-popover px-3 py-2 text-popover-foreground text-meta shadow-popover"
                 >
                     {children}
                 </motion.div>

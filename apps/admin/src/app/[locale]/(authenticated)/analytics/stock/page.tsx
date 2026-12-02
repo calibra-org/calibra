@@ -2,8 +2,15 @@ import { setRequestLocale } from "next-intl/server";
 
 import { StockView } from "#/views/analytics/stock/stock-view";
 
-export default async function AnalyticsStockPage({ params }: { params: Promise<{ locale: string }> }) {
+interface PageProps {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ status?: string | string[] }>;
+}
+
+/** `?status=lowstock` opens the report on that filter (the dashboard's «بررسی موجودی» link). */
+export default async function AnalyticsStockPage({ params, searchParams }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <StockView />;
+    const { status } = await searchParams;
+    return <StockView initialStatus={typeof status === "string" ? status : undefined} />;
 }

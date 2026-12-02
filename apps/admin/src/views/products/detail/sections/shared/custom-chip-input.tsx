@@ -49,7 +49,7 @@ export function CustomChipInput({ values, onChange, placeholder, label, help, re
                 {values.map((value, valueIndex) => (
                     <span
                         key={value}
-                        className="inline-flex items-center gap-1 rounded-md border border-selected-border bg-selected px-2 py-0.5 text-foreground text-meta"
+                        className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-muted-foreground text-meta"
                     >
                         {value}
                         <button

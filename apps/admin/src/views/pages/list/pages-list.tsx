@@ -210,7 +210,7 @@ export function PagesList() {
             {composable ? null : (
                 <div
                     role="note"
-                    className="flex items-start gap-3 rounded-lg border border-border bg-card shadow-xs px-4 py-3 text-ui"
+                    className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-ui"
                     data-testid="pages-not-composable"
                 >
                     <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />

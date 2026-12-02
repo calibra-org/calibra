@@ -38,7 +38,7 @@ export function RegionalMapHeader({
     onTopXChange,
     locale,
 }: RegionalMapHeaderProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
 
     return (
         <div className="flex flex-wrap items-center gap-2">

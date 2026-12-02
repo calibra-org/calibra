@@ -22,15 +22,18 @@ const SEMANTIC_TOKEN = [
     "link",
     "primary(?:-hover|-foreground)?",
     "secondary(?:-hover|-foreground)?",
-    "accent(?:-foreground|-cyan)?",
+    "accent(?:-foreground|-cyan|-subtle(?:-foreground)?)?",
     "pressed",
     "selected(?:-hover|-border)?",
     "border(?:-subtle|-strong)?",
+    "table-rule",
     "input(?:-hover)?",
+    "control",
     "ring",
+    "focus-halo",
     "overlay",
     "destructive(?:-foreground)?",
-    "(?:success|warning|danger|info)(?:-subtle|-border|-solid(?:-hover)?|-emphasis|-foreground)?",
+    "(?:success|warning|danger|info)(?:-subtle|-border|-dot|-solid(?:-hover)?|-emphasis|-foreground)?",
     "sidebar(?:-[a-z]+)*",
     "chart-[a-z0-9-]+",
     "viz-\\d",
@@ -66,17 +69,18 @@ function baseUtility(token) {
 }
 
 /**
- * No opacity modifier on a semantic colour token. Colour v2 moved every tint into a step token
- * (`bg-inset`, `border-border-subtle`, `bg-success-subtle`, `bg-selected`, …), so `bg-muted/40`
- * or `border-border/60` is the v1 habit that made the admin read faint and muddy on the tinted
- * canvas. The allowlist covers the alpha the spec keeps on purpose.
+ * No opacity modifier on a semantic colour token. Every tint is its own token (`bg-inset`,
+ * `border-border-subtle`, `bg-success-subtle`, `bg-selected`, `bg-accent-subtle`, …; translucent
+ * washes such as `--accent` carry their alpha inside the token), so `bg-muted/40` or
+ * `border-border/60` is the v1 habit that made the admin read faint and muddy. The allowlist covers
+ * the alpha the spec keeps on purpose.
  */
 export default {
     meta: {
         type: "suggestion",
-        docs: { description: "Use a colour v2 step token instead of an opacity modifier on a semantic token." },
+        docs: { description: "Use a step token instead of an opacity modifier on a semantic token." },
         messages: {
-            alpha: "`{{utility}}` stacks alpha on a semantic token. Use a v2 step token (spec §2.8): `bg-inset`, `bg-accent`, `border-border-subtle`, `text-faint`, `bg-{tone}-subtle`, `bg-selected`, ….",
+            alpha: "`{{utility}}` stacks alpha on a semantic token. Use a step token (spec §2.8): `bg-inset`, `bg-accent`, `border-border-subtle`, `text-faint`, `bg-{tone}-subtle`, `bg-selected`, `bg-accent-subtle`, ….",
         },
     },
     create(context) {
