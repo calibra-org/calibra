@@ -53,9 +53,18 @@ Data: `postgres` (17, volume `postgres_data`), `redis` (password, AOF, volume `r
 `api_storage` volume mounted at `/app/storage` in api + worker (uploads, import/export files).
 Postgres and Redis sit on the internal `data` network, which has no egress and no published ports.
 
-The admin and console call the API **server-side** at `https://api.<domain>`. Caddy carries a
-network alias for that name, so those calls never leave the box. The storefront (`web`) calls it
-directly on the internal network (`http://api:3333`, `WEB_API_BASE_URL`).
+All three Next apps call the API **server-side** on the internal network (`http://api:3333`):
+the storefront through `WEB_API_BASE_URL`, the admin and the console through `PANEL_API_BASE_URL`
+(their `API_BASE_URL`). No call pays for a TLS handshake or a Caddy hop. Browsers still use
+`https://api.<domain>`, baked into the images as `NEXT_PUBLIC_API_BASE_URL`. Each app hands the API
+the browser's IP from Caddy's `X-Real-IP` as `X-Forwarded-For`, and the API trusts that header only
+from Caddy and the apps' edge addresses (`TRUST_PROXY`), so per-IP limits count visitors, not
+containers.
+
+**Caddy compresses, the apps do not.** The Next apps run with `compress: false`, so every response
+is encoded once, at the edge, as zstd when the browser accepts it (else gzip), and a streamed page
+is flushed as it arrives. Do not turn Next's compression back on: Caddy passes an encoded body
+through as is, so browsers would get Next's per-chunk gzip again.
 
 ### Storefront cache
 
@@ -200,9 +209,9 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
   resolve to "unknown shop". Both apexes need wildcard DNS (`*.admin.raayti.ir`, `*.raayti.com`)
   at a provider the Caddy DNS module supports.
 - The API refuses to boot in production without `ALLOWED_ORIGINS`. compose sets it for you.
-- `TRUST_PROXY` is pinned to Caddy's fixed IP (`CADDY_IP`). That makes `request.protocol()` / `host()`
-  / `ip()` reflect the real client, so media URLs come out as `https://` and rate limits key on the
-  client instead of on Caddy.
+- `TRUST_PROXY` is Caddy's fixed IP (`CADDY_IP`) plus the apps' dynamic edge range (`EDGE_IP_RANGE`).
+  That makes `request.protocol()` / `host()` / `ip()` reflect the real client, so media URLs come out
+  as `https://` and rate limits key on the client instead of on Caddy or a Next container.
 - `SMS_DRIVER=log` accepts every SMS and delivers nothing (it logs metadata only, never the body).
   Fine for an operator-only pilot, **not** for real shoppers: set `SMS_DRIVER=kavenegar|smsir|ghasedak`
   + `SMS_API_KEY` + `SMS_FROM` (required for smsir / ghasedak) + `SMS_TEMPLATE_OTP`. Before go-live,
@@ -576,8 +585,6 @@ cached for 60 s, so a just-attached domain may need a minute.
   `sms:provider-check` with a real (or SMS.ir sandbox) key before relying on one. SMS.ir and Ghasedak
   have no push delivery reports; the worker's `messages-sweep` polls their recent `sent` rows
   (≤200 per 10 minutes, 48h window), so a large volume will lag.
-- **Rate limiting** sees the Next BFF container as the client for admin/console traffic proxied
-  server-side. Per-user limits only work for direct API calls.
 - **GlitchTip** only receives exceptions from the HTTP process, not the worker.
 - **CSV import/export files are on local disk** (`api_storage`). Product media is in object storage;
   the import/export disks still need moving before scaling across hosts.

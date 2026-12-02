@@ -62,6 +62,9 @@
 # ---------------------------------------------------------------------------- shared snippets
 
 (baseline) {
+	# The only place responses are compressed: the Next apps run with `compress: false`
+	# (apps/*/config/next-serving.mjs), so each body is encoded once, as zstd when the browser
+	# accepts it, else gzip, and streamed pages are flushed as they arrive.
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -158,7 +161,9 @@ console.{$RAAYTI_DOMAIN} {
 	request_body {
 		max_size 25MB
 	}
-	reverse_proxy platform:3002
+	reverse_proxy platform:3002 {
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 *.admin.{$RAAYTI_DOMAIN} {
@@ -170,12 +175,16 @@ console.{$RAAYTI_DOMAIN} {
 		max_size 25MB
 	}
 
+	# The panels' server-side calls hand the API this address as the client's (per-IP sign-in
+	# limits), never a client-sent header; same on the console.
 	@sse path /__transmit/* /api/transmit/*
 	reverse_proxy @sse admin:3001 {
 		import sse-proxy
 	}
 
-	reverse_proxy admin:3001
+	reverse_proxy admin:3001 {
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 *.{$RAAYTI_SHOP_DOMAIN} {
