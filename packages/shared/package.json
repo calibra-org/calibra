@@ -61,6 +61,10 @@
         "./date-time": {
             "types": "./src/date-time.ts",
             "import": "./src/date-time.ts"
+        },
+        "./next-config": {
+            "types": "./src/next-config.d.mts",
+            "default": "./src/next-config.mjs"
         }
     },
     "scripts": {

@@ -1,6 +1,10 @@
+import { mergeNextConfig } from "@raayti/shared/next-config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import path from "node:path";
+
+import devLoopConfig from "./config/next-dev-loop.mjs";
+import servingConfig from "./config/next-serving.mjs";
 
 const withNextIntl = createNextIntlPlugin("./src/lib/i18n/request.ts");
 
@@ -40,4 +44,10 @@ const nextConfig: NextConfig = {
     },
 };
 
-export default withNextIntl(nextConfig);
+/**
+ * The app's own keys plus the dev-loop and serving parts (`config/`), each with its own owner
+ * (docs/performance-round-2.md §5.0). `mergeNextConfig` throws when two parts set the same key.
+ */
+export default function config(phase: string): NextConfig {
+    return withNextIntl(mergeNextConfig(nextConfig, devLoopConfig(phase), servingConfig(phase)));
+}
