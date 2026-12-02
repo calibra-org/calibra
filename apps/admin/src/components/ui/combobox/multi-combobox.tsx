@@ -157,7 +157,7 @@ export function MultiCombobox({
                                         type="button"
                                         aria-label={labels.remove}
                                         onClick={remove}
-                                        className="ms-1 grid size-4 place-items-center rounded hover:bg-foreground/10"
+                                        className="ms-1 grid size-4 place-items-center rounded hover:bg-accent"
                                     >
                                         <X className="size-3" aria-hidden="true" />
                                     </button>
@@ -190,11 +190,11 @@ export function MultiCombobox({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="w-fit justify-start gap-2 text-muted-foreground"
+                                    className="w-fit justify-start gap-2 border-input text-muted-foreground hover:border-input-hover"
                                 >
                                     <Search className="size-3.5" aria-hidden="true" />
                                     <span>{labels.placeholder}</span>
-                                    <ChevronsUpDown className="ms-auto size-3.5 opacity-60" aria-hidden="true" />
+                                    <ChevronsUpDown className="ms-auto size-3.5 text-faint" aria-hidden="true" />
                                 </Button>
                             )}
                         />
@@ -209,7 +209,7 @@ export function MultiCombobox({
                                 <BaseCombobox.Popup
                                     className={cn(
                                         "w-[min(20rem,calc(100vw-2rem))] origin-[var(--transform-origin)]",
-                                        "overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none",
+                                        "overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-popover outline-none",
                                         "data-[ending-style]:scale-95 data-[starting-style]:scale-95",
                                         "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
                                         "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
@@ -244,7 +244,7 @@ export function MultiCombobox({
                                                                 "flex w-full cursor-default items-center gap-2 px-3 py-1.5 text-start text-sm outline-none",
                                                                 "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
                                                                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-                                                                isSelected && "bg-accent/40",
+                                                                isSelected && "bg-accent",
                                                             )}
                                                             onPointerDown={(event) => {
                                                                 event.preventDefault();
@@ -259,7 +259,7 @@ export function MultiCombobox({
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    "grid size-4 shrink-0 place-items-center rounded border border-border",
+                                                                    "grid size-4 shrink-0 place-items-center rounded border border-input",
                                                                     isSelected &&
                                                                         "border-primary bg-primary text-primary-foreground",
                                                                 )}

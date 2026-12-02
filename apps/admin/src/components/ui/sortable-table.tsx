@@ -156,7 +156,7 @@ function SortableCard({ id, children }: { id: SortableId; children: ReactNode })
             ref={setNodeRef}
             style={style}
             {...dataAttributes}
-            className={cn("flex gap-2 rounded-lg border border-border bg-card p-4 text-ui", isDragging && "opacity-35")}
+            className={cn("flex gap-2 rounded-lg border border-border bg-card shadow-xs p-4 text-ui", isDragging && "opacity-35")}
         >
             <SortableHandle {...handle} className="-ms-2 -mt-1" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>

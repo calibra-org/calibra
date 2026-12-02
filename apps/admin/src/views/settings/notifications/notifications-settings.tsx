@@ -51,7 +51,7 @@ export function NotificationsSettings() {
                         value={key}
                         className={cn(
                             "h-8 gap-1.5 rounded-md border border-transparent px-3 text-ui",
-                            "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                            "text-muted-foreground hover:bg-accent hover:text-foreground",
                             "data-[active]:border-border data-[active]:bg-accent data-[active]:text-foreground",
                         )}
                     >

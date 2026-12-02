@@ -38,7 +38,7 @@ export function NotesCard({ customerId, locale, t }: NotesCardProps) {
             </div>
             <ul className="flex flex-col gap-2">
                 {notes.map((note) => (
-                    <li key={note.id} className="flex flex-col gap-1 rounded-md border bg-muted/30 p-3 text-ui">
+                    <li key={note.id} className="flex flex-col gap-1 rounded-md border bg-inset p-3 text-ui">
                         <div className="flex items-center justify-between text-muted-foreground text-meta">
                             <span>{note.authorEmail ?? "—"}</span>
                             <span>{formatRelativeTime(note.createdAt, locale)}</span>

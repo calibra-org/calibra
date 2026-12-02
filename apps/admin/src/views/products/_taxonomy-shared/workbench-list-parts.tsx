@@ -5,6 +5,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { IconButton } from "#/components/ui/button";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Pencil, Search, Trash2, X } from "#/icons";
@@ -17,14 +18,14 @@ import { cn } from "#/lib/utils";
  * actions on hover, a plain footer count and the one-line empty state (spec §4.6, §6.2, §6.6).
  */
 
-/** Header row of a workbench table: 32px, `text-meta`, hairline under it. */
-export const workbenchHeadRowClass = "h-8 border-border border-b text-meta text-muted-foreground";
+/** Header row of a workbench table: the admin's table header band (40px, inset, strong rule). */
+export const workbenchHeadRowClass = HEAD_ROW_CLASS;
 
-/** A workbench body row: 44px, hairline separators, hover tint, `bg-selected` when active or checked. */
+/** A workbench body row: 44px, hairline separators, hover tint, `bg-selected` when active or checked; checkboxes and buttons centre on the row (no baseline drop). */
 export function workbenchRowClass(highlighted: boolean): string {
     return cn(
-        "group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-        highlighted ? "bg-selected" : "hover:bg-accent/60",
+        "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
+        highlighted ? "bg-selected" : "hover:bg-accent",
     );
 }
 
@@ -183,7 +184,7 @@ export function WorkbenchInspectorIdle({
     children: ReactNode;
 }) {
     return (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
+        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center">
             <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
             <p className="max-w-64 text-muted-foreground text-ui">{children}</p>
         </div>

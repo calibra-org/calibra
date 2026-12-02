@@ -166,6 +166,26 @@ export function useReviewCountsByStatus() {
     });
 }
 
+/**
+ * Reviews waiting for moderation, for the sidebar's count chip: one `?limit=1` request read from
+ * `meta.total`. Its key sits under `["admin", "review-counts"]`, so every review mutation that
+ * refreshes the status tabs refreshes this too.
+ */
+export function useReviewPendingCount(options: { staleTime?: number; refetchOnWindowFocus?: boolean } = {}) {
+    const locale = useLocale() as Locale;
+    return useQuery({
+        queryKey: ["admin", "review-counts", "pending", { locale }],
+        queryFn: async (): Promise<number> => {
+            const payload = await apiGet<ReviewListEnvelope>("reviews", {
+                locale,
+                query: { limit: 1, "filter[]": "status:eq:pending" },
+            });
+            return payload.meta?.total ?? payload.data?.length ?? 0;
+        },
+        ...options,
+    });
+}
+
 interface FacetOption {
     value: string;
     label: string;

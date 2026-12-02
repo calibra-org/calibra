@@ -30,7 +30,7 @@ export function InvoiceStatePill({ state }: { state: string }) {
     const t = useTranslations("Invoices");
     const struck = state === "void" || state === "uncollectible";
     return (
-        <span className={cn(struck && "line-through decoration-muted-foreground/60")}>
+        <span className={cn(struck && "line-through decoration-faint")}>
             <StatusPill tone={derivedInvoiceTone(state)}>{t(`state_${state as DerivedInvoiceState}`)}</StatusPill>
         </span>
     );

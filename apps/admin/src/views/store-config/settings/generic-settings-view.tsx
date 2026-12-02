@@ -186,7 +186,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                                             {...register(field.key)}
                                         />
                                     )}
-                                    {error ? <p className="mt-1.5 text-destructive text-meta">{error}</p> : null}
+                                    {error ? <p className="mt-1.5 text-danger text-meta">{error}</p> : null}
                                     {!isToggle && !error ? <div className="mt-1.5">{help}</div> : null}
                                 </div>
                             </div>

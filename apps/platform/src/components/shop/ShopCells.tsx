@@ -57,7 +57,7 @@ export function ShopStatusCell({
 export function BalanceCell({ billing }: { billing: TenantListItem["billing"] }) {
     const t = useTranslations("Tenants");
     const locale = useLocale();
-    if (billing.balance_due <= 0) return <span className="text-muted-foreground/60">—</span>;
+    if (billing.balance_due <= 0) return <span className="text-faint">—</span>;
     return (
         <div className="flex flex-col items-end gap-0.5">
             <Money value={billing.balance_due} className={billing.overdue_since ? "text-danger" : undefined} />

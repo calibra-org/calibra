@@ -64,7 +64,7 @@ export function VisibilitySection({
                 </p>
             ) : null}
             {showFooterTip ? (
-                <div className="flex flex-col gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2.5 text-ui">
+                <div className="flex flex-col gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2.5 text-ui">
                     <span>{t("footerTip")}</span>
                     <CustomizeShopForm page="home">
                         <Button type="submit" variant="outline" size="sm" className="gap-2">

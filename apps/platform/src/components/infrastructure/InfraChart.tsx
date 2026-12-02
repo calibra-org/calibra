@@ -197,7 +197,7 @@ function Plot({ series, rows, range, format, top, band, height, compact = false 
             content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null;
                 return (
-                    <div className="min-w-36 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-md">
+                    <div className="min-w-36 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-popover">
                         <div className="mb-1 text-muted-foreground">
                             {formatDateTime(new Date(Number(label)).toISOString(), locale)}
                         </div>
@@ -236,7 +236,7 @@ function Plot({ series, rows, range, format, top, band, height, compact = false 
 
     const axes = (
         <>
-            <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
+            <CartesianGrid stroke="hsl(var(--border-subtle))" vertical={false} />
             <XAxis
                 dataKey="ts"
                 type="number"
@@ -386,7 +386,7 @@ function BandLegend({
             <SeverityMarker level={level} className="size-2.5" />
             <span>
                 {t(`severity.${level}_${op}`, { value: format(value) })}
-                {onScale(value, top) ? null : <span className="ms-1 text-muted-foreground/80">{t("severity.offScale")}</span>}
+                {onScale(value, top) ? null : <span className="ms-1 text-faint">{t("severity.offScale")}</span>}
             </span>
         </li>
     );
@@ -473,7 +473,7 @@ export function InfraChart({
     if (loading && rows.length === 0) body = <Skeleton className="h-52 w-full" />;
     else if (sampled < 2) {
         body = (
-            <div className="grid h-52 place-items-center rounded-md border border-border/60 border-dashed px-4 text-center text-muted-foreground text-sm">
+            <div className="grid h-52 place-items-center rounded-md border border-border-subtle border-dashed px-4 text-center text-muted-foreground text-sm">
                 {emptyText ?? t("noSamples")}
             </div>
         );

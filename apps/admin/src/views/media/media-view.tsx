@@ -330,7 +330,7 @@ export function MediaView({ openId }: MediaViewProps) {
                 }
             />
 
-            <div className={cn("flex flex-col gap-3 rounded-lg border border-border bg-card p-3", fillGrowClass)}>
+            <div className={cn("flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-3", fillGrowClass)}>
                 <MediaToolbar
                     search={search}
                     onSearchChange={setSearch}

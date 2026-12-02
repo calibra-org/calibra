@@ -168,14 +168,31 @@ export function stickyInset(placement: StickyPlacement): string {
  *
  * The header background is opaque on purpose: a translucent `backdrop-blur` on every sticky
  * header made the browser re-blur the rows scrolling beneath each one on every frame.
+ *
+ * A body cell inherits the row's opaque fill (`bg-card` / `bg-selected`) AND its state layer: the
+ * translucent `--accent` hover is painted as a one-colour gradient IMAGE on the row (`--accent` is
+ * translucent by design, one token for every plane), so the pinned cell repaints it over its own
+ * opaque colour and nothing scrolled behind bleeds through.
  */
-const STICKY_CELL_BASE = "sticky bg-inherit";
+const STICKY_CELL_BASE = "sticky bg-inherit [background-image:inherit]";
+
+/** Opaque header surface (spec §4.6): the inset well, so nothing behind the header shows through. */
+export const HEADER_SURFACE_CLASS = "bg-inset";
 
 /**
- * Opaque header surface: the colour the old `bg-muted/70` showed over the card at rest, mixed
- * up front so nothing behind the header has to be composited (or blurred) through it.
+ * The header's bottom rule: a 1px `--border-strong` line painted as a background image on each `<th>`,
+ * so it travels with a sticky header, and a pinned cell's fade (which inherits the image) carries it
+ * across. (An inset box-shadow went unpainted on the horizontally pinned header cell.)
  */
-export const HEADER_SURFACE_CLASS = "bg-[color-mix(in_srgb,var(--color-muted)_70%,var(--color-card))]";
+export const HEADER_RULE_CLASS = "bg-[linear-gradient(to_top,var(--color-border-strong)_1px,transparent_1px)]";
+
+/**
+ * Header row of a hand-rolled admin `<table>` (workbenches, media, import / export histories): the
+ * same band as the grid's header, 40px on the inset surface with its rule on every `<th>` so it
+ * survives a sticky `<thead>`.
+ */
+export const HEAD_ROW_CLASS =
+    "h-10 bg-inset text-meta text-muted-foreground [&>th]:bg-[linear-gradient(to_top,var(--color-border-strong)_1px,transparent_1px)]";
 
 const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
 
@@ -196,10 +213,10 @@ const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
  * glow, not a shadow.
  */
 const SHADOW_START_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-foreground/8 after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-border-strong after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
 
 const SHADOW_END_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-foreground/8 after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-border-strong after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
 
 /** Only the edge column of a cluster casts the shadow; interior pinned columns sit flat behind it. */
 function shadowFor(placement: StickyPlacement): string | undefined {

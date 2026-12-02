@@ -41,7 +41,7 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
             data-slot="select-trigger"
             className={cn(
                 "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-field px-2.5 py-1 text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
-                "hover:border-ring/40",
+                "hover:border-input-hover",
                 "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                 "data-[popup-open]:border-ring",
                 "disabled:cursor-not-allowed disabled:opacity-60",

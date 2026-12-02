@@ -122,13 +122,19 @@ export function RowActions({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {!isTrashed && onTrash !== undefined && (
-                <DropdownMenuItem onClick={() => onTrash(review)} className="text-danger hover:bg-danger/10 hover:text-danger">
+                <DropdownMenuItem
+                    onClick={() => onTrash(review)}
+                    className="text-danger hover:bg-danger-subtle hover:text-danger"
+                >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     {t("actions.trash")}
                 </DropdownMenuItem>
             )}
             {isTrashed && onDelete !== undefined && (
-                <DropdownMenuItem onClick={() => onDelete(review)} className="text-danger hover:bg-danger/10 hover:text-danger">
+                <DropdownMenuItem
+                    onClick={() => onDelete(review)}
+                    className="text-danger hover:bg-danger-subtle hover:text-danger"
+                >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     {t("actions.delete")}
                 </DropdownMenuItem>

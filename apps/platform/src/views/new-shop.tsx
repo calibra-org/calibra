@@ -217,7 +217,7 @@ export function NewShopView() {
             </div>
 
             <form onSubmit={onSubmit} noValidate>
-                <div className="flex flex-col divide-y divide-border/60">
+                <div className="flex flex-col divide-y divide-border-subtle">
                     <FormSection title={t("sectionShop")} description={t("sectionShopHint")}>
                         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                             <Field id="name" label={t("name")} error={errors.name}>
@@ -405,7 +405,7 @@ export function NewShopView() {
                     </FormSection>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-3 border-border/60 border-t pt-5 lg:ms-[calc(15rem+2.5rem)]">
+                <div className="flex flex-wrap items-center justify-end gap-3 border-border-subtle border-t pt-5 lg:ms-[calc(15rem+2.5rem)]">
                     {formError ? (
                         <p role="alert" className="me-auto text-danger text-sm">
                             {formError}

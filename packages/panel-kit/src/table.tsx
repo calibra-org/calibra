@@ -10,8 +10,21 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     );
 }
 
+/**
+ * The header band (spec §4.6): the inset surface, 40px labels and a `--border-strong` rule under it.
+ * Header rows drop the body rows' 44px floor and hover tint.
+ */
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-    return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />;
+    return (
+        <thead
+            data-slot="table-header"
+            className={cn(
+                "bg-inset [&_tr]:h-auto [&_tr]:border-border-strong [&_tr]:border-b [&_tr]:hover:bg-transparent",
+                className,
+            )}
+            {...props}
+        />
+    );
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -22,7 +35,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     return (
         <tfoot
             data-slot="table-footer"
-            className={cn("border-t bg-muted/50 font-medium [&>tr]:last:border-b-0", className)}
+            className={cn("border-t bg-inset font-medium [&>tr]:last:border-b-0", className)}
             {...props}
         />
     );
@@ -33,7 +46,8 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
         <tr
             data-slot="table-row"
             className={cn(
-                "border-border/70 border-b transition-colors hover:bg-accent/60 data-[state=selected]:bg-selected",
+                /** `h-11` is a floor, not a clamp: a table row is never shorter than 44px and grows to a two-line cell. */
+                "h-11 border-border-subtle border-b transition-colors hover:bg-accent data-[state=selected]:bg-selected data-[state=selected]:hover:bg-selected-hover",
                 className,
             )}
             {...props}
@@ -46,7 +60,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         <th
             data-slot="table-head"
             className={cn(
-                "h-8 whitespace-nowrap px-3 text-start align-middle font-medium text-meta text-muted-foreground first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
+                "h-10 whitespace-nowrap px-3 text-start align-middle font-medium text-meta text-muted-foreground first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
                 className,
             )}
             {...props}
@@ -54,12 +68,18 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     );
 }
 
+/**
+ * A body cell. Its type scope runs `text-ui` on an 18px line and `text-meta` on a 16px line, so a
+ * two-line stack (a label over its share, a value over a delta) is 34px and its row about 56px.
+ * Inline controls centre on the line instead of sitting on its baseline.
+ */
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     return (
         <td
             data-slot="table-cell"
             className={cn(
-                "whitespace-nowrap px-3 py-2.5 align-middle first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
+                "whitespace-nowrap px-3 py-2.5 align-middle [--text-ui--line-height:1.125rem] [--text-meta--line-height:1rem] leading-(--text-ui--line-height) [&>*]:align-middle",
+                "first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
                 className,
             )}
             {...props}

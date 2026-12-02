@@ -5,12 +5,13 @@ import { rank } from "@raayti/shared/fuzzy";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { NAV_GROUPS } from "#/components/Sidebar";
+import { ANALYTICS_REPORTS, NAV_FOOTER, NAV_GROUPS, NAV_TOP, type NavLink } from "#/components/nav/nav-config";
 import { toast } from "#/components/ui/toast";
 import {
     BadgePercent,
+    BarChart3,
     Copy,
     Download,
     Eye,
@@ -112,20 +113,34 @@ export function useMakeTools(): Tools {
     );
 }
 
-/** Every page reachable from the sidebar, as "go to" commands. Paths double as English alt names. */
+/**
+ * Every page the sidebar reaches, plus every analytics report, as "go to" commands (spec §6.11.9).
+ * The subtitle is the row's group (or «تحلیل و گزارش» for a report), and the title is the palette
+ * label when the nav label is too short out of context. Paths double as English alt names.
+ */
 function pageCommands(tools: Tools, navT: ReturnType<typeof useTranslations<"Nav">>): Command[] {
-    return NAV_GROUPS.flatMap((group) =>
-        group.items.map(({ href, labelKey, icon: Icon }) => ({
-            id: `page:${href}`,
-            title: navT(labelKey as never),
-            alt: [href.replaceAll("/", " ").trim(), navT(group.titleKey)],
+    const label = (key: string) => navT(key as never);
+    const make = (link: Pick<NavLink, "href" | "labelKey" | "paletteLabelKey">, section: string, icon: ReactNode): Command => {
+        const title = label(link.paletteLabelKey ?? link.labelKey);
+        const id = `page:${link.href}`;
+        return {
+            id,
+            title,
+            alt: [link.href.replaceAll("/", " ").trim(), section, label(link.labelKey)],
             group: "pages" as const,
-            icon: <Icon />,
-            subtitle: navT(group.titleKey),
-            remember: { kind: "page" as const, id: `page:${href}`, title: navT(labelKey as never) },
-            perform: (ctx) => ctx.navigate(href),
-        })),
-    );
+            icon,
+            subtitle: section,
+            remember: { kind: "page" as const, id, title },
+            perform: (ctx) => ctx.navigate(link.href),
+        };
+    };
+    const analytics = label("analytics");
+    return [
+        ...NAV_TOP.filter((link) => link.id !== "analytics").map((link) => make(link, label(link.labelKey), <link.icon />)),
+        ...ANALYTICS_REPORTS.map((report) => make(report, analytics, <BarChart3 />)),
+        ...NAV_GROUPS.flatMap((group) => group.children.map((child) => make(child, label(group.labelKey), <group.icon />))),
+        ...NAV_FOOTER.map((link) => make(link, label(link.labelKey), <link.icon />)),
+    ];
 }
 
 /** Create / jump actions. "New customer" opens the stacked create sheet in place. */

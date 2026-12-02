@@ -133,6 +133,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "customer",
             header: sortableHeader("last_name", t("table.customer")),
+            /** The name over the contact line. */
+            meta: { lines: 2 },
             size: 260,
             minSize: 200,
             cell: ({ row }) => {
@@ -331,7 +333,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                 ) : null}
                                 <DropdownMenuSeparator />
                                 {c.status !== "deleted" ? (
-                                    <DropdownMenuItem onClick={() => onSoftDelete(c)} className="text-destructive">
+                                    <DropdownMenuItem onClick={() => onSoftDelete(c)} className="text-danger">
                                         <ShieldOff className="me-2 size-4" aria-hidden="true" />
                                         {t("rowActions.delete")}
                                     </DropdownMenuItem>

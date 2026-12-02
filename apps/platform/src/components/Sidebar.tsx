@@ -52,18 +52,18 @@ export function SidebarNav({
                         title={collapsed ? t(key) : undefined}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                            "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                            "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                             collapsed && "justify-center px-0",
                             active
                                 ? "font-medium text-accent-foreground"
-                                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                                : "text-muted-foreground hover:bg-accent hover:text-foreground",
                         )}
                     >
                         {active ? (
                             <motion.span
                                 layoutId={pillId}
                                 transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }}
-                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-primary/25"
+                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-ring"
                                 aria-hidden="true"
                             />
                         ) : null}
@@ -125,7 +125,7 @@ export function Sidebar() {
             initial={false}
             animate={{ width: collapsed ? 64 : 232 }}
             transition={reduce || !mounted ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
-            className="sticky top-0 hidden h-dvh shrink-0 flex-col border-border border-e bg-card/40 md:flex"
+            className="sticky top-0 hidden h-dvh shrink-0 flex-col border-sidebar-border border-e bg-sidebar md:flex"
         >
             <div
                 className={cn(
@@ -145,7 +145,7 @@ export function Sidebar() {
                     aria-label={collapsed ? tc("expandRail") : tc("collapseRail")}
                     title={collapsed ? tc("expandRail") : undefined}
                     className={cn(
-                        "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-muted-foreground text-sm outline-none transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                        "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-muted-foreground text-sm outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                         collapsed && "justify-center px-0",
                     )}
                 >

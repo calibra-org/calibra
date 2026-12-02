@@ -20,6 +20,7 @@ import type { MouseEvent } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { formatDate } from "#/lib/format";
 import { mediaVariantUrl } from "#/lib/media-variants";
@@ -104,7 +105,7 @@ export function MediaList({
             <div className="overflow-hidden rounded-lg border border-border">
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className="h-8 border-border border-b text-meta text-muted-foreground">
+                        <tr className={HEAD_ROW_CLASS}>
                             {bulkMode && (
                                 <th className="w-10 ps-4 pe-2">
                                     <Checkbox
@@ -129,12 +130,12 @@ export function MediaList({
                                 <tr
                                     key={row.id}
                                     className={cn(
-                                        "group border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-                                        isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
+                                        "group border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                        isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                     )}
                                 >
                                     {bulkMode && (
-                                        <td className="w-10 px-3 py-2 align-top">
+                                        <td className="w-10 px-3 py-2 align-middle">
                                             <Checkbox
                                                 aria-label={tTable("selectRow", { name: display })}
                                                 checked={isSelected}
@@ -142,8 +143,8 @@ export function MediaList({
                                             />
                                         </td>
                                     )}
-                                    <td className="px-3 py-2 align-top">
-                                        <div className="flex items-start gap-3">
+                                    <td className="px-3 py-2 align-middle">
+                                        <div className="flex items-center gap-3">
                                             <Thumbnail row={row} />
                                             <div className="flex min-w-0 flex-col gap-0.5">
                                                 <button
@@ -193,13 +194,13 @@ export function MediaList({
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="hidden px-3 py-2 align-top text-muted-foreground md:table-cell">
+                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground md:table-cell">
                                         {row.uploadedByUserId === null ? tTable("unknown") : `#${row.uploadedByUserId}`}
                                     </td>
-                                    <td className="hidden px-3 py-2 align-top text-muted-foreground lg:table-cell">
+                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground lg:table-cell">
                                         {tTable("unknown")}
                                     </td>
-                                    <td className="px-3 py-2 align-top text-muted-foreground">
+                                    <td className="px-3 py-2 align-middle text-muted-foreground">
                                         {row.createdAt ? formatDate(row.createdAt, locale) : tTable("unknown")}
                                     </td>
                                 </tr>
@@ -240,14 +241,14 @@ function Thumbnail({ row }: ThumbnailProps) {
                 src={mediaVariantUrl(row, "thumbnail")}
                 alt={row.alt ?? row.filename}
                 loading="lazy"
-                className="size-10 shrink-0 rounded-md border border-border/40 object-cover"
+                className="size-10 shrink-0 rounded-md border border-border-subtle object-cover"
             />
         );
     }
     const Icon = pickIcon(category);
     return (
         <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border/40 bg-muted text-muted-foreground"
+            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-muted text-muted-foreground"
             aria-hidden="true"
         >
             <Icon className="size-4" />
@@ -269,7 +270,7 @@ function HoverAction({ icon: Icon, label, onClick, tone = "default" }: HoverActi
             onClick={onClick}
             className={cn(
                 "inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-micro",
-                tone === "danger" ? "text-destructive hover:text-destructive/80" : "text-muted-foreground hover:text-foreground",
+                tone === "danger" ? "text-danger hover:text-danger" : "text-muted-foreground hover:text-foreground",
             )}
         >
             <Icon className="size-3" aria-hidden="true" />

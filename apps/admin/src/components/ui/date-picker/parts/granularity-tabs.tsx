@@ -64,7 +64,7 @@ export function GranularityTabs({ granularity, allowed, onChange, labelFor, grou
     }
 
     return (
-        <div role="tablist" aria-label={groupLabel} className="inline-flex items-center gap-1 rounded-md bg-muted/40 p-1">
+        <div role="tablist" aria-label={groupLabel} className="inline-flex items-center gap-1 rounded-md bg-inset p-1">
             {ordered.map((g) => {
                 const active = g === granularity;
                 return (
@@ -84,7 +84,7 @@ export function GranularityTabs({ granularity, allowed, onChange, labelFor, grou
                             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 motion-reduce:transition-none",
                             active
                                 ? "bg-foreground text-background shadow-xs"
-                                : "text-muted-foreground hover:bg-background/60 hover:text-foreground dark:hover:bg-accent/60",
+                                : "text-muted-foreground hover:bg-accent hover:text-foreground",
                         )}
                     >
                         {labelFor(g)}

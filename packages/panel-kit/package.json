@@ -22,6 +22,10 @@
             "types": "./src/lib/cn.ts",
             "import": "./src/lib/cn.ts"
         },
+        "./contrast": {
+            "types": "./src/lib/contrast.ts",
+            "import": "./src/lib/contrast.ts"
+        },
         "./table": {
             "types": "./src/table.tsx",
             "import": "./src/table.tsx"

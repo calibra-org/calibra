@@ -70,9 +70,9 @@ export interface StatTileProps {
 
 const CHIP: Record<StatTone, string> = {
     default: "bg-muted text-muted-foreground",
-    accent: "bg-primary/15 text-link",
-    danger: "bg-danger/12 text-danger",
-    warning: "bg-warning/15 text-warning",
+    accent: "bg-selected text-link",
+    danger: "bg-danger-subtle text-danger",
+    warning: "bg-warning-subtle text-warning",
 };
 
 const VALUE: Record<StatTone, string> = {
@@ -118,7 +118,7 @@ export function StatTile({
             className={cn(
                 "mission-panel @container flex h-full min-h-[8.375rem] flex-col gap-3 p-4",
                 tone === "accent" && "mission-panel-accent",
-                href && "transition-colors group-hover:border-border group-hover:bg-accent/30",
+                href && "transition-colors group-hover:border-border group-hover:bg-accent",
                 className,
             )}
         >
@@ -178,7 +178,7 @@ export function StatTile({
 
     if (!href) return tile;
     return (
-        <Link href={href} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <Link href={href} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {tile}
         </Link>
     );

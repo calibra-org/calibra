@@ -50,11 +50,11 @@ export function MetricsChart({ metrics }: { metrics: TenantMetrics }) {
                     <AreaChart data={metrics.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                         <defs>
                             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.35} />
+                                <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.12} />
                                 <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                             </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border-subtle))" vertical={false} />
                         <XAxis
                             dataKey="day"
                             tick={{ fontSize: 11 }}

@@ -52,7 +52,7 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
                                     {group.items.map((shortcut) => (
                                         <li
                                             key={shortcut.label}
-                                            className="flex items-center justify-between gap-3 border-border/40 border-b py-1.5 last:border-b-0"
+                                            className="flex items-center justify-between gap-3 border-border-subtle border-b py-1.5 last:border-b-0"
                                         >
                                             <span className="text-sm">{shortcut.label}</span>
                                             <span className="flex items-center gap-1">
@@ -71,7 +71,7 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
                             </div>
                         ))}
                     </div>
-                    {footer !== undefined && <div className="border-border/60 border-t pt-3 text-xs">{footer}</div>}
+                    {footer !== undefined && <div className="border-border-subtle border-t pt-3 text-xs">{footer}</div>}
                 </BaseDialog.Popup>
             </BaseDialog.Portal>
         </BaseDialog.Root>

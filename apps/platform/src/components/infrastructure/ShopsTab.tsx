@@ -92,7 +92,7 @@ function ShareBar({
                           ))
                     : null}
                 {rest > 0 ? (
-                    <span className="h-full rounded-e-full bg-muted-foreground/35" style={{ flexGrow: rest, flexBasis: 0 }} />
+                    <span className="h-full rounded-e-full bg-border-strong" style={{ flexGrow: rest, flexBasis: 0 }} />
                 ) : null}
             </div>
         </div>
@@ -212,7 +212,7 @@ export function ShopsTab() {
                                 </li>
                             ))}
                         <li className="flex items-center gap-1.5 text-muted-foreground">
-                            <span aria-hidden className="size-2 rounded-full bg-muted-foreground/35" />
+                            <span aria-hidden className="size-2 rounded-full bg-border-strong" />
                             {t("shops.others")}
                         </li>
                     </ul>
@@ -405,8 +405,8 @@ export function ShopsTab() {
                         },
                     ]}
                 />
-                <details className="group border-border/60 border-t px-4 py-3 text-muted-foreground text-xs">
-                    <summary className="cursor-pointer select-none font-medium text-foreground/80">
+                <details className="group border-border-subtle border-t px-4 py-3 text-muted-foreground text-xs">
+                    <summary className="cursor-pointer select-none font-medium text-muted-foreground">
                         {t("shops.methodTitle")}
                     </summary>
                     <ul className="mt-2 flex list-disc flex-col gap-1 ps-4">

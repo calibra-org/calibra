@@ -135,7 +135,7 @@ function ToastList({ closeLabel }: ToasterProps) {
                                 className={cn(
                                     "col-start-3 row-start-1 flex size-6 shrink-0 items-center justify-center self-start justify-self-end",
                                     "rounded border-none bg-transparent text-muted-foreground transition-colors",
-                                    "hover:bg-muted hover:text-foreground",
+                                    "hover:bg-accent hover:text-foreground",
                                     "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
                                 )}
                                 aria-label={resolvedCloseLabel}

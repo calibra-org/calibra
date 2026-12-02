@@ -77,7 +77,7 @@ function FleetPanel({
                         ]}
                     />
                 </div>
-                <div className="flex flex-col gap-2 border-border/60 border-t pt-4">
+                <div className="flex flex-col gap-2 border-border-subtle border-t pt-4">
                     <h3 className="font-medium text-muted-foreground text-xs">{t("fleetStatus")}</h3>
                     <DistributionBar
                         label={t("fleetStatus")}
@@ -118,7 +118,7 @@ function FleetPanelSkeleton() {
         <Panel title={t("fleetTitle")}>
             <div className="flex flex-col gap-5" aria-hidden="true">
                 {["health", "status"].map((k, index) => (
-                    <div key={k} className={cn("flex flex-col gap-2", index > 0 && "border-border/60 border-t pt-4")}>
+                    <div key={k} className={cn("flex flex-col gap-2", index > 0 && "border-border-subtle border-t pt-4")}>
                         <Skeleton className="h-4 w-28" />
                         <div className="flex flex-col gap-3">
                             <Skeleton className="h-2 w-full rounded-full" />
@@ -292,7 +292,7 @@ export function OverviewView() {
                                     </TableRow>
                                 ) : tenants.data && tenants.data.data.length > 0 ? (
                                     tenants.data.data.slice(0, 8).map((shop) => (
-                                        <TableRow key={shop.id} className="transition-colors hover:bg-accent/40">
+                                        <TableRow key={shop.id} className="transition-colors hover:bg-accent">
                                             <TableCell>
                                                 <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
                                             </TableCell>
@@ -358,7 +358,7 @@ function CurrencyPicker({
                     onClick={() => onChange(code)}
                     className={cn(
                         "rounded px-1.5 font-mono text-[10px] leading-4 ring-1 ring-border ring-inset",
-                        code === value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+                        code === value ? "bg-secondary-hover text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                 >
                     {code}

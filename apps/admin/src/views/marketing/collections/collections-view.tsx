@@ -91,15 +91,16 @@ export function CollectionsView() {
                         id: "title",
                         header: t("columns.title"),
                         card: "title",
+                        lines: 2,
                         cell: (row) => (
-                            <div className="flex min-w-0 flex-col leading-[18px]">
+                            <div className="flex min-w-0 flex-col">
                                 <Link
                                     href={`/marketing/collections/${row.id}` as never}
                                     className="truncate font-medium hover:underline"
                                 >
                                     {row.title}
                                 </Link>
-                                <span className="truncate text-meta text-muted-foreground leading-4">
+                                <span className="truncate text-meta text-muted-foreground">
                                     <bdi dir="ltr">/collections/{row.slug}</bdi>
                                 </span>
                             </div>
@@ -214,7 +215,7 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ collections_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card shadow-xs px-4 py-2.5">
             <div className="flex min-w-0 flex-col">
                 <span className="font-medium text-ui">{t("fallbackTitle")}</span>
                 <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>

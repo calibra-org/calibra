@@ -195,7 +195,7 @@ function SnippetPreview({
     return (
         <figure className="flex flex-col gap-1.5">
             <figcaption className="text-muted-foreground text-meta">{t("preview")}</figcaption>
-            <div className="flex flex-col gap-0.5 rounded-md bg-muted/50 px-4 py-3" dir={dir} lang={lang}>
+            <div className="flex flex-col gap-0.5 rounded-md bg-inset px-4 py-3" dir={dir} lang={lang}>
                 <span className="block truncate text-muted-foreground text-meta">
                     <bdi dir="ltr">{path}</bdi>
                 </span>

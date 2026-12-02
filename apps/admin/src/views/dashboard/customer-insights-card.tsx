@@ -55,7 +55,7 @@ export function CustomerInsightsCard() {
 }
 
 /** The tiles sit inside the section card, so they are borderless wells, not cards in a card (spec §6.5). */
-const WELL = "border-0 bg-muted/50";
+const WELL = "border-0 bg-inset";
 
 function InsightsBody({
     data,

@@ -179,6 +179,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
+            meta: { lines: 2 },
             size: 220,
             cell: ({ row }) => <OrderCustomerCell order={row.original} />,
         },
@@ -210,7 +211,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "total",
             header: sortableHeader("grand_total", ctx.t("columns.total")),
-            meta: { cellClassName: "text-start" },
+            meta: { cellClassName: "text-start", lines: 2 },
             size: 170,
             cell: ({ row }) => {
                 const order = row.original;
@@ -238,6 +239,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
+            meta: { lines: 2 },
             size: 168,
             cell: ({ row }) => {
                 const order = row.original;
@@ -250,7 +252,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             {title === "—" ? null : <ProviderLogo code={code} size="xs" name={title} />}
                             {title}
                         </span>
-                        <span className="mt-1 inline-flex flex-wrap items-center gap-1.5" data-testid="payment-status">
+                        <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5" data-testid="payment-status">
                             <PaymentStatusBadge status={order.paymentStatus} variant="short" />
                             {order.paymentStatus === "paid" && order.paidAt !== null && (
                                 <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>

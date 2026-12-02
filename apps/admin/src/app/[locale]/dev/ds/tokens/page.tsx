@@ -33,22 +33,26 @@ const TEXT_SWATCHES: SwatchSpec[] = [
 ];
 
 const STATUS_SWATCHES: SwatchSpec[] = [
-    { label: "success", classes: "bg-success text-success-foreground", note: "Positive states" },
-    { label: "warning", classes: "bg-warning text-warning-foreground", note: "Attention states" },
-    { label: "danger", classes: "bg-danger text-danger-foreground", note: "Destructive states" },
-    { label: "info", classes: "bg-info text-info-foreground", note: "Informational states" },
+    { label: "success", classes: "bg-success-solid text-success-foreground", note: "Positive states" },
+    { label: "warning", classes: "bg-warning-solid text-warning-foreground", note: "Attention states" },
+    { label: "danger", classes: "bg-danger-solid text-danger-foreground", note: "Destructive states" },
+    { label: "info", classes: "bg-info-solid text-info-foreground", note: "Informational states" },
     {
         label: "destructive (alias of danger)",
-        classes: "bg-destructive text-destructive-foreground",
+        classes: "bg-danger-solid text-danger-foreground",
         note: "shadcn-compat alias",
     },
 ];
 
 const TINT_SWATCHES: SwatchSpec[] = [
-    { label: "success/10", classes: "bg-success/10 text-success border border-success/40", note: "Light tint over background" },
-    { label: "warning/10", classes: "bg-warning/10 text-warning border border-warning/40", note: "" },
-    { label: "danger/10", classes: "bg-danger/10 text-danger border border-danger/40", note: "" },
-    { label: "info/10", classes: "bg-info/10 text-info border border-info/40", note: "" },
+    {
+        label: "success/10",
+        classes: "bg-success-subtle text-success border border-success-border",
+        note: "Light tint over background",
+    },
+    { label: "warning/10", classes: "bg-warning-subtle text-warning border border-warning-border", note: "" },
+    { label: "danger/10", classes: "bg-danger-subtle text-danger border border-danger-border", note: "" },
+    { label: "info/10", classes: "bg-info-subtle text-info border border-info-border", note: "" },
 ];
 
 const TYPE_SCALE = [

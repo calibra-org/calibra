@@ -109,7 +109,7 @@ export function AttributesList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0} totalAttributes={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
                             <tr className={workbenchHeadRowClass}>
@@ -215,7 +215,7 @@ export function AttributesList({
                                             </td>
                                         </tr>
                                         {isExpanded && (
-                                            <tr className="border-border/70 border-b bg-muted/40 last:border-b-0">
+                                            <tr className="border-border-subtle border-b bg-inset last:border-b-0">
                                                 <td colSpan={6} className="px-4 py-2">
                                                     <TermsRow attributeId={row.id} attributeName={rowName} locale={locale} />
                                                 </td>
@@ -268,7 +268,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
 
     if (data === undefined) {
         return (
-            <button type="button" onClick={() => void refetch()} className="text-destructive text-meta hover:underline">
+            <button type="button" onClick={() => void refetch()} className="text-danger text-meta hover:underline">
                 {t("termsLoadError")}
             </button>
         );

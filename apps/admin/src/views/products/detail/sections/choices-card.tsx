@@ -362,8 +362,8 @@ function ChoiceRow({ rowId, index, expanded, onToggleExpand, onDemoteToSpec, sib
             style={style}
             {...dragAttrs}
             className={cn(
-                "group overflow-hidden rounded-md border border-border bg-background",
-                isDragging && "z-10 opacity-70 ring-2 ring-primary/40",
+                "group overflow-hidden rounded-md border border-border bg-inset",
+                isDragging && "z-10 opacity-70 ring-2 ring-ring",
             )}
         >
             <AttributeRowHeader
@@ -380,7 +380,7 @@ function ChoiceRow({ rowId, index, expanded, onToggleExpand, onDemoteToSpec, sib
                 removeLabel={labels.demoteToSpec}
             />
             {expanded ? (
-                <div className="flex flex-col gap-3 border-border/60 border-t px-3 pt-2 pb-3">
+                <div className="flex flex-col gap-3 border-border-subtle border-t px-3 pt-2 pb-3">
                     {/**
                      * The per-choice display-type picker (dropdown / pills / color-swatch /
                      * image-swatch) is dropped from the UI until the storefront knows how to
@@ -410,7 +410,7 @@ function ChoiceRow({ rowId, index, expanded, onToggleExpand, onDemoteToSpec, sib
                         <div className="text-muted-foreground text-meta">{labels.combinationCount(combinations)}</div>
                     ) : null}
                     {singleValue ? (
-                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-meta">
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-inset p-2 text-meta">
                             <span className="min-w-0 flex-1 text-muted-foreground">{labels.singleValueWarning}</span>
                             <Button
                                 type="button"
@@ -436,9 +436,9 @@ function ChoicesFooter({ total, locale }: { total: number; locale: Locale }) {
         <div
             className={cn(
                 "flex flex-col gap-2 rounded-md border p-3 text-meta",
-                tone === "danger" && "border-danger/30 bg-danger/5",
-                tone === "warning" && "border-warning/30 bg-warning/5",
-                tone === "muted" && "border-border bg-muted/30",
+                tone === "danger" && "border-danger-border bg-danger-subtle",
+                tone === "warning" && "border-warning-border bg-warning-subtle",
+                tone === "muted" && "border-border bg-inset",
             )}
         >
             <span className="font-medium text-foreground">{t("totalCount", { count: formatNumber(total, locale) })}</span>
@@ -462,7 +462,7 @@ function ChoicesExplainer() {
     const versionBullets = ["نقره‌ای / ۱۲۸ گیگ", "نقره‌ای / ۲۵۶ گیگ", "آبی / ۱۲۸ گیگ", "آبی / ۲۵۶ گیگ"];
 
     return (
-        <div className="rounded-md border border-border bg-muted/30 text-meta">
+        <div className="rounded-md border border-border bg-inset text-meta">
             <button
                 type="button"
                 className="flex w-full items-center gap-2 px-3 py-2 text-start text-foreground"
@@ -478,7 +478,7 @@ function ChoicesExplainer() {
                 <span className="font-medium">{t("title")}</span>
             </button>
             {open ? (
-                <div className="flex flex-col gap-3 border-border border-t bg-background px-3 py-3">
+                <div className="flex flex-col gap-3 border-border border-t bg-inset px-3 py-3">
                     <p>
                         <span className="text-muted-foreground">{t("exampleProduct").split(":")[0]}:</span>{" "}
                         <span className="font-medium text-foreground">
@@ -487,10 +487,7 @@ function ChoicesExplainer() {
                     </p>
                     <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
                         <ExampleColumn title={t("exampleChoicesHeader")} bullets={choiceBullets} />
-                        <ChevronEnd
-                            className="mt-3 hidden size-4 self-start text-muted-foreground/60 md:block"
-                            aria-hidden="true"
-                        />
+                        <ChevronEnd className="mt-3 hidden size-4 self-start text-faint md:block" aria-hidden="true" />
                         <ExampleColumn title={t("exampleVersionsHeader")} bullets={versionBullets} />
                     </div>
                     <p className="text-muted-foreground">{t("footer")}</p>
@@ -502,7 +499,7 @@ function ChoicesExplainer() {
 
 function ExampleColumn({ title, bullets }: { title: string; bullets: string[] }) {
     return (
-        <div className="rounded-md border border-border bg-muted/30 p-2.5">
+        <div className="rounded-md border border-border bg-inset p-2.5">
             <p className="mb-1.5 font-medium text-foreground text-meta">{title.replace(/:$/, "")}</p>
             <ul className="flex flex-col gap-1 text-foreground">
                 {bullets.map((b) => (

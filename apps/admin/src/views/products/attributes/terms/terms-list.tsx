@@ -155,7 +155,7 @@ export function TermsList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0} totalTerms={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
                             <tr className={workbenchHeadRowClass}>

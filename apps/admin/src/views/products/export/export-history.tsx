@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
@@ -73,7 +74,7 @@ export function ExportHistory(): React.JSX.Element {
                     icon={FileDown}
                     title={t("empty")}
                     description={t("emptyDescription")}
-                    className="rounded-lg border border-border bg-card"
+                    className="rounded-lg border border-border bg-card shadow-xs"
                     action={
                         /** The one place an empty state keeps a primary: nothing else on this page is primary (spec §5.1 (3)). */
                         <Button variant="primary" size="sm" asChild>
@@ -85,10 +86,10 @@ export function ExportHistory(): React.JSX.Element {
                     }
                 />
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-xs">
                     <table className="w-full text-ui">
                         <thead className="text-meta text-muted-foreground">
-                            <tr className="h-8 border-border border-b">
+                            <tr className={HEAD_ROW_CLASS}>
                                 <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.file")}
                                 </th>
@@ -113,7 +114,7 @@ export function ExportHistory(): React.JSX.Element {
                             {rows.map((row) => (
                                 <tr
                                     key={row.id}
-                                    className="h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0"
+                                    className="h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
                                 >
                                     <td className="max-w-64 truncate ps-4 pe-3 font-medium">
                                         <Link href={`/products/export?id=${row.id}` as never} className="hover:underline">

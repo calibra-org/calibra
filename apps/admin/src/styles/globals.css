@@ -11,6 +11,11 @@
  * admin while looking fine in platform (which already pins this). Mirror of `apps/platform`.
  */
 @source "../../../../packages/panel-kit/src/**/*.{ts,tsx}";
+/**
+ * Docs are prose, not markup: the design-system spec quotes class names as examples (`bg-[url(...)]`
+ * among them), and scanning it emits CSS that breaks the build.
+ */
+@source not "../../docs";
 
 /**
  * Dark mode is either the explicit `.dark` class on `<html>` or, while the operator's preference is
@@ -43,369 +48,337 @@
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Palette layer — Raayti                                                     */
-/*  Raw color steps (spec: apps/admin/docs/design-system.md §2). Light scales  */
-/*  go 50 → 900; dark mode inverts the gray ramp so semantic tokens can keep   */
-/*  using the same step names. HSL only (shadcn components assume HSL).        */
+/*  Palette layer — Raayti colour v2                                           */
+/*  Raw HSL triples (spec: apps/admin/docs/design-system.md §2.1–§2.3). Not in  */
+/*  `@theme`, so they generate no utilities: components read the semantic      */
+/*  layer below, never a step. Light lives in `:root`, dark redefines the same */
+/*  names under `@variant theme-dark`. HSL only (shadcn assumes HSL).           */
 /* -------------------------------------------------------------------------- */
 :root {
-    /**
-     * Neutral ramp derived from the brand board's Ink (#0B0A14), Slate (#48465C) and Cloud
-     * (#F5F4FA) at hue 245–250, so every grey carries the faintest violet cast.
-     *
-     *   50  #FFFFFF  card, popover, dialog, field    500 #656377  secondary text (5.3:1 on Cloud)
-     *   75  #F5F4FA  Cloud — the app canvas          600 #48465C  Slate — dimmed nav text
-     *   100 #EFEEF5  muted / secondary fill          700 #312F42
-     *   150 #E8E7EF  hover fill                      800 #1E1C2B
-     *   200 #E2E1EA  hairline                        900 #12111C  body + heading text
-     *   400 #9897A6  faint (placeholders, kbd hints)
-     */
-    --color-gray-50: 0 0% 100%;
-    --color-gray-75: 250 37% 96.9%;
-    --color-gray-100: 249 26% 94.7%;
-    --color-gray-150: 248 20% 92.2%;
-    --color-gray-200: 247 18% 90%;
-    --color-gray-300: 245 12% 81.4%;
-    --color-gray-400: 244 8% 62.2%;
-    --color-gray-500: 246 9% 42.7%;
-    --color-gray-600: 245 14% 31.8%;
-    --color-gray-700: 246 17% 22.2%;
-    --color-gray-800: 248 21% 13.9%;
-    --color-gray-900: 245 24% 8.8%;
+    /** Raayti Purple #7A5CFF — the logo mark only (white text on it is 4.37:1, under AA). */
+    --brand-purple: 251 100% 68%;
+    /** Text on a solid tone fill: white, except the amber warning solid, which carries ink. Fixed in both themes. */
+    --on-solid: 0 0% 100%;
+    --on-solid-ink: 250 24% 10%;
 
     /**
-     * Raayti brand ramp, the same in both themes (only the semantic mapping differs). 500 is
-     * Raayti Purple #7A5CFF (mark, focus ring, chart series 1); 600 #6F50F5 is the primary FILL
-     * because white on #7A5CFF is 4.37:1 (fails AA for 13px labels) and on #6F50F5 is 5.07:1.
-     * 300 is Lavender #D7C6FF, 400 Violet #9B7BFF (dark accent text), 700 light accent text.
+     * Neutral scale, hue 250 (toward the brand's Ink / Slate / Cloud). Each step has one job:
+     *   3 canvas + inset · 4 sidebar, muted, secondary · 5 subtle border · 6 default border
+     *   7 strong border + shell lines · 8 control border (3:1) + disabled · 9 control hover
+     *   10 low text (AA) · 11 medium text · 12 high text. White is the card, not a step.
      */
-    --color-brand-50: 255 100% 97.6%;
-    --color-brand-100: 254 100% 95.7%;
-    --color-brand-200: 254 100% 92.5%;
-    --color-brand-300: 258 100% 88.8%;
-    --color-brand-400: 255 100% 74.1%;
-    --color-brand-500: 251 100% 68%;
-    --color-brand-600: 251 89% 63.7%;
-    --color-brand-700: 252 72% 56.3%;
-    --color-brand-800: 252 58% 44.9%;
+    --neutral-1: 250 40% 99.2%;
+    --neutral-2: 250 30% 97.6%;
+    --neutral-3: 250 24% 95.4%;
+    --neutral-4: 250 20% 93%;
+    --neutral-5: 250 18% 90.6%;
+    --neutral-6: 250 16% 87.6%;
+    --neutral-7: 250 13% 81%;
+    --neutral-8: 250 8% 56%;
+    --neutral-9: 250 8% 50%;
+    --neutral-10: 250 10% 41%;
+    --neutral-11: 250 13% 34%;
+    --neutral-12: 250 24% 10%;
 
-    /**
-     * Semantic accents (status) — palette-layer raw HSL components. Named with a `-h` suffix to
-     * avoid colliding with the `--color-success` / `--color-warning` / … keys Tailwind v4 reads
-     * inside the `@theme inline` block below to generate utilities. Without the suffix Tailwind
-     * picks up the raw-component value (`152 64% 38%`) as the theme color and refuses to generate
-     * `.bg-success` / `.text-success` etc. because the value isn't a parseable color expression.
-     * Used muted only (a 6px dot, tone text, a /10–/14 tint) — never a solid fill except the
-     * danger confirm button. Light values are the spec hues darkened until tone text passes WCAG
-     * AA (≥ 4.5:1) on white, Cloud and the hue's own /10 tint (the old 38–60% lightness gave
-     * 2.3–3.8:1 for "موجودی کم" / "تغییرات منتشرنشده"); white text reads on every fill.
-     */
-    --success-h: 152 64% 28%;
-    --warning-h: 35 92% 30%;
-    --danger-h: 0 84% 44%;
-    --info-h: 210 95% 40%;
+    /** Violet scale, hue 251–252. 3 selected · 4 selected hover · 6 brand border · 9 primary fill + ring · 10 primary hover · 11 link text. */
+    --violet-1: 252 100% 99.4%;
+    --violet-2: 252 100% 98.3%;
+    --violet-3: 252 100% 96.5%;
+    --violet-4: 252 100% 94.2%;
+    --violet-5: 252 100% 91.6%;
+    --violet-6: 252 95% 88%;
+    --violet-7: 252 88% 82.5%;
+    --violet-8: 252 82% 74%;
+    --violet-9: 251 89% 63.7%;
+    --violet-10: 251 76% 57%;
+    --violet-11: 252 58% 49%;
+    --violet-12: 252 55% 23%;
 
-    /** Paired tone foregrounds — same `-h` suffix dance so the `@theme inline` resolver doesn't
-     * eagerly inline these and strip the wrapping `hsl(...)`. */
-    --success-foreground-h: 0 0% 100%;
-    --warning-foreground-h: 0 0% 100%;
-    --danger-foreground-h: 0 0% 100%;
-    --info-foreground-h: 0 0% 100%;
+    /** Status scales: 3 subtle bg · 6 border · 9 solid · 10 solid hover · 11 text + dot · 12 emphasis text. */
+    --success-3: 152 58% 91.3%;
+    --success-6: 152 48% 74.2%;
+    --success-9: 152 72% 29%;
+    --success-10: 152 72% 25%;
+    --success-11: 152 70% 25%;
+    --success-12: 152 50% 16%;
+
+    --warning-3: 40 92% 90.7%;
+    --warning-6: 40 85% 70.8%;
+    --warning-9: 40 96% 50%;
+    --warning-10: 38 96% 46%;
+    --warning-11: 30 85% 30%;
+    --warning-12: 30 70% 16%;
+
+    --danger-3: 358 85% 96%;
+    --danger-6: 358 75% 86.6%;
+    --danger-9: 358 74% 46%;
+    --danger-10: 358 74% 41%;
+    --danger-11: 358 72% 40%;
+    --danger-12: 358 70% 18%;
+
+    --info-3: 212 88% 94.9%;
+    --info-6: 212 78% 83.5%;
+    --info-9: 212 88% 42%;
+    --info-10: 212 88% 37%;
+    --info-11: 212 88% 34%;
+    --info-12: 212 80% 18%;
 }
 
 :root {
     @variant theme-dark {
-        /**
-         * Dark ramp — Ink-based near-black planes with the same violet cast, each step a small,
-         * even lift so elevation reads as layers:
-         *
-         *   50  #0B0A14  Ink — sidebar / app frame        200 #24232D  secondary fill, hover
-         *   75  #121119  canvas (page)                     300 #33323D  strong strokes
-         *   100 #17161E  card                              400 #5F5E6B  faint text (decorative)
-         *   150 #1C1B24  popover, menu, muted fill         500 #8E8D9A  secondary text (5.5:1 on card)
-         *
-         * Text tops out at a soft off-white (800 #E4E3EA body, 900 #F4F3F8 headings) instead of
-         * #fff, so dense tables stay readable without glare.
-         */
-        --color-gray-50: 246 33% 5.9%;
-        --color-gray-75: 248 19% 8.2%;
-        --color-gray-100: 248 15% 10.2%;
-        --color-gray-150: 247 14% 12.4%;
-        --color-gray-200: 246 12% 15.7%;
-        --color-gray-300: 245 10% 21.8%;
-        --color-gray-400: 245 6% 39.4%;
-        --color-gray-500: 245 6% 57.8%;
-        --color-gray-600: 245 8% 71%;
-        --color-gray-700: 246 10% 81.2%;
-        --color-gray-800: 249 14% 90.4%;
-        --color-gray-900: 252 26% 96.3%;
+        /** Dark neutral: 1 sidebar frame · 2 canvas + inset · 3 card + field · 4 popover / dialog · 5 muted + subtle border · 6 default border. */
+        --neutral-1: 250 16% 6.3%;
+        --neutral-2: 250 14% 8.6%;
+        --neutral-3: 250 13% 11.6%;
+        --neutral-4: 250 12% 14.6%;
+        --neutral-5: 250 11% 17.6%;
+        --neutral-6: 250 10% 21%;
+        --neutral-7: 250 9% 26.5%;
+        --neutral-8: 250 8% 45%;
+        --neutral-9: 250 7% 52%;
+        --neutral-10: 250 8% 64%;
+        --neutral-11: 250 12% 76%;
+        --neutral-12: 250 25% 94%;
 
-        /** Dark-only selection tints: a deep violet wash body text still reads on (14.8:1). */
-        --color-brand-100: 251 39% 17.3%;
-        --color-brand-200: 251 41% 24.5%;
+        /** Dark violet: 8 primary hover (fills darken in both themes) · 9 primary fill · 10 ring + chart 1 · 11 link. */
+        --violet-1: 252 28% 9%;
+        --violet-2: 252 34% 13%;
+        --violet-3: 252 42% 20%;
+        --violet-4: 252 44% 24%;
+        --violet-5: 252 46% 28.5%;
+        --violet-6: 252 48% 34%;
+        --violet-7: 252 50% 45%;
+        --violet-8: 251 76% 57%;
+        --violet-9: 251 89% 63.7%;
+        --violet-10: 252 95% 70.5%;
+        --violet-11: 252 100% 82%;
+        --violet-12: 252 100% 94%;
 
-        /**
-         * Status tones — desaturated, light steps that read as text on every dark surface
-         * (≥ 5.1:1 even on their own 14% tint). Solid fills take near-black text, danger included.
-         */
-        --success-h: 151 50% 53%;
-        --warning-h: 39 77% 60%;
-        --danger-h: 0 76% 69%;
-        --info-h: 209 88% 66%;
+        --success-3: 152 32% 12.9%;
+        --success-6: 152 36% 21%;
+        --success-9: 152 62% 30%;
+        --success-10: 152 62% 26%;
+        --success-11: 152 58% 58%;
+        --success-12: 152 60% 88%;
 
-        --success-foreground-h: 246 33% 5.9%;
-        --warning-foreground-h: 246 33% 5.9%;
-        --danger-foreground-h: 246 33% 5.9%;
-        --info-foreground-h: 246 33% 5.9%;
+        --warning-3: 38 42% 13.3%;
+        --warning-6: 38 46% 21.7%;
+        --warning-9: 40 92% 52%;
+        --warning-10: 40 92% 58%;
+        --warning-11: 40 90% 62%;
+        --warning-12: 38 70% 88%;
+
+        --danger-3: 358 42% 18.4%;
+        --danger-6: 358 46% 30.3%;
+        --danger-9: 358 68% 50%;
+        --danger-10: 358 68% 45%;
+        --danger-11: 358 90% 74%;
+        --danger-12: 358 70% 88%;
+
+        --info-3: 212 42% 16.2%;
+        --info-6: 212 46% 27%;
+        --info-9: 212 85% 44%;
+        --info-10: 212 85% 39%;
+        --info-11: 212 90% 70%;
+        --info-12: 212 70% 88%;
     }
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Semantic layer                                                             */
-/*  Surfaces, foreground, intents. All component CSS reads from this layer so  */
-/*  the palette can change without touching components.                        */
+/*  Semantic layer (spec §2.4)                                                 */
+/*  Every component, panel-kit primitive and chart reads these names only.     */
+/*  Light maps them here; the dark block below remaps only what differs (the   */
+/*  palette steps themselves already switch with the theme).                   */
 /* -------------------------------------------------------------------------- */
 :root {
     /** 8px: `rounded-sm` 4 (checkbox, kbd), `md` 6 (controls), `lg` 8 (cards, menus), `xl` 12 (dialogs). */
     --radius: 0.5rem;
 
-    /** Background elevation steps — page → card → popover → tooltip. */
-    --background-base: var(--color-gray-75);
-    --background-layer-1: var(--color-gray-50);
-    --background-layer-2: var(--color-gray-50);
-    --background-subdued: var(--color-gray-100);
-    --background-elevated: var(--color-gray-150);
+    /**
+     * Planes. Light reads as three: the sidebar frame (N4) one step below the canvas (N3), then white
+     * cards with an N6 edge and `shadow-xs`. Dark is a lightness ladder: frame N1 → canvas N2 → card N3
+     * → popover / dialog N4.
+     */
+    --background: var(--neutral-3);
+    --sidebar: var(--neutral-4);
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --dialog: 0 0% 100%;
+    /** Inputs, select triggers, the top-bar search: raised white on the canvas. */
+    --field: 0 0% 100%;
+    /** Wells inside a card: the table header row, sticky card footers, code, drop zones, the stat-tile chip. */
+    --inset: var(--neutral-3);
+    /** Small quiet fills: tracks, kbd, count chips, avatar fallback. */
+    --muted: var(--neutral-4);
 
-    /** Foreground tones — body → secondary → tertiary (faint) → heading. */
-    --foreground-base: var(--color-gray-900);
-    --foreground-subdued: var(--color-gray-500);
-    --foreground-disabled: var(--color-gray-400);
-    --foreground-heading: var(--color-gray-900);
-
-    /** Shadcn-shaped token surface so every existing class (bg-card, text-foreground, …) lights up. */
-    --background: var(--background-base);
-    --foreground: var(--foreground-base);
-    --card: var(--background-layer-1);
-    --card-foreground: var(--foreground-base);
-    --popover: var(--background-layer-2);
-    --popover-foreground: var(--foreground-base);
-    /** Modal surfaces (dialogs, sheets, the command palette) — the top of the elevation ladder. */
-    --dialog: var(--background-layer-1);
-    --dialog-foreground: var(--foreground-base);
-    /** Form-field fill (inputs, textareas, select triggers). White on the Cloud canvas; dark lifts a translucent step. */
-    --field: var(--color-gray-50);
-
+    /** Interactive states. Hover and pressed are translucent so one token reads on every plane. */
+    --accent: 250 24% 10% / 0.05;
+    --pressed: 250 24% 10% / 0.09;
+    --secondary: var(--neutral-4);
+    --secondary-hover: var(--neutral-5);
+    /** Selected row, checked item, `aria-pressed` toggle — a brand wash, never a ring. */
+    --selected: var(--violet-3);
+    --selected-hover: var(--violet-4);
+    --selected-border: var(--violet-6);
     /** Fills only (primary button, switch on, checkbox checked, progress). Accent TEXT uses `--link`. */
-    --primary: var(--color-brand-600);
+    --primary: var(--violet-9);
+    --primary-hover: var(--violet-10);
     --primary-foreground: 0 0% 100%;
 
-    --secondary: var(--color-gray-100);
-    --secondary-foreground: var(--foreground-base);
-    /** Hover fill for a `secondary` surface — one step firmer than the fill in both themes. */
-    --secondary-hover: var(--color-gray-150);
+    /** Borders: subtle (dividers inside a card) · default (card edges) · strong (outline buttons, chips) · control (fields, 3:1). */
+    --border-subtle: var(--neutral-5);
+    --border: var(--neutral-6);
+    --border-strong: var(--neutral-7);
+    --input: var(--neutral-8);
+    --input-hover: var(--neutral-9);
+    --ring: var(--violet-9);
 
-    --muted: var(--background-subdued);
-    --muted-foreground: var(--foreground-subdued);
-    /** Tertiary text: placeholders, kbd hints, decorative meta only (under 4.5:1 by design). */
-    --faint: var(--foreground-disabled);
+    /** Text tiers, all AA on every surface: high · medium · low · plus disabled (exempt) and link. */
+    --foreground: var(--neutral-12);
+    --foreground-heading: var(--neutral-12);
+    --muted-foreground: var(--neutral-11);
+    --faint: var(--neutral-10);
+    --disabled: var(--neutral-8);
+    --link: var(--violet-11);
 
-    --accent: var(--background-elevated);
-    --accent-foreground: var(--foreground-base);
-    /** Selected row, active inspector target, checked menu item — a faint brand wash, never a ring. */
-    --selected: var(--color-brand-100);
-    /** Accent text: links, active-tab text, accent icons. `text-primary` is never used for text. */
-    --link: var(--color-brand-700);
-
-    --destructive: var(--danger-h);
-    --destructive-foreground: 0 0% 100%;
-
-    /** Status accents — expose every semantic tone with a paired foreground so callers can render
-     * tone backgrounds without re-deriving readable text colour. `--destructive` stays as a
-     * shadcn-compat alias; new code uses `--danger` / `text-danger`. */
-    --success: var(--success-h);
-    --success-foreground: 0 0% 100%;
-    --warning: var(--warning-h);
-    --warning-foreground: 0 0% 100%;
-    --danger: var(--danger-h);
-    --danger-foreground: 0 0% 100%;
-    --info: var(--info-h);
-    --info-foreground: 0 0% 100%;
-
-    /** Hairline for every divider and card edge; field strokes (`--input`) one step firmer. */
-    --border: var(--color-gray-200);
-    --input: 246 15% 86.7%;
-    /** Raayti Purple: 4.3:1 against both canvases. */
-    --ring: var(--color-brand-500);
-
-    /** One brand series, a grey comparison (dashed), then stacked series on the brand ramp. */
-    --chart-1: var(--color-brand-500);
-    --chart-2: var(--color-gray-400);
-    --chart-3: var(--color-brand-300);
-    --chart-4: var(--color-brand-700);
-    --chart-5: var(--color-gray-300);
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --dialog-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
 
     /**
-     * Order-status hues for the orders-by-status donut — the dataviz reference palette, chosen by
-     * meaning (done = green, in progress = blue, awaiting payment = amber, refunded = violet,
-     * paused = aqua, failed = red, cancelled / draft = neutrals) and validated for CVD and
-     * normal-vision separation against the chart's fixed slice order, per mode.
+     * Status tones (§2.4.5). The bare tone is step 11 (text, the 6px dot, icons, an invalid border);
+     * `-subtle` 3, `-border` 6, `-solid` 9, `-solid-hover` 10, `-emphasis` 12, `-foreground` the text on the solid.
      */
-    --chart-status-completed: #008a17;
-    --chart-status-processing: #257de0;
-    --chart-status-pending: #f2a600;
-    --chart-status-refunded: #6a4ce2;
-    --chart-status-on-hold: #00b894;
-    --chart-status-failed: #ec4647;
-    --chart-status-cancelled: #8b919a;
-    --chart-status-draft: #c4c8cf;
+    --success: var(--success-11);
+    --success-subtle: var(--success-3);
+    --success-border: var(--success-6);
+    --success-solid: var(--success-9);
+    --success-solid-hover: var(--success-10);
+    --success-emphasis: var(--success-12);
+    --success-foreground: var(--on-solid);
+    --warning: var(--warning-11);
+    --warning-subtle: var(--warning-3);
+    --warning-border: var(--warning-6);
+    --warning-solid: var(--warning-9);
+    --warning-solid-hover: var(--warning-10);
+    --warning-emphasis: var(--warning-12);
+    --warning-foreground: var(--on-solid-ink);
+    --danger: var(--danger-11);
+    --danger-subtle: var(--danger-3);
+    --danger-border: var(--danger-6);
+    --danger-solid: var(--danger-9);
+    --danger-solid-hover: var(--danger-10);
+    --danger-emphasis: var(--danger-12);
+    --danger-foreground: var(--on-solid);
+    --info: var(--info-11);
+    --info-subtle: var(--info-3);
+    --info-border: var(--info-6);
+    --info-solid: var(--info-9);
+    --info-solid-hover: var(--info-10);
+    --info-emphasis: var(--info-12);
+    --info-foreground: var(--on-solid);
 
-    /**
-     * Audience report series, by entity (never by rank): device mobile / desktop / tablet are the
-     * dataviz reference slots 1–3 (all-pairs validated, CVD ΔE ≥ 12.6), member / guest and new /
-     * returning the violet–yellow and green–magenta pairs. Validated on the card surface per mode;
-     * the light-mode orange, aqua, yellow and magenta sit under 3:1, so every chart ships direct
-     * labels and a table view.
-     */
-    --chart-device-mobile: #257de0;
-    --chart-device-desktop: #f47230;
-    --chart-device-tablet: #00b894;
-    --chart-audience-member: #6a4ce2;
-    --chart-audience-guest: #f2a600;
-    --chart-visitor-new: #008a17;
-    --chart-visitor-returning: #ee7fac;
-    /** Ink for a label set inside one of these fills: white in both modes (dataviz palette rule). */
-    --chart-ink-on-fill: #ffffff;
-
-    /**
-     * Web Vitals ratings (Audience → Speed): the dataviz status palette — good, warning (needs
-     * improvement), critical (poor) — the same steps in both modes. Distinct from every series
-     * colour above, and always shipped with an icon + word (the light-mode amber is under 3:1).
-     */
-    --chart-vital-good: #0aac23;
-    --chart-vital-ni: #fbb315;
-    --chart-vital-poor: #dc3c3d;
-
-    /** The sidebar is the greyest plane (the inverted-L frame); its active item is neutral, never violet. */
-    --sidebar: 249 28% 95.1%;
-    --sidebar-foreground: var(--color-gray-600);
-    /** The logo-mark tile: Raayti Purple. */
-    --sidebar-primary: var(--color-brand-500);
+    /** Sidebar (§2.4.6): inactive labels N11, a white active pill, the Raayti Purple mark tile, N7 shell lines. */
+    --sidebar-foreground: var(--neutral-11);
+    --sidebar-accent: 0 0% 100%;
+    --sidebar-accent-foreground: var(--neutral-12);
+    --sidebar-chip: var(--neutral-6);
+    --sidebar-primary: var(--brand-purple);
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: var(--color-gray-150);
-    --sidebar-accent-foreground: var(--foreground-heading);
-    --sidebar-border: var(--color-gray-200);
-    --sidebar-ring: var(--color-brand-500);
+    --sidebar-border: var(--neutral-7);
+    --sidebar-ring: var(--ring);
+
+    /**
+     * Charts (§2.6). Categorical slots in a fixed order, never cycled; slot 1 is the brand violet.
+     * Validated for CVD and normal-vision separation and 3:1 against the card in both themes.
+     */
+    --chart-1: var(--violet-9);
+    --chart-2: 170 100% 30%;
+    --chart-3: 34 95% 42%;
+    --chart-4: 330 68% 50%;
+    --chart-5: 205 85% 44%;
+    --chart-6: 140 55% 34%;
+    --chart-7: 285 55% 45%;
+    --chart-8: 18 85% 50%;
+    /** The previous-period series (always dashed) and the donut's folded «سایر» slice. */
+    --chart-comparison: var(--neutral-8);
+    --chart-other: var(--neutral-8);
+    /** Sequential ramp for magnitude and heatmaps, light → dark. */
+    --chart-seq-1: var(--violet-7);
+    --chart-seq-2: var(--violet-8);
+    --chart-seq-3: var(--violet-9);
+    --chart-seq-4: var(--violet-11);
+    --chart-seq-5: var(--violet-12);
+
+    /** Order-status donut: the colour follows the status (slice order lives in `OrdersByStatusChart`). */
+    --chart-status-completed: var(--chart-6);
+    --chart-status-processing: var(--chart-5);
+    --chart-status-pending: var(--chart-3);
+    --chart-status-cancelled: var(--neutral-10);
+    --chart-status-failed: var(--danger-9);
+    --chart-status-on-hold: var(--chart-2);
+    --chart-status-refunded: var(--chart-7);
+    --chart-status-draft: var(--chart-other);
+
+    /** Meaning palettes for the audience report, by entity, never by rank. */
+    --chart-device-mobile: var(--chart-1);
+    --chart-device-desktop: var(--chart-2);
+    --chart-device-tablet: var(--chart-3);
+    --chart-audience-member: var(--chart-1);
+    --chart-audience-guest: var(--chart-2);
+    --chart-visitor-new: var(--chart-1);
+    --chart-visitor-returning: var(--chart-2);
+    /** Web Vitals ratings: good, needs improvement, poor. */
+    --chart-vital-good: var(--chart-6);
+    --chart-vital-ni: var(--chart-3);
+    --chart-vital-poor: var(--danger-9);
 }
 
 :root {
     @variant theme-dark {
-        /**
-         * Dark elevation ladder — each step a small, even lightness lift with a matching hairline:
-         *
-         *   sidebar  #0B0A14 (Ink)  →  canvas  #121119  →  card  #17161E  →  popover / menu  #1C1B24
-         *   →  dialog / sheet / palette  #201F28
-         *
-         * Form fields paint a translucent white `--field` so they lift a step off any surface
-         * instead of punching a near-black hole into cards and dialogs.
-         */
-        --background-base: var(--color-gray-75);
-        --background-layer-1: var(--color-gray-100);
-        --background-layer-2: var(--color-gray-150);
-        --background-subdued: var(--color-gray-150);
-        --background-elevated: var(--color-gray-200);
+        --background: var(--neutral-2);
+        --sidebar: var(--neutral-1);
+        --card: var(--neutral-3);
+        --popover: var(--neutral-4);
+        --dialog: var(--neutral-4);
+        --field: var(--neutral-3);
+        --inset: var(--neutral-2);
+        --muted: var(--neutral-5);
 
-        --foreground-base: var(--color-gray-800);
-        --foreground-subdued: var(--color-gray-500);
-        --foreground-disabled: var(--color-gray-400);
-        --foreground-heading: var(--color-gray-900);
+        --accent: 0 0% 100% / 0.06;
+        --pressed: 0 0% 100% / 0.1;
+        --secondary: var(--neutral-5);
+        --secondary-hover: var(--neutral-6);
+        /** Fills darken on hover in dark too (V8 = light V10), so white text keeps 6.39:1. */
+        --primary-hover: var(--violet-8);
 
-        --background: var(--background-base);
-        --foreground: var(--foreground-base);
-        --card: var(--background-layer-1);
-        --card-foreground: var(--foreground-base);
-        --popover: var(--background-layer-2);
-        --popover-foreground: var(--foreground-base);
-        --dialog: 247 13% 13.9%;
-        --dialog-foreground: var(--foreground-base);
-        --field: 0 0% 100% / 0.035;
+        --border-subtle: var(--neutral-5);
+        /** The brighter violet, so the outline still reads 3:1 on the popover. */
+        --ring: var(--violet-10);
 
-        /** The same #6F50F5 fill with white text in both themes (5.07:1). */
-        --primary: var(--color-brand-600);
-        --primary-foreground: 0 0% 100%;
+        --sidebar-accent: var(--neutral-4);
+        --sidebar-border: var(--neutral-5);
 
-        --secondary: var(--color-gray-200);
-        --secondary-foreground: var(--foreground-base);
-        --secondary-hover: var(--color-gray-300);
-
-        --muted: var(--background-subdued);
-        --muted-foreground: var(--foreground-subdued);
-        --faint: var(--foreground-disabled);
-
-        --accent: var(--background-elevated);
-        --accent-foreground: var(--foreground-base);
-        --selected: var(--color-brand-100);
-        /** Violet #9B7BFF: 5.96:1 on the dark canvas (#6F50F5 text would be 3.7:1). */
-        --link: var(--color-brand-400);
-
-        --destructive: var(--danger-h);
-        --destructive-foreground: var(--color-gray-50);
-
-        /** Every tone is a light step in dark mode, so every solid tone fill takes near-black text. */
-        --success: var(--success-h);
-        --success-foreground: var(--color-gray-50);
-        --warning: var(--warning-h);
-        --warning-foreground: var(--color-gray-50);
-        --danger: var(--danger-h);
-        --danger-foreground: var(--color-gray-50);
-        --info: var(--info-h);
-        --info-foreground: var(--color-gray-50);
-
-        /** Hairlines: quiet but present; field strokes one step firmer. */
-        --border: 246 12% 16.5%;
-        --input: 245 11% 20.2%;
-        --ring: var(--color-brand-500);
-
-        /**
-         * Series on the dark card. The spec names brand-200 for series 4, but the dark override makes
-         * that step a near-black wash, so series 4 takes Violet (brand-400) instead.
-         */
-        --chart-1: var(--color-brand-500);
-        --chart-2: var(--color-gray-400);
-        --chart-3: var(--color-brand-300);
-        --chart-4: var(--color-brand-400);
-        --chart-5: var(--color-gray-300);
-
-        --chart-status-completed: #0aac23;
-        --chart-status-processing: #338ced;
-        --chart-status-pending: #d28e05;
-        --chart-status-refunded: #9887ef;
-        --chart-status-on-hold: #00a690;
-        --chart-status-failed: #eb6263;
-        --chart-status-cancelled: #989da6;
-        --chart-status-draft: #646973;
-
-        --chart-device-mobile: #338ced;
-        --chart-device-desktop: #e76624;
-        --chart-device-tablet: #00a888;
-        --chart-audience-member: #9887ef;
-        --chart-audience-guest: #d28e05;
-        --chart-visitor-new: #0aac23;
-        --chart-visitor-returning: #e24d8b;
-
-        /** The sidebar is the darkest plane (Ink, the app frame); its active item lifts one step. */
-        --sidebar: var(--color-gray-50);
-        --sidebar-foreground: var(--color-gray-600);
-        --sidebar-primary: var(--color-brand-500);
-        --sidebar-primary-foreground: 0 0% 100%;
-        --sidebar-accent: var(--color-gray-150);
-        --sidebar-accent-foreground: var(--foreground-heading);
-        --sidebar-border: 246 12% 13%;
-        --sidebar-ring: var(--color-brand-500);
+        --chart-1: var(--violet-10);
+        --chart-2: 174 70% 40%;
+        --chart-3: 36 85% 45%;
+        --chart-4: 330 72% 62%;
+        --chart-5: 205 80% 55%;
+        --chart-6: 140 48% 44%;
+        --chart-7: 285 55% 64%;
+        --chart-8: 20 85% 58%;
+        --chart-seq-1: var(--violet-7);
+        --chart-seq-2: var(--violet-9);
+        --chart-seq-3: var(--violet-10);
+        --chart-seq-4: var(--violet-11);
+        --chart-seq-5: var(--violet-12);
     }
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Tailwind v4 theme map                                                       */
+/*  Tailwind v4 theme map (§2.4.8)                                              */
 /* -------------------------------------------------------------------------- */
 @theme inline {
     --radius-sm: calc(var(--radius) - 4px);
@@ -415,6 +388,7 @@
 
     --color-background: hsl(var(--background));
     --color-foreground: hsl(var(--foreground));
+    --color-foreground-heading: hsl(var(--foreground-heading));
     --color-card: hsl(var(--card));
     --color-card-foreground: hsl(var(--card-foreground));
     --color-popover: hsl(var(--popover));
@@ -422,46 +396,83 @@
     --color-dialog: hsl(var(--dialog));
     --color-dialog-foreground: hsl(var(--dialog-foreground));
     --color-field: hsl(var(--field));
-    --color-primary: hsl(var(--primary));
-    --color-primary-foreground: hsl(var(--primary-foreground));
-    --color-secondary: hsl(var(--secondary));
-    --color-secondary-foreground: hsl(var(--secondary-foreground));
+    --color-inset: hsl(var(--inset));
     --color-muted: hsl(var(--muted));
     --color-muted-foreground: hsl(var(--muted-foreground));
+    --color-faint: hsl(var(--faint));
+    --color-disabled: hsl(var(--disabled));
+    --color-link: hsl(var(--link));
+
+    --color-primary: hsl(var(--primary));
+    --color-primary-hover: hsl(var(--primary-hover));
+    --color-primary-foreground: hsl(var(--primary-foreground));
+    --color-secondary: hsl(var(--secondary));
+    --color-secondary-hover: hsl(var(--secondary-hover));
+    --color-secondary-foreground: hsl(var(--secondary-foreground));
     --color-accent: hsl(var(--accent));
     --color-accent-foreground: hsl(var(--accent-foreground));
-    --color-secondary-hover: hsl(var(--secondary-hover));
+    --color-pressed: hsl(var(--pressed));
     --color-selected: hsl(var(--selected));
-    --color-link: hsl(var(--link));
-    --color-faint: hsl(var(--faint));
-    --color-foreground-heading: hsl(var(--foreground-heading));
-    --color-destructive: hsl(var(--destructive));
-    --color-destructive-foreground: hsl(var(--destructive-foreground));
-    /**
-     * Tone tokens reference the `-h` palette layer directly. Going through the bare `--success`
-     * / `--warning` / … middleman trips Tailwind v4's `@theme inline` resolver — it follows the
-     * chain to the raw HSL components and strips the outer `hsl(...)` wrap, leaving
-     * `--color-success: 152 64% 38%` (invalid CSS color) and refusing to emit `.bg-success` /
-     * `.text-success` / `.ring-success` utilities. Skipping the middleman keeps the expression
-     * `hsl(var(--success-h))` intact so the browser resolves it at runtime and dark-mode overrides
-     * of `--success-h` still cascade.
-     */
-    --color-success: hsl(var(--success-h));
-    --color-success-foreground: hsl(var(--success-foreground-h));
-    --color-warning: hsl(var(--warning-h));
-    --color-warning-foreground: hsl(var(--warning-foreground-h));
-    --color-danger: hsl(var(--danger-h));
-    --color-danger-foreground: hsl(var(--danger-foreground-h));
-    --color-info: hsl(var(--info-h));
-    --color-info-foreground: hsl(var(--info-foreground-h));
+    --color-selected-hover: hsl(var(--selected-hover));
+    --color-selected-border: hsl(var(--selected-border));
+
+    --color-border-subtle: hsl(var(--border-subtle));
     --color-border: hsl(var(--border));
+    --color-border-strong: hsl(var(--border-strong));
     --color-input: hsl(var(--input));
+    --color-input-hover: hsl(var(--input-hover));
     --color-ring: hsl(var(--ring));
+
+    /**
+     * Tone keys reference the palette step directly. Going through the same-named semantic middleman
+     * (`--success`) trips Tailwind v4's `@theme inline` resolver: it follows the chain to the raw HSL
+     * components and strips the `hsl(...)` wrap, leaving an invalid colour and no `.bg-success`
+     * utility. The semantic `--success` aliases stay for `hsl(var(--success))` in chart code.
+     */
+    --color-success: hsl(var(--success-11));
+    --color-success-subtle: hsl(var(--success-3));
+    --color-success-border: hsl(var(--success-6));
+    --color-success-solid: hsl(var(--success-9));
+    --color-success-solid-hover: hsl(var(--success-10));
+    --color-success-emphasis: hsl(var(--success-12));
+    --color-success-foreground: hsl(var(--on-solid));
+    --color-warning: hsl(var(--warning-11));
+    --color-warning-subtle: hsl(var(--warning-3));
+    --color-warning-border: hsl(var(--warning-6));
+    --color-warning-solid: hsl(var(--warning-9));
+    --color-warning-solid-hover: hsl(var(--warning-10));
+    --color-warning-emphasis: hsl(var(--warning-12));
+    --color-warning-foreground: hsl(var(--on-solid-ink));
+    --color-danger: hsl(var(--danger-11));
+    --color-danger-subtle: hsl(var(--danger-3));
+    --color-danger-border: hsl(var(--danger-6));
+    --color-danger-solid: hsl(var(--danger-9));
+    --color-danger-solid-hover: hsl(var(--danger-10));
+    --color-danger-emphasis: hsl(var(--danger-12));
+    --color-danger-foreground: hsl(var(--on-solid));
+    --color-info: hsl(var(--info-11));
+    --color-info-subtle: hsl(var(--info-3));
+    --color-info-border: hsl(var(--info-6));
+    --color-info-solid: hsl(var(--info-9));
+    --color-info-solid-hover: hsl(var(--info-10));
+    --color-info-emphasis: hsl(var(--info-12));
+    --color-info-foreground: hsl(var(--on-solid));
+
     --color-chart-1: hsl(var(--chart-1));
     --color-chart-2: hsl(var(--chart-2));
     --color-chart-3: hsl(var(--chart-3));
     --color-chart-4: hsl(var(--chart-4));
     --color-chart-5: hsl(var(--chart-5));
+    --color-chart-6: hsl(var(--chart-6));
+    --color-chart-7: hsl(var(--chart-7));
+    --color-chart-8: hsl(var(--chart-8));
+    --color-chart-comparison: hsl(var(--chart-comparison));
+    --color-chart-other: hsl(var(--chart-other));
+    --color-chart-seq-1: hsl(var(--chart-seq-1));
+    --color-chart-seq-2: hsl(var(--chart-seq-2));
+    --color-chart-seq-3: hsl(var(--chart-seq-3));
+    --color-chart-seq-4: hsl(var(--chart-seq-4));
+    --color-chart-seq-5: hsl(var(--chart-seq-5));
 
     --color-sidebar: hsl(var(--sidebar));
     --color-sidebar-foreground: hsl(var(--sidebar-foreground));
@@ -469,6 +480,7 @@
     --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
     --color-sidebar-accent: hsl(var(--sidebar-accent));
     --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+    --color-sidebar-chip: hsl(var(--sidebar-chip));
     --color-sidebar-border: hsl(var(--sidebar-border));
     --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
@@ -487,11 +499,12 @@
 /* -------------------------------------------------------------------------- */
 :root {
     /** Scrim behind sheets and dialogs. Deliberately mellow — it separates layers, it doesn't black out the page. */
-    --overlay: 246 33% 6% / 0.25;
+    --overlay: 250 24% 10% / 0.25;
 
-    /** Only floating and modal surfaces cast a shadow; cards, tables, buttons and inputs have none. */
-    --shadow-popover-value: 0 1px 4px -1px hsl(246 33% 6% / 0.09), 0 4px 16px -4px hsl(246 33% 6% / 0.1);
-    --shadow-modal-value: 0 2px 6px hsl(246 33% 6% / 0.06), 0 16px 40px -8px hsl(246 33% 6% / 0.18);
+    /** Elevation (§2.4.7, §4.2): cards a soft 1px drop, floating surfaces stronger. Buttons and inputs carry none. */
+    --shadow-xs-value: 0 1px 2px hsl(250 30% 15% / 0.06);
+    --shadow-popover-value: 0 4px 12px -2px hsl(250 30% 15% / 0.1), 0 2px 4px -2px hsl(250 30% 15% / 0.06);
+    --shadow-modal-value: 0 16px 40px -8px hsl(250 30% 15% / 0.18), 0 4px 8px -4px hsl(250 30% 15% / 0.08);
 
     --duration-fast: 100ms;
     --duration-quick: 150ms;
@@ -508,19 +521,18 @@
 
 :root {
     @variant theme-dark {
-        /**
-         * Dark scrim and shadows. Shadows barely read on near-black, so floating surfaces lean on
-         * their lighter fill + hairline for separation; the shadow only adds depth at the edges.
-         */
-        --overlay: 246 33% 3% / 0.55;
+        /** In dark a shadow never separates anything (the ladder and the edges do); `shadow-xs` is a top highlight. */
+        --overlay: 250 16% 3% / 0.55;
 
-        --shadow-popover-value: 0 1px 2px hsl(246 33% 2% / 0.4), 0 8px 24px -6px hsl(246 33% 2% / 0.55);
-        --shadow-modal-value: 0 2px 8px hsl(246 33% 2% / 0.45), 0 24px 56px -12px hsl(246 33% 2% / 0.7);
+        --shadow-xs-value: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+        --shadow-popover-value: 0 8px 24px -4px hsl(0 0% 0% / 0.45), inset 0 1px 0 hsl(0 0% 100% / 0.04);
+        --shadow-modal-value: 0 24px 48px -12px hsl(0 0% 0% / 0.6), inset 0 1px 0 hsl(0 0% 100% / 0.05);
     }
 }
 
 @theme inline {
     --color-overlay: hsl(var(--overlay));
+    --shadow-xs: var(--shadow-xs-value);
     --shadow-popover: var(--shadow-popover-value);
     --shadow-modal: var(--shadow-modal-value);
 }
@@ -629,11 +641,11 @@ html:not([lang="fa"]) {
  * Slim scrollbar styling applied via opt-in `.custom-scrollbar` class. Used by surfaces where we
  * need a *real* native scrollbar (e.g. tables with sticky `<th>` cells that don't play nicely
  * with virtualized scroll viewports) but still want the visual language of our `<ScrollArea>`
- * primitive — same 8px width, same translucent thumb that fades toward stronger on hover.
+ * primitive — same 8px width, an N7 thumb (`--border-strong`) that firms to N8 (`--input`) on hover.
  */
 .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--foreground) / 0.25) transparent;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
 }
 .custom-scrollbar::-webkit-scrollbar {
     width: 8px;
@@ -643,13 +655,13 @@ html:not([lang="fa"]) {
     background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--foreground) / 0.25);
+    background-color: hsl(var(--border-strong));
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--foreground) / 0.4);
+    background-color: hsl(var(--input));
 }
 .custom-scrollbar::-webkit-scrollbar-corner {
     background: transparent;
@@ -720,14 +732,14 @@ html:not([lang="fa"]) {
 /*  base in both themes so the sweep stays visible on light and dark surfaces.   */
 /* -------------------------------------------------------------------------- */
 :root {
-    --skeleton-base: hsl(var(--color-gray-150));
-    --skeleton-highlight: hsl(var(--color-gray-50));
+    --skeleton-base: hsl(var(--neutral-4));
+    --skeleton-highlight: hsl(var(--neutral-2));
 }
 :root {
     @variant theme-dark {
-        /** One step above the card (and the shimmer one more), so placeholders read on cards and canvas alike. */
-        --skeleton-base: hsl(247 13% 14.5%);
-        --skeleton-highlight: hsl(247 12% 19%);
+        /** N5 base with an N6 sweep, so placeholders read on cards and canvas alike. */
+        --skeleton-base: hsl(var(--neutral-5));
+        --skeleton-highlight: hsl(var(--neutral-6));
     }
 }
 
@@ -762,7 +774,7 @@ html:not([lang="fa"]) {
  */
 @layer base {
     :root {
-        scrollbar-color: hsl(var(--foreground) / 0.22) transparent;
+        scrollbar-color: hsl(var(--border-strong)) transparent;
     }
     * {
         scrollbar-width: thin;

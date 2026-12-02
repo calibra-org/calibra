@@ -159,7 +159,7 @@ interface TabStripProps {
 
 function TabStrip({ value, onChange, labels }: TabStripProps) {
     return (
-        <div className="inline-flex w-full items-center rounded-md border border-border/60 bg-muted/40 p-0.5" role="tablist">
+        <div className="inline-flex w-full items-center rounded-md border border-border-subtle bg-inset p-0.5" role="tablist">
             <TabButton active={value === "all"} onClick={() => onChange("all")}>
                 {labels.all}
             </TabButton>
@@ -179,7 +179,9 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
             onClick={onClick}
             className={cn(
                 "inline-flex h-7 flex-1 items-center justify-center rounded px-2 font-medium text-meta transition-colors",
-                active ? "bg-background text-foreground dark:bg-accent" : "text-muted-foreground hover:text-foreground",
+                active
+                    ? "bg-card text-foreground shadow-xs dark:bg-secondary-hover"
+                    : "text-muted-foreground hover:text-foreground",
             )}
         >
             {children}

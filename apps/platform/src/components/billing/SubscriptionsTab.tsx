@@ -68,7 +68,7 @@ export function SubscriptionsTab() {
     return (
         <div className={`flex flex-col gap-4 ${fillGrowClass}`}>
             {meta && meta.auto_invoice_off > 0 && !dismissed && !review ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info/30 bg-info/8 px-4 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info-border bg-info-subtle px-4 py-2.5 text-sm">
                     <Info className="size-4 text-info" aria-hidden="true" />
                     <span>{t("backfillBanner", { count: meta.auto_invoice_off })}</span>
                     <Button size="sm" variant="outline" onClick={() => void setUrl({ review: true, stab: null, spage: null })}>
@@ -141,7 +141,7 @@ export function SubscriptionsTab() {
                                           </TableRow>
                                       ))
                                     : rows.map((row) => (
-                                          <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
+                                          <TableRow key={row.id} className="transition-colors hover:bg-accent">
                                               <TableCell>
                                                   <ShopNameCell
                                                       id={row.tenant.id}

@@ -119,10 +119,10 @@ export const MapSvg = memo(function MapSvg({
             }
 
             if (bg !== null) {
-                label.setAttribute("fill", contrastTextColor(bg));
+                label.setAttribute("fill", contrastTextColor(bg, palette.inks));
             }
         }
-    }, [fillForCode, palette.sea, locale]);
+    }, [fillForCode, palette.sea, palette.inks, locale]);
 
     return (
         <svg
@@ -130,7 +130,7 @@ export const MapSvg = memo(function MapSvg({
             viewBox={IRAN_COUNTRY_VIEWBOX}
             role="img"
             aria-label="Iran provinces"
-            className="h-auto w-full"
+            className="h-auto w-full text-foreground"
             onPointerMove={onPointerMove}
             onPointerLeave={() => onHoverChange(null)}
         >
@@ -143,6 +143,7 @@ export const MapSvg = memo(function MapSvg({
                         key={province.code}
                         province={province}
                         fill={dimmed ? palette.zero : fillForCode(province.code)}
+                        edge={palette.edge}
                         isHovered={hoveredCode === province.code}
                         dimmed={dimmed}
                         reduce={reduce === true}
@@ -187,6 +188,8 @@ const ACTIVE_STYLE = { cursor: "pointer" };
 interface ProvincePathProps {
     province: IranProvincePath;
     fill: string;
+    /** The gap colour between regions (the card colour). */
+    edge: string;
     isHovered: boolean;
     dimmed: boolean;
     reduce: boolean;
@@ -202,6 +205,7 @@ interface ProvincePathProps {
 const ProvincePath = memo(function ProvincePath({
     province,
     fill,
+    edge,
     isHovered,
     dimmed,
     reduce,
@@ -214,7 +218,7 @@ const ProvincePath = memo(function ProvincePath({
             d={province.path}
             data-region-code={province.code}
             data-region-name={province.fa}
-            stroke="white"
+            stroke={edge}
             strokeWidth={isHovered ? 1.5 : 0.6}
             animate={{
                 fill,

@@ -12,7 +12,7 @@ export { DataTableRowActions } from "./data-table-row-actions";
 export { DataTableSkeleton } from "./data-table-skeleton";
 export { ActiveFilterChips, DataTableToolbar } from "./data-table-toolbar";
 export { DataTableViewOptions } from "./data-table-view-options";
-export { DENSITY_CLASSES } from "./types";
+export { DENSITY_CLASSES, ROW_HEIGHTS, tableRowLines } from "./types";
 export { type UseColumnStateOptions, useColumnState } from "./use-column-state";
 export { DEFAULT_LIMIT_OPTIONS, emptyPaginationMeta, parseSort, serializeSort } from "./use-data-table";
 export { isAllVisibleSelected, useSelectionState } from "./use-selection-state";
@@ -25,7 +25,9 @@ export type {
     BulkActionsRenderer,
     CardRenderer,
     ColumnDef,
+    DataGridColumnMeta,
     DataTableDensity,
+    DataTableRowLines,
     DateFacetDef,
     FacetedFilterDef,
     PaginationMeta,

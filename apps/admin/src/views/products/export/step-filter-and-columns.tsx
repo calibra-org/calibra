@@ -150,7 +150,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
 
     return (
         <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card p-5 text-card-foreground">
+            <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 className="font-semibold text-heading">{t("title")}</h2>
@@ -185,12 +185,10 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
             </div>
 
             {error !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-ui">
-                    {error}
-                </div>
+                <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-danger text-ui">{error}</div>
             ) : null}
 
-            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
+            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card shadow-xs p-4 text-card-foreground">
                 <Button
                     variant="primary"
                     onClick={handleContinue}
@@ -221,7 +219,7 @@ interface MatchCountProps {
 function MatchCount({ count, loading, fmt }: MatchCountProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.matchCount");
     return (
-        <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-ui">
+        <div className="flex items-center gap-2 rounded-md border bg-inset px-3 py-2 text-ui">
             {loading ? (
                 <Spinner className="text-muted-foreground" />
             ) : (
@@ -260,7 +258,7 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
         },
     ];
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Filter className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{tBase("scopeTitle")}</h3>
@@ -278,7 +276,7 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
                         }}
                         className={cn(
                             "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-ui transition-colors",
-                            state.scope === opt.id ? "border-ring bg-selected" : "enabled:hover:bg-accent/60",
+                            state.scope === opt.id ? "border-ring bg-selected" : "enabled:hover:bg-accent",
                             opt.disabled && "cursor-not-allowed",
                         )}
                     >
@@ -306,7 +304,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
     const locale = useLocale() as Locale;
 
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Sliders className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{t("title")}</h3>
@@ -454,7 +452,7 @@ function BoolFilterRow({
 }): React.JSX.Element {
     const id = `bool-filter-${label.replace(/\s+/g, "-")}`;
     return (
-        <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3 text-ui hover:bg-muted/50">
+        <div className="flex items-center gap-3 rounded-md border bg-inset p-3 text-ui hover:bg-accent">
             <Checkbox id={id} checked={checked} onCheckedChange={(v) => onCheckedChange(v === true)} />
             <Label htmlFor={id} className="cursor-pointer">
                 {label}
@@ -546,7 +544,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
     };
 
     return (
-        <section className="rounded-lg border bg-card p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <FileDown className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{t("title")}</h3>
@@ -570,7 +568,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                         onDragStart={() => handleDragStart(idx)}
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={() => handleDrop(idx)}
-                        className="flex items-center gap-2 rounded-md bg-muted/50 p-2 text-ui"
+                        className="flex items-center gap-2 rounded-md bg-inset p-2 text-ui"
                     >
                         <GripVertical className="size-3.5 cursor-grab text-muted-foreground" aria-hidden />
                         <span className="flex-1 truncate">{safeFieldLabel(tField, key)}</span>
@@ -630,7 +628,7 @@ function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): Re
     /** Delimiter + encoding only shape CSV bytes; XLSX and JSON ignore them, so they're hidden. */
     const fileFormat = format.format ?? "csv";
     return (
-        <section className="rounded-lg border bg-card text-card-foreground">
+        <section className="rounded-lg border bg-card shadow-xs text-card-foreground">
             <button
                 type="button"
                 onClick={() => onToggle(!open)}
@@ -756,7 +754,7 @@ function SelectRow({
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
                         "h-8 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-ui outline-none",
-                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                        "hover:border-input-hover focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     )}
                 >
                     {options.map((o) => (

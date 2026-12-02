@@ -55,10 +55,10 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
 
     const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric, palette.zero);
+        if (!data) return buildHeatmapScale([], metric, palette);
         const values = data.rows.map((r) => metricValue(r, metric));
-        return buildHeatmapScale(values, metric, palette.zero);
-    }, [data, metric, palette.zero]);
+        return buildHeatmapScale(values, metric, palette);
+    }, [data, metric, palette]);
 
     /**
      * Stable per data/metric: it is the only dependency of `MapSvg`'s label-contrast pass
@@ -204,7 +204,7 @@ const TopProvinceList = memo(function TopProvinceList({
     const max = Math.max(...rows.map((r) => metricValue(r, metric)), 1);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card shadow-xs">
             <ScrollArea className="h-full">
                 <motion.ul className="flex flex-col gap-2 p-3" variants={listVariants} initial="hidden" animate="show">
                     {rows.map((row) => {

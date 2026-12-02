@@ -18,6 +18,7 @@ import {
 } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
@@ -83,11 +84,15 @@ export function ImportHistory(): React.JSX.Element {
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : rows === null || rows.length === 0 ? (
-                <EmptyState icon={HistoryIcon} description={t("empty")} className="rounded-lg border border-border bg-card" />
+                <EmptyState
+                    icon={HistoryIcon}
+                    description={t("empty")}
+                    className="rounded-lg border border-border bg-card shadow-xs"
+                />
             ) : (
                 <>
                     {/** Below `sm` the eight-column table cannot fit, so each import collapses into a stacked card. */}
-                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card sm:hidden">
+                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card shadow-xs sm:hidden">
                         {rows.map((row) => (
                             <li key={row.id} className="flex flex-col gap-2 p-3">
                                 <div className="flex items-start justify-between gap-2">
@@ -112,16 +117,16 @@ export function ImportHistory(): React.JSX.Element {
                                     <CountCell
                                         label={t("col.failed")}
                                         value={fmt(row.failed_count)}
-                                        className={row.failed_count > 0 ? "text-destructive" : undefined}
+                                        className={row.failed_count > 0 ? "text-danger" : undefined}
                                     />
                                 </dl>
                             </li>
                         ))}
                     </ul>
-                    <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
+                    <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-xs sm:block">
                         <table className="w-full text-ui">
                             <thead className="text-meta text-muted-foreground">
-                                <tr className="h-8 border-border border-b">
+                                <tr className={HEAD_ROW_CLASS}>
                                     <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                         {t("col.file")}
                                     </th>
@@ -152,7 +157,7 @@ export function ImportHistory(): React.JSX.Element {
                                 {rows.map((row) => (
                                     <tr
                                         key={row.id}
-                                        className="h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0"
+                                        className="h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
                                     >
                                         <td className="max-w-64 truncate ps-4 pe-3 font-medium">
                                             <Link
@@ -172,7 +177,7 @@ export function ImportHistory(): React.JSX.Element {
                                         <td className="px-3 tabular-nums">{fmt(row.created_count)}</td>
                                         <td className="px-3 tabular-nums">{fmt(row.updated_count)}</td>
                                         <td className="px-3 tabular-nums">{fmt(row.skipped_count)}</td>
-                                        <td className={cn("px-3 py-2 tabular-nums", row.failed_count > 0 && "text-destructive")}>
+                                        <td className={cn("px-3 py-2 tabular-nums", row.failed_count > 0 && "text-danger")}>
                                             {fmt(row.failed_count)}
                                         </td>
                                         <td className="ps-3 pe-4">

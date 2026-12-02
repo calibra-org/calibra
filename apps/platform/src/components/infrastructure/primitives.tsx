@@ -148,10 +148,7 @@ export function SortableTable<T>({
                                         >
                                             {col.header}
                                             <Icon
-                                                className={cn(
-                                                    "size-3.5",
-                                                    active ? "text-foreground" : "text-muted-foreground/40",
-                                                )}
+                                                className={cn("size-3.5", active ? "text-foreground" : "text-faint")}
                                                 aria-hidden="true"
                                             />
                                         </button>

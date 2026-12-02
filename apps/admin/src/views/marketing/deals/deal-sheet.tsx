@@ -86,11 +86,11 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                             format={money.format}
                             locale={locale}
                         />
-                        {tooHigh ? <p className="text-destructive text-meta">{t("priceTooHigh")}</p> : null}
+                        {tooHigh ? <p className="text-danger text-meta">{t("priceTooHigh")}</p> : null}
                     </div>
                     <ScheduleField id="deal-start" label={t("startsAt")} value={start} onChange={setStart} />
                     <ScheduleField id="deal-end" label={t("endsAt")} value={end} invalid={inverted} onChange={setEnd} />
-                    {inverted ? <p className="text-destructive text-meta">{t("invertedWindow")}</p> : null}
+                    {inverted ? <p className="text-danger text-meta">{t("invertedWindow")}</p> : null}
                     <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                         <div className="grid gap-1.5">
                             <Label htmlFor="deal-cap">{t("cap")}</Label>
@@ -161,7 +161,7 @@ export function PricePreview({
             </span>
             <span className="font-medium text-foreground">{price === null ? "—" : format(price)}</span>
             {discount !== null ? (
-                <span className="rounded bg-destructive/10 px-1 font-medium text-destructive">
+                <span className="rounded bg-danger-subtle px-1 font-medium text-danger">
                     {t("discount", { percent: formatNumber(discount, locale) })}
                 </span>
             ) : null}

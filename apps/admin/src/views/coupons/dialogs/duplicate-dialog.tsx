@@ -72,7 +72,7 @@ export function DuplicateCouponDialog({ open, onOpenChange, sourceCoupon, source
                         autoFocus
                     />
                     {blocked && (
-                        <p className="text-destructive text-meta">
+                        <p className="text-danger text-meta">
                             {codeCheck.data?.suggestion
                                 ? t("codeTakenWithSuggestion", { suggestion: codeCheck.data.suggestion })
                                 : t("codeTaken")}

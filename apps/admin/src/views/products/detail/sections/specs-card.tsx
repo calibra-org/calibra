@@ -413,8 +413,8 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
             style={style}
             {...dragAttrs}
             className={cn(
-                "group overflow-hidden rounded-md border border-border bg-background",
-                isDragging && "z-10 opacity-70 ring-2 ring-primary/40",
+                "group overflow-hidden rounded-md border border-border bg-inset",
+                isDragging && "z-10 opacity-70 ring-2 ring-ring",
             )}
         >
             <AttributeRowHeader
@@ -431,7 +431,7 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
                 removeLabel={labels.clear}
             />
             {expanded ? (
-                <div className="flex flex-col gap-3 border-border/60 border-t px-3 pt-2 pb-3">
+                <div className="flex flex-col gap-3 border-border-subtle border-t px-3 pt-2 pb-3">
                     <div className="flex items-center gap-2 text-muted-foreground text-meta">
                         <span>{labels.nameLabel}:</span>
                         <span className="text-foreground">{title}</span>
@@ -470,7 +470,7 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
                         )}
                     />
                     {showPromote ? (
-                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-meta">
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-inset p-2 text-meta">
                             <span className="min-w-0 flex-1 text-muted-foreground">{labels.multiValueWarning}</span>
                             <Button
                                 type="button"
@@ -539,8 +539,8 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
             style={style}
             {...dragAttrs}
             className={cn(
-                "group overflow-hidden rounded-md border border-border bg-background",
-                isDragging && "z-10 opacity-70 ring-2 ring-primary/40",
+                "group overflow-hidden rounded-md border border-border bg-inset",
+                isDragging && "z-10 opacity-70 ring-2 ring-ring",
             )}
         >
             <AttributeRowHeader
@@ -557,7 +557,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                 removeLabel={labels.clear}
             />
             {expanded ? (
-                <div className="flex flex-col gap-3 border-border/60 border-t px-3 pt-2 pb-3">
+                <div className="flex flex-col gap-3 border-border-subtle border-t px-3 pt-2 pb-3">
                     <Controller
                         control={control}
                         name={`customAttributes.${index}.name`}
@@ -620,7 +620,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                         )}
                     />
                     {valueCount >= 2 ? (
-                        <div className="rounded-md border border-border bg-muted/30 p-2 text-muted-foreground text-meta">
+                        <div className="rounded-md border border-border bg-inset p-2 text-muted-foreground text-meta">
                             <span className="text-foreground">{labels.multiValueWarning}</span>
                             <span className="ms-1">{labels.cannotPromote}</span>
                         </div>

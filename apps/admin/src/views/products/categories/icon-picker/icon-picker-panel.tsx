@@ -96,7 +96,7 @@ export function IconPickerPanel({ value, categoryName, locale, onSelect }: IconP
                         autoComplete="off"
                         spellCheck={false}
                         dir={query.length > 0 ? "auto" : undefined}
-                        className="h-9 w-full rounded-md border border-input bg-transparent ps-8 pe-3 text-ui outline-none placeholder:text-start placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                        className="h-9 w-full rounded-md border border-input bg-transparent ps-8 pe-3 text-ui outline-none placeholder:text-start placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring"
                     />
                 </div>
 
@@ -165,7 +165,7 @@ function IconCell({
             className={cn(
                 "grid size-9 cursor-default select-none place-items-center rounded-md text-foreground outline-none",
                 "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                selected && "bg-primary/10 text-link ring-1 ring-primary/40",
+                selected && "bg-selected text-link ring-1 ring-ring",
             )}
         >
             {item === NONE ? (

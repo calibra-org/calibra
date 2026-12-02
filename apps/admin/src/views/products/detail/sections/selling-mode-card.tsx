@@ -135,7 +135,7 @@ export function SellingModeBody({ productId, locale: _locale }: SellingModeBodyP
                     </div>
 
                     {showSwitchNotice ? (
-                        <p className="rounded-md border border-info/30 bg-info/5 p-2 text-info text-meta">
+                        <p className="rounded-md border border-info-border bg-info-subtle p-2 text-info text-meta">
                             {t("switchToVariableNotice")}
                         </p>
                     ) : null}
@@ -219,7 +219,7 @@ function ModeCard({ icon, title, description, example, result, badge, selected, 
             aria-pressed={selected}
             className={cn(
                 "flex flex-col gap-2 rounded-md border p-3 text-start transition-colors",
-                selected ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border hover:border-ring/40",
+                selected ? "border-primary bg-selected ring-2 ring-ring" : "border-border hover:border-border-strong",
                 disabled && "pointer-events-none opacity-50",
             )}
         >
@@ -230,7 +230,7 @@ function ModeCard({ icon, title, description, example, result, badge, selected, 
             </div>
             <p className="text-muted-foreground text-meta">{description}</p>
             {example !== undefined ? (
-                <p className="rounded bg-muted/40 px-2 py-1 text-muted-foreground text-meta">{example}</p>
+                <p className="rounded bg-inset px-2 py-1 text-muted-foreground text-meta">{example}</p>
             ) : null}
             {result !== undefined ? <p className="text-foreground text-meta">{result}</p> : null}
         </button>

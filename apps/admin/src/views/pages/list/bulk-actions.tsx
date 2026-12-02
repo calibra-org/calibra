@@ -40,7 +40,7 @@ const ICONS: Record<PageBulkAction, ComponentType<{ className?: string; "aria-hi
 };
 
 const BAR_BUTTON = "h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background";
-const BAR_DANGER = "h-7 gap-1.5 px-2 text-danger hover:bg-danger/30 hover:text-background";
+const BAR_DANGER = "h-7 gap-1.5 px-2 text-danger-border hover:bg-danger-solid hover:text-danger-foreground dark:text-danger";
 
 interface PageBulkActionsProps {
     selectedIds: ReadonlySet<string>;

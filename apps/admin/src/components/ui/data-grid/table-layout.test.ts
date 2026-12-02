@@ -15,6 +15,7 @@ import {
     serializeLayout,
     type TableLayout,
 } from "./table-layout";
+import { DENSITY_CLASSES, ROW_HEIGHTS, tableRowLines } from "./types";
 
 const COLUMNS = ["select", "name", "sku", "stock", "price", "actions"];
 
@@ -219,5 +220,35 @@ describe("isLayoutCustom", () => {
         ["density", { density: "compact" }],
     ])("is true once %s changes", (_label, patch) => {
         expect(isLayoutCustom({ ...defaultTableLayout(defaults), ...patch }, defaults)).toBe(true);
+    });
+});
+
+describe("row lines", () => {
+    const cols = [{ id: "name", meta: { lines: 2 } }, { id: "status" }, { id: "price", meta: { cellClassName: "text-end" } }];
+
+    it("makes every row two-line when a visible column stacks two lines", () => {
+        expect(tableRowLines(cols)).toBe(2);
+        expect(tableRowLines(cols, { status: false })).toBe(2);
+    });
+
+    it("drops back to one line when the two-line column is hidden or absent", () => {
+        expect(tableRowLines(cols, { name: false })).toBe(1);
+        expect(tableRowLines(cols.slice(1))).toBe(1);
+        expect(tableRowLines([])).toBe(1);
+    });
+
+    it.each([
+        ["compact", 36, 48],
+        ["cozy", 44, 56],
+        ["comfortable", 52, 64],
+    ] as const)("sizes %s rows at %ipx for one line and %ipx for two", (density, one, two) => {
+        expect(ROW_HEIGHTS[density][1]).toBe(one);
+        expect(ROW_HEIGHTS[density][2]).toBe(two);
+    });
+
+    it("gives every density and line count its own row class, and two lines a 40px clamp", () => {
+        const rows = Object.values(DENSITY_CLASSES).flatMap((entry) => [entry.row[1], entry.row[2]]);
+        expect(new Set(rows).size).toBe(rows.length);
+        for (const entry of Object.values(DENSITY_CLASSES)) expect(entry.clamp[2]).toBe("max-h-10");
     });
 });

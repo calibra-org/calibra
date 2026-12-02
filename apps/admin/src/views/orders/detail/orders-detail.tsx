@@ -246,7 +246,7 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
                                 {tGrid("resetOrder")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
+                            <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger-subtle hover:text-danger">
                                 <Trash2 aria-hidden="true" />
                                 {tList("actions.trash")}
                             </DropdownMenuItem>
@@ -303,7 +303,7 @@ function OrderDetailSkeleton() {
             </div>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card shadow-xs p-4">
                         <Skeleton className="h-5 w-32" />
                         {["a", "b", "c"].map((k) => (
                             <div key={k} className="flex items-center gap-3">
@@ -316,7 +316,7 @@ function OrderDetailSkeleton() {
                             </div>
                         ))}
                     </div>
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4">
                         <Skeleton className="h-5 w-24" />
                         {["a", "b", "c", "d"].map((k) => (
                             <div key={k} className="flex items-center justify-between">
@@ -327,11 +327,11 @@ function OrderDetailSkeleton() {
                     </div>
                 </div>
                 <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4">
                         <Skeleton className="h-5 w-20" />
                         <Skeleton className="h-9 w-full" />
                     </div>
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4">
                         <Skeleton className="h-5 w-24" />
                         <div className="flex items-center gap-3">
                             <Skeleton className="size-10 rounded-full" />

@@ -185,7 +185,7 @@ export function ShippingMethodDialog({
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="font-medium text-ui">{modesT(`${mode}.label`)}</span>
                                     <span className="text-muted-foreground text-meta leading-5">{modesT(`${mode}.body`)}</span>
-                                    <span className="text-foreground/80 text-meta">{modesT(`${mode}.fits`)}</span>
+                                    <span className="text-muted-foreground text-meta">{modesT(`${mode}.fits`)}</span>
                                 </span>
                             </RadioCard>
                         ))}
@@ -222,9 +222,7 @@ export function ShippingMethodDialog({
                                     aria-invalid={shown.carrierName === true}
                                     onChange={(e) => patch({ carrierName: e.target.value })}
                                 />
-                                {shown.carrierName ? (
-                                    <p className="text-destructive text-meta">{t("otherNameRequired")}</p>
-                                ) : null}
+                                {shown.carrierName ? <p className="text-danger text-meta">{t("otherNameRequired")}</p> : null}
                             </div>
                         ) : null}
                     </fieldset>
@@ -245,7 +243,7 @@ export function ShippingMethodDialog({
                                     patch({ titleFa: e.target.value });
                                 }}
                             />
-                            {shown.titleFa ? <p className="text-destructive text-meta">{tm("titleRequired")}</p> : null}
+                            {shown.titleFa ? <p className="text-danger text-meta">{tm("titleRequired")}</p> : null}
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor={`${formId}-title-en`}>{t("titleEn")}</Label>
@@ -346,7 +344,7 @@ export function ShippingMethodDialog({
                                         </div>
                                     </div>
                                     {shown.transit ? (
-                                        <p className="text-destructive text-meta">{t("transitRange")}</p>
+                                        <p className="text-danger text-meta">{t("transitRange")}</p>
                                     ) : (
                                         <span className="text-muted-foreground text-meta">{t("transitHelp")}</span>
                                     )}
@@ -403,7 +401,7 @@ function ScheduledNote({
 }) {
     const t = useTranslations("Shipping.editor");
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-dashed bg-inset p-3">
             <p className="flex gap-2 text-ui leading-6">
                 <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
                 {t("scheduledNote")}
@@ -447,11 +445,11 @@ function EstimatePreviewCard({
     return (
         <section
             aria-label={t("previewLegend")}
-            className="flex flex-col gap-2 rounded-lg bg-muted/40 p-3"
+            className="flex flex-col gap-2 rounded-lg bg-inset p-3"
             data-testid="estimate-preview"
         >
             <span className="font-medium text-muted-foreground text-meta">{t("previewLegend")}</span>
-            <div className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-3", busy && "opacity-70")}>
+            <div className={cn("flex items-center gap-3 rounded-lg border bg-card shadow-xs px-3 py-3", busy && "opacity-70")}>
                 <ProviderLogo code={logo} size="xl" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-medium text-ui">{title}</span>

@@ -106,7 +106,7 @@ export function GridContainer({
                 <button
                     type="button"
                     onClick={expandUp}
-                    className="w-full py-2 text-center text-muted-foreground text-xs hover:bg-muted/50"
+                    className="w-full py-2 text-center text-muted-foreground text-xs hover:bg-accent"
                 >
                     {locale === "fa" ? "بارگذاری سال‌های قدیمی‌تر" : "Load earlier years"}
                 </button>
@@ -131,7 +131,7 @@ export function GridContainer({
                 <button
                     type="button"
                     onClick={expandDown}
-                    className="w-full py-2 text-center text-muted-foreground text-xs hover:bg-muted/50"
+                    className="w-full py-2 text-center text-muted-foreground text-xs hover:bg-accent"
                 >
                     {locale === "fa" ? "بارگذاری سال‌های بعدی" : "Load later years"}
                 </button>

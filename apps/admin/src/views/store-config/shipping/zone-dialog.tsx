@@ -157,7 +157,7 @@ export function ZoneDialog({
                             setNameError(null);
                         }}
                     />
-                    {nameError ? <p className="text-destructive text-meta">{nameError}</p> : null}
+                    {nameError ? <p className="text-danger text-meta">{nameError}</p> : null}
                 </div>
 
                 <div className="flex items-start justify-between gap-4">
@@ -187,7 +187,7 @@ export function ZoneDialog({
                             {locations.map((location) => (
                                 <li
                                     key={`${location.type}:${location.code}`}
-                                    className="flex items-center gap-1 rounded-full border bg-muted/40 ps-3 pe-1 text-ui"
+                                    className="flex items-center gap-1 rounded-full border bg-inset ps-3 pe-1 text-ui"
                                 >
                                     <span className="text-muted-foreground text-meta">{typeLabel(location.type)}:</span>
                                     <span dir={location.type === "postcode" ? "ltr" : undefined}>{labelFor(location)}</span>
@@ -245,7 +245,7 @@ export function ZoneDialog({
                                         }
                                     }}
                                 />
-                                {draftError ? <p className="text-destructive text-meta">{draftError}</p> : null}
+                                {draftError ? <p className="text-danger text-meta">{draftError}</p> : null}
                             </div>
                         ) : (
                             <Select value={draftCode} onValueChange={(value) => setDraftCode(String(value))}>

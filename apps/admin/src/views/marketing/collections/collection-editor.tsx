@@ -213,7 +213,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
             />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="flex flex-col gap-4">
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card shadow-xs p-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="collection-title-fa">{t("titleFa")}</Label>
@@ -273,7 +273,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                         </div>
                     </section>
 
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card shadow-xs p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <h2 className="font-semibold text-body">{t("content")}</h2>
                             <SegmentedControl<CollectionType>
@@ -295,11 +295,11 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                 </div>
 
                 <aside className="flex flex-col gap-4">
-                    <section className="grid gap-3 rounded-lg border border-border bg-card p-4">
+                    <section className="grid gap-3 rounded-lg border border-border bg-card shadow-xs p-4">
                         <ToggleRow label={t("public")} hint={t("publicHint")} checked={isPublic} onChange={setIsPublic} />
                         <ToggleRow label={t("home")} hint={t("homeHint")} checked={showOnHome} onChange={setShowOnHome} />
                     </section>
-                    <section className="rounded-lg border border-border bg-card p-4">
+                    <section className="rounded-lg border border-border bg-card shadow-xs p-4">
                         <MediaFieldPreview label={t("image")} value={image} onChange={setImage} aspectClassName="aspect-video" />
                     </section>
                 </aside>
@@ -347,7 +347,7 @@ function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next
                 }
             />
             {items.length === 0 ? (
-                <p className="rounded-md bg-muted/50 px-3 py-6 text-center text-muted-foreground text-ui">{t("noItems")}</p>
+                <p className="rounded-md bg-inset px-3 py-6 text-center text-muted-foreground text-ui">{t("noItems")}</p>
             ) : (
                 <SortableList
                     id="collection-items"
@@ -510,7 +510,7 @@ function RuleBuilder({
                 ))}
             </div>
             <div
-                className="grid gap-3 rounded-md border border-border bg-muted/30 p-3"
+                className="grid gap-3 rounded-md border border-border bg-inset p-3"
                 data-testid="rule-preview"
                 aria-live="polite"
             >

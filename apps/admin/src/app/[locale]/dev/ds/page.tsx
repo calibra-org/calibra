@@ -62,7 +62,7 @@ export default async function DesignSystemOverviewPage({ params }: { params: Pro
                             {primitives.map((p) => (
                                 <li key={p.name}>
                                     <Link href={`/dev/ds/${p.name}` as never} className="block">
-                                        <Card title={p.label} className="h-full transition-colors hover:border-ring/40">
+                                        <Card title={p.label} className="h-full transition-colors hover:border-border-strong">
                                             <p className="text-muted-foreground text-sm">{p.description}</p>
                                             <code className="mt-2 block text-muted-foreground text-xs">{p.importPath}</code>
                                         </Card>

@@ -22,7 +22,7 @@ const BAR: Record<SegmentTone, string> = {
     warning: "bg-warning",
     danger: "bg-danger",
     info: "bg-info",
-    muted: "bg-muted-foreground/45",
+    muted: "bg-border-strong",
 };
 
 /**
@@ -69,7 +69,7 @@ export function DistributionBar({ segments, label }: { segments: Segment[]; labe
                             <span
                                 className={cn(
                                     "min-w-5 rounded px-1 text-center font-medium tabular-nums",
-                                    zero ? "bg-muted text-muted-foreground" : "bg-accent/60 text-foreground",
+                                    zero ? "bg-muted text-muted-foreground" : "bg-secondary-hover text-foreground",
                                 )}
                             >
                                 {formatChipCount(segment.value, locale)}
@@ -84,7 +84,7 @@ export function DistributionBar({ segments, label }: { segments: Segment[]; labe
                                     href={segment.href}
                                     className={cn(
                                         row,
-                                        "outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50",
+                                        "outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                                     )}
                                 >
                                     {content}

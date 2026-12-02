@@ -72,7 +72,7 @@ export function DropdownMenuItem({ className, variant = "default", ...props }: D
             className={cn(
                 ITEM_CLASS,
                 variant === "danger" &&
-                    "text-danger data-[highlighted]:bg-danger/10 data-[highlighted]:text-danger [&_svg]:text-danger",
+                    "text-danger data-[highlighted]:bg-danger-subtle data-[highlighted]:text-danger [&_svg]:text-danger",
                 className,
             )}
             {...props}

@@ -83,7 +83,7 @@ export function AccessTab({ tenantId }: { tenantId: number }) {
                                                           {event.target_user.email}
                                                       </Code>
                                                   ) : (
-                                                      <span className="text-muted-foreground/60">—</span>
+                                                      <span className="text-faint">—</span>
                                                   )}
                                               </TableCell>
                                               <TableCell className="max-w-64 truncate text-sm" title={event.reason ?? undefined}>
@@ -93,7 +93,7 @@ export function AccessTab({ tenantId }: { tenantId: number }) {
                                                   {event.ip_address ? (
                                                       <Code className="text-[11px]">{event.ip_address}</Code>
                                                   ) : (
-                                                      <span className="text-muted-foreground/60">—</span>
+                                                      <span className="text-faint">—</span>
                                                   )}
                                               </TableCell>
                                               <TableCell className="text-sm">

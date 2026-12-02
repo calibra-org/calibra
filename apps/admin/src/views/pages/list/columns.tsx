@@ -88,6 +88,8 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
         {
             id: "title",
             header: t("table.title"),
+            /** The title over its address. */
+            meta: { lines: 2 },
             size: 360,
             enableHiding: false,
             cell: ({ row }) => {

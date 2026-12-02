@@ -195,7 +195,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                 </div>
 
                 {!isNew && (
-                    <dl className="grid grid-cols-1 gap-3 rounded-md bg-muted/50 p-3">
+                    <dl className="grid grid-cols-1 gap-3 rounded-md bg-inset p-3">
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
                     </dl>
                 )}

@@ -1,6 +1,14 @@
 import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@raayti/panel-kit";
 import type { ReactNode } from "react";
 
+import { HEADER_RULE_CLASS } from "#/components/ui/data-grid/sticky-columns";
+import {
+    CELL_CLAMP_CLASS,
+    CELL_TYPE_CLASS,
+    DENSITY_CLASSES,
+    type DataTableRowLines,
+    ROW_HEIGHTS,
+} from "#/components/ui/data-grid/types";
 import {
     type DataTableSortable,
     SortableHeaderCell,
@@ -38,6 +46,11 @@ interface Column<T> {
      * them, and keyboard focus reveals them, so they stay reachable.
      */
     revealOnHover?: boolean;
+    /**
+     * `2` when the cell stacks a primary line over a muted second line (name + SKU, price + old
+     * price, start + end date). One such column makes every row of the table the two-line height.
+     */
+    lines?: DataTableRowLines;
 }
 
 interface DataTableProps<T> {
@@ -66,24 +79,35 @@ interface DataTableProps<T> {
     page?: { total: number; limit: number } | undefined;
 }
 
-/** Height of one body row (`h-11`, the spec's cozy density) and of the header band (`h-8` + its hairline): the page floor's estimate until a full page is measured. */
-const ROW_HEIGHT = 44;
-const HEADER_HEIGHT = 33;
+/** Height of the header band (`h-10`; its rule is painted inside it): the page floor's estimate until a full page is measured. */
+const HEADER_HEIGHT = 40;
+
+/** The line count every row uses: two when any column stacks two lines (see `Column.lines`). */
+function rowLinesOf<T>(columns: readonly Column<T>[]): DataTableRowLines {
+    return columns.some((column) => column.lines === 2) ? 2 : 1;
+}
 
 /** Hidden until the row is hovered or focused; always shown on touch (`revealOnHover`). */
 const REVEAL_CLASS =
     "opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-hover/row:duration-0 group-focus-within/row:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none";
 
 /**
- * Opaque pinned header cell on the card surface (the header band itself is untinted). Like the body
- * cells, it fades header text scrolling beneath it, so a covered header reads as scrolled.
+ * The fade a pinned cell casts over content scrolling beneath it. The pseudo-element inherits the
+ * cell's own paint (colour and state layer) and a mask fades it out, so the fade is always exactly
+ * the row's surface: card or hovered, light or dark. A fade drawn from a fixed token showed as a
+ * white block beside the row actions on a hovered row.
  */
-const PINNED_HEAD =
-    "sticky end-0 z-20 bg-card before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
+const PINNED_FADE =
+    "before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-inherit before:[background-image:inherit] before:[mask-image:linear-gradient(to_left,black,transparent)] rtl:before:[mask-image:linear-gradient(to_right,black,transparent)]";
 
-/** Pinned body cell: opaque card surface that picks up the row hover tint, plus a fade over content scrolling beneath it. */
-const PINNED_CELL =
-    "sticky end-0 z-10 bg-card group-hover:bg-linear-to-b group-hover:from-accent/60 group-hover:to-accent/60 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
+/** Pinned header cell: keeps the header's inset surface and rule, plus the fade. */
+const PINNED_HEAD = `sticky end-0 z-20 ${PINNED_FADE}`;
+
+/**
+ * Pinned body cell: inherits the row's opaque fill AND its hover layer (an image, see the row), so
+ * the hover-revealed actions sit on the same surface as the rest of the row in every state.
+ */
+const PINNED_CELL = `sticky end-0 z-10 bg-inherit [background-image:inherit] ${PINNED_FADE}`;
 
 /**
  * Lean generic table. Renders a single `<table>`; pagination, sorting, and selection are caller
@@ -110,14 +134,18 @@ export function DataTable<T>({
         minHeight:
             page === undefined
                 ? undefined
-                : pageHeightEstimate({ limit: page.limit, rowHeight: ROW_HEIGHT, chrome: HEADER_HEIGHT }),
+                : pageHeightEstimate({
+                      limit: page.limit,
+                      rowHeight: ROW_HEIGHTS.cozy[rowLinesOf(columns)],
+                      chrome: HEADER_HEIGHT,
+                  }),
         hold: rows.length === 0,
     });
 
     return (
         <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center text-muted-foreground text-ui">
                     {emptyState}
                 </div>
             ) : (
@@ -145,20 +173,41 @@ function DataTableRows<T>({
     isRefetching,
 }: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable"> & { stackOnMobile: boolean; isRefetching: boolean }) {
     const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
+    const lines = rowLinesOf(columns);
     const renderCells = (row: T, index: number) =>
         columns.map((column) => (
             <td
                 key={column.id}
-                className={cn("px-3 py-1 first:ps-4 last:pe-4", column.pinned === "end" && PINNED_CELL, column.className)}
+                className={cn(
+                    "px-3 py-1 align-middle first:ps-4 last:pe-4",
+                    column.pinned === "end" && PINNED_CELL,
+                    column.className,
+                )}
             >
-                {/** Clamped to the 36px content box so every row is exactly `h-11`; long text truncates. */}
-                <div className={cn("max-h-9 overflow-clip [overflow-clip-margin:4px]", column.revealOnHover && REVEAL_CLASS)}>
+                {/**
+                 * Clamped to the row's content box (36px, or 40px for two lines) so every row is
+                 * exactly its height; long text truncates. The type scope centres two-line stacks.
+                 */}
+                <div
+                    className={cn(
+                        CELL_CLAMP_CLASS,
+                        CELL_TYPE_CLASS,
+                        DENSITY_CLASSES.cozy.clamp[lines],
+                        column.revealOnHover && REVEAL_CLASS,
+                    )}
+                >
                     {column.cell(row, index)}
                 </div>
             </td>
         ));
-    const rowClassName =
-        "group group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0";
+    /**
+     * The row paints an opaque card fill and carries the translucent hover as a one-colour gradient
+     * image, so pinned cells can inherit both (spec §4.6, the same as the data grid).
+     */
+    const rowClassName = cn(
+        "group group/row border-border-subtle border-b bg-card transition-colors duration-150 last:border-b-0 hover:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))] hover:duration-0",
+        DENSITY_CLASSES.cozy.row[lines],
+    );
 
     let stacked: ReactNode = null;
     if (stackOnMobile && sortable !== undefined) {
@@ -180,7 +229,7 @@ function DataTableRows<T>({
             <div
                 aria-busy={isRefetching || undefined}
                 className={cn(
-                    "relative overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                    "relative overflow-x-auto rounded-lg border border-border bg-card shadow-xs transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
                     /** Fill mode (`<FillPage>`): the card takes the frame's height and scrolls both ways under a sticky header. */
                     "custom-scrollbar fill-page:min-h-0 fill-page:flex-1 fill-page:overflow-auto",
                     stackOnMobile && "hidden sm:block",
@@ -189,15 +238,16 @@ function DataTableRows<T>({
             >
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className="border-border border-b text-meta text-muted-foreground">
+                        <tr className="text-meta text-muted-foreground">
                             {sortable === undefined ? null : (
-                                <SortableHeaderCell className="sticky top-0 z-[11] h-8 bg-card py-0" />
+                                <SortableHeaderCell className={cn("sticky top-0 z-[11] h-10 bg-inset py-0", HEADER_RULE_CLASS)} />
                             )}
                             {columns.map((column) => (
                                 <th
                                     key={column.id}
                                     className={cn(
-                                        "sticky top-0 z-[11] h-8 whitespace-nowrap bg-card px-3 text-start font-medium first:ps-4 last:pe-4",
+                                        "sticky top-0 z-[11] h-10 whitespace-nowrap bg-inset px-3 text-start font-medium first:ps-4 last:pe-4",
+                                        HEADER_RULE_CLASS,
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
                                     )}
@@ -237,7 +287,7 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
             {rows.map((row, index) => (
                 <li
                     key={getRowKey?.(row, index) ?? index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4 text-ui"
                 >
                     <CardBody columns={columns} row={row} index={index} />
                 </li>

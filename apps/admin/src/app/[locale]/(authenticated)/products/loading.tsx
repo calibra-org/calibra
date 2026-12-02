@@ -19,7 +19,7 @@ export default function Loading() {
             </header>
             <Skeleton className="h-9 w-72" />
             <Skeleton className="h-10 w-full" />
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
                 <div className="flex items-center gap-4 border-border border-b px-4 py-3">
                     {["a", "b", "c", "d", "e"].map((k) => (
                         <Skeleton key={k} className="h-3.5 flex-1" />

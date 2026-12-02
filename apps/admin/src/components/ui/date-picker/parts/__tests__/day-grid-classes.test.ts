@@ -138,8 +138,8 @@ describe("DAY_GRID_MODIFIER_CLASS_NAMES — overlay modifiers", () => {
 
     it("anchor uses `!` on shape + bg + text so it wins when it co-fires with previewStart / previewEnd", () => {
         /** The anchor day IS one end of the preview range (it's where the user clicked first).
-         * Without `!important` the previewStart/previewEnd classes — which paint a translucent
-         * `bg-primary/40` half-cap — would override the solid `bg-primary` circle anchor
+         * Without `!important` the previewStart/previewEnd classes — which paint a brand-wash
+         * `bg-selected-hover` half-cap — would override the solid `bg-primary` circle anchor
          * deserves. Locking the `!` invariant prevents a future tweak from making the anchor
          * accidentally translucent. */
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.anchor).toMatch(/!rounded-full/);
@@ -155,7 +155,7 @@ describe("DAY_GRID_MODIFIER_CLASS_NAMES — overlay modifiers", () => {
          * not the circular ring users associate with "today". The ring must live on the
          * inner `rounded-full` button so its shape follows the circle. */
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.today).toMatch(/\[&_button\]:ring-\d/);
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.today).toMatch(/\[&_button\]:ring-foreground\/\d+/);
+        expect(DAY_GRID_MODIFIER_CLASS_NAMES.today).toMatch(/\[&_button\]:ring-ring\b/);
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.today).not.toMatch(/\bborder\b/);
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.today).not.toMatch(/\bbg-/);
     });
@@ -167,16 +167,16 @@ describe("DAY_GRID_MODIFIER_CLASS_NAMES — overlay modifiers", () => {
         expect(middleClasses.filter((c) => c.startsWith("rounded-"))).toEqual([]);
     });
 
-    it("every preview slot paints a translucent band, never solid `bg-primary` — keeps preview visually distinct from committed", () => {
+    it("every preview slot paints the brand wash, never solid `bg-primary` — keeps preview visually distinct from committed", () => {
         for (const slot of ["previewStart", "previewEnd", "previewMiddle"] as const) {
-            expect(PREVIEW[slot]).toMatch(/\bbg-primary\/\d+/);
-            expect(PREVIEW[slot]).not.toMatch(/\bbg-primary\b(?!\/)/);
+            expect(PREVIEW[slot]).toMatch(/\bbg-selected-hover\b/);
+            expect(PREVIEW[slot]).not.toMatch(/\bbg-primary\b/);
         }
     });
 
-    it("preview cells use `text-primary-foreground` so day numbers read at WCAG-AA on the translucent primary band", () => {
+    it("preview cells use `text-foreground` so day numbers read at WCAG-AA on the brand wash", () => {
         for (const slot of ["previewStart", "previewEnd", "previewMiddle"] as const) {
-            expect(PREVIEW[slot]).toMatch(/\btext-primary-foreground\b/);
+            expect(PREVIEW[slot]).toMatch(/\btext-foreground\b/);
         }
     });
 
@@ -198,7 +198,7 @@ describe("DAY_GRID_MODIFIER_CLASS_NAMES — overlay modifiers", () => {
 describe("modifier composition — overlap invariants", () => {
     it("selected + today: `!ring-0` on the button wins → no ring on the inner filled circle", () => {
         /** When the selected day is also today, both modifiers fire on the same cell. Today
-         * paints `[&_button]:ring-1 ring-foreground/40`; every selected state paints
+         * paints `[&_button]:ring-1 ring-ring`; every selected state paints
          * `[&_button]:!ring-0`. The `!important` on the selected side outranks the
          * non-important ring-1, so the ring drops out and the cell reads as a solid filled
          * circle (or band cap) with no stray outline. */
@@ -212,10 +212,10 @@ describe("modifier composition — overlap invariants", () => {
     it("preview + anchor (within-mode mid-pick): anchor wins via `!` so the anchor cell stays a solid circle even when previewStart/End also matches it", () => {
         /** The anchor day is one end of the preview range (matches previewStart OR
          * previewEnd). The anchor class uses `!bg-primary` and `!rounded-full` so the solid
-         * circle wins over the translucent half-cap on the same cell. */
+         * circle wins over the brand-wash half-cap on the same cell. */
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.anchor).toMatch(/!bg-primary\b/);
-        expect(PREVIEW.previewStart).toMatch(/\bbg-primary\/\d+/);
-        expect(PREVIEW.previewEnd).toMatch(/\bbg-primary\/\d+/);
+        expect(PREVIEW.previewStart).toMatch(/\bbg-selected-hover\b/);
+        expect(PREVIEW.previewEnd).toMatch(/\bbg-selected-hover\b/);
     });
 
     it("disabled never paints a coloured bg and forces `!bg-transparent` so co-fired range modifiers can't leak the band onto it", () => {

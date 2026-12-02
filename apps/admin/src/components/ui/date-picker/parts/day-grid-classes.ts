@@ -29,8 +29,8 @@
  *    once the cell paints `bg-primary`. The day_button itself has no text-color class so it
  *    inherits from the cell.
  *
- * 5. **`previewRange` uses a translucent band (`bg-primary/30`)** so the hover trail reads as a
- *    "ghost" of the eventual range, distinct from the committed band.
+ * 5. **`previewRange` uses the brand wash (`bg-selected-hover`)** so the hover trail reads as a
+ *    "ghost" of the eventual range, distinct from the committed `bg-primary` band.
  */
 
 /**
@@ -93,9 +93,9 @@ export const DAY_GRID_CLASS_NAMES = {
     caption_label: "text-sm",
     nav: "contents",
     button_previous:
-        "absolute start-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "absolute start-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
     button_next:
-        "absolute end-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "absolute end-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
     /** `border-collapse` + `border-spacing-0` kill the table's default cell gaps so the range
      * band is one continuous strip without a hair-line gap between cells. */
     month_grid: "border-collapse border-spacing-0",
@@ -116,7 +116,7 @@ export const DAY_GRID_CLASS_NAMES = {
      * continuous strip.
      */
     day_button:
-        "mx-auto inline-flex size-8 items-center justify-center rounded-full bg-transparent p-0 cursor-pointer text-sm leading-none outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+        "mx-auto inline-flex size-8 items-center justify-center rounded-full bg-transparent p-0 cursor-pointer text-sm leading-none outline-none transition-colors hover:bg-selected-hover focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
     /**
      * Outside days. With `showOutsideDays={false}` the inner `<button>` is suppressed, but the
      * `<td>` still exists in the grid and RDP still applies range_* / preview* modifiers when
@@ -125,7 +125,7 @@ export const DAY_GRID_CLASS_NAMES = {
      * `!bg-transparent` + `!rounded-none` kill any background AND any inherited cap geometry
      * so an outside cell stays neutral regardless of how many modifiers co-fire on it.
      */
-    outside: "text-muted-foreground/30 !bg-transparent !rounded-none",
+    outside: "text-faint !bg-transparent !rounded-none",
     /**
      * Single-day selected (operator !== "within") — the whole cell becomes a filled circle.
      * `!ring-0` on the button suppresses today's circular ring when both modifiers overlap.
@@ -144,7 +144,7 @@ export const DAY_GRID_CLASS_NAMES = {
     range_end: "rounded-e-full bg-primary text-primary-foreground [&_button]:!ring-0",
     /** Middle: square `<td>` filled edge-to-edge so adjacent cells form one continuous strip. */
     range_middle: "bg-primary text-primary-foreground [&_button]:!ring-0",
-    disabled: "text-muted-foreground/30 cursor-not-allowed !bg-transparent !rounded-none",
+    disabled: "text-faint cursor-not-allowed !bg-transparent !rounded-none",
 } as const;
 
 /**
@@ -169,7 +169,7 @@ export const DAY_GRID_MODIFIER_CLASS_NAMES = {
      * Every selected state above (`selected`, `range_*`, `anchor`) includes
      * `[&_button]:!ring-0` so this ring drops out when the cell already paints a band.
      */
-    today: "[&_button]:ring-1 [&_button]:ring-foreground/40",
+    today: "[&_button]:ring-1 [&_button]:ring-ring",
 } as const;
 
 /**
@@ -180,13 +180,12 @@ export const DAY_GRID_MODIFIER_CLASS_NAMES = {
  * - start paints the EARLIER end of the preview with a `rounded-s-full` cap;
  * - end paints the LATER end with a `rounded-e-full` cap;
  * - middle stays square so adjacent middles join into one strip.
- * `bg-primary/40` is translucent so the preview reads as a "ghost" of the eventual range, not a
- * committed selection. `text-primary-foreground` (white on the typical shadcn dark theme where
- * primary is a vivid colour) passes WCAG AA on a 40 %-opacity primary band. The anchor's `!`
- * classes still win on the anchor cell, which is always one end of the band.
+ * The band is the brand wash (`bg-selected-hover`, body text on it) so the preview reads as a
+ * "ghost" of the eventual range, not a committed `bg-primary` selection. The anchor's `!` classes
+ * still win on the anchor cell, which is always one end of the band.
  */
 export const DAY_GRID_PREVIEW_CLASS_NAMES = {
-    start: "data-[preview-start]:rounded-s-full data-[preview-start]:bg-primary/40 data-[preview-start]:text-primary-foreground",
-    end: "data-[preview-end]:rounded-e-full data-[preview-end]:bg-primary/40 data-[preview-end]:text-primary-foreground",
-    middle: "data-[preview-middle]:bg-primary/40 data-[preview-middle]:text-primary-foreground",
+    start: "data-[preview-start]:rounded-s-full data-[preview-start]:bg-selected-hover data-[preview-start]:text-foreground",
+    end: "data-[preview-end]:rounded-e-full data-[preview-end]:bg-selected-hover data-[preview-end]:text-foreground",
+    middle: "data-[preview-middle]:bg-selected-hover data-[preview-middle]:text-foreground",
 } as const;

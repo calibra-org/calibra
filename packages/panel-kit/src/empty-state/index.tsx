@@ -31,7 +31,7 @@ export function EmptyState({ icon: Icon, title, description, action, dropZone = 
             data-slot="empty-state"
             className={cn(
                 "flex flex-col items-center justify-center gap-2 px-4 py-10 text-center",
-                dropZone && "min-h-40 rounded-lg border border-input border-dashed py-6",
+                dropZone && "min-h-40 rounded-lg border border-input border-dashed bg-inset py-6",
                 className,
             )}
         >

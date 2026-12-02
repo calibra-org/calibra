@@ -334,7 +334,7 @@ export function SortableHandle({ ref, label, disabled, className, ...props }: So
             tabIndex={disabled ? -1 : 0}
             className={cn(
                 "inline-flex size-7 shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground transition-colors",
-                "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 disabled ? "cursor-not-allowed opacity-40" : "cursor-grab active:cursor-grabbing",
                 className,
             )}

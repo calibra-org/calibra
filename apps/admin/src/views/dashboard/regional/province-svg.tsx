@@ -89,14 +89,14 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
      * scale's empty colour.
      */
     const scale = useMemo(() => {
-        if (!geometry) return buildHeatmapScale([], metric, palette.zero);
+        if (!geometry) return buildHeatmapScale([], metric, palette);
         const values = geometry.counties.map((county) => {
             const matched = countiesByNormalized.get(normalizeIranText(county.fa));
             if (!matched) return 0;
             return metricValue(matched, metric);
         });
-        return buildHeatmapScale(values, metric, palette.zero);
-    }, [geometry, countiesByNormalized, metric, palette.zero]);
+        return buildHeatmapScale(values, metric, palette);
+    }, [geometry, countiesByNormalized, metric, palette]);
 
     const fillForName = useCallback(
         (countyName: string) => {
@@ -161,10 +161,10 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
                 }
             }
             if (bg !== null) {
-                label.setAttribute("fill", contrastTextColor(bg));
+                label.setAttribute("fill", contrastTextColor(bg, palette.inks));
             }
         }
-    }, [fillForName, centers, palette.sea]);
+    }, [fillForName, centers, palette.sea, palette.inks]);
 
     const setPathRef = useCallback((fa: string) => {
         return (el: SVGPathElement | null) => {
@@ -186,7 +186,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
             viewBox={geometry.viewBox}
             role="img"
             aria-label={`Province ${province.fa}`}
-            className="h-auto w-full"
+            className="h-auto w-full text-foreground"
             onPointerMove={onPointerMove}
             onPointerLeave={() => {
                 setHoveredName(null);
@@ -204,7 +204,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
                             key={county.fa}
                             d={county.path}
                             data-county-name={county.fa}
-                            stroke="white"
+                            stroke={palette.edge}
                             strokeWidth={isHovered ? 1.6 : 0.6}
                             initial={{ fill: fillForName(county.fa), opacity: 1 }}
                             animate={{ fill: fillForName(county.fa) }}
@@ -237,7 +237,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
                         y={c.cy}
                         textAnchor="middle"
                         dominantBaseline="middle"
-                        fill="#0f172a"
+                        fill="currentColor"
                         style={{ fontSize: c.fontSize, fontWeight: 600 }}
                     >
                         {countyLabel({ fa: c.name }, locale)}

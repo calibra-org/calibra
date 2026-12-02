@@ -18,6 +18,7 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
+import { workbenchHeadRowClass } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
@@ -111,10 +112,10 @@ export function TagsList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalTags={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
-                            <tr className="h-8 border-border border-b text-meta text-muted-foreground">
+                            <tr className={workbenchHeadRowClass}>
                                 <th className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -157,8 +158,8 @@ export function TagsList({
                                         key={row.id}
                                         aria-selected={isActive || undefined}
                                         className={cn(
-                                            "group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
+                                            "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
+                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                         )}
                                     >
                                         <td className="w-10 ps-4 pe-2">

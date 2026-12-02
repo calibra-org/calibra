@@ -106,7 +106,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             {t("attach")}
                         </Button>
                     </form>
-                    <div className="flex min-w-0 max-w-full items-center gap-2 rounded-md bg-muted/50 py-1 ps-3 pe-1 text-sm">
+                    <div className="flex min-w-0 max-w-full items-center gap-2 rounded-md bg-inset py-1 ps-3 pe-1 text-sm">
                         <span className="shrink-0 text-muted-foreground text-xs">{t("cname")}</span>
                         <Code bare className="font-medium" title={cname}>
                             {cname}
@@ -141,7 +141,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                 const days = certDaysLeft(d.cert_expires_at);
                                 const expiryTone = certExpiryTone(days);
                                 return (
-                                    <TableRow key={d.id} className="transition-colors hover:bg-accent/40">
+                                    <TableRow key={d.id} className="transition-colors hover:bg-accent">
                                         <TableCell>
                                             <div className="flex min-w-0 flex-col items-start gap-0.5">
                                                 <Code bare className="font-medium text-sm">
@@ -208,7 +208,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                                     {formatRelativeTime(d.last_checked_at, locale)}
                                                 </span>
                                             ) : (
-                                                <span className="text-muted-foreground/70 text-xs">
+                                                <span className="text-faint text-xs">
                                                     {custom ? t("neverChecked") : t("notProbed")}
                                                 </span>
                                             )}

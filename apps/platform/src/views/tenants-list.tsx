@@ -122,7 +122,7 @@ function SortHeader({
                 className="inline-flex items-center gap-1 align-middle outline-none hover:text-foreground focus-visible:text-foreground"
             >
                 {label}
-                <Icon className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/40")} aria-hidden="true" />
+                <Icon className={cn("size-3.5", active ? "text-foreground" : "text-faint")} aria-hidden="true" />
             </button>
         </TableHead>
     );
@@ -433,7 +433,7 @@ function ShopRow({
         <TableRow
             data-row={index}
             data-selected={selected || undefined}
-            className={cn("transition-colors hover:bg-accent/40", selected && "bg-accent/60 ring-1 ring-primary/30 ring-inset")}
+            className={cn("transition-colors hover:bg-accent", selected && "bg-selected hover:bg-selected-hover")}
         >
             <TableCell>
                 <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
@@ -468,7 +468,7 @@ function ShopRow({
                             {shop.primary_domain}
                         </Code>
                     ) : (
-                        <span className="text-muted-foreground/60">—</span>
+                        <span className="text-faint">—</span>
                     )}
                 </TableCell>
             ) : null}
@@ -482,7 +482,7 @@ function ShopRow({
                     {shop.spark.some((v) => v > 0) ? (
                         <Sparkline data={shop.spark} width={72} height={22} strokeClass="stroke-accent-cyan" />
                     ) : (
-                        <span className="text-muted-foreground/60">—</span>
+                        <span className="text-faint">—</span>
                     )}
                 </div>
             </TableCell>

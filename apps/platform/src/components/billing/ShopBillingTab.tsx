@@ -63,7 +63,7 @@ export function ShopBillingTab({
                         {shop.billing.overdue_since ? (
                             <span className="text-danger">{formatCalendarDate(shop.billing.overdue_since, locale)}</span>
                         ) : (
-                            <span className="text-muted-foreground/70">—</span>
+                            <span className="text-faint">—</span>
                         )}
                     </Field>
                     <Field label={t("lastPayment")}>
@@ -73,7 +73,7 @@ export function ShopBillingTab({
                                 <span className="text-muted-foreground">· {formatCalendarDate(lastPayment.paid_on, locale)}</span>
                             </span>
                         ) : (
-                            <span className="text-muted-foreground/70">—</span>
+                            <span className="text-faint">—</span>
                         )}
                     </Field>
                 </dl>
