@@ -61,7 +61,8 @@ export function routesFor(app, fx) {
                 `/orders/${fx.orderId}`,
                 "/customers",
                 "/analytics",
-                "/settings",
+                /** `/settings` itself is a routing-layer redirect (no body); measure the page it lands on. */
+                "/settings/general",
             ],
         };
     }
