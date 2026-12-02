@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { NewOrder } from "#/views/orders/new/new-order";
 
 interface PageProps {
@@ -16,5 +17,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function NewOrderPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <NewOrder />;
+    return (
+        <ClientMessages namespaces={["Orders.new"]}>
+            <NewOrder />
+        </ClientMessages>
+    );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { CouponsListClient } from "#/views/coupons/list/coupons-list";
 
 interface PageProps {
@@ -21,5 +22,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CouponsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <CouponsListClient />;
+    return (
+        <ClientMessages namespaces={["Coupons"]}>
+            <CouponsListClient />
+        </ClientMessages>
+    );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { BrandsView } from "#/views/products/brands";
 
 interface PageProps {
@@ -20,5 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function BrandsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <BrandsView />;
+    return (
+        <ClientMessages namespaces={["Brands"]}>
+            <BrandsView />
+        </ClientMessages>
+    );
 }

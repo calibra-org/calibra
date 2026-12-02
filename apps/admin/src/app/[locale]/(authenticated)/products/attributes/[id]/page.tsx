@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AttributeTermsView } from "#/views/products/attributes/terms";
 
 interface PageProps {
@@ -24,5 +25,9 @@ export default async function AttributeTermsPage({ params }: PageProps) {
     setRequestLocale(locale);
     const attributeId = Number(id);
     if (!Number.isInteger(attributeId) || attributeId <= 0) notFound();
-    return <AttributeTermsView attributeId={attributeId} />;
+    return (
+        <ClientMessages namespaces={["AttributeTerms"]}>
+            <AttributeTermsView attributeId={attributeId} />
+        </ClientMessages>
+    );
 }

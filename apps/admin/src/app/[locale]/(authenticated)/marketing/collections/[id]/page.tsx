@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { CollectionEditorPage } from "#/views/marketing/collections/collection-editor";
 
 interface PageProps {
@@ -18,5 +19,9 @@ export default async function CollectionEditorRoute({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const numeric = Number(id);
-    return <CollectionEditorPage id={id === "new" || !Number.isSafeInteger(numeric) ? null : numeric} />;
+    return (
+        <ClientMessages namespaces={["Marketing.collections.editor"]}>
+            <CollectionEditorPage id={id === "new" || !Number.isSafeInteger(numeric) ? null : numeric} />
+        </ClientMessages>
+    );
 }

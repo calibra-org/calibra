@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { PackingSlipView } from "#/views/orders/print/packing-slip-view";
 
 interface PageProps {
@@ -18,5 +19,9 @@ export default async function PackingSlipPage({ params, searchParams }: PageProp
     const { locale, id } = await params;
     const { print } = await searchParams;
     setRequestLocale(locale);
-    return <PackingSlipView orderId={Number(id)} autoPrint={print === "1"} />;
+    return (
+        <ClientMessages namespaces={["Orders.detail", "Orders.print"]}>
+            <PackingSlipView orderId={Number(id)} autoPrint={print === "1"} />
+        </ClientMessages>
+    );
 }

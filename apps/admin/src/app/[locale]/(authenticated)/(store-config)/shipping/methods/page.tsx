@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ShippingMethodsView } from "#/views/store-config/shipping/shipping-methods-view";
 
 interface PageProps {
@@ -20,8 +21,19 @@ export default async function ShippingMethodsPage({ params }: PageProps) {
     const t = await getTranslations("Shipping");
 
     return (
-        <section className="flex flex-col gap-3">
-            <ShippingMethodsView header={{ title: t("title"), subtitle: t("subtitle") }} />
-        </section>
+        <ClientMessages
+            namespaces={[
+                "Shipping.calendar",
+                "Shipping.deliverySlots",
+                "Shipping.editor",
+                "Shipping.methods",
+                "Shipping.modes",
+                "Shipping.tabs",
+            ]}
+        >
+            <section className="flex flex-col gap-3">
+                <ShippingMethodsView header={{ title: t("title"), subtitle: t("subtitle") }} />
+            </section>
+        </ClientMessages>
     );
 }

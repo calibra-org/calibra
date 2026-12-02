@@ -8,6 +8,7 @@ import { ThemeToggle } from "#/components/ThemeToggle";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { TriangleAlert } from "#/icons";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
 
 interface PageProps {
@@ -33,45 +34,47 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
     const isInvite = invite === "1";
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
-            <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
-                <ThemeToggle />
-                <LocaleSwitch />
-            </div>
-            <div className="flex w-full max-w-sm flex-col gap-6">
-                <AuthBrand />
-                {token ? (
-                    <>
-                        <Card>
-                            <CardHeader className="items-center pb-4 text-center">
-                                <CardTitle className="text-heading">
-                                    <h1>{isInvite ? t("inviteTitle") : t("title")}</h1>
-                                </CardTitle>
-                                <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <ResetPasswordForm locale={locale} token={token} />
-                            </CardContent>
-                        </Card>
-                        <Button asChild variant="ghost" size="sm" className="self-center">
-                            <Link href="/login">{t("backToLogin")}</Link>
-                        </Button>
-                    </>
-                ) : (
-                    <Card>
-                        <CardContent className="flex flex-col items-center gap-3 py-2 text-center" role="alert">
-                            <div className="grid size-11 place-items-center rounded-full bg-danger-subtle text-danger">
-                                <TriangleAlert className="size-5" aria-hidden="true" />
-                            </div>
-                            <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>
-                            <p className="text-balance text-muted-foreground text-ui">{t("invalidLink")}</p>
-                            <Button variant="primary" asChild className="mt-2 w-full">
+        <ClientMessages namespaces={["ResetPassword", "Theme"]}>
+            <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
+                <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
+                    <ThemeToggle />
+                    <LocaleSwitch />
+                </div>
+                <div className="flex w-full max-w-sm flex-col gap-6">
+                    <AuthBrand />
+                    {token ? (
+                        <>
+                            <Card>
+                                <CardHeader className="items-center pb-4 text-center">
+                                    <CardTitle className="text-heading">
+                                        <h1>{isInvite ? t("inviteTitle") : t("title")}</h1>
+                                    </CardTitle>
+                                    <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <ResetPasswordForm locale={locale} token={token} />
+                                </CardContent>
+                            </Card>
+                            <Button asChild variant="ghost" size="sm" className="self-center">
                                 <Link href="/login">{t("backToLogin")}</Link>
                             </Button>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-        </main>
+                        </>
+                    ) : (
+                        <Card>
+                            <CardContent className="flex flex-col items-center gap-3 py-2 text-center" role="alert">
+                                <div className="grid size-11 place-items-center rounded-full bg-danger-subtle text-danger">
+                                    <TriangleAlert className="size-5" aria-hidden="true" />
+                                </div>
+                                <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>
+                                <p className="text-balance text-muted-foreground text-ui">{t("invalidLink")}</p>
+                                <Button variant="primary" asChild className="mt-2 w-full">
+                                    <Link href="/login">{t("backToLogin")}</Link>
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </main>
+        </ClientMessages>
     );
 }

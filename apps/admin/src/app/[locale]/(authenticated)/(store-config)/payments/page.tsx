@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "#/components/PageHeader";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { PaymentsView } from "#/views/store-config/payments/payments-view";
 
 interface PageProps {
@@ -24,9 +25,11 @@ export default async function PaymentsPage({ params }: PageProps) {
     const t = await getTranslations("Payments");
 
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
-            <PaymentsView />
-        </section>
+        <ClientMessages namespaces={["Payments"]}>
+            <section className="flex flex-col gap-6">
+                <PageHeader title={t("title")} subtitle={t("subtitle")} />
+                <PaymentsView />
+            </section>
+        </ClientMessages>
     );
 }

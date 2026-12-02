@@ -6,6 +6,7 @@ import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { LoginForm } from "#/components/LoginForm";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
 
 interface PageProps {
@@ -25,38 +26,40 @@ export default async function LoginPage({ params }: PageProps) {
     const tForgot = await getTranslations("ForgotPassword");
 
     return (
-        <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
-            <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
-                <ThemeToggle />
-                <LocaleSwitch />
-            </div>
+        <ClientMessages namespaces={["Login", "Theme"]}>
+            <main className="relative grid min-h-dvh place-items-center bg-background px-4 py-12">
+                <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
+                    <ThemeToggle />
+                    <LocaleSwitch />
+                </div>
 
-            <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
-                <AuthBrand />
+                <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
+                    <AuthBrand />
 
-                <Card>
-                    <CardHeader className="items-center pb-4 text-center">
-                        <CardTitle className="text-heading">
-                            {/** The page's one heading (preflight resets h1 to the card title's size). */}
-                            <h1>{t("title")}</h1>
-                        </CardTitle>
-                        <CardDescription>{t("subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <LoginForm locale={locale} />
-                        <div className="mt-4 text-center">
-                            <Link
-                                href="/forgot-password"
-                                className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
-                            >
-                                {tForgot("link")}
-                            </Link>
-                        </div>
-                    </CardContent>
-                </Card>
+                    <Card>
+                        <CardHeader className="items-center pb-4 text-center">
+                            <CardTitle className="text-heading">
+                                {/** The page's one heading (preflight resets h1 to the card title's size). */}
+                                <h1>{t("title")}</h1>
+                            </CardTitle>
+                            <CardDescription>{t("subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <LoginForm locale={locale} />
+                            <div className="mt-4 text-center">
+                                <Link
+                                    href="/forgot-password"
+                                    className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
+                                >
+                                    {tForgot("link")}
+                                </Link>
+                            </div>
+                        </CardContent>
+                    </Card>
 
-                <p className="text-center text-muted-foreground text-meta">{t("footerCopyright")}</p>
-            </div>
-        </main>
+                    <p className="text-center text-muted-foreground text-meta">{t("footerCopyright")}</p>
+                </div>
+            </main>
+        </ClientMessages>
     );
 }

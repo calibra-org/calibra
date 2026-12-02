@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ExportWizard } from "#/views/products/export/export-wizard";
 
 interface PageProps {
@@ -30,5 +31,9 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
                   .map((v) => Number(v))
                   .filter((n) => Number.isFinite(n))
             : [];
-    return <ExportWizard initialScope={scope} initialSelectedIds={ids} />;
+    return (
+        <ClientMessages namespaces={["ProductsExport", "ProductsImport.fields"]}>
+            <ExportWizard initialScope={scope} initialSelectedIds={ids} />
+        </ClientMessages>
+    );
 }

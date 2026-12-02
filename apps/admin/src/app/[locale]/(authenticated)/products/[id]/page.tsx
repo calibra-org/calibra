@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ProductDetailLoader } from "#/views/products/detail/product-detail-loader";
 
 interface PageProps {
@@ -22,5 +23,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ProductDetailPage({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
-    return <ProductDetailLoader productId={Number(id)} />;
+    return (
+        <ClientMessages namespaces={["LinkPicker", "Products.detail", "RichTextEditor"]}>
+            <ProductDetailLoader productId={Number(id)} />
+        </ClientMessages>
+    );
 }

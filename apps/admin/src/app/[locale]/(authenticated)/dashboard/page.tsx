@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
+
 import { DashboardClient } from "./DashboardClient";
 
 interface PageProps {
@@ -22,5 +24,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function DashboardPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <DashboardClient />;
+    return (
+        <ClientMessages namespaces={["Analytics.audience", "Dashboard"]}>
+            <DashboardClient />
+        </ClientMessages>
+    );
 }

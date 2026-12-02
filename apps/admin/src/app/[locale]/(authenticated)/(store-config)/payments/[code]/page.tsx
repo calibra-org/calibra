@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { PaymentGatewayDetailView } from "#/views/store-config/payments/payment-gateway-detail-view";
 
 interface PageProps {
@@ -21,5 +22,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PaymentGatewayDetailPage({ params }: PageProps) {
     const { locale, code } = await params;
     setRequestLocale(locale);
-    return <PaymentGatewayDetailView code={code} />;
+    return (
+        <ClientMessages namespaces={["Payments"]}>
+            <PaymentGatewayDetailView code={code} />
+        </ClientMessages>
+    );
 }
