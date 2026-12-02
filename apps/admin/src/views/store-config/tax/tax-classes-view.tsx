@@ -13,18 +13,16 @@ import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
+import { DataGridCellCount, DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Trash2 } from "#/icons";
-import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
-
-import { CodeChip } from "../table-cells";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -103,22 +101,26 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                             id: "name",
                             header: cols.name,
                             card: "title",
-                            cell: (row) => <span className="font-medium">{row.name}</span>,
+                            cell: (row) => <DataGridCellEntity name={row.name} />,
                         },
                         {
                             id: "slug",
                             header: cols.slug,
-                            cell: (row) => <CodeChip>{row.slug}</CodeChip>,
+                            /** A slug is muted LTR UI text, not a code chip (CELLS.md kind 2). */
+                            cell: (row) => (
+                                <bdi dir="ltr" className="block truncate text-muted-foreground" title={row.slug}>
+                                    {row.slug}
+                                </bdi>
+                            ),
                         },
                         {
                             id: "rates",
                             header: cols.rateCount,
                             cell: (row) => (
-                                <Link href={`/tax/rates?class=${row.id}` as never} className="hover:underline">
-                                    {formatNumber(row.rate_count ?? 0, locale)}
+                                <Link href={`/tax/rates?class=${row.id}` as never} className="underline-offset-4 hover:underline">
+                                    <DataGridCellCount value={row.rate_count ?? 0} locale={locale} emphasis={false} />
                                 </Link>
                             ),
-                            className: "text-end",
                         },
                         {
                             id: "actions",

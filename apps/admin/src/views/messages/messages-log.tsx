@@ -7,15 +7,26 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
-import { Badge } from "#/components/ui/badge";
+import type { StatusTone } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
+import {
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellEmpty,
+    DataGridCellEntity,
+    DataGridCellStatus,
+    DataGridCellText,
+    DataGridCellType,
+} from "#/components/ui/data-grid/cells";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { Mail, MessageSquare, RefreshCw } from "#/icons";
+import { RefreshCw } from "#/icons";
 import { formatDateTime, formatNumber } from "#/lib/format";
 import { type AdminMessageDelivery, useMessagesList } from "#/lib/queries/messages";
 import type { TableViewFilter } from "#/lib/table-view";
+
+import { MESSAGE_CHANNEL_INDICATOR } from "./type-indicator";
 
 type StatusFilter = "all" | AdminMessageDelivery["status"];
 type ChannelFilter = "all" | AdminMessageDelivery["channel"];
@@ -23,12 +34,12 @@ type ChannelFilter = "all" | AdminMessageDelivery["channel"];
 const STATUSES: StatusFilter[] = ["all", "queued", "sent", "delivered", "failed", "suppressed"];
 const CHANNELS: ChannelFilter[] = ["all", "sms", "email"];
 
-function statusTone(status: AdminMessageDelivery["status"]): "default" | "info" | "success" | "warning" | "danger" {
+function statusTone(status: AdminMessageDelivery["status"]): StatusTone {
     if (status === "delivered") return "success";
     if (status === "sent") return "info";
     if (status === "failed") return "danger";
     if (status === "queued") return "warning";
-    return "default";
+    return "neutral";
 }
 
 /** A queued SMS held by the shop's quiet hours: its release instant while still in the future. */
@@ -82,24 +93,18 @@ export function MessagesLog() {
             {
                 id: "created_at",
                 header: t("col.created"),
-                cell: ({ row }) => (
-                    <span className="whitespace-nowrap text-muted-foreground">
-                        {row.original.created_at ? formatDateTime(row.original.created_at, locale) : "—"}
-                    </span>
-                ),
+                /** «امروز» over «۱۴:۱۶»; the full date and time on hover. */
+                meta: { lines: 2 },
+                cell: ({ row }) => <DataGridCellDate value={row.original.created_at} locale={locale} withTime />,
             },
             {
                 id: "channel",
                 header: t("col.channel"),
                 cell: ({ row }) => (
-                    <span className="inline-flex items-center gap-1.5">
-                        {row.original.channel === "sms" ? (
-                            <MessageSquare className="size-3.5 text-muted-foreground" aria-hidden />
-                        ) : (
-                            <Mail className="size-3.5 text-muted-foreground" aria-hidden />
-                        )}
-                        {t(`channel.${row.original.channel}`)}
-                    </span>
+                    <DataGridCellType
+                        indicator={MESSAGE_CHANNEL_INDICATOR[row.original.channel]}
+                        label={t(`channel.${row.original.channel}`)}
+                    />
                 ),
             },
             {
@@ -107,16 +112,17 @@ export function MessagesLog() {
                 header: t("col.provider"),
                 cell: ({ row }) => {
                     const code = row.original.provider;
-                    if (!code) return <span className="text-muted-foreground">—</span>;
+                    if (!code) return <DataGridCellEmpty />;
                     return (
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <ProviderLogo code={code} size="sm" name={code} />
-                            {providerName(code, locale) ?? code}
-                        </span>
+                        <DataGridCellEntity
+                            media={<ProviderLogo code={code} size="sm" name={code} />}
+                            name={providerName(code, locale) ?? code}
+                            anchor={false}
+                        />
                     );
                 },
             },
-            { id: "type", header: t("col.type"), cell: ({ row }) => t(`type.${row.original.type}`) },
+            { id: "type", header: t("col.type"), cell: ({ row }) => <DataGridCellText value={t(`type.${row.original.type}`)} /> },
             {
                 id: "recipient",
                 header: t("col.recipient"),
@@ -125,7 +131,7 @@ export function MessagesLog() {
                     const recipient = row.original.recipient_masked;
                     const shown = locale === "fa" && !recipient.includes("@") ? toPersianDigits(recipient) : recipient;
                     return (
-                        <bdi dir="ltr" className="whitespace-nowrap tabular-nums">
+                        <bdi dir="ltr" className="block truncate tabular-nums [text-align:match-parent]" title={shown}>
                             {shown}
                         </bdi>
                     );
@@ -138,22 +144,30 @@ export function MessagesLog() {
                     const heldUntil = heldUntilOf(row.original);
                     if (heldUntil) {
                         return (
-                            <Badge variant="secondary" tone="info" dot tinted title={formatDateTime(heldUntil, locale)}>
+                            <DataGridCellStatus tone="info" title={formatDateTime(heldUntil, locale)}>
                                 {t("heldUntil", { time: formatTehranTime(heldUntil, locale) })}
-                            </Badge>
+                            </DataGridCellStatus>
                         );
                     }
                     return (
-                        <Badge variant="secondary" tone={statusTone(row.original.status)} dot tinted>
+                        <DataGridCellStatus tone={statusTone(row.original.status)}>
                             {t(`status.${row.original.status}`)}
-                        </Badge>
+                        </DataGridCellStatus>
                     );
                 },
             },
             {
                 id: "attempts",
                 header: t("col.attempts"),
-                cell: ({ row }) => formatNumber(row.original.attempts, locale),
+                /** A retry is worth seeing: above one attempt the count turns warning (the row's attention accent). */
+                cell: ({ row }) => (
+                    <DataGridCellCount
+                        value={row.original.attempts}
+                        locale={locale}
+                        emphasis={row.original.attempts > 1}
+                        tone={row.original.attempts > 1 ? "warning" : undefined}
+                    />
+                ),
             },
             {
                 id: "detail",
@@ -162,8 +176,13 @@ export function MessagesLog() {
                     const r = row.original;
                     const detail = r.error_message ?? r.subject ?? r.template ?? r.provider ?? "";
                     return (
-                        <span className="line-clamp-1 max-w-80 text-muted-foreground text-meta" title={detail}>
-                            {r.error_code ? <span className="me-1 font-medium text-danger">{r.error_code}</span> : null}
+                        <span className="block max-w-80 truncate text-muted-foreground" title={detail}>
+                            {/** The status pill already says «ناموفق»; the code reads in the foreground, not a third red. */}
+                            {r.error_code ? (
+                                <bdi dir="ltr" className="me-1.5 font-medium text-foreground">
+                                    {r.error_code}
+                                </bdi>
+                            ) : null}
                             {detail}
                         </span>
                     );

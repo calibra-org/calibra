@@ -4,8 +4,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "#/components/DataTable";
-import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
+import { BooleanMark, DataGridCellCode, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
 import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
@@ -14,8 +14,6 @@ import { Link } from "#/lib/i18n/navigation";
 import { usePaymentGateways, useReorderPaymentGateways } from "#/lib/queries/payments";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { AdminPaymentGateway } from "#/lib/types";
-
-import { BooleanMark, CodeChip } from "../table-cells";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const EMPTY: AdminPaymentGateway[] = [];
@@ -75,31 +73,21 @@ export function PaymentsView() {
                         header: cols.title,
                         card: "title",
                         lines: 2,
+                        /** The gateway's logo tile, its name (500, the row link) over its description; «توسعه» as the one neutral label. */
                         cell: (row) => (
-                            <div className="flex items-center gap-2.5">
-                                <ProviderLogo code={row.code} size="md" name={row.title[locale]} />
-                                <div className="flex min-w-0 flex-col">
-                                    <Link
-                                        href={`/payments/${row.code}` as never}
-                                        className="w-fit font-medium hover:underline focus-visible:underline"
-                                    >
-                                        {row.title[locale]}
-                                    </Link>
-                                    {row.devOnly ? (
-                                        <span className="w-fit">
-                                            <StatusBadge tone="info">{t("devOnly.badge")}</StatusBadge>
-                                        </span>
-                                    ) : (
-                                        <span className="text-muted-foreground text-meta">{row.description[locale]}</span>
-                                    )}
-                                </div>
-                            </div>
+                            <DataGridCellEntity
+                                media={<ProviderLogo code={row.code} size="md" className="size-7" name={row.title[locale]} />}
+                                name={row.title[locale]}
+                                href={`/payments/${row.code}`}
+                                label={row.devOnly ? t("devOnly.badge") : undefined}
+                                secondary={row.description[locale]}
+                            />
                         ),
                     },
                     {
                         id: "code",
                         header: cols.code,
-                        cell: (row) => <CodeChip>{row.code}</CodeChip>,
+                        cell: (row) => <DataGridCellCode value={row.code} />,
                     },
                     {
                         id: "status",
@@ -111,15 +99,15 @@ export function PaymentsView() {
                                         className="inline-flex cursor-help items-center gap-1"
                                         aria-label={stubTooltip}
                                     >
-                                        <StatusBadge tone="warning">{stubBadge}</StatusBadge>
+                                        <DataGridCellStatus tone="warning">{stubBadge}</DataGridCellStatus>
                                         <Info className="size-3 text-muted-foreground" aria-hidden="true" />
                                     </TooltipTrigger>
                                     <TooltipContent className="max-w-xs">{stubTooltip}</TooltipContent>
                                 </Tooltip>
                             ) : (
-                                <StatusBadge tone={row.enabled ? "success" : "neutral"}>
+                                <DataGridCellStatus tone={row.enabled ? "success" : "neutral"}>
                                     {row.enabled ? commonT("enabled") : commonT("disabled")}
-                                </StatusBadge>
+                                </DataGridCellStatus>
                             ),
                     },
                     {

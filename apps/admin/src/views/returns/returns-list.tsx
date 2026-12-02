@@ -8,11 +8,22 @@ import { parseAsInteger, parseAsString, parseAsStringEnum, useQueryState } from 
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
 import { PageHeader } from "#/components/PageHeader";
-import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
+import {
+    DataGridCellAvatar,
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellEmpty,
+    DataGridCellEntity,
+    DataGridCellId,
+    DataGridCellMoney,
+    DataGridCellStatus,
+    DataGridCellText,
+} from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
 import { RotateCcw } from "#/icons";
-import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
+import { formatPhone } from "#/lib/customer-display";
+import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type AdminReturnRequest, RETURN_TABS, type ReturnTab, useReturnCounts, useReturnsList } from "#/lib/queries/returns";
 import { returnStatusTone } from "#/lib/returns";
@@ -78,45 +89,78 @@ export function ReturnsList() {
                         id: "number",
                         header: t("columns.number"),
                         card: "title",
+                        /** «۱۰۰۱» (600, the row link) over the order it belongs to; folds in the order column. */
+                        lines: 2,
                         cell: (row) => (
-                            <Link
+                            <DataGridCellId
+                                value={row.return_number}
+                                locale={locale}
                                 href={`/returns/${row.id}`}
-                                className="font-medium text-foreground underline-offset-4 hover:underline"
-                            >
-                                {t("number", { number: formatOrderNumber(row.return_number, locale) })}
-                            </Link>
+                                hash={false}
+                                secondary={
+                                    <Link
+                                        href={`/orders/${row.order_id}`}
+                                        className="tabular-nums underline-offset-4 hover:underline"
+                                    >
+                                        {t("forOrder", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}
+                                    </Link>
+                                }
+                            />
                         ),
                     },
                     {
-                        id: "order",
-                        header: t("columns.order"),
-                        cell: (row) => (
-                            <Link href={`/orders/${row.order_id}`} className="hover:underline">
-                                #{formatOrderNumber(row.order_number ?? row.order_id, locale)}
-                            </Link>
-                        ),
+                        id: "customer",
+                        header: t("columns.customer"),
+                        lines: 2,
+                        cell: (row) =>
+                            row.customer === null ? (
+                                <DataGridCellEmpty />
+                            ) : (
+                                <DataGridCellEntity
+                                    media={<DataGridCellAvatar name={row.customer.name} size={7} />}
+                                    name={row.customer.name}
+                                    anchor={false}
+                                    secondary={
+                                        row.customer.phone ? (
+                                            <bdi dir="ltr" className="tabular-nums">
+                                                {formatPhone(row.customer.phone, locale)}
+                                            </bdi>
+                                        ) : undefined
+                                    }
+                                />
+                            ),
                     },
-                    { id: "customer", header: t("columns.customer"), cell: (row) => row.customer?.name || "—" },
                     {
                         id: "items",
                         header: t("columns.items"),
-                        cell: (row) => t("itemCount", { count: row.item_count, formatted: formatNumber(row.item_count, locale) }),
+                        cell: (row) => (
+                            <DataGridCellCount value={row.item_count} locale={locale} emphasis={false} unit={t("itemUnit")} />
+                        ),
                     },
-                    { id: "reason", header: t("columns.reason"), cell: (row) => t(`reasons.${row.reason}`) },
+                    {
+                        id: "reason",
+                        header: t("columns.reason"),
+                        cell: (row) => <DataGridCellText value={t(`reasons.${row.reason}`)} />,
+                    },
                     {
                         id: "status",
                         header: t("columns.status"),
-                        cell: (row) => <StatusBadge tone={returnStatusTone(row.status)}>{t(`status.${row.status}`)}</StatusBadge>,
+                        cell: (row) => (
+                            <DataGridCellStatus tone={returnStatusTone(row.status)}>
+                                {t(`status.${row.status}`)}
+                            </DataGridCellStatus>
+                        ),
                     },
                     {
                         id: "refund",
                         header: t("columns.refund"),
-                        cell: (row) => (row.refund_amount === null ? "—" : formatMoney(row.refund_amount, locale)),
+                        cell: (row) => <DataGridCellMoney value={row.refund_amount} locale={locale} />,
                     },
                     {
                         id: "requested",
                         header: t("columns.requested"),
-                        cell: (row) => (row.requested_at ? formatDateTime(row.requested_at, locale) : "—"),
+                        lines: 2,
+                        cell: (row) => <DataGridCellDate value={row.requested_at} locale={locale} withTime />,
                     },
                 ]}
             />

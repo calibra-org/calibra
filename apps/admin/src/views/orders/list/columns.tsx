@@ -1,23 +1,33 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Eye, Receipt } from "lucide-react";
 import type { useTranslations } from "next-intl";
+
+import { Eye, Receipt } from "#/icons";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
-import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
-import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
-import { ProviderLogo } from "#/components/ui/provider-logo";
-import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import {
+    DataGridCellCode,
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellEntity,
+    DataGridCellId,
+    DataGridCellMoney,
+    DataGridCellStatus,
+    DataGridCellText,
+    DataGridCellEmpty,
+} from "#/components/ui/data-grid/cells";
+import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
+import { formatDateTime, formatNumber } from "#/lib/format";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
-import { DeliverySlotChip } from "../shared/delivery-slot";
+import { formatSlotDay, formatSlotWindow } from "../shared/delivery-slot";
+import { orderPaymentPillTone } from "../shared/order-row";
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
 import { OrderCustomerCell } from "./customer-cell";
@@ -35,6 +45,8 @@ interface ColumnContext {
     isMarkingCompleted: (orderId: number) => boolean;
     t: TFunction;
     statusT: TFunction;
+    /** `PaymentStatus` messages, for the payment column's pill. */
+    paymentT: TFunction;
     sortLabels: { asc: string; desc: string; hide: string };
 }
 
@@ -109,38 +121,24 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "number",
             header: sortableHeader("order_number", ctx.t("columns.number")),
-            size: 140,
-            cell: ({ row }) => {
-                const order = row.original;
-                /** One line (spec §8.A): the sales channel repeated under every number moved into the hover title. */
-                return (
-                    <Link
-                        prefetch={false}
-                        href={`/orders/${order.id}` as never}
-                        title={ctx.t(`source.${order.createdVia}` as never)}
-                        className="font-medium text-foreground tabular-nums underline-offset-4 hover:underline"
-                    >
-                        #{formatOrderNumber(order.orderNumber, ctx.locale)}
-                    </Link>
-                );
-            },
+            size: 132,
+            /** The identifier (600) is the row link, with a hover-revealed copy. */
+            cell: ({ row }) => (
+                <DataGridCellId
+                    value={row.original.orderNumber}
+                    locale={ctx.locale}
+                    href={`/orders/${row.original.id}`}
+                    copy={{ label: ctx.t("actions.copyNumber"), value: String(row.original.orderNumber) }}
+                />
+            ),
         },
         {
             id: "date",
             header: sortableHeader("created_at", ctx.t("columns.date")),
-            size: 130,
-            cell: ({ row }) => {
-                const order = row.original;
-                return (
-                    <time
-                        dateTime={order.createdAt}
-                        title={formatDate(order.createdAt, ctx.locale)}
-                        className="text-muted-foreground text-meta"
-                    >
-                        {formatRelativeTime(order.createdAt, ctx.locale)}
-                    </time>
-                );
-            },
+            size: 112,
+            /** «امروز» over «۱۴:۱۶»; the full date and time on hover. */
+            meta: { lines: 2 },
+            cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={ctx.locale} withTime />,
         },
         {
             id: "status",
@@ -159,13 +157,24 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "delivery",
             header: sortableHeader("delivery_slot_date", ctx.t("columns.delivery")),
-            size: 170,
-            cell: ({ row }) =>
-                row.original.deliverySlot ? (
-                    <DeliverySlotChip slot={row.original.deliverySlot} />
-                ) : (
-                    <span className="text-muted-foreground">—</span>
-                ),
+            size: 150,
+            /** The booked day over its window; blank when the method has no slots (most orders). */
+            meta: { lines: 2 },
+            cell: ({ row }) => {
+                const slot = row.original.deliverySlot;
+                if (!slot) return null;
+                return (
+                    <DataGridCellEntity
+                        name={formatSlotDay(slot.date, ctx.locale, "short")}
+                        anchor={false}
+                        secondary={
+                            <bdi dir="ltr" className="tabular-nums">
+                                {formatSlotWindow(slot, ctx.locale)}
+                            </bdi>
+                        }
+                    />
+                );
+            },
         },
         {
             id: "customer",
@@ -197,13 +206,8 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             ),
             cell: ({ row }) => {
                 const ship = row.original.shippingAddress;
-                if (!ship.city) return <span className="text-muted-foreground">—</span>;
-                return (
-                    <span className="text-muted-foreground text-meta">
-                        {ship.city}
-                        {ship.country ? ` · ${ship.country}` : ""}
-                    </span>
-                );
+                if (!ship.city) return <DataGridCellEmpty />;
+                return <DataGridCellText value={ship.country ? `${ship.city} · ${ship.country}` : ship.city} />;
             },
             size: 160,
             enableSorting: false,
@@ -211,21 +215,21 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "total",
             header: sortableHeader("grand_total", ctx.t("columns.total")),
-            meta: { cellClassName: "text-start", lines: 2 },
-            size: 170,
-            cell: ({ row }) => {
-                const order = row.original;
-                return (
-                    <div className="flex flex-col items-start tabular-nums">
-                        <span className="font-medium">{formatMoney(order.grandTotal, ctx.locale, { display: "IRT" })}</span>
-                        {order.itemCount > 0 && (
-                            <span className="text-muted-foreground text-meta">
-                                {ctx.t("itemsCount", { count: formatNumber(order.itemCount, ctx.locale) })}
-                            </span>
-                        )}
-                    </div>
-                );
-            },
+            meta: { lines: 2 },
+            size: 160,
+            /** The amount is the row's key figure (500) over the muted item count. */
+            cell: ({ row }) => (
+                <DataGridCellMoney
+                    value={row.original.grandTotal}
+                    locale={ctx.locale}
+                    anchor
+                    secondary={
+                        row.original.itemCount > 0
+                            ? ctx.t("itemsCount", { count: formatNumber(row.original.itemCount, ctx.locale) })
+                            : undefined
+                    }
+                />
+            ),
         },
         {
             id: "payment",
@@ -241,26 +245,35 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             ),
             meta: { lines: 2 },
             size: 168,
+            /**
+             * The dotless attention pill (the status column owns the dot) over the gateway, muted.
+             * Cash on delivery reads neutral, as in the prototype: not paid, but nothing to chase yet.
+             */
             cell: ({ row }) => {
                 const order = row.original;
                 const snapshot = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa;
                 const title = paymentTitle(snapshot, ctx);
                 const code = order.paymentMethodCode ?? PAYMENT_TITLE_KEYS[order.paymentMethodTitle.fa];
+                /** A snapshot that is only the gateway's machine code («cod») reads as the provider's name. */
+                const gateway = title === "—" || title === code ? (providerName(code, ctx.locale) ?? title) : title;
+                const paidTitle =
+                    order.paymentStatus === "paid" && order.paidAt !== null
+                        ? formatDateTime(order.paidAt, ctx.locale)
+                        : undefined;
                 return (
-                    <div className="flex flex-col text-meta">
-                        <span className="inline-flex items-center gap-1.5">
-                            {title === "—" ? null : <ProviderLogo code={code} size="xs" name={title} />}
-                            {title}
-                        </span>
-                        <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5" data-testid="payment-status">
-                            <PaymentStatusBadge status={order.paymentStatus} variant="short" />
-                            {order.paymentStatus === "paid" && order.paidAt !== null && (
-                                <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>
-                                    {formatRelativeTime(order.paidAt, ctx.locale)}
+                    <span className="flex min-w-0 flex-col items-start gap-0.5" data-testid="payment-status">
+                        <DataGridCellStatus tone={orderPaymentPillTone(order.paymentStatus)} dot={false} title={paidTitle}>
+                            {ctx.paymentT(`short.${order.paymentStatus}` as never)}
+                        </DataGridCellStatus>
+                        {gateway === "—" ? null : (
+                            <span className="flex min-w-0 items-center gap-1 text-meta text-muted-foreground">
+                                <ProviderLogo code={code} size="xs" name={gateway} />
+                                <span className="truncate" title={gateway}>
+                                    {gateway}
                                 </span>
-                            )}
-                        </span>
-                    </div>
+                            </span>
+                        )}
+                    </span>
                 );
             },
         },
@@ -277,11 +290,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 />
             ),
             size: 120,
-            cell: ({ row }) => (
-                <Badge variant="outline" className="font-normal text-meta">
-                    {ctx.t(`source.${row.original.createdVia}` as never)}
-                </Badge>
-            ),
+            cell: ({ row }) => <DataGridCellText value={ctx.t(`source.${row.original.createdVia}` as never)} />,
             enableSorting: false,
         },
         {
@@ -296,13 +305,8 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
-            meta: { cellClassName: "text-end" },
             size: 90,
-            cell: ({ row }) => (
-                <span className="text-muted-foreground text-meta tabular-nums">
-                    {formatNumber(row.original.itemCount, ctx.locale)}
-                </span>
-            ),
+            cell: ({ row }) => <DataGridCellCount value={row.original.itemCount} locale={ctx.locale} emphasis={false} />,
             enableSorting: false,
         },
         {
@@ -320,21 +324,17 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             size: 140,
             cell: ({ row }) => {
                 const codes = row.original.couponCodes;
-                if (codes.length === 0) return <span className="text-muted-foreground">—</span>;
-                const head = codes.slice(0, 1);
+                /** Empty is the norm (most orders use no coupon), so the cell is blank. */
+                if (codes.length === 0) return null;
                 return (
-                    <div className="flex items-center gap-1">
-                        {head.map((code) => (
-                            <Badge key={code} variant="secondary" className="font-mono text-meta">
-                                {code}
-                            </Badge>
-                        ))}
-                        {codes.length > 1 && (
-                            <Badge variant="outline" className="text-micro tabular-nums">
-                                +{codes.length - 1}
-                            </Badge>
-                        )}
-                    </div>
+                    <span className="flex min-w-0 items-center gap-1" title={codes.join("، ")}>
+                        <DataGridCellCode value={codes[0]} />
+                        {codes.length > 1 ? (
+                            <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
+                                +{formatNumber(codes.length - 1, ctx.locale)}
+                            </span>
+                        ) : null}
+                    </span>
                 );
             },
             enableSorting: false,

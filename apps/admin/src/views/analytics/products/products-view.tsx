@@ -4,10 +4,17 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import type { StatusTone } from "#/components/StatusBadge";
+import {
+    DataGridCellCount,
+    DataGridCellEmpty,
+    DataGridCellEntity,
+    DataGridCellStatus,
+    DataGridCellTags,
+} from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
 import { Package, ReceiptText, Search, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
@@ -15,11 +22,19 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, SkuCell, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, ShareCell, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
+
+/** One product status, one tone, as on the products list. */
+const PRODUCT_STATUS_TONE: Record<string, StatusTone> = {
+    publish: "success",
+    draft: "neutral",
+    pending: "warning",
+    private: "info",
+};
 
 export function ProductsView() {
     const locale = useLocale() as Locale;
@@ -66,32 +81,66 @@ export function ProductsView() {
         {
             id: "name",
             header: t("table.productTitle"),
+            /** The product over its SKU (the SKU column folds in); items sold is the row's key figure. */
+            lines: 2,
             cell: (r) => (
-                <Link href={`/products/${r.product_id}` as never} className="text-link hover:underline">
-                    {r.name || "—"}
-                </Link>
+                <div className="w-72 max-w-80 min-w-0">
+                    <DataGridCellEntity
+                        name={r.name}
+                        href={`/products/${r.product_id}`}
+                        anchor={false}
+                        secondary={r.sku ? <bdi dir="ltr">{r.sku}</bdi> : undefined}
+                    />
+                </div>
             ),
         },
         {
-            id: "sku",
-            header: t("table.sku"),
-            cell: (r) => <SkuCell sku={r.sku} />,
+            id: "items",
+            header: t("metrics.itemsSold"),
+            cell: (r) => <DataGridCellCount value={r.items_sold} locale={locale} />,
         },
-        { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
-        { id: "net", header: t("metrics.netSales"), cell: (r) => money(r.net_sales), className: "text-end" },
-        { id: "orders", header: t("metrics.orders"), cell: (r) => num(r.orders), className: "text-end" },
+        {
+            id: "net",
+            header: moneyHeader(t("metrics.netSales"), locale),
+            lines: 2,
+            cell: (r) => <ShareCell value={r.net_sales} total={totals?.net_sales ?? 0} locale={locale} />,
+        },
+        {
+            id: "orders",
+            header: t("metrics.orders"),
+            cell: (r) => <DataGridCellCount value={r.orders} locale={locale} emphasis={false} />,
+        },
         {
             id: "categories",
             header: t("table.categories"),
-            cell: (r) => (r.categories.length > 0 ? r.categories.join(", ") : "—"),
+            cell: (r) => <DataGridCellTags items={r.categories} locale={locale} />,
         },
-        { id: "variations", header: t("table.variations"), cell: (r) => num(r.variations), className: "text-end" },
-        { id: "status", header: t("table.status"), cell: (r) => (r.status ? t(`productStatus.${r.status}` as never) : "—") },
+        {
+            id: "variations",
+            header: t("table.variations"),
+            cell: (r) => <DataGridCellCount value={r.variations} locale={locale} emphasis={false} blankWhenZero />,
+        },
+        {
+            id: "status",
+            header: t("table.status"),
+            cell: (r) =>
+                r.status ? (
+                    <DataGridCellStatus tone={PRODUCT_STATUS_TONE[r.status] ?? "neutral"}>
+                        {t(`productStatus.${r.status}` as never)}
+                    </DataGridCellStatus>
+                ) : (
+                    <DataGridCellEmpty />
+                ),
+        },
         {
             id: "stock",
             header: t("table.stock"),
-            cell: (r) => (r.stock === null ? t("stockUnknown") : num(r.stock)),
-            className: "text-end",
+            cell: (r) =>
+                r.stock === null ? (
+                    <span className="text-muted-foreground">{t("stockUnknown")}</span>
+                ) : (
+                    <DataGridCellCount value={r.stock} locale={locale} emphasis={false} />
+                ),
         },
     ];
 

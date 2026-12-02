@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
+import { DataGridCellCount, DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { Package, ReceiptText, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type CategoriesReportRow, useCategoriesReportTable, useSalesStats } from "#/lib/queries/analytics";
@@ -12,7 +13,7 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, ShareCell, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -59,11 +60,25 @@ export function CategoriesView() {
     ];
 
     const columns: TableColumn<CategoriesReportRow>[] = [
-        { id: "name", header: t("table.category"), cell: (r) => r.name || "—" },
-        { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
-        { id: "net", header: t("metrics.netSales"), cell: (r) => money(r.net_sales), className: "text-end" },
-        { id: "products", header: t("table.productsCount"), cell: (r) => num(r.products), className: "text-end" },
-        { id: "orders", header: t("metrics.orders"), cell: (r) => num(r.orders), className: "text-end" },
+        { id: "name", header: t("table.category"), cell: (r) => <DataGridCellEntity name={r.name} anchor={false} /> },
+        { id: "items", header: t("metrics.itemsSold"), cell: (r) => <DataGridCellCount value={r.items_sold} locale={locale} /> },
+        {
+            id: "net",
+            header: moneyHeader(t("metrics.netSales"), locale),
+            /** The amount over its share of the window's net sales. */
+            lines: 2,
+            cell: (r) => <ShareCell value={r.net_sales} total={totals?.net_sales ?? 0} locale={locale} />,
+        },
+        {
+            id: "products",
+            header: t("table.productsCount"),
+            cell: (r) => <DataGridCellCount value={r.products} locale={locale} emphasis={false} />,
+        },
+        {
+            id: "orders",
+            header: t("metrics.orders"),
+            cell: (r) => <DataGridCellCount value={r.orders} locale={locale} emphasis={false} />,
+        },
     ];
 
     return (

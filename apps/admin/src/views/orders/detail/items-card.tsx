@@ -1,19 +1,18 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { ProductPicker } from "#/components/business/product-picker";
 import { Button, IconButton } from "#/components/ui/button";
+import { DataGridCellEntity, DataGridCellImage, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
 import { MoneyInput } from "#/components/ui/money-input";
 import { NumberField } from "#/components/ui/number-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
-import { formatMoney } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Plus, Trash2 } from "#/icons";
 import {
     useAddOrderFee,
     useAddOrderLineItem,
@@ -25,7 +24,6 @@ import {
 } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { UserText } from "#/views/orders/shared/address-parts";
 
 interface ItemsCardProps {
     order: AdminOrder;
@@ -212,21 +210,8 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     const isDirty = dirty !== undefined;
     return (
         <TableRow className={isDirty ? "bg-warning-subtle" : undefined}>
-            <TableCell className="min-w-48 whitespace-normal px-2 py-2">
-                <div className="flex items-center gap-3">
-                    {line.imageUrl !== null ? (
-                        // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                        <img src={line.imageUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" />
-                    ) : (
-                        <div className="size-8 shrink-0 rounded-md bg-muted" aria-hidden="true" />
-                    )}
-                    <div className="flex min-w-0 flex-col">
-                        <Link href={`/products/${line.productId}` as never} className="font-medium hover:underline">
-                            <UserText value={line.name[locale]} />
-                        </Link>
-                        <span className="font-mono text-muted-foreground text-meta">{line.sku || "—"}</span>
-                    </div>
-                </div>
+            <TableCell className="min-w-48 max-w-0 px-2 py-2">
+                <LineProduct line={line} locale={locale} />
             </TableCell>
             <TableCell className="text-end">
                 <NumberField
@@ -252,8 +237,8 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
                     aria-invalid={false}
                 />
             </TableCell>
-            <TableCell className="whitespace-nowrap px-2 text-end font-medium tabular-nums">
-                {formatMoney(lineTotal, locale)}
+            <TableCell className="whitespace-nowrap px-2 text-end">
+                <DataGridCellMoney value={lineTotal} locale={locale} anchor />
             </TableCell>
             <TableCell className="px-2 text-end">
                 <IconButton
@@ -271,6 +256,30 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     );
 }
 
+/**
+ * The line's product as an entity cell (CELLS.md kind 3): the 40px item-table thumbnail, the name at
+ * 500 as the product link, over the muted variant values and SKU («مشکی · ۲۵۶GB · SKU»).
+ */
+function LineProduct({ line, locale }: { line: AdminOrderLineItem; locale: Locale }) {
+    const facts = Object.values(line.attributes).filter((value) => value.trim().length > 0);
+    const secondary =
+        facts.length > 0 || line.sku.length > 0 ? (
+            <>
+                {facts.join(" · ")}
+                {facts.length > 0 && line.sku.length > 0 ? " · " : null}
+                {line.sku.length > 0 ? <bdi dir="ltr">{line.sku}</bdi> : null}
+            </>
+        ) : undefined;
+    return (
+        <DataGridCellEntity
+            media={<DataGridCellImage src={line.imageUrl} size={10} />}
+            name={line.name[locale] || `#${line.productId}`}
+            href={`/products/${line.productId}`}
+            secondary={secondary}
+        />
+    );
+}
+
 /** Stacked line item for narrow cards: name + SKU, then quantity + unit price, then line total + delete. */
 function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowProps) {
     const tItems = useTranslations("Orders.detail.itemsEditor");
@@ -278,20 +287,7 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
     const priceMinor = dirty?.priceMinor ?? line.unitPrice;
     return (
         <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning-subtle" : ""}`}>
-            <div className="flex items-center gap-3">
-                {line.imageUrl !== null ? (
-                    // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                    <img src={line.imageUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" />
-                ) : (
-                    <div className="size-10 shrink-0 rounded-md bg-muted" aria-hidden="true" />
-                )}
-                <div className="flex min-w-0 flex-col">
-                    <Link href={`/products/${line.productId}` as never} className="font-medium text-ui hover:underline">
-                        <UserText value={line.name[locale]} />
-                    </Link>
-                    <span className="font-mono text-muted-foreground text-meta">{line.sku || "—"}</span>
-                </div>
-            </div>
+            <LineProduct line={line} locale={locale} />
             <div className="flex items-center gap-2">
                 <NumberField
                     value={quantity}
@@ -317,7 +313,7 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
                 />
             </div>
             <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-ui tabular-nums">{formatMoney(quantity * priceMinor, locale)}</span>
+                <DataGridCellMoney value={quantity * priceMinor} locale={locale} anchor />
                 <IconButton
                     type="button"
                     size="xs"

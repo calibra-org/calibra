@@ -3,8 +3,9 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
+import { DataGridCellCount, DataGridCellDate, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { BadgePercent, HandCoins, Receipt, TrendingUp, Truck, Undo2, Wallet } from "#/icons";
-import { formatDate, formatMoney, formatNumber } from "#/lib/format";
+import { formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
@@ -12,7 +13,7 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -85,16 +86,30 @@ export function RevenueView() {
         },
     ];
 
+    /** Bare digits under headers that name the unit once; net sales is the row's key figure (500). */
+    const moneyColumn = (id: string, label: string, pick: (r: RevenueReportRow) => number, anchor = false) => ({
+        id,
+        header: moneyHeader(label, locale),
+        cell: (r: RevenueReportRow) => <DataGridCellMoney value={pick(r)} locale={locale} unit="header" anchor={anchor} />,
+    });
     const columns: TableColumn<RevenueReportRow>[] = [
-        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale), className: "whitespace-nowrap" },
-        { id: "orders", header: t("metrics.orders"), cell: (r) => formatNumber(r.orders, locale), className: "text-end" },
-        { id: "gross", header: t("metrics.grossSales"), cell: (r) => money(r.gross_sales), className: "text-end" },
-        { id: "returns", header: t("metrics.returns"), cell: (r) => money(r.returns), className: "text-end" },
-        { id: "coupons", header: t("metrics.coupons"), cell: (r) => money(r.coupons), className: "text-end" },
-        { id: "net", header: t("metrics.netSales"), cell: (r) => money(r.net_sales), className: "text-end" },
-        { id: "taxes", header: t("metrics.taxes"), cell: (r) => money(r.taxes), className: "text-end" },
-        { id: "shipping", header: t("metrics.shipping"), cell: (r) => money(r.shipping), className: "text-end" },
-        { id: "total", header: t("metrics.totalSales"), cell: (r) => money(r.total_sales), className: "text-end" },
+        {
+            id: "date",
+            header: t("table.date"),
+            cell: (r) => <DataGridCellDate value={r.date} locale={locale} relative={false} />,
+        },
+        {
+            id: "orders",
+            header: t("metrics.orders"),
+            cell: (r) => <DataGridCellCount value={r.orders} locale={locale} emphasis={false} />,
+        },
+        moneyColumn("gross", t("metrics.grossSales"), (r) => r.gross_sales),
+        moneyColumn("returns", t("metrics.returns"), (r) => r.returns),
+        moneyColumn("coupons", t("metrics.coupons"), (r) => r.coupons),
+        moneyColumn("net", t("metrics.netSales"), (r) => r.net_sales, true),
+        moneyColumn("taxes", t("metrics.taxes"), (r) => r.taxes),
+        moneyColumn("shipping", t("metrics.shipping"), (r) => r.shipping),
+        moneyColumn("total", t("metrics.totalSales"), (r) => r.total_sales),
     ];
 
     return (
