@@ -61,6 +61,16 @@ export function useLazyModule<T>(load: () => Promise<T>): T | undefined {
     return value;
 }
 
+/** Options for {@link lazyComponent}. */
+export interface LazyComponentOptions {
+    /**
+     * Start the import as soon as the defining module is evaluated in the browser, not when the
+     * component first renders. For a part that is on screen by default but mounts only once its data
+     * is in (a chart behind its query): the chunk then downloads beside the data instead of after it.
+     */
+    preload?: boolean;
+}
+
 /**
  * {@link useLazyModule} as a component: `lazyComponent(load, Placeholder)` is a drop-in for
  * `next/dynamic(load, { ssr: false, loading: Placeholder })` that never suspends. The placeholder
@@ -69,7 +79,9 @@ export function useLazyModule<T>(load: () => Promise<T>): T | undefined {
 export function lazyComponent<P extends object>(
     load: () => Promise<ComponentType<P>>,
     Placeholder: ComponentType,
+    options: LazyComponentOptions = {},
 ): ComponentType<P> {
+    if (options.preload) void preloadModule(load)?.catch(() => undefined);
     function LazyComponent(props: P) {
         const Component = useLazyModule(load);
         return Component === undefined ? <Placeholder /> : <Component {...props} />;

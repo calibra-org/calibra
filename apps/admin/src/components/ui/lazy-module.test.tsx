@@ -65,4 +65,18 @@ describe("lazyComponent", () => {
         await act(async () => root.render(<LazyChart label="x" />));
         expect(container.querySelector("[data-testid=placeholder]")).not.toBeNull();
     });
+
+    it("starts the import when defined with preload, before anything renders", async () => {
+        let calls = 0;
+        const load = () => {
+            calls += 1;
+            return Promise.resolve(Chart);
+        };
+        const LazyChart = lazyComponent(load, Placeholder, { preload: true });
+        expect(calls).toBe(1);
+
+        await act(async () => root.render(<LazyChart label="early" />));
+        expect(container.querySelector("[data-testid=chart]")?.textContent).toBe("early");
+        expect(calls).toBe(1);
+    });
 });
