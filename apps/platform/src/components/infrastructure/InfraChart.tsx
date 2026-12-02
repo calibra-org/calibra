@@ -24,6 +24,7 @@ import { LevelPill } from "./primitives";
 const LazyPlot = lazyComponent(
     () => import("./InfraPlot").then((m) => m.InfraPlot),
     () => <Skeleton className="h-full w-full" />,
+    { preload: true },
 );
 
 /** The lazy plot in a box of the plot's own height (`h-52`, or `h-32` for a small multiple). */

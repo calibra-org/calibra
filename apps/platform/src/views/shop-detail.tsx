@@ -75,6 +75,7 @@ import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 const MetricsChart = lazyComponent(
     () => import("#/components/MetricsChart").then((m) => m.MetricsChart),
     () => <Skeleton className="h-64 w-full" />,
+    { preload: true },
 );
 
 const TABS = ["overview", "billing", "health", "usage", "speed", "domains", "lifecycle", "access"] as const;
