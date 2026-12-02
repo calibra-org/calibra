@@ -129,8 +129,12 @@ export default class AdminCustomersController {
                         sub
                             .from("customer_addresses")
                             .whereRaw("customer_addresses.customer_id = customers.id")
-                            .whereRaw("LOWER(city) LIKE ?", [needle])
-                            .orWhereRaw("LOWER(COALESCE(postcode, '')) LIKE ?", [needle]),
+                            /** Grouped, so a postcode match stays tied to this customer's own addresses. */
+                            .where((match) =>
+                                match
+                                    .whereRaw("LOWER(city) LIKE ?", [needle])
+                                    .orWhereRaw("LOWER(COALESCE(postcode, '')) LIKE ?", [needle]),
+                            ),
                     )
                     .orWhereExists((sub) =>
                         sub
