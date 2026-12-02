@@ -24,14 +24,14 @@ interface CountyListProps {
  * between modes the sidebar measures the same height and there's zero layout shift.
  */
 export function CountyList({ counties, metric, locale }: CountyListProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const tCommon = useTranslations("Common");
 
     const ranked = [...counties].sort((a, b) => metricValue(b, metric) - metricValue(a, metric));
 
     if (ranked.length === 0) {
         return (
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-card shadow-xs">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-card">
                 <p className="py-4 text-center text-muted-foreground text-meta">{tCommon("noResults")}</p>
             </div>
         );
@@ -40,7 +40,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
     const max = Math.max(...ranked.map((c) => metricValue(c, metric)), 1);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
             <ScrollArea className="h-full">
                 <motion.ul className="flex flex-col gap-2 p-3" variants={listVariants} initial="hidden" animate="show">
                     {ranked.map((county, index) => {

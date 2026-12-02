@@ -164,7 +164,7 @@ export function NotificationBell() {
                         {...props}
                         variant="ghost"
                         size="sm"
-                        className="relative"
+                        className="relative text-faint hover:text-foreground data-[popup-open]:text-foreground"
                         data-testid="topbar-notifications"
                         aria-label={unread > 0 ? t("labelWithCount", { count: unread }) : t("label")}
                     >
@@ -267,7 +267,7 @@ export function NotificationBell() {
 }
 
 /**
- * The bell's unread mark (spec §4.4): a 6px violet dot on the ghost button's top inline-end corner,
+ * The bell's unread mark (spec §4.4): a 6px ink dot on the ghost button's top inline-end corner,
  * never a number — the exact count lives in the button's accessible label and the popover header.
  * Decorative, so it is hidden from assistive tech.
  */
@@ -277,7 +277,7 @@ export function NotificationDot({ count }: { count: number }) {
         <span
             aria-hidden="true"
             data-testid="notification-badge"
-            className="pointer-events-none absolute end-1 top-1 size-1.5 rounded-full bg-primary ring-2 ring-background"
+            className="pointer-events-none absolute end-1 top-1 size-1.5 rounded-full bg-foreground ring-2 ring-background"
         />
     );
 }

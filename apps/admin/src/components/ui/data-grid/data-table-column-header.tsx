@@ -80,10 +80,7 @@ export function DataTableColumnHeader({
     }, [reportSortKey, columnId, canSort]);
 
     const titleNode = (
-        <span
-            title={typeof title === "string" ? title : undefined}
-            className="min-w-0 truncate font-medium text-meta text-muted-foreground"
-        >
+        <span title={typeof title === "string" ? title : undefined} className="min-w-0 truncate font-medium text-meta text-faint">
             {title}
         </span>
     );

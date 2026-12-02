@@ -1,6 +1,6 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { CardContent, CardRoot } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -44,6 +44,13 @@ interface StatCardProps {
     /** Optional one-line caption rendered under the value (or under the delta when both are set). */
     description?: string;
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
+    /**
+     * A small trend line (the dashboard's 72×24 `Sparkline`) at the inline end of the third line,
+     * beside the delta or the `context`. The line then keeps the sparkline's height.
+     */
+    chart?: ReactNode;
+    /** A node in the delta's place on the third line when there is no comparison: a status chip, a skeleton. */
+    context?: ReactNode;
     /** The metric's category (kept for call sites; no longer colours anything). */
     tone?: StatCardTone;
     className?: string;
@@ -70,6 +77,8 @@ export function StatCard({
     reserveDelta = false,
     description,
     icon: Icon,
+    chart,
+    context,
     className,
 }: StatCardProps) {
     const locale = useLocale() as Locale;
@@ -89,7 +98,7 @@ export function StatCard({
                     <span className="truncate pt-0.5 font-medium text-meta text-muted-foreground">{label}</span>
                     {Icon !== undefined && (
                         <span className="-mb-2 grid size-7 shrink-0 place-items-center rounded-md bg-inset">
-                            <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                            <Icon className="size-4 text-faint" aria-hidden="true" />
                         </span>
                     )}
                 </div>
@@ -113,25 +122,35 @@ export function StatCard({
                         )}
                     </span>
                 )}
-                {delta !== undefined && (
-                    <div className="flex min-w-0 items-center gap-1.5 text-meta">
-                        <span
-                            className={cn(
-                                "inline-flex shrink-0 items-center gap-0.5 font-medium",
-                                trendingUp ? "text-success" : "text-danger",
-                            )}
-                        >
-                            <TrendIcon className="size-3" aria-hidden="true" />
-                            <span className="tabular-nums">{formattedDelta}</span>
-                        </span>
-                        <span className="truncate text-muted-foreground">{delta.comparison}</span>
+                {(delta !== undefined || context !== undefined || chart !== undefined) && (
+                    <div className={cn("flex min-w-0 items-center gap-1.5 text-meta", chart !== undefined && "mt-1.5 min-h-6")}>
+                        {delta !== undefined ? (
+                            <>
+                                <span
+                                    className={cn(
+                                        "inline-flex shrink-0 items-center gap-0.5 font-medium",
+                                        trendingUp ? "text-success" : "text-danger",
+                                    )}
+                                >
+                                    <TrendIcon className="size-3" aria-hidden="true" />
+                                    <span className="tabular-nums">{formattedDelta}</span>
+                                </span>
+                                <span className="truncate text-faint">{delta.comparison}</span>
+                            </>
+                        ) : (
+                            context
+                        )}
+                        {chart !== undefined && <span className="ms-auto flex shrink-0">{chart}</span>}
                     </div>
                 )}
-                {delta === undefined && (reserveDelta || description === undefined) && (
-                    <div aria-hidden="true" className="invisible text-meta">
-                        {"\u00a0"}
-                    </div>
-                )}
+                {delta === undefined &&
+                    context === undefined &&
+                    chart === undefined &&
+                    (reserveDelta || description === undefined) && (
+                        <div aria-hidden="true" className="invisible text-meta">
+                            {"\u00a0"}
+                        </div>
+                    )}
                 {description !== undefined && <span className="truncate text-faint text-meta">{description}</span>}
             </CardContent>
         </CardRoot>

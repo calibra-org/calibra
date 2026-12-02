@@ -892,7 +892,7 @@ export function DataTable<TData extends RowData>({
              */}
             <div
                 role="presentation"
-                className={cn("relative overflow-hidden rounded-lg border border-border bg-card shadow-xs", fillGrowClass)}
+                className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
                 onKeyDown={onTableKeyDown}
             >
                 <div ref={frameRef} data-slot="data-grid-frame" className={fillFrameClass}>
@@ -1432,7 +1432,7 @@ function DraggableHeader<TData extends RowData>({
                      * ties — without that bump, body sticky cells with z-index 11 used to paint
                      * OVER the non-pinned header during vertical scroll.
                      */
-                    "relative sticky top-0 z-[15] h-10 overflow-hidden py-0 text-start font-medium text-meta text-muted-foreground",
+                    "relative sticky top-0 z-[15] h-10 overflow-hidden py-0 text-start font-medium text-meta text-faint",
                     HEADER_SURFACE_CLASS,
                     /**
                      * The header rule (spec §4.6) is painted on each `<th>`, not the row's border: a collapsed
@@ -1441,11 +1441,7 @@ function DraggableHeader<TData extends RowData>({
                     HEADER_RULE_CLASS,
                     "group/header",
                     sticky?.className,
-                    /** Full-height vertical separator (pseudo-element so it survives sticky positioning). */
-                    "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border-subtle before:content-['']",
-                    "first:before:hidden",
-                    /** Start-cluster pinned cells sit flush with the row gutter — the end cluster keeps a leading divider. */
-                    placement?.side === "start" && "before:hidden",
+                    /** No column ticks (Calm Neutral): the 12px low-tier labels and the rule set the header apart. */
                     /**
                      * Select column overrides:
                      *  - `!px-2` collapses the density's wide horizontal padding so the 16px
@@ -1459,10 +1455,7 @@ function DraggableHeader<TData extends RowData>({
             >
                 {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
                     /** Plain string headers get the same typography as {@link DataTableColumnHeader} titles. */
-                    <span
-                        title={header.column.columnDef.header}
-                        className="block truncate font-medium text-meta text-muted-foreground"
-                    >
+                    <span title={header.column.columnDef.header} className="block truncate font-medium text-meta text-faint">
                         {header.column.columnDef.header}
                     </span>
                 ) : (

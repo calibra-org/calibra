@@ -20,8 +20,6 @@ import { logoutAction } from "#/lib/auth-actions";
 import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useProfile } from "#/lib/queries/profile";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
-import type { ThemePreference } from "#/lib/theme-preference";
-import { useThemePreference } from "#/lib/use-theme-preference";
 import { cn } from "#/lib/utils";
 
 import { UserAvatar } from "./UserAvatar";
@@ -31,8 +29,6 @@ const LANGUAGES: readonly { locale: Locale; label: string }[] = [
     { locale: "fa", label: "فارسی" },
     { locale: "en", label: "English" },
 ];
-
-const THEMES: readonly ThemePreference[] = ["light", "dark", "system"];
 
 interface AccountMenuProps {
     displayName: string;
@@ -44,17 +40,15 @@ interface AccountMenuProps {
 /**
  * The top bar's account menu: the owner's avatar (profile photo; initials until it loads or when
  * there is none) that opens who is signed in (name, email, shop),
- * the profile link, "View shop" (the bar hides its own button on phones), language and theme as
- * radio groups, and sign out. Language and theme live here rather than as top-level buttons, so the
- * bar keeps only the actions an owner reaches for every day.
+ * the profile link, "View shop" (the bar hides its own button on phones), language as a radio
+ * group, and sign out. The theme lives in the bar itself (`ThemeToggle`), as in the approved
+ * Calm Neutral prototype.
  */
 export function AccountMenu({ displayName: sessionName, email: sessionEmail, shopName, storefrontUrl }: AccountMenuProps) {
     const t = useTranslations("Topbar");
-    const themeT = useTranslations("Theme");
     const locale = useLocale() as Locale;
     const pathname = usePathname();
     const router = useRouter();
-    const { theme, setTheme } = useThemePreference();
     const [signingOut, startSignOut] = useTransition();
     /**
      * The session cookie seeds name + email for the first paint; the profile query (shared with the
@@ -94,11 +88,11 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                 data-testid="account-menu-trigger"
                 aria-label={t("accountMenu", { name: name ?? email })}
                 className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-full outline-none transition-colors motion-reduce:transition-none pointer-coarse:size-8",
-                    "hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 data-[popup-open]:bg-accent",
+                    "ms-1.5 grid size-7 shrink-0 place-items-center rounded-full outline-none transition-opacity motion-reduce:transition-none pointer-coarse:size-8",
+                    "hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 )}
             >
-                <UserAvatar image={image} displayName={displayName} email={email} px={24} className="size-6 text-micro" />
+                <UserAvatar image={image} displayName={displayName} email={email} px={28} className="size-7 text-meta" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-72 max-w-[calc(100vw-1.5rem)] p-1.5">
                 <div className="flex items-center gap-3 px-2 pt-1.5 pb-2.5">
@@ -146,20 +140,6 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                         {LANGUAGES.map((option) => (
                             <DropdownMenuRadioItem key={option.locale} value={option.locale} closeOnClick>
                                 <bdi lang={option.locale}>{option.label}</bdi>
-                            </DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                    <DropdownMenuGroupLabel className="text-meta normal-case tracking-normal">
-                        {themeT("label")}
-                    </DropdownMenuGroupLabel>
-                    <DropdownMenuRadioGroup value={theme} onValueChange={(next) => setTheme(next as ThemePreference)}>
-                        {/** Label only: the radio dot holds the icon column, so every label lines up on one inline-start edge (spec §6.10). */}
-                        {THEMES.map((value) => (
-                            <DropdownMenuRadioItem key={value} value={value}>
-                                {themeT(value)}
                             </DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>

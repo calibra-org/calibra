@@ -582,6 +582,11 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
+    /api/v1/admin/reports/dashboard:
+        get:
+            $ref: "./admin/paths/reports/dashboard.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/reports/top-products:
         get:
             $ref: "./admin/paths/reports/top-products.get.yaml"

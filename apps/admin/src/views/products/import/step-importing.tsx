@@ -220,7 +220,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 
     return (
-        <article className="rounded-lg border bg-card shadow-xs text-card-foreground">
+        <article className="rounded-lg border bg-card text-card-foreground">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                 <div className="flex flex-col gap-1">
                     <h2 className="font-semibold text-heading">{t("title")}</h2>

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The map's colours, read from the active theme's tokens (spec §2.6): the brand sequential ramp
- * (`--chart-seq-1…5`) for magnitude, a quiet neutral for regions with no data, an inset well for the
+ * (`--chart-seq-1…5`) for magnitude, an opaque grey (`--map-zero`) for regions with no data, an inset well for the
  * water and card-coloured gaps between regions. They are resolved to hex because the label pass
  * measures the fill under each label to pick the more readable of the two label inks.
  */
@@ -46,8 +46,8 @@ function readPalette(): MapPalette {
     const token = (name: string) => hslTripleToHex(style.getPropertyValue(name)) ?? "";
     return {
         sea: token("--inset"),
-        seaStroke: token("--border-strong"),
-        zero: token("--border"),
+        seaStroke: token("--map-stroke"),
+        zero: token("--map-zero"),
         edge: token("--card"),
         ramp: RAMP_TOKENS.map(token),
         inks: [token("--foreground"), token("--card")],

@@ -40,7 +40,8 @@ export const buttonVariants = tv({
                 "disabled:border disabled:border-border-strong disabled:bg-card disabled:text-disabled disabled:opacity-100",
             ],
             secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-[popup-open]:bg-secondary-hover",
-            outline: "border border-border-strong bg-card text-foreground hover:bg-secondary data-[popup-open]:bg-secondary",
+            outline:
+                "border border-[hsl(var(--button-border,var(--border-strong)))] bg-card text-foreground hover:bg-[hsl(var(--button-hover,var(--secondary)))] data-[popup-open]:bg-[hsl(var(--button-hover,var(--secondary)))]",
             ghost: "text-foreground hover:bg-accent active:bg-pressed data-[popup-open]:bg-accent",
             link: "h-auto px-0 text-link underline-offset-4 hover:underline has-[>svg]:px-0",
             destructive: "bg-danger-solid text-danger-foreground hover:bg-danger-solid-hover active:bg-danger-solid-hover",
