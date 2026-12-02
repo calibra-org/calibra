@@ -15,8 +15,8 @@ import { Button } from "#/components/ui/button";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
 import { JalaliDateRangeInput } from "#/components/ui/jalali-date-range-input";
+import { LazyRichTextEditor } from "#/components/ui/lazy-rich-text-editor";
 import { MoneyInput } from "#/components/ui/money-input";
-import { RichTextEditor } from "#/components/ui/rich-text-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Spinner } from "#/components/ui/spinner";
 import { Textarea } from "#/components/ui/textarea";
@@ -623,7 +623,7 @@ function DescriptionBody({ locale }: { locale: Locale }) {
             name="description"
             render={({ field }) => (
                 <Field id="description" label={tField("description")}>
-                    <RichTextEditor value={field.value ?? ""} onChange={field.onChange} dir={contentDir(locale) ?? "rtl"} />
+                    <LazyRichTextEditor value={field.value ?? ""} onChange={field.onChange} dir={contentDir(locale) ?? "rtl"} />
                 </Field>
             )}
         />
