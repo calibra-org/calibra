@@ -2,6 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CardContent, CardDescription, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
@@ -23,10 +24,18 @@ import {
     roundedShares,
     VISITOR_COLOR,
 } from "./audience-lib";
-import { DeviceTrendChart } from "./device-trend-chart";
 import { type RankedRow, RankedBars, ShareBar, type ShareSegment, Swatch, ViewToggle, type ViewMode } from "./share-parts";
 
 type T = ReturnType<typeof useTranslations<"Analytics.audience">>;
+
+/**
+ * recharts (+ d3) is the audience page's heaviest dependency: the device trend is its own chunk,
+ * downloaded beside hydration, behind a block of the chart's height (260px).
+ */
+const DeviceTrendChart = dynamic(() => import("./device-trend-chart").then((m) => m.DeviceTrendChart), {
+    ssr: false,
+    loading: () => <Skeleton className="w-full rounded-md" style={{ height: 260 }} />,
+});
 
 function useFormatters() {
     const locale = useLocale() as Locale;
