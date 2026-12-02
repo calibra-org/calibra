@@ -7,7 +7,8 @@ import Product from "#models/product";
 import ProductReview from "#models/product_review";
 import ProductTranslation from "#models/product_translation";
 import User from "#models/user";
-import { payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
+import { fixedStatementCount, payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
+import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 /**
  * Functional coverage for the admin reviews moderation list. The TableView migration returned the
@@ -136,13 +137,21 @@ test.group("/api/v1/admin/reviews", (group) => {
         for (let i = 0; i < 20; i += 1) await seedReview("approved", i % 2 === 0 ? product : undefined);
         await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
 
+        const bearer = (await User.accessTokens.create(admin)).value!.release();
         const { result, statements } = await recordStatements(() =>
-            client.get("/api/v1/admin/reviews").qs({ limit: 20 }).withGuard("api").loginAs(admin),
+            client
+                .get("/api/v1/admin/reviews")
+                .qs({ limit: 20 })
+                .header("Authorization", `Bearer ${bearer}`)
+                .header("X-Raayti-Tenant", TEST_TENANT_SLUG),
         );
         result.assertStatus(200);
         const productReads = requestStatements(statements).filter((sql) => /from "?products"? p/i.test(sql));
         assert.lengthOf(productReads, 1);
-        assert.isAtMost(payloadBytes(result.body()), 30 * 1024);
+        /** Measured at integration: the five fixed statements plus three of its own, 8.4 KB. */
+        const request = requestStatements(statements);
+        assert.isAtMost(request.length - fixedStatementCount(request), 3);
+        assert.isAtMost(payloadBytes(result.body()), 10 * 1024);
     });
 });
 
@@ -169,5 +178,24 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         assert.deepEqual(res.body().data, { any: 4, pending: 2, approved: 1, spam: 1, trash: 1 });
+    });
+
+    test("the counts stay within their statement budget", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        await seedReview("pending");
+        await seedReview("approved");
+        const bearer = (await User.accessTokens.create(admin)).value!.release();
+        const get = () =>
+            client
+                .get("/api/v1/admin/reviews/counts")
+                .header("Authorization", `Bearer ${bearer}`)
+                .header("X-Raayti-Tenant", TEST_TENANT_SLUG);
+        await get();
+
+        const { result, statements } = await recordStatements(get);
+        result.assertStatus(200);
+        /** Measured at integration: one statement of its own (a grouped count) after the five fixed ones. */
+        const request = requestStatements(statements);
+        assert.isAtMost(request.length - fixedStatementCount(request), 1);
     });
 });

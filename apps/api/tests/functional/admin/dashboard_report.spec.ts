@@ -7,12 +7,14 @@ import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";
 import type Order from "#models/order";
+import User from "#models/user";
 import { CacheTags } from "#services/cache_keys";
 import { DASHBOARD_TZ } from "#services/reports/dashboard_service";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 import { advanceOrderTo } from "#tests/helpers/refunds";
-import { TEST_TENANT_ID } from "#tests/helpers/tenant";
+import { fixedStatementCount, payloadBytes, recordStatements, requestStatements } from "#tests/helpers/statements";
+import { TEST_TENANT_ID, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 const URL = "/api/v1/admin/reports/dashboard";
 const OTHER_TENANT_ID = 900_061;
@@ -336,5 +338,37 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         after.assertStatus(200);
         assert.equal((after.body() as { data: Summary }).data.kpis.orders_today.value, 1);
         assert.equal((after.body() as { data: Summary }).data.kpis.awaiting_shipment.value, 1);
+    });
+
+    /**
+     * The summary's budgets (docs/performance-round-2.md §7.3): a cold read computes every card in a
+     * bounded number of statements, a warm read answers from the cache with no statement of its
+     * own, and the whole summary stays a few KB. Statements are counted on a bearer token, so the
+     * test client's own token write stays out of the window.
+     */
+    test("a cold read stays within its statement budget, a warm read runs none of its own, and the summary stays small", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await adminUser();
+        const bearer = (await User.accessTokens.create(admin)).value!.release();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await placeOrder(Number(product.id), 1, 1_000_000, OrderStatus.Completed);
+        await cache.deleteByTag({ tags: [CacheTags.adminReports(TEST_TENANT_ID)] });
+        const get = () => client.get(URL).header("Authorization", `Bearer ${bearer}`).header("X-Raayti-Tenant", TEST_TENANT_SLUG);
+        const own = (statements: string[]) => {
+            const request = requestStatements(statements);
+            return request.length - fixedStatementCount(request);
+        };
+
+        const miss = await recordStatements(get);
+        miss.result.assertStatus(200);
+        const hit = await recordStatements(get);
+        hit.result.assertStatus(200);
+
+        /** Measured at integration: 5 statements of its own on a miss, 2.3 KB. */
+        assert.isAtMost(own(miss.statements), 5);
+        assert.equal(own(hit.statements), 0);
+        assert.isAtMost(payloadBytes(miss.result.body()), 3 * 1024);
     });
 });
