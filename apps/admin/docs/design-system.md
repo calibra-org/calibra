@@ -183,7 +183,7 @@ If the owner or an auditor asks for the strict reading of 1.4.11, set `--input: 
 | `--sidebar-accent-icon` *(new)* | V9 | V11 | The active item's icon: the only violet in the sidebar. |
 | `--sidebar-chip` | G3 | G5 | Count chip (a full pill, G11 digits). |
 | `--sidebar-primary` | `#7A5CFF` | same | The logo tile. |
-| `--sidebar-border` | G4 | white 5.5% | Sidebar edge, brand-cell rule, footer rule, top-bar bottom rule. |
+| `--sidebar-border` | G7 | white 11% | Sidebar edge, brand-cell rule, footer rule, top-bar bottom rule. One step firmer than card edges so the frame (sidebar + top bar) reads clearly against the canvas (owner review 2026-12-02). |
 | `--sidebar-guide` *(new)* | G5 | white 8% | The vertical guide beside a group's children. |
 
 The top bar is 52px (the sidebar's brand cell matches): the filled 280×34 search field with `Ctrl` `K` keycaps at the inline start; at the inline end the quiet storefront actions (icon + label), an 18px divider, the theme toggle, the bell (an ink unread dot) and the 28px neutral initials avatar. Everything is a 28px ghost.
