@@ -9,7 +9,7 @@ export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";
  * `status-tone.ts` maps).
  */
 const dot: Record<StatusTone, string> = {
-    neutral: "bg-muted-foreground",
+    neutral: "bg-faint",
     info: "bg-info",
     success: "bg-success",
     warning: "bg-warning",

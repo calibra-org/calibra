@@ -53,7 +53,7 @@ export function DataTablePagination({
     return (
         <div
             data-slot="data-grid-pagination"
-            className="flex flex-wrap items-center justify-between gap-3 border-border border-t bg-card/40 px-4 py-3 text-muted-foreground text-xs"
+            className="flex flex-wrap items-center justify-between gap-3 border-border border-t bg-card px-4 py-3 text-muted-foreground text-xs"
         >
             <div className="flex items-center gap-3">
                 {selectedCount !== undefined && selectedCount > 0 ? (

@@ -57,7 +57,7 @@ export function FavoriteToggle({ productId, initialIsFavorite }: FavoriteToggleP
             className={cn(
                 "grid size-7 place-items-center rounded-full outline-none transition-colors",
                 "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-                isFavorite ? "text-warning" : "text-foreground/40 hover:text-warning",
+                isFavorite ? "text-warning" : "text-faint hover:text-warning",
             )}
         >
             <Star className={cn("size-4 transition-transform", isFavorite && "fill-warning")} aria-hidden="true" />

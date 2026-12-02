@@ -325,7 +325,7 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
     };
 
     return (
-        <div className="grid grid-cols-1 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-md bg-inset p-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`zm-title-${row.id}`}>{t("titleOverride")}</Label>
                 <Input
@@ -344,7 +344,7 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                     aria-invalid={stepError}
                 />
                 {stepError ? (
-                    <p className="text-destructive text-meta">
+                    <p className="text-danger text-meta">
                         {t("minAmountStep", { step: formatMoney(FREE_SHIPPING_STEP_MINOR, locale) })}
                     </p>
                 ) : (
@@ -379,7 +379,7 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                             />
                         </div>
                     </div>
-                    <p className={transitError ? "text-destructive text-meta" : "text-muted-foreground text-meta"}>
+                    <p className={transitError ? "text-danger text-meta" : "text-muted-foreground text-meta"}>
                         {transitError ? tEditor("transitRange") : t("transitHelp", { range: defaultRange })}
                     </p>
                 </div>

@@ -59,7 +59,7 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
                     <SheetDescription>{t("description")}</SheetDescription>
                 </SheetHeader>
                 <div className="flex flex-col gap-4 p-4">
-                    <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+                    <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2">
                         <div className="flex flex-col">
                             <span className="font-medium text-ui">{t("neverExpires")}</span>
                             <span className="text-muted-foreground text-meta">{t("neverExpiresHint")}</span>

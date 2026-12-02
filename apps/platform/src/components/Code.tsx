@@ -26,7 +26,7 @@ export function Code({
             title={title}
             className={cn(
                 "inline-block max-w-full truncate align-middle font-mono text-[0.8125em] tabular-nums leading-normal",
-                bare ? "" : "rounded bg-muted/70 px-1.5 text-muted-foreground",
+                bare ? "" : "rounded bg-inset px-1.5 text-muted-foreground",
                 className,
             )}
         >

@@ -523,7 +523,7 @@ function SettingsBanner({ page }: { page: AdminPage }) {
         return (
             <div
                 role="note"
-                className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-ui"
+                className="flex items-start gap-3 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-ui"
             >
                 <Trash2 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                 <span>{t("trashedBanner")}</span>
@@ -532,7 +532,10 @@ function SettingsBanner({ page }: { page: AdminPage }) {
     }
     if (!page.composable) {
         return (
-            <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-ui">
+            <div
+                role="note"
+                className="flex items-start gap-3 rounded-lg border border-info-border bg-info-subtle px-4 py-3 text-ui"
+            >
                 <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
                 <div className="flex flex-col gap-0.5">
                     <span className="font-medium">{tp("notComposable.title")}</span>

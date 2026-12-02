@@ -296,7 +296,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             <div className="flex flex-col gap-1.5">
                                 <Label className="text-ui">{t("currency.preview")}</Label>
                                 <div
-                                    className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-ui tabular-nums"
+                                    className="flex h-9 items-center rounded-md border border-dashed bg-inset px-3 font-medium text-ui tabular-nums"
                                     dir={locale === "fa" ? "rtl" : "ltr"}
                                 >
                                     <MoneyPreview control={control} currencies={currencies} locale={locale} />
@@ -383,7 +383,7 @@ function Field({
         <div className={cn("flex flex-col gap-1.5", className)}>
             <Label className="text-ui">{label}</Label>
             {children}
-            {error !== undefined ? <p className="text-destructive text-meta">{error}</p> : null}
+            {error !== undefined ? <p className="text-danger text-meta">{error}</p> : null}
         </div>
     );
 }

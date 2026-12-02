@@ -24,7 +24,7 @@ export function ProvinceLabels({ locale }: { locale: Locale }) {
                         key={province.code}
                         data-region-label=""
                         data-text-label-name={province.fa}
-                        fill="#0f172a"
+                        fill="currentColor"
                         style={{ fontWeight: 500 }}
                     >
                         {province.en}
@@ -36,7 +36,7 @@ export function ProvinceLabels({ locale }: { locale: Locale }) {
     return (
         <g style={{ pointerEvents: "none" }} data-region-labels="">
             {LABEL_GROUPS.map((paths, i) => (
-                <g key={`label-${i.toString()}`} data-region-label="" fill="#0f172a">
+                <g key={`label-${i.toString()}`} data-region-label="" fill="currentColor">
                     {paths.map((d, j) => (
                         <path key={`label-${i.toString()}-${j.toString()}`} d={d} />
                     ))}
@@ -53,7 +53,7 @@ export function ProvinceLabels({ locale }: { locale: Locale }) {
                     transform={`matrix(${entry.matrix})`}
                     data-region-label=""
                     data-text-label-name={entry.label}
-                    fill="#0f172a"
+                    fill="currentColor"
                     style={{ fontWeight: 500 }}
                 >
                     {entry.label}

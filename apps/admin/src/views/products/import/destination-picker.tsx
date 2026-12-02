@@ -73,8 +73,8 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 className={cn(
-                    "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-ui transition-colors",
-                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                    "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-ui transition-colors",
+                    "hover:border-input-hover focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     disabled && "cursor-not-allowed opacity-50",
                 )}
                 disabled={disabled}

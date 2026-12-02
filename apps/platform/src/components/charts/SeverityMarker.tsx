@@ -25,7 +25,7 @@ export function SeverityMarker({
     className?: string;
 }) {
     const d = level === "critical" ? OCTAGON : TRIANGLE;
-    const fill = level === "critical" ? "hsl(var(--danger-h))" : "hsl(var(--warning-h))";
+    const fill = level === "critical" ? "hsl(var(--danger))" : "hsl(var(--warning))";
     if (svg) {
         return (
             <path

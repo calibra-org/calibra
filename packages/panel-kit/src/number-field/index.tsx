@@ -98,9 +98,9 @@ export function NumberField({
                 data-slot="number-field-group"
                 className={cn(
                     "group/number-field flex h-8 w-full items-stretch overflow-hidden rounded-md border border-input bg-field text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
-                    "hover:border-ring/40",
+                    "hover:border-input-hover",
                     "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20",
-                    ariaInvalid === true && "border-destructive ring-destructive/20",
+                    ariaInvalid === true && "border-danger ring-danger/20",
                     disabled === true && "pointer-events-none cursor-not-allowed opacity-50",
                 )}
             >
@@ -109,7 +109,7 @@ export function NumberField({
                     aria-describedby={ariaDescribedBy}
                     dir="ltr"
                     className={cn(
-                        "min-w-0 flex-1 bg-transparent px-3 text-foreground tabular-nums outline-none placeholder:text-muted-foreground/70",
+                        "min-w-0 flex-1 bg-transparent px-3 text-foreground tabular-nums outline-none placeholder:text-faint",
                         inputClassName,
                     )}
                 />
@@ -127,7 +127,7 @@ export function NumberField({
                             aria-label={incrementLabel ?? t("increment")}
                             className={cn(
                                 "inline-flex h-1/2 w-7 items-center justify-center text-muted-foreground transition-colors",
-                                "hover:bg-muted hover:text-foreground",
+                                "hover:bg-accent hover:text-foreground",
                                 "disabled:pointer-events-none disabled:opacity-50",
                             )}
                         >
@@ -137,7 +137,7 @@ export function NumberField({
                             aria-label={decrementLabel ?? t("decrement")}
                             className={cn(
                                 "inline-flex h-1/2 w-7 items-center justify-center border-input border-t text-muted-foreground transition-colors",
-                                "hover:bg-muted hover:text-foreground",
+                                "hover:bg-accent hover:text-foreground",
                                 "disabled:pointer-events-none disabled:opacity-50",
                             )}
                         >

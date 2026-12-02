@@ -123,7 +123,7 @@ export function AvatarField({ profile }: { profile: AdminProfile }) {
             }}
             onDrop={onDrop}
             className={cn(
-                "relative flex flex-wrap items-center gap-4 rounded-lg border border-transparent bg-muted/50 p-3 transition-colors motion-reduce:transition-none",
+                "relative flex flex-wrap items-center gap-4 rounded-lg border border-transparent bg-inset p-3 transition-colors motion-reduce:transition-none",
                 dragging && "border-ring border-dashed bg-selected",
             )}
         >
@@ -338,7 +338,7 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                         drag.current = null;
                     }}
                     onKeyDown={onKeyDown}
-                    className="relative cursor-grab touch-none overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+                    className="relative cursor-grab touch-none overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring active:cursor-grabbing"
                     style={{ width: VIEWPORT, height: VIEWPORT }}
                 >
                     {/* oxlint-disable-next-line nextjs/no-img-element -- a local data URL being cropped on a canvas; next/image cannot load or optimise it */}

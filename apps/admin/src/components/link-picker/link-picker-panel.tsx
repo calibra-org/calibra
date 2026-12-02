@@ -355,7 +355,7 @@ export function LinkPickerPanel({
                                 "h-6 shrink-0 rounded-full border px-2.5 text-xs transition-colors",
                                 index === filter
                                     ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                                    : "border-border-strong bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                             )}
                         >
                             {t(`filters.${entry}`)}
@@ -369,7 +369,7 @@ export function LinkPickerPanel({
                 {failed && search.data !== null ? (
                     <div
                         role="alert"
-                        className="flex shrink-0 items-center gap-2 border-border border-b bg-danger/10 px-3 py-1.5 text-danger text-xs"
+                        className="flex shrink-0 items-center gap-2 border-border border-b bg-danger-subtle px-3 py-1.5 text-danger text-xs"
                     >
                         <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                         <span className="flex-1">{t("error.title")}</span>

@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Store config → Shop design: opens the storefront Composer and shows what is live. */
+/** Online store → Shop design: opens the storefront Composer and shows what is live. */
 export default async function DesignPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);

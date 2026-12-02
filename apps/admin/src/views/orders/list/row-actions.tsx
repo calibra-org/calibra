@@ -94,7 +94,7 @@ export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash 
                 {t("actions.copyNumber")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onRequestTrash} className="text-danger hover:bg-danger/10 hover:text-danger">
+            <DropdownMenuItem onClick={onRequestTrash} className="text-danger hover:bg-danger-subtle hover:text-danger">
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 {t("actions.trash")}
             </DropdownMenuItem>

@@ -33,7 +33,7 @@ export function OrderExportPill({ row, canDownload, locale, onDownload, onDismis
             aria-live="polite"
             className={cn(
                 "flex h-7 items-center gap-2 rounded-md border border-border bg-card ps-2.5 pe-0.5 text-ui",
-                row.status === "failed" && "border-danger/40",
+                row.status === "failed" && "border-danger-border",
             )}
         >
             {row.status === "failed" ? (

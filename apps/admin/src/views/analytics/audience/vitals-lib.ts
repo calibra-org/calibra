@@ -18,9 +18,9 @@ export const ALL_VITALS: VitalMetric[] = ["LCP", "INP", "CLS", "FCP", "TTFB"];
 export const RATING_ORDER: VitalRating[] = ["good", "ni", "poor"];
 
 export const RATING_COLOR: Record<VitalRating, string> = {
-    good: "var(--chart-vital-good)",
-    ni: "var(--chart-vital-ni)",
-    poor: "var(--chart-vital-poor)",
+    good: "hsl(var(--chart-vital-good))",
+    ni: "hsl(var(--chart-vital-ni))",
+    poor: "hsl(var(--chart-vital-poor))",
 };
 
 export const RATING_ICON: Record<VitalRating, ComponentType<SVGProps<SVGSVGElement>>> = {

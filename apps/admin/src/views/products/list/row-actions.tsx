@@ -101,7 +101,7 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                         onClick={() => onRequestRemove("trash")}
-                        className="text-danger hover:bg-danger/10 hover:text-danger"
+                        className="text-danger hover:bg-danger-subtle hover:text-danger"
                     >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                         {t("actions.trash")}
@@ -117,7 +117,7 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                         onClick={() => onRequestRemove("force")}
-                        className="text-danger hover:bg-danger/10 hover:text-danger"
+                        className="text-danger hover:bg-danger-subtle hover:text-danger"
                     >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                         {t("rowActions.deletePermanently")}

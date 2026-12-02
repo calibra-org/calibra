@@ -53,10 +53,10 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
 
     const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric, palette.zero);
+        if (!data) return buildHeatmapScale([], metric, palette);
         const values = data.counties.map((c) => metricValue(c, metric));
-        return buildHeatmapScale(values, metric, palette.zero);
-    }, [data, metric, palette.zero]);
+        return buildHeatmapScale(values, metric, palette);
+    }, [data, metric, palette]);
 
     const [hoveredCounty, setHoveredCounty] = useState<AdminRegionalCounty | null>(null);
     const pointerStore = usePointerStore();
@@ -174,7 +174,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                     {isPending ? (
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
                     ) : isError ? (
-                        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card">
+                        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card shadow-xs">
                             <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                         </div>
                     ) : (
@@ -183,7 +183,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                 </div>
             </div>
 
-            <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+            <section className="flex flex-col gap-2 rounded-lg border bg-card shadow-xs p-3">
                 <h4 className="font-medium text-ui">{t("topProductsLabel")}</h4>
                 {isPending ? (
                     <div className="flex flex-col gap-2">

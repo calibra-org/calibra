@@ -1,42 +1,21 @@
 import { type ScaleQuantile, scaleQuantile } from "d3-scale";
 
 /**
- * Single-hue (shades) choropleth palettes, partitioned via `scaleQuantile` so heavy-tailed
- * order distributions still read cleanly (Tehran absorbs ~30% of any dataset; equal-interval
- * bins would collapse 30 of 31 provinces into the lightest stop).
- *
- * Palettes start at the Tailwind 300 stop instead of 100/200 — the very light stops vanish on
- * a dark card background, and the very dark stops (900+) vanish on a light card background. The
- * 300→900 range stays visible across both modes without per-theme branching.
- *
- *   - **Orders → Emerald shades** — saturated green ramp, vivid against both light and dark
- *     cards, distinct from the dark-blue sea.
- *   - **Revenue → Rose shades** — warm red/pink ramp, reads as "hotter = more" without the
- *     low-luminance washout of pure red at the dark end.
- *   - **Customers → Blue shades** — cool blue ramp, distinct hue from both green orders and
- *     red revenue so a glance at the legend tells the operator which metric is active. Starts
- *     at Tailwind `blue-300` (`#93c5fd`) — saturated enough to read against the cyan sea
- *     (`#7bdaff`) without colliding, and the dark stops stay legible on light backgrounds.
- *
- * Zero is a distinct category so absent-data regions never collide with the palette floor. Its
- * colour is theme-dependent (`useMapPalette().zero`); `ZERO_COLOR` is the light-theme default.
+ * The choropleth reads one brand sequential ramp (spec §2.6, `--chart-seq-1…5`, resolved by
+ * `useMapPalette`) for every metric, partitioned via `scaleQuantile` so heavy-tailed order
+ * distributions still read cleanly (Tehran absorbs ~30% of any dataset; equal-interval bins would
+ * collapse 30 of 31 provinces into the lightest stop). The metric toggle and the legend say which
+ * metric is shown; a hue per metric only added noise. Zero is a distinct neutral category so
+ * absent-data regions never collide with the ramp's floor.
  */
 
 export type HeatmapMetric = "orders" | "revenue" | "customers";
 
-export const ZERO_COLOR = "#94a3b8";
-
-const EMERALD: readonly string[] = ["#6ee7b7", "#34d399", "#10b981", "#059669", "#047857", "#065f46", "#064e3b"];
-
-const ROSE: readonly string[] = ["#fda4af", "#fb7185", "#f43f5e", "#e11d48", "#be123c", "#9f1239", "#881337"];
-
-const BLUE: readonly string[] = ["#93c5fd", "#60a5fa", "#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"];
-
-const PALETTES: Record<HeatmapMetric, readonly string[]> = {
-    orders: EMERALD,
-    revenue: ROSE,
-    customers: BLUE,
-};
+/** The colours a scale paints with: the ramp (low → high) and the no-data fill. */
+export interface HeatmapColors {
+    ramp: readonly string[];
+    zero: string;
+}
 
 export interface HeatmapScale {
     fillFor: (value: number) => string;
@@ -74,9 +53,8 @@ const EMPTY_BANDS: ReadonlyArray<{ from: number; to: number; color: string }> = 
 export function buildHeatmapScale(
     values: ReadonlyArray<number>,
     metric: HeatmapMetric,
-    zeroColor: string = ZERO_COLOR,
+    { ramp: palette, zero: zeroColor }: HeatmapColors,
 ): HeatmapScale {
-    const palette = PALETTES[metric];
     const nonZero = values.filter((v) => v > 0);
     if (nonZero.length === 0) {
         return {

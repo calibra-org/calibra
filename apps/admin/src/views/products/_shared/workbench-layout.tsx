@@ -18,7 +18,8 @@ export const workbenchGridClass =
  * height left under the page header and the card fills it; its {@link workbenchScrollClass} region
  * scrolls. Stacked (below `xl`) the inspector sits above the list, so the page scrolls instead.
  */
-export const workbenchListClass = "flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 xl:fill-page:min-h-0";
+export const workbenchListClass =
+    "flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-3 xl:fill-page:min-h-0";
 
 /**
  * The rows region of a workbench list: in two-column fill mode it takes the card's remaining height

@@ -124,7 +124,7 @@ export function ReferencesNotice({ tone, children }: { tone: "warning" | "danger
             role="note"
             className={cn(
                 "flex items-start gap-2 rounded-md border px-3 py-2 text-ui",
-                tone === "danger" ? "border-danger/30 bg-danger/5" : "border-warning/30 bg-warning/10",
+                tone === "danger" ? "border-danger-border bg-danger-subtle" : "border-warning-border bg-warning-subtle",
             )}
         >
             <AlertTriangle

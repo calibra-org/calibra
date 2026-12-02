@@ -60,7 +60,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                 ) : (
                     <Card>
                         <CardContent className="flex flex-col items-center gap-3 py-2 text-center" role="alert">
-                            <div className="grid size-11 place-items-center rounded-full bg-danger/10 text-danger">
+                            <div className="grid size-11 place-items-center rounded-full bg-danger-subtle text-danger">
                                 <TriangleAlert className="size-5" aria-hidden="true" />
                             </div>
                             <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>

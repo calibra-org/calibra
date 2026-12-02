@@ -82,11 +82,11 @@ export function SlugField({
             <Label htmlFor={id}>{t("label")}</Label>
             <div
                 dir="ltr"
-                className="flex items-stretch overflow-hidden rounded-md border border-input bg-field focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40"
+                className="flex items-stretch overflow-hidden rounded-md border border-input bg-field focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring"
             >
                 <span
                     dir="ltr"
-                    className="flex shrink-0 items-center border-input border-e bg-muted/50 px-2.5 text-muted-foreground text-meta"
+                    className="flex shrink-0 items-center border-input border-e bg-inset px-2.5 text-muted-foreground text-meta"
                 >
                     /pages/
                 </span>

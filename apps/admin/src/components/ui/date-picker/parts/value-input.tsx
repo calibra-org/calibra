@@ -37,10 +37,10 @@ export function ValueInput({ value, onChange, onSubmit, onCancel, placeholder, i
                 }}
                 aria-invalid={invalid}
                 aria-describedby={invalid && errorLabel !== null ? "date-picker-input-error" : undefined}
-                className={cn(invalid && "border-destructive focus-visible:ring-destructive/30")}
+                className={cn(invalid && "border-danger focus-visible:ring-danger/20")}
             />
             {invalid && errorLabel !== null && (
-                <p id="date-picker-input-error" role="alert" className="text-destructive text-xs">
+                <p id="date-picker-input-error" role="alert" className="text-danger text-xs">
                     {errorLabel}
                 </p>
             )}

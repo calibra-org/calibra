@@ -183,9 +183,9 @@ function DragGhost({ row, projection, dropParentName, dropTargetName, locale, t 
             <div
                 className={cn(
                     "flex h-11 min-w-72 items-center gap-2 rounded-md border border-ring bg-card px-3 shadow-popover",
-                    kind === "inside" && "border-primary/60",
+                    kind === "inside" && "border-selected-border",
                     kind === null && "border-border",
-                    (kind === "above" || kind === "below") && "border-foreground/20",
+                    (kind === "above" || kind === "below") && "border-input",
                 )}
             >
                 <FolderTree className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

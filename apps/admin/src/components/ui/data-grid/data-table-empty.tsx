@@ -44,7 +44,7 @@ export function DataTableEmpty({ variant, title, description, filters, primaryAc
                                 <button
                                     type="button"
                                     onClick={chip.onRemove}
-                                    className="grid size-4 place-items-center rounded-full outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="grid size-4 place-items-center rounded-full outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                     aria-label={t("removeFilter")}
                                 >
                                     <X className="size-3" aria-hidden="true" />

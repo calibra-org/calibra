@@ -71,7 +71,7 @@ export function UserAvatar({ image, displayName, email, px, className }: UserAva
                     className="object-cover"
                 />
             )}
-            <AvatarFallback className="bg-primary/12 text-[length:1em] font-semibold text-link ring-1 ring-primary/20 ring-inset">
+            <AvatarFallback className="bg-selected text-[length:1em] font-semibold text-link ring-1 ring-ring ring-inset">
                 {initials}
             </AvatarFallback>
         </Avatar>

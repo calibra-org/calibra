@@ -27,7 +27,7 @@ Tier 0 — Tokens                 apps/admin/src/styles/globals.css
 
 ### Concrete examples per tier
 
-- **Tier 0 — Tokens.** `apps/admin/src/styles/globals.css`. Two layers: raw palette (`--color-gray-500`, `--color-brand-600`, `--color-success`) and semantic (`--background`, `--card`, `--ring`, `--destructive`, `--success`, …). The `@theme inline` block re-exports semantic tokens as Tailwind utilities so callers write `bg-card`, `text-foreground`, `text-success`, `text-danger`, … — never raw HSL or raw palette steps.
+- **Tier 0 — Tokens.** `apps/admin/src/styles/globals.css`. Two layers: raw palette steps (`--neutral-1…12`, `--violet-1…12`, `--{success,warning,danger,info}-{3,6,9,10,11,12}`) and semantic (`--background`, `--card`, `--inset`, `--border-subtle`, `--ring`, `--success-subtle`, …; spec `docs/design-system.md` §2). The `@theme inline` block re-exports semantic tokens as Tailwind utilities so callers write `bg-card`, `text-foreground`, `text-success`, `text-danger`, … — never raw HSL or raw palette steps.
 
 - **Tier 1 — Icons.** `apps/admin/src/icons/`. The single re-export module for every icon used in the admin. Imports from `lucide-react`; nobody else does. Exposes pass-through icons by symbol name plus logical RTL-aware directional aliases (`ChevronStart`, `ChevronEnd`, `ArrowStart`, `ArrowEnd`, `ChevronsStart`, `ChevronsEnd`) and a `Spinner` alias for `Loader2`.
 
@@ -105,12 +105,15 @@ Every contract below is enforced. Skipping any of them is a review-block.
 
 Code references colours through semantic Tailwind utilities only. Allowed:
 
-- Surfaces: `bg-background` `text-foreground` `bg-card` `text-card-foreground` `bg-muted` `text-muted-foreground` `bg-popover` `text-popover-foreground`
-- Intents: `bg-primary` `text-primary-foreground` `bg-secondary` `text-secondary-foreground` `bg-accent` `text-accent-foreground`
-- Status tones: `bg-destructive` `text-destructive-foreground` `bg-success` `text-success-foreground` `bg-warning` `text-warning-foreground` `bg-info` `text-info-foreground` `bg-danger` `text-danger-foreground`
-- Lines + rings: `border-border` `border-input` `ring-ring`
-- Sidebar: `bg-sidebar` `text-sidebar-foreground` `bg-sidebar-primary` `bg-sidebar-accent`
-- Charts: `bg-chart-1`…`bg-chart-5` / `stroke-chart-1`…
+- Surfaces: `bg-background` `bg-sidebar` `bg-card` `bg-popover` `bg-dialog` `bg-field` `bg-inset` `bg-muted`
+- Text: `text-foreground` `text-foreground-heading` `text-muted-foreground` `text-faint` `text-disabled` `text-link`
+- States and intents: `bg-accent` `bg-pressed` `bg-secondary` `bg-secondary-hover` `bg-selected` `bg-selected-hover` `border-selected-border` `bg-primary` `bg-primary-hover` `text-primary-foreground`
+- Status tones (`success` `warning` `danger` `info`): `text-{tone}` / `bg-{tone}` (dot), `bg-{tone}-subtle`, `border-{tone}-border`, `bg-{tone}-solid` (+ `-solid-hover`), `text-{tone}-foreground`, `text-{tone}-emphasis`
+- Lines + rings: `border-border-subtle` `border-border` `border-border-strong` `border-input` `border-input-hover` `ring-ring`
+- Sidebar: `bg-sidebar` `text-sidebar-foreground` `bg-sidebar-primary` `bg-sidebar-accent` `bg-sidebar-chip` `border-sidebar-border`
+- Charts: `chart-1`…`chart-8`, `chart-comparison`, `chart-other`, `chart-seq-1`…`5` (as `hsl(var(--chart-…))` in chart code)
+
+**No alpha on a token** (`raayti/no-token-alpha`): `bg-muted/40`, `border-border/60`, `bg-success/10` are v1 habits; each has a step token above. Only focus halos (`ring-ring/20`, `ring-danger/20`), blur chrome (`bg-card/95`, `bg-background/80`, `bg-popover/95`, `bg-dialog/95`) and overlays on images or the inverse surface (`bg-foreground/…`, `bg-background/…`, `text-background/…`) keep an opacity modifier.
 
 **Forbidden** anywhere outside `globals.css`: `text-red-*`, `text-green-*`, `text-emerald-*`, `text-amber-*`, `text-sky-*`, `text-rose-*`, `bg-red-*`, `bg-emerald-*`, etc. — any `{prefix}-{family}-{step}` combination.
 
@@ -186,31 +189,35 @@ The values — the Raayti brand ramp, the violet-cast neutral ramp, the semantic
 
 | Utility | Role |
 |--- |--- |
-| `bg-sidebar` | the greyest plane: the inverted-L app frame (Ink `#0B0A14` in dark) |
-| `bg-background` | the app canvas (Cloud `#F5F4FA` light) |
-| `bg-card` | cards, table cards, inspectors |
+| `bg-sidebar` | the frame: N4 in light (one step below the canvas), N1 in dark |
+| `bg-background` | the app canvas and the top bar (N3 light, N2 dark) |
+| `bg-card` | cards, table cards, inspectors (white light, N3 dark), with `border-border` and `shadow-xs` |
 | `bg-popover` / `bg-dialog` | menus and selects / dialogs, sheets, the command palette |
-| `bg-field` | input fill (white light, a translucent lift dark) |
-| `bg-muted` / `bg-secondary` | quiet fills (skeletons, kbd) / the secondary button |
-| `bg-accent` | hover fill; rows use `bg-accent/60` |
-| `bg-selected` | selected row, active inspector target, checked item — never a ring |
-| `text-foreground` / `text-foreground-heading` | body text / h1, dialog titles, KPI values |
-| `text-muted-foreground` | secondary text: meta, helper, table headers, inactive nav |
-| `text-faint` | tertiary: placeholders, kbd hints, decorative meta (under 4.5:1 by design) |
-| `text-link` | accent text: links, active-tab text, accent icons. **`text-primary` is never used for text** |
-| `bg-primary` / `text-primary-foreground` | fills only: the primary button, switch on, checkbox checked, progress |
+| `bg-field` | input fill: raised white on the canvas, N3 in dark |
+| `bg-inset` | wells inside a card: the table header row, sticky footers, drop zones, the stat-tile icon chip |
+| `bg-muted` / `bg-secondary` | quiet fills (tracks, kbd, count chips) / the secondary button |
+| `bg-accent` / `bg-pressed` | hover / pressed on any plane (translucent, so one token reads everywhere) |
+| `bg-selected` / `bg-selected-hover` | selected row, checked item, `aria-pressed` toggle — never a ring |
+| `text-foreground` / `text-foreground-heading` | high: body text, values / h1, dialog titles, KPI values |
+| `text-muted-foreground` | medium: labels, descriptions, table headers, inactive tabs |
+| `text-faint` | low, AA in v2: timestamps, placeholders, kbd hints, tab counts, axis text |
+| `text-disabled` | disabled control labels only |
+| `text-link` | accent text: links, accent icons. **`text-primary` is never used for text** |
+| `bg-primary` / `bg-primary-hover` / `text-primary-foreground` | fills only: the primary button, switch on, checkbox checked, progress |
 
 ### Lines and focus
 
 | Utility | Role |
 |--- |--- |
-| `border-border` | the hairline on every divider and card edge |
-| `border-input` | field strokes, outline buttons, checkboxes |
+| `border-border-subtle` | dividers inside a card: table body rows, list rows, section rules |
+| `border-border` | the default edge of cards, popovers, dialogs; the table header rule |
+| `border-border-strong` | outline buttons, filter chips, a hovered interactive card |
+| `border-input` / `border-input-hover` | form controls at 3:1: inputs, selects, checkboxes, radios, the switch-off track |
 | `outline-ring` / `ring-ring` | focus: buttons, tabs and links take a 2px outline with an offset; inputs `border-ring ring-2 ring-ring/20` |
 
 ### Status tones
 
-`success`, `warning`, `danger`, `info` (and the `destructive` alias of `danger`), each with a `*-foreground`. Used muted only: a 6px dot, tone text, or a `/10` (light) `/14` (dark) tint. The only solid tone fill is the danger confirm button.
+`success`, `warning`, `danger`, `info`, each a six-step scale: `text-{tone}` (step 11: text, the 6px dot, icons, an invalid border), `bg-{tone}-subtle` (the attention pill, callouts), `border-{tone}-border`, `bg-{tone}-solid` / `-solid-hover` with `text-{tone}-foreground` (a destructive confirm, a solid count badge) and `text-{tone}-emphasis` (a callout title). The same classes in both themes — no `dark:` duplicate. `destructive` is gone: write `danger`.
 
 ### Type
 
@@ -218,7 +225,7 @@ The values — the Raayti brand ramp, the violet-cast neutral ramp, the semantic
 
 ### Sidebar and charts
 
-`bg-sidebar`, `text-sidebar-foreground`, `bg-sidebar-primary` (the Raayti Purple mark tile), `bg-sidebar-accent` (the neutral active item), `border-sidebar-border`. Charts: `chart-1` is the one brand series, `chart-2` the dashed comparison; the status, device and Web Vitals hex tokens keep their meaning palettes.
+`bg-sidebar`, `text-sidebar-foreground`, `bg-sidebar-primary` (the Raayti Purple mark tile), `bg-sidebar-accent` (the active pill), `bg-sidebar-chip`, `border-sidebar-border` (the shell line, shared with the top bar). Charts: `chart-1` is the one brand series, `chart-comparison` the dashed previous period, `chart-other` the folded «سایر» slice; slots `chart-2`…`8` follow in a fixed order, and the status, device and Web Vitals tokens map onto them (spec §2.6).
 
 ---
 

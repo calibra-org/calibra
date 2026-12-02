@@ -130,8 +130,8 @@ export function TimelineCard({ customerId, locale }: TimelineCardProps) {
                     const Icon = iconForKind(row.kind);
                     const stableKey = `${row.kind}:${row.occurredAt}:${JSON.stringify(row.payload)}`;
                     return (
-                        <li key={stableKey} className="flex items-start gap-3 rounded-md border bg-muted/20 p-3">
-                            <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-background ring-1 ring-border">
+                        <li key={stableKey} className="flex items-start gap-3 rounded-md border bg-inset p-3">
+                            <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-inset ring-1 ring-border">
                                 <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                             </span>
                             <div className="flex min-w-0 flex-1 flex-col gap-1">

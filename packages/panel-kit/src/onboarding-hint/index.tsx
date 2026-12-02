@@ -92,7 +92,7 @@ export function OnboardingHint({
 
     if (variant === "card") {
         return (
-            <Card className={cn("relative border-primary/30 bg-primary/[0.04]", className)}>
+            <Card className={cn("relative border-selected-border bg-selected", className)}>
                 {dismissible ? (
                     <button
                         type="button"
@@ -104,7 +104,7 @@ export function OnboardingHint({
                     </button>
                 ) : null}
                 <CardContent className="flex flex-col items-start gap-4 pt-6 sm:flex-row sm:items-center">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-link">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-selected-hover text-link">
                         <Icon className="size-6" aria-hidden="true" />
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -134,8 +134,8 @@ export function OnboardingHint({
     }
 
     return (
-        <div className={cn("relative flex items-start gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm", className)}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-link">
+        <div className={cn("relative flex items-start gap-3 rounded-md bg-inset p-3 text-sm", className)}>
+            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-selected text-link">
                 <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -48,7 +48,7 @@ export default async function DesignSystemLayout({ children, params }: LayoutPro
             </header>
 
             <div className="flex min-h-0 flex-1 gap-6 p-6">
-                <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-border bg-card p-4">
+                <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-border bg-card shadow-xs p-4">
                     <NavSection title="Reference">
                         <NavItem href="/dev/ds">Overview</NavItem>
                         <NavItem href="/dev/ds/tokens">Tokens</NavItem>

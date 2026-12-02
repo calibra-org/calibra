@@ -159,7 +159,7 @@ export function TableTotalsFooter({ children }: { children: ReactNode }) {
     return (
         <div
             className={cn(
-                "flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-muted/50 px-4 py-2 text-meta text-muted-foreground tabular-nums",
+                "flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-inset px-4 py-2 text-meta text-muted-foreground tabular-nums",
             )}
         >
             {children}

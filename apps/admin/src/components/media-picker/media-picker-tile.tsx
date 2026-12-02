@@ -30,9 +30,7 @@ export function MediaPickerTile({ row, selected, mode, selectionIndex, onToggle 
     const category = classifyMediaType(row.mime);
     const ariaLabel = tTile("selectAria", { name: display });
     return (
-        <div
-            className={cn("group relative", selected && "rounded-lg ring-2 ring-primary/70 ring-offset-2 ring-offset-background")}
-        >
+        <div className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}>
             <button
                 type="button"
                 onClick={onToggle}
@@ -40,7 +38,7 @@ export function MediaPickerTile({ row, selected, mode, selectionIndex, onToggle 
                 aria-pressed={selected}
                 className={cn(
                     "flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-card text-muted-foreground transition-colors",
-                    selected ? "border-primary/60" : "border-border/60 hover:border-border",
+                    selected ? "border-selected-border" : "border-border-subtle hover:border-border",
                 )}
             >
                 {category === "image" ? (
@@ -83,9 +81,9 @@ interface FilePlaceholderProps {
 function FilePlaceholder({ category, filename }: FilePlaceholderProps) {
     const Icon = pickIcon(category);
     return (
-        <div className="flex size-full flex-col items-center justify-center gap-2 bg-muted/30 px-2 text-center">
-            <Icon className="size-10 text-muted-foreground/70" aria-hidden="true" />
-            <span dir="ltr" className="line-clamp-2 break-all font-mono text-[10px] text-muted-foreground/80">
+        <div className="flex size-full flex-col items-center justify-center gap-2 bg-inset px-2 text-center">
+            <Icon className="size-10 text-faint" aria-hidden="true" />
+            <span dir="ltr" className="line-clamp-2 break-all font-mono text-[10px] text-faint">
                 {filename}
             </span>
         </div>

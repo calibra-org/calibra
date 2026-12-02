@@ -230,7 +230,7 @@ export function NotificationBell() {
                                 >
                                     {t(`groups.${group.key}`)}
                                 </h3>
-                                <ul className="divide-y divide-border/60">
+                                <ul className="divide-y divide-border-subtle">
                                     {group.items.map((item) => (
                                         <li key={item.id}>
                                             <NotificationRow
@@ -301,7 +301,7 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
     const className = cn(
         "relative flex w-full items-start gap-3 py-2.5 ps-6 pe-4 text-start outline-none transition-colors",
         "hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        unread && "bg-primary/5",
+        unread && "bg-selected",
     );
     const content = (
         <>

@@ -49,7 +49,7 @@ export function NotificationToggleRow({
                 <p className="text-muted-foreground text-meta">
                     {help}
                     {isSaving || isDebouncing ? (
-                        <span className="ms-2 text-muted-foreground/80">{isSaving ? t("saving") : t("pendingSave")}</span>
+                        <span className="ms-2 text-faint">{isSaving ? t("saving") : t("pendingSave")}</span>
                     ) : null}
                 </p>
             </div>

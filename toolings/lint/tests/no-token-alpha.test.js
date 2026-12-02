@@ -1,0 +1,36 @@
+import rule from "../rules/no-token-alpha.js";
+
+import { ruleTester } from "./helpers.js";
+
+ruleTester.run("no-token-alpha", rule, {
+    valid: [
+        '<div className="bg-inset border-border-subtle text-faint bg-success-subtle bg-selected hover:bg-accent" />',
+        /** The spec's allowlist: focus halos, blur chrome, overlays on images and the inverse surface. */
+        '<input className="focus-visible:ring-2 focus-visible:ring-ring/20 aria-invalid:ring-danger/20" />',
+        '<header className="bg-card/95 backdrop-blur bg-background/80 bg-popover/95 bg-dialog/95" />',
+        '<div className="bg-foreground/60 text-background/80 hover:bg-background/10" />',
+        /** Arbitrary values and non-colour fractions are not alpha on a token. */
+        '<div className="bg-[url(/hero.png)] w-1/2 translate-x-1/2 inset-x-1/3" />',
+        /** A raw palette step is `semantic-tokens`' business, not this rule's. */
+        '<div className="bg-black/40" />',
+        /** A partial token against a template expression is not judged. */
+        "const c = `bg-${tone}/10 p-2`;",
+        'const copy = "about 3/4 of orders";',
+    ],
+    invalid: [
+        { code: '<div className="bg-muted/40" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="hover:bg-accent/60" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="border-border/60 p-2" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="text-muted-foreground/70" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="bg-success/10" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="dark:bg-danger/14" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="border-primary/30" />', errors: [{ messageId: "alpha" }] },
+        { code: '<div className="data-[state=open]:bg-primary/[0.04]" />', errors: [{ messageId: "alpha" }] },
+        {
+            code: '<div className="border-t-border/60 divide-border/40" />',
+            errors: [{ messageId: "alpha" }, { messageId: "alpha" }],
+        },
+        { code: '<div className="bg-card/40" />', errors: [{ messageId: "alpha" }] },
+        { code: "const c = `p-2 ring-primary/40 ${extra}`;", errors: [{ messageId: "alpha" }] },
+    ],
+});

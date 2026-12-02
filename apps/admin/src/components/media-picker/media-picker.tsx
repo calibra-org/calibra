@@ -172,7 +172,7 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
                         />
                     </div>
 
-                    <footer className="flex items-center justify-between gap-3 border-border/60 border-t pt-3">
+                    <footer className="flex items-center justify-between gap-3 border-border-subtle border-t pt-3">
                         <span className="text-muted-foreground text-sm">{footerLabel}</span>
                         <div className="flex items-center gap-2">
                             <Button type="button" variant="outline" onClick={handleCancel}>
@@ -204,7 +204,7 @@ interface SegmentTabsProps {
  */
 function SegmentTabs({ value, onChange, labels }: SegmentTabsProps) {
     return (
-        <div className="inline-flex items-center rounded-md border border-border/60 bg-muted/40 p-0.5" role="tablist">
+        <div className="inline-flex items-center rounded-md border border-border-subtle bg-inset p-0.5" role="tablist">
             <TabButton active={value === "library"} onClick={() => onChange("library")}>
                 {labels.library}
             </TabButton>
@@ -231,7 +231,9 @@ function TabButton({ active, icon, children, onClick }: TabButtonProps) {
             onClick={onClick}
             className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded px-3 font-medium text-sm transition-colors",
-                active ? "bg-background text-foreground shadow-sm dark:bg-accent" : "text-muted-foreground hover:text-foreground",
+                active
+                    ? "bg-card text-foreground shadow-xs dark:bg-secondary-hover"
+                    : "text-muted-foreground hover:text-foreground",
             )}
         >
             {icon}

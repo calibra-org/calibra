@@ -124,7 +124,7 @@ export function IconButton({
             aria-label={ariaLabel}
             className={cn(
                 quiet && "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
-                quietDanger && "text-muted-foreground hover:bg-danger/10 hover:text-danger focus-visible:text-danger",
+                quietDanger && "text-muted-foreground hover:bg-danger-subtle hover:text-danger focus-visible:text-danger",
                 className,
             )}
         >

@@ -115,8 +115,8 @@ export function GalleryBody() {
                             type="button"
                             onClick={() => setPickerOpen(true)}
                             className={cn(
-                                "flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border border-border/60 border-dashed bg-muted/30 text-muted-foreground",
-                                "hover:border-primary/40 hover:bg-muted/50 hover:text-foreground",
+                                "flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border border-border-subtle border-dashed bg-inset text-muted-foreground",
+                                "hover:border-selected-border hover:bg-accent hover:text-foreground",
                                 "transition-colors",
                             )}
                             aria-label={t("addImages")}
@@ -158,12 +158,12 @@ function GalleryThumb({ id, url, alt, onRemove, onPromote, labels }: GalleryThum
             {...attributes}
             {...listeners}
             className={cn(
-                "group relative aspect-square touch-none overflow-hidden rounded-md border border-border/60 bg-muted/20",
-                isDragging && "z-10 opacity-60 ring-2 ring-primary/40",
+                "group relative aspect-square touch-none overflow-hidden rounded-md border border-border-subtle bg-inset",
+                isDragging && "z-10 opacity-60 ring-2 ring-ring",
             )}
         >
             {url === null ? (
-                <div className="flex h-full w-full items-center justify-center text-muted-foreground/60">
+                <div className="flex h-full w-full items-center justify-center text-faint">
                     <ImageIcon className="size-4" aria-hidden="true" />
                 </div>
             ) : (
@@ -179,7 +179,7 @@ function GalleryThumb({ id, url, alt, onRemove, onPromote, labels }: GalleryThum
                         onPromote();
                     }}
                     onPointerDown={(event) => event.stopPropagation()}
-                    className="grid size-5 place-items-center rounded bg-background/85 text-foreground/80 backdrop-blur hover:bg-background hover:text-warning"
+                    className="grid size-5 place-items-center rounded bg-background/85 text-muted-foreground backdrop-blur hover:bg-background hover:text-warning"
                 >
                     <Star className="size-3" aria-hidden="true" />
                 </button>
@@ -191,7 +191,7 @@ function GalleryThumb({ id, url, alt, onRemove, onPromote, labels }: GalleryThum
                         onRemove();
                     }}
                     onPointerDown={(event) => event.stopPropagation()}
-                    className="grid size-5 place-items-center rounded bg-background/85 text-foreground/80 backdrop-blur hover:bg-background hover:text-destructive"
+                    className="grid size-5 place-items-center rounded bg-background/85 text-muted-foreground backdrop-blur hover:bg-background hover:text-danger"
                 >
                     <X className="size-3" aria-hidden="true" />
                 </button>

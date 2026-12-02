@@ -74,7 +74,7 @@ export function WizardStepper<K extends string>({
                                 aria-hidden
                                 className={cn(
                                     "h-px min-w-3 flex-1 transition-colors",
-                                    idx < currentIdx ? "bg-primary/60" : "bg-border",
+                                    idx < currentIdx ? "bg-primary" : "bg-border",
                                 )}
                             />
                         )}

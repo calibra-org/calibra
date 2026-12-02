@@ -21,7 +21,7 @@ const LIST_LIMIT = 8;
 
 /** Critical stretches are hatched as well as red, so the two levels differ without colour. */
 const SEGMENT: Record<"warning" | "critical", string> = {
-    warning: "bg-warning/80",
+    warning: "bg-warning-solid",
     critical: "bg-danger bg-[repeating-linear-gradient(135deg,transparent_0_3px,hsl(var(--card)/0.45)_3px_5px)]",
 };
 
@@ -101,7 +101,7 @@ export function IncidentTimeline() {
                             return (
                                 <div key={lane.id} className="grid grid-cols-[minmax(6rem,9rem)_1fr] items-center gap-3">
                                     <bdi className="truncate text-muted-foreground text-xs">{checkName(first, t)}</bdi>
-                                    <div className="relative h-3 rounded-sm bg-muted/60" dir="ltr" aria-hidden="true">
+                                    <div className="relative h-3 rounded-sm bg-inset" dir="ltr" aria-hidden="true">
                                         {lane.incidents.flatMap((incident) =>
                                             segments(incident, from, to).map((s) => (
                                                 <span
@@ -125,7 +125,7 @@ export function IncidentTimeline() {
                         </div>
                     </div>
 
-                    <ol className="flex flex-col divide-y divide-border/60 border-border/60 border-t">
+                    <ol className="flex flex-col divide-y divide-border-subtle border-border-subtle border-t">
                         {(data.incidents ?? []).slice(0, LIST_LIMIT).map((incident) => {
                             const figure = checkValue(incident.check, incident.peak_value, locale);
                             return (

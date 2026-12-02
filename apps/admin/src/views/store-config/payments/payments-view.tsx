@@ -56,7 +56,7 @@ export function PaymentsView() {
 
     if (data === undefined) {
         return (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card shadow-xs py-10 text-center">
                 <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                 <Button variant="outline" size="sm" onClick={() => refetch()}>
                     {commonT("retry")}

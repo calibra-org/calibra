@@ -7,12 +7,13 @@ import { tv } from "../lib/tv";
  * 6px dot or a faint tint, never a solid fill.
  *
  * - `secondary` (**default**) — the neutral label / chip (guest, type, variants): grey fill, muted text.
- *   With a `tone` it becomes the **attention pill** (out of stock, payment failed): a `/10` tint
- *   (`/14` in dark) with tone text. At most one per row.
+ *   With a `tone` it becomes the **attention pill** (out of stock, payment failed): the tone's
+ *   `-subtle` step with step-11 text, the same classes in both themes. At most one per row.
  * - `dot` — the **status pill** `StatusBadge` renders: hairline outline, plain text, a leading 6px
  *   dot in the tone colour, no fill.
  * - `outline` — a hairline label; a tone only colours its text.
  * - `primary` — the filled violet count (the notification dot). `default` is its deprecated alias.
+ *   With a tone it is the solid count badge (`bg-{tone}-solid`).
  * - `destructive` — shorthand for the danger attention pill (no longer a solid red slab).
  */
 export const badgeVariants = tv({
@@ -23,12 +24,12 @@ export const badgeVariants = tv({
     ],
     variants: {
         variant: {
-            primary: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+            primary: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary-hover",
             /** @deprecated Renamed `primary`. Kept as an alias for one release. */
-            default: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+            default: "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary-hover",
             secondary: "border-transparent bg-secondary text-muted-foreground [a&]:hover:bg-secondary-hover",
-            outline: "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-            destructive: "rounded-full border-transparent bg-danger/10 px-2 text-danger dark:bg-danger/14",
+            outline: "border-border text-foreground [a&]:hover:bg-accent",
+            destructive: "rounded-full border-transparent bg-danger-subtle px-2 text-danger",
         },
         tone: {
             default: "",
@@ -43,20 +44,20 @@ export const badgeVariants = tv({
         },
     },
     compoundVariants: [
-        { variant: ["primary", "default"], tone: "info", class: "bg-info text-info-foreground" },
-        { variant: ["primary", "default"], tone: "success", class: "bg-success text-success-foreground" },
-        { variant: ["primary", "default"], tone: "warning", class: "bg-warning text-warning-foreground" },
-        { variant: ["primary", "default"], tone: "danger", class: "bg-danger text-danger-foreground" },
+        { variant: ["primary", "default"], tone: "info", class: "bg-info-solid text-info-foreground" },
+        { variant: ["primary", "default"], tone: "success", class: "bg-success-solid text-success-foreground" },
+        { variant: ["primary", "default"], tone: "warning", class: "bg-warning-solid text-warning-foreground" },
+        { variant: ["primary", "default"], tone: "danger", class: "bg-danger-solid text-danger-foreground" },
         {
             variant: "secondary",
             tone: ["info", "success", "warning", "danger"],
             dot: false,
             class: "rounded-full px-2",
         },
-        { variant: "secondary", tone: "info", dot: false, class: "bg-info/10 text-info dark:bg-info/14" },
-        { variant: "secondary", tone: "success", dot: false, class: "bg-success/10 text-success dark:bg-success/14" },
-        { variant: "secondary", tone: "warning", dot: false, class: "bg-warning/10 text-warning dark:bg-warning/14" },
-        { variant: "secondary", tone: "danger", dot: false, class: "bg-danger/10 text-danger dark:bg-danger/14" },
+        { variant: "secondary", tone: "info", dot: false, class: "bg-info-subtle text-info" },
+        { variant: "secondary", tone: "success", dot: false, class: "bg-success-subtle text-success" },
+        { variant: "secondary", tone: "warning", dot: false, class: "bg-warning-subtle text-warning" },
+        { variant: "secondary", tone: "danger", dot: false, class: "bg-danger-subtle text-danger" },
         { variant: "outline", tone: "info", dot: false, class: "text-info" },
         { variant: "outline", tone: "success", dot: false, class: "text-success" },
         { variant: "outline", tone: "warning", dot: false, class: "text-warning" },

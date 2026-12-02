@@ -22,10 +22,10 @@ export interface ShareSegment {
 
 /**
  * A part-to-whole bar (dataviz "segmented bar"): one block per part, a 2px card-coloured gap
- * between blocks, rounded outer ends. `tall` (24px — never a 48px solid block, spec §6.5) prints each part's share inside its block when it fits
- * (≥ 12% wide; white ink — every Audience fill takes white per the palette); `thin` prints nothing,
- * for use beside a list that already states the figures. Each block is a Base UI tooltip trigger
- * (a real button), so the same readout is reachable by hover and by keyboard focus.
+ * between blocks, rounded outer ends. `tall` is 12px, `thin` 8px (never a 48px solid block, spec
+ * §6.5). Nothing is printed inside a fill — no single text colour passes 4.5:1 on every chart slot
+ * (§2.6) — so the label and value live in the legend row beside the bar. Each block is a Base UI
+ * tooltip trigger (a real button), so the same readout is reachable by hover and by keyboard focus.
  */
 export function ShareBar({
     segments,
@@ -48,7 +48,7 @@ export function ShareBar({
                 aria-label={label}
                 className={cn(
                     "m-0 flex w-full min-w-0 gap-0.5 overflow-hidden border-0 p-0",
-                    variant === "tall" ? "h-6 rounded-md" : "h-2 rounded-full",
+                    variant === "tall" ? "h-3 rounded-full" : "h-2 rounded-full",
                 )}
             >
                 {visible.length === 0 ? <div className="size-full rounded-[inherit] bg-muted" /> : null}
@@ -61,17 +61,8 @@ export function ShareBar({
                                     {...props}
                                     aria-label={`${segment.label} ${formatShare(percent)}`}
                                     style={{ flexGrow: percent, flexBasis: 0, background: segment.color }}
-                                    className="flex min-w-1 items-center justify-center gap-1 overflow-hidden font-medium text-(color:--chart-ink-on-fill) text-meta tabular-nums outline-none transition-[filter] first:rounded-s-[inherit] last:rounded-e-[inherit] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                                >
-                                    {variant === "tall" && percent >= 12 ? (
-                                        <>
-                                            {segment.icon ? (
-                                                <segment.icon className="size-3.5 shrink-0" aria-hidden="true" />
-                                            ) : null}
-                                            <span className="truncate">{formatShare(percent)}</span>
-                                        </>
-                                    ) : null}
-                                </button>
+                                    className="min-w-1 outline-none transition-[filter] first:rounded-s-[inherit] last:rounded-e-[inherit] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                />
                             )}
                         />
                         <TooltipContent>{segment.detail}</TooltipContent>
@@ -153,7 +144,7 @@ export function RankedBars({
                                     <button
                                         type="button"
                                         {...props}
-                                        className="group flex w-full flex-col gap-1.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="group flex w-full flex-col gap-1.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                     >
                                         <span className="flex w-full items-center justify-between gap-3 text-ui">
                                             <span className="flex min-w-0 items-center gap-2">

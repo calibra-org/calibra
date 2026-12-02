@@ -13,9 +13,9 @@ export type DeviceKey = "mobile" | "desktop" | "tablet";
 export const DEVICE_ORDER: DeviceKey[] = ["mobile", "desktop", "tablet"];
 
 export const DEVICE_COLOR: Record<DeviceKey, string> = {
-    mobile: "var(--chart-device-mobile)",
-    desktop: "var(--chart-device-desktop)",
-    tablet: "var(--chart-device-tablet)",
+    mobile: "hsl(var(--chart-device-mobile))",
+    desktop: "hsl(var(--chart-device-desktop))",
+    tablet: "hsl(var(--chart-device-tablet))",
 };
 
 export const DEVICE_ICON: Record<DeviceKey, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -24,8 +24,8 @@ export const DEVICE_ICON: Record<DeviceKey, ComponentType<SVGProps<SVGSVGElement
     tablet: Tablet,
 };
 
-export const AUDIENCE_COLOR = { member: "var(--chart-audience-member)", guest: "var(--chart-audience-guest)" } as const;
-export const VISITOR_COLOR = { new: "var(--chart-visitor-new)", returning: "var(--chart-visitor-returning)" } as const;
+export const AUDIENCE_COLOR = { member: "hsl(var(--chart-audience-member))", guest: "hsl(var(--chart-audience-guest))" } as const;
+export const VISITOR_COLOR = { new: "hsl(var(--chart-visitor-new))", returning: "hsl(var(--chart-visitor-returning))" } as const;
 
 export const SOURCE_ICON: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
     direct: MousePointerClick,

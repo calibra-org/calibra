@@ -196,9 +196,9 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
                         type="button"
                         className={cn(
                             "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-meta",
-                            tone === "success" && "border-success/30 bg-success/10 text-success",
-                            tone === "warning" && "border-warning/30 bg-warning/10 text-warning",
-                            tone === "danger" && "border-danger/30 bg-danger/10 text-danger",
+                            tone === "success" && "border-success-border bg-success-subtle text-success",
+                            tone === "warning" && "border-warning-border bg-warning-subtle text-warning",
+                            tone === "danger" && "border-danger-border bg-danger-subtle text-danger",
                             tone === "neutral" && "border-border bg-muted text-muted-foreground",
                         )}
                     >
@@ -211,7 +211,7 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
                     <button
                         key={s}
                         type="button"
-                        className="block w-full rounded px-2 py-1 text-start text-meta hover:bg-muted"
+                        className="block w-full rounded px-2 py-1 text-start text-meta hover:bg-accent"
                         onClick={() => onChange(s)}
                     >
                         {statusLabel(s)}

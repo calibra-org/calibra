@@ -45,7 +45,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
         { key: "create", count: outcome.create, icon: <Plus aria-hidden />, tone: "text-success" },
         { key: "update", count: outcome.update, icon: <RefreshCw aria-hidden />, tone: "text-info" },
         { key: "skip", count: outcome.skip, icon: <MinusCircle aria-hidden />, tone: "text-muted-foreground" },
-        { key: "fail", count: outcome.fail, icon: <XCircle aria-hidden />, tone: "text-destructive" },
+        { key: "fail", count: outcome.fail, icon: <XCircle aria-hidden />, tone: "text-danger" },
         { key: "warnings", count: flaggedRows, icon: <TriangleAlert aria-hidden />, tone: "text-warning" },
     ];
 
@@ -67,7 +67,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
                                 value={item.key}
                                 className={cn(
                                     "group/pill h-8 gap-1.5 rounded-md border border-transparent px-2.5 text-ui",
-                                    "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                                    "text-muted-foreground hover:bg-accent hover:text-foreground",
                                     "data-[active]:border-border data-[active]:bg-accent data-[active]:text-foreground",
                                     empty && "opacity-60 data-[active]:opacity-100",
                                 )}
@@ -79,7 +79,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
                                 <span
                                     className={cn(
                                         "min-w-5 rounded-full bg-muted px-1.5 text-center font-medium text-meta tabular-nums leading-5",
-                                        "group-data-[active]/pill:bg-background transition-opacity duration-(--duration-regular)",
+                                        "group-data-[active]/pill:bg-card transition-opacity duration-(--duration-regular)",
                                         pending && "opacity-40",
                                     )}
                                 >
@@ -229,7 +229,7 @@ function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
                             {tField.has(`${diff.field}.label`) ? tField(`${diff.field}.label`) : diff.field}
                         </dt>
                         <dd className="flex flex-wrap items-center gap-1.5">
-                            <bdi className="text-muted-foreground line-through decoration-muted-foreground/50">
+                            <bdi className="text-muted-foreground line-through decoration-faint">
                                 {show(diff.field, diff.oldValue)}
                             </bdi>
                             <ArrowEnd className="size-3.5 text-muted-foreground" aria-label={t("changesTo")} />

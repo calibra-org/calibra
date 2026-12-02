@@ -51,12 +51,12 @@ export function DateRangeField({
                 onClick={() => setOpen(true)}
                 className={cn(
                     "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field px-3 text-start text-sm outline-none transition-colors",
-                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "hover:border-input-hover focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring",
                     "disabled:pointer-events-none disabled:opacity-50",
                 )}
             >
                 <CalendarRange className="size-4 text-muted-foreground" aria-hidden="true" />
-                <span className={cn(value === null && "text-muted-foreground/70")}>
+                <span className={cn(value === null && "text-faint")}>
                     {value === null
                         ? (placeholder ?? t("pickARange"))
                         : wrapped !== null

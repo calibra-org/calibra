@@ -74,7 +74,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                 </div>
             )}
             {open && (
-                <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-muted/30 p-3 @md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-inset p-3 @md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="refund-amount">{t("refundAmount")}</Label>
                         <MoneyInput

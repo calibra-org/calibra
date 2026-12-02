@@ -31,7 +31,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
 
     if (ranked.length === 0) {
         return (
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-card">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-card shadow-xs">
                 <p className="py-4 text-center text-muted-foreground text-meta">{tCommon("noResults")}</p>
             </div>
         );
@@ -40,7 +40,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
     const max = Math.max(...ranked.map((c) => metricValue(c, metric)), 1);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card shadow-xs">
             <ScrollArea className="h-full">
                 <motion.ul className="flex flex-col gap-2 p-3" variants={listVariants} initial="hidden" animate="show">
                     {ranked.map((county, index) => {

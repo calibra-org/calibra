@@ -14,11 +14,11 @@ export type PillTone = "success" | "warning" | "danger" | "neutral" | "info";
  * instantly in both light + dark. Mirrors the admin `StatusBadge`.
  */
 const SURFACE: Record<PillTone, string> = {
-    neutral: "bg-muted/70 text-foreground/80 ring-border",
-    info: "bg-info/12 text-info ring-info/25",
-    success: "bg-success/12 text-success ring-success/25",
-    warning: "bg-warning/15 text-warning ring-warning/30",
-    danger: "bg-danger/12 text-danger ring-danger/25",
+    neutral: "bg-inset text-muted-foreground ring-border",
+    info: "bg-info-subtle text-info ring-info-border",
+    success: "bg-success-subtle text-success ring-success-border",
+    warning: "bg-warning-subtle text-warning ring-warning-border",
+    danger: "bg-danger-subtle text-danger ring-danger-border",
 };
 
 const DOT: Record<PillTone, string> = {
@@ -85,7 +85,7 @@ export function tlsStatusTone(status: string): PillTone {
 export function HealthScore({ health }: { health: { score: number | null; band: string | null } | null | undefined }) {
     const t = useTranslations("Health");
     const locale = useLocale();
-    if (!health) return <span className="text-muted-foreground/60">—</span>;
+    if (!health) return <span className="text-faint">—</span>;
     const band = (health.band ?? "unknown") as HealthBand;
     const label = bandLabel(t, band);
     return (

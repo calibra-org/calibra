@@ -233,7 +233,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
             </div>
 
             <div className="flex flex-col gap-4">
-                <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3 text-ui">
+                <dl className="grid grid-cols-2 gap-3 rounded-md bg-inset p-3 text-ui">
                     <Metadata label={tMetadata("filename")} value={row.filename} isolate />
                     <Metadata label={tMetadata("filetype")} value={row.mime ?? "—"} mono />
                     {row.sizeBytes !== null && (
@@ -320,7 +320,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                         onClick={onDelete}
                         disabled={deleting}
                         className={cn(
-                            "ms-auto inline-flex items-center gap-1 whitespace-nowrap rounded text-destructive transition-colors hover:text-destructive/80",
+                            "ms-auto inline-flex items-center gap-1 whitespace-nowrap rounded text-danger transition-colors hover:text-danger",
                             deleting && "opacity-60",
                         )}
                     >
@@ -400,7 +400,7 @@ interface PreviewPaneProps {
 function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
     if (category === "image") {
         return (
-            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
+            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-inset">
                 {/* oxlint-disable-next-line nextjs/no-img-element -- external thumbnails, no Next/Image loader configured */}
                 <img
                     src={mediaVariantUrl(row, "large")}
@@ -421,7 +421,7 @@ function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
     }
     if (category === "audio") {
         return (
-            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-6">
+            <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-inset p-6">
                 <audio src={row.url} controls className="w-full">
                     <track kind="captions" />
                 </audio>
@@ -429,7 +429,7 @@ function PreviewPane({ row, category, previewMissingAlt }: PreviewPaneProps) {
         );
     }
     return (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-muted/40 text-muted-foreground">
+        <div className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-inset text-muted-foreground">
             <bdi className="text-ui">{row.filename}</bdi>
             <bdi dir="ltr" className="font-mono text-meta">
                 {row.mime ?? ""}

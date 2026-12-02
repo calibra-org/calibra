@@ -24,7 +24,7 @@ export function CodeBlockCopyButton({ code }: { code: string }) {
             className={cn(
                 "absolute end-2 top-2 z-10 grid size-7 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground opacity-0 backdrop-blur transition-opacity",
                 "hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100",
-                "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
             )}
         >
             {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}

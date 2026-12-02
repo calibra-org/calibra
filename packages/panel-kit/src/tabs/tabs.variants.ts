@@ -34,10 +34,10 @@ export const tabs = tv({
     variants: {
         variant: {
             default: {
-                list: "gap-0.5 rounded-md bg-muted p-0.5",
+                list: "gap-0.5 rounded-md border border-border-subtle bg-muted p-0.5",
                 trigger: "h-6 data-[active]:text-foreground",
                 indicator:
-                    "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-[5px] border border-border bg-card dark:bg-accent",
+                    "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-[5px] border border-border bg-card shadow-xs dark:bg-secondary-hover",
             },
             line: {
                 list: "gap-1 rounded-none bg-transparent",
@@ -46,7 +46,7 @@ export const tabs = tv({
             },
             ghost: {
                 list: "gap-1 rounded-none bg-transparent",
-                trigger: "not-[[data-disabled]]:hover:bg-muted/50 data-[active]:bg-transparent data-[active]:text-foreground",
+                trigger: "not-[[data-disabled]]:hover:bg-accent data-[active]:bg-transparent data-[active]:text-foreground",
                 indicator: "",
             },
         },

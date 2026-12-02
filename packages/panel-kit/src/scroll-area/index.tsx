@@ -37,7 +37,7 @@ export function ScrollArea({ className, viewportClassName, horizontal = false, c
                      * instead of scrolling. Inheriting the cap keeps a root-level `max-h-*` working.
                      */
                     "size-full max-h-[inherit] rounded-[inherit] outline-none transition-[color,box-shadow]",
-                    "focus-visible:ring-2 focus-visible:ring-ring/40",
+                    "focus-visible:ring-2 focus-visible:ring-ring",
                     viewportClassName,
                 )}
             >
@@ -57,8 +57,8 @@ interface ScrollbarProps extends ComponentProps<typeof BaseScrollArea.Scrollbar>
 
 /**
  * Slim auto-hiding scrollbar. Stays invisible at rest, fades in on hover anywhere inside the
- * viewport, and fully opaque while scrolling. The thumb uses `bg-foreground/25` so it reads in
- * both light and dark modes without leaning on a brand colour.
+ * viewport, and fully opaque while scrolling. The thumb is the strong-border step (`bg-border-strong`,
+ * `bg-input` on hover), so it reads in both themes without leaning on a brand colour.
  */
 export function ScrollAreaScrollbar({ className, orientation = "vertical", ...props }: ScrollbarProps) {
     return (
@@ -78,7 +78,7 @@ export function ScrollAreaScrollbar({ className, orientation = "vertical", ...pr
         >
             <BaseScrollArea.Thumb
                 data-slot="scroll-area-thumb"
-                className={cn("relative flex-1 rounded-full bg-foreground/25 transition-colors", "hover:bg-foreground/40")}
+                className={cn("relative flex-1 rounded-full bg-border-strong transition-colors", "hover:bg-input")}
             />
         </BaseScrollArea.Scrollbar>
     );

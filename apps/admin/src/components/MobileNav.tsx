@@ -9,12 +9,15 @@ import { SheetBody, SheetContent, SheetHeader, SheetRoot, SheetTitle } from "#/c
 import { Menu } from "#/icons";
 
 /**
- * Below `md` the sidebar rail is hidden, so the topbar shows this menu button instead. It opens the
- * same grouped nav in a start-anchored sheet; activating a link closes the sheet.
+ * Below `md` the sidebar is hidden, so the top bar shows this menu button instead (spec §6.11.7). It
+ * opens the same tree, group state and counts in a start-anchored drawer on the sidebar plane, with
+ * Settings pinned to the drawer's foot and the active item scrolled into view. A link closes the
+ * drawer; a group toggle does not.
  */
 export function MobileNav() {
     const t = useTranslations("Topbar");
     const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
 
     return (
         <SheetRoot open={open} onOpenChange={setOpen}>
@@ -29,15 +32,15 @@ export function MobileNav() {
                 <Menu className="size-4" aria-hidden="true" />
             </IconButton>
             <SheetContent side="start" size="sm" className="bg-sidebar text-sidebar-foreground">
-                <SheetHeader className="border-sidebar-border border-b">
+                <SheetHeader className="min-h-11 border-sidebar-border px-3 py-2">
                     <SheetTitle>
                         <SidebarBrand />
                     </SheetTitle>
                 </SheetHeader>
                 <SheetBody className="p-0">
-                    <SidebarNav onNavigate={() => setOpen(false)} />
-                    <SidebarFooterNav onNavigate={() => setOpen(false)} />
+                    <SidebarNav onNavigate={close} revealActive />
                 </SheetBody>
+                <SidebarFooterNav onNavigate={close} />
             </SheetContent>
         </SheetRoot>
     );

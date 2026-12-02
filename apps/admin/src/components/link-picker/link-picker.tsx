@@ -98,7 +98,7 @@ export function LinkPicker({
             aria-label={ariaLabel ?? triggerName}
             aria-labelledby={ariaLabel || triggerName ? undefined : ariaLabelledBy}
             aria-describedby={ariaDescribedBy}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
         >
             {value ? (
                 <LinkChip link={value} target={display} className="flex-1" />
@@ -116,7 +116,7 @@ export function LinkPicker({
             data-invalid={ariaInvalid || undefined}
             className={cn(
                 "flex w-full min-w-0 items-center gap-0.5 rounded-md border border-input bg-field pe-1 shadow-xs transition-colors",
-                "focus-within:border-ring data-[invalid]:border-destructive",
+                "focus-within:border-ring data-[invalid]:border-danger",
                 disabled && "opacity-50",
                 className,
             )}

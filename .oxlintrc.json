@@ -50,6 +50,9 @@
                 "apps/admin/src/components/Topbar.tsx",
                 "apps/admin/src/components/Sidebar.tsx",
                 "apps/admin/src/components/MobileNav.tsx",
+                "apps/admin/src/components/SettingsNav.tsx",
+                "apps/admin/src/components/nav/**",
+                "apps/admin/src/views/analytics/components/report-tabs.tsx",
                 "apps/admin/src/components/AccountMenu.tsx",
                 "apps/admin/src/components/composer/**",
                 "apps/platform/src/components/Topbar.tsx",
@@ -59,6 +62,12 @@
             ],
             "rules": {
                 "raayti/no-primary-in-chrome": "error"
+            }
+        },
+        {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "packages/panel-kit/src/**"],
+            "rules": {
+                "raayti/no-token-alpha": "error"
             }
         },
         {
@@ -231,7 +240,8 @@
                 "raayti/field-font-size": "off",
                 "raayti/no-native-date-input": "off",
                 "raayti/single-primary-action": "off",
-                "raayti/no-primary-in-chrome": "off"
+                "raayti/no-primary-in-chrome": "off",
+                "raayti/no-token-alpha": "off"
             }
         }
     ]
