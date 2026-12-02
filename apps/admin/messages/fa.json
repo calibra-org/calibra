@@ -60,11 +60,8 @@
     },
     "Nav": {
         "main": "ناوبری اصلی",
-        "overview": "نمای کلی",
         "catalog": "کاتالوگ",
         "sales": "فروش",
-        "customersSection": "مشتری‌ها",
-        "configuration": "پیکربندی",
         "dashboard": "داشبورد",
         "products": "محصولات",
         "categories": "دسته‌بندی‌ها",
@@ -95,7 +92,23 @@
         "deals": "پیشنهادهای شگفت‌انگیز",
         "collections": "مجموعه‌ها",
         "onlineStore": "فروشگاه آنلاین",
-        "pages": "صفحه‌ها"
+        "pages": "صفحه‌ها",
+        "design": "طراحی فروشگاه",
+        "reportOrders": "سفارش‌ها",
+        "reportProducts": "محصولات",
+        "reportCategories": "دسته‌بندی‌ها",
+        "reportCoupons": "کدهای تخفیف",
+        "reportTaxes": "مالیات",
+        "reportStock": "موجودی انبار",
+        "reports": "گزارش‌ها",
+        "pendingInGroup": "موارد در انتظار رسیدگی",
+        "collapseRail": "جمع کردن منو",
+        "expandRail": "باز کردن منو",
+        "counts": {
+            "ordersProcessing": "{count} سفارش در حال پردازش",
+            "returnsRequested": "{count} درخواست مرجوعی",
+            "reviewsPending": "{count} نظر در انتظار بررسی"
+        }
     },
     "Topbar": {
         "search": "جست‌وجو…",

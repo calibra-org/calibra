@@ -4,7 +4,6 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -13,6 +12,7 @@ import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
 
+import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportTableCard, SkuCell, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
@@ -58,7 +58,7 @@ export function StockView() {
 
     return (
         <div className="flex flex-col gap-4">
-            <PageHeader title={t("reports.stock")} />
+            <AnalyticsHeader title={t("reports.stock")} freshness={false} />
 
             <ReportTableCard<StockReportRow>
                 toolbar={

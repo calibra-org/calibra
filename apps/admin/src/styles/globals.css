@@ -11,10 +11,9 @@
  * admin while looking fine in platform (which already pins this). Mirror of `apps/platform`.
  */
 @source "../../../../packages/panel-kit/src/**/*.{ts,tsx}";
-
 /**
- * Never generate utilities from prose. The spec in `docs/` quotes class names on purpose, including
- * placeholders such as `bg-[url(...)]` that compile to an unresolvable `url(...)` and break the build.
+ * Docs are prose, not markup: the design-system spec quotes class names as examples (`bg-[url(...)]`
+ * among them), and scanning it emits CSS that breaks the build.
  */
 @source not "../../docs";
 
