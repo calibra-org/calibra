@@ -25,6 +25,13 @@ export default function devLoopConfig(phase) {
              */
             turbopackLazyDynamicImports: true,
             turbopackLazyDynamicImportsSSR: true,
+            /**
+             * Run `generateStaticParams` in a worker thread, not a forked process: `next dev` builds a
+             * fresh static-paths worker for every request to a dynamic route, and forking a multi-GB
+             * server costs tens of ms of each warm request (docs/performance-round-2/c-dev-loop.md, C6).
+             * Next already runs its instant-navigation validation in worker threads.
+             */
+            workerThreads: true,
         },
     };
 }
