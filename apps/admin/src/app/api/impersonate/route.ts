@@ -2,6 +2,7 @@ import { BackendError, createApiClient } from "@raayti/sdk";
 import { type NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 
+import { apiOrigin } from "#/lib/api-origin";
 import { CSRF_COOKIE, SESSION_COOKIE } from "#/lib/auth";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     try {
         const api = createApiClient({
-            baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+            baseUrl: apiOrigin(),
             token,
             headers: { [TENANT_HEADER]: tenant },
         });

@@ -2,6 +2,7 @@ import { hasLocale } from "next-intl";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
+import { apiOrigin } from "#/lib/api-origin";
 import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
@@ -47,7 +48,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     }
 
     const { path } = await context.params;
-    const upstreamBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const upstreamBase = apiOrigin();
     if (typeof upstreamBase !== "string" || upstreamBase.length === 0) {
         return Response.json({ error: "api_base_url_missing" }, { status: 500 });
     }

@@ -2,6 +2,7 @@ import "server-only";
 import { BackendError, createApiClient } from "@raayti/sdk";
 import { cookies } from "next/headers";
 
+import { apiOrigin } from "#/lib/api-origin";
 import { redirect } from "#/lib/i18n/navigation";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
@@ -94,7 +95,7 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
 
     try {
         const api = createApiClient({
-            baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+            baseUrl: apiOrigin(),
             token: session.token,
             locale,
             headers: { [TENANT_HEADER]: hostRef },

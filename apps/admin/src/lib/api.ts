@@ -2,6 +2,7 @@ import "server-only";
 import { createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 
+import { apiOrigin } from "./api-origin";
 import { getSession } from "./auth";
 import { TENANT_HEADER } from "./tenant/constants";
 import { tenantRefFromHeaders } from "./tenant/current-tenant";
@@ -18,7 +19,7 @@ import { tenantRefFromHeaders } from "./tenant/current-tenant";
 export async function apiServer() {
     const [locale, session, tenant] = await Promise.all([getLocale(), getSession(), tenantRefFromHeaders()]);
     return createApiClient({
-        baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+        baseUrl: apiOrigin(),
         locale,
         ...(session ? { token: session.token } : {}),
         ...(tenant ? { headers: { [TENANT_HEADER]: tenant } } : {}),
