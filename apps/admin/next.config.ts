@@ -65,9 +65,28 @@ const nextConfig: NextConfig = {
             { source: "/:locale(en|fa)/reports/:path*", destination: "/:locale/analytics", permanent: true },
             { source: "/reports", destination: "/analytics", permanent: true },
             { source: "/:locale(en|fa)/reports", destination: "/:locale/analytics", permanent: true },
-            /** Branding lives at `/branding` (beside the settings rail), not under `/settings`; send the guessable URL there. */
-            { source: "/settings/branding", destination: "/branding", permanent: false },
-            { source: "/:locale(en|fa)/settings/branding", destination: "/:locale/branding", permanent: false },
+            /** The retired Branding tab's guessable URL goes straight to Shop design, where the look is edited now. */
+            { source: "/settings/branding", destination: "/design", permanent: false },
+            { source: "/:locale(en|fa)/settings/branding", destination: "/:locale/design", permanent: false },
+            /**
+             * The store-config index pages (`/settings`, `/shipping`, `/tax`) and the two retired tabs
+             * (`/branding`, `/banners`) only redirect. They sit under the section group's loading
+             * boundary, so a page-level `redirect()` streams the skeleton first and redirects in the
+             * browser (+70–110 ms per hard load); answered here, the redirect never renders. The
+             * pages stay as the fallback.
+             */
+            ...(
+                [
+                    ["/settings", "/settings/general"],
+                    ["/shipping", "/shipping/zones"],
+                    ["/tax", "/tax/classes"],
+                    ["/branding", "/design"],
+                    ["/banners", "/design"],
+                ] as const
+            ).flatMap(([from, to]) => [
+                { source: from, destination: to, permanent: false },
+                { source: `/:locale(en|fa)${from}`, destination: `/:locale${to}`, permanent: false },
+            ]),
         ];
     },
     turbopack: {
