@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { Kbd } from "#/components/ui/command-palette";
 import { Search } from "#/icons";
 import { cn } from "#/lib/utils";
 
-import { CommandMenu } from "./command-menu";
 import { useModKeyLabel } from "./use-mod-key";
 
 interface CommandMenuApi {
@@ -16,6 +16,24 @@ interface CommandMenuApi {
 }
 
 const CommandMenuContext = createContext<CommandMenuApi | null>(null);
+
+/**
+ * The palette (its commands, fuzzy ranking and memory) is its own chunk, out of every page's first
+ * load: it is fetched once the page is idle, or at once when ⌘K / the search field asks for it
+ * first. Client-only; it renders nothing until opened.
+ */
+const loadCommandMenu = () => import("./command-menu").then((m) => m.CommandMenu);
+const CommandMenu = dynamic(loadCommandMenu, { ssr: false });
+
+/** Runs `fn` when the browser is idle (a short timeout where `requestIdleCallback` is missing). */
+function whenIdle(fn: () => void): () => void {
+    if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(fn, { timeout: 3000 });
+        return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(fn, 1500);
+    return () => window.clearTimeout(id);
+}
 
 /** The palette opener. Throws outside {@link CommandMenuProvider}. */
 export function useCommandMenu(): CommandMenuApi {
@@ -27,13 +45,18 @@ export function useCommandMenu(): CommandMenuApi {
 /**
  * Mounts the command palette once for the authenticated shell and binds ⌘K / Ctrl K globally (it
  * toggles, and works from inside text fields — the chord can't collide with typing). The palette
- * stays mounted so Base UI can animate each open; `session` resets it to the root per opening.
+ * stays mounted so Base UI can animate each open; `session` resets it to the root per opening. It
+ * mounts once the page is idle (so its chunk loads after hydration, never inside it), or on the
+ * first open if that comes sooner.
  */
 export function CommandMenuProvider({ userId, children }: { userId: number | string; children: ReactNode }) {
     const [isOpen, setIsOpen] = useState(false);
     const [session, setSession] = useState(0);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => whenIdle(() => setMounted(true)), []);
 
     const open = useCallback(() => {
+        setMounted(true);
         setSession((s) => s + 1);
         setIsOpen(true);
     }, []);
@@ -43,6 +66,7 @@ export function CommandMenuProvider({ userId, children }: { userId: number | str
             if ((event.key ?? "").toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
                 return;
             event.preventDefault();
+            setMounted(true);
             setIsOpen((current) => {
                 if (!current) setSession((s) => s + 1);
                 return !current;
@@ -57,7 +81,7 @@ export function CommandMenuProvider({ userId, children }: { userId: number | str
     return (
         <CommandMenuContext.Provider value={api}>
             {children}
-            <CommandMenu open={isOpen} onOpenChange={setIsOpen} userId={userId} session={session} />
+            {mounted ? <CommandMenu open={isOpen} onOpenChange={setIsOpen} userId={userId} session={session} /> : null}
         </CommandMenuContext.Provider>
     );
 }
