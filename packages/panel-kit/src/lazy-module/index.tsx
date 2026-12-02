@@ -84,6 +84,7 @@ export function lazyComponent<P extends object>(
     if (options.preload) void preloadModule(load)?.catch(() => undefined);
     function LazyComponent(props: P) {
         const Component = useLazyModule(load);
+        // oxlint-disable-next-line react/static-components -- not created here: the loaded module's export, the same reference on every render
         return Component === undefined ? <Placeholder /> : <Component {...props} />;
     }
     return LazyComponent;
