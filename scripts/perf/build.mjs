@@ -20,6 +20,7 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 import {
     APP_DIR,
+    acquirePerfLock,
     dirStats,
     groupRss,
     machine,
@@ -81,6 +82,7 @@ async function buildOnce(logFile) {
 }
 
 if (!args["stats-only"]) {
+    await acquirePerfLock(`build ${app}`);
     /** `--runs N` repeats the cold build and reports medians: build times swing with machine load. */
     const runs = Number(args.runs ?? 1);
     const samples = [];

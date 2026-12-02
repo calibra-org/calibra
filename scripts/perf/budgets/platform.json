@@ -1,0 +1,19 @@
+{
+    "shared": 248.9,
+    "default": 450,
+    "routes": {
+        "/[locale]": 442.7,
+        "/[locale]/billing": 454.7,
+        "/[locale]/billing/invoices/[id]": 445.1,
+        "/[locale]/billing/invoices/[id]/print": 420.2,
+        "/[locale]/infrastructure": 587.8,
+        "/[locale]/login": 256.8,
+        "/[locale]/plans": 463.1,
+        "/[locale]/settings": 437.2,
+        "/[locale]/tenants": 444.6,
+        "/[locale]/tenants/[id]": 608.8,
+        "/[locale]/tenants/new": 438.5
+    },
+    "css": 115.3,
+    "forbiddenInFirstLoad": []
+}

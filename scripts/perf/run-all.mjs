@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
-import { outDir, parseArgs, readJson } from "./lib.mjs";
+import { acquirePerfLock, outDir, parseArgs, readJson } from "./lib.mjs";
 
 const args = parseArgs();
 const out = outDir(args);
@@ -25,6 +25,8 @@ const run = (script, ...argv) => {
     execFileSync("node", [path.join(import.meta.dirname, script), ...argv, "--out", out], { stdio: "inherit" });
 };
 
+/** One lock for the whole run; every step inherits it (`PERF_LOCK_OWNER`). */
+await acquirePerfLock("run-all");
 if (args["fresh-db"] || !readJson(path.join(out, "stack.json"))?.db) run("stack.mjs", "up");
 run("stack.mjs", "api-up", "--build");
 for (const app of apps) {

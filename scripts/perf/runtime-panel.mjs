@@ -31,20 +31,19 @@ import {
     HOSTS,
     PORTS,
     SHOP,
+    acquirePerfLock,
     baseUrl,
     cookieHeader,
     gzipSize,
     machine,
     median,
-    nextBin,
-    nextEnv,
     outDir,
     parseArgs,
     playwright,
     readState,
     signIn,
     sleep,
-    startServer,
+    startNextProduction,
     stats,
     writeJson,
 } from "./lib.mjs";
@@ -74,15 +73,10 @@ const logFile = path.join(out, `runtime-${app}.log`);
 rmSync(logFile, { force: true });
 const report = { app, host: HOSTS[app], machine: machine() };
 
-const server = startServer({
-    name: `next start ${app}`,
-    cmd: nextBin(app),
-    args: ["start", "-p", String(PORTS[app])],
-    cwd: dir,
-    env: nextEnv({ NODE_ENV: "production" }),
-    readyPattern: /Ready in/,
-    logFile,
-});
+await acquirePerfLock(`runtime-panel ${app}`);
+/** Behind the edge emulator unless `--no-edge` (`edge-proxy.mjs`). */
+report.edge = !args["no-edge"];
+const server = startNextProduction({ app, logFile, edge: report.edge });
 const { chromium } = await playwright();
 const browser = await chromium.launch();
 

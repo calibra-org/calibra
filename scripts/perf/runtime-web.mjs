@@ -37,19 +37,17 @@ import path from "node:path";
 import {
     APP_DIR,
     HOSTS,
-    PORTS,
+    acquirePerfLock,
     baseUrl,
     gzipSize,
     machine,
     median,
-    nextBin,
-    nextEnv,
     outDir,
     parseArgs,
     playwright,
     readState,
     sleep,
-    startServer,
+    startNextProduction,
     stats,
     writeJson,
 } from "./lib.mjs";
@@ -67,6 +65,7 @@ const stack = (...argv) =>
 if (!existsSync(path.join(dir, ".next/BUILD_ID")))
     throw new Error("no production build in apps/web/.next — run build.mjs --app web");
 
+await acquirePerfLock("runtime-web");
 const configFile = path.join(dir, "next.config.ts");
 const configOriginal = readFileSync(configFile, "utf8");
 const restoreConfig = () => {
@@ -93,15 +92,9 @@ const INIT = `${vitalsLib}
 const logFile = path.join(out, "runtime-web.log");
 rmSync(logFile, { force: true });
 const report = { app: "web", host: HOSTS.web, machine: machine(), runs };
-const server = startServer({
-    name: "next start web",
-    cmd: nextBin("web"),
-    args: ["start", "-p", String(PORTS.web)],
-    cwd: dir,
-    env: nextEnv({ NODE_ENV: "production" }),
-    readyPattern: /Ready in/,
-    logFile,
-});
+/** Behind the edge emulator unless `--no-edge` (`edge-proxy.mjs`). */
+report.edge = !args["no-edge"];
+const server = startNextProduction({ app: "web", logFile, edge: report.edge });
 const { chromium, devices } = await playwright();
 const browser = await chromium.launch();
 

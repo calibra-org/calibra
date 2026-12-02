@@ -162,6 +162,8 @@ jobs:
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
             - run: pnpm run build
+            - name: Per-route JS budgets (scripts/perf/budgets/*.json)
+              run: node scripts/perf/budgets.mjs --check
             - name: Assert the spin panel bundles React (no CDN)
               run: |
                   test -s packages/spin/dist/agent/client.js

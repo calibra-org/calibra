@@ -28,6 +28,7 @@ import {
     APP_DIR,
     HOSTS,
     PORTS,
+    acquirePerfLock,
     baseUrl,
     dirStats,
     machine,
@@ -237,6 +238,7 @@ if (args.reparse) {
     process.exit(0);
 }
 
+await acquirePerfLock(`dev-loop ${app}`);
 const { chromium } = await playwright();
 const browser = await chromium.launch();
 let server = null;
