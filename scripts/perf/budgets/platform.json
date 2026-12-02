@@ -1,18 +1,18 @@
 {
-    "shared": 249.3,
+    "shared": 221.2,
     "default": 440,
     "routes": {
-        "/[locale]": 442.2,
-        "/[locale]/billing": 454.2,
-        "/[locale]/billing/invoices/[id]": 444.6,
-        "/[locale]/billing/invoices/[id]/print": 420.2,
-        "/[locale]/infrastructure": 458.2,
+        "/[locale]": 397.8,
+        "/[locale]/billing": 430.6,
+        "/[locale]/billing/invoices/[id]": 421,
+        "/[locale]/billing/invoices/[id]/print": 328,
+        "/[locale]/infrastructure": 414.8,
         "/[locale]/login": 257.4,
-        "/[locale]/plans": 462.6,
-        "/[locale]/settings": 436.7,
-        "/[locale]/tenants": 444.1,
-        "/[locale]/tenants/[id]": 479.1,
-        "/[locale]/tenants/new": 438
+        "/[locale]/plans": 440.6,
+        "/[locale]/settings": 401.2,
+        "/[locale]/tenants": 412,
+        "/[locale]/tenants/[id]": 455.5,
+        "/[locale]/tenants/new": 412.6
     },
     "css": 116.9,
     "forbiddenInFirstLoad": [
