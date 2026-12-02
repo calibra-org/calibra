@@ -1,0 +1,55 @@
+"use client";
+
+import { type ComponentType, useEffect, useState } from "react";
+
+/** Every export a loader resolved, so a later mount (a client navigation back) renders it at once. */
+const loaded = new WeakMap<() => Promise<unknown>, unknown>();
+
+/**
+ * Loads a heavy module's export (a chart, an editor) with a plain dynamic `import()` and returns
+ * it once it has arrived, `undefined` until then: the caller renders its own placeholder of the
+ * same size in the meantime.
+ *
+ * Unlike `next/dynamic` / `React.lazy`, nothing suspends. A suspended boundary that already showed
+ * its fallback reveals the content no sooner than React's fallback throttle allows (about 300 ms),
+ * which made every lazily loaded chart appear 300 ms after its data. Here the import starts on
+ * mount, usually finishes while the data is still in flight, and the component renders in the same
+ * commit as everything else.
+ *
+ * Pass a loader defined at module level (`const loadPlot = () => import("./plot").then((m) => m.Plot)`):
+ * its identity keys the cache. A loader that fails leaves the placeholder in place.
+ */
+export function useLazyModule<T>(load: () => Promise<T>): T | undefined {
+    const [value, setValue] = useState<T | undefined>(() => loaded.get(load) as T | undefined);
+    useEffect(() => {
+        if (value !== undefined) return;
+        let active = true;
+        load()
+            .then((module) => {
+                loaded.set(load, module);
+                /** A component is a function: wrap it so `setState` stores it instead of calling it. */
+                if (active) setValue(() => module);
+            })
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, [load, value]);
+    return value;
+}
+
+/**
+ * {@link useLazyModule} as a component: `lazyComponent(load, Placeholder)` is a drop-in for
+ * `next/dynamic(load, { ssr: false, loading: Placeholder })` that never suspends. The placeholder
+ * renders on the server and until the module arrives; it should hold the component's exact box.
+ */
+export function lazyComponent<P extends object>(
+    load: () => Promise<ComponentType<P>>,
+    Placeholder: ComponentType,
+): ComponentType<P> {
+    function LazyComponent(props: P) {
+        const Component = useLazyModule(load);
+        return Component === undefined ? <Placeholder /> : <Component {...props} />;
+    }
+    return LazyComponent;
+}
