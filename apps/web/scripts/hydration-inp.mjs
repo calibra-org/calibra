@@ -89,12 +89,13 @@ function pickTapPoint() {
     const candidates = [];
     for (const el of document.querySelectorAll("body *")) {
         if (el.closest(interactive)) continue;
-        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 24 || r.height < 12 || r.top < 0 || r.left < 0 || r.bottom > h || r.right > w) continue;
-        candidates.push({ area: r.width * r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+        candidates.push({ text, area: r.width * r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 });
     }
-    candidates.sort((a, b) => b.area - a.area);
+    /** Text first, then any other box; larger first. */
+    candidates.sort((a, b) => Number(b.text) - Number(a.text) || b.area - a.area);
     const c = candidates.find((c) => free(c.x, c.y));
     return c ? { x: Math.round(c.x), y: Math.round(c.y) } : null;
 }
@@ -132,14 +133,21 @@ export async function measureHydrationInp(page, { url, touch = true, intervalMs 
             polling: 16,
         })
         .catch(() => undefined);
-    let point = await page.evaluate(pickTapPoint);
+    let point = null;
     const started = Date.now();
     let taps = 0;
-    while (point !== null) {
-        /** Re-checked before every tap (a cheap task between taps), and re-picked once it turned interactive. */
-        if (!(await page.evaluate(pointIsFree, point).catch(() => false)))
+    for (;;) {
+        /**
+         * Re-checked before every tap (a cheap task between taps), and re-picked once it turned
+         * interactive or while the first paint had no free point yet.
+         */
+        if (point === null || !(await page.evaluate(pointIsFree, point).catch(() => false)))
             point = await page.evaluate(pickTapPoint).catch(() => null);
-        if (point === null) break;
+        if (point === null) {
+            if ((loadedAt !== null && Date.now() - loadedAt >= settleMs) || Date.now() - started > 60_000) break;
+            await sleep(intervalMs);
+            continue;
+        }
         if (touch) await page.touchscreen.tap(point.x, point.y).catch(() => undefined);
         else await page.mouse.click(point.x, point.y).catch(() => undefined);
         taps += 1;
