@@ -52,7 +52,16 @@
         },
         "removeFilter": "حذف فیلتر",
         "clearFilters": "پاک‌سازی فیلترها",
-        "activeFilters": "فیلترهای فعال"
+        "activeFilters": "فیلترهای فعال",
+        "cells": {
+            "copied": "کپی شد",
+            "copyFailed": "کپی نشد. دستی انتخاب و کپی کنید.",
+            "unnamed": "بی‌نام",
+            "uncapped": "بدون سقف",
+            "outOf": "از {max}",
+            "rating": "{value} از {max}",
+            "moreTags": "{n} مورد دیگر: {list}"
+        }
     },
     "Site": {
         "name": "پنل مدیریت رایتی",
@@ -3538,7 +3547,9 @@
             "categoryChip": "{n} دسته",
             "brandChip": "{n} برند",
             "emailChip": "{n} ایمیل",
-            "recent7d": "{n} استفاده در ۷ روز اخیر"
+            "recent7d": "{n} استفاده در ۷ روز اخیر",
+            "constraintsCount": "{n} شرط",
+            "recent7dShort": "· {n} در ۷ روز"
         },
         "discountType": {
             "percent": "درصدی",

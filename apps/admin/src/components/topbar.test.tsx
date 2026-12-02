@@ -72,4 +72,9 @@ describe("accountInitials", () => {
     ])("%s / %s → %s", (name, email, expected) => {
         expect(accountInitials(name, email)).toBe(expected);
     });
+
+    it("keeps one letter in table rows", () => {
+        expect(accountInitials("سارا احمدی", "", { max: 1 })).toBe("س");
+        expect(accountInitials("", "", { max: 1 })).toBe("?");
+    });
 });

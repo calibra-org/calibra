@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminSchemas } from "@raayti/sdk";
+import type { ReactNode } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
 import { cn } from "#/lib/utils";
@@ -10,15 +11,15 @@ export type UserAvatarImage = AdminSchemas["schemas"]["AdminAvatar"];
 
 /**
  * Up to two initials for the avatar: the first letters of the name's first two words, or the first
- * letter of the email's local part when the name is empty or is the email itself.
+ * letter of the email's local part when the name is empty or is the email itself. `max: 1` keeps
+ * only the first letter (the table avatar, which never crams two Persian letters into 24px).
  */
-export function accountInitials(displayName: string, email: string): string {
+export function accountInitials(displayName: string, email: string, options: { max?: 1 | 2 } = {}): string {
     const name = displayName.trim();
     const source = name.length > 0 && !name.includes("@") ? name : (email.split("@")[0] ?? "");
     const words = source.split(/[\s._-]+/).filter(Boolean);
-    const letters = (name.includes("@") || name.length === 0 ? words.slice(0, 1) : words.slice(0, 2)).map((word) =>
-        Array.from(word)[0]?.toLocaleUpperCase(),
-    );
+    const max = name.includes("@") || name.length === 0 ? 1 : (options.max ?? 2);
+    const letters = words.slice(0, max).map((word) => Array.from(word)[0]?.toLocaleUpperCase());
     return letters.join("") || "?";
 }
 
@@ -46,6 +47,10 @@ interface UserAvatarProps {
     email: string;
     /** Rendered size in CSS pixels; picks the rendition. Set the matching `size-*` in `className`. */
     px: number;
+    /** How many initials the disc shows: 2 (default) or 1 (table rows). */
+    letters?: 1 | 2;
+    /** Shown in the disc instead of the initials when there is no name to take them from (a glyph). */
+    fallback?: ReactNode;
     className?: string;
 }
 
@@ -55,8 +60,8 @@ interface UserAvatarProps {
  * or text always names the person. Built on panel-kit's Base UI `Avatar`, whose fallback renders
  * until the image's `load` event fires, so there is never an empty circle.
  */
-export function UserAvatar({ image, displayName, email, px, className }: UserAvatarProps) {
-    const initials = accountInitials(displayName, email);
+export function UserAvatar({ image, displayName, email, px, letters = 2, fallback, className }: UserAvatarProps) {
+    const initials = accountInitials(displayName, email, { max: letters });
     const sources = image ? avatarSources(image, px) : null;
     return (
         <Avatar aria-hidden="true" data-testid="user-avatar" className={cn("shrink-0", className)}>
@@ -71,7 +76,9 @@ export function UserAvatar({ image, displayName, email, px, className }: UserAva
                     className="object-cover"
                 />
             )}
-            <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">
+                {fallback !== undefined && initials === "?" ? fallback : initials}
+            </AvatarFallback>
         </Avatar>
     );
 }

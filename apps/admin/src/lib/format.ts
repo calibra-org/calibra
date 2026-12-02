@@ -85,6 +85,15 @@ export interface FormatMoneyOptions {
     display?: "IRT" | "IRR";
 }
 
+/**
+ * The display currency's unit label in the UI locale (`تومان` / `Toman`) and which side of the
+ * number it sits on, for cells that render the digits and the unit with different weights.
+ */
+export function moneyUnit(locale: Locale): { label: string; position: "start" | "end" } {
+    const cfg = localizeMoneyConfig(activeMoneyConfig, locale);
+    return { label: cfg.symbol.trim(), position: cfg.position.startsWith("left") ? "start" : "end" };
+}
+
 /** Format a stored BASE-minor (Rial) amount using the active store currency config. */
 export function formatMoney(minor: number, locale: Locale, options: FormatMoneyOptions = {}): string {
     const formatted = formatMoneyWithConfig(Math.abs(minor), localizeMoneyConfig(activeMoneyConfig, locale), {
@@ -258,6 +267,33 @@ export function formatDate(iso: string, locale: Locale, options?: Intl.DateTimeF
 /** Render an ISO timestamp as date + time using the operator's saved date and time patterns. */
 export function formatDateTime(iso: string, locale: Locale): string {
     return formatWithPattern(iso, `${activeDateTimeConfig.dateFormat} ${activeDateTimeConfig.timeFormat}`, locale);
+}
+
+/** Render an ISO timestamp's time of day with the operator's saved time pattern (`۱۴:۱۶`). */
+export function formatTime(iso: string, locale: Locale): string {
+    return formatWithPattern(iso, activeDateTimeConfig.timeFormat, locale);
+}
+
+/**
+ * Whole calendar days from `reference`'s day to `iso`'s day in local time: `0` today, `-1`
+ * yesterday, `5` five days ahead. Counts midnights crossed, not 24-hour spans, so 23:50 → 00:10 is
+ * one day.
+ */
+export function calendarDayDiff(iso: string, reference: Date = new Date()): number {
+    const target = new Date(iso);
+    const targetDay = Date.UTC(target.getFullYear(), target.getMonth(), target.getDate());
+    const referenceDay = Date.UTC(reference.getFullYear(), reference.getMonth(), reference.getDate());
+    return Math.round((targetDay - referenceDay) / 86_400_000);
+}
+
+/**
+ * A day-granular relative date («امروز», «دیروز», «۳ روز پیش», «۵ روز دیگر») when `iso` falls within
+ * `withinDays` calendar days of `reference`, else `null` so the caller shows the absolute date.
+ */
+export function formatRelativeDay(iso: string, locale: Locale, reference: Date = new Date(), withinDays = 7): string | null {
+    const days = calendarDayDiff(iso, reference);
+    if (Math.abs(days) > withinDays) return null;
+    return cachedRelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" }).format(days, "day");
 }
 
 /**

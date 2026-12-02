@@ -3,26 +3,74 @@
 import type { Locale } from "@raayti/shared/i18n";
 import type { ReactNode } from "react";
 
-import { Badge } from "#/components/ui/badge";
-import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "#/lib/format";
+import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import { formatDateTime, formatNumber, formatPercent } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
+import { isBlank, MutedEmpty } from "./shared";
+
 /**
- * `DataGrid.Cell.*` family — preset cell renderers that wrap `#/lib/format` so columns.tsx files
- * stop reinventing the formatter boilerplate. Each cell normalises `null` / `undefined` to a
- * thin em-dash so empty cells read as "not provided" instead of disappearing into row whitespace.
+ * The data-grid cell vocabulary (CELLS.md "Cell vocabulary", design-system §6.3.1): a small, fixed
+ * set of cell kinds every admin table column renders exactly one of. Each cell normalises `null` /
+ * `undefined` / `""` to a muted em-dash, and uses Calm Neutral semantic tokens only.
  *
- * Usage:
- *
- *   cell: ({ row }) => <DataGridCellMoney value={row.original.totalMinor} locale={locale} />,
- *   cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={locale} />,
+ *   cell: ({ row }) => <DataGridCellId value={row.original.number} locale={locale} href={…} />,
+ *   cell: ({ row }) => <DataGridCellMoney value={row.original.totalMinor} locale={locale} anchor />,
+ *   cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={locale} withTime />,
  *   cell: ({ row }) => <DataGridCellStatus tone="success">{t("status.published")}</DataGridCellStatus>,
- *
- * (Exported individually so consumers can keep the import surface flat; the `DataGrid.Cell.*`
- * namespace shape lands as a follow-up once the data-grid root component re-exports them.)
  */
 
-const EMDASH = "—";
+export { copyText, DataGridCopyButton, ROW_REVEAL_CLASS, useCopyToClipboard, type DataGridCopyButtonProps } from "./copy-button";
+export { DataGridCellDate, type DataGridCellDateProps } from "./date";
+export {
+    DataGridCellAvatar,
+    DataGridCellEntity,
+    DataGridCellImage,
+    type CellThumbSize,
+    type DataGridCellAvatarProps,
+    type DataGridCellEntityProps,
+    type DataGridCellImageProps,
+} from "./entity";
+export {
+    DataGridCellCount,
+    DataGridCellMeter,
+    DataGridCellMoney,
+    DataGridCellRating,
+    type DataGridCellCountProps,
+    type DataGridCellMeterProps,
+    type DataGridCellMoneyProps,
+    type DataGridCellRatingProps,
+} from "./figures";
+export {
+    CodeChip,
+    DataGridCellCode,
+    DataGridCellId,
+    type CellCopy,
+    type CodeChipProps,
+    type DataGridCellCodeProps,
+    type DataGridCellIdProps,
+} from "./identity";
+export { BooleanMark, DataGridCellBoolean, DataGridCellTags, type BooleanMarkProps, type DataGridCellTagsProps } from "./marks";
+export { CellStack, EMDASH, MutedEmpty as DataGridCellEmpty, SECONDARY_LINE_CLASS } from "./shared";
+export {
+    DEADLINE_WARNING_DAYS,
+    deadlineTone,
+    MAX_ROW_ACCENTS,
+    meterTone,
+    rationRowAccents,
+    ROW_ACCENT_RANK,
+    type DeadlineTone,
+    type MeterTone,
+    type RowAccent,
+} from "./tones";
+export { DataGridCellType, TypeCircle, type DataGridCellTypeProps, type TypeCircleProps } from "./type";
+export {
+    defineTypeIndicators,
+    MAX_TONED_TYPES,
+    type TypeIndicator,
+    type TypeIndicatorMap,
+    type TypeIndicatorTone,
+} from "./type-indicators";
 
 export interface DataGridCellTextProps {
     value: string | null | undefined;
@@ -30,38 +78,16 @@ export interface DataGridCellTextProps {
     className?: string;
 }
 
+/** Plain 400 text, truncated with a `title`. */
 export function DataGridCellText({ value, truncate = true, className }: DataGridCellTextProps) {
-    if (value === null || value === undefined || value === "") return <span className="text-muted-foreground">{EMDASH}</span>;
-    return <span className={cn(truncate && "block truncate", className)}>{value}</span>;
+    if (isBlank(value)) return <MutedEmpty />;
+    return (
+        <span className={cn(truncate && "block truncate", className)} title={truncate ? value : undefined}>
+            {value}
+        </span>
+    );
 }
 DataGridCellText.displayName = "DataGridCellText";
-
-export interface DataGridCellMoneyProps {
-    value: number | null | undefined;
-    locale: Locale;
-    display?: "IRT" | "IRR";
-    withSymbol?: boolean;
-    className?: string;
-}
-
-export function DataGridCellMoney({ value, locale, display, withSymbol, className }: DataGridCellMoneyProps) {
-    if (value === null || value === undefined) return <span className="text-muted-foreground">{EMDASH}</span>;
-    return <span className={cn("tabular-nums", className)}>{formatMoney(value, locale, { display, withSymbol })}</span>;
-}
-DataGridCellMoney.displayName = "DataGridCellMoney";
-
-export interface DataGridCellDateProps {
-    value: Date | string | null | undefined;
-    locale: Locale;
-    className?: string;
-}
-
-export function DataGridCellDate({ value, locale, className }: DataGridCellDateProps) {
-    if (value === null || value === undefined) return <span className="text-muted-foreground">{EMDASH}</span>;
-    const iso = value instanceof Date ? value.toISOString() : value;
-    return <span className={cn("tabular-nums", className)}>{formatDate(iso, locale)}</span>;
-}
-DataGridCellDate.displayName = "DataGridCellDate";
 
 export interface DataGridCellDateTimeProps {
     value: Date | string | null | undefined;
@@ -69,10 +95,15 @@ export interface DataGridCellDateTimeProps {
     className?: string;
 }
 
+/** Absolute date and time on one line (logs). Prefer `DataGridCellDate withTime` in lists. */
 export function DataGridCellDateTime({ value, locale, className }: DataGridCellDateTimeProps) {
-    if (value === null || value === undefined) return <span className="text-muted-foreground">{EMDASH}</span>;
+    if (value === null || value === undefined || value === "") return <MutedEmpty />;
     const iso = value instanceof Date ? value.toISOString() : value;
-    return <span className={cn("tabular-nums", className)}>{formatDateTime(iso, locale)}</span>;
+    return (
+        <time dateTime={iso} className={cn("tabular-nums", className)}>
+            {formatDateTime(iso, locale)}
+        </time>
+    );
 }
 DataGridCellDateTime.displayName = "DataGridCellDateTime";
 
@@ -83,7 +114,7 @@ export interface DataGridCellNumberProps {
 }
 
 export function DataGridCellNumber({ value, locale, className }: DataGridCellNumberProps) {
-    if (value === null || value === undefined) return <span className="text-muted-foreground">{EMDASH}</span>;
+    if (value === null || value === undefined) return <MutedEmpty />;
     return <span className={cn("tabular-nums", className)}>{formatNumber(value, locale)}</span>;
 }
 DataGridCellNumber.displayName = "DataGridCellNumber";
@@ -96,57 +127,21 @@ export interface DataGridCellPercentProps {
 }
 
 export function DataGridCellPercent({ value, locale, fractionDigits, className }: DataGridCellPercentProps) {
-    if (value === null || value === undefined) return <span className="text-muted-foreground">{EMDASH}</span>;
+    if (value === null || value === undefined) return <MutedEmpty />;
     return <span className={cn("tabular-nums", className)}>{formatPercent(value, locale, fractionDigits)}</span>;
 }
 DataGridCellPercent.displayName = "DataGridCellPercent";
 
 export interface DataGridCellStatusProps {
-    tone: "default" | "info" | "success" | "warning" | "danger";
+    tone: StatusTone;
     children: ReactNode;
-    className?: string;
 }
 
-export function DataGridCellStatus({ tone, children, className }: DataGridCellStatusProps) {
-    return (
-        <Badge variant="secondary" tone={tone} dot tinted className={className}>
-            {children}
-        </Badge>
-    );
+/**
+ * Kind 5, the status pill: the §6.7 tinted dot pill (`StatusBadge`), toned through the domain's
+ * `status-tone.ts`. The only dot pill in a table; other states are dotless attention pills.
+ */
+export function DataGridCellStatus({ tone, children }: DataGridCellStatusProps) {
+    return <StatusBadge tone={tone}>{children}</StatusBadge>;
 }
 DataGridCellStatus.displayName = "DataGridCellStatus";
-
-export interface DataGridCellImageProps {
-    src: string | null | undefined;
-    alt?: string;
-    size?: 6 | 8 | 10 | 12;
-    fallback?: ReactNode;
-    className?: string;
-}
-
-export function DataGridCellImage({ src, alt = "", size = 8, fallback, className }: DataGridCellImageProps) {
-    const sizeClass = size === 6 ? "size-6" : size === 8 ? "size-8" : size === 10 ? "size-10" : "size-12";
-    if (src === null || src === undefined || src === "") {
-        return (
-            <span
-                className={cn(
-                    "inline-flex shrink-0 items-center justify-center rounded border border-border bg-muted text-muted-foreground",
-                    sizeClass,
-                    className,
-                )}
-            >
-                {fallback}
-            </span>
-        );
-    }
-    return (
-        // oxlint-disable-next-line nextjs/no-img-element -- lazy-loaded thumbnail of an arbitrary URL
-        <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            className={cn("shrink-0 rounded border border-border bg-muted object-cover", sizeClass, className)}
-        />
-    );
-}
-DataGridCellImage.displayName = "DataGridCellImage";

@@ -4,16 +4,28 @@ Preset cell renderers that wrap `#/lib/format` so view-level `columns.tsx` files
 
 ## Cells
 
-| Component | Wraps |
-|---|---|
-| `DataGridCellText` | text + optional truncation |
-| `DataGridCellMoney` | `formatMoney` (Toman default, Rial via `display="IRR"`) |
-| `DataGridCellDate` | `formatDate` (Jalali under `fa`, Gregorian under `en`) |
-| `DataGridCellDateTime` | `formatDateTime` |
-| `DataGridCellNumber` | `formatNumber` |
-| `DataGridCellPercent` | `formatPercent` |
-| `DataGridCellStatus` | `<Badge variant="secondary" tone={…} dot>` |
-| `DataGridCellImage` | lazy-loaded thumbnail with size-locked fallback |
+All exported from `#/components/ui/data-grid/cells` (one file per family in `cells/`). The kinds and their rules are in "Cell vocabulary" below.
+
+| Component | Kind | Key props |
+|---|---|---|
+| `DataGridCellId` | 1 identifier | `value`, `locale`, `href?`, `hash?` (default `true`), `copy?: { label, value? }`, `secondary?` |
+| `DataGridCellCode` / `CodeChip` | 2 code chip | `value`, `identity?` (foreground 500 when the code is the row), `href?`, `copy?` |
+| `DataGridCellEntity` | 3 entity | `media?`, `name` (empty → «بی‌نام»), `secondary?`, `label?`, `href?`, `anchor?` (default `true`), `ltr?` |
+| `DataGridCellImage` | 3 thumbnail | `src`, `size?: 7 \| 8 \| 10` (28 / 32 / 40px), `fit?: "contain" \| "cover"`, `icon?` |
+| `DataGridCellAvatar` | 3 avatar | `name`, `image?`, `size?: 6 \| 7` (24 / 28px), one initial |
+| `DataGridCellType` / `TypeCircle` | 4 type indicator | `indicator` (from a `defineTypeIndicators` map), `label`, `value?` (24px circle heads a stack), `iconOnly?`, `muted?` |
+| `DataGridCellStatus` | 5 status pill | `tone`, `children` |
+| `DataGridCellMoney` | 6 amount | `value`, `locale`, `anchor?`, `unit?: "inline" \| "header"`, `signed?`, `compareAt?`, `secondary?` |
+| `DataGridCellCount` | 7 count | `value`, `locale`, `emphasis?`, `unit?`, `tone?`, `blankWhenZero?` |
+| `DataGridCellMeter` | 7 meter | `value`, `max` (`null` → «بدون سقف»), `locale`, `neutral?`, `note?` (Base UI `Meter`) |
+| `DataGridCellDate` | 8 date | `value`, `locale`, `kind?: "timeline" \| "deadline"`, `relative?`, `withTime?`, `absoluteBelow?`, `secondary?`, `signalledElsewhere?`, `tone?`, `now?` |
+| `BooleanMark` (`DataGridCellBoolean`) | 9 boolean | `value`, `onlyTrue?` |
+| `DataGridCellTags` | 10 tags | `items`, `locale`, `max?` (default 2) |
+| `DataGridCellRating` | 11 rating | `value`, `locale`, `max?` |
+| `DataGridCellEmpty` | 12 empty | none |
+| `DataGridCellText`, `DataGridCellNumber`, `DataGridCellPercent`, `DataGridCellDateTime` | plain | `value`, `locale` |
+
+Helpers: `rationRowAccents` (restraint rule 1), `meterTone`, `deadlineTone`, `defineTypeIndicators` (throws past two toned types), `DataGridCopyButton` / `useCopyToClipboard` (the «کپی شد» toast), `ROW_REVEAL_CLASS`, `CellStack`. Coupons is the reference grid: `views/coupons/list/columns.tsx` with its map and accent resolution in `views/coupons/shared/coupon-row.ts`.
 
 ## Line count and row height
 

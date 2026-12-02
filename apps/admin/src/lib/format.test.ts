@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { formatDate, formatNumber, formatPercent, formatRelativeTime, formatSignedDelta, roundDelta } from "./format";
+import {
+    calendarDayDiff,
+    formatDate,
+    formatNumber,
+    formatPercent,
+    formatRelativeDay,
+    formatRelativeTime,
+    formatSignedDelta,
+    moneyUnit,
+    roundDelta,
+} from "./format";
 
 const LRM = "\u200e";
 
@@ -93,5 +103,36 @@ describe("Intl formatter caching", () => {
         expect(formatRelativeTime("2026-03-05T11:59:30Z", "en", reference)).toBe("30 seconds ago");
         expect(spy).not.toHaveBeenCalled();
         spy.mockRestore();
+    });
+});
+
+describe("calendarDayDiff / formatRelativeDay", () => {
+    const reference = new Date(2026, 11, 2, 23, 50);
+
+    it("counts midnights crossed, not 24-hour spans", () => {
+        expect(calendarDayDiff(new Date(2026, 11, 3, 0, 10).toISOString(), reference)).toBe(1);
+        expect(calendarDayDiff(new Date(2026, 11, 2, 0, 5).toISOString(), reference)).toBe(0);
+        expect(calendarDayDiff(new Date(2026, 10, 29, 12, 0).toISOString(), reference)).toBe(-3);
+    });
+
+    it.each([
+        [0, "امروز"],
+        [-1, "دیروز"],
+        [-3, "۳ روز پیش"],
+        [5, "۵ روز دیگر"],
+    ])("%d days → %s", (days, expected) => {
+        expect(formatRelativeDay(new Date(2026, 11, 2 + days, 9, 0).toISOString(), "fa", reference)).toBe(expected);
+    });
+
+    it("returns null beyond the window so the caller shows the absolute date", () => {
+        expect(formatRelativeDay(new Date(2026, 11, 10, 9, 0).toISOString(), "fa", reference)).toBeNull();
+        expect(formatRelativeDay(new Date(2026, 11, 9, 9, 0).toISOString(), "fa", reference)).toBe("۷ روز دیگر");
+    });
+});
+
+describe("moneyUnit", () => {
+    it("names the display unit per locale, after the number by default", () => {
+        expect(moneyUnit("fa")).toEqual({ label: "تومان", position: "end" });
+        expect(moneyUnit("en")).toEqual({ label: "Toman", position: "end" });
     });
 });

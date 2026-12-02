@@ -20,6 +20,13 @@ import {
     useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
+import {
+    CodeChip,
+    DataGridCellDate,
+    DataGridCellStatus,
+    DataGridCellType,
+    useCopyToClipboard,
+} from "#/components/ui/data-grid/cells";
 import { Download, Plus, Tag } from "#/icons";
 import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
 import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
@@ -44,6 +51,7 @@ import type { AdminCoupon, CouponTabKey } from "#/lib/types";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
 import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
+import { COUPON_STATUS_TONE, COUPON_TYPE_INDICATOR, couponRowAccents } from "#/views/coupons/shared/coupon-row";
 import { buildDuplicatePayload } from "#/views/coupons/shared/duplicate-payload";
 
 import { CouponBulkActions } from "./bulk-actions";
@@ -247,13 +255,8 @@ export function CouponsListClient() {
         [bulkUpdateCoupons],
     );
 
-    const copyCode = useCallback(async (code: string) => {
-        try {
-            await navigator.clipboard.writeText(code);
-        } catch {
-            /** Older browsers / non-secure contexts can fall back to a manual copy by selecting the cell. */
-        }
-    }, []);
+    /** Copy with the shared «کپی شد» confirmation, the same as the code cell's copy button. */
+    const copyCode = useCopyToClipboard();
 
     const columns = useMemo(
         () =>
@@ -300,7 +303,6 @@ export function CouponsListClient() {
     const columnVisibilityItems = useMemo(
         () => [
             { id: "code", label: t("table.code"), canHide: false },
-            { id: "type", label: t("table.type"), canHide: true },
             { id: "value", label: t("table.value"), canHide: true },
             { id: "description", label: t("table.description"), canHide: true },
             { id: "constraints", label: t("table.constraints"), canHide: true },
@@ -540,39 +542,53 @@ interface CouponCardProps {
  */
 const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps) {
     const t = useTranslations("Coupons");
+    const cellsT = useTranslations("DataGrid.cells");
+    const accents = couponRowAccents(coupon);
+    const label = t(`discountType.${coupon.discountType}`);
+    const value =
+        coupon.discountType === "free_shipping"
+            ? label
+            : coupon.discountType === "percent"
+              ? formatPercent(coupon.amountPercent ?? 0, locale)
+              : formatMoney(coupon.amountMinor ?? 0, locale);
     return (
-        <Link prefetch={false} href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-                <span className="font-medium font-mono">{coupon.code}</span>
-                <span className="text-muted-foreground text-meta">
-                    {coupon.discountType === "percent"
-                        ? formatPercent(coupon.amountPercent ?? 0, locale)
-                        : coupon.discountType === "free_shipping"
-                          ? t("discountType.free_shipping")
-                          : formatMoney(coupon.amountMinor ?? 0, locale)}
-                </span>
+        <Link prefetch={false} href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-3">
+                <CodeChip identity>{coupon.code}</CodeChip>
+                <DataGridCellStatus tone={COUPON_STATUS_TONE[accents.status]}>
+                    {t(`statusBadge.${accents.status}`)}
+                </DataGridCellStatus>
             </div>
-            {coupon.description[locale] && (
-                <span className="line-clamp-1 text-muted-foreground text-ui">{coupon.description[locale]}</span>
-            )}
-            <div className="flex items-center justify-between text-meta">
-                <span className="tabular-nums">
-                    {formatNumber(coupon.usageCount, locale)}
-                    {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}
+            <DataGridCellType
+                indicator={COUPON_TYPE_INDICATOR[coupon.discountType]}
+                label={label}
+                muted={!accents.typeTinted}
+                value={value}
+            />
+            <div className="flex items-center justify-between text-meta tabular-nums">
+                <span>
+                    <span className="font-medium text-foreground">{formatNumber(coupon.usageCount, locale)}</span>
+                    <span className="ms-1 text-muted-foreground">
+                        {coupon.usageLimitGlobal === null
+                            ? `· ${cellsT("uncapped")}`
+                            : cellsT("outOf", { max: formatNumber(coupon.usageLimitGlobal, locale) })}
+                    </span>
                 </span>
-                <span className="text-muted-foreground">
-                    {coupon.expiresAt === null
-                        ? t("neverExpires")
-                        : t("daysToExpiry", { n: formatNumber(relativeDays(coupon.expiresAt), locale) })}
-                </span>
+                {coupon.expiresAt === null ? (
+                    <span className="text-muted-foreground">{t("neverExpires")}</span>
+                ) : (
+                    <DataGridCellDate
+                        value={coupon.expiresAt}
+                        locale={locale}
+                        kind="deadline"
+                        signalledElsewhere={accents.status === "expired"}
+                        tone={accents.expiry}
+                    />
+                )}
             </div>
         </Link>
     );
 });
-
-function relativeDays(iso: string): number {
-    return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
-}
 
 /**
  * Build a same-origin export URL with the current filter state forwarded as query params. The

@@ -52,7 +52,16 @@
         },
         "removeFilter": "Remove filter",
         "clearFilters": "Clear filters",
-        "activeFilters": "Active filters"
+        "activeFilters": "Active filters",
+        "cells": {
+            "copied": "Copied",
+            "copyFailed": "Couldn't copy. Select and copy it manually.",
+            "unnamed": "Unnamed",
+            "uncapped": "No cap",
+            "outOf": "of {max}",
+            "rating": "{value} of {max}",
+            "moreTags": "{n} more: {list}"
+        }
     },
     "Site": {
         "name": "Raayti Admin",
@@ -3538,7 +3547,9 @@
             "categoryChip": "{n} category",
             "brandChip": "{n} brand",
             "emailChip": "{n} email",
-            "recent7d": "{n} uses in last 7 days"
+            "recent7d": "{n} uses in last 7 days",
+            "constraintsCount": "{n} conditions",
+            "recent7dShort": "· {n} in 7 days"
         },
         "discountType": {
             "percent": "Percentage",
