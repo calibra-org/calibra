@@ -199,7 +199,7 @@
      * The frame (sidebar, top bar) is the canvas itself plus one subtle hairline, not a third grey.
      */
     --background: var(--gray-1);
-    --sidebar: var(--gray-1);
+    --sidebar: 0 0% 100%;
     --card: 0 0% 100%;
     --popover: 0 0% 100%;
     --dialog: 0 0% 100%;
@@ -381,7 +381,7 @@
 :root {
     @variant theme-dark {
         --background: var(--gray-1);
-        --sidebar: var(--gray-1);
+        --sidebar: var(--gray-2);
         --card: var(--gray-2);
         --popover: var(--gray-4);
         --dialog: var(--gray-4);

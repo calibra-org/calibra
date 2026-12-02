@@ -113,7 +113,7 @@ The shadcn names keep their jobs (over a thousand call sites), Calm Neutral give
 | Token | Light | Dark | Job |
 |---|---|---|---|
 | `--background` | G1 | G1 | **Canvas** behind cards; also the top bar. |
-| `--sidebar` | G1 | G1 | The frame is the canvas: sidebar and top bar are one plane closed by a `--sidebar-border` hairline. |
+| `--sidebar` | white | G2 | The frame (sidebar + top bar) is a card-white surface, closed by the `--sidebar-border` line, so it reads as a solid frame around the slightly darker canvas (owner review 2026-12-02). |
 | `--card` | white | G2 | Cards, table cards, inspectors, the table header. |
 | `--popover`, `--dialog` | white | G4 | Menus, selects, popovers, toasts; dialogs, sheets, the palette. |
 | `--field` | G2 | G1 | **Filled** inputs, select and date triggers, textareas, the top-bar search. In dark the field is a darker well. |

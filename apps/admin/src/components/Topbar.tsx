@@ -25,7 +25,7 @@ interface TopbarProps {
  */
 export function Topbar({ user, shop }: TopbarProps) {
     return (
-        <header className="flex h-13 shrink-0 items-center gap-1 border-sidebar-border border-b bg-background px-3 sm:gap-2 sm:px-5">
+        <header className="flex h-13 shrink-0 items-center gap-1 border-sidebar-border border-b bg-sidebar px-3 sm:gap-2 sm:px-5">
             <MobileNav />
             <CommandMenuTrigger className="sm:w-[280px] sm:min-w-0 sm:max-w-full" />
 
