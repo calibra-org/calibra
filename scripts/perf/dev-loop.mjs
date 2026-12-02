@@ -331,6 +331,25 @@ try {
     console.log(
         `[cold] crawl ${report.cold.crawl.visits} visits, ${report.cold.crawl.over2s} over 2 s, RSS ${rss.totalMb} MB (peak ${peakRss}), client chunks ${report.cold.chunks.client.files}`,
     );
+    /**
+     * `--soak N [--soak-idle 60]`: N more crawls, each after an idle gap, the way a working day goes
+     * (Turbopack snapshots and evicts memory while the server is idle). RSS and heap per round.
+     */
+    const soakRounds = Number(args.soak ?? 0);
+    if (soakRounds > 0) {
+        report.cold.soak = [];
+        for (let i = 0; i < soakRounds; i += 1) {
+            await sleep(Number(args["soak-idle"] ?? 60) * 1000);
+            const idleRss = server.rss().totalMb;
+            const from = Date.now();
+            const round = await crawl(context, server);
+            const after = server.rss().totalMb;
+            const heap = heapBetween(from, Date.now());
+            const pageMs = round.rows.map((r) => r.wallMs).sort((a, b) => a - b);
+            report.cold.soak.push({ round: i + 1, rssAfterIdleMb: idleRss, rssAfterCrawlMb: after, p50PageMs: pageMs[Math.floor(pageMs.length / 2)], heap });
+            console.log(`[soak ${i + 1}] after idle ${idleRss} MB, after crawl ${after} MB, page p50 ${pageMs[Math.floor(pageMs.length / 2)]} ms`);
+        }
+    }
     report.cold.heap = heapBetween(coldFrom, Date.now());
     if (report.cold.heap)
         console.log(
