@@ -246,6 +246,11 @@ export function MultiCombobox({
                                                                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                                                                 isSelected && "bg-accent",
                                                             )}
+                                                            style={
+                                                                opt.depth !== undefined && opt.depth > 0
+                                                                    ? { paddingInlineStart: `${0.75 + opt.depth}rem` }
+                                                                    : undefined
+                                                            }
                                                             onPointerDown={(event) => {
                                                                 event.preventDefault();
                                                                 toggle(opt.id);

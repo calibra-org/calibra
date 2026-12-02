@@ -243,6 +243,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         total: Number(li.total) as MoneyMinor,
         imageUrl: li.image_url ?? null,
         attributes: stringAttributes(li.attributes_snapshot),
+        variantLabel: li.variant_label ?? null,
     }));
     const shippingLines: AdminOrderShippingLine[] = (o.shipping_lines ?? []).map((s) => ({
         id: s.id,

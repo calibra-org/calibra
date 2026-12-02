@@ -1,6 +1,6 @@
-import { DetailPageSkeleton } from "#/components/page-skeletons";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 
-/** Shown on the click while the record streams in; also the boundary the router prefetches up to. */
+/** The coupon record page's geometry (split, stats strip, summary lead) while it streams in. */
 export default function Loading() {
-    return <DetailPageSkeleton />;
+    return <RecordPageSkeleton archetype="split" stats mainCards={4} asideCards={1} />;
 }

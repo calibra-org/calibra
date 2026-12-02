@@ -48,7 +48,7 @@ There are two archetypes. Both are drawn from constants in `components/record/re
 │ │ card                                     │ │ summary)            │ │
 │ │ card                                     │ │ card                │ │
 │ │ …                                        │ │ card                │ │
-│ │ activity                                 │ │  (xl:sticky top-16) │ │
+│ │ activity                                 │ │  (xl:sticky top-12) │ │
 │ └──────────────────────────────────────────┘ └─────────────────────┘ │
 └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -56,7 +56,7 @@ There are two archetypes. Both are drawn from constants in `components/record/re
 - Grid: `grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] [&>*]:min-w-0`.
   - It goes two-column at `xl` (1280px). Below that, a 320px aside would leave the main column under 420px.
   - `min-w-0` on each child stops the implicit-`auto`-track overflow (the returns bug).
-- Aside: `flex flex-col gap-4 xl:sticky xl:top-16 xl:self-start`. A short aside therefore travels with the reader and never shows as a blank band beside a long main column.
+- Aside: `flex flex-col gap-4 xl:sticky xl:top-12 xl:self-start`, sticky only while it fits the viewport (`data-fits`, measured by `RecordPage`; a taller aside scrolls with the page so its foot stays reachable). Sticky offsets count from `<main>`'s 20px padding, so `top-12` lands 16px under the compact header. A short aside therefore travels with the reader and never shows as a blank band beside a long main column.
 - Width: `max-w-[80rem]`, **centred** (`mx-auto`). This replaces the start-aligned 72rem cap of design-system §4.4 for detail pages.
   - At 1440 the page fills the area exactly as before (1152px).
   - At 1920 the 1280px column is centred, so there is no 500px dead band on one side.
@@ -101,7 +101,7 @@ There are two archetypes. Both are drawn from constants in `components/record/re
      - on form records, «ذخیره» (on `/new`, the create verb);
      - on action records (order, return), the next step for the current state (§3, §4);
      - on read records (customer), the most common next task («سفارش جدید»).
-- **Sticky.** The header sticks to the top of the main scroller: `sticky top-0 z-20 bg-background`.
+- **Sticky.** The header sticks to the top of the main scroller: `sticky z-20 bg-background`, offset by `<main>`'s own padding (`-top-4 md:-top-5`) so it sits flush with the scrollport's edge.
   - Once content scrolls under it, a sentinel `IntersectionObserver` adds `border-b border-border` and a compact mode: the meta line hides and the title becomes `text-heading`.
   - The primary and the save state therefore stay reachable on long pages and on phones without a bottom bar.
 - **Phone (below `md`).** The title truncates to one line. Outline actions fold into the overflow menu; the primary stays.
@@ -925,7 +925,7 @@ No new dependencies, no schema migrations, and no console changes. Product meta-
   - the new-order primary stays disabled with a reason;
   - the return refund confirms before it runs.
 
-**API (Japa, on `calibra-ci-pg` with a throwaway database):**
+**API (Japa, on the CI Postgres container with a throwaway database):**
 
 - COD on_hold ship records the shipment and emits a notification; mark-paid afterwards reaches completed.
 - The transition guards (`E_ORDER_USE_MARK_PAID`, `E_ORDER_USE_REFUND`, `E_ORDER_REFUND_FIRST`).

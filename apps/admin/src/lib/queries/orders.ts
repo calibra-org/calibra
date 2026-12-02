@@ -749,7 +749,14 @@ export function useUpdateOrderHeader() {
     });
 }
 
+/** The order page's customer card (`GET orders/:id/customer-stats`). */
 export interface CustomerStats {
+    /** Every placed order (not drafts, not cancelled). */
+    orders_count: number;
+    /** Orders whose money was received, BASE-minor. */
+    paid_total_minor: number;
+    /** The first placed order («مشتری از مهر ۱۴۰۴»); `null` for a guest. */
+    first_order_at: string | null;
     lifetime_order_count: number;
     lifetime_revenue_minor: number;
     average_order_value_minor: number;

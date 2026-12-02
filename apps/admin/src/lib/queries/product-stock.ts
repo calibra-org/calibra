@@ -64,3 +64,24 @@ export function useUpdateProductInventory(productId: number) {
         },
     });
 }
+
+/** A product's recent sales (`GET products/:id/performance`): the product page's «فروش ۳۰ روز» stat. */
+export interface ProductPerformance {
+    days: number;
+    units: number;
+    /** Line totals, BASE-minor. */
+    revenue_minor: number;
+    orders: number;
+}
+
+/** Sales over the last `days` days (variations rolled up); disabled on `/new`. */
+export function useProductPerformance(productId: number | null, days = 30) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: ["admin", "products", productId, "performance", { locale, days }] as const,
+        queryFn: ({ signal }) =>
+            apiGet<{ data: ProductPerformance }>(`products/${productId}/performance`, { locale, signal, query: { days } }),
+        select: (res) => res.data,
+        enabled: productId !== null && productId > 0,
+    });
+}

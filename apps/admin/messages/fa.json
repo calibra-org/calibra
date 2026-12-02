@@ -3662,41 +3662,141 @@
             "pageOf": "صفحه {page} از {lastPage}"
         },
         "editor": {
-            "backToList": "بازگشت به فهرست",
-            "titleNew": "افزودن کد تخفیف جدید",
-            "titleEdit": "ویرایش کد تخفیف «<bdi>{code}</bdi>»",
-            "toggleStatus": "تغییر وضعیت",
-            "moreActions": "بیشتر",
-            "statusActive": "فعال",
-            "statusDisabled": "غیرفعال",
-            "trashedBanner": "این کد تخفیف حذف شده است و قابل ویرایش نیست.",
-            "codeAvailable": "این کد در دسترس است",
+            "backToList": "بازگشت به کدهای تخفیف",
+            "resource": "کد تخفیف",
+            "titleNew": "کد تخفیف جدید",
+            "titleEdit": "کد تخفیف {code}",
+            "create": "ساخت کد تخفیف",
+            "save": "ذخیره",
+            "saved": "کد تخفیف ذخیره شد",
+            "created": "کد تخفیف ساخته شد",
+            "trashedBanner": "این کد تخفیف به حذف‌شده‌ها منتقل شده است و قابل ویرایش نیست.",
+            "codeAvailable": "این کد آزاد است",
             "codeTaken": "این کد قبلاً استفاده شده است",
-            "codeTakenWithSuggestion": "این کد قبلاً استفاده شده است — پیشنهاد: {suggestion}",
+            "codeTakenWithSuggestion": "این کد قبلاً استفاده شده است؛ پیشنهاد: {suggestion}",
+            "codeChecking": "در حال بررسی کد…",
+            "codeRequired": "یک کد وارد کنید",
+            "meta": {
+                "uses": "{count, plural, one {# استفاده} other {# استفاده}}",
+                "created": "ایجاد {date}"
+            },
+            "attention": {
+                "runningLow": "رو به اتمام"
+            },
             "actions": {
-                "quickTest": "تست سریع",
-                "duplicate": "تکثیر کد",
+                "quickTest": "آزمایش کد",
+                "duplicate": "تکثیر",
                 "extendExpiry": "تمدید انقضا",
-                "delete": "انتقال به حذف‌شده‌ها"
+                "copyCode": "کپی کد",
+                "delete": "حذف"
             },
-            "dnd": {
-                "grabHandle": "جابه‌جایی بخش",
-                "collapse": "بستن بخش",
-                "expand": "گشودن بخش"
+            "cards": {
+                "summary": "خلاصه",
+                "discount": "تخفیف",
+                "conditions": "شرایط استفاده",
+                "limits": "محدودیت استفاده",
+                "schedule": "زمان‌بندی",
+                "note": "توضیح داخلی",
+                "redemptions": "استفاده‌ها"
             },
-            "sections": {
-                "actions": "عملیات",
-                "general": "اطلاعات کلی",
-                "discount": "نوع و مقدار تخفیف",
-                "time": "محدودیت زمانی",
-                "cart": "محدودیت‌های سبد",
-                "products": "محصولات شامل و مستثنی",
-                "categories": "دسته‌بندی‌های شامل و مستثنی",
-                "brands": "برندهای شامل و مستثنی",
-                "emails": "محدودیت ایمیل",
-                "usageLimits": "محدودیت تعداد استفاده",
-                "liveStats": "آمار استفاده",
-                "redemptions": "تاریخچه استفاده"
+            "lead": {
+                "status": "وضعیت",
+                "statusActive": "فعال",
+                "statusDisabled": "غیرفعال",
+                "timeLeft": "زمان باقی‌مانده",
+                "noEnd": "بدون تاریخ پایان",
+                "ended": "به پایان رسیده",
+                "startsIn": "شروع {when}",
+                "usage": "استفاده",
+                "usageOf": "{used} از {limit}",
+                "usageUnlimited": "{used} از نامحدود",
+                "created": "ایجاد"
+            },
+            "summary": {
+                "separator": "، ",
+                "percentCart": "{amount}٪ تخفیف روی کل سبد",
+                "percentUnset": "تخفیف درصدی",
+                "fixedCart": "{amount} تخفیف روی کل سبد",
+                "fixedProduct": "{amount} تخفیف روی هر محصول",
+                "fixedUnset": "تخفیف با مبلغ ثابت",
+                "freeShipping": "ارسال رایگان",
+                "plusFreeShipping": "همراه با ارسال رایگان",
+                "noMinimum": "بدون حداقل خرید",
+                "minimum": "حداقل خرید {amount}",
+                "noEnd": "بدون تاریخ پایان",
+                "until": "تا {day}",
+                "unlimitedUses": "بدون محدودیت تعداد",
+                "maxUses": "حداکثر {count} بار"
+            },
+            "stats": {
+                "uses": "دفعات استفاده",
+                "usesContext": "{count} بار در ۷ روز اخیر",
+                "discountGiven": "مجموع تخفیف داده‌شده",
+                "discountContext": "همهٔ استفاده‌ها",
+                "revenue": "فروش سفارش‌ها",
+                "revenueContext": "بدون سفارش‌های لغوشده",
+                "lastUsed": "آخرین استفاده",
+                "neverUsed": "هنوز استفاده نشده",
+                "neverUsedContext": "از زمان ساخت"
+            },
+            "fields": {
+                "code": "کد",
+                "generate": "تولید کد تصادفی",
+                "discountType": "نوع تخفیف",
+                "typePercent": "درصدی",
+                "typeFixed": "مبلغ ثابت",
+                "typeFreeShipping": "ارسال رایگان",
+                "amountPercent": "درصد تخفیف",
+                "amountMinor": "مبلغ تخفیف",
+                "appliesTo": "اعمال روی",
+                "appliesCart": "کل سبد",
+                "appliesProduct": "هر محصول",
+                "freeShippingOnly": "این کد فقط هزینهٔ ارسال را رایگان می‌کند.",
+                "freeShipping": "ارسال هم رایگان شود",
+                "freeShippingHint": "علاوه بر تخفیف، هزینهٔ ارسال سفارش صفر می‌شود.",
+                "minimumAmount": "حداقل خرید",
+                "maximumAmount": "حداکثر خرید",
+                "noLimit": "بدون محدودیت",
+                "limitUsageToXItems": "تعداد کالاهای مشمول",
+                "limitUsageToXItemsHint": "تخفیف فقط روی همین تعداد از کالاهای سبد اعمال می‌شود.",
+                "allItems": "همهٔ کالاها",
+                "products": "محصولات",
+                "categories": "دسته‌بندی‌ها",
+                "brands": "برندها",
+                "emails": "ایمیل‌های مجاز",
+                "scopeAll": "همه",
+                "scopeInclude": "{count, plural, one {# مورد} other {# مورد}}",
+                "scopeIncludeExclude": "{include, plural, one {# مورد} other {# مورد}} · {exclude, plural, one {# مستثنی} other {# مستثنی}}",
+                "scopeExcludeOnly": "همه به‌جز {count, plural, one {# مورد} other {# مورد}}",
+                "emailsAny": "همهٔ مشتری‌ها",
+                "emailsCount": "{count, plural, one {# ایمیل} other {# ایمیل}}",
+                "emailsHint": "فقط این ایمیل‌ها می‌توانند از کد استفاده کنند. الگوی <bdi>*@example.com</bdi> هم پذیرفته می‌شود.",
+                "emailsAdd": "افزودن",
+                "emailsInput": "ایمیل جدید",
+                "emailsRemove": "حذف {email}",
+                "excludeSaleItems": "روی کالاهای حراجی اعمال نشود",
+                "excludeSaleItemsHint": "کالاهایی که همین حالا حراج هستند تخفیف این کد را نمی‌گیرند.",
+                "individualUse": "با کدهای دیگر ترکیب نشود",
+                "individualUseHint": "اگر مشتری این کد را وارد کند، کدهای دیگر از سبد برداشته می‌شوند.",
+                "usageLimitGlobal": "کل دفعات",
+                "usageLimitPerUser": "برای هر مشتری",
+                "unlimited": "نامحدود",
+                "startsAt": "شروع",
+                "startsAtHint": "از ابتدای همان روز فعال می‌شود.",
+                "expiresAt": "پایان",
+                "expiresAtHint": "تا پایان همان روز معتبر است.",
+                "descriptionFa": "توضیح",
+                "descriptionFaHint": "فقط مدیران فروشگاه آن را می‌بینند.",
+                "descriptionEn": "توضیح انگلیسی",
+                "translation": "ترجمهٔ انگلیسی",
+                "translationEmpty": "ندارد"
+            },
+            "redemptions": {
+                "empty": "هنوز کسی از این کد استفاده نکرده است.",
+                "order": "سفارش {number}",
+                "guest": "مهمان",
+                "all": "همهٔ سفارش‌ها با این کد",
+                "discount": "تخفیف {amount}"
             },
             "pickers": {
                 "includeTab": "شامل",
@@ -3715,71 +3815,16 @@
                 "clearAll": "پاک‌سازی همه",
                 "remove": "حذف"
             },
-            "fields": {
-                "code": "کد",
-                "generate": "تولید کد",
-                "copy": "کپی کد",
-                "descriptionFa": "توضیحات (فارسی)",
-                "descriptionEn": "توضیحات (انگلیسی)",
-                "amountPercent": "مقدار تخفیف (٪)",
-                "amountMinor": "مبلغ تخفیف",
-                "freeShippingOnly": "این کد فقط حمل و نقل را رایگان می‌کند. برای آن مقداری وارد نکنید.",
-                "startsAt": "تاریخ شروع",
-                "expiresAt": "تاریخ انقضا",
-                "preset24h": "۲۴ ساعت",
-                "preset7d": "۷ روز",
-                "preset30d": "۳۰ روز",
-                "presetEndOfMonth": "تا پایان ماه",
-                "minimumAmount": "حداقل مبلغ سبد",
-                "maximumAmount": "حداکثر مبلغ سبد",
-                "individualUse": "استفاده انفرادی",
-                "individualUseHint": "اگر فعال باشد، نمی‌توان همزمان با سایر کدهای تخفیف از این کد استفاده کرد.",
-                "excludeSaleItems": "بدون اقلام در حال تخفیف",
-                "excludeSaleItemsHint": "اگر فعال باشد، اقلامی که در حال شرکت در تخفیف ویژه هستند از این کد بهره نمی‌برند.",
-                "freeShipping": "ارسال رایگان",
-                "freeShippingHint": "اگر فعال باشد، علاوه بر تخفیف مبلغ، هزینه ارسال نیز رایگان می‌شود.",
-                "limitUsageToXItems": "اعمال تخفیف فقط روی چند آیتم اول سبد",
-                "allItems": "همه آیتم‌ها",
-                "usageLimitGlobal": "محدودیت کل استفاده",
-                "usageLimitPerUser": "محدودیت برای هر کاربر",
-                "unlimited": "نامحدود",
-                "emailsHint": "این کد فقط برای ایمیل‌های زیر کار می‌کند. خالی گذاشتن یعنی بدون محدودیت.",
-                "emailsAdd": "افزودن ایمیل",
-                "emailsRemove": "حذف ایمیل",
-                "discountType": "نوع تخفیف"
-            },
-            "stats": {
-                "usageCount": "تعداد استفاده‌های ثبت‌شده",
-                "recent7d": "۷ روز اخیر",
-                "limit": "سقف کل",
-                "perUser": "سقف هر کاربر"
-            },
-            "redemptionsEmpty": "هنوز استفاده‌ای از این کد ثبت نشده است.",
-            "dirtyBar": {
-                "save": "ذخیره تغییرات",
-                "create": "ایجاد و ذخیره",
-                "cancel": "انصراف",
-                "dirty": "{count} تغییر ذخیره‌نشده",
-                "clean": "همه تغییرات ذخیره شده‌اند",
-                "unsaved": "هنوز ذخیره نشده"
-            },
-            "saved": "کد تخفیف ذخیره شد",
             "notFound": {
                 "title": "کد تخفیف پیدا نشد",
                 "description": "این کد تخفیف وجود ندارد یا برای همیشه حذف شده است. پیوند را بررسی کنید یا کدی را از فهرست انتخاب کنید."
             },
-            "loadError": {
-                "title": "بارگذاری کد تخفیف ممکن نشد",
-                "description": "هنگام بارگذاری کد تخفیف خطایی رخ داد. دوباره تلاش کنید.",
-                "retry": "تلاش دوباره"
-            },
             "errors": {
-                "saveFailed": "ذخیرهٔ کد تخفیف ممکن نشد",
-                "deleteFailed": "حذف کد تخفیف ممکن نشد",
-                "network": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
-                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف یا به حذف‌شده‌ها منتقل شده است.",
+                "saveFailed": "ذخیرهٔ کد تخفیف انجام نشد",
+                "network": "ارتباط با سرور برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.",
+                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف شده است.",
                 "generic": "در سرور خطایی رخ داد. کمی بعد دوباره تلاش کنید.",
-                "fieldsNeedAttention": "{count, plural, one {# فیلد نیاز به اصلاح دارد — پیام زیر آن را ببینید.} other {# فیلد نیاز به اصلاح دارند — پیام زیر هر کدام را ببینید.}}"
+                "deleteFailed": "حذف کد تخفیف انجام نشد"
             }
         },
         "duplicateDialog": {
@@ -6373,5 +6418,80 @@
         "zoomIn": "بزرگ‌نمایی",
         "zoomOut": "کوچک‌نمایی",
         "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
+    },
+    "RecordPage": {
+        "save": "ذخیره",
+        "discard": "انصراف",
+        "saved": "ذخیره شد",
+        "saveFailed": "ذخیره انجام نشد",
+        "unsaved": "{count, plural, one {# تغییر ذخیره‌نشده} other {# تغییر ذخیره‌نشده}}",
+        "invalid": "{count, plural, one {# مورد نیاز به اصلاح دارد} other {# مورد نیاز به اصلاح دارد}}",
+        "moreActions": "عملیات بیشتر",
+        "copy": "کپی",
+        "copyNamed": "کپی {label}",
+        "unlimited": "نامحدود",
+        "leave": {
+            "title": "تغییرات ذخیره نشده‌اند",
+            "description": "اگر از این صفحه بروید، تغییرات ذخیره‌نشده از دست می‌روند.",
+            "stay": "ماندن",
+            "discard": "رها کردن تغییرات"
+        },
+        "notFound": {
+            "title": "این {resource} پیدا نشد",
+            "description": "ممکن است حذف شده باشد یا پیوند درست نباشد."
+        },
+        "loadError": {
+            "title": "بارگذاری انجام نشد",
+            "description": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+        },
+        "conflict": {
+            "title": "این مورد هم‌زمان تغییر کرده است",
+            "message": "از وقتی این صفحه را باز کردید، نسخهٔ دیگری ذخیره شده است. نسخهٔ جدید را بارگذاری کنید یا تغییرات خودتان را روی آن بنویسید.",
+            "updatedAt": "آخرین ذخیره: {at}",
+            "reload": "بارگذاری نسخهٔ جدید",
+            "overwrite": "بازنویسی"
+        },
+        "chips": {
+            "create": "ایجاد «{query}»",
+            "search": "جست‌وجو…",
+            "empty": "موردی پیدا نشد",
+            "remove": "حذف",
+            "removeNamed": "حذف {label}",
+            "clearAll": "پاک کردن همه"
+        },
+        "activity": {
+            "title": "فعالیت",
+            "empty": "هنوز فعالیتی ثبت نشده",
+            "showAll": "نمایش همه ({count, number})",
+            "composerLabel": "یادداشت",
+            "composerPlaceholder": "یادداشتی بنویسید…",
+            "segmentLabel": "نوع یادداشت",
+            "filterLabel": "نمایش",
+            "submit": "ثبت",
+            "submitFailed": "ثبت یادداشت انجام نشد",
+            "deleteNote": "حذف یادداشت",
+            "deleteConfirm": "این یادداشت حذف شود؟",
+            "delete": "حذف",
+            "cancel": "انصراف",
+            "systemEvent": "رویداد سیستمی",
+            "actor": {
+                "user": "توسط {name}",
+                "userUnknown": "توسط مدیر فروشگاه",
+                "system": "سیستم",
+                "customer": "مشتری",
+                "customerNamed": "مشتری ({name})"
+            }
+        },
+        "errors": {
+            "required": "این مورد را وارد کنید",
+            "invalidNumber": "یک عدد معتبر وارد کنید",
+            "mustBePositive": "مقدار باید بیشتر از صفر باشد",
+            "invalidEmail": "یک ایمیل معتبر وارد کنید",
+            "invalidUrl": "یک نشانی معتبر وارد کنید",
+            "invalidDate": "یک تاریخ معتبر انتخاب کنید",
+            "endBeforeStart": "پایان باید بعد از شروع باشد",
+            "tooLong": "این متن بیش از حد طولانی است"
+        }
     }
 }

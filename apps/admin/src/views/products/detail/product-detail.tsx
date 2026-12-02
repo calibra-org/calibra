@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
 
+import { ConflictDialog } from "#/components/record/conflict-dialog";
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
@@ -27,7 +28,6 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateProduct, useUpdateProduct } from "#/lib/products/mutations";
 import { useProduct, useSlugAvailability } from "#/lib/products/queries";
 
-import { ConflictDialog } from "./conflict-dialog";
 import { Field, ToggleRow } from "./form-primitives";
 import { NavigationGuard } from "./navigation-guard";
 import {

@@ -3662,41 +3662,141 @@
             "pageOf": "Page {page} of {lastPage}"
         },
         "editor": {
-            "backToList": "Back to list",
-            "titleNew": "Add new coupon",
-            "titleEdit": "Edit coupon \"<bdi>{code}</bdi>\"",
-            "toggleStatus": "Toggle status",
-            "moreActions": "More actions",
-            "statusActive": "Active",
-            "statusDisabled": "Disabled",
-            "trashedBanner": "This coupon is in the trash and cannot be edited.",
-            "codeAvailable": "Code is available",
+            "backToList": "Back to coupons",
+            "resource": "coupon",
+            "titleNew": "New coupon",
+            "titleEdit": "Coupon {code}",
+            "create": "Create coupon",
+            "save": "Save",
+            "saved": "Coupon saved",
+            "created": "Coupon created",
+            "trashedBanner": "This coupon is in the trash and can't be edited.",
+            "codeAvailable": "This code is free",
             "codeTaken": "This code is already in use",
-            "codeTakenWithSuggestion": "This code is already in use — try: {suggestion}",
+            "codeTakenWithSuggestion": "This code is already in use; try {suggestion}",
+            "codeChecking": "Checking the code…",
+            "codeRequired": "Enter a code",
+            "meta": {
+                "uses": "{count, plural, one {# use} other {# uses}}",
+                "created": "Created {date}"
+            },
+            "attention": {
+                "runningLow": "Running low"
+            },
             "actions": {
-                "quickTest": "Quick test",
+                "quickTest": "Test the code",
                 "duplicate": "Duplicate",
                 "extendExpiry": "Extend expiry",
-                "delete": "Move to trash"
+                "copyCode": "Copy code",
+                "delete": "Delete"
             },
-            "dnd": {
-                "grabHandle": "Reorder section",
-                "collapse": "Collapse section",
-                "expand": "Expand section"
+            "cards": {
+                "summary": "Summary",
+                "discount": "Discount",
+                "conditions": "Conditions",
+                "limits": "Usage limits",
+                "schedule": "Schedule",
+                "note": "Internal note",
+                "redemptions": "Redemptions"
             },
-            "sections": {
-                "actions": "Actions",
-                "general": "General",
-                "discount": "Discount type and value",
-                "time": "Time window",
-                "cart": "Cart limits",
-                "products": "Included & excluded products",
-                "categories": "Included & excluded categories",
-                "brands": "Included & excluded brands",
-                "emails": "Email allow-list",
-                "usageLimits": "Usage limits",
-                "liveStats": "Usage stats",
-                "redemptions": "Redemption history"
+            "lead": {
+                "status": "Status",
+                "statusActive": "Active",
+                "statusDisabled": "Disabled",
+                "timeLeft": "Time left",
+                "noEnd": "No end date",
+                "ended": "Ended",
+                "startsIn": "Starts {when}",
+                "usage": "Used",
+                "usageOf": "{used} of {limit}",
+                "usageUnlimited": "{used} of unlimited",
+                "created": "Created"
+            },
+            "summary": {
+                "separator": ", ",
+                "percentCart": "{amount}% off the whole cart",
+                "percentUnset": "Percentage off",
+                "fixedCart": "{amount} off the whole cart",
+                "fixedProduct": "{amount} off each product",
+                "fixedUnset": "Fixed amount off",
+                "freeShipping": "Free shipping",
+                "plusFreeShipping": "plus free shipping",
+                "noMinimum": "no minimum purchase",
+                "minimum": "minimum purchase {amount}",
+                "noEnd": "no end date",
+                "until": "until {day}",
+                "unlimitedUses": "unlimited uses",
+                "maxUses": "at most {count} uses"
+            },
+            "stats": {
+                "uses": "Uses",
+                "usesContext": "{count} in the last 7 days",
+                "discountGiven": "Discount given",
+                "discountContext": "All redemptions",
+                "revenue": "Order sales",
+                "revenueContext": "Cancelled orders excluded",
+                "lastUsed": "Last used",
+                "neverUsed": "Not used yet",
+                "neverUsedContext": "Since it was created"
+            },
+            "fields": {
+                "code": "Code",
+                "generate": "Generate a random code",
+                "discountType": "Discount type",
+                "typePercent": "Percentage",
+                "typeFixed": "Fixed amount",
+                "typeFreeShipping": "Free shipping",
+                "amountPercent": "Percent off",
+                "amountMinor": "Amount off",
+                "appliesTo": "Applies to",
+                "appliesCart": "Whole cart",
+                "appliesProduct": "Each product",
+                "freeShippingOnly": "This code only makes shipping free.",
+                "freeShipping": "Also make shipping free",
+                "freeShippingHint": "On top of the discount, the order's shipping costs nothing.",
+                "minimumAmount": "Minimum purchase",
+                "maximumAmount": "Maximum purchase",
+                "noLimit": "No limit",
+                "limitUsageToXItems": "Items it applies to",
+                "limitUsageToXItemsHint": "The discount applies to this many items in the cart only.",
+                "allItems": "All items",
+                "products": "Products",
+                "categories": "Categories",
+                "brands": "Brands",
+                "emails": "Allowed emails",
+                "scopeAll": "All",
+                "scopeInclude": "{count, plural, one {# item} other {# items}}",
+                "scopeIncludeExclude": "{include, plural, one {# item} other {# items}} · {exclude, plural, one {# excluded} other {# excluded}}",
+                "scopeExcludeOnly": "All except {count, plural, one {# item} other {# items}}",
+                "emailsAny": "Every customer",
+                "emailsCount": "{count, plural, one {# email} other {# emails}}",
+                "emailsHint": "Only these emails can use the code. Patterns like <bdi>*@example.com</bdi> work too.",
+                "emailsAdd": "Add",
+                "emailsInput": "New email",
+                "emailsRemove": "Remove {email}",
+                "excludeSaleItems": "Don't apply to sale items",
+                "excludeSaleItemsHint": "Items that are on sale right now don't get this discount.",
+                "individualUse": "Can't be combined with other codes",
+                "individualUseHint": "When a customer enters this code, other codes leave the cart.",
+                "usageLimitGlobal": "Total uses",
+                "usageLimitPerUser": "Per customer",
+                "unlimited": "Unlimited",
+                "startsAt": "Starts",
+                "startsAtHint": "Active from the start of that day.",
+                "expiresAt": "Ends",
+                "expiresAtHint": "Valid until the end of that day.",
+                "descriptionFa": "Note",
+                "descriptionFaHint": "Only shop owners see it.",
+                "descriptionEn": "English note",
+                "translation": "English translation",
+                "translationEmpty": "None"
+            },
+            "redemptions": {
+                "empty": "No one has used this code yet.",
+                "order": "Order {number}",
+                "guest": "Guest",
+                "all": "All orders with this code",
+                "discount": "{amount} off"
             },
             "pickers": {
                 "includeTab": "Include",
@@ -3715,71 +3815,16 @@
                 "clearAll": "Clear all",
                 "remove": "Remove"
             },
-            "fields": {
-                "code": "Code",
-                "generate": "Generate code",
-                "copy": "Copy code",
-                "descriptionFa": "Description (Persian)",
-                "descriptionEn": "Description (English)",
-                "amountPercent": "Discount amount (%)",
-                "amountMinor": "Discount amount",
-                "freeShippingOnly": "This coupon only makes shipping free. Leave the discount empty.",
-                "startsAt": "Starts at",
-                "expiresAt": "Expires at",
-                "preset24h": "24 hours",
-                "preset7d": "7 days",
-                "preset30d": "30 days",
-                "presetEndOfMonth": "End of month",
-                "minimumAmount": "Minimum cart amount",
-                "maximumAmount": "Maximum cart amount",
-                "individualUse": "Individual use",
-                "individualUseHint": "When on, this code can't be combined with other coupons.",
-                "excludeSaleItems": "No sale items",
-                "excludeSaleItemsHint": "When on, items already on sale don't benefit from this coupon.",
-                "freeShipping": "Free shipping",
-                "freeShippingHint": "Adds free shipping on top of any monetary discount.",
-                "limitUsageToXItems": "Apply the discount to only the first few cart items",
-                "allItems": "All items",
-                "usageLimitGlobal": "Total usage limit",
-                "usageLimitPerUser": "Per-user limit",
-                "unlimited": "Unlimited",
-                "emailsHint": "This code only works for the emails below. Empty means no restriction.",
-                "emailsAdd": "Add email",
-                "emailsRemove": "Remove email",
-                "discountType": "Discount type"
-            },
-            "stats": {
-                "usageCount": "Total recorded uses",
-                "recent7d": "Last 7 days",
-                "limit": "Global limit",
-                "perUser": "Per-user limit"
-            },
-            "redemptionsEmpty": "No redemptions recorded yet.",
-            "dirtyBar": {
-                "save": "Save changes",
-                "create": "Create and save",
-                "cancel": "Cancel",
-                "dirty": "{count} unsaved changes",
-                "clean": "All changes saved",
-                "unsaved": "Not saved yet"
-            },
-            "saved": "Coupon saved",
             "notFound": {
                 "title": "Coupon not found",
                 "description": "This coupon doesn't exist or has been permanently removed. Check the link, or pick a coupon from the list."
             },
-            "loadError": {
-                "title": "Couldn't load this coupon",
-                "description": "Something went wrong while loading the coupon. Try again.",
-                "retry": "Try again"
-            },
             "errors": {
                 "saveFailed": "Couldn't save the coupon",
-                "deleteFailed": "Couldn't delete the coupon",
                 "network": "The server couldn't be reached. Check your connection and try again.",
-                "goneWhileEditing": "This coupon was deleted or moved to the trash while you were editing it.",
+                "goneWhileEditing": "This coupon was deleted while you were editing it.",
                 "generic": "Something went wrong on the server. Try again in a moment.",
-                "fieldsNeedAttention": "{count, plural, one {# field needs attention — see the message under it.} other {# fields need attention — see the messages under them.}}"
+                "deleteFailed": "Couldn't delete the coupon"
             }
         },
         "duplicateDialog": {
@@ -6373,5 +6418,80 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "zoomReset": "Reset zoom to 100%"
+    },
+    "RecordPage": {
+        "save": "Save",
+        "discard": "Discard",
+        "saved": "Saved",
+        "saveFailed": "Couldn't save",
+        "unsaved": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+        "invalid": "{count, plural, one {# field needs fixing} other {# fields need fixing}}",
+        "moreActions": "More actions",
+        "copy": "Copy",
+        "copyNamed": "Copy {label}",
+        "unlimited": "Unlimited",
+        "leave": {
+            "title": "Unsaved changes",
+            "description": "If you leave this page, your unsaved changes will be lost.",
+            "stay": "Stay",
+            "discard": "Discard changes"
+        },
+        "notFound": {
+            "title": "This {resource} wasn't found",
+            "description": "It may have been deleted, or the link is wrong."
+        },
+        "loadError": {
+            "title": "Couldn't load",
+            "description": "The server couldn't be reached. Try again.",
+            "retry": "Try again"
+        },
+        "conflict": {
+            "title": "This was changed at the same time",
+            "message": "Another version was saved since you opened this page. Load the new version, or write your changes over it.",
+            "updatedAt": "Last saved: {at}",
+            "reload": "Load the new version",
+            "overwrite": "Overwrite"
+        },
+        "chips": {
+            "create": "Create “{query}”",
+            "search": "Search…",
+            "empty": "No matches",
+            "remove": "Remove",
+            "removeNamed": "Remove {label}",
+            "clearAll": "Clear all"
+        },
+        "activity": {
+            "title": "Activity",
+            "empty": "No activity yet",
+            "showAll": "Show all ({count, number})",
+            "composerLabel": "Note",
+            "composerPlaceholder": "Write a note…",
+            "segmentLabel": "Note type",
+            "filterLabel": "Show",
+            "submit": "Add",
+            "submitFailed": "Couldn't add the note",
+            "deleteNote": "Delete note",
+            "deleteConfirm": "Delete this note?",
+            "delete": "Delete",
+            "cancel": "Cancel",
+            "systemEvent": "System event",
+            "actor": {
+                "user": "by {name}",
+                "userUnknown": "by the shop owner",
+                "system": "System",
+                "customer": "Customer",
+                "customerNamed": "Customer ({name})"
+            }
+        },
+        "errors": {
+            "required": "Enter this",
+            "invalidNumber": "Enter a valid number",
+            "mustBePositive": "Must be more than zero",
+            "invalidEmail": "Enter a valid email",
+            "invalidUrl": "Enter a valid URL",
+            "invalidDate": "Pick a valid date",
+            "endBeforeStart": "The end must be after the start",
+            "tooLong": "This is too long"
+        }
     }
 }

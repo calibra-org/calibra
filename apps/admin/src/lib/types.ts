@@ -223,6 +223,8 @@ export interface AdminOrderLineItem {
     imageUrl: string | null;
     /** Variant attributes snapshotted on the line (`{ color: "red" }`), string values only. */
     attributes: Record<string, string>;
+    /** «مشکی / ۱۲۸GB»: the variation's term names (`variant_label`); `null` for a simple product. */
+    variantLabel: string | null;
 }
 
 export interface AdminOrderStatusHistoryEntry {
@@ -555,6 +557,13 @@ export interface AdminCoupon {
     brandConstraintsCount: number;
     emailRestrictionsCount: number;
     deletedAt: string | null;
+    createdAt: string | null;
+    /** Detail view only: the newest redemption. */
+    lastRedeemedAt: string | null;
+    /** Detail view only: discount given across every redemption, BASE-minor. */
+    discountTotalMinor: MoneyMinor | null;
+    /** Detail view only: grand total of the redeeming orders that were not cancelled, BASE-minor. */
+    revenueMinor: MoneyMinor | null;
 }
 
 export interface AdminCouponCounts {

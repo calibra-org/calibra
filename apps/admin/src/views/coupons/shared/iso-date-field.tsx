@@ -6,6 +6,8 @@ import { DateField, dateToValueString, getDateLib, toGregorianISO, valueStringTo
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
 
 interface IsoDateFieldProps {
+    /** The trigger's id, so an outside `<label htmlFor>` (the record `Field`) names it. */
+    id?: string;
     label?: string;
     /** Gregorian `YYYY-MM-DD`, or `""` when unset — the shape the coupon API reads and writes. */
     value: string;
@@ -22,6 +24,7 @@ interface IsoDateFieldProps {
  * native `<input type="date">`, which always rendered the US Gregorian `mm/dd/yyyy` mask.
  */
 export function IsoDateField({
+    id,
     label,
     value,
     onChange,
@@ -35,6 +38,7 @@ export function IsoDateField({
     const lib = getDateLib(calendar);
     return (
         <DateField
+            id={id}
             label={label}
             locale={locale}
             calendar={calendar}
