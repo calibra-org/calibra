@@ -176,6 +176,8 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                             id: "label",
                             header: cols.label,
                             card: "title",
+                            /** Across every class, the label sits over its class name. */
+                            lines: classId === null ? 2 : 1,
                             cell: (row) => (
                                 <div className="flex flex-col">
                                     <span className="font-medium">{row.label}</span>

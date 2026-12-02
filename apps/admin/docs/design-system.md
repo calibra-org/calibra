@@ -25,7 +25,7 @@ This spec sets the visual language of the shop-owner admin (`apps/admin`). The p
 ## 1. Principles
 
 1. **Calm.** Colour means something. The brand violet marks the one action you came to take, the current selection, focus and where you are in the nav. Everything else comes from one brand-tinted neutral scale. No rainbow icon chips, filled status pills or saturated chart blocks.
-2. **Dense, not cramped.** The admin is a tool the owner uses all day. Use 32px controls, 44px rows, 13px UI text and a 4px spacing grid. Smaller chrome makes room for data. Persian text stays readable through generous line heights, never by tracking or weight tricks.
+2. **Dense, not cramped.** The admin is a tool the owner uses all day. Use 32px controls, 44px rows (56px when a table holds two-line cells), 13px UI text and a 4px spacing grid. Smaller chrome makes room for data. Persian text stays readable through generous line heights, never by tracking or weight tricks.
 3. **Premium through restraint, not faintness.**
    - Three readable planes: frame, canvas and card.
    - Visible but quiet edges.
@@ -767,10 +767,12 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 
 | Part | Spec |
 |---|---|
-| Row densities | `comfortable` 52 (`h-13`), **`cozy` 44 (`h-11`, the new default)**, `compact` 36 (`h-9`). They replace today's 64 / 56 / 44. |
-| Cell clamp | 36px content box at cozy and comfortable, 28px at compact. |
-| Second line in a cell | Allowed at cozy and comfortable only: `text-ui` at line-height 18, plus `text-meta` at line-height 16. Never at compact. Prefer a separate column, or drop low-value repeats such as "فروشگاه آنلاین" under the order number, or "دیروز" under a status. |
-| Header row | `h-8` (32), `text-meta` 500 `text-muted-foreground`, `bg-inset`, bottom rule `border-border` |
+| Row densities | One-line tables: `comfortable` 52 (`h-13`), **`cozy` 44 (`h-11`, the default)**, `compact` 36 (`h-9`). A table with any two-line cell adds 12px at every density: 64 (`h-16`) / **56 (`h-14`)** / 48 (`h-12`). Every row of a table has the same height; the line count comes from the column definitions (`meta: { lines: 2 }` on a data-grid column, `lines: 2` on a simple `DataTable` column), never a per-page class. (v2.1, 2026-12-02: the owner found 44px rows cramped two-line cells against the row edges.) |
+| Cell clamp | One-line: 36px content box at cozy and comfortable, 28px at compact. Two-line: 40px at every density. |
+| Second line in a cell | The cell type scope runs `text-ui` at line-height 18 and `text-meta` at line-height 16 in both locales, so a stack is 34px. The second line is `text-meta text-muted-foreground` (an SKU, the old price struck through, an end date); never `text-faint`. Prefer a separate column, or drop low-value repeats such as "فروشگاه آنلاین" under the order number, or "دیروز" under a status. |
+| Vertical alignment | One rule for every cell kind: centred on the row's middle. A two-line stack centres as a unit; pills, switches, thumbnails, numbers and action buttons sit on the same centre line (inline controls are `vertical-align: middle`, not baseline). |
+| Header row | `h-10` (40), `text-meta` 500 `text-muted-foreground`, `bg-inset`, bottom rule `border-border-strong` painted on each `<th>` (it survives a sticky header). Sort glyph sits right after the label (`gap-1`); the column grip sits at the cell's end. (v2.1: 32px headers with a `border-border` rule read too faint.) |
+| Pinned and hover-revealed cells | Use the row's surface in every state: the row paints its opaque fill plus the hover / focus tint as a background image, and pinned cells inherit both. Their scroll fade inherits the cell's paint through a mask, never a fixed `--card` gradient. |
 | Cell padding | `px-3`. The first cell in reading order gets `ps-4`, the last `pe-4`. |
 | Separators | `border-b border-border-subtle` between rows, none after the last row, no zebra striping |
 | Hover / selected | Hover: `bg-accent`. Selected: `bg-selected`, and `bg-selected-hover` under the pointer. **No ring or border on a selected row.** |
@@ -782,7 +784,7 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 | Pagination bar | `h-10 px-4 text-meta`, buttons `icon-xs` ghost |
 | Table card | `rounded-lg border border-border bg-card shadow-xs`. Inside a `FillPage` it fills the height, as today. |
 
-The density change touches the AGENTS.md "Rows are one fixed height" paragraph, `data-grid/types.ts`, `table-layout.ts`, `stable-height.test.tsx` and `table-layout.test.ts`. Update all of them in the same commit.
+The density change touches the AGENTS.md "All rows in a table share one height" paragraph, `data-grid/types.ts`, `table-layout.ts`, `stable-height.test.tsx` and `table-layout.test.ts`. Update all of them in the same commit.
 
 ---
 
@@ -869,7 +871,7 @@ See §4.5.
 - **Steppers.** Import and export share one `Stepper`: a 16px dot (`bg-primary` when done or current, `border-input` when upcoming), a `text-ui` label, and a 1px `bg-border` connector (`bg-primary` once done). The current step is shown by its text weight, not by a filled pill.
 
 ### 6.3 Tables and the data-grid
-See §4.6. In short: 44px rows, hairlines, actions on hover, no pills for numbers, no violet links in every row.
+See §4.6. In short: 44px rows (56px for two-line tables), hairlines, actions on hover, no pills for numbers, no violet links in every row.
 
 ### 6.4 Inspector side panels (taxonomy workbench)
 

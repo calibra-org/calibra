@@ -23,23 +23,79 @@ export type DataTableDensity = "compact" | "cozy" | "comfortable";
 export const DEFAULT_DENSITY: DataTableDensity = "cozy";
 
 /**
- * Row height, cell padding and content clamp per density (spec §4.6): `comfortable` 52px, `cozy` 44px
- * (the default), `compact` 36px. Cozy and comfortable leave a 36px content box (one line, or a primary
- * line over a muted second line); compact a 28px one, so it holds one line only. Each row is exactly its
- * density's height whatever its cells hold.
+ * How many text lines a table's tallest cell holds: `1` (a value, a pill, a switch) or `2` (a primary
+ * line over a muted second line: name + SKU, price + old price, start + end date, count + bar). A
+ * column declares `meta: { lines: 2 }` ({@link DataGridColumnMeta}); the table reads its visible
+ * columns ({@link tableRowLines}) and every row takes that height, so rows in one table never differ.
  */
-export const DENSITY_CLASSES: Record<DataTableDensity, { row: string; cell: string; clamp: string }> = {
-    comfortable: { row: "h-13", cell: "px-3 py-2", clamp: "max-h-9" },
-    cozy: { row: "h-11", cell: "px-3 py-1", clamp: "max-h-9" },
-    compact: { row: "h-9", cell: "px-3 py-1", clamp: "max-h-7" },
+export type DataTableRowLines = 1 | 2;
+
+/**
+ * Row height in px per density and line count (spec §4.6). One line: `comfortable` 52 / `cozy` 44
+ * (the default) / `compact` 36. A two-line table adds 12px at every density (64 / 56 / 48), so the
+ * stacked lines get real padding instead of touching the row edges.
+ */
+export const ROW_HEIGHTS: Record<DataTableDensity, Record<DataTableRowLines, number>> = {
+    comfortable: { 1: 52, 2: 64 },
+    cozy: { 1: 44, 2: 56 },
+    compact: { 1: 36, 2: 48 },
 };
 
 /**
- * The wrapper around every body cell's content, capped at its density's content box
+ * Tailwind twins of {@link ROW_HEIGHTS}: the row height, the cell padding and the content clamp. A
+ * one-line row clamps its content to 36px (28px at compact); a two-line row to 40px, which holds an
+ * 18px primary line over a 16px meta line ({@link CELL_TYPE_CLASS}) with room to spare. Each row is
+ * exactly its height whatever its cells hold.
+ */
+export const DENSITY_CLASSES: Record<
+    DataTableDensity,
+    { row: Record<DataTableRowLines, string>; cell: string; clamp: Record<DataTableRowLines, string> }
+> = {
+    comfortable: { row: { 1: "h-13", 2: "h-16" }, cell: "px-3 py-2", clamp: { 1: "max-h-9", 2: "max-h-10" } },
+    cozy: { row: { 1: "h-11", 2: "h-14" }, cell: "px-3 py-1", clamp: { 1: "max-h-9", 2: "max-h-10" } },
+    compact: { row: { 1: "h-9", 2: "h-12" }, cell: "px-3 py-1", clamp: { 1: "max-h-7", 2: "max-h-10" } },
+};
+
+/** Column `meta` keys the grid reads. Columns may carry other keys; these are the ones with a meaning here. */
+export interface DataGridColumnMeta {
+    /** `2` when the cell stacks a primary line over a muted second line. Default `1`. */
+    lines?: DataTableRowLines;
+    /** Pin the column to an edge by default (joins that side's sticky cluster). */
+    sticky?: "start" | "end";
+    headerClassName?: string;
+    cellClassName?: string;
+}
+
+/**
+ * The line count every row of a table uses: `2` when any visible column declares `meta.lines: 2`,
+ * else `1`. Hiding the two-line column drops the table back to the shorter rows.
+ */
+export function tableRowLines(
+    columns: readonly { id?: string; meta?: unknown }[],
+    visibility: Readonly<Record<string, boolean>> = {},
+): DataTableRowLines {
+    for (const column of columns) {
+        if (column.id !== undefined && visibility[column.id] === false) continue;
+        if ((column.meta as DataGridColumnMeta | undefined)?.lines === 2) return 2;
+    }
+    return 1;
+}
+
+/**
+ * The wrapper around every body cell's content, capped at its row's content box
  * ({@link DENSITY_CLASSES}`[density].clamp`) and clipped, so no column can grow its row. The clip
  * margin keeps focus rings and badges' shadows intact.
  */
 export const CELL_CLAMP_CLASS = "overflow-clip [overflow-clip-margin:4px]";
+
+/**
+ * Cell type scope (spec §4.6, second line in a cell): inside a body cell `text-ui` runs on an 18px
+ * line and `text-meta` on a 16px line in both locales, so a two-line stack is 34px and centres in its
+ * row instead of overflowing the clamp. Inline controls (switches, pills, icon buttons) sit on the
+ * line's middle rather than its baseline, so a lone switch centres on the same line as the text beside it.
+ */
+export const CELL_TYPE_CLASS =
+    "[--text-ui--line-height:1.125rem] [--text-meta--line-height:1rem] leading-(--text-ui--line-height) [&>*]:align-middle";
 
 /**
  * Sort direction the table emits to the server. `desc` is encoded as a leading hyphen in the

@@ -82,7 +82,7 @@ export function DataTableColumnHeader({
     const titleNode = (
         <span
             title={typeof title === "string" ? title : undefined}
-            className="min-w-0 flex-1 truncate font-medium text-meta text-muted-foreground"
+            className="min-w-0 truncate font-medium text-meta text-muted-foreground"
         >
             {title}
         </span>
@@ -94,7 +94,7 @@ export function DataTableColumnHeader({
 
     if (!canSort && !hasGridActions && onHide === undefined) {
         return (
-            <span className={cn("group/header flex w-full min-w-0 items-center gap-0.5", className)}>
+            <span className={cn("group/header flex w-full min-w-0 items-center gap-1", className)}>
                 {titleNode}
                 {gripNode}
             </span>
@@ -107,9 +107,8 @@ export function DataTableColumnHeader({
     const Icon = triggerIcon(canSort, direction);
 
     return (
-        <span className={cn("group/header flex w-full min-w-0 items-center gap-0.5", className)}>
+        <span className={cn("group/header flex w-full min-w-0 items-center gap-1", className)}>
             {titleNode}
-            {gripNode}
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={(props) => (
@@ -232,6 +231,7 @@ export function DataTableColumnHeader({
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
+            {gripNode}
         </span>
     );
 }
@@ -271,7 +271,7 @@ function ColumnDragGrip() {
             aria-label={t("dragHandle")}
             data-column-focus=""
             className={cn(
-                "grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
+                "ms-auto grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
                 "rounded-sm hover:!text-foreground focus-visible:!text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-hover/header:text-muted-foreground",
                 handle.isDragging && "!text-foreground cursor-grabbing",
             )}

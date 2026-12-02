@@ -179,6 +179,21 @@ const STICKY_CELL_BASE = "sticky bg-inherit [background-image:inherit]";
 /** Opaque header surface (spec §4.6): the inset well, so nothing behind the header shows through. */
 export const HEADER_SURFACE_CLASS = "bg-inset";
 
+/**
+ * The header's bottom rule: a 1px `--border-strong` line painted as a background image on each `<th>`,
+ * so it travels with a sticky header, and a pinned cell's fade (which inherits the image) carries it
+ * across. (An inset box-shadow went unpainted on the horizontally pinned header cell.)
+ */
+export const HEADER_RULE_CLASS = "bg-[linear-gradient(to_top,var(--color-border-strong)_1px,transparent_1px)]";
+
+/**
+ * Header row of a hand-rolled admin `<table>` (workbenches, media, import / export histories): the
+ * same band as the grid's header, 40px on the inset surface with its rule on every `<th>` so it
+ * survives a sticky `<thead>`.
+ */
+export const HEAD_ROW_CLASS =
+    "h-10 bg-inset text-meta text-muted-foreground [&>th]:bg-[linear-gradient(to_top,var(--color-border-strong)_1px,transparent_1px)]";
+
 const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
 
 /**

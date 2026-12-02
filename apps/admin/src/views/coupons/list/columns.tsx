@@ -155,6 +155,8 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "usage",
             header: sortableHeader("usage", t("table.usage")),
+            /** The count over its progress bar. */
+            meta: { lines: 2 },
             size: 120,
             cell: ({ row }) => <UsageCell coupon={row.original} locale={locale} t={t} />,
         },
@@ -170,6 +172,8 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "expiresAt",
             header: sortableHeader("expires_at", t("table.expiresAt")),
+            /** The date over the days left. */
+            meta: { lines: 2 },
             cell: ({ row }) => <ExpiresCell expiresAt={row.original.expiresAt} locale={locale} t={t} />,
         },
         {
@@ -331,13 +335,13 @@ function UsageCell({
             <div className="flex items-center justify-start gap-1 text-meta tabular-nums">
                 <span className="font-medium">{formatNumber(used, locale)}</span>
                 <span className="text-muted-foreground">/&nbsp;{limit === null ? "∞" : formatNumber(limit, locale)}</span>
+                {coupon.recentRedemptions7d > 0 ? (
+                    <span className="truncate text-muted-foreground">
+                        · {t("table.recent7d", { n: formatNumber(coupon.recentRedemptions7d, locale) })}
+                    </span>
+                ) : null}
             </div>
             {percent !== null ? <Progress value={percent} className="h-1" /> : null}
-            {coupon.recentRedemptions7d > 0 ? (
-                <span className="text-muted-foreground text-meta">
-                    {t("table.recent7d", { n: formatNumber(coupon.recentRedemptions7d, locale) })}
-                </span>
-            ) : null}
         </div>
     );
 }

@@ -11,6 +11,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ROW_HEIGHTS } from "./data-grid/types";
+
 /** React only flushes `act` batches synchronously when this flag is set. */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -211,6 +213,11 @@ describe("stable-height helpers", () => {
         expect(pageHeightEstimate({ limit: 25, rowHeight: 56, chrome: 44, cap: "calc(100dvh - 22rem)" })).toBe(
             "min(1444px, calc(100dvh - 22rem))",
         );
+    });
+
+    it("reserves a page at the table's row height: one-line 44px or two-line 56px rows under the 40px header", () => {
+        expect(pageHeightEstimate({ limit: 20, rowHeight: ROW_HEIGHTS.cozy[1], chrome: 40 })).toBe("920px");
+        expect(pageHeightEstimate({ limit: 20, rowHeight: ROW_HEIGHTS.cozy[2], chrome: 40 })).toBe("1160px");
     });
 
     it.each([

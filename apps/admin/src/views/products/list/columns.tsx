@@ -143,6 +143,8 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         {
             id: "name",
             header: sortableHeader("name", ctx.t("columns.name")),
+            /** The name over its hover actions (edit · quick edit · view). */
+            meta: { lines: 2 },
             size: 280,
             cell: ({ row }) => {
                 const product = row.original;
@@ -191,7 +193,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         {
             id: "price",
             header: sortableHeader("price", ctx.t("columns.price")),
-            meta: { cellClassName: "text-start" },
+            meta: { cellClassName: "text-start", lines: 2 },
             cell: ({ row }) => {
                 const product = row.original;
                 return (

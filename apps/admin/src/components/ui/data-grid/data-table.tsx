@@ -57,6 +57,7 @@ import { bodyRowPropsEqual, keepInRange } from "./row-window";
 import {
     buildStickyPlan,
     DEFAULT_STICKY_CONFIG,
+    HEADER_RULE_CLASS,
     HEADER_SURFACE_CLASS,
     type PlannableColumn,
     resolveStickyCell,
@@ -70,10 +71,13 @@ import {
     type CardRenderer,
     type DataTableDensity,
     CELL_CLAMP_CLASS,
+    CELL_TYPE_CLASS,
     DENSITY_CLASSES,
     type PaginationMeta,
+    ROW_HEIGHTS,
     type SortState,
     type SubRowRenderer,
+    tableRowLines,
 } from "./types";
 import type { Cell, ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import { useColumnReorder } from "./use-column-reorder";
@@ -672,8 +676,14 @@ export function DataTable<TData extends RowData>({
     }, [effectiveColumnOrder, visibilityState, columns, resolvedStickyConfig]);
 
     const visibleRows = table.getRowModel().rows;
+    /**
+     * Every row takes one height: the density's, for one line or two. A visible column flagged
+     * `meta.lines: 2` (a name over its SKU, a price over the old price) makes the whole table two-line.
+     */
+    const rowLines = useMemo(() => tableRowLines(columns, visibilityState), [columns, visibilityState]);
+    const rowHeight = ROW_HEIGHTS[density][rowLines];
     const cellClass = DENSITY_CLASSES[density].cell;
-    const rowHeightClass = DENSITY_CLASSES[density].row;
+    const rowHeightClass = DENSITY_CLASSES[density].row[rowLines];
 
     /**
      * Column widths are published as CSS custom properties on the `<table>` element rather than
@@ -754,7 +764,7 @@ export function DataTable<TData extends RowData>({
             ? undefined
             : pageHeightEstimate({
                   limit: meta.limit,
-                  rowHeight: DENSITY_ROW_HEIGHT[density],
+                  rowHeight,
                   chrome: headerHeight,
                   cap: SCROLL_VIEWPORT_MAX_HEIGHT,
               }),
@@ -966,9 +976,9 @@ export function DataTable<TData extends RowData>({
                                         aria-rowcount={virtualize ? visibleRows.length + 1 : undefined}
                                     >
                                         {caption !== undefined && <caption className="sr-only">{caption}</caption>}
-                                        <TableHeader ref={headerRef}>
+                                        <TableHeader ref={headerRef} className="[&_tr]:border-b-0">
                                             {table.getHeaderGroups().map((headerGroup) => (
-                                                <TableRow key={headerGroup.id} className="border-border border-b">
+                                                <TableRow key={headerGroup.id} className="border-0 hover:bg-transparent">
                                                     {headerGroup.headers.map((header) => (
                                                         <DraggableHeader
                                                             key={header.id}
@@ -1077,7 +1087,7 @@ export function DataTable<TData extends RowData>({
                                                     selectedIds={selectedIds}
                                                     expandedIds={expandedIds}
                                                     scrollRef={scrollRef}
-                                                    estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
+                                                    estimateRowHeight={rowHeight}
                                                     scrollMargin={headerHeight}
                                                     keepIndex={lastFocusedIndex}
                                                     expandedIndex={expandedIndex}
@@ -1229,11 +1239,15 @@ const SCROLL_VIEWPORT_STYLE = { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MA
 /** Pages longer than this render windowed (the 100-row page size; 50 and below render in full). */
 const VIRTUALIZE_MIN_ROWS = 60;
 
-/** px twins of `DENSITY_CLASSES[*].row` — the virtualizer's first guess before it measures. */
-const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 52, cozy: 44, compact: 36 };
-/** Row-height class → its density's content clamp, so a body row can size its clamp from the class it already gets. */
+/**
+ * Row-height class → its content clamp (density × line count), so a body row can size its clamp
+ * from the class it already gets. Every row class is unique across densities and line counts.
+ */
 const CLAMP_BY_ROW_CLASS: ReadonlyMap<string, string> = new Map(
-    Object.values(DENSITY_CLASSES).map((entry) => [entry.row, entry.clamp] as const),
+    Object.values(DENSITY_CLASSES).flatMap((entry) => [
+        [entry.row[1], entry.clamp[1]] as const,
+        [entry.row[2], entry.clamp[2]] as const,
+    ]),
 );
 const DEFAULT_MAX_WIDTH = 640;
 /** Width of a column that declares none (TanStack's own default). */
@@ -1418,8 +1432,13 @@ function DraggableHeader<TData extends RowData>({
                      * ties — without that bump, body sticky cells with z-index 11 used to paint
                      * OVER the non-pinned header during vertical scroll.
                      */
-                    "relative sticky top-0 z-[15] h-8 overflow-hidden py-0 text-start font-medium text-meta text-muted-foreground",
+                    "relative sticky top-0 z-[15] h-10 overflow-hidden py-0 text-start font-medium text-meta text-muted-foreground",
                     HEADER_SURFACE_CLASS,
+                    /**
+                     * The header rule (spec §4.6) is painted on each `<th>`, not the row's border: a collapsed
+                     * `<tr>` border stays behind when the sticky `<th>` rides over scrolled rows.
+                     */
+                    HEADER_RULE_CLASS,
                     "group/header",
                     sticky?.className,
                     /** Full-height vertical separator (pseudo-element so it survives sticky positioning). */
@@ -1685,8 +1704,8 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
     stickyPlan,
 }: BodyRowProps<TData>) {
     const visibleCellCount = cells.length;
-    /** The content clamp that matches the row's density (36px content at cozy / comfortable, 28px at compact). */
-    const clampClass = CLAMP_BY_ROW_CLASS.get(rowHeightClass) ?? DENSITY_CLASSES.cozy.clamp;
+    /** The content clamp that matches the row (36px at one line, 28px at compact one-line, 40px at two lines). */
+    const clampClass = CLAMP_BY_ROW_CLASS.get(rowHeightClass) ?? DENSITY_CLASSES.cozy.clamp[1];
     /** Windowed rows of every kind register with the virtualizer, so an open editor is measured too. */
     const windowProps = {
         ref: measureRef,
@@ -1788,11 +1807,12 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                         style={{ ...sticky?.style, ...widthStyle }}
                     >
                         {/**
-                         * Every row is exactly the density's height: the clamp caps a cell at two lines of
-                         * content, so no column can grow its row. Long text belongs on one line with an
-                         * ellipsis (`truncate` + `title`), and the full text in the row's detail sheet.
+                         * Every row is exactly its height (density x line count): the clamp caps a cell at
+                         * its content box, so no column can grow its row. Long text belongs on one line with
+                         * an ellipsis (`truncate` + `title`), and the full text in the row's detail sheet.
+                         * The type scope tightens the lines so a two-line stack centres in its row.
                          */}
-                        <div data-slot="data-grid-cell" className={cn(CELL_CLAMP_CLASS, clampClass)}>
+                        <div data-slot="data-grid-cell" className={cn(CELL_CLAMP_CLASS, CELL_TYPE_CLASS, clampClass)}>
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </div>
                     </TableCell>

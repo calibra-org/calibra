@@ -123,6 +123,7 @@ export function DealsView() {
                         id: "product",
                         header: t("columns.product"),
                         card: "title",
+                        lines: 2,
                         cell: (row) => (
                             <div className="flex w-64 min-w-0 items-center gap-2.5 sm:w-72">
                                 <div className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
@@ -133,11 +134,11 @@ export function DealsView() {
                                         <Package aria-hidden="true" className="size-4 text-muted-foreground" />
                                     )}
                                 </div>
-                                <div className="flex min-w-0 flex-col leading-[18px]">
+                                <div className="flex min-w-0 flex-col">
                                     <span className="truncate font-medium" title={row.product.name ?? undefined}>
                                         {row.product.name ?? `#${row.product.id}`}
                                     </span>
-                                    <span className="truncate text-meta text-muted-foreground leading-4">
+                                    <span className="truncate text-meta text-muted-foreground">
                                         {row.variation?.label ?? row.variation?.sku ?? row.product.sku ?? ""}
                                     </span>
                                 </div>
@@ -147,10 +148,11 @@ export function DealsView() {
                     {
                         id: "price",
                         header: t("columns.price"),
+                        lines: 2,
                         cell: (row) => (
-                            <div className="flex flex-col whitespace-nowrap tabular-nums leading-[18px]">
+                            <div className="flex flex-col whitespace-nowrap tabular-nums">
                                 <span className="font-medium">{money.format(row.deal_price)}</span>
-                                <span className="flex items-center gap-1.5 text-meta text-muted-foreground leading-4">
+                                <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
                                     {row.regular_price !== null ? (
                                         <span className="text-muted-foreground line-through">
                                             {money.format(row.regular_price)}
@@ -164,10 +166,11 @@ export function DealsView() {
                     {
                         id: "window",
                         header: t("columns.window"),
+                        lines: 2,
                         cell: (row) => (
-                            <div className="flex flex-col whitespace-nowrap text-meta tabular-nums">
+                            <div className="flex flex-col whitespace-nowrap tabular-nums">
                                 <span>{formatDateTime(row.starts_at, locale)}</span>
-                                <span className="text-muted-foreground">{formatDateTime(row.ends_at, locale)}</span>
+                                <span className="text-meta text-muted-foreground">{formatDateTime(row.ends_at, locale)}</span>
                             </div>
                         ),
                     },
@@ -175,6 +178,7 @@ export function DealsView() {
                         id: "sold",
                         header: t("columns.sold"),
                         className: "w-40",
+                        lines: 2,
                         cell: (row) => <SoldCell deal={row} locale={locale} />,
                     },
                     {
@@ -258,8 +262,8 @@ function SoldCell({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
     }
     const percent = deal.sold_percent ?? 0;
     return (
-        <div className="flex flex-col gap-1.5">
-            <span className="text-meta tabular-nums">
+        <div className="flex flex-col gap-1">
+            <span className="text-ui tabular-nums">
                 {t("soldOfCap", { sold: formatNumber(deal.quantity_sold, locale), cap: formatNumber(deal.quantity_cap, locale) })}
             </span>
             <Progress

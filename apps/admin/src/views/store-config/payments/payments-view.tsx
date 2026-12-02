@@ -74,6 +74,7 @@ export function PaymentsView() {
                         id: "title",
                         header: cols.title,
                         card: "title",
+                        lines: 2,
                         cell: (row) => (
                             <div className="flex items-center gap-2.5">
                                 <ProviderLogo code={row.code} size="md" name={row.title[locale]} />

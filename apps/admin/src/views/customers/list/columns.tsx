@@ -133,6 +133,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "customer",
             header: sortableHeader("last_name", t("table.customer")),
+            /** The name over the contact line. */
+            meta: { lines: 2 },
             size: 260,
             minSize: 200,
             cell: ({ row }) => {
