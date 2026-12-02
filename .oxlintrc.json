@@ -168,6 +168,18 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**"],
+            "rules": {
+                "raayti/panel-heavy-lazy-boundary": "warn"
+            }
+        },
+        {
+            "files": ["apps/admin/src/components/charts/**"],
+            "rules": {
+                "raayti/panel-heavy-lazy-boundary": "off"
+            }
+        },
+        {
             "files": ["apps/web/src/composer/editor/**"],
             "rules": {
                 "raayti/composer-lazy-boundary": "off",

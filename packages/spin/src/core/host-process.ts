@@ -131,7 +131,20 @@ export async function startHostProcess(opts: StartHostOptions): Promise<StartHos
     return { pid: child.pid, logPath, started: true };
 }
 
-/** SIGTERM the process group, escalate to SIGKILL after 5s. Returns whether a process was killed. */
+/** The host services that are `next dev` servers (Turbopack, with a disk cache to persist on exit). */
+export const NEXT_DEV_SERVICES: ReadonlySet<string> = new Set(["admin", "web", "platform"]);
+
+/**
+ * How long a service gets between SIGTERM and SIGKILL. A `next dev` server persists Turbopack's disk
+ * cache while it exits (see `nextDevEnv` in `servers.ts`), usually in about a second; killing it
+ * part-way through that write leaves the cache empty and the next start compiles everything cold, so
+ * it gets 30 s. Everything else gets 5 s.
+ */
+export function stopGraceMs(service: string): number {
+    return NEXT_DEV_SERVICES.has(service) ? 30_000 : 5_000;
+}
+
+/** SIGTERM the process group, escalate to SIGKILL after {@link stopGraceMs}. Returns whether a process was killed. */
 export async function stopHostProcess(worktreePath: string, service: string): Promise<boolean> {
     const pid = await readPid(worktreePath, service);
     if (pid === null || !isPidAlive(pid)) return false;
@@ -144,9 +157,10 @@ export async function stopHostProcess(worktreePath: string, service: string): Pr
             /* already gone */
         }
     }
-    for (let i = 0; i < 10; i += 1) {
+    const deadline = Date.now() + stopGraceMs(service);
+    while (Date.now() < deadline) {
         if (!isPidAlive(pid)) return true;
-        await sleep(500);
+        await sleep(250);
     }
     try {
         process.kill(-pid, "SIGKILL");

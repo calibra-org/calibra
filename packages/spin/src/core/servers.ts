@@ -31,6 +31,42 @@ export function queueWorkerArgs(): string[] {
     return ["--filter", "@raayti/api", "exec", "node", "ace", "queue:work", `--queue=${QUEUE_WORKER_QUEUES.join(",")}`];
 }
 
+/** The V8 heap limit (MB) each `next dev` runs with unless `SPIN_NEXT_DEV_HEAP_MB` says otherwise. */
+export const NEXT_DEV_HEAP_MB = 4096;
+
+/**
+ * `NODE_OPTIONS` for a `next dev` server: the caller's own options plus a heap cap. Without one,
+ * `next dev` gives its server half the machine's RAM as heap (24 GB on a 48 GB box, `cli/next-dev.js`),
+ * so a long session can grow far past what the machine can spare before V8 collects in earnest. With
+ * a cap, Next's own safety net (`devMemoryThresholdRestart`, a restart at 80% of the heap) and the
+ * spin memory guard both fire at a sane size. An explicit `--max-old-space-size` in the caller's
+ * `NODE_OPTIONS` wins; `SPIN_NEXT_DEV_HEAP_MB` changes the default.
+ */
+export function nextDevNodeOptions(env: NodeJS.ProcessEnv = process.env): string {
+    const inherited = (env.NODE_OPTIONS ?? "").trim();
+    if (/--max[-_]old[-_]space[-_]size/.test(inherited)) return inherited;
+    const raw = Number(env.SPIN_NEXT_DEV_HEAP_MB);
+    const heapMb = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : NEXT_DEV_HEAP_MB;
+    return [inherited, `--max-old-space-size=${heapMb}`].filter(Boolean).join(" ");
+}
+
+/**
+ * Env for every `next dev` spin starts: the heap cap, and a full Turbopack shutdown on exit.
+ *
+ * `next dev` normally exits fast: its launcher SIGKILLs the server 100 ms after SIGTERM
+ * (`NEXT_EXIT_TIMEOUT_MS` in `cli/next-dev.js`), and the server only runs Turbopack's exit handlers
+ * instead of persisting its task graph (`projectOnExit`, not `projectShutdown`). A restart then keeps
+ * only the last periodic snapshot of the disk cache, and a kill that lands while a snapshot or a
+ * compaction is being written leaves the cache empty: the admin and the console restarted fully cold
+ * after a session. `__NEXT_DEV_WAIT_FOR_TURBOPACK_SHUTDOWN=1` (Next's own switch, read by
+ * `cli/next-dev.js` and `hot-reloader-turbopack.js`) makes the launcher wait for its server and the
+ * server persist the cache before it exits, so every spin stop, panel restart and memory-guard restart
+ * comes back warm. The stop takes about a second longer; `stopGraceMs` allows 30 s.
+ */
+export function nextDevEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+    return { NODE_OPTIONS: nextDevNodeOptions(env), __NEXT_DEV_WAIT_FOR_TURBOPACK_SHUTDOWN: "1" };
+}
+
 async function spawn(
     meta: SpinMeta,
     service: string,
@@ -78,6 +114,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
         {
             PORT: String(meta.ports.admin),
             NEXT_DEV_ALLOWED_ORIGINS: origins,
+            ...nextDevEnv(),
         },
     );
     if (opts.withWeb) {
@@ -90,6 +127,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
             {
                 PORT: String(meta.ports.web),
                 NEXT_DEV_ALLOWED_ORIGINS: origins,
+                ...nextDevEnv(),
             },
         );
     }
@@ -104,6 +142,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
             {
                 PORT: String(platformPort),
                 NEXT_DEV_ALLOWED_ORIGINS: origins,
+                ...nextDevEnv(),
             },
         );
     }

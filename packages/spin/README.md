@@ -77,6 +77,16 @@ Metas written before profiles existed migrate to **full**, not lite: they were a
 whole estate, and silently demoting them would strand those containers outside the compose file set
 where nothing could clean them up. Run `spin downgrade` to move one to lite deliberately.
 
+## Heap cap for the Next dev servers
+
+Spin starts every `next dev` with `NODE_OPTIONS=--max-old-space-size=4096`. Without it, `next dev`
+gives its server half the machine's RAM as V8 heap (24 GB on a 48 GB machine), so a long session can
+grow far past what the machine can spare. With the cap, Next's own safety net (it restarts its server
+once the heap is 80% full) and the memory guard below both fire at a sane size. Set
+`SPIN_NEXT_DEV_HEAP_MB` to change the cap; a `--max-old-space-size` already in your `NODE_OPTIONS` wins.
+Most of a dev server's RSS above the heap is Turbopack's native memory, which the cap does not bound;
+that is what the memory guard is for.
+
 ## Memory guard for the Next dev servers
 
 Turbopack's `next dev` grows over a long session — an admin dev server was measured at 12.7 GB RSS

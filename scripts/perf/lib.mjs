@@ -5,7 +5,7 @@
  * root (`@playwright/test`, already a root devDependency).
  */
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
@@ -239,7 +239,8 @@ export function startServer({ name, cmd, args, cwd, env, readyPattern, logFile, 
             } catch {
                 return;
             }
-            const done = await Promise.race([exited.then(() => true), sleep(10_000).then(() => false)]);
+            /** 30 s: a `next dev` that persists its Turbopack cache on exit can take a few seconds (dev-loop.mjs). */
+            const done = await Promise.race([exited.then(() => true), sleep(30_000).then(() => false)]);
             if (!done) {
                 try {
                     process.kill(-child.pid, "SIGKILL");
@@ -340,3 +341,115 @@ export async function cookieHeader(context, url) {
 }
 
 export { sleep };
+
+/**
+ * The machine-wide perf lock. Timing steps (builds, the dev loop, runtime runs) hold it for their
+ * whole run so two agents never time things at once and add noise to each other's numbers;
+ * correctness gates (lint, tests) never take it. The lock is a file created with `O_EXCL` holding the
+ * owner's pid, label and start time; a lock whose pid is gone is stale and is taken over. A step run
+ * by `run-all.mjs` or another harness script inherits its parent's lock (`PERF_LOCK_OWNER`).
+ *
+ * `PERF_LOCK_FILE` moves the file (default `/tmp/raayti-perf.lock`), `PERF_LOCK_TIMEOUT_MS` bounds
+ * the wait (default 3 h), and `PERF_LOCK=off` skips it (for a run nobody else times against).
+ */
+export const LOCK_FILE = process.env.PERF_LOCK_FILE ?? "/tmp/raayti-perf.lock";
+
+function readLock() {
+    try {
+        return JSON.parse(readFileSync(LOCK_FILE, "utf8"));
+    } catch {
+        return null;
+    }
+}
+
+function pidAlive(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (error) {
+        return error.code === "EPERM";
+    }
+}
+
+export async function acquirePerfLock(label) {
+    if (process.env.PERF_LOCK === "off") return () => undefined;
+    const inherited = Number(process.env.PERF_LOCK_OWNER);
+    const holder = readLock();
+    if (holder && (holder.pid === process.pid || (inherited && holder.pid === inherited))) return () => undefined;
+    const deadline = Date.now() + Number(process.env.PERF_LOCK_TIMEOUT_MS ?? 3 * 3600_000);
+    let announced = false;
+    for (;;) {
+        try {
+            writeFileSync(LOCK_FILE, JSON.stringify({ pid: process.pid, label, cwd: ROOT, since: new Date().toISOString() }), {
+                flag: "wx",
+            });
+            break;
+        } catch (error) {
+            if (error.code !== "EEXIST") throw error;
+            const current = readLock();
+            if (!current || !pidAlive(current.pid)) {
+                rmSync(LOCK_FILE, { force: true });
+                continue;
+            }
+            if (Date.now() > deadline) throw new Error(`perf lock ${LOCK_FILE} still held by ${JSON.stringify(current)}`);
+            if (!announced) {
+                console.log(
+                    `waiting for the perf lock (${LOCK_FILE}): held by ${current.label} (pid ${current.pid}, since ${current.since})`,
+                );
+                announced = true;
+            }
+            await sleep(5000);
+        }
+    }
+    process.env.PERF_LOCK_OWNER = String(process.pid);
+    const release = () => {
+        if (readLock()?.pid === process.pid) rmSync(LOCK_FILE, { force: true });
+    };
+    process.on("exit", release);
+    return release;
+}
+
+/** The port `next start` listens on behind the edge emulator: the app's perf port + 50. */
+export const upstreamPort = (app) => PORTS[app] + 50;
+
+/**
+ * `next start` behind the edge emulator (`edge-proxy.mjs`): Next on {@link upstreamPort}, the proxy
+ * on the app's perf port, so browsers and `fetch` calls see what the production edge serves.
+ * `edge: false` (the runtime scripts' `--no-edge`) puts Next straight on the perf port instead. The
+ * returned handle measures and stops both; `rss()` is Next's group only.
+ */
+export function startNextProduction({ app, logFile, edge = true, env = {} }) {
+    const next = startServer({
+        name: `next start ${app}`,
+        cmd: nextBin(app),
+        args: ["start", "-p", String(edge ? upstreamPort(app) : PORTS[app])],
+        cwd: APP_DIR(app),
+        env: nextEnv({ NODE_ENV: "production", ...env }),
+        readyPattern: /Ready in/,
+        logFile,
+    });
+    if (!edge) return next;
+    const proxy = startServer({
+        name: `edge ${app}`,
+        cmd: process.execPath,
+        args: [
+            path.join(import.meta.dirname, "edge-proxy.mjs"),
+            "--listen",
+            String(PORTS[app]),
+            "--upstream",
+            String(upstreamPort(app)),
+        ],
+        cwd: ROOT,
+        env: {},
+        readyPattern: /edge ready/,
+        logFile,
+    });
+    return {
+        ...next,
+        ready: Promise.all([next.ready, proxy.ready]).then(([n]) => n),
+        async stop() {
+            await proxy.stop();
+            await next.stop();
+        },
+    };
+}
