@@ -4,7 +4,7 @@
  * phone, server-cold and warm TTFB, payload sizes, and what the crawl costs the API and database.
  * Requires `build.mjs --app web` first and the perf API up.
  *
- *   node scripts/perf/runtime-web.mjs --out <dir> [--runs 3]
+ *   node scripts/perf/runtime-web.mjs --out <dir> [--runs 3] [--phases cold,crawl,vitals,hydration,payloads] [--only /,product/]
  *
  * Phases (one `next start`, stopped at the end):
  * 1. server-cold: the first request for each of the 6 routes after start (Node fetch, TTFB + total),
@@ -31,8 +31,10 @@
  * Writes `<out>/runtime-web.json`, `<out>/pgss-web-crawl.json` and `<out>/runtime-web.log`.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { hydrationInitScript, measureHydrationInp, topScripts } from "../../apps/web/scripts/hydration-inp.mjs";
 
 import {
     APP_DIR,
@@ -56,7 +58,12 @@ import { routesFor } from "./routes.mjs";
 const args = parseArgs();
 const out = outDir(args);
 const state = readState(args);
-const routes = routesFor("web", state.fixtures);
+/** `--only <part,…>` narrows the vitals / hydration / payload routes to those whose decoded path contains a part (`/` alone is the home). */
+const only = args.only ? String(args.only).split(",") : null;
+const pick = (list) =>
+    only ? list.filter((r) => only.some((part) => (part === "/" ? r === "/" : decodeURI(r).includes(part)))) : list;
+const allRoutes = routesFor("web", state.fixtures);
+const routes = { ...allRoutes, vitals: pick(allRoutes.vitals), rsc: pick(allRoutes.rsc) };
 const runs = Number(args.runs ?? 3);
 const dir = APP_DIR("web");
 const base = baseUrl("web");
@@ -88,6 +95,10 @@ const INIT = `${vitalsLib}
   webVitals.onTTFB(put, o); webVitals.onFCP(put, o); webVitals.onLCP(put, o); webVitals.onCLS(put, o);
   webVitals.onINP(put, { reportAllChanges: true, durationThreshold: 16 });
 })();`;
+
+const HYDRATION_INIT = hydrationInitScript();
+/** `--phases cold,crawl,vitals,hydration,payloads` runs a subset (default: all). */
+const phases = new Set(String(args.phases ?? "cold,crawl,vitals,hydration,payloads").split(","));
 
 const logFile = path.join(out, "runtime-web.log");
 rmSync(logFile, { force: true });
@@ -188,28 +199,37 @@ async function view(context, route, profile) {
 }
 
 /**
- * The shopper's first tap usually lands while the page still hydrates: a fresh context, a tap as
- * soon as something is painted (FCP), then INP once the page has loaded.
+ * Hydration INP, the round's one method (`apps/web/scripts/hydration-inp.mjs`, B0): repeated taps on
+ * a non-interactive point from first contentful paint until the page has loaded and settled, at the
+ * profile's throttling; INP is the slowest tap, with its LoAF attribution. The first run of each
+ * route keeps a gzipped Chrome trace in `<out>/traces/`.
  */
-async function hydrationTap(context, route, profile) {
+async function hydrationTap(route, device, profile, run) {
+    const context = await browser.newContext({ ...device, locale: "fa-IR" });
+    await context.addInitScript(HYDRATION_INIT);
     const page = await context.newPage();
     await throttle(page, profile);
-    await page.goto(`${base}${route}`, { waitUntil: "commit", timeout: 120_000 });
-    await page
-        .waitForFunction(() => window.__wv?.FCP !== undefined, null, { timeout: 60_000, polling: 16 })
-        .catch(() => undefined);
-    await page.mouse.click(5, 300).catch(() => undefined);
-    await page.waitForLoadState("load", { timeout: 120_000 }).catch(() => undefined);
-    await sleep(300);
-    await page.evaluate(() => {
-        Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
-        document.dispatchEvent(new Event("visibilitychange"));
+    const tracePath =
+        run === 0 && !args["no-trace"]
+            ? path.join(out, "traces", `hydration-${profile}-${routeLabel(route)}.json.gz`)
+            : undefined;
+    if (tracePath) mkdirSync(path.dirname(tracePath), { recursive: true });
+    const r = await measureHydrationInp(page, {
+        url: `${base}${route}`,
+        touch: profile === "mobile",
+        browser,
+        tracePath,
     });
-    await sleep(100);
-    const wv = await page.evaluate(() => window.__wv ?? {});
-    await page.close();
-    return wv.INP ?? null;
+    await context.close();
+    return r;
 }
+
+/** A file-name-safe label for a route. */
+const routeLabel = (route) =>
+    decodeURI(route)
+        .replace(/^\//, "")
+        .replace(/[^\p{L}\p{N}]+/gu, "-")
+        .slice(0, 40) || "home";
 
 const summarize = (rows) => {
     const keys = ["ttfb", "fcp", "lcp", "cls", "inp", "dcl", "load", "htmlWireKb", "requests", "jsKb", "totalKb"];
@@ -227,136 +247,166 @@ try {
     /** Every run starts from empty API caches (`--warm-api` keeps them), so the crawl's API and DB cost is comparable. */
     if (!args["warm-api"]) stack("api-cold");
 
-    /** Phase 1: server-cold first requests. */
-    report.serverCold = [];
-    for (const route of routes.vitals) {
-        const r = await fetchTiming(route);
-        report.serverCold.push({ route, ...r });
-        console.log(
-            `server-cold ${route}: ${r.status} ttfb ${r.ttfbMs} ms, total ${r.totalMs} ms, ${r.rawKb} KB (${r.gzipKb} gz)`,
-        );
-    }
-
-    /** Phase 2: crawl (warms caches; API + DB cost). */
-    stack("pgss-reset");
-    const accessLog = state.env.accessLog;
-    const lines = () => (existsSync(accessLog) ? readFileSync(accessLog, "utf8").split("\n").filter(Boolean) : []);
-    const mark = lines().length;
-    const crawlCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
-    const crawlRows = [];
-    for (const route of routes.crawl) {
-        const page = await crawlCtx.newPage();
-        const t0 = performance.now();
-        const res = await page.goto(`${base}${route}`, { waitUntil: "load", timeout: 120_000 }).catch(() => null);
-        crawlRows.push({ route, status: res?.status() ?? null, loadMs: Math.round(performance.now() - t0) });
-        await page.close();
-    }
-    await crawlCtx.close();
-    await sleep(1000);
-    const api = lines()
-        .slice(mark)
-        .map((l) => JSON.parse(l));
-    const byRoute = {};
-    for (const l of api) byRoute[l.route] = (byRoute[l.route] ?? 0) + 1;
-    report.crawl = {
-        visits: crawlRows.length,
-        load: stats(crawlRows.map((r) => r.loadMs)),
-        apiCalls: api.length,
-        apiCallsPerVisit: Math.round((api.length / crawlRows.length) * 10) / 10,
-        apiCacheHits: api.filter((l) => l.cache === "hit").length,
-        apiMs: stats(api.map((l) => l.ms)),
-        apiTopRoutes: Object.entries(byRoute)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 15)
-            .map(([route, calls]) => ({ route, calls })),
-        rows: crawlRows,
-    };
-    stack("pgss-top", "--label", "web-crawl");
-    report.rssAfterCrawlMb = server.rss().totalMb;
-    console.log(
-        `crawl: ${crawlRows.length} visits, load p50 ${report.crawl.load.p50} ms, ${api.length} API calls (${report.crawl.apiCacheHits} cache hits)`,
-    );
-
-    /** Phase 3: vitals. */
-    report.vitals = {};
-    for (const profile of ["desktop", "mobile"]) {
-        const device = profile === "mobile" ? devices["Pixel 7"] : { viewport: { width: 1440, height: 900 } };
-        report.vitals[profile] = [];
+    if (phases.has("cold")) {
+        /** Phase 1: server-cold first requests. */
+        report.serverCold = [];
         for (const route of routes.vitals) {
-            const cold = [];
-            const warm = [];
-            const hydration = [];
-            for (let i = 0; i < runs; i += 1) {
-                const context = await browser.newContext({ ...device, locale: "fa-IR" });
-                await context.addInitScript(INIT);
-                cold.push(await view(context, route, profile));
-                warm.push(await view(context, route, profile));
-                await context.close();
-                if (profile === "mobile") {
-                    const tapCtx = await browser.newContext({ ...device, locale: "fa-IR" });
-                    await tapCtx.addInitScript(INIT);
-                    hydration.push(await hydrationTap(tapCtx, route, profile));
-                    await tapCtx.close();
-                }
-            }
-            const row = {
-                route,
-                cold: summarize(cold),
-                warm: summarize(warm),
-                hydrationInp: median(hydration),
-                samples: { cold, warm, hydration },
-            };
-            report.vitals[profile].push(row);
+            const r = await fetchTiming(route);
+            report.serverCold.push({ route, ...r });
             console.log(
-                `${profile} ${decodeURI(route)}: TTFB ${row.cold.ttfb} FCP ${row.cold.fcp} LCP ${row.cold.lcp} (warm ${row.warm.lcp}) CLS ${row.cold.cls} INP ${row.cold.inp} JS ${row.cold.jsKb} KB`,
+                `server-cold ${route}: ${r.status} ttfb ${r.ttfbMs} ms, total ${r.totalMs} ms, ${r.rawKb} KB (${r.gzipKb} gz)`,
             );
         }
     }
 
-    /** Phase 4: payloads (HTML + the RSC response of a client navigation). */
-    report.payloads = [];
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
-    for (const route of routes.rsc) {
-        const html = await fetchTiming(route);
-        const p = await ctx.newPage();
-        /**
-         * The flight response for the route: the navigation's own request, or, when the page was
-         * already prefetched in full (the home page is), the prefetch response the router reuses.
-         */
-        const seen = [];
-        p.on("response", (r) => {
-            const h = r.request().headers();
-            if (h.rsc === "1" && decodeURI(new URL(r.url()).pathname) === decodeURI(route.split("?")[0]))
-                seen.push({ r, prefetch: Boolean(h["next-router-prefetch"]), t: performance.now() });
-        });
-        await p.goto(`${base}/login`, { waitUntil: "load" });
-        await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
-        const n0 = performance.now();
-        await p.evaluate((href) => window.next?.router?.push(href), route);
-        await p
-            .waitForURL((u) => decodeURI(u.pathname) === decodeURI(route.split("?")[0]), { timeout: 30_000 })
-            .catch(() => undefined);
-        const deadline = performance.now() + 5_000;
-        while (!seen.some((x) => !x.prefetch && x.t >= n0) && performance.now() < deadline) await sleep(50);
-        const pick = seen.find((x) => !x.prefetch && x.t >= n0) ?? seen.filter((x) => x.prefetch).at(-1) ?? null;
-        let rsc = null;
-        if (pick) {
-            const body = await pick.r.body().catch(() => Buffer.alloc(0));
-            rsc = {
-                status: pick.r.status(),
-                fromPrefetch: pick.prefetch,
-                ms: pick.prefetch ? null : Math.round(pick.t - n0),
-                rawKb: Math.round(body.length / 102.4) / 10,
-                gzipKb: Math.round(gzipSize(body) / 102.4) / 10,
-            };
+    if (phases.has("crawl")) {
+        /** Phase 2: crawl (warms caches; API + DB cost). */
+        stack("pgss-reset");
+        const accessLog = state.env.accessLog;
+        const lines = () => (existsSync(accessLog) ? readFileSync(accessLog, "utf8").split("\n").filter(Boolean) : []);
+        const mark = lines().length;
+        const crawlCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
+        const crawlRows = [];
+        for (const route of routes.crawl) {
+            const page = await crawlCtx.newPage();
+            const t0 = performance.now();
+            const res = await page.goto(`${base}${route}`, { waitUntil: "load", timeout: 120_000 }).catch(() => null);
+            crawlRows.push({ route, status: res?.status() ?? null, loadMs: Math.round(performance.now() - t0) });
+            await page.close();
         }
-        await p.close();
-        report.payloads.push({ route, html, rsc });
+        await crawlCtx.close();
+        await sleep(1000);
+        const api = lines()
+            .slice(mark)
+            .map((l) => JSON.parse(l));
+        const byRoute = {};
+        for (const l of api) byRoute[l.route] = (byRoute[l.route] ?? 0) + 1;
+        report.crawl = {
+            visits: crawlRows.length,
+            load: stats(crawlRows.map((r) => r.loadMs)),
+            apiCalls: api.length,
+            apiCallsPerVisit: Math.round((api.length / crawlRows.length) * 10) / 10,
+            apiCacheHits: api.filter((l) => l.cache === "hit").length,
+            apiMs: stats(api.map((l) => l.ms)),
+            apiTopRoutes: Object.entries(byRoute)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 15)
+                .map(([route, calls]) => ({ route, calls })),
+            rows: crawlRows,
+        };
+        stack("pgss-top", "--label", "web-crawl");
+        report.rssAfterCrawlMb = server.rss().totalMb;
         console.log(
-            `payload ${decodeURI(route)}: html ${html.rawKb} KB (${html.gzipKb} gz), rsc ${rsc?.rawKb ?? "?"} KB (${rsc?.gzipKb ?? "?"} gz)`,
+            `crawl: ${crawlRows.length} visits, load p50 ${report.crawl.load.p50} ms, ${api.length} API calls (${report.crawl.apiCacheHits} cache hits)`,
         );
     }
-    await ctx.close();
+
+    if (phases.has("vitals")) {
+        /** Phase 3: vitals. */
+        report.vitals = {};
+        for (const profile of ["desktop", "mobile"]) {
+            const device = profile === "mobile" ? devices["Pixel 7"] : { viewport: { width: 1440, height: 900 } };
+            report.vitals[profile] = [];
+            for (const route of routes.vitals) {
+                const cold = [];
+                const warm = [];
+                for (let i = 0; i < runs; i += 1) {
+                    const context = await browser.newContext({ ...device, locale: "fa-IR" });
+                    await context.addInitScript(INIT);
+                    cold.push(await view(context, route, profile));
+                    warm.push(await view(context, route, profile));
+                    await context.close();
+                }
+                const row = {
+                    route,
+                    cold: summarize(cold),
+                    warm: summarize(warm),
+                    samples: { cold, warm },
+                };
+                report.vitals[profile].push(row);
+                console.log(
+                    `${profile} ${decodeURI(route)}: TTFB ${row.cold.ttfb} FCP ${row.cold.fcp} LCP ${row.cold.lcp} (warm ${row.warm.lcp}) CLS ${row.cold.cls} INP ${row.cold.inp} JS ${row.cold.jsKb} KB`,
+                );
+            }
+        }
+    }
+
+    /** Phase 3b: hydration INP (B0's method), on the throttled phone only. */
+    if (phases.has("hydration")) {
+        report.hydration = [];
+        for (const route of routes.vitals) {
+            const samples = [];
+            for (let i = 0; i < runs; i += 1) samples.push(await hydrationTap(route, devices["Pixel 7"], "mobile", i));
+            const valid = samples.filter((x) => !x.navigated && x.inp !== null);
+            const worst = valid.toSorted((a, b) => b.inp - a.inp)[0] ?? null;
+            const row = {
+                route,
+                inp: median(valid.map((x) => x.inp)),
+                inputDelay: median(valid.map((x) => x.attribution?.inputDelay)),
+                processing: median(valid.map((x) => x.attribution?.processing)),
+                presentation: median(valid.map((x) => x.attribution?.presentation)),
+                loafBlockingMs: median(valid.map((x) => x.loafBlockingMs)),
+                loafMaxMs: median(valid.map((x) => x.loafMaxMs)),
+                taps: median(valid.map((x) => x.taps)),
+                discarded: samples.length - valid.length,
+                worstInteractionLoaf: worst?.attribution?.loaf ?? [],
+                topScripts: topScripts(valid.flatMap((x) => x.attribution?.loaf ?? [])),
+                samples,
+            };
+            report.hydration.push(row);
+            console.log(
+                `hydration ${decodeURI(route)}: INP ${row.inp} (delay ${row.inputDelay}, processing ${row.processing}, presentation ${row.presentation}), LoAF blocking ${row.loafBlockingMs} ms, max frame ${row.loafMaxMs} ms, ${row.taps} taps, ${row.discarded} discarded`,
+            );
+        }
+    }
+
+    if (phases.has("payloads")) {
+        /** Phase 4: payloads (HTML + the RSC response of a client navigation). */
+        report.payloads = [];
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
+        for (const route of routes.rsc) {
+            const html = await fetchTiming(route);
+            const p = await ctx.newPage();
+            /**
+             * The flight response for the route: the navigation's own request, or, when the page was
+             * already prefetched in full (the home page is), the prefetch response the router reuses.
+             */
+            const seen = [];
+            p.on("response", (r) => {
+                const h = r.request().headers();
+                if (h.rsc === "1" && decodeURI(new URL(r.url()).pathname) === decodeURI(route.split("?")[0]))
+                    seen.push({ r, prefetch: Boolean(h["next-router-prefetch"]), t: performance.now() });
+            });
+            await p.goto(`${base}/login`, { waitUntil: "load" });
+            await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
+            const n0 = performance.now();
+            await p.evaluate((href) => window.next?.router?.push(href), route);
+            await p
+                .waitForURL((u) => decodeURI(u.pathname) === decodeURI(route.split("?")[0]), { timeout: 30_000 })
+                .catch(() => undefined);
+            const deadline = performance.now() + 5_000;
+            while (!seen.some((x) => !x.prefetch && x.t >= n0) && performance.now() < deadline) await sleep(50);
+            const pick = seen.find((x) => !x.prefetch && x.t >= n0) ?? seen.filter((x) => x.prefetch).at(-1) ?? null;
+            let rsc = null;
+            if (pick) {
+                const body = await pick.r.body().catch(() => Buffer.alloc(0));
+                rsc = {
+                    status: pick.r.status(),
+                    fromPrefetch: pick.prefetch,
+                    ms: pick.prefetch ? null : Math.round(pick.t - n0),
+                    rawKb: Math.round(body.length / 102.4) / 10,
+                    gzipKb: Math.round(gzipSize(body) / 102.4) / 10,
+                };
+            }
+            await p.close();
+            report.payloads.push({ route, html, rsc });
+            console.log(
+                `payload ${decodeURI(route)}: html ${html.rawKb} KB (${html.gzipKb} gz), rsc ${rsc?.rawKb ?? "?"} KB (${rsc?.gzipKb ?? "?"} gz)`,
+            );
+        }
+        await ctx.close();
+    }
+
     report.rssAtEndMb = server.rss().totalMb;
 } finally {
     await browser.close();
