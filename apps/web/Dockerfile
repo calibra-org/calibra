@@ -16,7 +16,7 @@
 # Health: the probe treats any non-5xx answer on HEALTHCHECK_PATH as alive, so it works whether or
 # not the app defines a dedicated route there.
 
-ARG NODE_IMAGE=node:24.14.0-alpine
+ARG NODE_IMAGE=node:26.3.0-alpine
 
 FROM ${NODE_IMAGE} AS base
 ARG NPM_REGISTRY=https://registry.npmjs.org/

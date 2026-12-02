@@ -9,7 +9,7 @@ name: Images
 #                               (unset → ghcr.io/<owner>, authenticated with GITHUB_TOKEN)
 #   vars.RAAYTI_DOMAIN          platform apex baked into the Next images (api./console./admin.), e.g. raayti.ir
 #   vars.RAAYTI_SHOP_DOMAIN     shop apex baked into the web image (<slug>.<it>), e.g. raayti.com
-#   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:24.14.0-alpine)
+#   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:26.3.0-alpine)
 #   vars.NPM_REGISTRY           optional npm mirror used during image builds
 #   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build raayti-caddy
 #   secrets.REGISTRY_USERNAME   registry login (not needed for GHCR)

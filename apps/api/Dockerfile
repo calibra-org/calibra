@@ -13,9 +13,9 @@
 # override the command.
 #
 # Iran-friendly knobs: NODE_IMAGE points the base image at an in-country mirror
-# (e.g. docker.arvancloud.ir/library/node:24.14.0-alpine) and NPM_REGISTRY at a reachable npm mirror.
+# (e.g. docker.arvancloud.ir/library/node:26.3.0-alpine) and NPM_REGISTRY at a reachable npm mirror.
 
-ARG NODE_IMAGE=node:24.14.0-alpine
+ARG NODE_IMAGE=node:26.3.0-alpine
 
 FROM ${NODE_IMAGE} AS base
 ARG NPM_REGISTRY=https://registry.npmjs.org/
