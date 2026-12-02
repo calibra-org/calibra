@@ -64,4 +64,22 @@ describe("selectReviewsPage", () => {
         const products = new Map([[10, { name: { fa: "محصول", en: "Product" }, slug: { fa: "p", en: "p" } }]]);
         expect(selectReviewsPage({ data: [wire(1)] }, { ...BASE, products }).data[0]?.productName.en).toBe("Product");
     });
+
+    it("reads the product each row embeds, ahead of the lookup", () => {
+        const products = new Map([[10, { name: { fa: "قدیمی", en: "Old" }, slug: { fa: "o", en: "o" } }]]);
+        const row = wire(1, {
+            product: {
+                id: 10,
+                translations: [
+                    { locale: "fa", name: "گوشی", slug: "گوشی" },
+                    { locale: "en", name: "Phone", slug: "phone" },
+                ],
+                image_url: "https://cdn.example/t.webp",
+            },
+        });
+        const [view] = selectReviewsPage({ data: [row] }, { ...BASE, products }).data;
+        expect(view?.productName).toEqual({ fa: "گوشی", en: "Phone" });
+        expect(view?.productSlug).toEqual({ fa: "گوشی", en: "phone" });
+        expect(view?.productImage).toBe("https://cdn.example/t.webp");
+    });
 });

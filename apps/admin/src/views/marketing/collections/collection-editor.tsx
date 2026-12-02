@@ -132,7 +132,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
         let cancelled = false;
         void apiGet<{ data: { id: number; name: string | null; featured_image_url?: string | null }[] }>("products", {
             locale,
-            query: { ids: ids.join(","), limit: ids.length },
+            query: { ids: ids.join(","), limit: ids.length, view: "summary" },
         }).then((res) => {
             if (cancelled) return;
             const byId = new Map(res.data.map((row) => [row.id, row]));

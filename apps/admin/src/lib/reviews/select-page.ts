@@ -13,7 +13,8 @@ export interface ReviewListEnvelope {
 
 /** Inputs {@link selectReviewsPage} reads from the hook's params. */
 export interface SelectReviewsPageOptions {
-    products: AdapterContext["products"];
+    /** Fallback names for rows that come without their embedded product. */
+    products?: AdapterContext["products"];
     tab: ReviewStatus | "any" | undefined;
     search: string | undefined;
     sortSpec: string | undefined;
