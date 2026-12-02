@@ -27,17 +27,24 @@ const dot: Record<StatusTone, string> = {
 interface StatusBadgeProps {
     tone: StatusTone;
     children: React.ReactNode;
+    /**
+     * `false` renders the dotless attention pill (CELLS.md kind 5): payment, stock and review states
+     * beside a table's one dot-pill status column.
+     */
+    dot?: boolean;
+    title?: string;
 }
 
-export function StatusBadge({ tone, children }: StatusBadgeProps) {
+export function StatusBadge({ tone, children, dot: withDot = true, title }: StatusBadgeProps) {
     return (
         <span
+            title={title}
             className={cn(
                 "inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 font-medium text-meta",
                 pill[tone],
             )}
         >
-            <span className={cn("size-1.5 shrink-0 rounded-full", dot[tone])} aria-hidden="true" />
+            {withDot ? <span className={cn("size-1.5 shrink-0 rounded-full", dot[tone])} aria-hidden="true" /> : null}
             <span>{children}</span>
         </span>
     );

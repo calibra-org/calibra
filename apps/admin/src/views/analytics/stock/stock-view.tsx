@@ -4,17 +4,17 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import type { StatusTone } from "#/components/StatusBadge";
+import { DataGridCellCount, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Search } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
 
 import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
-import { ReportTableCard, SkuCell, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
+import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 
 const STATUS_TONE: Record<string, StatusTone> = { instock: "success", outofstock: "danger", onbackorder: "warning" };
@@ -41,25 +41,36 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
         {
             id: "name",
             header: t("table.productVariation"),
+            /** The product over its SKU; the SKU column folds in. */
+            lines: 2,
             cell: (r) => (
-                <Link href={`/products/${r.product_id}` as never} className="font-medium text-foreground hover:underline">
-                    {r.name || "—"}
-                </Link>
+                <div className="w-72 max-w-80 min-w-0">
+                    <DataGridCellEntity
+                        name={r.name}
+                        href={`/products/${r.product_id}`}
+                        secondary={r.sku ? <bdi dir="ltr">{r.sku}</bdi> : undefined}
+                    />
+                </div>
             ),
         },
-        { id: "sku", header: t("table.sku"), cell: (r) => <SkuCell sku={r.sku} /> },
         {
             id: "status",
             header: t("table.status"),
             cell: (r) => (
-                <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{t(`stockStatus.${r.status}` as never)}</StatusBadge>
+                <DataGridCellStatus tone={STATUS_TONE[r.status] ?? "neutral"}>
+                    {t(`stockStatus.${r.status}` as never)}
+                </DataGridCellStatus>
             ),
         },
         {
             id: "stock",
             header: t("table.stock"),
-            cell: (r) => (r.stock === null ? t("stockUnknown") : num(r.stock)),
-            className: "text-end",
+            cell: (r) =>
+                r.stock === null ? (
+                    <span className="text-muted-foreground">{t("stockUnknown")}</span>
+                ) : (
+                    <DataGridCellCount value={r.stock} locale={locale} emphasis={false} />
+                ),
         },
     ];
 

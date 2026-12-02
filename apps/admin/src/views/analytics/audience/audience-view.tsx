@@ -4,10 +4,17 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import {
+    DataGridCellCount,
+    DataGridCellEntity,
+    DataGridCellMoney,
+    DataGridCellPercent,
+    TypeCircle,
+} from "#/components/ui/data-grid/cells";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { MousePointerClick, ShieldCheck, Smartphone, Target, UserCheck, Users } from "#/icons";
-import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
+import { formatNumber, formatPercent } from "#/lib/format";
 import {
     type AudiencePageRow,
     type AudienceSourceRow,
@@ -21,13 +28,14 @@ import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, SharePercentCell, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 import { BreakdownCard, DeviceSplitCard, DeviceTrendCard, SegmentsCard, translateKey, VisitorTypeCard } from "./audience-cards";
 import { displayPath, pct, percentDelta, SOURCE_ICON } from "./audience-lib";
+import { sourceIndicator } from "./source-indicator";
 import { SpeedCard } from "./vitals-card";
 
 /**
@@ -206,51 +214,50 @@ function SourcesTable() {
     const [page, setPage] = useReportPage(reportResetKey(window));
     const table = useAudienceSources(window, { page, limit: 10 });
     const error = reportQueryError(table);
-    const share = (value: number) => formatPercent(pct(value), locale, 1);
 
     const columns: TableColumn<AudienceSourceRow>[] = [
         {
             id: "source",
             header: t("sources.source"),
+            lines: 2,
+            /** A neutral type circle names the source kind; the name (500) sits over the kind, muted. */
             cell: (row) => {
-                const Icon = SOURCE_ICON[row.source];
+                const indicator = sourceIndicator(row.source);
                 const name = row.name ? translateKey(t, "sourceNames", row.name) : t("sourceNames.direct");
                 return (
-                    <span className="flex min-w-0 items-center gap-2.5">
-                        {Icon ? (
-                            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                                <Icon className="size-3.5" aria-hidden="true" />
-                            </span>
-                        ) : null}
-                        <span className="flex min-w-0 flex-col">
-                            <bdi className="truncate font-medium">{name}</bdi>
-                            <span className="truncate text-muted-foreground text-meta">
-                                {translateKey(t, "source", row.source)}
-                            </span>
-                        </span>
-                    </span>
+                    <DataGridCellEntity
+                        media={indicator ? <TypeCircle indicator={indicator} size="md" /> : undefined}
+                        name={name}
+                        secondary={translateKey(t, "source", row.source)}
+                    />
                 );
             },
         },
         {
             id: "visits",
             header: t("sources.visits"),
-            cell: (row) => formatNumber(row.sessions, locale),
-            className: "text-end tabular-nums",
+            cell: (row) => <DataGridCellCount value={row.sessions} locale={locale} />,
         },
-        { id: "share", header: t("sources.share"), cell: (row) => share(row.share), className: "text-end tabular-nums" },
-        { id: "bounce", header: t("sources.bounce"), cell: (row) => share(row.bounce_rate), className: "text-end tabular-nums" },
+        {
+            id: "share",
+            header: t("sources.share"),
+            lines: 2,
+            cell: (row) => <SharePercentCell share={row.share} locale={locale} />,
+        },
+        {
+            id: "bounce",
+            header: t("sources.bounce"),
+            cell: (row) => <DataGridCellPercent value={pct(row.bounce_rate)} locale={locale} />,
+        },
         {
             id: "orders",
             header: t("sources.orders"),
-            cell: (row) => formatNumber(row.orders, locale),
-            className: "text-end tabular-nums",
+            cell: (row) => <DataGridCellCount value={row.orders} locale={locale} emphasis={false} />,
         },
         {
             id: "conversion",
             header: t("sources.conversion"),
-            cell: (row) => share(row.conversion_rate),
-            className: "text-end font-medium tabular-nums",
+            cell: (row) => <DataGridCellPercent value={pct(row.conversion_rate)} locale={locale} />,
         },
     ];
 
@@ -278,7 +285,6 @@ function PagesTable() {
     const [page, setPage] = useReportPage(reportResetKey(window, kind));
     const table = useAudiencePages(window, kind, { page, limit: 10, orderBy: kind === "page" ? "pageviews" : "sessions" });
     const error = reportQueryError(table);
-    const share = (value: number) => formatPercent(pct(value), locale, 1);
 
     const columns: TableColumn<AudiencePageRow>[] = [
         {
@@ -293,36 +299,35 @@ function PagesTable() {
         {
             id: "visits",
             header: t("pages.visits"),
-            cell: (row) => formatNumber(row.sessions, locale),
-            className: "text-end tabular-nums",
+            cell: (row) => <DataGridCellCount value={row.sessions} locale={locale} />,
         },
         ...(kind === "page"
             ? [
                   {
                       id: "pageviews",
                       header: t("pages.pageviews"),
-                      cell: (row: AudiencePageRow) => formatNumber(row.pageviews, locale),
-                      className: "text-end tabular-nums",
+                      cell: (row: AudiencePageRow) => (
+                          <DataGridCellCount value={row.pageviews} locale={locale} emphasis={false} />
+                      ),
                   },
               ]
             : [
                   {
                       id: "bounce",
                       header: t("pages.bounce"),
-                      cell: (row: AudiencePageRow) => share(row.bounce_rate),
-                      className: "text-end tabular-nums",
+                      cell: (row: AudiencePageRow) => <DataGridCellPercent value={pct(row.bounce_rate)} locale={locale} />,
                   },
                   {
                       id: "conversion",
                       header: t("pages.conversion"),
-                      cell: (row: AudiencePageRow) => share(row.conversion_rate),
-                      className: "text-end font-medium tabular-nums",
+                      cell: (row: AudiencePageRow) => <DataGridCellPercent value={pct(row.conversion_rate)} locale={locale} />,
                   },
                   {
                       id: "revenue",
-                      header: t("audience.aov"),
-                      cell: (row: AudiencePageRow) => (row.orders > 0 ? formatMoney(row.avg_order_value, locale) : "—"),
-                      className: "whitespace-nowrap text-end tabular-nums",
+                      header: moneyHeader(t("audience.aov"), locale),
+                      /** Blank for a page that led to no order: an average of nothing is not "missing". */
+                      cell: (row: AudiencePageRow) =>
+                          row.orders > 0 ? <DataGridCellMoney value={row.avg_order_value} locale={locale} unit="header" /> : null,
                   },
               ]),
     ];

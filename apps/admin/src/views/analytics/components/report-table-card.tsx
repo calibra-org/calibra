@@ -1,5 +1,6 @@
 "use client";
 
+import { Meter } from "@base-ui/react/meter";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -7,9 +8,11 @@ import type { ReactNode } from "react";
 import { DataTable } from "#/components/DataTable";
 import { Button } from "#/components/ui/button";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
+import { DataGridCellMoney } from "#/components/ui/data-grid/cells";
+import type { DataTableRowLines } from "#/components/ui/data-grid/types";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Download } from "#/icons";
-import { formatNumber } from "#/lib/format";
+import { formatNumber, formatPercent, moneyUnit } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 import type { ReportErrorProps } from "../lib/report-query-error";
@@ -21,6 +24,8 @@ export interface TableColumn<T> {
     header: ReactNode;
     cell: (row: T, index: number) => ReactNode;
     className?: string;
+    /** `2` when the cell stacks a muted second line (a SKU, a share bar); the table's rows grow to fit. */
+    lines?: DataTableRowLines;
 }
 
 interface PaginationMeta {
@@ -138,6 +143,57 @@ export function ReportTableCard<T>({
                 )}
             </CardContent>
         </CardRoot>
+    );
+}
+
+/**
+ * A money column's header in a report table: the label with the unit named once («فروش خالص
+ * (تومان)»), so its cells render bare digits (`DataGridCellMoney unit="header"`).
+ */
+export function moneyHeader(label: string, locale: Locale): string {
+    const { label: unit } = moneyUnit(locale);
+    return unit ? `${label} (${unit})` : label;
+}
+
+/**
+ * A figure over a 4px neutral bar showing its share (Base UI `Meter`). Never toned and never violet:
+ * a share is context, not a signal.
+ */
+function ShareMeter({ share, locale, children }: { share: number; locale: Locale; children: ReactNode }) {
+    const clamped = Math.max(0, Math.min(1, share));
+    const percent = formatPercent(Math.round(clamped * 1000) / 10, locale, 1);
+    return (
+        <Meter.Root
+            value={clamped * 100}
+            min={0}
+            max={100}
+            aria-valuetext={percent}
+            title={percent}
+            className="flex min-w-0 flex-col gap-1.5"
+        >
+            {children}
+            <Meter.Track className="block h-1 w-full max-w-24 overflow-hidden rounded-full bg-muted">
+                <Meter.Indicator className="block h-full rounded-full bg-control" />
+            </Meter.Track>
+        </Meter.Root>
+    );
+}
+
+/** The net-sales column of the products and categories reports: the bare amount over its share of the window's total. */
+export function ShareCell({ value, total, locale }: { value: number; total: number; locale: Locale }) {
+    return (
+        <ShareMeter share={total > 0 ? value / total : 0} locale={locale}>
+            <DataGridCellMoney value={value} locale={locale} unit="header" />
+        </ShareMeter>
+    );
+}
+
+/** A share already expressed as a fraction (`0.42`): «۴۲٪» over the neutral bar (traffic sources). */
+export function SharePercentCell({ share, locale }: { share: number; locale: Locale }) {
+    return (
+        <ShareMeter share={share} locale={locale}>
+            <span className="text-ui tabular-nums">{formatPercent(share * 100, locale, 1)}</span>
+        </ShareMeter>
     );
 }
 

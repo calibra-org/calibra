@@ -135,13 +135,20 @@ DataGridCellPercent.displayName = "DataGridCellPercent";
 export interface DataGridCellStatusProps {
     tone: StatusTone;
     children: ReactNode;
+    /** `false`: the dotless attention pill (payment, stock, review states); the table's status column keeps the dot. */
+    dot?: boolean;
+    title?: string;
 }
 
 /**
  * Kind 5, the status pill: the §6.7 tinted dot pill (`StatusBadge`), toned through the domain's
  * `status-tone.ts`. The only dot pill in a table; other states are dotless attention pills.
  */
-export function DataGridCellStatus({ tone, children }: DataGridCellStatusProps) {
-    return <StatusBadge tone={tone}>{children}</StatusBadge>;
+export function DataGridCellStatus({ tone, children, dot = true, title }: DataGridCellStatusProps) {
+    return (
+        <StatusBadge tone={tone} dot={dot} title={title}>
+            {children}
+        </StatusBadge>
+    );
 }
 DataGridCellStatus.displayName = "DataGridCellStatus";

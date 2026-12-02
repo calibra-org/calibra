@@ -3,9 +3,18 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import type { StatusTone } from "#/components/StatusBadge";
+import {
+    DataGridCellCode,
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellId,
+    DataGridCellMoney,
+    DataGridCellStatus,
+    DataGridCellText,
+} from "#/components/ui/data-grid/cells";
 import { Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
-import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
+import { formatMoney, formatNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
@@ -13,7 +22,7 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -78,61 +87,80 @@ export function OrdersView() {
     ];
 
     const columns: TableColumn<OrdersReportRow>[] = [
-        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale), className: "whitespace-nowrap" },
+        {
+            id: "date",
+            header: t("table.date"),
+            cell: (r) => <DataGridCellDate value={r.date} locale={locale} relative={false} />,
+        },
         {
             id: "number",
             header: t("table.orderNumber"),
-            cell: (r) => `#${formatOrderNumber(r.order_number, locale)}`,
-            className: "whitespace-nowrap",
+            cell: (r) => <DataGridCellId value={r.order_number} locale={locale} href={`/orders/${r.order_id}`} />,
         },
         {
             id: "status",
             header: t("table.status"),
             cell: (r) => (
-                <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{t(`orderStatus.${r.status}` as never)}</StatusBadge>
+                <DataGridCellStatus tone={STATUS_TONE[r.status] ?? "neutral"}>
+                    {t(`orderStatus.${r.status}` as never)}
+                </DataGridCellStatus>
             ),
         },
         {
             id: "customer",
             header: t("table.customer"),
-            cell: (r) =>
-                r.customer ? (
-                    <span dir="auto" title={r.customer} className="block max-w-44 truncate [text-align:match-parent]">
-                        {r.customer}
-                    </span>
-                ) : (
-                    "—"
-                ),
+            cell: (r) => (
+                <span dir="auto" className="block max-w-44 [text-align:match-parent]">
+                    <DataGridCellText value={r.customer} />
+                </span>
+            ),
         },
-        { id: "type", header: t("table.customerType"), cell: (r) => t(`customerType.${r.customer_type}` as never) },
+        {
+            id: "type",
+            header: t("table.customerType"),
+            cell: (r) => <DataGridCellText value={t(`customerType.${r.customer_type}` as never)} />,
+        },
         {
             id: "products",
             header: t("table.products"),
+            lines: 2,
             cell: (r) => <ProductsCell products={r.products} locale={locale} />,
         },
-        { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
+        {
+            id: "items",
+            header: t("metrics.itemsSold"),
+            cell: (r) => <DataGridCellCount value={r.items_sold} locale={locale} emphasis={false} />,
+        },
         {
             id: "coupons",
             header: t("table.coupons"),
+            /** Most orders use no coupon, so the cell is blank rather than a column of dashes. */
             cell: (r) =>
-                r.coupons.length > 0 ? (
-                    <bdi dir="ltr" className="whitespace-nowrap font-mono text-meta">
-                        {r.coupons.join(", ")}
-                    </bdi>
-                ) : (
-                    "—"
+                r.coupons.length === 0 ? null : (
+                    <span className="flex min-w-0 items-center gap-1" title={r.coupons.join("، ")}>
+                        <DataGridCellCode value={r.coupons[0]} />
+                        {r.coupons.length > 1 ? (
+                            <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
+                                +{formatNumber(r.coupons.length - 1, locale)}
+                            </span>
+                        ) : null}
+                    </span>
                 ),
         },
         {
             id: "net",
-            header: t("metrics.netSales"),
+            header: moneyHeader(t("metrics.netSales"), locale),
+            /** The key figure (500); a refunded order says so in a dotless neutral pill beside it. */
             cell: (r) => (
                 <span className="inline-flex items-center gap-1.5">
-                    {money(r.net_sales)}
-                    {r.is_refunded && <StatusBadge tone="neutral">{t("table.refunded")}</StatusBadge>}
+                    <DataGridCellMoney value={r.net_sales} locale={locale} unit="header" anchor signed />
+                    {r.is_refunded ? (
+                        <DataGridCellStatus tone="neutral" dot={false}>
+                            {t("table.refunded")}
+                        </DataGridCellStatus>
+                    ) : null}
                 </span>
             ),
-            className: "text-end",
         },
     ];
 

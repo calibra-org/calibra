@@ -1,15 +1,24 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { memo } from "react";
 
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
-import { Badge } from "#/components/ui/badge";
+import type { StatusTone } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
+import {
+    DataGridCellAvatar,
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellEmpty,
+    DataGridCellEntity,
+    DataGridCellMoney,
+    DataGridCellStatus,
+    DataGridCellTags,
+    DataGridCellText,
+} from "#/components/ui/data-grid/cells";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import type { SortState } from "#/components/ui/data-grid/types";
 import {
@@ -19,22 +28,17 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ReceiptText, User } from "#/icons";
+import { ArrowUpRight, MoreHorizontal, ReceiptText, ShieldCheck, ShieldOff, User, UserCheck, UserX } from "#/icons";
 import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-display";
-import { formatCountry, formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatCountry, formatMoney } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCustomer } from "#/lib/types";
 import { localDigits } from "#/views/orders/shared/address-parts";
 
-/** Initials chip — avatar replacement until we wire real avatars from the user table. */
-/** A neutral 28px monogram; a nameless customer gets a person glyph instead of a "?". */
-function Initials({ first, last }: { first: string; last: string }) {
-    const value = `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase();
-    return (
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted font-medium text-micro text-muted-foreground">
-            {value.length > 0 ? value : <User className="size-3.5" aria-hidden="true" />}
-        </span>
-    );
+/** The customer's own full name, or `null` (the entity cell then shows the muted «بی‌نام»). */
+function customerName(c: Pick<AdminCustomer, "firstName" | "lastName">): string | null {
+    const name = [c.firstName?.trim(), c.lastName?.trim()].filter(Boolean).join(" ");
+    return name.length > 0 ? name : null;
 }
 
 interface CustomerCardProps {
@@ -53,7 +57,7 @@ export const CustomerCard = memo(function CustomerCard({ customer: c, locale, gu
     const identity = customerRecordIdentity(c);
     return (
         <Link prefetch={false} href={`/customers/${c.id}` as never} className="flex min-w-0 items-center gap-3">
-            <Initials first={c.firstName} last={c.lastName} />
+            <DataGridCellAvatar name={customerName(c)} size={7} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                     <CustomerDisplayName identity={identity} className="truncate font-medium text-ui [text-align:match-parent]" />
@@ -139,28 +143,21 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             minSize: 200,
             cell: ({ row }) => {
                 const c = row.original;
+                const contact = c.phone ? formatPhone(c.phone, locale) : c.email;
+                /** The name never falls back to the phone (CELLS.md kind 3): a nameless customer reads «بی‌نام». */
                 return (
-                    <div className="flex min-w-0 items-center gap-3">
-                        <Initials first={c.firstName} last={c.lastName} />
-                        <div className="flex min-w-0 flex-col">
-                            {/** `dir="auto"` + `text-align: match-parent` keep a Latin name or email truncating at its end, not its start. */}
-                            <Link
-                                prefetch={false}
-                                href={`/customers/${c.id}` as never}
-                                className="block truncate font-medium hover:underline [text-align:match-parent]"
-                            >
-                                <CustomerDisplayName identity={customerRecordIdentity(c)} />
-                            </Link>
-                            {c.hasAccount ? (
-                                <CustomerContact
-                                    identity={customerRecordIdentity(c)}
-                                    className="block truncate text-muted-foreground text-meta [text-align:match-parent]"
-                                />
-                            ) : (
-                                <span className="truncate text-muted-foreground text-meta">{t("guest")}</span>
-                            )}
-                        </div>
-                    </div>
+                    <DataGridCellEntity
+                        media={<DataGridCellAvatar name={customerName(c)} size={7} />}
+                        name={customerName(c)}
+                        href={`/customers/${c.id}`}
+                        secondary={
+                            contact ? (
+                                <bdi dir="ltr" className="tabular-nums [text-align:match-parent]">
+                                    {contact}
+                                </bdi>
+                            ) : undefined
+                        }
+                    />
                 );
             },
         },
@@ -169,11 +166,11 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             header: t("table.nationalId"),
             cell: ({ row }) =>
                 row.original.nationalId !== null ? (
-                    <bdi dir="ltr" className="text-meta tabular-nums">
+                    <bdi dir="ltr" className="tabular-nums">
                         {localDigits(row.original.nationalId, locale)}
                     </bdi>
                 ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <DataGridCellEmpty />
                 ),
         },
         {
@@ -182,77 +179,56 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             size: 140,
             cell: ({ row }) =>
                 row.original.phone ? (
-                    <a href={phoneHref(row.original.phone)} dir="ltr" className="text-meta tabular-nums hover:underline">
+                    <a href={phoneHref(row.original.phone)} dir="ltr" className="tabular-nums underline-offset-4 hover:underline">
                         {formatPhone(row.original.phone, locale)}
                     </a>
                 ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <DataGridCellEmpty />
                 ),
         },
         {
             id: "country",
             header: t("table.country"),
-            cell: ({ row }) => <span className="text-meta">{formatCountry(row.original.countryDefault, locale) ?? "—"}</span>,
+            cell: ({ row }) => <DataGridCellText value={formatCountry(row.original.countryDefault, locale)} />,
         },
         {
             id: "channel",
             header: t("table.channel"),
-            cell: ({ row }) => <span className="text-meta">{row.original.acquisitionChannel ?? "—"}</span>,
+            cell: ({ row }) => <DataGridCellText value={row.original.acquisitionChannel} />,
         },
         {
             id: "ordersCount",
             header: t("table.orders"),
             size: 90,
-            cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.ordersCount, locale)}</span>,
+            cell: ({ row }) => <DataGridCellCount value={row.original.ordersCount} locale={locale} emphasis={false} />,
         },
         {
             id: "totalSpent",
             header: t("table.spent"),
-            cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.totalSpent, locale)}</span>,
+            cell: ({ row }) => <DataGridCellMoney value={row.original.totalSpent} locale={locale} />,
         },
         {
             id: "aov",
             header: t("table.aov"),
-            cell: ({ row }) => formatMoney(row.original.averageOrderValue, locale),
+            cell: ({ row }) => <DataGridCellMoney value={row.original.averageOrderValue} locale={locale} />,
         },
         {
             id: "lastOrder",
             header: t("table.lastOrder"),
             size: 130,
+            /** Blank for a customer with no order yet: the orders count already reads «۰». */
             cell: ({ row }) =>
-                row.original.lastOrderAt !== null ? (
-                    <span title={formatDate(row.original.lastOrderAt, locale)} className="text-muted-foreground text-meta">
-                        {formatRelativeTime(row.original.lastOrderAt, locale)}
-                    </span>
-                ) : (
-                    <span className="text-muted-foreground">—</span>
-                ),
+                row.original.lastOrderAt === null ? null : <DataGridCellDate value={row.original.lastOrderAt} locale={locale} />,
         },
         {
             id: "createdAt",
             header: sortableHeader("created_at", t("table.createdAt")),
-            cell: ({ row }) => (
-                <span title={formatDate(row.original.createdAt, locale)} className="text-muted-foreground text-meta">
-                    {formatRelativeTime(row.original.createdAt, locale)}
-                </span>
-            ),
+            cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={locale} />,
         },
         {
             id: "tags",
             header: t("table.tags"),
-            cell: ({ row }) => {
-                const visible = row.original.tags.slice(0, 3);
-                const overflow = Math.max(0, row.original.tags.length - 3);
-                if (visible.length === 0) return <span className="text-muted-foreground">—</span>;
-                return (
-                    <div className="flex flex-wrap gap-1">
-                        {visible.map((tag) => (
-                            <Badge key={tag}>{tag}</Badge>
-                        ))}
-                        {overflow > 0 && <Badge>+{formatNumber(overflow, locale)}</Badge>}
-                    </div>
-                );
-            },
+            cell: ({ row }) => <DataGridCellTags items={row.original.tags} locale={locale} />,
         },
         {
             id: "status",
@@ -269,7 +245,11 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                           : status === "suspended"
                             ? "danger"
                             : "neutral";
-                return <StatusBadge tone={tone}>{row.original.hasAccount === false ? t("guest") : statusT(status)}</StatusBadge>;
+                return (
+                    <DataGridCellStatus tone={tone}>
+                        {row.original.hasAccount === false ? t("guest") : statusT(status)}
+                    </DataGridCellStatus>
+                );
             },
         },
         {

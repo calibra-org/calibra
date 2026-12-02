@@ -2,20 +2,28 @@
 
 import { toPersianDigits } from "@raayti/shared/digits";
 import type { Locale } from "@raayti/shared/i18n";
-import { Download, FileDown, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import type { StatusTone } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
+import {
+    DataGridCellCount,
+    DataGridCellDate,
+    DataGridCellEntity,
+    DataGridCellStatus,
+    TypeCircle,
+} from "#/components/ui/data-grid/cells";
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Download, FileDown, Plus, Trash2 } from "#/icons";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
-import { formatDateTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+
+import { PRODUCT_FILE_INDICATOR } from "../import/file-indicator";
 
 import { formatBytes } from "./format-bytes";
 
@@ -102,9 +110,6 @@ export function ExportHistory(): React.JSX.Element {
                                 <th scope="col" className="px-3 text-start font-medium first:ps-4">
                                     {t("col.rows")}
                                 </th>
-                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                    {t("col.size")}
-                                </th>
                                 <th scope="col" className="px-3 pe-4 text-end font-medium">
                                     {t("col.actions")}
                                 </th>
@@ -114,21 +119,28 @@ export function ExportHistory(): React.JSX.Element {
                             {rows.map((row) => (
                                 <tr
                                     key={row.id}
-                                    className="h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
+                                    className="h-14 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
                                 >
-                                    <td className="max-w-64 truncate ps-4 pe-3 font-medium">
-                                        <Link href={`/products/export?id=${row.id}` as never} className="hover:underline">
-                                            {row.original_filename}
-                                        </Link>
+                                    {/** The file over its size, as in the media list; the size column folds in. */}
+                                    <td className="max-w-72 ps-4 pe-3">
+                                        <DataGridCellEntity
+                                            media={<TypeCircle indicator={PRODUCT_FILE_INDICATOR.csv} size="md" />}
+                                            name={row.original_filename}
+                                            href={`/products/export?id=${row.id}`}
+                                            secondary={formatBytes(row.file_size_bytes, fmt)}
+                                        />
                                     </td>
-                                    <td className="whitespace-nowrap px-3 text-muted-foreground">
-                                        {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
+                                    <td className="whitespace-nowrap px-3">
+                                        <DataGridCellDate value={row.created_at} locale={locale} withTime />
                                     </td>
                                     <td className="px-3">
-                                        <StatusBadge tone={statusTone(row.status)}>{tDone(`headline.${row.status}`)}</StatusBadge>
+                                        <DataGridCellStatus tone={statusTone(row.status)}>
+                                            {tDone(`headline.${row.status}`)}
+                                        </DataGridCellStatus>
                                     </td>
-                                    <td className="px-3 tabular-nums">{fmt(row.processed_rows)}</td>
-                                    <td className="px-3 tabular-nums">{formatBytes(row.file_size_bytes, fmt)}</td>
+                                    <td className="px-3">
+                                        <DataGridCellCount value={row.processed_rows} locale={locale} emphasis={false} />
+                                    </td>
                                     <td className="ps-3 pe-4">
                                         <div className="flex items-center justify-end gap-0.5">
                                             {row.is_downloadable ? (

@@ -14,6 +14,7 @@ import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
+import { BooleanMark, DataGridCellCount, DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { Dialog } from "#/components/ui/dialog";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
@@ -42,8 +43,6 @@ import {
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { cn } from "#/lib/utils";
 
-import { BooleanMark } from "../table-cells";
-
 import { TAX_TABS } from "./tax-tabs";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
@@ -51,6 +50,12 @@ const NO_RATES: AdminTaxRate[] = [];
 
 /** Select sentinel for "no restriction" — Select values must be non-empty strings. */
 const ANY = "__any__";
+
+/** «۹٪» for a whole rate, «۹٫۵٪» / «۰٫۲۵٪» only when the rate has a fraction. */
+function rateDigits(rate: number): number {
+    if (Number.isInteger(rate)) return 0;
+    return Number.isInteger(rate * 10) ? 1 : 2;
+}
 
 /** Splits a comma / newline separated list into trimmed, non-empty entries. */
 function parseList(raw: string): string[] {
@@ -178,15 +183,13 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                             card: "title",
                             /** Across every class, the label sits over its class name. */
                             lines: classId === null ? 2 : 1,
+                            /** The rate is the row's anchor, so the label stays 400. */
                             cell: (row) => (
-                                <div className="flex flex-col">
-                                    <span className="font-medium">{row.label}</span>
-                                    {classId === null ? (
-                                        <span className="text-muted-foreground text-meta">
-                                            {classById.get(row.tax_class_id)?.name ?? "—"}
-                                        </span>
-                                    ) : null}
-                                </div>
+                                <DataGridCellEntity
+                                    name={row.label}
+                                    anchor={false}
+                                    secondary={classId === null ? (classById.get(row.tax_class_id)?.name ?? "—") : undefined}
+                                />
                             ),
                         },
                         { id: "country", header: cols.country, cell: (row) => countryName(row.country) },
@@ -199,14 +202,17 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                         {
                             id: "rate",
                             header: cols.rate,
-                            cell: (row) => formatPercent(row.rate, locale, 2),
-                            className: "text-end",
+                            /** «۹٪» at 600: the figure the row exists for. */
+                            cell: (row) => (
+                                <span className="font-semibold text-foreground text-ui tabular-nums">
+                                    {formatPercent(row.rate, locale, rateDigits(row.rate))}
+                                </span>
+                            ),
                         },
                         {
                             id: "priority",
                             header: cols.priority,
-                            cell: (row) => formatNumber(row.priority, locale),
-                            className: "text-end",
+                            cell: (row) => <DataGridCellCount value={row.priority} locale={locale} emphasis={false} />,
                         },
                         {
                             id: "compound",
@@ -312,10 +318,11 @@ function ListSummary({ values }: { values: string[] }) {
     if (values.length === 0) return <span className="text-muted-foreground">{t("anywhere")}</span>;
     const head = values.slice(0, 2).join("، ");
     const rest = values.length - 2;
+    /** Postcodes are machine strings: muted, LTR, tabular; the rest sit one hover away. */
     return (
-        <span className="text-ui">
-            {head}
-            {rest > 0 ? <span className="text-muted-foreground"> {t("more", { count: formatNumber(rest, locale) })}</span> : null}
+        <span className="block truncate text-muted-foreground tabular-nums" title={values.join("، ")}>
+            <bdi dir="ltr">{head}</bdi>
+            {rest > 0 ? ` ${t("more", { count: formatNumber(rest, locale) })}` : null}
         </span>
     );
 }

@@ -125,7 +125,9 @@ export function CustomersListClient() {
     const ui = useColumnState({
         id: TABLE_ID,
         defaultColumnVisibility: {
-            ...(narrow ? { lastOrder: false, phone: false } : {}),
+            ...(narrow ? { lastOrder: false } : {}),
+            /** The phone sits under the name in the customer cell. */
+            phone: false,
             nationalId: false,
             country: false,
             channel: false,

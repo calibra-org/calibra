@@ -11,7 +11,7 @@ import { ScrollArea } from "#/components/ui/scroll-area";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, RotateCcw, Upload } from "#/icons";
-import { formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { downloadOrderExport } from "#/lib/order-exports/api";
 import {
@@ -319,7 +319,11 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
                 </span>
                 {item.body !== null && <span className="line-clamp-1 text-muted-foreground text-meta">{item.body}</span>}
                 {item.created_at !== null && (
-                    <time className="text-muted-foreground text-meta" dateTime={item.created_at}>
+                    <time
+                        className="text-muted-foreground text-meta tabular-nums"
+                        dateTime={item.created_at}
+                        title={formatDateTime(item.created_at, locale)}
+                    >
                         {formatRelativeTime(item.created_at, locale)}
                     </time>
                 )}

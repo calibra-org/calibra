@@ -983,7 +983,8 @@
                 "actions": "Actions",
                 "view": "View details",
                 "download": "Download error report",
-                "rollback": "Roll back"
+                "rollback": "Roll back",
+                "result": "Result"
             },
             "stalled": "Stalled",
             "stalledAt": {
@@ -992,7 +993,13 @@
                 "running": "Stalled while running"
             },
             "stalledShort": "No progress for 15+ minutes — open it to resume.",
-            "stalledHint": "This import has made no progress for over 15 minutes. Open its details to resume or retry it."
+            "stalledHint": "This import has made no progress for over 15 minutes. Open its details to resume or retry it.",
+            "parts": {
+                "created": "{n} new",
+                "updated": "{n} updated",
+                "skipped": "{n} skipped",
+                "failed": "{n} failed"
+            }
         },
         "footerAria": "Step actions"
     },
@@ -5760,6 +5767,7 @@
         "number": "Return {number}",
         "forOrder": "Order #{number}",
         "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
+        "itemUnit": "items",
         "searchPlaceholder": "Search return or order number",
         "loading": "Loading…",
         "empty": "No requests in this status.",

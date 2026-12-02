@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
+import { DataGridCellCode, DataGridCellCount, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { Landmark, Receipt, ReceiptText, Truck } from "#/icons";
 import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { type TaxesReportRow, useSalesStats, useTaxesReportTable } from "#/lib/queries/analytics";
@@ -12,7 +13,7 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -66,12 +67,32 @@ export function TaxesView() {
     ];
 
     const columns: TableColumn<TaxesReportRow>[] = [
-        { id: "code", header: t("table.taxCode"), cell: (r) => <span className="font-medium">{r.code}</span> },
-        { id: "rate", header: t("table.rate"), cell: (r) => formatPercent(r.rate, locale), className: "text-end" },
-        { id: "orders", header: t("metrics.orders"), cell: (r) => num(r.orders), className: "text-end" },
-        { id: "total", header: t("metrics.totalTax"), cell: (r) => money(r.total_tax), className: "text-end" },
-        { id: "order", header: t("metrics.orderTax"), cell: (r) => money(r.order_tax), className: "text-end" },
-        { id: "shipping", header: t("metrics.shippingTax"), cell: (r) => money(r.shipping_tax), className: "text-end" },
+        { id: "code", header: t("table.taxCode"), cell: (r) => <DataGridCellCode value={r.code} identity /> },
+        {
+            id: "rate",
+            header: t("table.rate"),
+            cell: (r) => <span className="text-ui tabular-nums">{formatPercent(r.rate, locale)}</span>,
+        },
+        {
+            id: "orders",
+            header: t("metrics.orders"),
+            cell: (r) => <DataGridCellCount value={r.orders} locale={locale} emphasis={false} />,
+        },
+        {
+            id: "total",
+            header: moneyHeader(t("metrics.totalTax"), locale),
+            cell: (r) => <DataGridCellMoney value={r.total_tax} locale={locale} unit="header" anchor />,
+        },
+        {
+            id: "order",
+            header: moneyHeader(t("metrics.orderTax"), locale),
+            cell: (r) => <DataGridCellMoney value={r.order_tax} locale={locale} unit="header" />,
+        },
+        {
+            id: "shipping",
+            header: moneyHeader(t("metrics.shippingTax"), locale),
+            cell: (r) => <DataGridCellMoney value={r.shipping_tax} locale={locale} unit="header" />,
+        },
     ];
 
     return (

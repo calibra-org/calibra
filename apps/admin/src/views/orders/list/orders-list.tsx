@@ -131,6 +131,7 @@ const getOrderRowId = (row: AdminOrder) => String(row.id);
 export function OrdersList() {
     const t = useTranslations("Orders.list");
     const statusT = useTranslations("OrderStatus");
+    const paymentT = useTranslations("PaymentStatus");
     const locale = useLocale() as Locale;
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -152,6 +153,7 @@ export function OrdersList() {
         id: TABLE_ID,
         defaultColumnVisibility: {
             shipTo: false,
+            delivery: false,
             items: false,
             coupon: false,
             source: false,
@@ -347,9 +349,23 @@ export function OrdersList() {
                 isMarkingCompleted: (id) => markingId === id,
                 t,
                 statusT,
+                paymentT,
                 sortLabels: { asc: t("sortAsc"), desc: t("sortDesc"), hide: t("hideColumn") },
             }),
-        [locale, sort, setSort, onHideColumn, openPreview, onOpenDetail, onMarkCompleted, onRequestTrash, markingId, t, statusT],
+        [
+            locale,
+            sort,
+            setSort,
+            onHideColumn,
+            openPreview,
+            onOpenDetail,
+            onMarkCompleted,
+            onRequestTrash,
+            markingId,
+            t,
+            statusT,
+            paymentT,
+        ],
     );
 
     const columnVisibilityItems = useMemo(
@@ -635,7 +651,7 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
             className="flex w-full cursor-pointer flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <div className="flex w-full items-center justify-between">
-                <span className="font-medium text-ui">#{formatOrderNumber(order.orderNumber, locale)}</span>
+                <span className="font-semibold text-ui tabular-nums">#{formatOrderNumber(order.orderNumber, locale)}</span>
                 <span className="font-medium text-ui tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
             <div className="flex w-full min-w-0 items-center justify-between gap-2 text-meta">

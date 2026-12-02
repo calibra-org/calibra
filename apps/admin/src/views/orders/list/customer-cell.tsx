@@ -4,17 +4,15 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useCustomerDisplay } from "#/components/CustomerDisplayName";
-import { Badge } from "#/components/ui/badge";
+import { DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
 import { formatPhone, orderCustomerIdentity } from "#/lib/customer-display";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder } from "#/lib/types";
-import { cn } from "#/lib/utils";
 
 /**
- * Orders-list customer cell: the shared display name (name → recipient → phone → email →
- * «مشتری بدون نام»; «مهمان» only for a guest checkout) over a muted contact line, with a hover card
- * that adds the full contact and the link to the customer.
+ * Orders-list customer cell: the entity cell, the buyer's name (or the order's recipient) at 500 over
+ * the muted phone, with no avatar; a hover card adds the full contact and the link to the customer.
  */
 export function OrderCustomerCell({ order }: { order: AdminOrder }) {
     const t = useTranslations("Orders.list");
@@ -23,34 +21,28 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
     const display = useCustomerDisplay()(identity);
     const phone = identity.phone ? formatPhone(identity.phone, locale) : "";
     const email = identity.email ?? "";
-    /** The secondary line shows the first contact the name line isn't already showing. */
-    const secondary = [phone, email].find((value) => value.length > 0 && value !== display.text) ?? "";
-    const muted = display.source === "guest" || display.source === "unnamed";
+    /**
+     * The grid never promotes a contact to the name (CELLS.md kind 3): a nameless buyer shows the
+     * muted «بی‌نام» over the phone (else the email), and a guest checkout gets the one «مهمان» label.
+     */
+    const named = display.source === "name" || display.source === "recipient";
+    const contact = phone || email;
     return (
         <HoverCard>
             <HoverCardTrigger
                 render={
-                    <button type="button" className="flex w-full min-w-0 flex-col text-start">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                            <bdi
-                                dir={display.ltr ? "ltr" : "auto"}
-                                className={cn(
-                                    "block truncate font-medium text-ui hover:underline [text-align:match-parent]",
-                                    muted && "text-muted-foreground",
-                                )}
-                            >
-                                {display.text}
-                            </bdi>
-                            {order.isGuest && display.source !== "guest" && <Badge className="shrink-0">{t("guest")}</Badge>}
-                        </span>
-                        {secondary.length > 0 && (
-                            <bdi
-                                dir="ltr"
-                                className="block truncate text-muted-foreground text-meta tabular-nums [text-align:match-parent]"
-                            >
-                                {secondary}
-                            </bdi>
-                        )}
+                    <button type="button" className="flex w-full min-w-0 text-start">
+                        <DataGridCellEntity
+                            name={named ? display.text : null}
+                            label={order.isGuest ? t("guest") : undefined}
+                            secondary={
+                                contact.length > 0 ? (
+                                    <bdi dir="ltr" className="tabular-nums [text-align:match-parent]">
+                                        {contact}
+                                    </bdi>
+                                ) : undefined
+                            }
+                        />
                     </button>
                 }
             />

@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import type { StatusTone } from "#/components/StatusBadge";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -16,18 +16,20 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
+import { DataGridCellDate, DataGridCellEntity, DataGridCellStatus, TypeCircle } from "#/components/ui/data-grid/cells";
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
 import { Download, Eye, History as HistoryIcon, RotateCcw } from "#/icons";
-import { formatDateTime } from "#/lib/format";
+import { formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
+
+import { PRODUCT_FILE_INDICATOR } from "./file-indicator";
 
 /**
  * Import history page. Lists every CSV import the operator has run (any user — admins can see all
@@ -133,16 +135,7 @@ export function ImportHistory(): React.JSX.Element {
                                         {t("col.status")}
                                     </th>
                                     <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                        {t("col.created")}
-                                    </th>
-                                    <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                        {t("col.updated")}
-                                    </th>
-                                    <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                        {t("col.skipped")}
-                                    </th>
-                                    <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                        {t("col.failed")}
+                                        {t("col.result")}
                                     </th>
                                     <th scope="col" className="px-3 pe-4 text-end font-medium">
                                         {t("col.actions")}
@@ -153,28 +146,23 @@ export function ImportHistory(): React.JSX.Element {
                                 {rows.map((row) => (
                                     <tr
                                         key={row.id}
-                                        className="h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
+                                        className="h-14 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0 [&>td>*]:align-middle"
                                     >
-                                        <td className="max-w-64 truncate ps-4 pe-3 font-medium">
-                                            <Link
-                                                href={`/products/import?id=${row.id}` as never}
-                                                dir="auto"
-                                                className="[unicode-bidi:isolate] hover:underline"
-                                            >
-                                                {row.original_filename}
-                                            </Link>
+                                        <td className="max-w-72 ps-4 pe-3">
+                                            <DataGridCellEntity
+                                                media={<TypeCircle indicator={PRODUCT_FILE_INDICATOR.csv} size="md" />}
+                                                name={row.original_filename}
+                                                href={`/products/import?id=${row.id}`}
+                                            />
                                         </td>
-                                        <td className="whitespace-nowrap px-3 text-muted-foreground">
-                                            {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
+                                        <td className="whitespace-nowrap px-3">
+                                            <DataGridCellDate value={row.created_at} locale={locale} withTime />
                                         </td>
                                         <td className="px-3">
                                             <ImportStatus row={row} />
                                         </td>
-                                        <td className="px-3 tabular-nums">{fmt(row.created_count)}</td>
-                                        <td className="px-3 tabular-nums">{fmt(row.updated_count)}</td>
-                                        <td className="px-3 tabular-nums">{fmt(row.skipped_count)}</td>
-                                        <td className={cn("px-3 py-2 tabular-nums", row.failed_count > 0 && "text-danger")}>
-                                            {fmt(row.failed_count)}
+                                        <td className="px-3">
+                                            <ImportCounts row={row} />
                                         </td>
                                         <td className="ps-3 pe-4">
                                             <RowActions row={row} onRollback={setConfirming} />
@@ -233,14 +221,44 @@ function ImportStatus({ row }: { row: ProductImportRow }) {
     if (isStalled(row)) {
         return (
             <div className="flex flex-col items-start gap-1">
-                <Badge variant="secondary" tone="warning">
+                <DataGridCellStatus tone="warning">
                     {t(`stalledAt.${row.status as "queued" | "validating" | "running"}`)}
-                </Badge>
+                </DataGridCellStatus>
                 <span className="text-muted-foreground text-meta">{t("stalledShort")}</span>
             </div>
         );
     }
-    return <StatusBadge tone={statusTone(row.status)}>{tDone(`headline.${row.status}`)}</StatusBadge>;
+    return <DataGridCellStatus tone={statusTone(row.status)}>{tDone(`headline.${row.status}`)}</DataGridCellStatus>;
+}
+
+/**
+ * The import's outcome in one cell: «۱۲۰ جدید · ۸ به‌روز · ۲ خطا», listing only the non-zero parts.
+ * Only the failed part is toned, and only when there is one (the row's attention accent).
+ */
+function ImportCounts({ row }: { row: ProductImportRow }) {
+    const t = useTranslations("ProductsImport.history.parts");
+    const locale = useLocale() as Locale;
+    const parts = (
+        [
+            ["created", row.created_count],
+            ["updated", row.updated_count],
+            ["skipped", row.skipped_count],
+            ["failed", row.failed_count],
+        ] as const
+    ).filter(([, n]) => n > 0);
+    if (parts.length === 0) return <span className="text-muted-foreground tabular-nums">{formatNumber(0, locale)}</span>;
+    return (
+        <span className="block truncate text-foreground tabular-nums">
+            {parts.map(([key, n], index) => (
+                <span key={key}>
+                    {index > 0 ? <span className="text-muted-foreground"> · </span> : null}
+                    <span className={key === "failed" ? "font-medium text-danger" : undefined}>
+                        {t(key, { n: formatNumber(n, locale) })}
+                    </span>
+                </span>
+            ))}
+        </span>
+    );
 }
 
 interface RowActionsProps {

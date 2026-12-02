@@ -7,14 +7,13 @@ import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
-import { StatusBadge } from "#/components/StatusBadge";
 import { SHIPPING_TABS, SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
+import { DataGridCellCount, DataGridCellEntity, DataGridCellTags } from "#/components/ui/data-grid/cells";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Trash2, Truck } from "#/icons";
-import { formatNumber } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
 import { type AdminShippingZone, useDeleteShippingZone, useShippingZones } from "#/lib/queries/shipping";
@@ -91,11 +90,9 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                             id: "name",
                             header: cols.name,
                             card: "title",
+                            /** The zone's name (500) with the one neutral label on the fallback zone. */
                             cell: (row) => (
-                                <div className="flex items-center gap-2">
-                                    <span className="font-medium">{row.name}</span>
-                                    {row.is_fallback ? <StatusBadge tone="info">{t("fallback")}</StatusBadge> : null}
-                                </div>
+                                <DataGridCellEntity name={row.name} label={row.is_fallback ? t("fallback") : undefined} />
                             ),
                         },
                         {
@@ -104,31 +101,19 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                             cell: (row) => {
                                 if (row.locations.length === 0) {
                                     return (
-                                        <span className="text-muted-foreground">
+                                        <span className="truncate text-muted-foreground">
                                             {row.is_fallback ? t("noCountries") : t("noLocations")}
                                         </span>
                                     );
                                 }
-                                const labels = row.locations.map(locationLabel);
-                                const rest = labels.length - 3;
-                                return (
-                                    <span className="text-ui">
-                                        {labels.slice(0, 3).join("، ")}
-                                        {rest > 0 ? (
-                                            <span className="text-muted-foreground">
-                                                {" "}
-                                                {t("more", { count: formatNumber(rest, locale) })}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                );
+                                /** Two place chips, then «+N» whose title lists the rest. */
+                                return <DataGridCellTags items={row.locations.map(locationLabel)} locale={locale} />;
                             },
                         },
                         {
                             id: "methods",
                             header: cols.methodCount,
-                            cell: (row) => formatNumber(row.method_count ?? 0, locale),
-                            className: "text-end",
+                            cell: (row) => <DataGridCellCount value={row.method_count ?? 0} locale={locale} emphasis={false} />,
                         },
                         {
                             id: "actions",
