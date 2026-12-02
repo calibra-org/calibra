@@ -477,6 +477,8 @@
 
     --color-border-subtle: hsl(var(--border-subtle));
     --color-border: hsl(var(--border));
+    /** The modal scrim behind dialogs, sheets and the command palette (`bg-overlay`). */
+    --color-overlay: hsl(var(--overlay));
     --color-border-strong: hsl(var(--border-strong));
     --color-table-rule: hsl(var(--table-rule));
     --color-input: hsl(var(--input));
