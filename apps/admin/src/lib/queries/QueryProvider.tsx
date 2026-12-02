@@ -9,7 +9,9 @@ import {
     removeOldestQuery,
 } from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+import { useHydrated } from "#/lib/hooks/use-hydrated";
 
 import { skipUnchangedWrites } from "./persist";
 
@@ -187,25 +189,6 @@ function usePersistedCache(client: QueryClient, persister: ReturnType<typeof bui
  *
  * @see {@link https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr}
  */
-/** Never notifies: the hydrated flag below only needs its server vs client snapshot. */
-function subscribeNever(): () => void {
-    return () => undefined;
-}
-
-/**
- * `false` on the server and during hydration, `true` afterwards. The devtools are kept out of the
- * SSR tree with it: when a page opens on a `?sheets=` deep link, Base UI's modal marks every
- * sibling of the open sheet `aria-hidden` + `inert` before hydration, and the devtools container
- * then mismatches its server HTML.
- */
-function useHydrated(): boolean {
-    return useSyncExternalStore(
-        subscribeNever,
-        () => true,
-        () => false,
-    );
-}
-
 export function QueryProvider({ children }: { children: React.ReactNode }) {
     const [client] = useState(buildClient);
     const [persister] = useState(buildPersister);
