@@ -38,6 +38,15 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),
     },
+    experimental: {
+        /**
+         * Reuse a visited page's server render for 5 minutes (the default for dynamic pages is 0:
+         * every click waits on the server). The pages render only their shell; data comes from
+         * TanStack Query, which keeps its own freshness. A 401 on a reused page sends the browser
+         * to `/login` (`QueryProvider`), since no server render runs to bounce it.
+         */
+        staleTimes: { dynamic: 300, static: 300 },
+    },
 };
 
 export default withNextIntl(nextConfig);

@@ -4,8 +4,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { IntentLink } from "#/components/IntentLink";
 import { Layers, LayoutDashboard, PanelLeft, Receipt, Server, Settings2, Store, Zap } from "#/icons";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 const NAV = [
@@ -45,7 +46,7 @@ export function SidebarNav({
             {NAV.map(({ href, key, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
                 return (
-                    <Link
+                    <IntentLink
                         onClick={onNavigate}
                         key={key}
                         href={href}
@@ -69,7 +70,7 @@ export function SidebarNav({
                         ) : null}
                         <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-link")} aria-hidden="true" />
                         {!collapsed ? <span className="relative z-10 truncate">{t(key)}</span> : null}
-                    </Link>
+                    </IntentLink>
                 );
             })}
         </nav>

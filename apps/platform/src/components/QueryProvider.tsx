@@ -1,6 +1,6 @@
 "use client";
 
-import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -29,11 +29,26 @@ declare module "@tanstack/react-query" {
  * unless the mutation opts out with `meta.inlineErrors`. `meta.successMessage` gives non-navigating
  * actions a success toast without per-call-site wiring.
  */
+/**
+ * A query that comes back 401 means the session is gone. A page reused from the router cache
+ * (`staleTimes`) never renders on the server, so nothing else would bounce the operator to the
+ * sign-in page: do it here, once, with a full load so no state of the old session survives.
+ */
+let signingOut = false;
+function redirectOnUnauthorized(error: unknown): void {
+    if (signingOut || typeof window === "undefined") return;
+    if (!(error instanceof ApiError) || error.status !== 401) return;
+    signingOut = true;
+    const prefix = document.documentElement.lang === "en" ? "/en" : "";
+    window.location.assign(`${prefix}/login`);
+}
+
 export function QueryProvider({ children }: { children: ReactNode }) {
     const tc = useTranslations("Common");
     const [client] = useState(
         () =>
             new QueryClient({
+                queryCache: new QueryCache({ onError: redirectOnUnauthorized }),
                 mutationCache: new MutationCache({
                     onError: (error, _vars, _ctx, mutation) => {
                         if (mutation.meta?.inlineErrors) return;
