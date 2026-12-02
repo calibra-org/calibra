@@ -1,0 +1,19 @@
+operationId: adminReviewsCounts
+summary: Review counts per status (admin)
+description: >
+    How many reviews each status tab holds, in one grouped query. Replaces one `?limit=1` list
+    request per tab.
+tags: [Admin / Catalog / Reviews]
+
+responses:
+    "200":
+        description: Counts per status.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReviewCounts.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

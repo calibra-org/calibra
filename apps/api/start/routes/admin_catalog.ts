@@ -99,6 +99,7 @@ router
         router.delete("/tax-classes/:id", [AdminTaxClassesController, "destroy"]).as("admin.taxClasses.destroy");
 
         router.get("/reviews", [AdminReviewsController, "index"]).as("admin.reviews.index");
+        router.get("/reviews/counts", [AdminReviewsController, "counts"]).as("admin.reviews.counts");
         router.patch("/reviews/:id", [AdminReviewsController, "update"]).as("admin.reviews.update");
         router.delete("/reviews/:id", [AdminReviewsController, "destroy"]).as("admin.reviews.destroy");
     })

@@ -1,0 +1,21 @@
+title: AdminReviewProduct
+description: >
+    What the admin's review list shows about a review's product: its name and slug in each locale
+    and its first image's thumbnail. Soft-deleted products keep their names.
+type: object
+properties:
+    id: { type: integer }
+    translations:
+        type: array
+        description: One entry per locale the product has a translation in.
+        items:
+            type: object
+            properties:
+                locale: { type: string }
+                name: { type: string }
+                slug: { type: string }
+            required: [locale, name, slug]
+    image_url:
+        type: [string, "null"]
+        description: Thumbnail of the product's first image, or `null` when it has none.
+required: [id, translations, image_url]
