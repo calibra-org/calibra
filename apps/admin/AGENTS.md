@@ -26,7 +26,7 @@ apps/admin/
 │   │       └── not-found.tsx
 │   ├── components/
 │   │   ├── ui/                       # shadcn primitives (button, card, badge, input, table, …)
-│   │   ├── Sidebar.tsx               # icon nav, group highlights
+│   │   ├── Sidebar.tsx               # nav tree + collapsible groups (model in nav/nav-config.ts, spec §6.11)
 │   │   ├── Topbar.tsx                # search · View shop + Customize · bell · account menu
 │   │   ├── AccountMenu.tsx           # avatar menu: who/shop, profile, language, theme, sign out
 │   │   ├── LocaleSwitch.tsx          # fa ↔ en toggle (signed-out pages only)

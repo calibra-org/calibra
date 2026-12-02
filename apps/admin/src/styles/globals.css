@@ -11,6 +11,11 @@
  * admin while looking fine in platform (which already pins this). Mirror of `apps/platform`.
  */
 @source "../../../../packages/panel-kit/src/**/*.{ts,tsx}";
+/**
+ * Docs are prose, not markup: the design-system spec quotes class names as examples (`bg-[url(...)]`
+ * among them), and scanning it emits CSS that breaks the build.
+ */
+@source not "../../docs";
 
 /**
  * Dark mode is either the explicit `.dark` class on `<html>` or, while the operator's preference is
@@ -293,6 +298,8 @@
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: var(--color-gray-150);
     --sidebar-accent-foreground: var(--foreground-heading);
+    /** Count-chip fill on the sidebar (spec §2.4.6): N6. */
+    --sidebar-chip: 250 16% 87.6%;
     --sidebar-border: var(--color-gray-200);
     --sidebar-ring: var(--color-brand-500);
 }
@@ -399,6 +406,8 @@
         --sidebar-primary-foreground: 0 0% 100%;
         --sidebar-accent: var(--color-gray-150);
         --sidebar-accent-foreground: var(--foreground-heading);
+        /** Count-chip fill on the sidebar (spec §2.4.6): N6. */
+        --sidebar-chip: 250 10% 21%;
         --sidebar-border: 246 12% 13%;
         --sidebar-ring: var(--color-brand-500);
     }
@@ -469,6 +478,7 @@
     --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
     --color-sidebar-accent: hsl(var(--sidebar-accent));
     --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+    --color-sidebar-chip: hsl(var(--sidebar-chip));
     --color-sidebar-border: hsl(var(--sidebar-border));
     --color-sidebar-ring: hsl(var(--sidebar-ring));
 }

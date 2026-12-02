@@ -30,7 +30,7 @@ export type OrderCountsMap = {
     trashed: number;
 } & Record<OrderStatus, number>;
 
-interface OrderCountsEnvelope {
+export interface OrderCountsEnvelope {
     data: OrderCountsMap;
 }
 
@@ -153,14 +153,22 @@ export function useOrdersList(params: OrdersListParams = {}) {
 }
 
 /**
+ * The `GET orders/counts` key and fetcher, shared by the list's tab strip and the sidebar's count
+ * chip so both read one cache entry. Each observer picks its own refresh cadence.
+ */
+export const orderCountsQuery = {
+    queryKey: ["admin", "orders", "counts"] as const,
+    queryFn: () => apiGet<OrderCountsEnvelope>("orders/counts", { locale: "fa" }),
+};
+
+/**
  * Tab-strip count source — single endpoint hit returning a `{ status: count }` map. Refetched on
  * an aggressive interval (15 s) so a status flip in another tab is visible without a manual
  * refresh; the API caches for 10 s so the load is bounded regardless of how many admins are open.
  */
 export function useOrderCounts() {
     return useQuery<OrderCountsEnvelope, Error, OrderCountsMap>({
-        queryKey: ["admin", "orders", "counts"],
-        queryFn: () => apiGet<OrderCountsEnvelope>("orders/counts", { locale: "fa" }),
+        ...orderCountsQuery,
         select: (payload) => payload.data,
         refetchInterval: 15_000,
         staleTime: 10_000,

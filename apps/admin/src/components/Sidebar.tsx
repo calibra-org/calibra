@@ -1,129 +1,63 @@
 "use client";
 
 import { Collapsible } from "@base-ui/react/collapsible";
-import { useTranslations } from "next-intl";
-import { type ComponentType, type SVGProps, useState } from "react";
+import type { Locale } from "@raayti/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useRef } from "react";
 
-import { isSettingsPath } from "#/components/SettingsNav";
-import { ScrollArea } from "#/components/ui/scroll-area";
+import { useNavCollapse } from "#/components/nav/nav-collapse-provider";
 import {
-    BadgePercent,
-    BarChart3,
-    Box,
-    ChevronDown,
-    FileText,
-    Boxes,
-    ImageIcon,
-    Layers,
-    LayoutDashboard,
-    ListTree,
-    MousePointerClick,
-    Package,
-    ReceiptText,
-    Ribbon,
-    RotateCcw,
-    Settings,
-    Sparkles,
-    Star,
-    Timer,
-    Tags as TagsIcon,
-    TrendingUp,
-    Users,
-    Wallet,
-} from "#/icons";
+    activeNavId,
+    NAV_FOOTER,
+    NAV_GROUPS,
+    NAV_TOP,
+    type NavCountKey,
+    type NavGroup,
+    type NavLabelKey,
+    type NavLink,
+    type NavTopLink,
+} from "#/components/nav/nav-config";
+import { navCountLabel, useNavCounts } from "#/components/nav/use-nav-counts";
+import { ScrollArea } from "#/components/ui/scroll-area";
+import { Box, ChevronDown } from "#/icons";
+import { formatNumber } from "#/lib/format";
 import { Link, useLinkStatus, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
-export interface NavItem {
-    href: string;
-    labelKey: string;
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
+/**
+ * The sidebar (spec §6.11): two links, four collapsible groups and Settings pinned in the footer.
+ * Icons sit on level-1 rows only; sub-items hang off a 1px tree guide under their group's icon.
+ * Exactly one link is active per route (`activeNavId`, the longest matching prefix). It wears a raised
+ * neutral pill, and violet appears only on its icon (or, for a sub-item, its segment of the guide).
+ */
+
+type CountMap = Partial<Record<NavCountKey, number>>;
+
+/** Shared row box: level-1 rows, sub-items and group triggers all keep one height, weight and focus ring. */
+const ROW_BASE = cn(
+    "group/row relative isolate flex h-7 w-full min-w-0 items-center gap-2 rounded-md font-medium text-ui outline-none pointer-coarse:h-9",
+    "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
+    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2",
+);
+/** The raised neutral pill: the active link, and a closed group that holds it. */
+const ROW_ACTIVE = "bg-sidebar-accent text-sidebar-accent-foreground shadow-xs";
+/** Rest and hover for any row that is not active. */
+const ROW_IDLE = "text-sidebar-foreground hover:bg-accent hover:text-foreground active:bg-pressed";
+const ICON_BASE = "size-4 shrink-0 stroke-[1.75]";
+const ICON_IDLE = "text-faint group-hover/row:text-muted-foreground";
+
+/** Translator for the `Nav` namespace, typed loosely because the message catalogs are untyped JSON. */
+type NavTranslator = (key: string, values?: Record<string, string | number>) => string;
+
+function useNavT(): NavTranslator {
+    return useTranslations("Nav") as unknown as NavTranslator;
 }
 
-export interface NavGroup {
-    titleKey: "overview" | "catalog" | "sales" | "marketing" | "onlineStore" | "analytics" | "customersSection" | "configuration";
-    items: NavItem[];
+function label(navT: NavTranslator, key: NavLabelKey): string {
+    return navT(key);
 }
 
-/** Every nav destination, grouped. Exported for the command palette's "go to" rows. */
-export const NAV_GROUPS: NavGroup[] = [
-    {
-        titleKey: "overview",
-        items: [{ href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard }],
-    },
-    {
-        titleKey: "catalog",
-        items: [
-            { href: "/products", labelKey: "products", icon: Package },
-            { href: "/products/categories", labelKey: "categories", icon: ListTree },
-            { href: "/products/tags", labelKey: "tags", icon: TagsIcon },
-            { href: "/products/brands", labelKey: "brands", icon: Ribbon },
-            { href: "/products/attributes", labelKey: "attributes", icon: Sparkles },
-            { href: "/products/reviews", labelKey: "reviews", icon: Star },
-            { href: "/media", labelKey: "media", icon: ImageIcon },
-        ],
-    },
-    {
-        titleKey: "sales",
-        items: [
-            { href: "/orders", labelKey: "orders", icon: ReceiptText },
-            { href: "/returns", labelKey: "returns", icon: RotateCcw },
-            { href: "/coupons", labelKey: "coupons", icon: BadgePercent },
-        ],
-    },
-    {
-        titleKey: "marketing",
-        items: [
-            { href: "/marketing/deals", labelKey: "deals", icon: Timer },
-            { href: "/marketing/collections", labelKey: "collections", icon: Layers },
-        ],
-    },
-    {
-        titleKey: "onlineStore",
-        items: [{ href: "/pages", labelKey: "pages", icon: FileText }],
-    },
-    {
-        titleKey: "analytics",
-        items: [
-            { href: "/analytics", labelKey: "analyticsOverview", icon: BarChart3 },
-            { href: "/analytics/audience", labelKey: "analyticsAudience", icon: MousePointerClick },
-            { href: "/analytics/revenue", labelKey: "analyticsRevenue", icon: TrendingUp },
-            { href: "/analytics/orders", labelKey: "analyticsOrders", icon: ReceiptText },
-            { href: "/analytics/products", labelKey: "analyticsProducts", icon: Package },
-            { href: "/analytics/categories", labelKey: "analyticsCategories", icon: ListTree },
-            { href: "/analytics/coupons", labelKey: "analyticsCoupons", icon: BadgePercent },
-            { href: "/analytics/taxes", labelKey: "analyticsTaxes", icon: Wallet },
-            { href: "/analytics/stock", labelKey: "analyticsStock", icon: Boxes },
-        ],
-    },
-    {
-        titleKey: "customersSection",
-        items: [{ href: "/customers", labelKey: "customers", icon: Users }],
-    },
-    {
-        titleKey: "configuration",
-        items: [{ href: "/settings/general", labelKey: "settings", icon: Settings }],
-    },
-];
-
-/** Matches a nav item against the current path, with a special case for `/products` so the parent
- * stays highlighted on detail and new-product routes but not on the catalog sub-sections that
- * have their own entry (categories / tags / brands / attributes / reviews). */
-function isActive(pathname: string, href: string): boolean {
-    if (href === "/products") {
-        if (pathname === "/products") return true;
-        if (pathname === "/products/new") return true;
-        return /^\/products\/\d+(?:\/|$)/.test(pathname);
-    }
-    /** Settings links straight to the General tab; keep the parent active across every settings-rail section. */
-    if (href === "/settings/general") return isSettingsPath(pathname);
-    /** Analytics overview is the section root — only active on the exact path so it doesn't stay lit
-     * on every `/analytics/<report>` sub-page (each has its own nav entry). */
-    if (href === "/analytics") return pathname === "/analytics";
-    return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/** The 24px Raayti-purple mark tile + shop name that heads the rail (and the mobile nav sheet). */
+/** The 24px Raayti-purple mark tile and the shop name that head the sidebar (and the mobile drawer). */
 export function SidebarBrand() {
     const siteT = useTranslations("Site");
     return (
@@ -132,118 +66,221 @@ export function SidebarBrand() {
             <div className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
                 <Box className="size-3.5" aria-hidden="true" />
             </div>
-            <span className="truncate font-semibold text-foreground-heading text-ui">{siteT("name")}</span>
+            <span className="truncate font-semibold text-foreground text-ui">{siteT("name")}</span>
         </div>
     );
 }
 
-/** The group whose links live in the rail's pinned footer instead of the scrolling nav. */
-const FOOTER_GROUP: NavGroup["titleKey"] = "configuration";
-/** Groups that render as a disclosure, collapsed unless the current route is inside them. */
-const COLLAPSIBLE_GROUPS: ReadonlySet<NavGroup["titleKey"]> = new Set(["analytics"]);
-
 interface SidebarNavProps {
-    /** Fired after a link is activated — the mobile nav sheet closes itself through this. */
+    /** Fired after a link is activated: the mobile drawer closes itself through this. A group toggle never fires it. */
     onNavigate?: () => void;
+    /** Scroll the active link into view on mount (the mobile drawer, which opens scrolled to the top). */
+    revealActive?: boolean;
 }
 
 /**
- * The grouped nav links, shared by the desktop rail and the mobile nav sheet (spec §4.4): quiet 28px
- * items, small muted icons, a neutral active state (never violet, never bold), Analytics folded into a
- * disclosure, and Settings in the pinned {@link SidebarFooterNav}.
+ * The tree, shared by the desktop sidebar and the mobile drawer: the top links, then the four groups.
+ * Settings is not here; it lives in the pinned {@link SidebarFooterNav}.
  */
-export function SidebarNav({ onNavigate }: SidebarNavProps) {
-    const navT = useTranslations("Nav");
+export function SidebarNav({ onNavigate, revealActive = false }: SidebarNavProps) {
+    const navT = useNavT();
     const pathname = usePathname();
+    const activeId = activeNavId(pathname);
+    const counts = useNavCounts();
+    const navRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!revealActive) return;
+        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    }, [revealActive]);
 
     return (
-        <nav aria-label={navT("main")} className="flex flex-col gap-4 px-2 py-3">
-            {NAV_GROUPS.filter((group) => group.titleKey !== FOOTER_GROUP).map((group) =>
-                COLLAPSIBLE_GROUPS.has(group.titleKey) ? (
-                    <CollapsibleNavGroup key={group.titleKey} group={group} pathname={pathname} onNavigate={onNavigate} />
-                ) : (
-                    <div key={group.titleKey} className="flex flex-col gap-px">
-                        <div className="flex h-6 items-center px-2 font-medium text-meta text-muted-foreground">
-                            {navT(group.titleKey)}
-                        </div>
-                        <NavLinks items={group.items} pathname={pathname} onNavigate={onNavigate} />
-                    </div>
-                ),
-            )}
+        <nav ref={navRef} aria-label={navT("main")} className="px-2 py-3">
+            <ul className="flex flex-col">
+                {NAV_TOP.map((link, index) => (
+                    <li key={link.id} className={index > 0 ? "mt-px" : undefined}>
+                        <TopLinkRow link={link} active={link.id === activeId} onNavigate={onNavigate} />
+                    </li>
+                ))}
+                {NAV_GROUPS.map((group) => (
+                    <li key={group.id} className="mt-1.5">
+                        <NavGroupBlock group={group} activeId={activeId} counts={counts} onNavigate={onNavigate} />
+                    </li>
+                ))}
+            </ul>
         </nav>
     );
 }
 
-/** The rail's pinned footer: the Settings entry, the same item style, under a hairline. */
-export function SidebarFooterNav({ onNavigate }: SidebarNavProps) {
+/** The pinned footer: Settings in level-1 anatomy, under the shell line. */
+export function SidebarFooterNav({ onNavigate }: Pick<SidebarNavProps, "onNavigate">) {
     const pathname = usePathname();
-    const group = NAV_GROUPS.find((candidate) => candidate.titleKey === FOOTER_GROUP);
-    if (group === undefined) return null;
+    const activeId = activeNavId(pathname);
     return (
-        <div className="flex shrink-0 flex-col gap-px border-sidebar-border border-t px-2 py-2">
-            <NavLinks items={group.items} pathname={pathname} onNavigate={onNavigate} />
+        <div className="shrink-0 border-sidebar-border border-t px-2 py-2">
+            <ul className="flex flex-col gap-px">
+                {NAV_FOOTER.map((link) => (
+                    <li key={link.id}>
+                        <TopLinkRow link={link} active={link.id === activeId} onNavigate={onNavigate} />
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
 
-function CollapsibleNavGroup({ group, pathname, onNavigate }: { group: NavGroup; pathname: string } & SidebarNavProps) {
-    const navT = useTranslations("Nav");
-    const inside = group.items.some((item) => isActive(pathname, item.href));
-    const [open, setOpen] = useState(inside);
-    /** Opening a route inside the group (a link, the palette, the back button) unfolds it; leaving never folds it. */
-    const [lastInside, setLastInside] = useState(inside);
-    if (inside !== lastInside) {
-        setLastInside(inside);
-        if (inside) setOpen(true);
-    }
+function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: boolean; onNavigate?: () => void }) {
+    const navT = useNavT();
+    const Icon = link.icon;
     return (
-        <Collapsible.Root open={open} onOpenChange={setOpen} className="flex flex-col gap-px">
-            <Collapsible.Trigger className="group/disclosure flex h-6 items-center gap-1 rounded-md px-2 text-start font-medium text-meta text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground hover:duration-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
-                {navT(group.titleKey)}
-                <ChevronDown
-                    className="size-3 transition-transform duration-150 group-data-[panel-open]/disclosure:rotate-0 not-group-data-[panel-open]/disclosure:-rotate-90 rtl:not-group-data-[panel-open]/disclosure:rotate-90 motion-reduce:transition-none"
+        <Link
+            href={link.href as never}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(ROW_BASE, "px-2", active ? ROW_ACTIVE : ROW_IDLE)}
+        >
+            {!active && <PendingHighlight />}
+            <Icon className={cn(ICON_BASE, active ? "text-link" : ICON_IDLE)} aria-hidden="true" />
+            <span className="truncate">{label(navT, link.labelKey)}</span>
+        </Link>
+    );
+}
+
+/**
+ * One group (spec §6.11.3): a Base UI Collapsible whose whole level-1 row is the trigger. Every group
+ * behaves the same: open by default, auto-opened by a route inside it, the user's toggles saved. A
+ * closed group that holds the active page wears the active pill; one hiding a pending count shows a
+ * dot. The panel stays in the DOM (`hiddenUntilFound`) so find-in-page opens it, and its height eases
+ * over 150ms (instant under reduced motion).
+ */
+function NavGroupBlock({
+    group,
+    activeId,
+    counts,
+    onNavigate,
+}: {
+    group: NavGroup;
+    activeId: string | undefined;
+    counts: CountMap;
+    onNavigate?: () => void;
+}) {
+    const navT = useNavT();
+    const { isOpen, setOpen } = useNavCollapse();
+    const open = isOpen(group.id);
+    const holdsActive = group.children.some((child) => child.id === activeId);
+    const pending = group.children.some((child) => child.count !== undefined && (counts[child.count] ?? 0) > 0);
+    const Icon = group.icon;
+
+    return (
+        <Collapsible.Root open={open} onOpenChange={(next) => setOpen(group.id, next)}>
+            <Collapsible.Trigger
+                data-nav-group={group.id}
+                data-active={!open && holdsActive ? "" : undefined}
+                className={cn(
+                    ROW_BASE,
+                    "cursor-pointer px-2 text-start",
+                    !open && holdsActive ? ROW_ACTIVE : ROW_IDLE,
+                    open && holdsActive && "text-foreground",
+                )}
+            >
+                <Icon
+                    className={cn(
+                        ICON_BASE,
+                        !open && holdsActive ? "text-link" : open && holdsActive ? "text-muted-foreground" : ICON_IDLE,
+                    )}
                     aria-hidden="true"
                 />
+                <span className="min-w-0 flex-1 truncate">{label(navT, group.labelKey)}</span>
+                {!open && pending ? (
+                    <>
+                        <span aria-hidden="true" data-nav-pending-dot="" className="size-1.5 shrink-0 rounded-full bg-primary" />
+                        <span className="sr-only">{navT("pendingInGroup")}</span>
+                    </>
+                ) : null}
+                <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                        "size-3.5 shrink-0 text-faint transition-transform duration-150 group-hover/row:text-muted-foreground motion-reduce:transition-none",
+                        !open && "-rotate-90 rtl:rotate-90",
+                    )}
+                />
             </Collapsible.Trigger>
-            <Collapsible.Panel className="flex flex-col gap-px">
-                <NavLinks items={group.items} pathname={pathname} onNavigate={onNavigate} />
+            <Collapsible.Panel
+                hiddenUntilFound
+                className={cn(
+                    "relative h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-150 ease-out motion-reduce:transition-none",
+                    "data-[ending-style]:h-0 data-[starting-style]:h-0 [&[hidden]]:transition-none",
+                    "before:pointer-events-none before:absolute before:inset-y-1 before:start-[15px] before:w-px before:bg-sidebar-border",
+                )}
+            >
+                <ul className="flex flex-col gap-px pt-px">
+                    {group.children.map((child) => (
+                        <li key={child.id} className="relative">
+                            <SubItemRow
+                                link={child}
+                                active={child.id === activeId}
+                                count={child.count === undefined ? undefined : counts[child.count]}
+                                onNavigate={onNavigate}
+                            />
+                        </li>
+                    ))}
+                </ul>
             </Collapsible.Panel>
         </Collapsible.Root>
     );
 }
 
-function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string } & SidebarNavProps) {
-    const navT = useTranslations("Nav");
-    return items.map(({ href, labelKey, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
+function SubItemRow({
+    link,
+    active,
+    count,
+    onNavigate,
+}: {
+    link: NavLink;
+    active: boolean;
+    count: number | undefined;
+    onNavigate?: () => void;
+}) {
+    const navT = useNavT();
+    const locale = useLocale() as Locale;
+    const chip = navCountLabel(count, (value) => formatNumber(value, locale));
+    return (
+        <>
+            {active ? (
+                <span
+                    aria-hidden="true"
+                    data-nav-guide-active=""
+                    className="pointer-events-none absolute inset-y-1 start-[14px] w-0.5 rounded-full bg-link"
+                />
+            ) : null}
             <Link
-                key={href}
-                /** next-intl `Link` accepts `string` when typed pathnames aren't configured (the default here). */
-                href={href as never}
+                href={link.href as never}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                    "group/nav relative isolate flex h-7 items-center gap-2 rounded-md px-2 font-medium text-ui outline-none pointer-coarse:h-9",
-                    "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
-                    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2",
-                    active
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-                )}
+                className={cn(ROW_BASE, "ms-6 w-auto ps-2 pe-2", active ? ROW_ACTIVE : ROW_IDLE)}
             >
                 {!active && <PendingHighlight />}
-                <Icon
-                    className={cn(
-                        "size-4 shrink-0 stroke-[1.75]",
-                        active ? "text-foreground" : "text-muted-foreground group-hover/nav:text-foreground",
-                    )}
-                    aria-hidden="true"
-                />
-                <span className="truncate">{navT(labelKey as Parameters<typeof navT>[0])}</span>
+                <span className="min-w-0 flex-1 truncate">{label(navT, link.labelKey)}</span>
+                {chip !== null && link.count !== undefined ? (
+                    <CountChip text={chip} srText={navT(`counts.${link.count}`, { count: chip })} />
+                ) : null}
             </Link>
-        );
-    });
+        </>
+    );
+}
+
+function CountChip({ text, srText }: { text: string; srText: ReactNode }) {
+    return (
+        <>
+            <span
+                aria-hidden="true"
+                className="ms-auto inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-sm bg-sidebar-chip px-1 font-medium text-micro text-sidebar-accent-foreground tabular-nums"
+            >
+                {text}
+            </span>
+            <span className="sr-only">{srText}</span>
+        </>
+    );
 }
 
 /**
@@ -271,10 +308,8 @@ export function Sidebar() {
             </div>
 
             {/**
-             * The rail outgrew the viewport, so it needs its own scroll container rather than pushing
-             * the shell taller. `min-h-0` is what lets this flex child shrink below its content height
-             * — without it the nav keeps its intrinsic size and nothing ever overflows. `<ScrollArea>`
-             * over a bare `overflow-y-auto` for the slim auto-hiding bar. Settings stays pinned below it.
+             * `min-h-0` lets this flex child shrink below its content height so a short viewport scrolls
+             * the nav instead of pushing the shell taller. Settings stays pinned below it.
              */}
             <ScrollArea className="min-h-0 flex-1">
                 <SidebarNav />

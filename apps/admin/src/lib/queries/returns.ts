@@ -46,10 +46,15 @@ export function useReturnsList(params: ReturnsListParams) {
     });
 }
 
+/** The `GET returns/counts` key and fetcher, shared by the returns tab strip and the sidebar's count chip. */
+export const returnCountsQuery = {
+    queryKey: ["admin", "returns", "counts"] as const,
+    queryFn: () => apiGet<{ data: AdminReturnCounts }>("returns/counts", { locale: "fa" }),
+};
+
 export function useReturnCounts() {
     return useQuery<{ data: AdminReturnCounts }, Error, AdminReturnCounts>({
-        queryKey: ["admin", "returns", "counts"],
-        queryFn: () => apiGet<{ data: AdminReturnCounts }>("returns/counts", { locale: "fa" }),
+        ...returnCountsQuery,
         select: (payload) => payload.data,
         staleTime: 10_000,
     });

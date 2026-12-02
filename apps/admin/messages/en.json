@@ -60,11 +60,8 @@
     },
     "Nav": {
         "main": "Main navigation",
-        "overview": "Overview",
         "catalog": "Catalog",
         "sales": "Sales",
-        "customersSection": "Customers",
-        "configuration": "Configuration",
         "dashboard": "Dashboard",
         "products": "Products",
         "categories": "Categories",
@@ -95,7 +92,23 @@
         "deals": "Deals",
         "collections": "Collections",
         "onlineStore": "Online store",
-        "pages": "Pages"
+        "pages": "Pages",
+        "design": "Shop design",
+        "reportOrders": "Orders",
+        "reportProducts": "Products",
+        "reportCategories": "Categories",
+        "reportCoupons": "Coupons",
+        "reportTaxes": "Taxes",
+        "reportStock": "Stock",
+        "reports": "Reports",
+        "pendingInGroup": "Items need attention",
+        "collapseRail": "Collapse menu",
+        "expandRail": "Expand menu",
+        "counts": {
+            "ordersProcessing": "{count} orders processing",
+            "returnsRequested": "{count} return requests",
+            "reviewsPending": "{count} reviews awaiting moderation"
+        }
     },
     "Topbar": {
         "search": "Search…",
