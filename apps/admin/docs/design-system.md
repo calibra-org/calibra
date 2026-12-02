@@ -25,7 +25,7 @@ This spec sets the visual language of the shop-owner admin (`apps/admin`). The p
 
 ## 1. Principles
 
-1. **Calm.** Colour means something. The brand violet marks the one action you came to take, checked controls, the current selection, focus, links and the first chart series. Everything else comes from one cool grey scale. No rainbow icon chips, outlined or saturated status pills, or loud chart blocks.
+1. **Calm.** Colour means something. The brand violet marks the one action you came to take, checked controls, the current selection, focus, links and the first chart series. Everything else comes from one cool grey scale. No rainbow icon chips, outlined or saturated status pills, or loud chart blocks. (The one tinted icon is a table's type indicator, rationed by §6.3.1: at most two toned types per domain, info or success only.)
 2. **Dense, not cramped.** The admin is a tool the owner uses all day. Use 32px controls, 44px rows (56px when a table holds two-line cells), 13px UI text and a 4px spacing grid. Smaller chrome makes room for data. Persian text stays readable through generous line heights, never by tracking or weight tricks.
 3. **Premium through restraint, not faintness.**
    - A near-white canvas and white cards; the frame (sidebar, top bar) is the canvas itself.
@@ -417,7 +417,7 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 | Cell padding | `px-3`. The first cell in reading order gets `ps-4`, the last `pe-4`. |
 | Separators | `border-b border-border-subtle` between rows, none after the last row, no zebra striping |
 | Hover / selected | Hover: `bg-accent`. Selected: `bg-selected`, and `bg-selected-hover` under the pointer. **No ring or border on a selected row.** |
-| Thumbnails | 28px (`size-7 rounded-md`) at cozy, 32px at comfortable |
+| Thumbnails | 28px (`size-7 rounded-md`) in one-line tables, 32px (`size-8`) in two-line tables, 40px only in detail-page item tables; always on a `bg-inset ring-1 ring-border-subtle` tile with `object-contain` (photos `object-cover`). Avatars 24px one-line, 28px two-line, one initial (§6.3.1). |
 | Sort affordance | The sort icon shows only on the sorted column and on header hover. Not on every column. |
 | Row actions | Hidden until row hover or focus-within (`opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100`): ghost `icon-xs` buttons plus one `…` menu. Keyboard and touch still reach them (focus-within and `pointer-coarse:opacity-100`). |
 | Count cells | Plain `tabular-nums` text, **not pills** |
@@ -513,6 +513,33 @@ See §4.5.
 
 ### 6.3 Tables and the data-grid
 See §4.6. In short: 44px rows (56px for two-line tables), hairlines, actions on hover, no pills for numbers, no violet links in every row.
+
+#### 6.3.1 Cell vocabulary (2026-12-02)
+
+The owner found the v1 grids "soul-less": every cell had the same weight, every category was a grey chip, and the only colour was a green status repeated on every row. Every table column now renders exactly one of twelve cell kinds. The kinds, their exact classes, the fixed type maps and the plan for each grid live in [`data-grid/CELLS.md`](../src/components/ui/data-grid/CELLS.md#cell-vocabulary-grid-soul-2026-12-02). The kinds are:
+
+- identifier (600, optional copy on hover)
+- mono code chip (Latin only)
+- entity: a thumbnail or one-initial avatar, then a name at 500 over a muted secondary line
+- **type indicator**: a 20–24px circle with a per-type glyph, neutral by default, `bg-{info|success}-subtle text-{tone}` only when the type changes how the row reads (coupon «درصدی» is info, free shipping is success)
+- status pill (§6.7)
+- amount: digits at 500, the unit muted, danger digits only for negatives in a mixed-sign column
+- count, or count with a 4px Base UI `Meter` when a cap exists: neutral `bg-control` fill, warning from 80%, danger at 100%, never violet
+- date: relative within 7 days, absolute otherwise, the full date and time on hover; warning or danger tone for deadlines only
+- boolean or switch: the check is `text-foreground`, not green
+- tags: two chips, then «+N»
+- rating: five 12px stars
+- `—`
+
+**Restraint**, which applies to every row:
+
+- At most **two coloured accents** per row. If a row would show a third, the lowest-ranked one goes neutral; the ranking, from highest, is attention signals, then status, then rating, then the type indicator.
+- One dot-pill column per table. Other states are dotless attention pills, at most one per row.
+- One anchor cell per row (500 or 600). Everything else in the row is 400.
+- Icons only where they name a category or an action.
+- No decorative colour.
+- Secondary lines are always `text-meta text-muted-foreground`.
+- Blank, not `—`, where empty is a column's norm.
 
 ### 6.4 Inspector side panels (taxonomy workbench)
 
@@ -1151,6 +1178,8 @@ These steps run in order, one gate at a time, with at most one dev server runnin
 - **Platform keeps its hues** (neutral 226°, violet 262°) on the same architecture and semantic names. It adopts the sizes, type, action rules and, in phase 2, the nav.
 
 **Owner TODOs**
+
+- **Quiet normal status** (§6.3.1, CELLS.md kind 5): render a grid's dominant normal state («فعال», «منتشرشده», «تأییدشده») as a tone dot plus muted text, with no pill, so the filled pills stand out for states that need action. It keeps one tone per status but changes the pill's weight. It waits for the owner's yes; until then the full pill renders.
 
 - **Provide the Raayti logo as SVG:**
   - the full triangle-and-ray mark with «ر»;
