@@ -61,7 +61,8 @@ export function CustomizeShopForm({
  * they collapse together and keep the top bar's one `sm` control height. Ghost, never primary (spec
  * §5.1 (2): the top bar holds no primary).
  */
-const STOREFRONT_ACTION_CLASS = "max-lg:w-7 max-lg:px-0 max-lg:has-[>svg]:px-0 pointer-coarse:max-lg:w-8";
+const STOREFRONT_ACTION_CLASS =
+    "text-muted-foreground hover:text-foreground [&_svg]:text-faint max-lg:w-7 max-lg:px-0 max-lg:has-[>svg]:px-0 pointer-coarse:max-lg:w-8";
 
 /**
  * The top bar's "Customize shop" button (every admin account is an owner, so it always shows). A quiet

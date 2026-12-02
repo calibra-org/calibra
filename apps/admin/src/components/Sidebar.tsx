@@ -39,7 +39,7 @@ const ROW_BASE = cn(
     "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
     "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2",
 );
-/** The raised neutral pill: the active link, and a closed group that holds it. */
+/** The neutral ink-wash pill (Calm Neutral): the active link, and a closed group that holds it. Only its icon is violet. */
 const ROW_ACTIVE = "bg-sidebar-accent text-sidebar-accent-foreground shadow-xs";
 /** Rest and hover for any row that is not active. */
 const ROW_IDLE = "text-sidebar-foreground hover:bg-accent hover:text-foreground active:bg-pressed";
@@ -140,7 +140,7 @@ function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: bo
             className={cn(ROW_BASE, "px-2", active ? ROW_ACTIVE : ROW_IDLE)}
         >
             {!active && <PendingHighlight />}
-            <Icon className={cn(ICON_BASE, active ? "text-link" : ICON_IDLE)} aria-hidden="true" />
+            <Icon className={cn(ICON_BASE, active ? "text-sidebar-accent-icon" : ICON_IDLE)} aria-hidden="true" />
             <span className="truncate">{label(navT, link.labelKey)}</span>
         </Link>
     );
@@ -186,14 +186,14 @@ function NavGroupBlock({
                 <Icon
                     className={cn(
                         ICON_BASE,
-                        !open && holdsActive ? "text-link" : open && holdsActive ? "text-muted-foreground" : ICON_IDLE,
+                        !open && holdsActive ? "text-sidebar-accent-icon" : open && holdsActive ? "text-muted-foreground" : ICON_IDLE,
                     )}
                     aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate">{label(navT, group.labelKey)}</span>
                 {!open && pending ? (
                     <>
-                        <span aria-hidden="true" data-nav-pending-dot="" className="size-1.5 shrink-0 rounded-full bg-primary" />
+                        <span aria-hidden="true" data-nav-pending-dot="" className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
                         <span className="sr-only">{navT("pendingInGroup")}</span>
                     </>
                 ) : null}
@@ -210,7 +210,7 @@ function NavGroupBlock({
                 className={cn(
                     "relative h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-150 ease-out motion-reduce:transition-none",
                     "data-[ending-style]:h-0 data-[starting-style]:h-0 [&[hidden]]:transition-none",
-                    "before:pointer-events-none before:absolute before:inset-y-1 before:start-[15px] before:w-px before:bg-sidebar-border",
+                    "before:pointer-events-none before:absolute before:inset-y-1 before:start-[15px] before:w-px before:bg-sidebar-guide",
                 )}
             >
                 <ul className="flex flex-col gap-px pt-px">
@@ -246,13 +246,6 @@ function SubItemRow({
     const chip = navCountLabel(count, (value) => formatNumber(value, locale));
     return (
         <>
-            {active ? (
-                <span
-                    aria-hidden="true"
-                    data-nav-guide-active=""
-                    className="pointer-events-none absolute inset-y-1 start-[14px] w-0.5 rounded-full bg-link"
-                />
-            ) : null}
             <Link
                 href={link.href as never}
                 onClick={onNavigate}
@@ -274,7 +267,7 @@ function CountChip({ text, srText }: { text: string; srText: ReactNode }) {
         <>
             <span
                 aria-hidden="true"
-                className="ms-auto inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-sm bg-sidebar-chip px-1 font-medium text-micro text-sidebar-accent-foreground tabular-nums"
+                className="ms-auto inline-flex h-4.5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sidebar-chip px-1.5 font-semibold text-micro text-muted-foreground tabular-nums"
             >
                 {text}
             </span>
@@ -303,7 +296,7 @@ function PendingHighlight() {
 export function Sidebar() {
     return (
         <aside className="hidden h-full w-60 shrink-0 flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
-            <div className="flex h-11 shrink-0 items-center border-sidebar-border border-b px-3">
+            <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
                 <SidebarBrand />
             </div>
 

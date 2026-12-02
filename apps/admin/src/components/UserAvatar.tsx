@@ -50,7 +50,7 @@ interface UserAvatarProps {
 }
 
 /**
- * An operator's avatar: their profile photo, or the brand-tinted initials disc while the photo
+ * An operator's avatar: their profile photo, or the neutral initials disc while the photo
  * loads, when it fails, and when there is none. Decorative (`aria-hidden`): the surrounding control
  * or text always names the person. Built on panel-kit's Base UI `Avatar`, whose fallback renders
  * until the image's `load` event fires, so there is never an empty circle.
@@ -71,7 +71,7 @@ export function UserAvatar({ image, displayName, email, px, className }: UserAva
                     className="object-cover"
                 />
             )}
-            <AvatarFallback className="bg-selected text-[length:1em] font-semibold text-link ring-1 ring-ring ring-inset">
+            <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">
                 {initials}
             </AvatarFallback>
         </Avatar>
