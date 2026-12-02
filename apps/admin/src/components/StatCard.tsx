@@ -89,7 +89,7 @@ export function StatCard({
                     <span className="truncate pt-0.5 font-medium text-meta text-muted-foreground">{label}</span>
                     {Icon !== undefined && (
                         <span className="-mb-2 grid size-7 shrink-0 place-items-center rounded-md bg-inset">
-                            <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                            <Icon className="size-4 text-faint" aria-hidden="true" />
                         </span>
                     )}
                 </div>
@@ -124,7 +124,7 @@ export function StatCard({
                             <TrendIcon className="size-3" aria-hidden="true" />
                             <span className="tabular-nums">{formattedDelta}</span>
                         </span>
-                        <span className="truncate text-muted-foreground">{delta.comparison}</span>
+                        <span className="truncate text-faint">{delta.comparison}</span>
                     </div>
                 )}
                 {delta === undefined && (reserveDelta || description === undefined) && (

@@ -201,7 +201,7 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 
     return (
-        <article className="rounded-lg border bg-card shadow-xs p-6 text-card-foreground">
+        <article className="rounded-lg border bg-card p-6 text-card-foreground">
             <header className="flex items-start justify-between gap-3">
                 <div>
                     <h2 className="font-semibold text-heading">{t("title")}</h2>

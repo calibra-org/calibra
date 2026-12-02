@@ -174,7 +174,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                     {isPending ? (
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
                     ) : isError ? (
-                        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card shadow-xs">
+                        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card">
                             <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                         </div>
                     ) : (
@@ -183,7 +183,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                 </div>
             </div>
 
-            <section className="flex flex-col gap-2 rounded-lg border bg-card shadow-xs p-3">
+            <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
                 <h4 className="font-medium text-ui">{t("topProductsLabel")}</h4>
                 {isPending ? (
                     <div className="flex flex-col gap-2">
