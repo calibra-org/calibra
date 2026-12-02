@@ -1,6 +1,21 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import { useTranslations } from "next-intl";
+import type { MouseEvent } from "react";
+
+import { Button, IconButton } from "#/components/ui/button";
+import { Checkbox } from "#/components/ui/checkbox";
+import {
+    DataGridCellAvatar,
+    DataGridCellDate,
+    DataGridCellEmpty,
+    DataGridCellImage,
+    ROW_REVEAL_CLASS,
+    SECONDARY_LINE_CLASS,
+} from "#/components/ui/data-grid/cells";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
+import { EmptyState } from "#/components/ui/empty-state";
 import {
     Download,
     Eye,
@@ -10,24 +25,18 @@ import {
     FileSpreadsheet,
     FileText,
     FileVideo,
-    Link as LinkIcon,
+    ImageIcon,
+    Link2 as LinkIcon,
     Pencil,
     Search,
     Trash2,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
-import type { MouseEvent } from "react";
-
-import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
-import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
-import { EmptyState } from "#/components/ui/empty-state";
-import { formatDate } from "#/lib/format";
+} from "#/icons";
+import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { classifyMediaType, type MediaCategory } from "./types";
+import { classifyMediaType, formatFileSize, type MediaCategory } from "./types";
 
 interface MediaListProps {
     rows: readonly AdminMedia[];
@@ -51,10 +60,10 @@ interface MediaListProps {
 }
 
 /**
- * List view. Hand-rolled `<table>` mirroring the brands / tags list — leading checkbox column
- * when bulk mode is on, thumbnail + stacked title/filename in the "File" cell, and the
- * Edit / Delete / View / Copy URL / Download cluster on hover beneath the filename (matching
- * the WordPress arrangement instead of a trailing actions column).
+ * List view. Hand-rolled `<table>` mirroring the brands / tags list: a leading checkbox column when
+ * bulk mode is on, the file entity (32px tile, title over dimensions · size · file name) in 56px
+ * two-line rows, and the Edit / View / Copy URL / Download / Delete icons in a trailing actions
+ * column revealed on row hover or focus (always shown on touch), like every other admin table.
  */
 export function MediaList({
     rows,
@@ -115,10 +124,13 @@ export function MediaList({
                                     />
                                 </th>
                             )}
-                            <th className="px-3 text-start font-medium">{tTable("file")}</th>
+                            <th className="w-1/2 px-3 text-start font-medium">{tTable("file")}</th>
                             <th className="hidden px-3 text-start font-medium md:table-cell">{tTable("author")}</th>
                             <th className="hidden px-3 text-start font-medium lg:table-cell">{tTable("uploadedIn")}</th>
                             <th className="px-3 text-start font-medium">{tTable("date")}</th>
+                            <th className="w-px whitespace-nowrap pe-4">
+                                <span className="sr-only">{tTable("actions")}</span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -130,12 +142,12 @@ export function MediaList({
                                 <tr
                                     key={row.id}
                                     className={cn(
-                                        "group border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                        "group/row h-14 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
                                         isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                     )}
                                 >
                                     {bulkMode && (
-                                        <td className="w-10 px-3 py-2 align-middle">
+                                        <td className="w-10 ps-4 pe-2 align-middle">
                                             <Checkbox
                                                 aria-label={tTable("selectRow", { name: display })}
                                                 checked={isSelected}
@@ -143,65 +155,56 @@ export function MediaList({
                                             />
                                         </td>
                                     )}
-                                    <td className="px-3 py-2 align-middle">
-                                        <div className="flex items-center gap-3">
-                                            <Thumbnail row={row} />
-                                            <div className="flex min-w-0 flex-col gap-0.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onRowOpen(row)}
-                                                    className="block max-w-full truncate text-start font-medium text-foreground underline-offset-4 hover:underline"
-                                                >
-                                                    {display}
-                                                </button>
-                                                <bdi className="block max-w-full truncate text-start text-meta text-muted-foreground">
-                                                    {row.filename}
-                                                </bdi>
-                                                <div
-                                                    className={cn(
-                                                        "mt-0.5 inline-flex items-center gap-1 text-meta opacity-0 transition-opacity",
-                                                        "group-focus-within:opacity-100 group-hover:opacity-100",
-                                                        isActive && "opacity-100",
-                                                    )}
-                                                >
-                                                    <HoverAction
-                                                        icon={Pencil}
-                                                        label={tRow("edit")}
-                                                        onClick={stopAndCall(onEdit, row)}
-                                                    />
-                                                    <HoverAction
-                                                        icon={Trash2}
-                                                        label={tRow("delete")}
-                                                        tone="danger"
-                                                        onClick={stopAndCall(onDelete, row)}
-                                                    />
-                                                    <HoverAction
-                                                        icon={Eye}
-                                                        label={tRow("view")}
-                                                        onClick={stopAndCall(onView, row)}
-                                                    />
-                                                    <HoverAction
-                                                        icon={LinkIcon}
-                                                        label={tRow("copyUrl")}
-                                                        onClick={stopAndCall(onCopyUrl, row)}
-                                                    />
-                                                    <HoverAction
-                                                        icon={Download}
-                                                        label={tRow("download")}
-                                                        onClick={stopAndCall(onDownload, row)}
-                                                    />
-                                                </div>
-                                            </div>
+                                    <td className="max-w-0 px-3 align-middle">
+                                        <FileCell row={row} display={display} locale={locale} onOpen={() => onRowOpen(row)} />
+                                    </td>
+                                    <td className="hidden px-3 align-middle md:table-cell">
+                                        {row.uploadedByUserId === null ? (
+                                            <DataGridCellEmpty />
+                                        ) : (
+                                            <span className="flex min-w-0 items-center gap-2 text-foreground">
+                                                <DataGridCellAvatar name={null} size={6} />
+                                                <span className="truncate tabular-nums">
+                                                    #{formatOrderNumber(row.uploadedByUserId, locale)}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </td>
+                                    {/** Attachments aren't tracked yet, so the column is blank (empty is its norm), not a column of dashes. */}
+                                    <td className="hidden px-3 align-middle lg:table-cell">
+                                        <span className="sr-only">{tTable("unknown")}</span>
+                                    </td>
+                                    <td className="px-3 align-middle">
+                                        <DataGridCellDate value={row.createdAt} locale={locale} />
+                                    </td>
+                                    <td className="w-px whitespace-nowrap ps-2 pe-4 text-end align-middle">
+                                        {/** Row actions stay out of the way until the row is hovered or focused (spec §4.6); touch shows them. */}
+                                        <div
+                                            className={cn(
+                                                "inline-flex items-center gap-0.5 transition-opacity duration-150",
+                                                ROW_REVEAL_CLASS,
+                                                isActive && "opacity-100",
+                                            )}
+                                        >
+                                            <RowAction icon={Pencil} label={tRow("edit")} onClick={stopAndCall(onEdit, row)} />
+                                            <RowAction icon={Eye} label={tRow("view")} onClick={stopAndCall(onView, row)} />
+                                            <RowAction
+                                                icon={LinkIcon}
+                                                label={tRow("copyUrl")}
+                                                onClick={stopAndCall(onCopyUrl, row)}
+                                            />
+                                            <RowAction
+                                                icon={Download}
+                                                label={tRow("download")}
+                                                onClick={stopAndCall(onDownload, row)}
+                                            />
+                                            <RowAction
+                                                icon={Trash2}
+                                                label={tRow("delete")}
+                                                tone="danger"
+                                                onClick={stopAndCall(onDelete, row)}
+                                            />
                                         </div>
-                                    </td>
-                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground md:table-cell">
-                                        {row.uploadedByUserId === null ? tTable("unknown") : `#${row.uploadedByUserId}`}
-                                    </td>
-                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground lg:table-cell">
-                                        {tTable("unknown")}
-                                    </td>
-                                    <td className="px-3 py-2 align-middle text-muted-foreground">
-                                        {row.createdAt ? formatDate(row.createdAt, locale) : tTable("unknown")}
                                     </td>
                                 </tr>
                             );
@@ -228,58 +231,66 @@ export function MediaList({
     );
 }
 
-interface ThumbnailProps {
+interface FileCellProps {
     row: AdminMedia;
+    display: string;
+    locale: Locale;
+    onOpen: () => void;
 }
 
-function Thumbnail({ row }: ThumbnailProps) {
+/**
+ * The file entity (CELLS.md kind 3): a 32px cover tile (the kind's glyph for non-images), the title at
+ * 500 (the row's anchor, opens the details) over the muted facts: dimensions · size · file name.
+ */
+function FileCell({ row, display, locale, onOpen }: FileCellProps) {
     const category = classifyMediaType(row.mime);
-    if (category === "image") {
-        return (
-            // oxlint-disable-next-line nextjs/no-img-element -- external thumbnails, no Next/Image loader configured
-            <img
-                src={mediaVariantUrl(row, "thumbnail")}
-                alt={row.alt ?? row.filename}
-                loading="lazy"
-                className="size-10 shrink-0 rounded-md border border-border-subtle object-cover"
-            />
-        );
-    }
-    const Icon = pickIcon(category);
+    const src = category === "image" ? mediaVariantUrl(row, "thumbnail") : null;
+    const facts = [
+        row.width !== null && row.height !== null
+            ? `\u2066${formatNumber(row.width, locale)}×${formatNumber(row.height, locale)}\u2069`
+            : null,
+        row.sizeBytes !== null && row.sizeBytes > 0 ? `\u2066${formatFileSize(row.sizeBytes, locale)}\u2069` : null,
+        row.title === null || row.title === row.filename ? null : `\u2068${row.filename}\u2069`,
+    ].filter((fact): fact is string => fact !== null);
     return (
-        <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-muted text-muted-foreground"
-            aria-hidden="true"
-        >
-            <Icon className="size-4" />
-        </div>
+        <span className="flex min-w-0 items-center gap-2.5">
+            <DataGridCellImage src={src} alt={row.alt ?? ""} size={8} fit="cover" icon={pickIcon(category)} />
+            <span className="flex min-w-0 flex-col">
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    title={display}
+                    className="block max-w-full truncate rounded-sm text-start font-medium text-foreground outline-none underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                >
+                    <bdi>{display}</bdi>
+                </button>
+                {facts.length > 0 ? (
+                    <span className={cn(SECONDARY_LINE_CLASS, "tabular-nums")} title={facts.join(" · ")}>
+                        {facts.join(" · ")}
+                    </span>
+                ) : null}
+            </span>
+        </span>
     );
 }
 
-interface HoverActionProps {
+interface RowActionProps {
     icon: typeof Pencil;
     label: string;
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
     tone?: "default" | "danger";
 }
 
-function HoverAction({ icon: Icon, label, onClick, tone = "default" }: HoverActionProps) {
+function RowAction({ icon: Icon, label, onClick, tone = "default" }: RowActionProps) {
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                "inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-micro",
-                tone === "danger" ? "text-danger hover:text-danger" : "text-muted-foreground hover:text-foreground",
-            )}
-        >
-            <Icon className="size-3" aria-hidden="true" />
-            {label}
-        </button>
+        <IconButton type="button" size="xs" aria-label={label} tone={tone === "danger" ? "danger" : undefined} onClick={onClick}>
+            <Icon aria-hidden="true" />
+        </IconButton>
     );
 }
 
 function pickIcon(category: MediaCategory) {
+    if (category === "image") return ImageIcon;
     if (category === "audio") return FileAudio;
     if (category === "video") return FileVideo;
     if (category === "spreadsheet") return FileSpreadsheet;

@@ -8,12 +8,17 @@ import { useState } from "react";
 import { DataTable } from "#/components/DataTable";
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
+import {
+    BooleanMark,
+    DataGridCellCount,
+    DataGridCellEntity,
+    DataGridCellImage,
+    DataGridCellType,
+} from "#/components/ui/data-grid/cells";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { Check, Minus, Pencil, Plus, Trash2 } from "#/icons";
-import { formatNumber } from "#/lib/format";
+import { LayoutGrid, Pencil, Plus, Trash2 } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
@@ -27,7 +32,16 @@ import { useSettingsGroup, useUpdateSettingsGroup } from "#/lib/queries/settings
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 
+import { COLLECTION_TYPE_INDICATOR } from "./collection-type";
+
 const NO_COLLECTIONS: AdminCollection[] = [];
+
+/** The collection's cover as a table thumbnail: the smallest variant the API resolved. */
+function collectionCover(collection: AdminCollection): string | null {
+    const image = collection.image;
+    if (image === null) return null;
+    return image.thumbnail_url ?? image.medium_url ?? image.url;
+}
 
 /**
  * Marketing → Collections: saved product sets (hand-picked or rule-based) with a public page at
@@ -92,30 +106,28 @@ export function CollectionsView() {
                         header: t("columns.title"),
                         card: "title",
                         lines: 2,
+                        /** The cover tile (when the collection has one), the title (the row's anchor) over its public address. */
                         cell: (row) => (
-                            <div className="flex min-w-0 flex-col">
-                                <Link
-                                    href={`/marketing/collections/${row.id}` as never}
-                                    className="truncate font-medium hover:underline"
-                                >
-                                    {row.title}
-                                </Link>
-                                <span className="truncate text-meta text-muted-foreground">
-                                    <bdi dir="ltr">/collections/{row.slug}</bdi>
-                                </span>
-                            </div>
+                            <DataGridCellEntity
+                                media={<DataGridCellImage src={collectionCover(row)} size={8} fit="cover" icon={LayoutGrid} />}
+                                name={row.title}
+                                href={`/marketing/collections/${row.id}`}
+                                secondary={<bdi dir="ltr">/collections/{row.slug}</bdi>}
+                            />
                         ),
                     },
                     {
                         id: "type",
                         header: t("columns.type"),
-                        cell: (row) => <Badge>{t(`types.${row.type}`)}</Badge>,
+                        cell: (row) => (
+                            <DataGridCellType indicator={COLLECTION_TYPE_INDICATOR[row.type]} label={t(`types.${row.type}`)} />
+                        ),
                     },
                     {
                         id: "count",
                         header: t("columns.count"),
                         className: "text-end",
-                        cell: (row) => <span className="tabular-nums">{formatNumber(row.product_count, locale)}</span>,
+                        cell: (row) => <DataGridCellCount value={row.product_count} locale={locale} />,
                     },
                     {
                         id: "public",
@@ -125,13 +137,11 @@ export function CollectionsView() {
                     {
                         id: "home",
                         header: t("columns.home"),
-                        /** One switch column per row (spec §8.B): the home flag reads as a quiet mark and is edited in the collection itself. */
-                        cell: (row) =>
-                            row.show_on_home ? (
-                                <Check aria-label={t("columns.home")} className="size-4 text-foreground" />
-                            ) : (
-                                <Minus aria-hidden="true" className="size-4 text-faint" />
-                            ),
+                        /**
+                         * One switch column per row (spec §8.B): the home flag is the rare case worth seeing, so
+                         * only "on" shows (a foreground check); off is blank. It is edited in the collection itself.
+                         */
+                        cell: (row) => <BooleanMark value={row.show_on_home} onlyTrue />,
                     },
                     {
                         id: "actions",

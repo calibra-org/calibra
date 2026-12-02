@@ -5843,10 +5843,6 @@
                 "status": "وضعیت",
                 "active": "روشن"
             },
-            "percentOff": "{percent}٪ تخفیف",
-            "soldOfCap": "{sold} از {cap}",
-            "soldUncapped": "{sold} فروخته‌شده · بدون سقف",
-            "soldPercent": "{percent}٪ فروخته شده",
             "activeLabel": "روشن بودن پیشنهاد {name}",
             "fallbackTitle": "نمایش خودکار کالاهای تخفیف‌دار",
             "fallbackBody": "وقتی هیچ پیشنهادی فعال نیست، نوار پیشنهادهای صفحهٔ اصلی و صفحهٔ پیشنهادها کالاهای حراج امروز را نشان می‌دهند.",
@@ -5900,6 +5896,10 @@
                 "submit": "افزودن {count, plural, one {# پیشنهاد} other {# پیشنهاد}}",
                 "created": "{count, plural, one {# پیشنهاد اضافه شد} other {# پیشنهاد اضافه شد}}",
                 "saveError": "افزودن پیشنهادها انجام نشد"
+            },
+            "window": {
+                "from": "از {date}",
+                "until": "تا {date}"
             }
         },
         "collections": {

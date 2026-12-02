@@ -8,6 +8,7 @@ import { CountTabs } from "#/components/CountTabs";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { DataGridCellCount } from "#/components/ui/data-grid/cells";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Pencil, Search, Tag as TagIcon, Trash2, X } from "#/icons";
@@ -182,8 +183,8 @@ export function TagsList({
                                         <td className="hidden max-w-0 px-3 sm:table-cell">
                                             <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
-                                        <td className="px-3 text-end text-muted-foreground tabular-nums">
-                                            {formatNumber(row.productCount, locale)}
+                                        <td className="px-3 text-end">
+                                            <DataGridCellCount value={row.productCount} locale={locale} />
                                         </td>
                                         <td className="w-px whitespace-nowrap pe-4 ps-2 text-end">
                                             {/** Row actions stay out of the way until the row is hovered or focused (spec §4.6); touch shows them. */}

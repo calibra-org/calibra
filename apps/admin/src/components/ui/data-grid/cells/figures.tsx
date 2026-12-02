@@ -74,10 +74,14 @@ export function DataGridCellMoney({
             <CellStack
                 primary={primary}
                 secondary={
-                    <>
-                        <span className="line-through">{formatMoney(compareAt, locale, { withSymbol: false })}</span>
-                        <span className="ms-1.5 font-medium text-foreground">{formatPercent(percent, locale, 0)}</span>
-                    </>
+                    /**
+                     * Two flex items, not two inline spans: adjacent digit runs otherwise merge into one LTR
+                     * bidi run under RTL, which puts the percent on the wrong side of the price and swallows the gap.
+                     */
+                    <span className="inline-flex max-w-full items-baseline gap-1.5">
+                        <span className="truncate line-through">{formatMoney(compareAt, locale, { withSymbol: false })}</span>
+                        <span className="shrink-0 font-medium text-foreground">{formatPercent(percent, locale, 0)}</span>
+                    </span>
                 }
             />
         );

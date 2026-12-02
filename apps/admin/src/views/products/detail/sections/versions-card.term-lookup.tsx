@@ -17,12 +17,16 @@ interface VersionTermNamesProps {
  * constraint. The terms query is heavily cached upstream (staleTime: 60s).
  */
 export function VersionTermNames({ pins, attributesIndex, fallback }: VersionTermNamesProps) {
-    if (pins.length === 0) return <span className="text-muted-foreground">{fallback}</span>;
+    if (pins.length === 0) return <span className="truncate text-muted-foreground text-ui">{fallback}</span>;
     return (
-        <span className="flex flex-wrap items-center gap-1 text-meta">
+        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-ui">
             {pins.map((pin, i) => (
-                <span key={pin.attribute_id} className="inline-flex items-center gap-1">
-                    {i > 0 ? <span className="text-muted-foreground">/</span> : null}
+                <span key={pin.attribute_id} className="inline-flex shrink-0 items-center gap-1.5">
+                    {i > 0 ? (
+                        <span className="text-muted-foreground" aria-hidden="true">
+                            ·
+                        </span>
+                    ) : null}
                     <PinTermName attributeId={pin.attribute_id} termId={pin.term_id} attributesIndex={attributesIndex} />
                 </span>
             ))}

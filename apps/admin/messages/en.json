@@ -5843,10 +5843,6 @@
                 "status": "Status",
                 "active": "On"
             },
-            "percentOff": "{percent}% off",
-            "soldOfCap": "{sold} of {cap}",
-            "soldUncapped": "{sold} sold · no cap",
-            "soldPercent": "{percent}% sold",
             "activeLabel": "{name} deal on",
             "fallbackTitle": "Show on-sale products automatically",
             "fallbackBody": "When no deal is live, the home deals rail and the deals page show today's on-sale products.",
@@ -5900,6 +5896,10 @@
                 "submit": "Add {count, plural, one {# deal} other {# deals}}",
                 "created": "{count, plural, one {# deal added} other {# deals added}}",
                 "saveError": "Couldn't add the deals"
+            },
+            "window": {
+                "from": "From {date}",
+                "until": "Until {date}"
             }
         },
         "collections": {

@@ -6,18 +6,21 @@ import { type ReactNode, useState } from "react";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
+import { StatusBadge } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import type { ColumnDef } from "#/components/ui/data-grid";
+import { DataGridCellImage } from "#/components/ui/data-grid/cells";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { MoneyInput } from "#/components/ui/money-input";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { MoreHorizontal, Trash2 } from "#/icons";
+import { ChevronDown, MoreHorizontal, Trash2 } from "#/icons";
+import { variantUrl } from "#/lib/media-variants";
 import type { VariationView } from "#/lib/products/queries";
 import { statusTone, type VersionStatus } from "#/lib/products/versions-format";
-import { cn } from "#/lib/utils";
 
+import { useOptionalMediaUrlMap } from "./media-url-map";
 import { VersionTermNames } from "./versions-card.term-lookup";
 
 const STATUS_VALUES: VersionStatus[] = ["draft", "active", "inactive", "archived"];
@@ -70,15 +73,19 @@ export function buildVersionColumns(ctx: VersionColumnContext): ColumnDef<Variat
         {
             id: "version",
             header: () => <span className="font-medium">{ctx.t("columns.version")}</span>,
+            /** The variation's 28px thumbnail, then its terms joined by «·» (the row's anchor). */
             cell: ({ row }) => (
-                <VersionTermNames
-                    pins={row.original.pins}
-                    attributesIndex={ctx.attributesIndex}
-                    fallback={ctx.t("rowSummaryFallback")}
-                />
+                <span className="flex min-w-0 items-center gap-2.5">
+                    <VersionThumb mediaId={row.original.imageMediaId} />
+                    <VersionTermNames
+                        pins={row.original.pins}
+                        attributesIndex={ctx.attributesIndex}
+                        fallback={ctx.t("rowSummaryFallback")}
+                    />
+                </span>
             ),
             enableSorting: false,
-            size: 260,
+            size: 280,
         },
         {
             id: "sku",
@@ -186,7 +193,6 @@ interface StatusPopoverCellProps {
 }
 
 function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellProps) {
-    const tone = statusTone(value);
     return (
         <Popover>
             <PopoverTrigger
@@ -194,15 +200,10 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
                     <button
                         {...props}
                         type="button"
-                        className={cn(
-                            "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-meta",
-                            tone === "success" && "border-success-border bg-success-subtle text-success",
-                            tone === "warning" && "border-warning-border bg-warning-subtle text-warning",
-                            tone === "danger" && "border-danger-border bg-danger-subtle text-danger",
-                            tone === "neutral" && "border-border bg-muted text-muted-foreground",
-                        )}
+                        className="inline-flex items-center gap-0.5 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
                     >
-                        {statusLabel(value)}
+                        <StatusBadge tone={statusTone(value)}>{statusLabel(value)}</StatusBadge>
+                        <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
                     </button>
                 )}
             />
@@ -220,4 +221,15 @@ function StatusPopoverCell({ value, statusLabel, onChange }: StatusPopoverCellPr
             </PopoverContent>
         </Popover>
     );
+}
+
+/**
+ * The variation's own image as the 28px table tile, resolved through the product's media map (the
+ * gallery the variation picks from). No image, or one the map hasn't loaded, shows the empty tile.
+ */
+function VersionThumb({ mediaId }: { mediaId: number | null }) {
+    const media = useOptionalMediaUrlMap();
+    const ref = mediaId === null || media === null ? null : media.getMedia(mediaId);
+    const src = ref === null ? null : variantUrl(ref, "thumbnail");
+    return <DataGridCellImage src={src} size={7} />;
 }
