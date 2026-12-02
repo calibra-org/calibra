@@ -1,0 +1,34 @@
+operationId: adminReportsDashboard
+summary: Dashboard summary (admin)
+description: >
+    The admin dashboard in one batched read: today's orders, revenue, fulfilment queue and new
+    customers with their comparison and daily sparklines; the sales trend for the window against the
+    previous period; the order-status mix; average processing time, cancellation rate and orders
+    waiting more than two days; and the five best sellers with their stock warning.
+
+    Days are calendar days in the shop's timezone (Asia/Tehran). Cached for one minute per shop day,
+    window and locale.
+tags: [Admin / Reports]
+
+parameters:
+    - name: days
+      in: query
+      description: Window length in days, ending today. Defaults to 14.
+      schema: { type: integer, enum: [7, 14, 30, 90], default: 14 }
+
+responses:
+    "200":
+        description: The dashboard summary.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/DashboardSummary.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
