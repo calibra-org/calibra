@@ -239,7 +239,8 @@ export function startServer({ name, cmd, args, cwd, env, readyPattern, logFile, 
             } catch {
                 return;
             }
-            const done = await Promise.race([exited.then(() => true), sleep(10_000).then(() => false)]);
+            /** 30 s: a `next dev` that persists its Turbopack cache on exit can take a few seconds (dev-loop.mjs). */
+            const done = await Promise.race([exited.then(() => true), sleep(30_000).then(() => false)]);
             if (!done) {
                 try {
                     process.kill(-child.pid, "SIGKILL");

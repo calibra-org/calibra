@@ -98,18 +98,72 @@ function parseRequestLine(line) {
     };
 }
 
+/** The dev server's V8 heap and RSS every 2 s (`heap-probe.cjs`), to tell JS heap from native memory. */
+const heapLog = path.join(out, `dev-${app}.heap.ndjson`);
+if (!args.reparse) rmSync(heapLog, { force: true });
+const probe = path.join(import.meta.dirname, "heap-probe.cjs");
+const baseEnv = nextEnv();
+/**
+ * Like spin (`nextDevEnv` in `packages/spin/src/core/servers.ts`): the server persists Turbopack's
+ * disk cache when it stops, so the restart step measures what a spin restart gets.
+ * `PERF_DEV_FAST_EXIT=1` measures Next's default fast exit instead.
+ */
+const devEnv = {
+    ...baseEnv,
+    NODE_OPTIONS: `${baseEnv.NODE_OPTIONS} --require ${probe}`.trim(),
+    PERF_HEAP_LOG: heapLog,
+    ...(process.env.PERF_DEV_FAST_EXIT === "1" ? {} : { __NEXT_DEV_WAIT_FOR_TURBOPACK_SHUTDOWN: "1" }),
+};
+
+/** Heap samples between two `performance.now()`-free wall-clock marks (ms epoch). */
+function heapBetween(from, to) {
+    let rows = [];
+    try {
+        rows = readFileSync(heapLog, "utf8")
+            .split("\n")
+            .filter(Boolean)
+            .map((l) => JSON.parse(l))
+            .filter((r) => r.t >= from && r.t <= to);
+    } catch {
+        return null;
+    }
+    if (!rows.length) return null;
+    const last = rows.at(-1);
+    return {
+        samples: rows.length,
+        limitMb: last.heapLimitMb,
+        peakHeapUsedMb: Math.max(...rows.map((r) => r.heapUsedMb)),
+        endHeapUsedMb: last.heapUsedMb,
+        endRssMb: last.rssMb,
+        endNativeMb: last.rssMb - last.heapTotalMb,
+        endExternalMb: last.externalMb,
+        restarts: new Set(rows.map((r) => r.pid)).size - 1,
+    };
+}
+
 async function start(label) {
     const server = startServer({
         name: `next dev ${app}`,
         cmd: nextBin(app),
-        args: ["dev", "-p", String(PORTS[app])],
+        args: [
+            "dev",
+            "-p",
+            String(PORTS[app]),
+            ...String(process.env.PERF_DEV_ARGS ?? "")
+                .split(" ")
+                .filter(Boolean),
+        ],
         cwd: dir,
-        env: nextEnv(),
+        env: devEnv,
         readyPattern: /Ready in/,
         logFile,
         timeoutMs: 600_000,
     });
-    const ready = await server.ready;
+    /** A server that dies before ready may leave its forked `next-server` behind: kill the whole group. */
+    const ready = await server.ready.catch(async (error) => {
+        await server.stop();
+        throw error;
+    });
     console.log(`[${label}] ready in ${ready.ms} ms (${ready.line})`);
     return { server, ready };
 }
@@ -246,6 +300,7 @@ let stopSampler = () => undefined;
 try {
     /** Next 16 keeps dev output in `.next/dev` (Turbopack's disk cache included), apart from a production build. */
     if (!args["keep-cache"]) rmSync(path.join(dir, ".next/dev"), { recursive: true, force: true });
+    const coldFrom = Date.now();
     const cold = await start("cold");
     server = cold.server;
     stopSampler = sampleRss(server);
@@ -276,12 +331,21 @@ try {
     console.log(
         `[cold] crawl ${report.cold.crawl.visits} visits, ${report.cold.crawl.over2s} over 2 s, RSS ${rss.totalMb} MB (peak ${peakRss}), client chunks ${report.cold.chunks.client.files}`,
     );
+    report.cold.heap = heapBetween(coldFrom, Date.now());
+    if (report.cold.heap)
+        console.log(
+            `[cold] heap peak ${report.cold.heap.peakHeapUsedMb} / ${report.cold.heap.limitMb} MB, end: heap ${report.cold.heap.endHeapUsedMb}, native ${report.cold.heap.endNativeMb}, rss ${report.cold.heap.endRssMb} MB`,
+        );
     await context.close();
     stopSampler();
+    const stopFrom = performance.now();
     await server.stop();
+    report.cold.stopMs = Math.round(performance.now() - stopFrom);
+    console.log(`[cold] stopped in ${report.cold.stopMs} ms`);
     server = null;
 
     if (!args["no-restart"]) {
+        const restartFrom = Date.now();
         peakRss = 0;
         const warm = await start("restart");
         server = warm.server;
@@ -292,6 +356,7 @@ try {
         report.restart.routes = await routeRound(ctx, server, "restart");
         report.restart.rssAfterRoutesMb = server.rss().totalMb;
         report.restart.peakRssMb = peakRss;
+        report.restart.heap = heapBetween(restartFrom, Date.now());
         await ctx.close();
         stopSampler();
         await server.stop();
