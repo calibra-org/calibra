@@ -53,10 +53,10 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
 
     const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric, palette.zero);
+        if (!data) return buildHeatmapScale([], metric, palette);
         const values = data.counties.map((c) => metricValue(c, metric));
-        return buildHeatmapScale(values, metric, palette.zero);
-    }, [data, metric, palette.zero]);
+        return buildHeatmapScale(values, metric, palette);
+    }, [data, metric, palette]);
 
     const [hoveredCounty, setHoveredCounty] = useState<AdminRegionalCounty | null>(null);
     const pointerStore = usePointerStore();

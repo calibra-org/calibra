@@ -1,17 +1,7 @@
 /**
- * WCAG-friendly text colour utilities. Two strategies:
- *
- *   - `contrastTextColor(bg)` — picks black or white based on the WCAG relative luminance of
- *     the background. Use when you know the exact background colour of the text (per-county
- *     polygon fills, per-tile fills, etc.).
- *   - `OUTLINED_LABEL_STYLE` — paint-order outline trick for labels whose background varies
- *     unpredictably (e.g., province name glyphs overlaid on the choropleth where the operator
- *     toggles between palettes). A thick white stroke under a dark fill guarantees readability
- *     on any colour without per-label measurement.
+ * WCAG text-colour helper for map labels: `contrastTextColor(bg, inks)` picks whichever of the two
+ * theme inks (`useMapPalette().inks`, the page's text and card colours) reads better on a fill.
  */
-
-const BLACK = "#0f172a";
-const WHITE = "#ffffff";
 
 function srgbToLinear(channel: number): number {
     const c = channel / 255;
@@ -42,16 +32,11 @@ export function relativeLuminance(hex: string): number {
     return 0.2126 * srgbToLinear(parsed.r) + 0.7152 * srgbToLinear(parsed.g) + 0.0722 * srgbToLinear(parsed.b);
 }
 
-const BLACK_LUMINANCE = relativeLuminance(BLACK);
+const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-/**
- * Returns whichever of black / white has the higher WCAG contrast ratio against the background.
- * A fixed luminance threshold picked white on mid-tones like slate-400 (≈2.5:1) where black
- * reaches ≈6.9:1.
- */
-export function contrastTextColor(bg: string): string {
+/** Returns whichever of the two inks has the higher WCAG contrast ratio against the background. */
+export function contrastTextColor(bg: string, inks: readonly [string, string]): string {
     const l = relativeLuminance(bg);
-    const onBlack = (l + 0.05) / (BLACK_LUMINANCE + 0.05);
-    const onWhite = 1.05 / (l + 0.05);
-    return onBlack >= onWhite ? BLACK : WHITE;
+    const [first, second] = inks;
+    return ratio(l, relativeLuminance(first)) >= ratio(l, relativeLuminance(second)) ? first : second;
 }

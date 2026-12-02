@@ -55,10 +55,10 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
 
     const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric, palette.zero);
+        if (!data) return buildHeatmapScale([], metric, palette);
         const values = data.rows.map((r) => metricValue(r, metric));
-        return buildHeatmapScale(values, metric, palette.zero);
-    }, [data, metric, palette.zero]);
+        return buildHeatmapScale(values, metric, palette);
+    }, [data, metric, palette]);
 
     /**
      * Stable per data/metric: it is the only dependency of `MapSvg`'s label-contrast pass
