@@ -50,6 +50,23 @@ export function nextDevNodeOptions(env: NodeJS.ProcessEnv = process.env): string
     return [inherited, `--max-old-space-size=${heapMb}`].filter(Boolean).join(" ");
 }
 
+/**
+ * Env for every `next dev` spin starts: the heap cap, and a full Turbopack shutdown on exit.
+ *
+ * `next dev` normally exits fast: its launcher SIGKILLs the server 100 ms after SIGTERM
+ * (`NEXT_EXIT_TIMEOUT_MS` in `cli/next-dev.js`), and the server only runs Turbopack's exit handlers
+ * instead of persisting its task graph (`projectOnExit`, not `projectShutdown`). A restart then keeps
+ * only the last periodic snapshot of the disk cache, and a kill that lands while a snapshot or a
+ * compaction is being written leaves the cache empty: the admin and the console restarted fully cold
+ * after a session. `__NEXT_DEV_WAIT_FOR_TURBOPACK_SHUTDOWN=1` (Next's own switch, read by
+ * `cli/next-dev.js` and `hot-reloader-turbopack.js`) makes the launcher wait for its server and the
+ * server persist the cache before it exits, so every spin stop, panel restart and memory-guard restart
+ * comes back warm. The stop takes about a second longer; `stopGraceMs` allows 30 s.
+ */
+export function nextDevEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+    return { NODE_OPTIONS: nextDevNodeOptions(env), __NEXT_DEV_WAIT_FOR_TURBOPACK_SHUTDOWN: "1" };
+}
+
 async function spawn(
     meta: SpinMeta,
     service: string,
@@ -97,7 +114,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
         {
             PORT: String(meta.ports.admin),
             NEXT_DEV_ALLOWED_ORIGINS: origins,
-            NODE_OPTIONS: nextDevNodeOptions(),
+            ...nextDevEnv(),
         },
     );
     if (opts.withWeb) {
@@ -110,7 +127,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
             {
                 PORT: String(meta.ports.web),
                 NEXT_DEV_ALLOWED_ORIGINS: origins,
-                NODE_OPTIONS: nextDevNodeOptions(),
+                ...nextDevEnv(),
             },
         );
     }
@@ -125,7 +142,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
             {
                 PORT: String(platformPort),
                 NEXT_DEV_ALLOWED_ORIGINS: origins,
-                NODE_OPTIONS: nextDevNodeOptions(),
+                ...nextDevEnv(),
             },
         );
     }
