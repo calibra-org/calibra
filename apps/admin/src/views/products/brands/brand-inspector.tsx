@@ -232,7 +232,7 @@ function InspectorForm({
                 </div>
 
                 {!isNew && (
-                    <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3">
+                    <dl className="grid grid-cols-2 gap-3 rounded-md bg-inset p-3">
                         <Stat label={t("stats.products")} value={formatNumber(draft.productCount, locale)} />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
                     </dl>

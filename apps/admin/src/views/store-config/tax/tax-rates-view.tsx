@@ -162,7 +162,7 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                     ))}
                 </div>
             ) : rates.isError || rates.data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card shadow-xs py-10 text-center">
                     <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => rates.refetch()}>
                         {commonT("retry")}
@@ -602,7 +602,7 @@ function Field({
             </div>
             {children}
             {error ? (
-                <p className="text-destructive text-meta">{error}</p>
+                <p className="text-danger text-meta">{error}</p>
             ) : hint ? (
                 <p className="text-muted-foreground text-meta">{hint}</p>
             ) : null}

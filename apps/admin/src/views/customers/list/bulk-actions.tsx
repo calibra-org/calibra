@@ -131,7 +131,7 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                     />
                     <DropdownMenuContent align="end">
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-destructive">
+                        <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="text-danger">
                             <Trash2 className="me-2 size-3.5" aria-hidden="true" />
                             {t("bulk.delete")}
                         </DropdownMenuItem>

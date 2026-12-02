@@ -219,7 +219,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
 
     if (productType !== "variable") {
         return (
-            <div className="flex items-center gap-2 rounded-md border border-border border-dashed bg-muted/30 p-3 text-muted-foreground text-meta">
+            <div className="flex items-center gap-2 rounded-md border border-border border-dashed bg-inset p-3 text-muted-foreground text-meta">
                 <CircleDashed className="size-3.5" aria-hidden="true" />
                 {t("notVariableHint")}
             </div>
@@ -336,7 +336,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
     return (
         <div className="flex flex-col gap-3">
             {checklistVisible && !checklistComplete ? (
-                <div className="rounded-md border border-border bg-muted/20 p-3 text-meta">
+                <div className="rounded-md border border-border bg-inset p-3 text-meta">
                     <p className="mb-2 font-medium text-foreground">{t("checklist.title")}</p>
                     <ul className="flex flex-col gap-1">
                         <ChecklistRow
@@ -424,7 +424,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
             {selected.size > 0 ? (
                 <div
                     aria-live="polite"
-                    className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-meta"
+                    className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-md border border-selected-border bg-selected p-2 text-meta"
                 >
                     <span className="font-medium text-foreground">
                         {t("selection.selectedCount", { count: formatNumber(selected.size, locale) })}
@@ -448,7 +448,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="text-destructive hover:text-destructive"
+                        className="text-danger hover:text-danger"
                         onClick={() => setBulkDeleteOpen(true)}
                     >
                         <Trash2 className="size-3.5" aria-hidden="true" />
@@ -567,7 +567,7 @@ function ChecklistRow({ done, label, count, onClick }: { done: boolean; label: s
             <span
                 className={cn(
                     "size-3.5 rounded-sm border",
-                    done ? "border-success bg-success/20 text-success" : "border-border bg-background",
+                    done ? "border-success bg-success-subtle text-success" : "border-input bg-card",
                 )}
             >
                 {done ? <span aria-hidden="true">✓</span> : null}
@@ -634,7 +634,7 @@ function MissingFiltersPopover({
                     return (
                         <div
                             key={item.key}
-                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-muted"
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-accent"
                         >
                             <Checkbox checked={checked} onCheckedChange={() => onChange({ [item.key]: !checked })} />
                             <span>{item.label}</span>
@@ -675,7 +675,7 @@ function StatusFilterPopover({
                     return (
                         <div
                             key={s}
-                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-muted"
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-meta hover:bg-accent"
                         >
                             <Checkbox
                                 checked={checked}
@@ -845,7 +845,7 @@ function SetPriceDialog({
                             <span className="text-muted-foreground text-meta">{t("percentHint")}</span>
                         </div>
                     )}
-                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
+                    <div className="rounded border border-border bg-inset p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("preview")}</p>
                         {previews.length === 0 ? (
                             <p className="text-muted-foreground">{t("previewEmpty")}</p>
@@ -979,7 +979,7 @@ function SkuGeneratorDialog({
                         <span className="text-muted-foreground">{t("patternHint")}</span>
                     </div>
 
-                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
+                    <div className="rounded border border-border bg-inset p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("abbrevLabel")}</p>
                         <ul className="flex flex-col gap-1">
                             {usedTermIds.map((termId) => {
@@ -999,7 +999,7 @@ function SkuGeneratorDialog({
                         </ul>
                     </div>
 
-                    <div className="rounded border border-border bg-muted/30 p-2 text-meta">
+                    <div className="rounded border border-border bg-inset p-2 text-meta">
                         <p className="mb-1 text-muted-foreground">{t("previewLabel")}</p>
                         <ul className="flex flex-col gap-1 font-mono">
                             {selected.slice(0, 3).map((row) => (
@@ -1009,7 +1009,7 @@ function SkuGeneratorDialog({
                     </div>
 
                     {result.collisions.length > 0 ? (
-                        <p className="rounded border border-danger/30 bg-danger/5 p-2 text-danger text-meta">
+                        <p className="rounded border border-danger-border bg-danger-subtle p-2 text-danger text-meta">
                             {t("collisionWarning", { count: result.collisions.length })}
                         </p>
                     ) : null}

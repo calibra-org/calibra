@@ -14,9 +14,9 @@ const ICONS: Record<string, typeof AlertTriangle> = {
 };
 
 const TONES: Record<string, string> = {
-    high_value: "bg-warning/15 text-warning ring-warning/30",
-    shipping_mismatch: "bg-danger/12 text-danger ring-danger/25",
-    failed_payment: "bg-danger/12 text-danger ring-danger/25",
+    high_value: "bg-warning-subtle text-warning ring-warning-border",
+    shipping_mismatch: "bg-danger-subtle text-danger ring-danger-border",
+    failed_payment: "bg-danger-subtle text-danger ring-danger-border",
 };
 
 interface RiskFlagChipProps {

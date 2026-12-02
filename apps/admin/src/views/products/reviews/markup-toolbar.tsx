@@ -59,7 +59,7 @@ export function MarkupToolbar({ textareaRef, onChange, className }: MarkupToolba
     return (
         <div
             className={cn(
-                "flex flex-wrap items-center gap-1 rounded-t-md border border-border border-b-0 bg-muted/40 px-2 py-1.5",
+                "flex flex-wrap items-center gap-1 rounded-t-md border border-border border-b-0 bg-inset px-2 py-1.5",
                 className,
             )}
         >
@@ -106,7 +106,7 @@ function ToolbarButton({ onClick, title, children }: ToolbarButtonProps) {
             onClick={onClick}
             title={title}
             aria-label={title}
-            className="grid size-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid size-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             {children}
         </button>

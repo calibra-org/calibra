@@ -22,7 +22,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     return (
         <tfoot
             data-slot="table-footer"
-            className={cn("border-t bg-muted/50 font-medium [&>tr]:last:border-b-0", className)}
+            className={cn("border-t bg-inset font-medium [&>tr]:last:border-b-0", className)}
             {...props}
         />
     );
@@ -33,7 +33,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
         <tr
             data-slot="table-row"
             className={cn(
-                "border-border/70 border-b transition-colors hover:bg-accent/60 data-[state=selected]:bg-selected",
+                "border-border-subtle border-b transition-colors hover:bg-accent data-[state=selected]:bg-selected data-[state=selected]:hover:bg-selected-hover",
                 className,
             )}
             {...props}

@@ -11,7 +11,7 @@ import { useMountOnlyAnimation } from "./use-mount-only-animation";
 
 /** Static chart props hoisted so recharts sees stable identities across renders. */
 const CHART_MARGIN = { top: 10, right: 12, left: 0, bottom: 0 };
-const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
+const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--faint))" };
 const TOOLTIP_CURSOR = { stroke: "hsl(var(--ring))", strokeDasharray: 3 };
 const TOOLTIP_CONTENT_STYLE = {
     background: "hsl(var(--popover))",
@@ -68,7 +68,7 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
                         <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                     </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border-subtle))" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}

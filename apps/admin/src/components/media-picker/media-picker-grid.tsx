@@ -43,8 +43,8 @@ export function MediaPickerGrid({
     if (rows.length === 0 && !isLoading) {
         const key = isFiltering ? "noResults" : "empty";
         return (
-            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-10 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-link">
+            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-inset p-10 text-center">
+                <div className="grid size-12 place-items-center rounded-full bg-selected text-link">
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">

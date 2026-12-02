@@ -375,7 +375,7 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                 {Array.from({ length: 5 }).map((_, i) => (
                     <li
                         key={`skeleton-${String(i)}`}
-                        className="flex h-12 items-center justify-between gap-3 border-border/70 border-b px-5 last:border-b-0"
+                        className="flex h-12 items-center justify-between gap-3 border-border-subtle border-b px-5 last:border-b-0"
                     >
                         <div className="flex items-center gap-3">
                             <Skeleton className="size-7 rounded-full" />
@@ -410,7 +410,7 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                 return (
                     <li
                         key={customer.id}
-                        className="flex h-12 items-center justify-between gap-3 border-border/70 border-b px-5 last:border-b-0"
+                        className="flex h-12 items-center justify-between gap-3 border-border-subtle border-b px-5 last:border-b-0"
                     >
                         <Link
                             href={`/customers/${customer.id}` as never}

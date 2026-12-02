@@ -74,8 +74,8 @@ function PickerTrigger({
                 onClick={onOpen}
                 className={cn(
                     "flex h-8 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-field ps-2.5 text-start text-ui outline-none transition-[color,box-shadow,border-color] pointer-coarse:h-9",
-                    "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
-                    "data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/30",
+                    "hover:border-input-hover focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                    "data-[invalid]:border-danger data-[invalid]:focus-visible:ring-danger/20",
                     "disabled:pointer-events-none disabled:opacity-50",
                     onClear !== null && text ? "pe-9" : "pe-3",
                 )}
@@ -83,7 +83,7 @@ function PickerTrigger({
                 <span className="shrink-0 text-muted-foreground [&_svg]:size-4" aria-hidden="true">
                     {icon}
                 </span>
-                <span className={cn("truncate", !text && "text-muted-foreground/70")}>{text || placeholder}</span>
+                <span className={cn("truncate", !text && "text-faint")}>{text || placeholder}</span>
             </button>
             {onClear !== null && text && !disabled ? (
                 <IconButton variant="ghost" size="xs" aria-label={clearLabel} onClick={onClear} className="absolute end-1">

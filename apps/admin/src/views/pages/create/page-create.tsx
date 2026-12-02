@@ -168,7 +168,10 @@ export function PageCreate() {
             />
 
             {!composable ? (
-                <div role="note" className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-ui">
+                <div
+                    role="note"
+                    className="flex items-start gap-3 rounded-lg border border-border bg-card shadow-xs px-4 py-3 text-ui"
+                >
                     <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
                     <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{tp("notComposable.title")}</span>

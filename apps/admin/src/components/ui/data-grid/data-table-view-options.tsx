@@ -267,7 +267,7 @@ function ColumnRow({ column, checked, reorderable, reorderLabel, onToggle }: Col
         <li
             ref={setNodeRef}
             style={{ transform: CSS.Translate.toString(transform), transition }}
-            className={cn("flex items-center gap-1 rounded-sm", isDragging && "bg-accent/60")}
+            className={cn("flex items-center gap-1 rounded-sm", isDragging && "bg-accent")}
         >
             {reorderable ? (
                 <button
@@ -275,7 +275,7 @@ function ColumnRow({ column, checked, reorderable, reorderLabel, onToggle }: Col
                     aria-label={reorderLabel ?? "Reorder column"}
                     {...attributes}
                     {...listeners}
-                    className="grid size-6 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground/50 outline-none hover:text-foreground focus-visible:text-foreground"
+                    className="grid size-6 shrink-0 cursor-grab touch-none place-items-center text-faint outline-none hover:text-foreground focus-visible:text-foreground"
                 >
                     <GripVertical className="size-3.5" aria-hidden="true" />
                 </button>

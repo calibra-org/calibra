@@ -368,7 +368,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
     if (isPending && !isNew) {
         return (
             <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card shadow-xs p-5">
                     <Skeleton className="h-5 w-32" />
                     <div className="grid gap-4 sm:grid-cols-2">
                         {["a", "b", "c", "d"].map((k) => (
@@ -379,7 +379,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                         ))}
                     </div>
                 </div>
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card shadow-xs p-5">
                     <Skeleton className="h-5 w-28" />
                     <div className="grid gap-4 sm:grid-cols-2">
                         {["e", "f"].map((k) => (
@@ -574,7 +574,10 @@ export function CouponEditor({ id }: CouponEditorProps) {
                                     {t("actions.extendExpiry")}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
+                                <DropdownMenuItem
+                                    onClick={onDelete}
+                                    className="text-danger hover:bg-danger-subtle hover:text-danger"
+                                >
                                     <Trash2 aria-hidden="true" />
                                     {t("actions.delete")}
                                 </DropdownMenuItem>
@@ -615,9 +618,9 @@ export function CouponEditor({ id }: CouponEditorProps) {
                     isTrashed || saveError !== null ? (
                         <div className="flex flex-col gap-3">
                             {isTrashed && (
-                                <Card className="border-destructive/40">
+                                <Card className="border-danger-border">
                                     <CardContent className="flex items-center justify-between gap-3 py-4 text-ui">
-                                        <span className="text-destructive">{t("trashedBanner")}</span>
+                                        <span className="text-danger">{t("trashedBanner")}</span>
                                         <Badge variant="outline">{tList("statusBadge.trashed")}</Badge>
                                     </CardContent>
                                 </Card>
@@ -729,7 +732,7 @@ function GeneralSection({
                     <p
                         className={
                             codeBlocking
-                                ? "text-destructive text-meta"
+                                ? "text-danger text-meta"
                                 : codeAvailable
                                   ? "text-success text-meta"
                                   : "text-muted-foreground text-meta"
@@ -841,7 +844,7 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                 )}
                 {/** The free-shipping type already grants it; the extra toggle only makes sense on the other types. */}
                 {form.discountType !== "free_shipping" && (
-                    <div className="flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 md:col-span-2">
+                    <div className="flex items-center justify-between gap-3 rounded-md bg-inset px-3 py-2 md:col-span-2">
                         <div className="flex flex-col">
                             <span className="font-medium text-ui">{t("fields.freeShipping")}</span>
                             <span className="text-muted-foreground text-meta">{t("fields.freeShippingHint")}</span>
@@ -957,14 +960,14 @@ function CartSection({ form, update, t, errors }: SectionShellProps) {
                 />
                 <FieldError id="limit-x-error" message={errors.limitUsageToXItems} />
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2 md:col-span-2">
                 <div className="flex flex-col">
                     <span className="font-medium text-ui">{t("fields.individualUse")}</span>
                     <span className="text-muted-foreground text-meta">{t("fields.individualUseHint")}</span>
                 </div>
                 <Switch checked={form.individualUse} onCheckedChange={(checked) => update("individualUse", checked)} />
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2 md:col-span-2">
                 <div className="flex flex-col">
                     <span className="font-medium text-ui">{t("fields.excludeSaleItems")}</span>
                     <span className="text-muted-foreground text-meta">{t("fields.excludeSaleItemsHint")}</span>
@@ -1070,7 +1073,7 @@ function UsageLimitsSection({ form, update, t, errors }: SectionShellProps) {
 function FieldError({ id, message }: { id: string; message: string | undefined }) {
     if (message === undefined) return null;
     return (
-        <p id={id} className="text-destructive text-meta">
+        <p id={id} className="text-danger text-meta">
             {message}
         </p>
     );
@@ -1095,11 +1098,11 @@ function SaveErrorBanner({
     else if (error.status === 404) fallback = t("errors.goneWhileEditing");
     else if (!hasDetail(error)) fallback = t("errors.generic");
     return (
-        <Card role="alert" className="border-destructive/40">
+        <Card role="alert" className="border-danger-border">
             <CardContent className="flex items-start gap-3 py-4 text-ui">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
                 <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-medium text-destructive">{t("errors.saveFailed")}</span>
+                    <span className="font-medium text-danger">{t("errors.saveFailed")}</span>
                     {fieldCount > 0 && <span>{t("errors.fieldsNeedAttention", { count: fieldCount })}</span>}
                     {fallback !== null && <span>{fallback}</span>}
                     {fallback === null && error.otherMessages.length > 0 && (

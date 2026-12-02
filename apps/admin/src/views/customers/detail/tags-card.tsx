@@ -40,7 +40,7 @@ export function TagsCard({ customer, t }: TagsCardProps) {
                                 {tagRow !== undefined && (
                                     <button
                                         type="button"
-                                        className="rounded-full p-0.5 hover:bg-muted-foreground/15"
+                                        className="rounded-full p-0.5 hover:bg-accent"
                                         onClick={() => detach.mutate(tagRow.id)}
                                         aria-label={`Remove ${tag}`}
                                     >

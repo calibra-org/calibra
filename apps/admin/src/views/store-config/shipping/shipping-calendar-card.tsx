@@ -105,7 +105,7 @@ export function ShippingCalendarCard() {
                                     return (
                                         <li
                                             key={date}
-                                            className="flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-meta"
+                                            className="flex items-center gap-1 rounded-full border bg-inset py-0.5 ps-3 pe-1 text-meta"
                                         >
                                             <span>{label}</span>
                                             <IconButton

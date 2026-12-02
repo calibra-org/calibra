@@ -221,9 +221,9 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                             aria-invalid={invalid}
                             placeholder={kind === "date" ? "d MMMM yyyy" : "HH:mm"}
                         />
-                        {invalid ? <p className="text-destructive text-meta">{errorText}</p> : null}
+                        {invalid ? <p className="text-danger text-meta">{errorText}</p> : null}
                         {/** Presets show their own sample on the card; only a typed pattern needs this feedback. */}
-                        <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5">
+                        <div className="flex items-center gap-2 rounded-lg border border-dashed bg-inset px-3.5 py-2.5">
                             <Label className="text-muted-foreground text-ui">{t("preview")}:</Label>
                             <span className="font-medium text-ui" dir="auto">
                                 {!invalid && value.length > 0 ? formatWithPattern(PREVIEW_DATE, value, locale) : "—"}
@@ -240,7 +240,7 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
 /** Scenario-scoped token cheat-sheet + docs link — beats WordPress's cryptic PHP letter table. */
 function TokenLegend({ tokens, t }: { tokens: readonly string[]; t: (key: string) => string }) {
     return (
-        <details className="rounded-lg border bg-muted/30 px-4 py-3 text-ui">
+        <details className="rounded-lg border bg-inset px-4 py-3 text-ui">
             <summary className="cursor-pointer font-medium text-meta">{t("tokensTitle")}</summary>
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
                 {tokens.map((token) => (

@@ -157,8 +157,8 @@ export function TagsList({
                                         key={row.id}
                                         aria-selected={isActive || undefined}
                                         className={cn(
-                                            "group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
+                                            "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                         )}
                                     >
                                         <td className="w-10 ps-4 pe-2">

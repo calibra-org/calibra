@@ -116,7 +116,7 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
                     <Item label={t("price")}>
                         <Money value={sub.effective_price} />
                         {sub.price_override !== null ? (
-                            <span className="ms-1.5 rounded bg-info/12 px-1.5 py-0.5 text-info text-xs">{t("custom")}</span>
+                            <span className="ms-1.5 rounded bg-info-subtle px-1.5 py-0.5 text-info text-xs">{t("custom")}</span>
                         ) : null}
                     </Item>
                     <Item label={t("period")}>

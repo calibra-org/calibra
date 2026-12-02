@@ -40,10 +40,10 @@ export function PeriodButton({
                 "w-full rounded-md border text-sm outline-none transition-colors",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 motion-reduce:transition-none",
                 size === "default" ? "py-2.5" : "py-2.5",
-                disabled && "cursor-not-allowed text-muted-foreground/30",
-                !disabled && !selected && "border-transparent text-foreground hover:bg-primary/10",
+                disabled && "cursor-not-allowed text-faint",
+                !disabled && !selected && "border-transparent text-foreground hover:bg-selected-hover",
                 !disabled && selected && "border-transparent bg-primary text-primary-foreground",
-                !disabled && !selected && isCurrent && "ring-1 ring-foreground/30 ring-inset",
+                !disabled && !selected && isCurrent && "ring-1 ring-input ring-inset",
             )}
         >
             {children}

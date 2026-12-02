@@ -158,7 +158,7 @@ export function DataTableToolbar({
                         className={cn(
                             "inline-flex h-7 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-ui outline-none transition-colors",
                             "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                            active && "border-warning/50 border-solid bg-warning/15 text-warning hover:bg-warning/20",
+                            active && "border-warning-border border-solid bg-warning-subtle text-warning hover:bg-warning-subtle",
                         )}
                         aria-pressed={active}
                     >
@@ -213,7 +213,7 @@ export function ActiveFilterChips({
                     <button
                         type="button"
                         onClick={() => onRemove(chip.key, chip.value)}
-                        className="grid size-4 place-items-center rounded-full hover:bg-foreground/10"
+                        className="grid size-4 place-items-center rounded-full hover:bg-accent"
                         aria-label={t("removeFilter")}
                     >
                         <X className="size-3" aria-hidden="true" />

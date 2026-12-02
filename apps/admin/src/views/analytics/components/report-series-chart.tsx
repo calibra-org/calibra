@@ -22,7 +22,7 @@ export interface SeriesPoint {
 
 /** Axis tick props, the plot margin, and the tooltip box are static — hoisted so recharts sees stable identities across renders. */
 const CHART_MARGIN = { top: 10, right: 6, left: 0, bottom: 0 };
-const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
+const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--faint))" };
 const TOOLTIP_CONTENT_STYLE = {
     background: "hsl(var(--popover))",
     border: "1px solid hsl(var(--border))",
@@ -36,8 +36,8 @@ const LINE_ACTIVE_DOT = { r: 3, strokeWidth: 0 };
 const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
 const SERIES_STROKE = "hsl(var(--chart-1))";
-const COMPARE_STROKE = "hsl(var(--chart-2))";
-const GRID_STROKE = "hsl(var(--border) / 0.6)";
+const COMPARE_STROKE = "hsl(var(--chart-comparison))";
+const GRID_STROKE = "hsl(var(--border-subtle))";
 
 interface ReportSeriesChartProps extends ReportErrorProps {
     title: string;

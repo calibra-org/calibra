@@ -211,7 +211,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                                         type="button"
                                                         tabIndex={-1}
                                                         onClick={() => onCrumb(index)}
-                                                        className="max-w-40 truncate rounded-md px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
+                                                        className="max-w-40 truncate rounded-md px-1.5 py-0.5 hover:bg-accent hover:text-foreground"
                                                     >
                                                         <bdi>{crumb.label}</bdi>
                                                     </button>
@@ -252,7 +252,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                 </span>
                                 <BaseDialog.Close
                                     aria-label={labels.close}
-                                    className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                                    className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground sm:hidden"
                                 >
                                     <X className="size-5" aria-hidden="true" />
                                 </BaseDialog.Close>
@@ -333,7 +333,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                             {footer && (
                                 <div
                                     id={footerId}
-                                    className="hidden shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-border border-t bg-muted/40 px-3.5 py-2 text-muted-foreground text-xs sm:flex"
+                                    className="hidden shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-border border-t bg-inset px-3.5 py-2 text-muted-foreground text-xs sm:flex"
                                 >
                                     {footer}
                                 </div>

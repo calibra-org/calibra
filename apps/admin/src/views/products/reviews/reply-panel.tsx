@@ -73,7 +73,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
     const isPending = moderate.isPending || saveReply.isPending;
 
     return (
-        <div className="flex flex-col gap-4 border-primary/20 border-y bg-muted/30 p-5">
+        <div className="flex flex-col gap-4 border-selected-border border-y bg-inset p-5">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <MessageSquareReply className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -217,8 +217,8 @@ function RatingPicker({ value, onChange, label }: RatingPickerProps) {
                 <label
                     key={index}
                     className={cn(
-                        "grid size-7 cursor-pointer place-items-center rounded-md text-warning transition-colors hover:bg-warning/10",
-                        index === value && "bg-warning/15",
+                        "grid size-7 cursor-pointer place-items-center rounded-md text-warning transition-colors hover:bg-warning-subtle",
+                        index === value && "bg-warning-subtle",
                     )}
                 >
                     <input

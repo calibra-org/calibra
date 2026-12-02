@@ -67,7 +67,7 @@ export function WizardFooter({ status, tone = "default", back, primary }: Wizard
                 title={typeof status === "string" ? status : undefined}
                 className={cn(
                     "min-w-0 flex-1 truncate text-ui leading-5 max-sm:basis-full",
-                    tone === "danger" ? "text-destructive" : "text-muted-foreground",
+                    tone === "danger" ? "text-danger" : "text-muted-foreground",
                 )}
             >
                 {status}

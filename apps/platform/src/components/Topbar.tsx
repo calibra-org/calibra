@@ -101,7 +101,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                                 {index > 0 ? (
                                     <ChevronEnd
                                         className={cn(
-                                            "size-3.5 shrink-0 text-muted-foreground/60 max-sm:hidden",
+                                            "size-3.5 shrink-0 text-faint max-sm:hidden",
                                             index === 1 && crumbs.length > 2 && "max-xl:hidden",
                                         )}
                                         aria-hidden="true"
@@ -134,7 +134,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                 type="button"
                 onClick={palette.open}
                 title={t("placeholder")}
-                className="hidden h-9 w-full min-w-0 items-center gap-2 rounded-md border border-border/70 bg-field px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:flex"
+                className="hidden h-9 w-full min-w-0 items-center gap-2 rounded-md border border-border-subtle bg-field px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:flex"
             >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t("placeholder")}</span>

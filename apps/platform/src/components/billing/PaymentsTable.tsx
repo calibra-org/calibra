@@ -58,7 +58,7 @@ export function PaymentsTable({
                               </TableRow>
                           ))
                         : rows.map((row) => (
-                              <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
+                              <TableRow key={row.id} className="transition-colors hover:bg-accent">
                                   <TableCell className="text-xs">{formatCalendarDate(row.paid_on, locale)}</TableCell>
                                   {showShop ? (
                                       <TableCell>
@@ -80,7 +80,7 @@ export function PaymentsTable({
                                       {row.reference ? (
                                           <Ltr className="text-[11px]">{row.reference}</Ltr>
                                       ) : (
-                                          <span className="text-muted-foreground/60">—</span>
+                                          <span className="text-faint">—</span>
                                       )}
                                   </TableCell>
                                   <TableCell

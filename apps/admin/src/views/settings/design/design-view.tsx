@@ -33,7 +33,7 @@ export function DesignView() {
                 <div className="flex flex-col gap-5">
                     <p className="text-muted-foreground text-body">{t("design.intro")}</p>
                     {!composable ? (
-                        <p role="note" className="rounded-md bg-muted/50 px-3 py-2 text-ui">
+                        <p role="note" className="rounded-md bg-inset px-3 py-2 text-ui">
                             {t("design.notComposable")}
                         </p>
                     ) : null}

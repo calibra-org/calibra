@@ -153,9 +153,9 @@ function TimelineRow({ entry, locale, tStatus, t }: TimelineRowProps) {
             <span
                 className={cn(
                     "mt-1 grid size-7 shrink-0 place-items-center rounded-full",
-                    entry.kind === "status" && "bg-info/15 text-info",
-                    entry.kind === "note" && "bg-muted text-foreground/70",
-                    entry.kind === "refund" && "bg-danger/15 text-danger",
+                    entry.kind === "status" && "bg-info-subtle text-info",
+                    entry.kind === "note" && "bg-muted text-muted-foreground",
+                    entry.kind === "refund" && "bg-danger-subtle text-danger",
                 )}
                 aria-hidden="true"
             >

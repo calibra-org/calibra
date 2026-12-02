@@ -415,7 +415,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
 }
 
 function Separator() {
-    return <span className="size-1 rounded-full bg-muted-foreground/40" aria-hidden="true" />;
+    return <span className="size-1 rounded-full bg-border-strong" aria-hidden="true" />;
 }
 
 interface StockCellProps {

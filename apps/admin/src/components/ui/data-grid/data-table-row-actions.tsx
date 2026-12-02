@@ -12,7 +12,7 @@ interface DataTableRowActionsProps {
     align?: "start" | "end" | "center";
 }
 
-const TRIGGER_CLASS = "size-7 text-foreground/70 hover:bg-accent hover:text-foreground";
+const TRIGGER_CLASS = "size-7 text-muted-foreground hover:bg-accent hover:text-foreground";
 
 /**
  * How the stand-in button handed over to the real menu: `focus` arms it as keyboard focus arrives

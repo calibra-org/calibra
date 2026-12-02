@@ -237,7 +237,7 @@ function FlaggedBanner({
     return (
         <div
             role="alert"
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-sm"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-danger-border bg-danger-subtle px-4 py-2.5 text-sm"
         >
             <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden="true" />
             <span className="flex-1">
@@ -302,7 +302,7 @@ function Header({
                             <button
                                 type="button"
                                 onClick={onHealth}
-                                className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 aria-label={`${thl("title")} · ${bandLabel(thl, shop.health.band)}`}
                             >
                                 <StatusPill tone={healthBandTone(shop.health.band)}>
@@ -327,7 +327,7 @@ function Header({
                 description={
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <Code>{primaryDomain ?? shop.slug}</Code>
-                        <span aria-hidden="true" className="text-muted-foreground/50">
+                        <span aria-hidden="true" className="text-faint">
                             ·
                         </span>
                         <span>{shop.plan.name}</span>
@@ -439,7 +439,7 @@ function UsagePill({ id, onOpen }: { id: string; onOpen: () => void }) {
         <button
             type="button"
             onClick={onOpen}
-            className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`${t("pill", { requests: formatCount(now.requests, locale) })} · ${t(`level.${now.level}`)}`}
         >
             <StatusPill tone={tone}>

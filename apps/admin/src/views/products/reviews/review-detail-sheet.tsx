@@ -162,9 +162,7 @@ export function ReviewDetailSheet({
                         <time dateTime={review.createdAt} className="text-muted-foreground">
                             {formatRelativeTime(review.createdAt, locale)}
                         </time>
-                        <span className="text-muted-foreground/80 text-meta tabular-nums">
-                            {formatDateTime(review.createdAt, locale)}
-                        </span>
+                        <span className="text-faint text-meta tabular-nums">{formatDateTime(review.createdAt, locale)}</span>
                     </div>
                 </header>
 
@@ -415,7 +413,7 @@ function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: bo
         <section className="flex flex-col gap-2">
             <h4 className="font-medium text-muted-foreground text-meta">{t("quickEdit.reply")}</h4>
             {hasReply && !editing ? (
-                <div className="flex items-start gap-2 rounded-md border-primary/40 border-s-2 bg-muted/40 px-3 py-2">
+                <div className="flex items-start gap-2 rounded-md border-selected-border border-s-2 bg-inset px-3 py-2">
                     <CornerDownRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">

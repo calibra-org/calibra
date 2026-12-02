@@ -155,7 +155,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
     }, [isDirty, onClose, onSubmit, t]);
 
     return (
-        <form onSubmit={onSubmit} className="relative flex flex-col bg-muted/30" aria-label={t("title")}>
+        <form onSubmit={onSubmit} className="relative flex flex-col bg-inset" aria-label={t("title")}>
             {/** Compact header strip — thumb, name + dirty chip, save bar. Stays inline with the table row. */}
             <header className="flex items-center gap-2 border-border border-b px-4 py-2">
                 {product.imageUrl !== null ? (
@@ -174,7 +174,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                 <StatusBadge tone={productStatusTone[watchedStatus]}>{statusT(watchedStatus)}</StatusBadge>
                 {isDirty && (
                     <span
-                        className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-1.5 py-0.5 text-warning text-meta"
+                        className="inline-flex items-center gap-1 rounded-md bg-warning-subtle px-1.5 py-0.5 text-warning text-meta"
                         title={t("dirty")}
                     >
                         <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
@@ -582,7 +582,7 @@ function TokenInput({ id, value, onChange, placeholder, icon }: TokenInputProps)
                             <button
                                 type="button"
                                 onClick={() => removeAt(index)}
-                                className="grid size-4 place-items-center rounded-full hover:bg-foreground/10"
+                                className="grid size-4 place-items-center rounded-full hover:bg-accent"
                                 aria-label="Remove"
                             >
                                 <X className="size-3" aria-hidden="true" />

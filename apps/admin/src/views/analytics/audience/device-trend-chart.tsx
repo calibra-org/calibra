@@ -21,7 +21,7 @@ import { formatDate, formatNumber, formatPercent } from "#/lib/format";
 import { DEVICE_COLOR, DEVICE_ORDER, type DeviceKey, deviceShareSeries } from "./audience-lib";
 
 const CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 };
-const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
+const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--faint))" };
 const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 const Y_TICKS = [0, 0.25, 0.5, 0.75, 1];
 /** The plot is drawn left-to-right in every locale (see ReportSeriesChart); only the SVG is pinned. */
@@ -87,7 +87,7 @@ export function DeviceTrendChart({
     return (
         <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
             <AreaChart data={data} margin={CHART_MARGIN} stackOffset="expand">
-                <CartesianGrid stroke="hsl(var(--border) / 0.6)" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--border-subtle))" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}

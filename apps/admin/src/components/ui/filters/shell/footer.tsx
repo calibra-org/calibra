@@ -16,7 +16,7 @@ export function FiltersFooter({ children, className }: { children?: ReactNode; c
     return (
         <div
             data-slot="filters-footer"
-            className={cn("flex items-center gap-2 border-border border-t bg-muted/30 px-3 py-2", className)}
+            className={cn("flex items-center gap-2 border-border border-t bg-inset px-3 py-2", className)}
         >
             {children}
         </div>

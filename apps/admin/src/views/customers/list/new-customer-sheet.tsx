@@ -135,12 +135,12 @@ export function NewCustomerSheet() {
                         <div className="flex flex-col gap-1">
                             <Label htmlFor="first_name">{t("new.firstName")}</Label>
                             <Input id="first_name" {...register("first_name")} />
-                            {errors.first_name && <span className="text-destructive text-meta">{t("new.required")}</span>}
+                            {errors.first_name && <span className="text-danger text-meta">{t("new.required")}</span>}
                         </div>
                         <div className="flex flex-col gap-1">
                             <Label htmlFor="last_name">{t("new.lastName")}</Label>
                             <Input id="last_name" {...register("last_name")} />
-                            {errors.last_name && <span className="text-destructive text-meta">{t("new.required")}</span>}
+                            {errors.last_name && <span className="text-danger text-meta">{t("new.required")}</span>}
                         </div>
                     </div>
 
@@ -172,12 +172,12 @@ export function NewCustomerSheet() {
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="email">{t("new.email")}</Label>
                                 <Input id="email" type="email" {...register("email")} dir="ltr" />
-                                {errors.email && <span className="text-destructive text-meta">{t("new.invalidEmail")}</span>}
+                                {errors.email && <span className="text-danger text-meta">{t("new.invalidEmail")}</span>}
                             </div>
                             <div className="flex flex-col gap-1">
                                 <Label htmlFor="password">{t("new.password")}</Label>
                                 <Input id="password" type="password" {...register("password")} dir="ltr" />
-                                {errors.password && <span className="text-destructive text-meta">{t("new.passwordRule")}</span>}
+                                {errors.password && <span className="text-danger text-meta">{t("new.passwordRule")}</span>}
                             </div>
                         </>
                     )}

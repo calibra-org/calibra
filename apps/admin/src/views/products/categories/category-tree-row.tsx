@@ -148,7 +148,7 @@ export function CategoryTreeRowView({
             {!isFirst && (
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute start-3 end-3 h-px bg-border/60"
+                    className="pointer-events-none absolute start-3 end-3 h-px bg-border-subtle"
                     style={{ top: "-1px" }}
                 />
             )}
@@ -168,7 +168,7 @@ export function CategoryTreeRowView({
                      * thicken — every state below picks the same border width.
                      */
                     "flex h-11 items-center gap-2 rounded-md border-2 border-transparent bg-transparent pe-2 transition-[padding,background] duration-150 hover:duration-0",
-                    "outline-none hover:bg-accent/60 focus-visible:border-ring",
+                    "outline-none hover:bg-accent focus-visible:border-ring",
                     /** Selection is a quiet `bg-selected` tint, never a violet ring (spec §4.6). */
                     (isSelected || isChecked) && !isActive && "bg-selected hover:bg-selected",
                     /**
@@ -207,7 +207,7 @@ export function CategoryTreeRowView({
                     aria-label={row.isExpanded ? t("collapse") : t("expand")}
                     className={cn(
                         "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors pointer-coarse:size-8",
-                        "hover:bg-muted/70 hover:text-foreground",
+                        "hover:bg-accent hover:text-foreground",
                         row.hasChildren ? "opacity-100" : "pointer-events-none opacity-0",
                     )}
                 >
@@ -346,12 +346,12 @@ function TreeRails({ depth }: TreeRailsProps) {
             {rails.map((i) => (
                 <span
                     key={i}
-                    className="absolute top-0 h-full w-px bg-border/70"
+                    className="absolute top-0 h-full w-px bg-border-subtle"
                     style={{ insetInlineStart: `${i * TREE_INDENT_PX + 18}px` }}
                 />
             ))}
             <span
-                className="absolute top-1/2 h-px w-2.5 bg-border/70"
+                className="absolute top-1/2 h-px w-2.5 bg-border-subtle"
                 style={{ insetInlineStart: `${(depth - 1) * TREE_INDENT_PX + 18}px` }}
             />
         </div>

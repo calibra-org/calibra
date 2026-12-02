@@ -193,7 +193,7 @@ function FiltersRailItem({
                     "focus-visible:ring-2 focus-visible:ring-ring",
                     selected
                         ? "bg-accent font-medium text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground",
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                     className,
                 )}
             >
@@ -238,7 +238,7 @@ function FiltersRailItemCount({
         <span
             data-part="count"
             className={cn(
-                "grid min-w-4 place-items-center rounded-sm bg-primary/12 px-1 text-[10px] text-link tabular-nums",
+                "grid min-w-4 place-items-center rounded-sm bg-selected px-1 text-[10px] text-link tabular-nums",
                 className,
             )}
         >

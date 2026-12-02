@@ -57,11 +57,7 @@ export function TabCount({ count, format = String, placeholder = "–", classNam
             data-slot="tab-count"
             data-state={known ? "ready" : "pending"}
             aria-hidden={known ? undefined : true}
-            className={cn(
-                "inline-block min-w-5 shrink-0 text-center tabular-nums",
-                className,
-                !known && "text-muted-foreground/60",
-            )}
+            className={cn("inline-block min-w-5 shrink-0 text-center tabular-nums", className, !known && "text-disabled")}
             {...props}
         >
             {known ? format(count) : placeholder}

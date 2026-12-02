@@ -25,7 +25,7 @@ export function DesignCard() {
 
     return (
         <div
-            className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 text-card-foreground sm:flex-row sm:items-center"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs px-4 py-3 text-card-foreground sm:flex-row sm:items-center"
             data-testid="dashboard-design-card"
         >
             <div className="flex min-w-0 flex-1 items-start gap-3">

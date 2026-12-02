@@ -53,9 +53,9 @@ export function AttributeRowHeader({
                 title={dragHandleTooltip}
                 {...listeners}
                 className={cn(
-                    "flex w-7 shrink-0 cursor-grab items-center justify-center self-stretch border-border border-e bg-muted/40 text-muted-foreground/60 transition-colors",
-                    "hover:bg-muted hover:text-foreground active:cursor-grabbing active:bg-muted",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                    "flex w-7 shrink-0 cursor-grab items-center justify-center self-stretch border-border border-e bg-inset text-faint transition-colors",
+                    "hover:bg-accent hover:text-foreground active:cursor-grabbing active:bg-accent",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 )}
             >
                 <GripVertical className="size-4" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function AttributeRowHeader({
                     aria-label={expanded ? collapseLabel : expandLabel}
                     aria-expanded={expanded}
                     onClick={onToggleExpand}
-                    className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                     {expanded ? (
                         <ChevronDown className="size-4" aria-hidden="true" />
@@ -84,7 +84,7 @@ export function AttributeRowHeader({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 text-muted-foreground hover:text-destructive"
+                    className="h-7 gap-1 text-muted-foreground hover:text-danger"
                     onClick={onRemove}
                 >
                     <Trash2 className="size-3.5" aria-hidden="true" />

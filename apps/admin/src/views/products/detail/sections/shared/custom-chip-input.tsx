@@ -49,14 +49,14 @@ export function CustomChipInput({ values, onChange, placeholder, label, help, re
                 {values.map((value, valueIndex) => (
                     <span
                         key={value}
-                        className="inline-flex items-center gap-1 rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-foreground text-meta"
+                        className="inline-flex items-center gap-1 rounded-md border border-selected-border bg-selected px-2 py-0.5 text-foreground text-meta"
                     >
                         {value}
                         <button
                             type="button"
                             aria-label={removeAria}
                             onClick={() => onChange(values.filter((_, i) => i !== valueIndex))}
-                            className="grid size-4 place-items-center rounded hover:bg-background/60 hover:text-destructive"
+                            className="grid size-4 place-items-center rounded hover:bg-background/60 hover:text-danger"
                         >
                             <X className="size-3" aria-hidden="true" />
                         </button>

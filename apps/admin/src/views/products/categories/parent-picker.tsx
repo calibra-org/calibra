@@ -67,8 +67,8 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                 disabled={disabled}
                 className={cn(
                     "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-ui outline-none transition-[color,box-shadow,border-color]",
-                    "hover:border-ring/40",
-                    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "hover:border-input-hover",
+                    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring",
                     "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 )}
             >
@@ -141,7 +141,7 @@ function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionPr
             className={cn(
                 "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-ui outline-none transition-colors",
                 "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent",
-                selected && "bg-accent/60 font-medium",
+                selected && "bg-accent font-medium",
             )}
             style={{ paddingInlineStart: `${8 + depth * 14}px` }}
         >

@@ -140,7 +140,7 @@ export function StockAlertsBody({ productId }: { productId: number }) {
 function Waiting({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | undefined }) {
     const locale = useLocale();
     return (
-        <div className="flex flex-col gap-1 rounded-md bg-muted/50 p-2.5">
+        <div className="flex flex-col gap-1 rounded-md bg-inset p-2.5">
             <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
                 {icon}
                 {label}

@@ -54,10 +54,12 @@ const TRAILING_UNIT = /^(.*[\d\u0660-\u0669\u06F0-\u06F9])\s+([^\d\u0660-\u0669\
 
 /**
  * Universal KPI tile used across the dashboard and the analytics reports (design-system spec §6.5):
- * a `text-meta` label with an optional 16px muted icon at the inline end, the value in `text-kpi`
- * tabular numerals (a currency word after it drops to `text-meta`, so the figure leads), then the
- * delta in the success / danger tone beside its comparison. No coloured icon chip and no pill
- * behind the delta. `h-full` lets a grid row of tiles equalize on the tallest sibling, and the value
+ * a `text-meta` label with an optional 16px muted icon in a neutral 28px `bg-inset` chip at the
+ * inline end, the value in `text-kpi` tabular numerals (a currency word after it drops to
+ * `text-meta`, so the figure leads), then the delta in the success / danger tone beside its
+ * comparison. The third line is always there: the delta, the `description` context in
+ * `text-faint`, or an invisible spacer, so every tile in a row has the same three lines. No toned
+ * icon chip and no pill behind the delta. `h-full` lets a grid row of tiles equalize on the tallest sibling, and the value
  * wraps instead of truncating, so a long toman amount always reads in full.
  */
 export function StatCard({
@@ -83,9 +85,13 @@ export function StatCard({
     return (
         <CardRoot className={cn("h-full gap-0 overflow-hidden p-0", className)}>
             <CardContent className="flex flex-col gap-1 p-4">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="truncate font-medium text-meta text-muted-foreground">{label}</span>
-                    {Icon !== undefined && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                    <span className="truncate pt-0.5 font-medium text-meta text-muted-foreground">{label}</span>
+                    {Icon !== undefined && (
+                        <span className="-mb-2 grid size-7 shrink-0 place-items-center rounded-md bg-inset">
+                            <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                        </span>
+                    )}
                 </div>
                 {loading ? (
                     /** Holds the value's exact line box (`h-lh` of `text-kpi`), so a tile is the same height loading and loaded. */
@@ -121,12 +127,12 @@ export function StatCard({
                         <span className="truncate text-muted-foreground">{delta.comparison}</span>
                     </div>
                 )}
-                {delta === undefined && reserveDelta && (
+                {delta === undefined && (reserveDelta || description === undefined) && (
                     <div aria-hidden="true" className="invisible text-meta">
                         {"\u00a0"}
                     </div>
                 )}
-                {description !== undefined && <span className="text-meta text-muted-foreground">{description}</span>}
+                {description !== undefined && <span className="truncate text-faint text-meta">{description}</span>}
             </CardContent>
         </CardRoot>
     );

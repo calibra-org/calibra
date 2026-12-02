@@ -46,7 +46,7 @@ export function BulkSelectionBar({ count, locale, labels, onCancel, onDelete, ex
                 <Badge className="px-2 font-medium tabular-nums">{formatNumber(count, locale)}</Badge>
                 <span>{labels.selected}</span>
             </div>
-            <div className="h-5 w-px bg-border/70" aria-hidden="true" />
+            <div className="h-5 w-px bg-border-subtle" aria-hidden="true" />
             <div className="flex items-center gap-1">
                 {extraActions}
                 <Button

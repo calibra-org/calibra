@@ -90,7 +90,7 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                     ))}
                 </div>
             ) : isError || data === undefined ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card shadow-xs py-10 text-center">
                     <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => refetch()}>
                         {commonT("retry")}
@@ -256,7 +256,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
                             }
                         }}
                     />
-                    {formState.errors.name ? <p className="text-destructive text-meta">{formState.errors.name.message}</p> : null}
+                    {formState.errors.name ? <p className="text-danger text-meta">{formState.errors.name.message}</p> : null}
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="tax-class-slug">{t("table.slug")}</Label>
@@ -267,7 +267,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
                         {...register("slug")}
                     />
                     {formState.errors.slug ? (
-                        <p className="text-destructive text-meta">{formState.errors.slug.message}</p>
+                        <p className="text-danger text-meta">{formState.errors.slug.message}</p>
                     ) : (
                         <p className="text-muted-foreground text-meta">{t("slugHelp")}</p>
                     )}

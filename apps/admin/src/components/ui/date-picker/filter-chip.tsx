@@ -95,7 +95,7 @@ export function DateFilterChip({
                             type="button"
                             aria-label={t("changeOperator")}
                             {...triggerProps}
-                            className="h-7 px-2.5 text-muted-foreground outline-none transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-7 px-2.5 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             {formatOperator(value.operator, locale)}
                         </button>
@@ -104,7 +104,7 @@ export function DateFilterChip({
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="h-7 px-2.5 font-medium text-foreground outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-7 px-2.5 font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {formatValueOnly(value, { locale })}
                 </button>
@@ -112,7 +112,7 @@ export function DateFilterChip({
                     type="button"
                     onClick={() => onChange(null)}
                     aria-label={t("clear")}
-                    className="grid size-7 place-items-center text-muted-foreground outline-none transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    className="grid size-7 place-items-center text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <X className="size-3.5" aria-hidden="true" />
                 </button>
