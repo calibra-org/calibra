@@ -29,7 +29,7 @@ import type { ChartSeries, Row } from "./InfraChart";
 
 /**
  * The recharts half of {@link InfraChart}: one plot (a graded area, a single area or categorical
- * lines). Loaded on its own (`next/dynamic`) so recharts and its d3 scales stay out of the
+ * lines). Loaded on its own (`lazyComponent` / `useLazyModule`) so recharts and its d3 scales stay out of the
  * infrastructure and shop pages' first load.
  */
 

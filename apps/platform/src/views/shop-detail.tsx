@@ -1,8 +1,8 @@
 "use client";
 
 import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import { useLocale, useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 
@@ -69,12 +69,13 @@ import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 /**
  * recharts (+ d3) is the console's heaviest dependency: the revenue chart is its own chunk,
  * downloaded beside hydration instead of inside it, behind the same block the panel shows while
- * its data loads.
+ * its data loads. `lazyComponent`, not `next/dynamic`: nothing suspends, so the chart is not held
+ * back by React's fallback-reveal throttle.
  */
-const MetricsChart = dynamic(() => import("#/components/MetricsChart").then((m) => m.MetricsChart), {
-    ssr: false,
-    loading: () => <Skeleton className="h-64 w-full" />,
-});
+const MetricsChart = lazyComponent(
+    () => import("#/components/MetricsChart").then((m) => m.MetricsChart),
+    () => <Skeleton className="h-64 w-full" />,
+);
 
 const TABS = ["overview", "billing", "health", "usage", "speed", "domains", "lifecycle", "access"] as const;
 

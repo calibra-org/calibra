@@ -1,7 +1,7 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { type ReactNode, useMemo } from "react";
 
 import { domainTop, niceCeil, onScale, worstOf } from "#/components/charts/severity";
@@ -18,11 +18,13 @@ import { LevelPill } from "./primitives";
  * recharts (+ d3) is the console's heaviest dependency: the plot is its own chunk, downloaded
  * beside hydration instead of inside it. The fallback holds the plot's box, so nothing moves when
  * it draws. Client-only: the chart draws nothing until it measures its container anyway.
+ * `lazyComponent`, not `next/dynamic`: nothing suspends, so the plot is not held back by React's
+ * fallback-reveal throttle once its data is in.
  */
-const LazyPlot = dynamic(() => import("./InfraPlot").then((m) => m.InfraPlot), {
-    ssr: false,
-    loading: () => <Skeleton className="h-full w-full" />,
-});
+const LazyPlot = lazyComponent(
+    () => import("./InfraPlot").then((m) => m.InfraPlot),
+    () => <Skeleton className="h-full w-full" />,
+);
 
 /** The lazy plot in a box of the plot's own height (`h-52`, or `h-32` for a small multiple). */
 function Plot(props: PlotProps) {
