@@ -9126,6 +9126,31 @@ export interface components {
             };
         };
         /**
+         * AdminProductSummary
+         * @description A product row of `GET /admin/products?view=summary`: only what a picker, the command palette or a collection editor shows. `name` / `slug` are in the request's locale (else Persian); every locale's are in `translations`. Prices are the stored ones, without deals.
+         */
+        AdminProductSummary: {
+            id: number;
+            sku: string | null;
+            status: string;
+            name: string | null;
+            slug: string | null;
+            locale: string;
+            translations: {
+                locale: string;
+                name: string;
+                slug: string;
+            }[];
+            /** @description Thumbnail of the first image, or `null` when there is none. */
+            featured_image_url: string | null;
+            /** @description Rial minor units. */
+            regular_price: number | null;
+            /** @description Rial minor units. */
+            sale_price: number | null;
+            /** @enum {string|null} */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
          * AdminTranslationInput
          * @description Translation row submitted on write. Resources with locale-resolved fields (products, categories, tags, brands, attributes, terms) accept one of these per active locale. `slug` defaults to a locale-aware slugify of `name` when omitted.
          */
@@ -15816,6 +15841,8 @@ export interface operations {
                 ids?: string;
                 /** @description With `include=facet_counts`, only these facets (comma list of type, stock_status, category, brand, tag, catalog_visibility). */
                 facets?: string;
+                /** @description `summary` returns slim rows (`AdminProductSummary`: name and slug per locale, thumbnail, SKU, prices, status, stock status) with the same filters, sort and pagination, in a fraction of the bytes and statements. `include=facet_counts` is ignored with it. */
+                view?: "summary";
                 include?: string;
             };
             header?: {
@@ -15834,7 +15861,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProduct"][];
+                        data: (components["schemas"]["AdminProduct"] | components["schemas"]["AdminProductSummary"])[];
                         meta: components["schemas"]["PaginationMeta"];
                         /** @description Facet counts under the active filter set (one bucket per facet, minus self). */
                         facets?: {
