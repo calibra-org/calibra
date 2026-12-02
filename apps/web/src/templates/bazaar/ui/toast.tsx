@@ -17,8 +17,9 @@ export interface ToastOptions {
 
 /**
  * The toast host (Base UI Toast and the toast markup) is not part of any page's first load: no page
- * shows a toast before the shopper acts, so `ToastProvider` loads it once the page is idle, or at
- * once when a toast is asked for earlier. Toasts asked for before it is there wait in this queue.
+ * shows a toast before the shopper acts, so `ToastProvider` loads it once the page has loaded and
+ * gone idle, or at once when a toast is asked for earlier. Toasts asked for before it is there
+ * wait in this queue.
  */
 let deliver: ((options: ToastOptions) => void) | null = null;
 const queued: ToastOptions[] = [];
@@ -59,8 +60,8 @@ const ToastHost = dynamic(() => import("./toast-host").then((m) => m.ToastHost),
 
 /**
  * The bazaar's toasts: a dark pill stack centred above the bottom nav on phones, at the bottom start
- * on desktop (`toast-host.tsx`). Mount once in the layout. The host loads when the page is idle (or
- * when the first toast is asked for), so it stays out of the first load.
+ * on desktop (`toast-host.tsx`). Mount once in the layout. The host loads once the page has loaded
+ * and gone idle (or when the first toast is asked for), so it stays out of the first load.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [mounted, setMounted] = useState(false);
@@ -68,12 +69,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         const mount = () => setMounted(true);
         requestHost = mount;
         if (queued.length > 0) mount();
-        const idle =
-            typeof window.requestIdleCallback === "function"
-                ? window.requestIdleCallback(mount, { timeout: 5000 })
-                : window.setTimeout(mount, 2000);
+        /**
+         * Idle after the `load` event, not just idle: on a slow link the main thread idles while the
+         * LCP image is still downloading, and the host's chunk must not compete with it.
+         */
+        let idle: number | undefined;
+        const schedule = () => {
+            idle =
+                typeof window.requestIdleCallback === "function"
+                    ? window.requestIdleCallback(mount, { timeout: 5000 })
+                    : window.setTimeout(mount, 1000);
+        };
+        if (document.readyState === "complete") schedule();
+        else window.addEventListener("load", schedule, { once: true });
         return () => {
             if (requestHost === mount) requestHost = null;
+            window.removeEventListener("load", schedule);
+            if (idle === undefined) return;
             if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
             else window.clearTimeout(idle);
         };
