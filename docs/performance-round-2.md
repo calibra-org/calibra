@@ -1,6 +1,8 @@
 # Performance round 2: plan
 
-Plan, 2026-12-02. **Status: proposed.** No product code has changed yet. This branch (`perf/round-2`) already carries the measurement harness (`scripts/perf/`, see its README).
+Plan, 2026-12-02. **Status: integrated.** Workstreams A–D are merged into `perf/round-2`; the before → after for every budget, the CI checks and what is still open are in [`performance-round-2/integration.md`](performance-round-2/integration.md), and each workstream's items are in its own results file there. The measurement harness is `scripts/perf/` (see its README).
+
+**The short version.** Shoppers on phones download 61% less HTML for the home page (155.7 → 61.2 KB on the wire) and 23–43% less for the other pages, and see first-visit LCP 56–88 ms sooner on five of six routes. In the shop admin, the analytics and product-editor pages ship 178–221 KB less JavaScript, revisits make no server round trip, the reviews page loads in 0.4 s instead of 1.4 s, and the API no longer fails under 20 concurrent requests. In the dev loop, the storefront's first page compiles in 7 s instead of 21 s, HMR takes 0.8 s instead of 1.9 s, and no dev server can grow past a 4 GB heap.
 
 **Scope:**
 - the storefront (`apps/web`)
@@ -903,7 +905,7 @@ Each check is cheap and deterministic: it checks sizes, counts and success, neve
 
 **Forbidden markers can't go blind.** Each marker must still appear somewhere in the app's chunks. A library that renames its marker string then fails loudly instead of passing silently.
 
-**Tolerance.** The check allows 0.5% over a limit, to absorb zlib differences between Node 24 (CI) and Node 26 (dev).
+**Tolerance.** The check allows 0.5% over a limit, to absorb zlib differences between Node versions. CI, dev and the images all run Node 26.3 since the integration.
 
 **Raising a limit.** `--update` rewrites the limits to current size × 1.03. Use it only in a commit whose body says why a limit grew. The owner accepts every increase.
 
