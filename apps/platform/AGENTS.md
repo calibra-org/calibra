@@ -16,7 +16,7 @@ Measured in `docs/performance-round-2/a-dashboards.md`.
 - **No `loading.tsx`**: the console's pages render in tens of milliseconds, and a loading boundary held each first visit back by React's fallback reveal (measured slower). Revisit this only with numbers.
 - **Sidebar links prefetch on intent** (`#/components/IntentLink`), not on sight.
 - **The browser gets only the messages its client components use**: `CONSOLE_ROOT_MESSAGES` in the root layout, `CONSOLE_SHELL_MESSAGES` in the `(authenticated)` and `(print)` layouts (`#/lib/i18n/client-namespaces`), and each page wraps its view in `<ClientMessages namespaces={[…]}>`. `client-namespaces.test.ts` names the page that must ship a new namespace.
-- **recharts loads lazily** (`InfraPlot`, `MetricsChart` through `lazyComponent` from `@raayti/panel-kit/lazy-module`, which never suspends: `next/dynamic` held each chart back by React's fallback-reveal throttle, about 300 ms); keep it out of a page's static graph.
+- **recharts loads lazily** (`InfraPlot`, `MetricsChart` through `lazyComponent` from `@raayti/panel-kit/lazy-module`, which never suspends: `next/dynamic` held each chart back by React's fallback-reveal throttle, about 300 ms). Both pass `{ preload: true }` because they mount once their data is in; keep recharts out of a page's static graph.
 
 ## Shop owners
 
