@@ -72,29 +72,39 @@ export function hydrationInitScript() {
 }
 
 /**
- * Picks a point in the first viewport where nothing interactive is stacked: not the element, not
- * an ancestor, and not a stretched link's overlay above it (`elementsFromPoint` lists every box at
- * the point). The largest such element wins; `null` when the viewport has none.
+ * Picks a point on text in the first viewport where nothing interactive is stacked: not the
+ * element, not an ancestor, and not a stretched link's overlay above it (`elementsFromPoint` lists
+ * every box at the point). Text is preferred because a banner or an image may turn into a link once
+ * its client code hydrates; the largest such text box wins. `null` when the viewport has none.
  */
 function pickTapPoint() {
     const interactive =
-        "a,button,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[tabindex],[contenteditable]";
+        "a,button,input,select,textarea,label,summary,img,picture,svg,[role=button],[role=link],[role=tab],[tabindex],[contenteditable],[data-href]";
     const w = innerWidth;
     const h = innerHeight;
+    const free = (x, y) => {
+        const stack = document.elementsFromPoint(x, y);
+        return stack.length > 0 && !stack.some((el) => el.matches(interactive) || el.closest(interactive));
+    };
     const candidates = [];
     for (const el of document.querySelectorAll("body *")) {
         if (el.closest(interactive)) continue;
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
         const r = el.getBoundingClientRect();
-        if (r.width < 24 || r.height < 16 || r.top < 0 || r.left < 0 || r.bottom > h || r.right > w) continue;
+        if (r.width < 24 || r.height < 12 || r.top < 0 || r.left < 0 || r.bottom > h || r.right > w) continue;
         candidates.push({ area: r.width * r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 });
     }
     candidates.sort((a, b) => b.area - a.area);
-    for (const c of candidates) {
-        const stack = document.elementsFromPoint(c.x, c.y);
-        if (stack.length > 0 && !stack.some((el) => el.matches(interactive) || el.closest(interactive)))
-            return { x: Math.round(c.x), y: Math.round(c.y) };
-    }
-    return null;
+    const c = candidates.find((c) => free(c.x, c.y));
+    return c ? { x: Math.round(c.x), y: Math.round(c.y) } : null;
+}
+
+/** Whether the point is still free of anything interactive (hydration can turn a box into a link). */
+function pointIsFree({ x, y }) {
+    const interactive =
+        "a,button,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[tabindex],[contenteditable],[data-href]";
+    const stack = document.elementsFromPoint(x, y);
+    return stack.length > 0 && !stack.some((el) => el.matches(interactive) || el.closest(interactive));
 }
 
 /**
@@ -122,10 +132,14 @@ export async function measureHydrationInp(page, { url, touch = true, intervalMs 
             polling: 16,
         })
         .catch(() => undefined);
-    const point = await page.evaluate(pickTapPoint);
+    let point = await page.evaluate(pickTapPoint);
     const started = Date.now();
     let taps = 0;
-    for (; point !== null;) {
+    while (point !== null) {
+        /** Re-checked before every tap (a cheap task between taps), and re-picked once it turned interactive. */
+        if (!(await page.evaluate(pointIsFree, point).catch(() => false)))
+            point = await page.evaluate(pickTapPoint).catch(() => null);
+        if (point === null) break;
         if (touch) await page.touchscreen.tap(point.x, point.y).catch(() => undefined);
         else await page.mouse.click(point.x, point.y).catch(() => undefined);
         taps += 1;
