@@ -21,12 +21,12 @@ FROM ${NODE_IMAGE} AS base
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
-    COREPACK_NPM_REGISTRY=${NPM_REGISTRY} \
     npm_config_registry=${NPM_REGISTRY} \
     TURBO_TELEMETRY_DISABLED=1
+# Node 25+ no longer bundles corepack, so pnpm comes from npm (which honours npm_config_registry).
 RUN apk add --no-cache libc6-compat \
-    && corepack enable \
-    && corepack prepare pnpm@10.32.1 --activate
+    && npm install -g pnpm@10.32.1 \
+    && npm cache clean --force
 WORKDIR /repo
 
 # Prune the monorepo to the api's dependency closure so unrelated workspaces never bust the cache.
