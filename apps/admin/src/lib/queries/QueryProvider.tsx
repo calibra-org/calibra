@@ -1,7 +1,7 @@
 "use client";
 
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { type Query, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type Query, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
     type PersistQueryClientOptions,
     persistQueryClientRestore,
@@ -49,6 +49,21 @@ function storeName(): string {
 }
 
 /**
+ * A query that comes back 401 means the session is gone (the BFF has already cleared the cookie).
+ * A page reused from the router cache (`staleTimes`) never renders on the server, so nothing else
+ * would bounce the operator to the sign-in page: do it here, once, with a full load so no state of
+ * the old session survives.
+ */
+let signingOut = false;
+function redirectOnUnauthorized(error: unknown): void {
+    if (signingOut || typeof window === "undefined") return;
+    if ((error as { status?: unknown } | null)?.status !== 401) return;
+    signingOut = true;
+    const prefix = document.documentElement.lang === "en" ? "/en" : "";
+    window.location.assign(`${prefix}/login`);
+}
+
+/**
  * Builds a QueryClient with admin-panel defaults:
  *
  * - `staleTime: 5 min` so dashboard widgets dedupe across components that mount together.
@@ -64,6 +79,7 @@ function storeName(): string {
  */
 function buildClient(): QueryClient {
     return new QueryClient({
+        queryCache: new QueryCache({ onError: redirectOnUnauthorized }),
         defaultOptions: {
             queries: {
                 staleTime: 5 * 60 * 1000,

@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { IntentLink } from "#/components/nav/intent-link";
 import { useNavCollapse } from "#/components/nav/nav-collapse-provider";
 import {
     activeNavId,
@@ -21,7 +22,7 @@ import { navCountLabel, useNavCounts } from "#/components/nav/use-nav-counts";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Box, ChevronDown } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { Link, useLinkStatus, usePathname } from "#/lib/i18n/navigation";
+import { useLinkStatus, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 /**
@@ -133,7 +134,7 @@ function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: bo
     const navT = useNavT();
     const Icon = link.icon;
     return (
-        <Link
+        <IntentLink
             href={link.href as never}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
@@ -142,7 +143,7 @@ function TopLinkRow({ link, active, onNavigate }: { link: NavTopLink; active: bo
             {!active && <PendingHighlight />}
             <Icon className={cn(ICON_BASE, active ? "text-link" : ICON_IDLE)} aria-hidden="true" />
             <span className="truncate">{label(navT, link.labelKey)}</span>
-        </Link>
+        </IntentLink>
     );
 }
 
@@ -253,7 +254,7 @@ function SubItemRow({
                     className="pointer-events-none absolute inset-y-1 start-[14px] w-0.5 rounded-full bg-link"
                 />
             ) : null}
-            <Link
+            <IntentLink
                 href={link.href as never}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
@@ -264,7 +265,7 @@ function SubItemRow({
                 {chip !== null && link.count !== undefined ? (
                     <CountChip text={chip} srText={navT(`counts.${link.count}`, { count: chip })} />
                 ) : null}
-            </Link>
+            </IntentLink>
         </>
     );
 }

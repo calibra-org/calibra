@@ -2,9 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
+import { IntentLink } from "#/components/nav/intent-link";
 import { useOverflowStrip } from "#/components/nav/overflow-fade";
 import { pathMatches, SETTINGS_TABS } from "#/components/nav/settings-tabs";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 /**
@@ -29,7 +30,7 @@ export function SettingsNav() {
             {SETTINGS_TABS.map(({ href, match, labelKey, icon: Icon }) => {
                 const active = match === activeMatch;
                 return (
-                    <Link
+                    <IntentLink
                         key={href}
                         ref={active ? activeRef : undefined}
                         href={href as never}
@@ -51,7 +52,7 @@ export function SettingsNav() {
                             aria-hidden="true"
                         />
                         <span>{tGroups(labelKey)}</span>
-                    </Link>
+                    </IntentLink>
                 );
             })}
         </nav>
