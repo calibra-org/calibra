@@ -35,7 +35,7 @@ export interface VitalTrendPlotProps {
 
 /**
  * The recharts half of the speed card's trend: one metric's daily p75 with the good / poor
- * thresholds as dashed reference lines. Loaded on its own (`next/dynamic`) so recharts stays out
+ * thresholds as dashed reference lines. Loaded on its own (`lazyComponent` / `useLazyModule`) so recharts stays out
  * of the audience page's first load.
  */
 export function VitalTrendPlot({

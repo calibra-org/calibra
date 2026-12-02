@@ -1,8 +1,8 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import type { TooltipContentProps, TooltipValueType } from "recharts";
 
@@ -51,12 +51,13 @@ type T = ReturnType<typeof useTranslations<"Analytics.audience.speed">>;
 
 /**
  * recharts (+ d3) is the audience page's heaviest dependency: the trend's plot is its own chunk,
- * downloaded beside hydration, behind a block of the plot's height (220px).
+ * downloaded beside hydration, behind a block of the plot's height (220px). `lazyComponent`, not
+ * `next/dynamic`: nothing suspends, so the plot is not held back by the fallback-reveal throttle.
  */
-const VitalTrendPlot = dynamic(() => import("./vital-trend-plot").then((m) => m.VitalTrendPlot), {
-    ssr: false,
-    loading: () => <Skeleton className="w-full rounded-md" style={{ height: 220 }} />,
-});
+const VitalTrendPlot = lazyComponent(
+    () => import("./vital-trend-plot").then((m) => m.VitalTrendPlot),
+    () => <Skeleton className="w-full rounded-md" style={{ height: 220 }} />,
+);
 
 /** `metric → value` as the card prints it, in the shopper-facing unit (s / ms / score). */
 function useVitalFormat() {

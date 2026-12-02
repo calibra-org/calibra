@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 
 import type { RichTextEditorProps } from "#/components/ui/rich-text-editor";
 
@@ -22,9 +22,10 @@ function RichTextEditorPlaceholder() {
  * {@link RichTextEditor} split out of the page chunk. tiptap + ProseMirror + DOMPurify are about
  * 160 KB gzipped, the largest part of the product editor's first load; as a separate chunk they
  * download beside hydration instead of inside it. Client-only: tiptap renders nothing on the
- * server anyway (`immediatelyRender: false`).
+ * server anyway (`immediatelyRender: false`). `lazyComponent`, not `next/dynamic`: nothing
+ * suspends, so the editor is not held back by React's fallback-reveal throttle.
  */
-export const LazyRichTextEditor = dynamic<RichTextEditorProps>(
+export const LazyRichTextEditor = lazyComponent<RichTextEditorProps>(
     () => import("#/components/ui/rich-text-editor").then((m) => m.RichTextEditor),
-    { ssr: false, loading: RichTextEditorPlaceholder },
+    RichTextEditorPlaceholder,
 );

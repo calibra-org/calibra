@@ -1,8 +1,8 @@
 "use client";
 
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CardContent, CardDescription, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
@@ -30,12 +30,13 @@ type T = ReturnType<typeof useTranslations<"Analytics.audience">>;
 
 /**
  * recharts (+ d3) is the audience page's heaviest dependency: the device trend is its own chunk,
- * downloaded beside hydration, behind a block of the chart's height (260px).
+ * downloaded beside hydration, behind a block of the chart's height (260px). `lazyComponent`, not
+ * `next/dynamic`: nothing suspends, so the chart is not held back by the fallback-reveal throttle.
  */
-const DeviceTrendChart = dynamic(() => import("./device-trend-chart").then((m) => m.DeviceTrendChart), {
-    ssr: false,
-    loading: () => <Skeleton className="w-full rounded-md" style={{ height: 260 }} />,
-});
+const DeviceTrendChart = lazyComponent(
+    () => import("./device-trend-chart").then((m) => m.DeviceTrendChart),
+    () => <Skeleton className="w-full rounded-md" style={{ height: 260 }} />,
+);
 
 function useFormatters() {
     const locale = useLocale() as Locale;

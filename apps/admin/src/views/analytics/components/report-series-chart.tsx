@@ -1,8 +1,8 @@
 "use client";
 
+import { useLazyModule } from "@raayti/panel-kit/lazy-module";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -31,18 +31,6 @@ interface ReportSeriesChartProps extends ReportErrorProps {
 const loadPlot = () => import("./report-series-plot").then((m) => m.ReportSeriesPlot);
 
 /**
- * recharts (+ its d3 scales) is the analytics pages' heaviest dependency. The plot is its own chunk,
- * downloaded beside hydration instead of inside it, behind a skeleton of the plot's own height.
- * Client-only: the chart draws nothing until it measures its container anyway.
- */
-const ReportSeriesPlot = dynamic(loadPlot, { ssr: false, loading: () => <PlotSkeleton /> });
-
-/** The plot's footprint while its chunk loads; the height of the default plot. */
-function PlotSkeleton() {
-    return <Skeleton className="mx-3 rounded-md" style={{ height: 260 }} />;
-}
-
-/**
  * Analytics line chart with a soft gradient fill beneath the curve. One current series plus an
  * optional dashed comparison overlay; locale-aware money / count formatting on the axis +
  * tooltip; legend appears only when comparison is on. Every report draws the one brand series
@@ -64,36 +52,43 @@ export function ReportSeriesChart({
 }: ReportSeriesChartProps) {
     const t = useTranslations("Analytics");
     const hasData = useMemo(() => data.some((d) => d.value !== 0 || (d.compare ?? 0) !== 0), [data]);
-    /** Fetch the plot's chunk while the report's data is still in flight, not after it lands. */
-    useEffect(() => {
-        void loadPlot();
-    }, []);
+    /**
+     * recharts (+ its d3 scales) is the analytics pages' heaviest dependency: the plot is its own
+     * chunk, fetched on mount while the report's data is still in flight, and drawn in the same
+     * commit as the data when both are in (no Suspense, so no fallback-reveal delay).
+     */
+    const ReportSeriesPlot = useLazyModule(loadPlot);
+
+    /** One state per branch: loading, failed, empty window, plot chunk still arriving, the plot. */
+    const body = (): ReactNode => {
+        if (isLoading) return <Skeleton className="mx-3 rounded-md" style={{ height }} />;
+        if (isError) return <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />;
+        if (!hasData) {
+            return (
+                <div className="grid place-items-center text-muted-foreground text-ui" style={{ height }}>
+                    {t("empty")}
+                </div>
+            );
+        }
+        if (ReportSeriesPlot === undefined) return <Skeleton className="mx-3 rounded-md" style={{ height }} />;
+        return (
+            <ReportSeriesPlot
+                data={data}
+                kind={kind}
+                currentLabel={currentLabel}
+                compareLabel={compareLabel}
+                showCompare={showCompare}
+                height={height}
+            />
+        );
+    };
 
     return (
         <CardRoot className="gap-0 p-0">
             <CardHeader className="px-4 pt-3.5 pb-2">
                 <CardTitle>{title}</CardTitle>
             </CardHeader>
-            <CardContent className="px-2 pb-3">
-                {isLoading ? (
-                    <Skeleton className="mx-3 rounded-md" style={{ height }} />
-                ) : isError ? (
-                    <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />
-                ) : hasData ? (
-                    <ReportSeriesPlot
-                        data={data}
-                        kind={kind}
-                        currentLabel={currentLabel}
-                        compareLabel={compareLabel}
-                        showCompare={showCompare}
-                        height={height}
-                    />
-                ) : (
-                    <div className="grid place-items-center text-muted-foreground text-ui" style={{ height }}>
-                        {t("empty")}
-                    </div>
-                )}
-            </CardContent>
+            <CardContent className="px-2 pb-3">{body()}</CardContent>
         </CardRoot>
     );
 }

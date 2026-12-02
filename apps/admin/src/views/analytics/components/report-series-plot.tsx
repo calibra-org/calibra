@@ -47,7 +47,7 @@ const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
 
 /**
  * The recharts half of {@link ReportSeriesChart}: the area + comparison line, axes, tooltip and
- * legend. Loaded on its own (`next/dynamic`) so recharts and its d3 scales stay out of every
+ * legend. Loaded on its own (`lazyComponent` / `useLazyModule`) so recharts and its d3 scales stay out of every
  * analytics page's first load.
  */
 export function ReportSeriesPlot({ data, kind, currentLabel, compareLabel, showCompare, height }: ReportSeriesPlotProps) {
