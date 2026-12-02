@@ -7,6 +7,7 @@ import { Fragment, useState } from "react";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { DataGridCellCode } from "#/components/ui/data-grid/cells";
 import { Skeleton } from "#/components/ui/skeleton";
 import { ChevronDown, ChevronRight, Settings2, Sparkles } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -127,7 +128,7 @@ export function AttributesList({
                                     onClick={() => onSort("name")}
                                 />
                                 <SortHeader
-                                    label={tTable("slug")}
+                                    label={tTable("code")}
                                     active={sortKey === "slug"}
                                     direction={sortDir}
                                     onClick={() => onSort("slug")}
@@ -170,7 +171,15 @@ export function AttributesList({
                                                 </button>
                                             </td>
                                             <td className="hidden max-w-0 px-3 sm:table-cell">
-                                                <SlugChip value={row.code} />
+                                                {/**
+                                                 * A Latin code (what the form slugifies to) is a muted code chip; an imported code
+                                                 * with Persian letters stays plain LTR text, since a monospace font breaks Persian joins.
+                                                 */}
+                                                {isLatinCode(row.code) ? (
+                                                    <DataGridCellCode value={row.code} />
+                                                ) : (
+                                                    <SlugChip value={row.code} />
+                                                )}
                                             </td>
                                             <td className="hidden px-3 sm:table-cell">
                                                 <span className="text-muted-foreground text-meta">{tOrderBy(row.orderBy)}</span>
@@ -182,12 +191,19 @@ export function AttributesList({
                                                         setExpandedId((current) => (current === row.id ? null : row.id))
                                                     }
                                                     aria-expanded={isExpanded}
-                                                    className="inline-flex items-center gap-1 text-muted-foreground text-meta hover:text-foreground"
+                                                    className="inline-flex items-center gap-1 rounded-sm text-muted-foreground text-ui outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                                                 >
                                                     {isExpanded ? (
-                                                        <ChevronDown className="size-3.5" aria-hidden="true" />
+                                                        <ChevronDown
+                                                            className="size-3.5 text-muted-foreground"
+                                                            aria-hidden="true"
+                                                        />
                                                     ) : (
-                                                        <ChevronRight className="size-3.5" data-rtl-flip aria-hidden="true" />
+                                                        <ChevronRight
+                                                            className="size-3.5 text-muted-foreground"
+                                                            data-rtl-flip
+                                                            aria-hidden="true"
+                                                        />
                                                     )}
                                                     {tTable("termsPreview")}
                                                 </button>
@@ -241,6 +257,11 @@ export function AttributesList({
     );
 }
 
+/** Printable ASCII only: safe for the monospace code chip. */
+function isLatinCode(code: string): boolean {
+    return /^[\x20-\x7E]+$/.test(code);
+}
+
 interface TermsRowProps {
     attributeId: number;
     attributeName: string;
@@ -286,9 +307,9 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
 
     return (
         <div className="flex flex-wrap items-center gap-1 text-meta">
-            <span className="me-1 text-muted-foreground tabular-nums">{formatNumber(terms.length, locale)}</span>
+            <span className="me-1 font-medium text-foreground tabular-nums">{formatNumber(terms.length, locale)}</span>
             {terms.map((term) => (
-                <span key={term.id} className="inline-flex h-5 items-center rounded-sm bg-secondary px-1.5 text-foreground">
+                <span key={term.id} className="inline-flex h-5 items-center rounded-md bg-muted px-2 text-muted-foreground">
                     {term.name[locale] || term.slug}
                 </span>
             ))}

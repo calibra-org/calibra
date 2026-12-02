@@ -3,20 +3,26 @@
 import { FillPage, OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
 import { PageHeader } from "#/components/PageHeader";
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import type { StatusTone } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
-import { Progress } from "#/components/ui/progress";
+import {
+    DataGridCellDate,
+    DataGridCellEntity,
+    DataGridCellImage,
+    DataGridCellMeter,
+    DataGridCellMoney,
+    DataGridCellStatus,
+} from "#/components/ui/data-grid/cells";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { Package, Pencil, Plus, Trash2 } from "#/icons";
-import { useMoney } from "#/lib/currency/provider";
-import { formatDateTime, formatNumber } from "#/lib/format";
+import { formatDate } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type AdminDeal,
@@ -57,7 +63,6 @@ export function DealsView() {
     const t = useTranslations("Marketing.deals");
     const commonT = useTranslations("Common");
     const locale = useLocale() as Locale;
-    const money = useMoney();
     const [filter, setFilter] = useState<DealFilter>("all");
     const deals = useDeals(filter);
     const reorderMutation = useReorderDeals();
@@ -124,24 +129,14 @@ export function DealsView() {
                         header: t("columns.product"),
                         card: "title",
                         lines: 2,
+                        /** The product entity: a 32px tile, the name at 500 over the variation or SKU. */
                         cell: (row) => (
-                            <div className="flex w-64 min-w-0 items-center gap-2.5 sm:w-72">
-                                <div className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
-                                    {row.product.image_url ? (
-                                        // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
-                                        <img src={row.product.image_url} alt="" className="size-full object-cover" />
-                                    ) : (
-                                        <Package aria-hidden="true" className="size-4 text-muted-foreground" />
-                                    )}
-                                </div>
-                                <div className="flex min-w-0 flex-col">
-                                    <span className="truncate font-medium" title={row.product.name ?? undefined}>
-                                        {row.product.name ?? `#${row.product.id}`}
-                                    </span>
-                                    <span className="truncate text-meta text-muted-foreground">
-                                        {row.variation?.label ?? row.variation?.sku ?? row.product.sku ?? ""}
-                                    </span>
-                                </div>
+                            <div className="w-64 min-w-0 sm:w-72">
+                                <DataGridCellEntity
+                                    media={<DataGridCellImage src={row.product.image_url} size={8} icon={Package} />}
+                                    name={row.product.name ?? `#${row.product.id}`}
+                                    secondary={dealSecondary(row)}
+                                />
                             </div>
                         ),
                     },
@@ -149,42 +144,33 @@ export function DealsView() {
                         id: "price",
                         header: t("columns.price"),
                         lines: 2,
+                        /** The deal price (500: the deal is its price) over the struck regular price and the discount (no chip, no red). */
                         cell: (row) => (
-                            <div className="flex flex-col whitespace-nowrap tabular-nums">
-                                <span className="font-medium">{money.format(row.deal_price)}</span>
-                                <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
-                                    {row.regular_price !== null ? (
-                                        <span className="text-muted-foreground line-through">
-                                            {money.format(row.regular_price)}
-                                        </span>
-                                    ) : null}
-                                    <span>{t("percentOff", { percent: formatNumber(row.discount_percent, locale) })}</span>
-                                </span>
-                            </div>
+                            <DataGridCellMoney value={row.deal_price} compareAt={row.regular_price} locale={locale} anchor />
                         ),
                     },
                     {
                         id: "window",
                         header: t("columns.window"),
                         lines: 2,
-                        cell: (row) => (
-                            <div className="flex flex-col whitespace-nowrap tabular-nums">
-                                <span>{formatDateTime(row.starts_at, locale)}</span>
-                                <span className="text-meta text-muted-foreground">{formatDateTime(row.ends_at, locale)}</span>
-                            </div>
-                        ),
+                        cell: (row) => <WindowCell deal={row} locale={locale} />,
                     },
                     {
                         id: "sold",
                         header: t("columns.sold"),
                         className: "w-40",
                         lines: 2,
-                        cell: (row) => <SoldCell deal={row} locale={locale} />,
+                        /** Sold against the cap on a neutral meter: «تمام‌شده» is the status pill's job, not the bar's. */
+                        cell: (row) => (
+                            <DataGridCellMeter value={row.quantity_sold} max={row.quantity_cap} locale={locale} neutral />
+                        ),
                     },
                     {
                         id: "status",
                         header: t("columns.status"),
-                        cell: (row) => <StatusBadge tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</StatusBadge>,
+                        cell: (row) => (
+                            <DataGridCellStatus tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</DataGridCellStatus>
+                        ),
                     },
                     {
                         id: "active",
@@ -250,28 +236,39 @@ export function DealsView() {
     );
 }
 
-/** Sold / cap with a bar (panel-kit `Progress`); uncapped deals show the units sold only. */
-function SoldCell({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
+/** The variation's label (or its SKU, then the product's SKU) for the entity's second line; a SKU is LTR. */
+function dealSecondary(deal: AdminDeal): ReactNode {
+    if (deal.variation?.label) return deal.variation.label;
+    const sku = deal.variation?.sku ?? deal.product.sku;
+    return sku ? <bdi dir="ltr">{sku}</bdi> : null;
+}
+
+/**
+ * The deal's window as a deadline (CELLS.md kind 8): when it ends, relative within a week
+ * («۲ روز دیگر», warning) or the Jalali date, over when it starts. A deal that is over, sold out or
+ * switched off already says so in its status pill, so its end date stays quiet. A scheduled deal leads
+ * with its start instead: that is the date the operator is waiting for.
+ */
+function WindowCell({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
     const t = useTranslations("Marketing.deals");
-    if (deal.quantity_cap === null) {
+    if (deal.status === "scheduled") {
         return (
-            <span className="text-meta text-muted-foreground">
-                {t("soldUncapped", { sold: formatNumber(deal.quantity_sold, locale) })}
-            </span>
+            <DataGridCellDate
+                value={deal.starts_at}
+                locale={locale}
+                secondary={t("window.until", { date: formatDate(deal.ends_at, locale) })}
+            />
         );
     }
-    const percent = deal.sold_percent ?? 0;
     return (
-        <div className="flex flex-col gap-1">
-            <span className="text-ui tabular-nums">
-                {t("soldOfCap", { sold: formatNumber(deal.quantity_sold, locale), cap: formatNumber(deal.quantity_cap, locale) })}
-            </span>
-            <Progress
-                value={percent}
-                className="h-1 bg-muted"
-                aria-label={t("soldPercent", { percent: formatNumber(percent, locale) })}
-            />
-        </div>
+        <DataGridCellDate
+            value={deal.ends_at}
+            locale={locale}
+            kind="deadline"
+            signalledElsewhere={deal.status !== "live"}
+            tone={deal.status === "live" ? undefined : null}
+            secondary={t("window.from", { date: formatDate(deal.starts_at, locale) })}
+        />
     );
 }
 

@@ -24,11 +24,12 @@ import {
     useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
+import { DataGridCellImage, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { toast } from "#/components/ui/toast";
 import { ChevronDown, Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
-import { formatMoney, formatNumber } from "#/lib/format";
+import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
 import { type StockLevel, useProductCountsByStatus, useProductsList } from "#/lib/products/queries";
@@ -134,11 +135,11 @@ export function ProductsList() {
             categories: false,
         },
         /**
-         * Pin select / favorite / image / name to the inline-start edge so the operator's primary
+         * Pin select / favorite / name (with its thumbnail) to the inline-start edge so the operator's primary
          * anchors (selection + the product itself) stay visible while the row scrolls
          * horizontally. Operators can re-pin from the header menu; this is the default.
          */
-        defaultPinning: { start: ["select", "favorite", "image", "name"], end: ["actions"] },
+        defaultPinning: { start: ["select", "favorite", "name"], end: ["actions"] },
     });
 
     const filterPanelLabels = useFilterPanelLabels();
@@ -749,12 +750,7 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
     const name = row.name[locale] || `#${row.id}`;
     return (
         <article className="flex items-start gap-3">
-            {row.imageUrl !== null ? (
-                // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                <img src={row.imageUrl} alt={name} className="size-12 rounded-md object-cover" loading="lazy" />
-            ) : (
-                <div className="size-12 shrink-0 rounded-md bg-muted" aria-hidden="true" />
-            )}
+            <DataGridCellImage src={row.imageUrl} alt={name} size={10} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <button
                     type="button"
@@ -767,14 +763,14 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 </button>
                 <div className="flex min-w-0 items-center gap-2">
                     <StatusBadge tone={productStatusTone[row.status]}>{statusT(row.status)}</StatusBadge>
-                    <p className="min-w-0 truncate font-mono text-muted-foreground text-meta" dir="ltr">
-                        {row.sku || "—"}
-                    </p>
+                    {row.sku ? (
+                        <bdi dir="ltr" className="min-w-0 truncate text-meta text-muted-foreground">
+                            {row.sku}
+                        </bdi>
+                    ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-meta">
-                    <span className="font-medium text-foreground tabular-nums">
-                        {formatMoney(row.salePrice ?? row.regularPrice, locale)}
-                    </span>
+                    <DataGridCellMoney value={row.salePrice ?? row.regularPrice} locale={locale} />
                     <StockCell
                         quantity={row.stockQuantity}
                         stockStatus={row.stockStatus}

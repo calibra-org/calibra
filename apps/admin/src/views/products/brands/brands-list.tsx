@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
-import { ImageIcon, Ribbon } from "#/icons";
+import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
+import { Ribbon } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -171,10 +172,10 @@ export function BrandsList({
                                             />
                                         </td>
                                         <td className="max-w-0 px-3">
-                                            <div className="flex min-w-0 items-center gap-2">
-                                                {/** The logo yields its width to the count and actions columns on phones. */}
+                                            <div className="flex min-w-0 items-center gap-2.5">
+                                                {/** The logo tile (28px, `object-contain` so wide logos sit whole) yields its width on phones. */}
                                                 <span className="hidden sm:contents">
-                                                    <BrandLogo url={row.logoUrl} alt={row.name[locale] ?? ""} />
+                                                    <DataGridCellImage src={row.logoUrl} alt={row.name[locale] ?? ""} size={7} />
                                                 </span>
                                                 <button
                                                     type="button"
@@ -189,8 +190,8 @@ export function BrandsList({
                                         <td className="hidden max-w-0 px-3 sm:table-cell">
                                             <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
-                                        <td className="px-3 text-end text-muted-foreground tabular-nums">
-                                            {formatNumber(row.productCount, locale)}
+                                        <td className="px-3 text-end">
+                                            <DataGridCellCount value={row.productCount} locale={locale} />
                                         </td>
                                         <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
                                             <WorkbenchRowActions
@@ -218,25 +219,6 @@ export function BrandsList({
                       })}
             </WorkbenchFooterCount>
         </div>
-    );
-}
-
-interface BrandLogoProps {
-    url: string | null;
-    alt: string;
-}
-
-function BrandLogo({ url, alt }: BrandLogoProps) {
-    if (url === null || url.length === 0) {
-        return (
-            <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-faint" aria-hidden="true">
-                <ImageIcon className="size-3.5" />
-            </div>
-        );
-    }
-    return (
-        // oxlint-disable-next-line nextjs/no-img-element -- mock CDN, no Next/Image loader configured
-        <img src={url} alt={alt} loading="lazy" className="size-6 shrink-0 rounded-md border border-border object-cover" />
     );
 }
 

@@ -4,12 +4,13 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useDirection } from "@raayti/panel-kit/direction-provider";
 import type { Locale } from "@raayti/shared/i18n";
-import { ChevronDown, ChevronRight, FolderTree, GripVertical, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
+import { ChevronDown, ChevronRight, FolderTree, GripVertical, Pencil, Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
@@ -239,7 +240,8 @@ export function CategoryTreeRowView({
                             <CategoryIconGlyph name={row.category.icon} className="size-3.5" />
                         </span>
                     ) : null}
-                    <span className="truncate font-medium text-foreground text-ui">
+                    {/** Top-level categories carry the weight; their children read at 400 under them. */}
+                    <span className={cn("truncate text-foreground text-ui", row.depth === 0 && "font-medium")}>
                         {row.category.name[locale] || t("untitled")}
                     </span>
                     <SlugChip value={row.category.slug[locale] ?? ""} className="hidden min-w-0 sm:inline-block" />
@@ -265,13 +267,9 @@ export function CategoryTreeRowView({
                             <span className="tabular-nums">{formatNumber(row.descendantCount, locale)}</span>
                         </span>
                     )}
-                    {/** Counts are plain numbers, not pills (spec §4.6). */}
-                    <span
-                        title={productCountTitle}
-                        aria-label={productCountTitle}
-                        className="min-w-6 text-end text-muted-foreground text-ui tabular-nums"
-                    >
-                        {formatNumber(shownProductCount, locale)}
+                    {/** Counts are plain numbers, not pills (CELLS.md kind 7): 500 when the category holds products, a muted «۰» when empty. */}
+                    <span title={productCountTitle} aria-label={productCountTitle} className="min-w-6 text-end">
+                        <DataGridCellCount value={shownProductCount} locale={locale} />
                     </span>
 
                     <div
@@ -365,27 +363,17 @@ interface CategoryThumbProps {
     alt: string;
 }
 
+/** The 28px table tile (CELLS.md kind 3): inset surface, subtle ring; the picked icon, the image or a faint glyph. */
+const THUMB_TILE =
+    "flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-inset ring-1 ring-border-subtle";
+
 function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
     if ((url === null || url.length === 0) && icon !== null) {
         return (
-            <div
-                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-                title={icon}
-                aria-hidden="true"
-            >
-                <CategoryIconGlyph name={icon} className="size-4" />
+            <div className={cn(THUMB_TILE, "text-muted-foreground")} title={icon} aria-hidden="true">
+                <CategoryIconGlyph name={icon} className="size-3.5" />
             </div>
         );
     }
-    if (url === null || url.length === 0) {
-        return (
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-faint" aria-hidden="true">
-                <ImageIcon className="size-3.5" />
-            </div>
-        );
-    }
-    return (
-        // oxlint-disable-next-line nextjs/no-img-element -- mock CDN, no Next/Image loader configured
-        <img src={url} alt={alt} loading="lazy" className="size-7 shrink-0 rounded-md border border-border object-cover" />
-    );
+    return <DataGridCellImage src={url} alt={alt} size={7} />;
 }

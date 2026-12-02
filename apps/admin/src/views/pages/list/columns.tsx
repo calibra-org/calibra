@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
+import { DataGridCellDate, DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import type { SortState } from "#/components/ui/data-grid/types";
 import {
@@ -15,7 +16,6 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { ArchiveRestore, CopyPlus, ExternalLink, MoreHorizontal, Palette, Settings, Trash2 } from "#/icons";
-import { formatDate, formatDateTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { pageTitle, readablePagePath } from "#/lib/pages/page-helpers";
 import type { AdminPageSummary } from "#/lib/queries/pages";
@@ -92,26 +92,13 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             meta: { lines: 2 },
             size: 360,
             enableHiding: false,
-            cell: ({ row }) => {
-                const title = pageTitle(row.original.title, locale);
-                const path = readablePagePath(row.original.slug);
-                return (
-                    <div className="flex min-w-0 flex-col">
-                        <Link
-                            prefetch={false}
-                            href={`/pages/${row.original.id}` as never}
-                            className="truncate font-medium hover:underline"
-                            title={title}
-                            onClick={(event) => event.stopPropagation()}
-                        >
-                            <bdi>{title}</bdi>
-                        </Link>
-                        <span className="block truncate text-muted-foreground text-meta" title={path}>
-                            <bdi dir="ltr">{path}</bdi>
-                        </span>
-                    </div>
-                );
-            },
+            cell: ({ row }) => (
+                <DataGridCellEntity
+                    name={pageTitle(row.original.title, locale)}
+                    href={`/pages/${row.original.id}`}
+                    secondary={<bdi dir="ltr">{readablePagePath(row.original.slug)}</bdi>}
+                />
+            ),
         },
         {
             id: "status",
@@ -125,29 +112,16 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             id: "updated",
             header: sortableHeader("updated_at", t("table.updated")),
             size: 160,
-            cell: ({ row }) => (
-                <span
-                    className="truncate text-muted-foreground text-meta"
-                    title={formatDateTime(row.original.updated_at, locale)}
-                >
-                    {formatDate(row.original.updated_at, locale)}
-                </span>
-            ),
+            cell: ({ row }) => <DataGridCellDate value={row.original.updated_at} locale={locale} />,
         },
         {
             id: "published",
             header: sortableHeader("published_at", t("table.published")),
             size: 160,
+            /** Absolute: when a page went live is a fact to read, not a recency cue. Never published is blank. */
             cell: ({ row }) =>
-                row.original.published_at === null ? (
-                    <span className="text-muted-foreground">—</span>
-                ) : (
-                    <span
-                        className="truncate text-muted-foreground text-meta"
-                        title={formatDateTime(row.original.published_at, locale)}
-                    >
-                        {formatDate(row.original.published_at, locale)}
-                    </span>
+                row.original.published_at === null ? null : (
+                    <DataGridCellDate value={row.original.published_at} locale={locale} relative={false} />
                 ),
         },
         {

@@ -68,6 +68,11 @@ export function MediaUrlMapProvider({ initial, children }: MediaUrlMapProviderPr
     return <MediaUrlMapCtx.Provider value={value}>{children}</MediaUrlMapCtx.Provider>;
 }
 
+/** The shared media map, or `null` outside the provider (a table cell that renders the empty tile then). */
+export function useOptionalMediaUrlMap(): MediaUrlMap | null {
+    return useContext(MediaUrlMapCtx);
+}
+
 /** Read accessor for the shared media map. Throws when used outside the provider. */
 export function useMediaUrlMap(): MediaUrlMap {
     const ctx = useContext(MediaUrlMapCtx);
