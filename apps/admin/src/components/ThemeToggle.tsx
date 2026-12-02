@@ -26,7 +26,9 @@ export function ThemeToggle({ variant = "outline" }: { variant?: "outline" | "gh
                         {...props}
                         variant={variant}
                         size={variant === "ghost" ? "sm" : undefined}
-                        className={cn(variant === "ghost" && "text-faint hover:text-foreground data-[popup-open]:text-foreground")}
+                        className={cn(
+                            variant === "ghost" && "text-faint hover:text-foreground data-[popup-open]:text-foreground",
+                        )}
                         aria-label={t("toggle")}
                     >
                         <ResolvedIcon className="size-4" aria-hidden="true" />

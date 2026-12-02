@@ -35,7 +35,17 @@ function measure(map: TokenMap, pair: Pair): number {
     return contrastRatio(fg, bg);
 }
 
-const TEXT_SURFACES = ["--card", "--background", "--sidebar", "--inset", "--muted", "--popover", "--dialog", "--field", "--selected"];
+const TEXT_SURFACES = [
+    "--card",
+    "--background",
+    "--sidebar",
+    "--inset",
+    "--muted",
+    "--popover",
+    "--dialog",
+    "--field",
+    "--selected",
+];
 
 const pairs: Pair[] = [
     ...["--foreground", "--muted-foreground", "--faint", "--link"].flatMap((fg) =>
@@ -85,8 +95,10 @@ function failures(theme: Theme): string[] {
     const out: string[] = [];
     for (const pair of pairs) {
         const ratio = measure(map, pair);
-        if (pair.min !== undefined && ratio < pair.min) out.push(`${theme}: ${pair.label} is ${ratio.toFixed(2)} (needs ≥ ${pair.min})`);
-        if (pair.max !== undefined && ratio > pair.max) out.push(`${theme}: ${pair.label} is ${ratio.toFixed(2)} (cap ${pair.max})`);
+        if (pair.min !== undefined && ratio < pair.min)
+            out.push(`${theme}: ${pair.label} is ${ratio.toFixed(2)} (needs ≥ ${pair.min})`);
+        if (pair.max !== undefined && ratio > pair.max)
+            out.push(`${theme}: ${pair.label} is ${ratio.toFixed(2)} (cap ${pair.max})`);
     }
     return out;
 }

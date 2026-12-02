@@ -30,7 +30,6 @@ const LANGUAGES: readonly { locale: Locale; label: string }[] = [
     { locale: "en", label: "English" },
 ];
 
-
 interface AccountMenuProps {
     displayName: string;
     email: string;

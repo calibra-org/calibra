@@ -186,14 +186,22 @@ function NavGroupBlock({
                 <Icon
                     className={cn(
                         ICON_BASE,
-                        !open && holdsActive ? "text-sidebar-accent-icon" : open && holdsActive ? "text-muted-foreground" : ICON_IDLE,
+                        !open && holdsActive
+                            ? "text-sidebar-accent-icon"
+                            : open && holdsActive
+                              ? "text-muted-foreground"
+                              : ICON_IDLE,
                     )}
                     aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate">{label(navT, group.labelKey)}</span>
                 {!open && pending ? (
                     <>
-                        <span aria-hidden="true" data-nav-pending-dot="" className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
+                        <span
+                            aria-hidden="true"
+                            data-nav-pending-dot=""
+                            className="size-1.5 shrink-0 rounded-full bg-muted-foreground"
+                        />
                         <span className="sr-only">{navT("pendingInGroup")}</span>
                     </>
                 ) : null}

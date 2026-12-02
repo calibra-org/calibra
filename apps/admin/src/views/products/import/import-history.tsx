@@ -84,11 +84,7 @@ export function ImportHistory(): React.JSX.Element {
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : rows === null || rows.length === 0 ? (
-                <EmptyState
-                    icon={HistoryIcon}
-                    description={t("empty")}
-                    className="rounded-lg border border-border bg-card"
-                />
+                <EmptyState icon={HistoryIcon} description={t("empty")} className="rounded-lg border border-border bg-card" />
             ) : (
                 <>
                     {/** Below `sm` the eight-column table cannot fit, so each import collapses into a stacked card. */}

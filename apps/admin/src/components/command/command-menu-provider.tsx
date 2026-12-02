@@ -92,8 +92,12 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
             <Search className="size-4 shrink-0 text-faint" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
             <span dir="ltr" className="ms-auto hidden items-center gap-[3px] sm:flex" aria-hidden="true">
-                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">{mod}</Kbd>
-                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">K</Kbd>
+                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
+                    {mod}
+                </Kbd>
+                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
+                    K
+                </Kbd>
             </span>
         </button>
     );

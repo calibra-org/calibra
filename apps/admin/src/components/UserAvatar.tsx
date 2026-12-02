@@ -71,9 +71,7 @@ export function UserAvatar({ image, displayName, email, px, className }: UserAva
                     className="object-cover"
                 />
             )}
-            <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">
-                {initials}
-            </AvatarFallback>
+            <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">{initials}</AvatarFallback>
         </Avatar>
     );
 }

@@ -139,10 +139,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
 
     return (
         <div className="flex flex-col gap-4">
-            <section
-                aria-labelledby="import-mode-title"
-                className="rounded-lg border bg-card p-4 text-card-foreground sm:p-5"
-            >
+            <section aria-labelledby="import-mode-title" className="rounded-lg border bg-card p-4 text-card-foreground sm:p-5">
                 <h2 id="import-mode-title" className="font-semibold text-heading">
                     {t("mode.title")}
                 </h2>

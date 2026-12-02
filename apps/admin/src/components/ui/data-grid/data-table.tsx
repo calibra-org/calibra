@@ -1455,10 +1455,7 @@ function DraggableHeader<TData extends RowData>({
             >
                 {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
                     /** Plain string headers get the same typography as {@link DataTableColumnHeader} titles. */
-                    <span
-                        title={header.column.columnDef.header}
-                        className="block truncate font-medium text-meta text-faint"
-                    >
+                    <span title={header.column.columnDef.header} className="block truncate font-medium text-meta text-faint">
                         {header.column.columnDef.header}
                     </span>
                 ) : (
