@@ -2,6 +2,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type InventoryItem from "#models/inventory_item";
 import type Product from "#models/product";
+import type { ProductSummary } from "#services/catalog/product_summaries";
 import { lowStockRemaining } from "#services/catalog/public_stock";
 import {
     isLowStockRow,
@@ -146,6 +147,32 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             featured_image: sourceImage(firstImage?.media),
             stock_status: productStockStatus(p),
             ...this.reviewSummary(),
+        };
+    }
+
+    /**
+     * The admin's summary row (`GET /admin/products?view=summary`): what a picker, the command palette
+     * or a collection editor shows. Names, slugs and the thumbnail come from `productSummaries`
+     * (`$extras.summary`), so no relation is preloaded. Prices are the stored ones, without deals.
+     */
+    forAdminSummary() {
+        const p = this.resource;
+        const summary = p.$extras.summary as ProductSummary | null | undefined;
+        const translations = summary?.translations ?? [];
+        const translation =
+            translations.find((t) => t.locale === this.locale) ?? translations.find((t) => t.locale === "fa") ?? translations[0];
+        return {
+            id: Number(p.id),
+            sku: p.sku,
+            status: p.status,
+            name: translation?.name ?? null,
+            slug: translation?.slug ?? null,
+            locale: translation?.locale ?? this.locale,
+            translations,
+            featured_image_url: summary?.image_url ?? null,
+            regular_price: p.regularPrice === null ? null : Number(p.regularPrice),
+            sale_price: p.salePrice === null ? null : Number(p.salePrice),
+            stock_status: productStockStatus(p),
         };
     }
 

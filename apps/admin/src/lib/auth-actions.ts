@@ -1,13 +1,14 @@
 "use server";
 
 import { BackendError, createApiClient } from "@raayti/sdk";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
 import { getPathname } from "#/lib/i18n/navigation";
 import { CONSOLE_URL, TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 
+import { apiOrigin, clientIpHeaders } from "./api-origin";
 import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "./auth";
 
 interface LoginState {
@@ -59,9 +60,10 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     }
 
     const api = createApiClient({
-        baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+        baseUrl: apiOrigin(),
         locale,
-        headers: { [TENANT_HEADER]: tenant },
+        /** The browser's IP, so the API's per-IP sign-in limit counts this visitor, not the server. */
+        headers: { [TENANT_HEADER]: tenant, ...clientIpHeaders(await headers()) },
     });
     let data: NonNullable<Awaited<ReturnType<typeof api.storefront.POST>>["data"]> | undefined;
     try {
@@ -145,7 +147,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
 async function fetchProfileDisplayName(token: string, locale: string, tenant: string): Promise<string | null> {
     try {
         const api = createApiClient({
-            baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+            baseUrl: apiOrigin(),
             locale,
             token,
             headers: { [TENANT_HEADER]: tenant },
@@ -181,7 +183,7 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
     if (session) {
         try {
             const api = createApiClient({
-                baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+                baseUrl: apiOrigin(),
                 token: session.token,
             });
             await api.storefront.POST("/api/v1/auth/logout", {});
@@ -211,7 +213,7 @@ export async function stopImpersonationAction(): Promise<{ redirectTo: string }>
     if (session) {
         try {
             const api = createApiClient({
-                baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+                baseUrl: apiOrigin(),
                 token: session.token,
                 ...(tenant ? { headers: { [TENANT_HEADER]: tenant } } : {}),
             });

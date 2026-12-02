@@ -1,0 +1,12 @@
+title: AdminReviewCounts
+description: >
+    Reviews per moderation status, for the status tabs. `any` is the "All" tab: every status but
+    `trash`.
+type: object
+properties:
+    any: { type: integer, minimum: 0 }
+    pending: { type: integer, minimum: 0 }
+    approved: { type: integer, minimum: 0 }
+    spam: { type: integer, minimum: 0 }
+    trash: { type: integer, minimum: 0 }
+required: [any, pending, approved, spam, trash]

@@ -5,20 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
-import type { ProductLookupEntry } from "#/lib/adapters/reviews";
+import { type ProductLookupEntry, productLookupEntry } from "#/lib/adapters/reviews";
 import { apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminReview, Paginated, ReviewStatus } from "#/lib/types";
 
-interface ProductRowEnvelope {
+interface ProductSummaryEnvelope {
     data: {
         id: number;
-        name: string;
-        slug: string;
-        featured_image_url?: string | null;
-        translations?: { locale: string; name?: string; slug?: string }[];
+        featured_image_url: string | null;
+        translations: { locale: string; name: string; slug: string }[];
     }[];
 }
 
@@ -43,31 +41,17 @@ export interface ReviewsListParams {
 }
 
 /**
- * Lightweight product lookup so columns can render the product title instead of `#42`. Pulls
- * up to 500 products (the endpoint's `maxLimit`) through the cached query — enough for the demo
- * dataset; production needs a per-id batch endpoint.
- *
- * TODO(api): once `/admin/reviews` includes product `name` / `slug` in the response payload, the
- * lookup query becomes dead weight and can be deleted.
+ * Product names for the toolbar's product facet: up to 500 products (the endpoint's `maxLimit`) as
+ * summary rows (`view=summary`: names, slugs, thumbnail), so the whole lookup is about the size of
+ * one full list page. The list itself does not need it: every review row embeds its product.
  */
 export function useReviewProductLookup() {
     const locale = useLocale() as Locale;
     return useQuery({
         queryKey: ["admin", "reviews", "product-lookup", { locale }],
         queryFn: async (): Promise<Map<number, ProductLookupEntry>> => {
-            const payload = await apiGet<ProductRowEnvelope>("products", { locale, query: { limit: 500 } });
-            const out = new Map<number, ProductLookupEntry>();
-            for (const row of payload.data) {
-                const fa = row.translations?.find((t) => t.locale === "fa") ??
-                    row.translations?.[0] ?? { name: row.name, slug: row.slug };
-                const en = row.translations?.find((t) => t.locale === "en") ?? fa;
-                out.set(row.id, {
-                    name: { fa: fa?.name ?? row.name, en: en?.name ?? row.name },
-                    slug: { fa: fa?.slug ?? row.slug, en: en?.slug ?? row.slug },
-                    image: row.featured_image_url ?? null,
-                });
-            }
-            return out;
+            const payload = await apiGet<ProductSummaryEnvelope>("products", { locale, query: { limit: 500, view: "summary" } });
+            return new Map(payload.data.map((row) => [row.id, productLookupEntry(row)]));
         },
         staleTime: 5 * 60 * 1000,
     });
@@ -81,7 +65,6 @@ export function useReviewProductLookup() {
 export function useReviewsList(params: ReviewsListParams = {}) {
     const locale = useLocale() as Locale;
     const query: TableViewQuery = params.query ?? { page: 1, limit: 20, filter: [], filterOr: [], sort: [] };
-    const { data: productLookup } = useReviewProductLookup();
 
     /** Send filter[] + page + limit only — sort stays client-side (computed columns) and reviews
      *  has no extras to carry search/tab. */
@@ -93,14 +76,13 @@ export function useReviewsList(params: ReviewsListParams = {}) {
     const select = useCallback(
         (payload: ReviewListEnvelope) =>
             selectReviewsPage(payload, {
-                products: productLookup,
                 tab: params.tab,
                 search: params.search,
                 sortSpec,
                 page: query.page,
                 limit: query.limit,
             }),
-        [productLookup, params.tab, params.search, sortSpec, query.page, query.limit],
+        [params.tab, params.search, sortSpec, query.page, query.limit],
     );
 
     return useListQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
@@ -129,38 +111,16 @@ function sortSpecFromQuery(query: TableViewQuery): string | undefined {
 }
 
 /**
- * Per-status row counts powering the WP-style status tabs. Each call lands on a cached
- * `?limit=1` request so flipping tabs reuses the count without a refetch. Every bucket — including
- * `spam` and `trash` — is a real server status query.
+ * Per-status row counts powering the WP-style status tabs, in one request (`GET /reviews/counts`,
+ * one `GROUP BY`). "All" follows the WordPress rule and excludes trash.
  */
 export function useReviewCountsByStatus() {
     const locale = useLocale() as Locale;
     return useQuery({
         queryKey: ["admin", "review-counts", { locale }],
         queryFn: async (): Promise<Partial<Record<"any" | ReviewStatus, number>>> => {
-            const fetchTotal = async (statusFilter?: string): Promise<number | undefined> => {
-                try {
-                    const payload = await apiGet<ReviewListEnvelope>("reviews", {
-                        locale,
-                        query: {
-                            limit: 1,
-                            ...(statusFilter !== undefined ? { "filter[]": statusFilter } : {}),
-                        },
-                    });
-                    return payload.meta?.total ?? payload.data?.length ?? 0;
-                } catch {
-                    return undefined;
-                }
-            };
-            /** "All" follows the WordPress rule and excludes trash; the rest are exact statuses. */
-            const [any, pending, approved, spam, trash] = await Promise.all([
-                fetchTotal("status:neq:trash"),
-                fetchTotal("status:eq:pending"),
-                fetchTotal("status:eq:approved"),
-                fetchTotal("status:eq:spam"),
-                fetchTotal("status:eq:trash"),
-            ]);
-            return { any, pending, approved, spam, trash };
+            const payload = await apiGet<{ data: Record<"any" | ReviewStatus, number> }>("reviews/counts", { locale });
+            return payload.data;
         },
         staleTime: 30 * 1000,
     });

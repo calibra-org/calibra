@@ -20,6 +20,21 @@ export interface ProductLookupEntry {
     image?: string | null;
 }
 
+/** A product summary from the API (`AdminReviewProduct` / `AdminProductSummary`) → the lookup entry the columns read. */
+export function productLookupEntry(product: {
+    translations: { locale: string; name: string; slug: string }[];
+    image_url?: string | null;
+    featured_image_url?: string | null;
+}): ProductLookupEntry {
+    const fa = product.translations.find((t) => t.locale === "fa") ?? product.translations[0];
+    const en = product.translations.find((t) => t.locale === "en") ?? fa;
+    return {
+        name: { fa: fa?.name ?? "", en: en?.name ?? fa?.name ?? "" },
+        slug: { fa: fa?.slug ?? "", en: en?.slug ?? fa?.slug ?? "" },
+        image: product.image_url ?? product.featured_image_url ?? null,
+    };
+}
+
 export interface AdapterContext {
     /** Joined product info keyed by product id. Missing entries fall back to `#{id}`. */
     products?: Map<number, ProductLookupEntry>;
@@ -31,7 +46,8 @@ export interface AdapterContext {
  */
 export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): AdminReview {
     const status: ReviewStatus = r.status;
-    const product = ctx.products?.get(r.product_id);
+    /** The list embeds each review's product; single-row responses fall back to the lookup. */
+    const product = (r.product ? productLookupEntry(r.product) : undefined) ?? ctx.products?.get(r.product_id);
     return {
         id: r.id,
         productId: r.product_id,

@@ -5339,6 +5339,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review counts per status (admin)
+         * @description How many reviews each status tab holds, in one grouped query. Replaces one `?limit=1` list request per tab.
+         */
+        get: operations["adminReviewsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{id}": {
         parameters: {
             query?: never;
@@ -9088,6 +9126,31 @@ export interface components {
             };
         };
         /**
+         * AdminProductSummary
+         * @description A product row of `GET /admin/products?view=summary`: only what a picker, the command palette or a collection editor shows. `name` / `slug` are in the request's locale (else Persian); every locale's are in `translations`. Prices are the stored ones, without deals.
+         */
+        AdminProductSummary: {
+            id: number;
+            sku: string | null;
+            status: string;
+            name: string | null;
+            slug: string | null;
+            locale: string;
+            translations: {
+                locale: string;
+                name: string;
+                slug: string;
+            }[];
+            /** @description Thumbnail of the first image, or `null` when there is none. */
+            featured_image_url: string | null;
+            /** @description Rial minor units. */
+            regular_price: number | null;
+            /** @description Rial minor units. */
+            sale_price: number | null;
+            /** @enum {string|null} */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
          * AdminTranslationInput
          * @description Translation row submitted on write. Resources with locale-resolved fields (products, categories, tags, brands, attributes, terms) accept one of these per active locale. `slug` defaults to a locale-aware slugify of `name` when omitted.
          */
@@ -9907,6 +9970,21 @@ export interface components {
             };
         };
         /**
+         * AdminReviewProduct
+         * @description What the admin's review list shows about a review's product: its name and slug in each locale and its first image's thumbnail. Soft-deleted products keep their names.
+         */
+        AdminReviewProduct: {
+            id: number;
+            /** @description One entry per locale the product has a translation in. */
+            translations: {
+                locale: string;
+                name: string;
+                slug: string;
+            }[];
+            /** @description Thumbnail of the product's first image, or `null` when it has none. */
+            image_url: string | null;
+        };
+        /**
          * AdminReviewReply
          * @description The shop's reply to a review, with the owner account that wrote it.
          */
@@ -9949,8 +10027,21 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string | null;
+            /** @description The review's product (name, slug, thumbnail). Sent by the list endpoint only; `null` when the product no longer exists. */
+            product?: components["schemas"]["AdminReviewProduct"] | null;
             /** @description The shop's public reply, or `null` when there is none. */
             reply?: components["schemas"]["AdminReviewReply"] | null;
+        };
+        /**
+         * AdminReviewCounts
+         * @description Reviews per moderation status, for the status tabs. `any` is the "All" tab: every status but `trash`.
+         */
+        AdminReviewCounts: {
+            any: number;
+            pending: number;
+            approved: number;
+            spam: number;
+            trash: number;
         };
         /**
          * AdminMedia
@@ -15750,6 +15841,8 @@ export interface operations {
                 ids?: string;
                 /** @description With `include=facet_counts`, only these facets (comma list of type, stock_status, category, brand, tag, catalog_visibility). */
                 facets?: string;
+                /** @description `summary` returns slim rows (`AdminProductSummary`: name and slug per locale, thumbnail, SKU, prices, status, stock status) with the same filters, sort and pagination, in a fraction of the bytes and statements. `include=facet_counts` is ignored with it. */
+                view?: "summary";
                 include?: string;
             };
             header?: {
@@ -15768,7 +15861,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminProduct"][];
+                        data: (components["schemas"]["AdminProduct"] | components["schemas"]["AdminProductSummary"])[];
                         meta: components["schemas"]["PaginationMeta"];
                         /** @description Facet counts under the active filter set (one bucket per facet, minus self). */
                         facets?: {
@@ -19020,6 +19113,30 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["AdminReview"][];
                         meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminReviewsCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts per status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReviewCounts"];
                     };
                 };
             };

@@ -1,6 +1,8 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import ProductReview from "#models/product_review";
+import { productSummaries } from "#services/catalog/product_summaries";
+import { currentTrx } from "#services/tenant_context";
 import { adminReviewsView } from "#table_views/admin/reviews";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductReviewTransformer from "#transformers/product_review_transformer";
@@ -10,11 +12,35 @@ import { moderateReviewValidator } from "#validators/catalog/review_validator";
 const adminReviewsListValidator = adminReviewsView.compileStrict();
 
 export default class AdminReviewsController {
+    /**
+     * `GET /admin/reviews`: a page of reviews, each with its product's names, slugs and thumbnail
+     * (`product`), read in one extra statement for the whole page.
+     */
     async index(ctx: HttpContext) {
         const parsed = await adminReviewsListValidator.validate(ctx.request.qs());
         const { data: rows, meta } = await adminReviewsView.run<ProductReview>(ProductReview.query(), parsed);
+        const products = await productSummaries(rows.map((row) => Number(row.productId)));
+        for (const row of rows) row.$extras.product = products.get(Number(row.productId)) ?? null;
         const { data } = await collection<unknown>(ProductReviewTransformer.transform(rows).useVariant("forAdmin"));
         return { data, meta };
+    }
+
+    /**
+     * `GET /admin/reviews/counts`: how many reviews each status tab holds, in one `GROUP BY`. `any`
+     * follows the list's "All" tab, which leaves out the trash.
+     */
+    async counts() {
+        const rows = (await currentTrx().from("product_reviews").groupBy("status").select("status").count("* as count")) as {
+            status: string;
+            count: string | number;
+        }[];
+        const counts = { any: 0, pending: 0, approved: 0, spam: 0, trash: 0 };
+        for (const row of rows) {
+            const n = Number(row.count);
+            if (row.status in counts) counts[row.status as keyof typeof counts] = n;
+            if (row.status !== "trash") counts.any += n;
+        }
+        return { data: counts };
     }
 
     async update(ctx: HttpContext) {

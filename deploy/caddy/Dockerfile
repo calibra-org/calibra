@@ -11,7 +11,7 @@
 # Pick the module for wherever the zone's DNS is hosted (RUNBOOK.md §TLS). With no module the result
 # is plain Caddy — enough for CADDY_TLS_MODE=files or internal.
 
-ARG CADDY_VERSION=2.10
+ARG CADDY_VERSION=2.11
 
 FROM caddy:${CADDY_VERSION}-builder AS builder
 ARG CADDY_DNS_MODULE=

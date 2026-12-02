@@ -1,4 +1,3 @@
-import { DbAccessTokensProvider } from "@adonisjs/auth/access_tokens";
 import type { AccessToken } from "@adonisjs/auth/access_tokens";
 import { withAuthFinder } from "@adonisjs/auth/mixins/lucid";
 import { compose } from "@adonisjs/core/helpers";
@@ -6,6 +5,7 @@ import hash from "@adonisjs/core/services/hash";
 import { beforeSave } from "@adonisjs/lucid/orm";
 
 import { PlatformUserSchema } from "#database/schema";
+import { RequestAccessTokensProvider } from "#services/auth/access_tokens_provider";
 
 /**
  * Control-plane operator (the agency). A global identity — NOT tenant-scoped — authenticated through
@@ -26,7 +26,7 @@ export default class PlatformUser extends compose(PlatformUserSchema, AuthFinder
      * Platform tokens are prefixed `pat_` and live in their own table so the control-plane guard
      * and the per-tenant guard never share a token namespace. 7-day default lifetime.
      */
-    static accessTokens = DbAccessTokensProvider.forModel(PlatformUser, {
+    static accessTokens = RequestAccessTokensProvider.forModel(PlatformUser, {
         expiresIn: "7 days",
         prefix: "pat_",
         table: "platform_access_tokens",

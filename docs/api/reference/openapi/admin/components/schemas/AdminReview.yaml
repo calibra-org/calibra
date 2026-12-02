@@ -27,6 +27,13 @@ properties:
     dislikes_count: { type: integer, minimum: 0, description: "Signed-in shoppers who voted the review not helpful (read-only; counts vote rows)." }
     created_at: { type: string, format: date-time }
     updated_at: { type: [string, "null"], format: date-time }
+    product:
+        description: >
+            The review's product (name, slug, thumbnail). Sent by the list endpoint only; `null` when
+            the product no longer exists.
+        oneOf:
+            - { $ref: "./AdminReviewProduct.yaml" }
+            - { type: "null" }
     reply:
         description: The shop's public reply, or `null` when there is none.
         oneOf:

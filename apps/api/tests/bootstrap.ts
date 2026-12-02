@@ -12,6 +12,7 @@ import { pluginAdonisJS } from "@japa/plugin-adonisjs";
 import type { Config } from "@japa/runner/types";
 import { resolve } from "node:path";
 
+import { flushLastUsedWrites, resetLastUsedWrites } from "#services/auth/access_tokens_provider";
 import { setDomainProbeAdapters } from "#services/platform/domain_probe_service";
 import { bootstrapTestRoles, ensureTestTenant, seedTestTenant, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
@@ -150,6 +151,9 @@ export const configureSuite: Config["configureSuite"] = (suite) => {
      */
     suite.onGroup((group) => {
         group.each.setup(async () => {
+            /** Token `last_used_at` writes run after their request; settle them before the next test truncates. */
+            await flushLastUsedWrites();
+            resetLastUsedWrites();
             await cache.clear();
             await cache.use("memory").clear();
             /**

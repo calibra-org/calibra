@@ -2,6 +2,7 @@ import { hasLocale } from "next-intl";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
+import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
 import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
@@ -50,7 +51,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     }
 
     const { path } = await context.params;
-    const upstreamBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const upstreamBase = apiOrigin();
     if (typeof upstreamBase !== "string" || upstreamBase.length === 0) {
         return Response.json({ error: "api_base_url_missing" }, { status: 500 });
     }
@@ -74,6 +75,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
             request.headers.get("content-type"),
             request.headers.get("if-match"),
             method,
+            clientIpHeaders(request.headers),
         ),
         cache: "no-store",
     };
@@ -128,8 +130,10 @@ function buildUpstreamHeaders(
     contentType: string | null,
     ifMatch: string | null,
     method: string,
+    clientIp: Record<string, string>,
 ): Record<string, string> {
     const headers: Record<string, string> = {
+        ...clientIp,
         authorization: `Bearer ${token}`,
         "accept-language": locale,
         accept: "application/json",

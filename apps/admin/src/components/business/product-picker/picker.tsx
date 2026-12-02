@@ -56,7 +56,7 @@ export function ProductPicker({ selectedIds, onSelectionChange, onAdd, onRemove,
         async (query: string): Promise<EntityOption[]> => {
             const payload = await apiGet<ProductListEnvelope>("products", {
                 locale,
-                query: { q: query, limit: 20 },
+                query: { q: query, limit: 20, view: "summary" },
             });
             return (payload.data ?? []).map((row) => ({
                 id: row.id,
@@ -73,7 +73,7 @@ export function ProductPicker({ selectedIds, onSelectionChange, onAdd, onRemove,
             if (ids.length === 0) return [];
             const payload = await apiGet<ProductListEnvelope>("products", {
                 locale,
-                query: { ids: ids.join(","), limit: ids.length },
+                query: { ids: ids.join(","), limit: ids.length, view: "summary" },
             });
             return (payload.data ?? []).map((row) => ({
                 id: row.id,

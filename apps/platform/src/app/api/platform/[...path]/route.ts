@@ -1,6 +1,7 @@
 import { hasLocale } from "next-intl";
 import type { NextRequest } from "next/server";
 
+import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
 import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
 
@@ -45,7 +46,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     }
 
     const { path } = await context.params;
-    const upstreamBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const upstreamBase = apiOrigin();
     if (typeof upstreamBase !== "string" || upstreamBase.length === 0) {
         return Response.json({ error: "api_base_url_missing" }, { status: 500 });
     }
@@ -55,6 +56,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     const locale = resolveLocale(request.headers.get("accept-language"));
 
     const headers: Record<string, string> = {
+        ...clientIpHeaders(request.headers),
         accept: "application/json",
         "accept-language": locale,
         authorization: `Bearer ${session.token}`,

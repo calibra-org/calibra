@@ -46,7 +46,10 @@ x-api-env: &api-env
     LIMITER_STORE: redis
     CACHE_DRIVER: redis
     ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://*.admin.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN}${EXTRA_ALLOWED_ORIGINS:-}
-    TRUST_PROXY: ${CADDY_IP:-10.203.0.2}
+    # Hops allowed to set X-Forwarded-*: Caddy, and the Next apps' dynamic edge addresses (their
+    # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP). Nothing else
+    # can reach the api: its port is not published.
+    TRUST_PROXY: ${CADDY_IP:-10.203.0.2},${EDGE_IP_RANGE:-10.203.0.128/25}
     SHOP_DOMAIN_SUFFIX: ${RAAYTI_SHOP_DOMAIN:?RAAYTI_SHOP_DOMAIN is required}
     ADMIN_DOMAIN_SUFFIX: admin.${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}
@@ -116,7 +119,7 @@ services:
     # ------------------------------------------------------------------------ edge
 
     caddy:
-        image: ${CADDY_IMAGE:-caddy:2.10-alpine}
+        image: ${CADDY_IMAGE:-caddy:2.11-alpine}
         restart: unless-stopped
         logging: *logging
         ports:
@@ -142,8 +145,8 @@ services:
         networks:
             edge:
                 ipv4_address: ${CADDY_IP:-10.203.0.2}
-                # Server-side calls from the Next BFFs to https://api.<domain> stay on the box and
-                # reach Caddy directly (valid cert, X-Forwarded-* set) instead of hairpinning.
+                # Anything on the box that still calls https://api.<domain> (the Next apps call
+                # http://api:3333 directly, see API_BASE_URL) reaches Caddy here instead of hairpinning.
                 aliases:
                     - api.${RAAYTI_DOMAIN}
                     - console.${RAAYTI_DOMAIN}
@@ -198,10 +201,15 @@ services:
             api:
                 condition: service_healthy
 
+    # The console and the shop admin call the api server-side over the internal network
+    # (API_BASE_URL), like the storefront: no TLS handshake or Caddy hop per call. Browsers keep
+    # the public NEXT_PUBLIC_API_BASE_URL baked into the image.
     platform:
         image: ${RAAYTI_REGISTRY}/raayti-platform:${RAAYTI_TAG}
         restart: unless-stopped
         logging: *logging
+        environment:
+            API_BASE_URL: ${PANEL_API_BASE_URL:-http://api:3333}
         networks: [edge]
         depends_on:
             api:
@@ -211,6 +219,8 @@ services:
         image: ${RAAYTI_REGISTRY}/raayti-admin:${RAAYTI_TAG}
         restart: unless-stopped
         logging: *logging
+        environment:
+            API_BASE_URL: ${PANEL_API_BASE_URL:-http://api:3333}
         networks: [edge]
         depends_on:
             api:

@@ -11,7 +11,7 @@
 #
 # Iran-friendly knobs: NODE_IMAGE (in-country registry mirror) and NPM_REGISTRY (reachable npm mirror).
 
-ARG NODE_IMAGE=node:24.14.0-alpine
+ARG NODE_IMAGE=node:26.3.0-alpine
 
 FROM ${NODE_IMAGE} AS base
 ARG NPM_REGISTRY=https://registry.npmjs.org/

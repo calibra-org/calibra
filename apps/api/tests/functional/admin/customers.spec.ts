@@ -1,6 +1,7 @@
 import { test } from "@japa/runner";
 
 import Customer from "#models/customer";
+import CustomerAddress from "#models/customer_address";
 import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 
@@ -63,6 +64,21 @@ test.group("/api/v1/admin/customers", (group) => {
         search.assertAgainstApiSpec();
         const matched = search.body().data as Array<{ user: { email: string } | null }>;
         assert.isTrue(matched.some((row) => row.user?.email === "alice@raayti.dev"));
+    });
+
+    test("a postcode search matches only the customers whose own address has it", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const alice = await createPlainCustomer("alice@raayti.dev");
+        const bob = await createPlainCustomer("bob@raayti.dev");
+        const address = { kind: "shipping" as const, firstName: "C", lastName: "U", addressLine1: "خیابان", country: "IR" };
+        await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "تهران", postcode: "1965843311" });
+        await CustomerAddress.create({ ...address, customerId: bob.customer.id, city: "شیراز", postcode: "7134567890" });
+
+        const search = await client.get("/api/v1/admin/customers").qs({ q: "19658" }).withGuard("api").loginAs(admin);
+        search.assertStatus(200);
+        search.assertAgainstApiSpec();
+        const emails = (search.body().data as Array<{ user: { email: string } | null }>).map((row) => row.user?.email);
+        assert.deepEqual(emails, ["alice@raayti.dev"]);
     });
 
     test("admin can create a customer with admin role", async ({ client, assert }) => {

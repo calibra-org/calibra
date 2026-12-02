@@ -1,0 +1,31 @@
+title: AdminProductSummary
+description: >
+    A product row of `GET /admin/products?view=summary`: only what a picker, the command palette or a
+    collection editor shows. `name` / `slug` are in the request's locale (else Persian); every
+    locale's are in `translations`. Prices are the stored ones, without deals.
+type: object
+properties:
+    id: { type: integer }
+    sku: { type: [string, "null"] }
+    status: { type: string }
+    name: { type: [string, "null"] }
+    slug: { type: [string, "null"] }
+    locale: { type: string }
+    translations:
+        type: array
+        items:
+            type: object
+            properties:
+                locale: { type: string }
+                name: { type: string }
+                slug: { type: string }
+            required: [locale, name, slug]
+    featured_image_url:
+        type: [string, "null"]
+        description: Thumbnail of the first image, or `null` when there is none.
+    regular_price: { type: [integer, "null"], description: "Rial minor units." }
+    sale_price: { type: [integer, "null"], description: "Rial minor units." }
+    stock_status:
+        type: [string, "null"]
+        enum: [in_stock, out_of_stock, on_backorder, null]
+required: [id, sku, status, name, slug, locale, translations, featured_image_url, regular_price, sale_price, stock_status]

@@ -44,7 +44,14 @@ const defaultTenant = env.get("DB_DEFAULT_TENANT");
  * 500s). Default to 20, overridable via `DB_POOL_MAX`.
  */
 const poolMax = Math.max(4, Number(process.env.DB_POOL_MAX ?? 20));
-const basePool = { min: 0, max: poolMax };
+/**
+ * How long a query waits for a free pool connection before failing (Knex's default, 60 s, unless
+ * `DB_POOL_ACQUIRE_TIMEOUT_MS` says otherwise). `.env.test` lowers it so a pool deadlock (two
+ * connections wanted by one request, see `#services/auth/access_tokens_provider`) fails a spec in
+ * seconds instead of a minute.
+ */
+const acquireTimeoutMillis = Math.max(1000, Number(process.env.DB_POOL_ACQUIRE_TIMEOUT_MS ?? 60_000));
+const basePool = { min: 0, max: poolMax, acquireTimeoutMillis };
 const poolConfig = defaultTenant
     ? {
           pool: {

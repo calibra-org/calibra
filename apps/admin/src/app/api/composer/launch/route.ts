@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 
+import { apiOrigin } from "#/lib/api-origin";
 import { CSRF_COOKIE, getSession } from "#/lib/auth";
 import { launchTarget, upstreamRefusal } from "#/lib/composer/launch";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const locale = typeof rawLocale === "string" && LOCALES.has(rawLocale) ? rawLocale : "fa";
 
     const tenant = tenantRefFor(resolveHost(request.headers.get("host")));
-    const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "");
+    const base = apiOrigin();
     if (!tenant || !base) return refuse(404);
 
     const upstream = await fetch(`${base}/api/v1/admin/composer/handoff`, {
