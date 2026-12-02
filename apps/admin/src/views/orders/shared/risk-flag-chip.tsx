@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertTriangle, ShieldAlert, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
+import { AlertTriangle, ShieldAlert, Wallet } from "#/icons";
 import type { OrderRiskFlag } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -14,9 +14,9 @@ const ICONS: Record<string, typeof AlertTriangle> = {
 };
 
 const TONES: Record<string, string> = {
-    high_value: "bg-warning-subtle text-warning ring-warning-border",
-    shipping_mismatch: "bg-danger-subtle text-danger ring-danger-border",
-    failed_payment: "bg-danger-subtle text-danger ring-danger-border",
+    high_value: "bg-warning-subtle text-warning",
+    shipping_mismatch: "bg-danger-subtle text-danger",
+    failed_payment: "bg-danger-subtle text-danger",
 };
 
 interface RiskFlagChipProps {
@@ -32,7 +32,7 @@ interface RiskFlagChipProps {
 export function RiskFlagChip({ flag }: RiskFlagChipProps) {
     const t = useTranslations("Orders.list.riskFlags");
     const Icon = ICONS[flag] ?? AlertTriangle;
-    const tone = TONES[flag] ?? "bg-muted text-foreground ring-border";
+    const tone = TONES[flag] ?? "bg-muted text-muted-foreground";
     const labelKey = `${flag}.label` as never;
     const descriptionKey = `${flag}.description` as never;
     const label = safeT(t, labelKey, flag);
@@ -43,7 +43,7 @@ export function RiskFlagChip({ flag }: RiskFlagChipProps) {
                 render={
                     <button
                         type="button"
-                        className={cn("inline-flex size-5 items-center justify-center rounded-full ring-1 ring-inset", tone)}
+                        className={cn("inline-flex size-5 items-center justify-center rounded-full", tone)}
                         aria-label={label}
                     >
                         <Icon className="size-3" aria-hidden="true" />

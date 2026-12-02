@@ -19,6 +19,12 @@ const PAYMENT_PILL_TONE: Readonly<Record<OrderPaymentStatus, StatusTone>> = {
     partially_refunded: "neutral",
 };
 
-export function orderPaymentPillTone(status: OrderPaymentStatus): StatusTone {
+/**
+ * A risk flag is the row's attention signal and outranks the payment pill (CELLS.md restraint rules 1
+ * and 6: at most two coloured accents and one attention signal per row). With a flag beside the
+ * status pill, the payment pill drops to neutral in that row only; its label still says the state.
+ */
+export function orderPaymentPillTone(status: OrderPaymentStatus, options: { hasRiskFlags?: boolean } = {}): StatusTone {
+    if (options.hasRiskFlags === true) return "neutral";
     return PAYMENT_PILL_TONE[status];
 }

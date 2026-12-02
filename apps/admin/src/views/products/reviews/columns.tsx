@@ -140,7 +140,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 240,
+            size: 228,
             /**
              * The headline over a one-line excerpt of the body (no headline: the body alone). The full
              * review, pros / cons and the reply thread open in the detail sheet on row click.
@@ -202,8 +202,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "date",
             header: sortableHeader("date", ctx.t("columns.date")),
-            size: 112,
-            minSize: 104,
+            size: 124,
+            minSize: 124,
             cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={ctx.locale} />,
         },
         {

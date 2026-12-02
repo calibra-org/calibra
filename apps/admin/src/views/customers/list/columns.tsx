@@ -200,7 +200,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             id: "ordersCount",
             header: t("table.orders"),
             size: 90,
-            cell: ({ row }) => <DataGridCellCount value={row.original.ordersCount} locale={locale} emphasis={false} />,
+            /** Orders per customer is the column's point (CELLS.md kind 7): 500 above zero, a muted «۰» otherwise, as on the taxonomy grids. */
+            cell: ({ row }) => <DataGridCellCount value={row.original.ordersCount} locale={locale} />,
         },
         {
             id: "totalSpent",

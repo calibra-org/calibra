@@ -14,7 +14,7 @@ All exported from `#/components/ui/data-grid/cells` (one file per family in `cel
 | `DataGridCellImage` | 3 thumbnail | `src`, `size?: 7 \| 8 \| 10` (28 / 32 / 40px), `fit?: "contain" \| "cover"`, `icon?` |
 | `DataGridCellAvatar` | 3 avatar | `name`, `image?`, `size?: 6 \| 7` (24 / 28px), one initial |
 | `DataGridCellType` / `TypeCircle` | 4 type indicator | `indicator` (from a `defineTypeIndicators` map), `label`, `value?` (24px circle heads a stack), `iconOnly?`, `muted?` |
-| `DataGridCellStatus` | 5 status pill | `tone`, `children` |
+| `DataGridCellStatus` | 5 status pill | `tone`, `children`, `dot?` (default `true`; `false` is the dotless attention pill), `title?` |
 | `DataGridCellMoney` | 6 amount | `value`, `locale`, `anchor?`, `unit?: "inline" \| "header"`, `signed?`, `compareAt?`, `secondary?` |
 | `DataGridCellCount` | 7 count | `value`, `locale`, `emphasis?`, `unit?`, `tone?`, `blankWhenZero?` |
 | `DataGridCellMeter` | 7 meter | `value`, `max` (`null` → «بدون سقف»), `locale`, `neutral?`, `note?` (Base UI `Meter`) |
@@ -146,7 +146,7 @@ The fixed maps:
 
 - The §6.7 status pill: `h-5 rounded-full px-2 gap-1.5 text-meta font-medium bg-{tone}-subtle text-{tone}`, a 6px `bg-{tone}-dot` dot, borderless. Neutral is `bg-secondary text-muted-foreground` with a `bg-control` dot.
 - The tone comes from the domain's `status-tone.ts`, and one status always maps to one tone.
-- **This is the only dot pill in the table.** Payment, stock, review and delivery states are **attention pills**: the same pill without the dot (`Badge tone=…`), and **at most one per row**. Payment follows the prototype: paid is success, cash on delivery is neutral, failed is danger, pending is warning.
+- **This is the only dot pill in the table.** Payment, stock, review and delivery states are **attention pills**: the same pill without the dot (`DataGridCellStatus dot={false}`), and **at most one per row**. An order's risk flag is that row's attention signal, so its payment pill drops to neutral (`orderPaymentPillTone`, `views/orders/shared/order-row.ts`). Payment follows the prototype: paid is success, cash on delivery is neutral, failed is danger, pending is warning.
 - **Quiet normal state** (`quiet`; **awaits the owner's yes**, design-system §9): when a grid's normal state is shared by nearly every row («فعال», «منتشرشده», «تأییدشده»), it renders as a 6px tone dot plus `text-ui text-muted-foreground`, with no fill. The tone stays the same, so "one status, one tone" holds, but the pill weight is kept for the states that need a look. Until the owner approves, render the full pill.
 
 #### 6. Amount: `DataGridCellMoney` (v2)

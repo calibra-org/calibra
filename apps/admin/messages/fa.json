@@ -2578,12 +2578,12 @@
                 "rating": "امتیاز",
                 "body": "نقد و پاسخ",
                 "prosCons": "نقاط قوت و ضعف",
-                "votes": "رأی مفید بودن",
+                "votes": "رأی‌ها",
                 "votesLabel": "{likes} نفر مفید و {dislikes} نفر نامفید دانستند",
                 "status": "وضعیت",
                 "date": "تاریخ ثبت",
                 "actions": "عملیات",
-                "likes_count": "رأی مفید بودن"
+                "likes_count": "رأی‌ها"
             },
             "actions": {
                 "approve": "تأیید",

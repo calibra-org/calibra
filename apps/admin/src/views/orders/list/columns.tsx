@@ -262,7 +262,11 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                         : undefined;
                 return (
                     <span className="flex min-w-0 flex-col items-start gap-0.5" data-testid="payment-status">
-                        <DataGridCellStatus tone={orderPaymentPillTone(order.paymentStatus)} dot={false} title={paidTitle}>
+                        <DataGridCellStatus
+                            tone={orderPaymentPillTone(order.paymentStatus, { hasRiskFlags: order.riskFlags.length > 0 })}
+                            dot={false}
+                            title={paidTitle}
+                        >
                             {ctx.paymentT(`short.${order.paymentStatus}` as never)}
                         </DataGridCellStatus>
                         {gateway === "—" ? null : (
