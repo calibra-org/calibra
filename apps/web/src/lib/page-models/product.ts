@@ -21,6 +21,7 @@ import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
 import { productImageSrc } from "#/lib/product-image";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
+import { pathSegment } from "#/lib/url-segment";
 import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
 
 /** One choosable value of a variant axis. */
@@ -255,7 +256,7 @@ export async function loadProductPage(
             categoryTrail.unshift({
                 id: cursor.id,
                 name: cursor.name ?? "",
-                href: `/category/${encodeURIComponent(cursor.slug ?? String(cursor.id))}`,
+                href: `/category/${pathSegment(cursor.slug ?? String(cursor.id))}`,
             });
             const parentId = cursor.parent_id;
             cursor = parentId ? allCategories.find((c) => c.id === parentId) : undefined;
