@@ -27,7 +27,10 @@
  * 8. session: the script bytes (on the wire) a fresh browser downloads over 10 navigations: one hard
  *    load of the first `nav` route, then 9 sidebar clicks.
  *
- * `--phases crawl,nav,lists,payloads,api,interactions,throttled,session` runs a subset (default: all);
+ * 9. heavy: hard loads of the pages with a lazily loaded heavy part (charts, the rich-text editor):
+ *    time until that part is drawn; `heavy-throttled` does the same on the throttled profile.
+ *
+ * `--phases crawl,nav,lists,payloads,api,interactions,throttled,session,heavy` runs a subset (default: all);
  * `api` needs `crawl` (it picks the endpoints from the crawl's access log).
  *
  * "Settled" counts the panel's own skeletons (`[data-slot=skeleton]`, `[aria-busy=true]`) inside
@@ -73,7 +76,18 @@ const state = readState(args);
 const routes = routesFor(app, state.fixtures);
 const runs = Number(args.runs ?? 3);
 const samples = Number(args.samples ?? 30);
-const ALL_PHASES = ["crawl", "nav", "lists", "payloads", "api", "interactions", "throttled", "session"];
+const ALL_PHASES = [
+    "crawl",
+    "nav",
+    "lists",
+    "payloads",
+    "api",
+    "interactions",
+    "throttled",
+    "session",
+    "heavy",
+    "heavy-throttled",
+];
 const phases = new Set(args.phases ? String(args.phases).split(",") : ALL_PHASES);
 const outName = args.label ? `runtime-${app}-${args.label}` : `runtime-${app}`;
 const dir = APP_DIR(app);
@@ -314,6 +328,54 @@ async function listLoads(context, listRoutes, n, profile = null) {
         );
     }
     return lists;
+}
+
+/** Pages whose heaviest part loads lazily, and the selector that is there once it is drawn. */
+const HEAVY = {
+    admin: [
+        { name: "revenue chart", route: "/analytics/revenue", selector: "main .recharts-surface" },
+        { name: "audience charts", route: "/analytics/audience", selector: "main .recharts-surface" },
+        { name: "product editor", route: `/products/${state.fixtures.productId}`, selector: "main .ProseMirror" },
+    ],
+    platform: [
+        { name: "infrastructure chart", route: "/infrastructure", selector: "main .recharts-surface" },
+        { name: "shop revenue chart", route: `/tenants/${state.fixtures.tenantId}`, selector: "main .recharts-surface" },
+    ],
+};
+
+/** Hard load of each {@link HEAVY} page, `n` times on a fresh page: FCP and the time its heavy part is drawn. */
+async function heavyLoads(context, n, profile = null) {
+    const rows = [];
+    for (const target of HEAVY[app]) {
+        const samplesRows = [];
+        for (let i = 0; i < n; i += 1) {
+            const p = await context.newPage();
+            if (profile === "throttled") await throttle(p);
+            await p.goto(`${baseUrl(app)}${target.route}`, { waitUntil: "commit", timeout: 120_000 });
+            const drawnMs = await p
+                .waitForFunction((sel) => (document.querySelector(sel) ? performance.now() : false), target.selector, {
+                    timeout: profile ? 60_000 : 20_000,
+                    polling: "raf",
+                })
+                .then((h) => h.jsonValue())
+                .catch(() => null);
+            const fcpMs = await p.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null);
+            samplesRows.push({ fcpMs, drawnMs });
+            await p.close();
+        }
+        const row = {
+            name: target.name,
+            route: target.route,
+            fcpMs: median(samplesRows.map((s) => s.fcpMs)),
+            drawnMs: median(samplesRows.map((s) => s.drawnMs)),
+            samples: samplesRows,
+        };
+        rows.push(row);
+        console.log(
+            `heavy${profile ? ` (${profile})` : ""} ${target.name} (${target.route}): fcp ${row.fcpMs}, drawn ${row.drawnMs} ms`,
+        );
+    }
+    return rows;
 }
 
 /**
@@ -674,6 +736,10 @@ try {
 
     /** Phase 8: script bytes a fresh browser downloads over a 10-navigation session. */
     if (phases.has("session")) report.session = await sessionJs(browser);
+
+    /** Phase 9: pages with a lazily loaded heavy part, until that part is drawn. */
+    if (phases.has("heavy")) report.heavy = await heavyLoads(context, Math.max(runs, 3));
+    if (phases.has("heavy-throttled")) report.heavyThrottled = await heavyLoads(context, runs, "throttled");
 
     report.rssAtEndMb = server.rss().totalMb;
     report.logBytes = statSync(logFile).size;
