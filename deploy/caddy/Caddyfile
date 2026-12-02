@@ -65,7 +65,17 @@
 	# The only place responses are compressed: the Next apps run with `compress: false`
 	# (apps/*/config/next-serving.mjs), so each body is encoded once, as zstd when the browser
 	# accepts it, else gzip, and streamed pages are flushed as they arrive.
-	encode zstd gzip
+	# Hashed build assets (`/_next/static/*`) are immutable and cached by the browser for a year,
+	# so they are encoded harder, once per visitor: zstd `best` ships about 7% fewer JavaScript
+	# bytes than the default level (storefront chunks 1,578 → 1,471 KB, below Next's own gzip) for
+	# about 20 ms more CPU per 450 KB chunk. Pages, RSC and JSON keep the cheap default level.
+	@immutable_assets path /_next/static/*
+	encode @immutable_assets {
+		zstd best
+		gzip 6
+	}
+	@dynamic_responses not path /_next/static/*
+	encode @dynamic_responses zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

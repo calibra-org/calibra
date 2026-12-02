@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Edge emulator: a reverse proxy that compresses the way the production edge does
- * (`deploy/caddy/Caddyfile`, `encode zstd gzip`), so lab numbers taken against `next start` stay
+ * (`deploy/caddy/Caddyfile`, its two `encode` blocks), so lab numbers taken against `next start` stay
  * real once the apps stop compressing themselves (plan item D4, `compress: false`).
  *
  *   node scripts/perf/edge-proxy.mjs --listen 14502 --upstream 14552 [--host 127.0.0.1] [--no-compress]
@@ -79,10 +79,17 @@ function shouldEncode(req, res) {
     return true;
 }
 
-function encoder(encoding) {
-    /** Caddy's defaults: zstd "default" level (3), gzip level 5. */
-    if (encoding === "zstd") return zlib.createZstdCompress({ params: { [zlib.constants.ZSTD_c_compressionLevel]: 3 } });
-    return zlib.createGzip({ level: 5 });
+/**
+ * The Caddyfile's two `encode` blocks. Hashed build assets (`/_next/static/*`) get `zstd best` and
+ * `gzip 6`; reference zstd level 7 matches the size Caddy's `best` encoder writes for these chunks
+ * within 1% (storefront chunks: Caddy 1,471 KB, level 7 1,461 KB). Everything else gets Caddy's
+ * defaults: zstd "default" (level 3) and gzip level 5.
+ */
+function encoder(encoding, url) {
+    const immutable = url.startsWith("/_next/static/");
+    if (encoding === "zstd")
+        return zlib.createZstdCompress({ params: { [zlib.constants.ZSTD_c_compressionLevel]: immutable ? 7 : 3 } });
+    return zlib.createGzip({ level: immutable ? 6 : 5 });
 }
 
 const server = http.createServer((req, res) => {
@@ -107,7 +114,7 @@ const server = http.createServer((req, res) => {
         const vary = String(outHeaders.vary ?? "");
         if (!/accept-encoding/i.test(vary)) outHeaders.vary = vary ? `${vary}, Accept-Encoding` : "Accept-Encoding";
         res.writeHead(up.statusCode ?? 502, up.statusMessage, outHeaders);
-        const enc = encoder(encoding);
+        const enc = encoder(encoding, req.url ?? "/");
         enc.on("data", (chunk) => res.write(chunk));
         enc.on("end", () => res.end());
         enc.on("error", () => res.destroy());
