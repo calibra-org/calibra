@@ -13,10 +13,16 @@ import { getResolvedTheme } from "#/lib/theme";
 import { cn } from "#/lib/utils";
 import "#/styles/globals.css";
 
+/**
+ * Not preloaded: Persian, the default, sets Vazirmatn first (its Latin subset covers Latin text
+ * too), so Inter is only a fallback there, and a preload would spend the first round trips on a
+ * font the page may never draw. English, where Inter leads, swaps it in once it arrives.
+ */
 const inter = Inter({
     subsets: ["latin"],
     variable: "--font-inter",
     display: "swap",
+    preload: false,
 });
 
 const vazirmatn = Vazirmatn({
