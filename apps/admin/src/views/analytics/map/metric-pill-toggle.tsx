@@ -17,7 +17,7 @@ interface MetricPillToggleProps {
  * anchored, with radio semantics and a keyboard focus ring.
  */
 export function MetricPillToggle({ value, onChange }: MetricPillToggleProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const options: ReadonlyArray<{ value: HeatmapMetric; label: string }> = [
         { value: "orders", label: t("metricOrders") },
         { value: "revenue", label: t("metricRevenue") },

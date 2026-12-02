@@ -108,7 +108,9 @@
             "ordersProcessing": "{count} سفارش در حال پردازش",
             "returnsRequested": "{count} درخواست مرجوعی",
             "reviewsPending": "{count} نظر در انتظار بررسی"
-        }
+        },
+        "analyticsMap": "نقشهٔ سفارش‌ها",
+        "reportMap": "نقشهٔ سفارش‌ها"
     },
     "Topbar": {
         "search": "جست‌وجو…",
@@ -219,85 +221,73 @@
     },
     "Dashboard": {
         "title": "داشبورد",
-        "subtitle": "نمای کلی فروشگاه در یک نگاه.",
-        "ordersToday": "سفارش‌های امروز",
-        "revenueToday": "درآمد امروز",
-        "activeProducts": "محصولات فعال",
-        "pendingFulfilments": "در انتظار ارسال",
-        "newCustomers": "مشتری‌های جدید",
-        "newCustomersDescription": "ثبت‌نام‌های ۲۴ ساعت اخیر",
-        "newCustomersComparison": "نسبت به ۲۴ ساعت قبل",
-        "recentCustomers": "تازه‌واردها",
-        "recentCustomersSubtitle": "آخرین مشتری‌هایی که حساب کاربری ساخته‌اند",
-        "noNewCustomers": "در ۲۴ ساعت گذشته ثبت‌نامی انجام نشده است.",
-        "joinedRelative": "{relative}",
-        "salesTrend": "روند فروش",
-        "salesTrendSubtitle": "درآمد روزانه طی دو هفته اخیر",
-        "ordersByStatus": "سفارش‌ها بر اساس وضعیت",
-        "ordersByStatusSubtitle": "ترکیب وضعیت‌های فعال در سیستم",
-        "ordersByStatusOther": "سایر",
-        "topProducts": "پرفروش‌ترین‌ها",
-        "topProductsSubtitle": "پرفروش‌ترین محصولات این ماه",
-        "recentOrders": "سفارش‌های اخیر",
-        "viewAll": "مشاهده همه",
-        "comparedTo": "نسبت به دوره قبل",
-        "customerInsights": {
-            "title": "خلاصه مشتری‌ها",
-            "subtitle": "وضعیت پایگاه مشتری و روند ۳۰ روز اخیر",
-            "viewAll": "مشاهده همه مشتری‌ها",
-            "total": "کل مشتری‌ها",
-            "avgOrderCount": "میانگین تعداد سفارش",
-            "avgLifetimeSpend": "میانگین مجموع خرید",
-            "avgOrderValue": "میانگین مبلغ سفارش",
-            "pctWithAccount": "دارای حساب کاربری",
-            "delta30d": "از ۳۰ روز پیش",
-            "sparklines": {
-                "total": "نمودار ۳۰ روزه تعداد مشتری‌های جدید",
-                "spend": "نمودار ۳۰ روزه درآمد دریافتی"
-            }
+        "subtitle": "نمای کلی فروشگاه در یک نگاه · امروز، {date}",
+        "addProduct": "افزودن محصول",
+        "rangeLabel": "بازهٔ زمانی",
+        "rangeOption": "{days} روز اخیر",
+        "rangeShort": "{days} روز",
+        "scale": {
+            "thousand": "هزار {symbol}",
+            "million": "میلیون {symbol}",
+            "billion": "میلیارد {symbol}"
         },
-        "regional": {
-            "title": "نقشهٔ سفارش‌ها",
-            "subtitle": "بازهٔ زمانی و معیار رنگ‌بندی را تغییر دهید",
-            "metricLabel": "معیار نقشه",
-            "metricOrders": "تعداد سفارش‌ها",
-            "metricRevenue": "مبلغ فروش",
-            "metricCustomers": "تعداد مشتری‌ها",
-            "topProductsLabel": "محصولات برتر",
-            "topProductsCount": "تعداد",
-            "backToCountry": "بازگشت به نقشهٔ کشور",
-            "totalOrders": "کل سفارش‌ها",
-            "totalRevenue": "کل فروش",
-            "totalCustomers": "کل مشتری‌ها",
-            "topProvince": "استان برتر",
-            "topCounty": "شهرستان برتر",
-            "empty": "سفارشی در بازهٔ انتخاب‌شده ثبت نشده است",
-            "emptyProvince": "بدون سفارش",
-            "tooltipHint": "برای جزئیات کلیک کنید",
-            "legendTitle": "راهنمای رنگ‌ها",
-            "countiesHeading": "شهرستان‌ها",
-            "unmatchedCounty": "شهرستان شناسایی‌نشده",
-            "dateRangeLabel": "بازهٔ زمانی",
-            "dateRangeAddLabel": "افزودن بازهٔ زمانی",
-            "zoomIn": "بزرگ‌نمایی",
-            "zoomOut": "کوچک‌نمایی",
-            "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
+        "kpi": {
+            "ordersToday": "سفارش‌های امروز",
+            "revenueToday": "درآمد امروز",
+            "awaitingShipment": "در انتظار ارسال",
+            "newCustomers": "مشتریان جدید",
+            "vsYesterday": "نسبت به دیروز",
+            "vsLastWeek": "نسبت به هفتهٔ قبل",
+            "noComparison": "امروز",
+            "overdue": "{count} سفارش بیش از ۲ روز",
+            "onTime": "همه در موعد"
         },
-        "recentOrdersSubtitle": "آخرین سفارش‌های ثبت‌شده در فروشگاه",
-        "recentOrdersColumns": {
-            "order": "سفارش",
-            "customer": "مشتری",
-            "total": "مبلغ",
-            "status": "وضعیت"
+        "sales": {
+            "title": "روند فروش",
+            "vsPrevious": "نسبت به {days} روز قبل",
+            "thisPeriod": "این دوره",
+            "previousPeriod": "دورهٔ قبل",
+            "chartLabel": "نمودار فروش روزانهٔ این دوره در کنار دورهٔ قبل",
+            "empty": "در این بازه هنوز فروشی ثبت نشده است.",
+            "periodLabel": "بازهٔ نمودار"
         },
-        "topProductsUnits": "{count} فروش",
-        "audience": {
-            "title": "مخاطبان",
-            "subtitle": "۳۰ روز گذشته",
-            "visitors": "بازدیدکننده",
-            "visits": "بازدید",
-            "viewReport": "گزارش کامل",
-            "empty": "هنوز بازدیدی ثبت نشده"
+        "statuses": {
+            "title": "سفارش‌ها بر اساس وضعیت",
+            "subtitle": "ترکیب وضعیت سفارش‌های {days} روز اخیر",
+            "caption": "سفارش",
+            "other": "سایر",
+            "empty": "در این بازه سفارشی ثبت نشده است.",
+            "avgProcessing": "میانگین زمان پردازش",
+            "cancellationRate": "نرخ لغو سفارش",
+            "overdue": "سفارش‌های بیش از ۲ روز در انتظار",
+            "days": "{value} روز",
+            "hours": "{value} ساعت",
+            "none": "—"
+        },
+        "recentOrders": {
+            "title": "سفارش‌های اخیر",
+            "subtitle": "{count} سفارش آخر فروشگاه",
+            "viewAll": "مشاهدهٔ همه",
+            "empty": "هنوز سفارشی ثبت نشده است. سفارش‌های تازه اینجا نشان داده می‌شوند.",
+            "guest": "مهمان",
+            "today": "امروز، {time}",
+            "yesterday": "دیروز، {time}",
+            "columns": {
+                "order": "سفارش",
+                "customer": "مشتری",
+                "time": "زمان",
+                "status": "وضعیت",
+                "total": "مبلغ"
+            },
+            "dated": "{date}، {time}"
+        },
+        "topProducts": {
+            "title": "پرفروش‌ترین محصولات",
+            "subtitle": "بر اساس تعداد فروش در {days} روز اخیر",
+            "units": "{count} فروش",
+            "empty": "در این بازه محصولی فروخته نشده است.",
+            "lowStock": "موجودی {count} محصول پرفروش رو به اتمام است.",
+            "checkStock": "بررسی موجودی"
         }
     },
     "ProductsExport": {
@@ -5043,7 +5033,8 @@
             "coupons": "کدهای تخفیف",
             "taxes": "مالیات",
             "stock": "انبار",
-            "audience": "مخاطبان"
+            "audience": "مخاطبان",
+            "map": "نقشهٔ سفارش‌ها"
         },
         "metrics": {
             "totalSales": "فروش کل",
@@ -6017,7 +6008,11 @@
             "body": "بنرها، چیدمان صفحه‌ها و رنگ فروشگاه را روی خود فروشگاه تغییر دهید.",
             "live": "نسخهٔ {number} منتشر شده است",
             "default": "چیدمان پیش‌فرض",
-            "unpublished": "تغییرات منتشرنشده دارید"
+            "unpublished": "تغییرات منتشرنشده دارید",
+            "lastEdit": "آخرین ویرایش {when}.",
+            "preview": "پیش‌نمایش",
+            "publish": "انتشار تغییرات",
+            "edit": "ویرایش ظاهر"
         }
     },
     "Pages": {
@@ -6332,5 +6327,32 @@
             "collapse": "بستن",
             "expand": "باز کردن"
         }
+    },
+    "OrdersMap": {
+        "title": "نقشهٔ سفارش‌ها",
+        "subtitle": "سفارش‌ها، فروش و مشتری‌های هر استان. برای شهرستان‌ها و پرفروش‌های هر استان روی آن کلیک کنید.",
+        "metricLabel": "معیار نقشه",
+        "metricOrders": "تعداد سفارش‌ها",
+        "metricRevenue": "مبلغ فروش",
+        "metricCustomers": "تعداد مشتری‌ها",
+        "topProductsLabel": "محصولات برتر",
+        "topProductsCount": "تعداد",
+        "backToCountry": "بازگشت به نقشهٔ کشور",
+        "totalOrders": "کل سفارش‌ها",
+        "totalRevenue": "کل فروش",
+        "totalCustomers": "کل مشتری‌ها",
+        "topProvince": "استان برتر",
+        "topCounty": "شهرستان برتر",
+        "empty": "سفارشی در بازهٔ انتخاب‌شده ثبت نشده است",
+        "emptyProvince": "بدون سفارش",
+        "tooltipHint": "برای جزئیات کلیک کنید",
+        "legendTitle": "راهنمای رنگ‌ها",
+        "countiesHeading": "شهرستان‌ها",
+        "unmatchedCounty": "شهرستان شناسایی‌نشده",
+        "dateRangeLabel": "بازهٔ زمانی",
+        "dateRangeAddLabel": "افزودن بازهٔ زمانی",
+        "zoomIn": "بزرگ‌نمایی",
+        "zoomOut": "کوچک‌نمایی",
+        "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
     }
 }

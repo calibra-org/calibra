@@ -150,7 +150,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
 
     return (
         <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+            <section className="rounded-lg border bg-card p-5 text-card-foreground">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 className="font-semibold text-heading">{t("title")}</h2>
@@ -188,7 +188,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
                 <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-danger text-ui">{error}</div>
             ) : null}
 
-            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card shadow-xs p-4 text-card-foreground">
+            <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
                 <Button
                     variant="primary"
                     onClick={handleContinue}
@@ -258,7 +258,7 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
         },
     ];
     return (
-        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Filter className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{tBase("scopeTitle")}</h3>
@@ -304,7 +304,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
     const locale = useLocale() as Locale;
 
     return (
-        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <Sliders className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{t("title")}</h3>
@@ -544,7 +544,7 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
     };
 
     return (
-        <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
+        <section className="rounded-lg border bg-card p-5 text-card-foreground">
             <header className="flex items-center gap-2">
                 <FileDown className="size-4 text-muted-foreground" aria-hidden />
                 <h3 className="font-semibold text-body">{t("title")}</h3>
@@ -628,7 +628,7 @@ function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): Re
     /** Delimiter + encoding only shape CSV bytes; XLSX and JSON ignore them, so they're hidden. */
     const fileFormat = format.format ?? "csv";
     return (
-        <section className="rounded-lg border bg-card shadow-xs text-card-foreground">
+        <section className="rounded-lg border bg-card text-card-foreground">
             <button
                 type="button"
                 onClick={() => onToggle(!open)}

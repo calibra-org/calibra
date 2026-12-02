@@ -145,7 +145,7 @@ export function DataTable<T>({
     return (
         <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center text-muted-foreground text-ui">
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
                     {emptyState}
                 </div>
             ) : (
@@ -229,7 +229,7 @@ function DataTableRows<T>({
             <div
                 aria-busy={isRefetching || undefined}
                 className={cn(
-                    "relative overflow-x-auto rounded-lg border border-border bg-card shadow-xs transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                    "relative overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
                     /** Fill mode (`<FillPage>`): the card takes the frame's height and scrolls both ways under a sticky header. */
                     "custom-scrollbar fill-page:min-h-0 fill-page:flex-1 fill-page:overflow-auto",
                     stackOnMobile && "hidden sm:block",
@@ -238,15 +238,15 @@ function DataTableRows<T>({
             >
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className="text-meta text-muted-foreground">
+                        <tr className="text-meta text-faint">
                             {sortable === undefined ? null : (
-                                <SortableHeaderCell className={cn("sticky top-0 z-[11] h-10 bg-inset py-0", HEADER_RULE_CLASS)} />
+                                <SortableHeaderCell className={cn("sticky top-0 z-[11] h-10 bg-card py-0", HEADER_RULE_CLASS)} />
                             )}
                             {columns.map((column) => (
                                 <th
                                     key={column.id}
                                     className={cn(
-                                        "sticky top-0 z-[11] h-10 whitespace-nowrap bg-inset px-3 text-start font-medium first:ps-4 last:pe-4",
+                                        "sticky top-0 z-[11] h-10 whitespace-nowrap bg-card px-3 text-start font-medium first:ps-4 last:pe-4",
                                         HEADER_RULE_CLASS,
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
@@ -287,7 +287,7 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
             {rows.map((row, index) => (
                 <li
                     key={getRowKey?.(row, index) ?? index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4 text-ui"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
                 >
                     <CardBody columns={columns} row={row} index={index} />
                 </li>

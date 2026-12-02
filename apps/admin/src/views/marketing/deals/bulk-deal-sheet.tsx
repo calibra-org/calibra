@@ -162,7 +162,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                     {visible.length > 0 ? (
                         <div className="overflow-hidden rounded-md border border-border" data-testid="bulk-preview">
                             <table className="w-full text-ui">
-                                <thead className="bg-inset text-muted-foreground text-meta">
+                                <thead className="bg-card text-faint text-meta">
                                     <tr>
                                         <th className="px-3 py-2 text-start font-medium">{t("previewProduct")}</th>
                                         <th className="px-3 py-2 text-end font-medium">{t("previewPrice")}</th>

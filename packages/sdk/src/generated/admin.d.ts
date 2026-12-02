@@ -2984,6 +2984,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard summary (admin)
+         * @description The admin dashboard in one batched read: today's orders, revenue, fulfilment queue and new customers with their comparison and daily sparklines; the sales trend for the window against the previous period; the order-status mix; average processing time, cancellation rate and orders waiting more than two days; and the five best sellers with their stock warning.
+         *     Days are calendar days in the shop's timezone (Asia/Tehran). Cached for one minute per shop day, window and locale.
+         */
+        get: operations["adminReportsDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/top-products": {
         parameters: {
             query?: never;
@@ -8371,6 +8410,135 @@ export interface components {
             created_at?: string | null;
         };
         /**
+         * DashboardDelta
+         * @description One dashboard KPI with its comparison and sparkline. `value` is today's figure (a shop day in Asia/Tehran), `previous` the comparison day's (yesterday, or the same weekday last week for new customers), and `series` one value per shop day of the selected window, oldest first.
+         * @example {
+         *       "value": 48,
+         *       "previous": 43,
+         *       "change": 0.1163,
+         *       "series": [
+         *         31,
+         *         40,
+         *         38,
+         *         44,
+         *         43,
+         *         48,
+         *         39
+         *       ]
+         *     }
+         */
+        DashboardDelta: {
+            value: number;
+            previous: number;
+            /** @description `(value − previous) ÷ previous`, rounded to four places; `null` when `previous` is zero. */
+            change: number | null;
+            series: number[];
+        };
+        /**
+         * DashboardSalesPoint
+         * @description One shop day of the dashboard sales trend, paired with the matching day of the previous period (the same offset into the period), so the two lines share an x axis.
+         * @example {
+         *       "date": "2026-11-19",
+         *       "revenue": 1840000000,
+         *       "orders": 12,
+         *       "previous_date": "2026-11-05",
+         *       "previous_revenue": 1310000000
+         *     }
+         */
+        DashboardSalesPoint: {
+            /** Format: date */
+            date: string;
+            /** @description Σ `grand_total` of paid orders placed that day. */
+            revenue: components["schemas"]["Money"];
+            /** @description Orders placed that day (drafts and failed payments excluded). */
+            orders: number;
+            /** Format: date */
+            previous_date: string;
+            previous_revenue: components["schemas"]["Money"];
+        };
+        /**
+         * DashboardTopProduct
+         * @description A best seller of the dashboard window, ranked by units sold on processing and completed orders. `low_stock` is true when the product is out of stock or has an inventory row at or under its low-stock threshold.
+         */
+        DashboardTopProduct: {
+            product_id: number;
+            /** @description Locale-resolved name, else the order-time snapshot. */
+            name: string;
+            sku: string | null;
+            units: number;
+            revenue: components["schemas"]["Money"];
+            /** @description The product's first image (its thumbnail rendition when one exists). */
+            image_url: string | null;
+            low_stock: boolean;
+        };
+        /**
+         * DashboardSummary
+         * @description Everything the admin dashboard shows, in one read. Every day is a calendar day in the shop's timezone (`timezone`); the window is `range.days` days ending today, and the previous period is the same number of days just before it.
+         */
+        DashboardSummary: {
+            /** Format: date-time */
+            generated_at: string;
+            /** @example Asia/Tehran */
+            timezone: string;
+            /** Format: date */
+            today: string;
+            range: {
+                /** @enum {integer} */
+                days: 7 | 14 | 30 | 90;
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                /** Format: date */
+                previous_start_date: string;
+                /** Format: date */
+                previous_end_date: string;
+            };
+            kpis: {
+                /** @description Orders placed today vs yesterday (drafts and failed payments excluded). */
+                orders_today: components["schemas"]["DashboardDelta"];
+                /** @description Σ `grand_total` of today's paid orders vs yesterday, in Rial minor units. */
+                revenue_today: components["schemas"]["DashboardDelta"];
+                /** @description Paid orders not yet completed (status `processing`). `overdue` counts those paid more than 48 hours ago; `series` is orders paid per day of the window. */
+                awaiting_shipment: {
+                    value: number;
+                    overdue: number;
+                    series: number[];
+                };
+                /** @description Customers created today vs the same weekday last week. */
+                new_customers: components["schemas"]["DashboardDelta"];
+            };
+            sales: {
+                total: components["schemas"]["Money"];
+                previous_total: components["schemas"]["Money"];
+                /** @description Relative change of `total` vs `previous_total`; `null` when the previous period sold nothing. */
+                change: number | null;
+                orders: number;
+                series: components["schemas"]["DashboardSalesPoint"][];
+            };
+            /** @description Orders placed in the window by current status (drafts excluded), largest first. */
+            statuses: {
+                total: number;
+                rows: {
+                    /** @enum {string} */
+                    status: "pending" | "on_hold" | "processing" | "completed" | "cancelled" | "refunded" | "failed";
+                    count: number;
+                }[];
+            };
+            operations: {
+                /** @description Mean hours from payment to completion over orders completed in the window; `null` when none were. */
+                avg_processing_hours: number | null;
+                /** @description Cancelled ÷ placed over the window (0–1); `null` when nothing was placed. */
+                cancellation_rate: number | null;
+                previous_cancellation_rate: number | null;
+                /** @description Paid orders waiting more than 48 hours to ship. */
+                overdue_orders: number;
+            };
+            top_products: components["schemas"]["DashboardTopProduct"][];
+            /** @description How many of `top_products` are low on stock or out of stock. */
+            low_stock_bestsellers: number;
+        };
+        /**
          * TopProduct
          * @description One product row inside a top-sellers report. Aggregates units sold and gross revenue across every line item the product appeared in within the report window. `name` is resolved from the locale matching `Accept-Language` with a fallback to the order's line-item snapshot, so historical bestsellers still render correctly after a rename or product deletion.
          * @example {
@@ -10257,6 +10425,11 @@ export interface components {
                 };
             };
             has_unpublished_changes: boolean;
+            /**
+             * Format: date-time
+             * @description When the design draft was last edited; `null` before the shop's first edit or when the template is not composable.
+             */
+            draft_updated_at: string | null;
         };
     };
     responses: {
@@ -15016,6 +15189,34 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminReportsDashboard: {
+        parameters: {
+            query?: {
+                /** @description Window length in days, ending today. Defaults to 14. */
+                days?: 7 | 14 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dashboard summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DashboardSummary"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminReportsTopProducts: {

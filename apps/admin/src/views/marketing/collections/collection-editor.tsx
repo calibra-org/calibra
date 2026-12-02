@@ -213,7 +213,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
             />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="flex flex-col gap-4">
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card shadow-xs p-4">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="collection-title-fa">{t("titleFa")}</Label>
@@ -273,7 +273,7 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                         </div>
                     </section>
 
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card shadow-xs p-4">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <h2 className="font-semibold text-body">{t("content")}</h2>
                             <SegmentedControl<CollectionType>
@@ -295,11 +295,11 @@ function CollectionEditor({ collection }: { collection: AdminCollection | null }
                 </div>
 
                 <aside className="flex flex-col gap-4">
-                    <section className="grid gap-3 rounded-lg border border-border bg-card shadow-xs p-4">
+                    <section className="grid gap-3 rounded-lg border border-border bg-card p-4">
                         <ToggleRow label={t("public")} hint={t("publicHint")} checked={isPublic} onChange={setIsPublic} />
                         <ToggleRow label={t("home")} hint={t("homeHint")} checked={showOnHome} onChange={setShowOnHome} />
                     </section>
-                    <section className="rounded-lg border border-border bg-card shadow-xs p-4">
+                    <section className="rounded-lg border border-border bg-card p-4">
                         <MediaFieldPreview label={t("image")} value={image} onChange={setImage} aspectClassName="aspect-video" />
                     </section>
                 </aside>

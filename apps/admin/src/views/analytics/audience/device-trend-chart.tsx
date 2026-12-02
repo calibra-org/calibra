@@ -87,7 +87,7 @@ export function DeviceTrendChart({
     return (
         <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
             <AreaChart data={data} margin={CHART_MARGIN} stackOffset="expand">
-                <CartesianGrid stroke="hsl(var(--border-subtle))" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--chart-grid))" vertical={false} />
                 <XAxis
                     dataKey="date"
                     tickFormatter={formatXTick}

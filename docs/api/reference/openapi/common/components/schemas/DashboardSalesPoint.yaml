@@ -1,0 +1,17 @@
+title: DashboardSalesPoint
+description: >
+    One shop day of the dashboard sales trend, paired with the matching day of the previous period
+    (the same offset into the period), so the two lines share an x axis.
+type: object
+required: [date, revenue, orders, previous_date, previous_revenue]
+properties:
+    date: { type: string, format: date }
+    revenue:
+        $ref: "./Money.yaml"
+        description: Σ `grand_total` of paid orders placed that day.
+    orders: { type: integer, minimum: 0, description: Orders placed that day (drafts and failed payments excluded). }
+    previous_date: { type: string, format: date }
+    previous_revenue:
+        $ref: "./Money.yaml"
+examples:
+    - { date: "2026-11-19", revenue: 1840000000, orders: 12, previous_date: "2026-11-05", previous_revenue: 1310000000 }

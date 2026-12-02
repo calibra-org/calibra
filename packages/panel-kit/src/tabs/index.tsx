@@ -160,7 +160,7 @@ export function TabsList({
     );
 
     if (!showBorder) return list;
-    return <div className={cn("w-full border-border border-b", borderClassName)}>{list}</div>;
+    return <div className={cn("w-full border-[hsl(var(--tabs-rule,var(--border)))] border-b", borderClassName)}>{list}</div>;
 }
 TabsList.displayName = "TabsList";
 

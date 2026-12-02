@@ -219,7 +219,7 @@ function ModeCard({ icon, title, description, example, result, badge, selected, 
             aria-pressed={selected}
             className={cn(
                 "flex flex-col gap-2 rounded-md border p-3 text-start transition-colors",
-                selected ? "border-primary bg-selected ring-2 ring-ring" : "border-border hover:border-border-strong",
+                selected ? "border-ring bg-selected" : "border-border hover:border-border-strong",
                 disabled && "pointer-events-none opacity-50",
             )}
         >

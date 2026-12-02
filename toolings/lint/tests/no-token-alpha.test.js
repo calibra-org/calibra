@@ -31,6 +31,14 @@ ruleTester.run("no-token-alpha", rule, {
             errors: [{ messageId: "alpha" }, { messageId: "alpha" }],
         },
         { code: '<div className="bg-card/40" />', errors: [{ messageId: "alpha" }] },
+        /** Calm Neutral's tokens: the pill wash, the dot, the controls and the halo already carry their tint. */
+        { code: '<div className="bg-accent-subtle/60" />', errors: [{ messageId: "alpha" }] },
+        { code: '<span className="bg-success-dot/50" />', errors: [{ messageId: "alpha" }] },
+        {
+            code: '<div className="border-control/70 border-table-rule/50" />',
+            errors: [{ messageId: "alpha" }, { messageId: "alpha" }],
+        },
+        { code: '<input className="focus-visible:ring-focus-halo/40" />', errors: [{ messageId: "alpha" }] },
         { code: "const c = `p-2 ring-primary/40 ${extra}`;", errors: [{ messageId: "alpha" }] },
     ],
 });

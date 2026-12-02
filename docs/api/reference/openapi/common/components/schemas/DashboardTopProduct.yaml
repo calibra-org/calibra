@@ -1,0 +1,17 @@
+title: DashboardTopProduct
+description: >
+    A best seller of the dashboard window, ranked by units sold on processing and completed orders.
+    `low_stock` is true when the product is out of stock or has an inventory row at or under its
+    low-stock threshold.
+type: object
+required: [product_id, name, sku, units, revenue, image_url, low_stock]
+properties:
+    product_id: { type: integer }
+    name: { type: string, description: "Locale-resolved name, else the order-time snapshot." }
+    sku: { type: [string, "null"] }
+    units: { type: integer, minimum: 0 }
+    revenue: { $ref: "./Money.yaml" }
+    image_url:
+        type: [string, "null"]
+        description: The product's first image (its thumbnail rendition when one exists).
+    low_stock: { type: boolean }

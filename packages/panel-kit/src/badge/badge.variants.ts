@@ -9,8 +9,9 @@ import { tv } from "../lib/tv";
  * - `secondary` (**default**) — the neutral label / chip (guest, type, variants): grey fill, muted text.
  *   With a `tone` it becomes the **attention pill** (out of stock, payment failed): the tone's
  *   `-subtle` step with step-11 text, the same classes in both themes. At most one per row.
- * - `dot` — the **status pill** `StatusBadge` renders: hairline outline, plain text, a leading 6px
- *   dot in the tone colour, no fill.
+ * - `dot` — the **status pill**: hairline outline, plain text, a leading 6px dot in the tone colour,
+ *   no fill. Add `tinted` for the borderless tinted pill (the tone's `-subtle` fill and text, no
+ *   stroke) the admin uses; the dot then reads the optional `--{tone}-dot` hook.
  * - `outline` — a hairline label; a tone only colours its text.
  * - `primary` — the filled violet count (the notification dot). `default` is its deprecated alias.
  *   With a tone it is the solid count badge (`bg-{tone}-solid`).
@@ -42,6 +43,11 @@ export const badgeVariants = tv({
             true: "gap-1.5 rounded-full border-border bg-transparent px-2 text-foreground",
             false: "",
         },
+        /** Opt-in (admin): with `dot`, a borderless pill tinted by its tone instead of a hairline outline. */
+        tinted: {
+            true: "",
+            false: "",
+        },
     },
     compoundVariants: [
         { variant: ["primary", "default"], tone: "info", class: "bg-info-solid text-info-foreground" },
@@ -58,12 +64,17 @@ export const badgeVariants = tv({
         { variant: "secondary", tone: "success", dot: false, class: "bg-success-subtle text-success" },
         { variant: "secondary", tone: "warning", dot: false, class: "bg-warning-subtle text-warning" },
         { variant: "secondary", tone: "danger", dot: false, class: "bg-danger-subtle text-danger" },
+        { dot: true, tinted: true, class: "border-transparent bg-secondary text-muted-foreground" },
+        { dot: true, tinted: true, tone: "info", class: "bg-info-subtle text-info" },
+        { dot: true, tinted: true, tone: "success", class: "bg-success-subtle text-success" },
+        { dot: true, tinted: true, tone: "warning", class: "bg-warning-subtle text-warning" },
+        { dot: true, tinted: true, tone: "danger", class: "bg-danger-subtle text-danger" },
         { variant: "outline", tone: "info", dot: false, class: "text-info" },
         { variant: "outline", tone: "success", dot: false, class: "text-success" },
         { variant: "outline", tone: "warning", dot: false, class: "text-warning" },
         { variant: "outline", tone: "danger", dot: false, class: "text-danger" },
     ],
-    defaultVariants: { variant: "secondary", tone: "default", dot: false },
+    defaultVariants: { variant: "secondary", tone: "default", dot: false, tinted: false },
 });
 
 export type BadgeVariants = VariantProps<typeof badgeVariants>;

@@ -138,13 +138,13 @@ export function MessagesLog() {
                     const heldUntil = heldUntilOf(row.original);
                     if (heldUntil) {
                         return (
-                            <Badge variant="secondary" tone="info" dot title={formatDateTime(heldUntil, locale)}>
+                            <Badge variant="secondary" tone="info" dot tinted title={formatDateTime(heldUntil, locale)}>
                                 {t("heldUntil", { time: formatTehranTime(heldUntil, locale) })}
                             </Badge>
                         );
                     }
                     return (
-                        <Badge variant="secondary" tone={statusTone(row.original.status)} dot>
+                        <Badge variant="secondary" tone={statusTone(row.original.status)} dot tinted>
                             {t(`status.${row.original.status}`)}
                         </Badge>
                     );

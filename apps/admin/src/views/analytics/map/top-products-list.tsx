@@ -17,7 +17,7 @@ interface TopProductsListProps {
 }
 
 export function TopProductsList({ products, locale }: TopProductsListProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const tCommon = useTranslations("Common");
 
     if (products.length === 0) {
