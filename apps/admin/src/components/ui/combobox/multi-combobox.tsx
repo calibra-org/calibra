@@ -190,11 +190,11 @@ export function MultiCombobox({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="w-fit justify-start gap-2 text-muted-foreground"
+                                    className="w-fit justify-start gap-2 border-input text-muted-foreground hover:border-input-hover"
                                 >
                                     <Search className="size-3.5" aria-hidden="true" />
                                     <span>{labels.placeholder}</span>
-                                    <ChevronsUpDown className="ms-auto size-3.5 opacity-60" aria-hidden="true" />
+                                    <ChevronsUpDown className="ms-auto size-3.5 text-faint" aria-hidden="true" />
                                 </Button>
                             )}
                         />
@@ -259,7 +259,7 @@ export function MultiCombobox({
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    "grid size-4 shrink-0 place-items-center rounded border border-border",
+                                                                    "grid size-4 shrink-0 place-items-center rounded border border-input",
                                                                     isSelected &&
                                                                         "border-primary bg-primary text-primary-foreground",
                                                                 )}

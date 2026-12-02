@@ -65,8 +65,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "select",
             meta: {
-                headerClassName: "!px-2 sticky start-0 z-20 bg-muted",
-                cellClassName: "!px-2 sticky start-0 z-10 bg-card",
+                headerClassName: "!px-2 sticky start-0 z-20 bg-inset",
+                cellClassName: "!px-2 sticky start-0 z-10 bg-inherit [background-image:inherit]",
             },
             header: ({ table }) => {
                 const all = table.getIsAllRowsSelected();
@@ -237,7 +237,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         },
         {
             id: "actions",
-            meta: { headerClassName: "!px-2", cellClassName: "!px-2 sticky end-0 bg-card" },
+            meta: { headerClassName: "!px-2", cellClassName: "!px-2 sticky end-0 bg-inherit [background-image:inherit]" },
             header: () => (
                 <span className="sr-only" aria-hidden="true">
                     {ctx.t("columns.actions")}

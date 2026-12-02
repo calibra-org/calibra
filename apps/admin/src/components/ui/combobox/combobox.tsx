@@ -106,10 +106,13 @@ export function Combobox({
                         variant="outline"
                         size="sm"
                         disabled={disabled}
-                        className={cn("w-fit justify-start gap-2", selectedOption === null && "text-muted-foreground")}
+                        className={cn(
+                            "w-fit justify-start gap-2 border-input hover:border-input-hover",
+                            selectedOption === null && "text-muted-foreground",
+                        )}
                     >
                         <span className="truncate">{triggerLabel}</span>
-                        <ChevronsUpDown className="ms-auto size-3.5 opacity-60" aria-hidden="true" />
+                        <ChevronsUpDown className="ms-auto size-3.5 text-faint" aria-hidden="true" />
                     </Button>
                 )}
             />
