@@ -1,11 +1,7 @@
 "use client";
 
-import { Toast } from "@base-ui/react/toast";
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { type ReactNode, useMemo } from "react";
-
-import { cn } from "#/templates/bazaar/lib/cn";
+import dynamic from "next/dynamic";
+import { type ReactNode, useEffect, useState } from "react";
 
 export type ToastTone = "success" | "error" | "info";
 
@@ -19,11 +15,32 @@ export interface ToastOptions {
     timeout?: number;
 }
 
-const ICON: Record<ToastTone, ReactNode> = {
-    success: <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-success" />,
-    error: <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-danger" />,
-    info: <Info aria-hidden="true" className="size-5 shrink-0 text-info" />,
-};
+/**
+ * The toast host (Base UI Toast and the toast markup) is not part of any page's first load: no page
+ * shows a toast before the shopper acts, so `ToastProvider` loads it once the page is idle, or at
+ * once when a toast is asked for earlier. Toasts asked for before it is there wait in this queue.
+ */
+let deliver: ((options: ToastOptions) => void) | null = null;
+const queued: ToastOptions[] = [];
+let requestHost: (() => void) | null = null;
+
+/** Called by the host when it mounts: drains the queue and takes later toasts directly. */
+export function attachToastHost(show: (options: ToastOptions) => void): () => void {
+    deliver = show;
+    for (const options of queued.splice(0)) show(options);
+    return () => {
+        if (deliver === show) deliver = null;
+    };
+}
+
+function showToast(options: ToastOptions) {
+    if (deliver) {
+        deliver(options);
+        return;
+    }
+    queued.push(options);
+    requestHost?.();
+}
 
 /**
  * Show a toast from any client component under the bazaar layout. Errors are announced urgently,
@@ -35,67 +52,36 @@ const ICON: Record<ToastTone, ReactNode> = {
  * ```
  */
 export function useToast(): (options: ToastOptions) => void {
-    const manager = Toast.useToastManager();
-    return useMemo(
-        () => (options: ToastOptions) => {
-            const tone = options.tone ?? "info";
-            manager.add({
-                title: options.title,
-                description: options.description,
-                type: tone,
-                priority: tone === "error" ? "high" : "low",
-                timeout: options.timeout ?? 4000,
-                actionProps: options.action ? { children: options.action.label, onClick: options.action.onClick } : undefined,
-            });
-        },
-        [manager],
-    );
+    return showToast;
 }
 
-function ToastList() {
-    const { toasts } = Toast.useToastManager();
-    const t = useTranslations("bazaar.common");
-    return toasts.map((toast) => (
-        <Toast.Root
-            key={toast.id}
-            toast={toast}
-            swipeDirection={["down", "left", "right"]}
-            className={cn(
-                "absolute inset-x-0 bottom-0 mx-auto flex w-full items-start gap-3 rounded-tile bg-toast px-4 py-3 text-toast-foreground shadow-float select-none",
-                "motion-toast",
-            )}
-        >
-            {ICON[(toast.type as ToastTone | undefined) ?? "info"] ?? ICON.info}
-            <div className="min-w-0 flex-1">
-                <Toast.Title className="text-body font-medium leading-6" />
-                <Toast.Description className="text-body-sm text-toast-foreground/75" />
-            </div>
-            {toast.actionProps ? (
-                <Toast.Action className="shrink-0 text-body font-bold text-accent-soft underline-offset-4 hover:underline" />
-            ) : null}
-            <Toast.Close
-                aria-label={t("close")}
-                className="-me-1 grid size-7 shrink-0 place-items-center rounded-full text-toast-foreground/70 hover:bg-toast-foreground/10"
-            >
-                <X aria-hidden="true" className="size-4" />
-            </Toast.Close>
-        </Toast.Root>
-    ));
-}
+const ToastHost = dynamic(() => import("./toast-host").then((m) => m.ToastHost), { ssr: false });
 
 /**
- * The bazaar's toast host (Base UI Toast): a dark pill stack centred above the bottom nav on phones,
- * at the bottom start on desktop. Swipe down or sideways to dismiss. Mount once in the layout.
+ * The bazaar's toasts: a dark pill stack centred above the bottom nav on phones, at the bottom start
+ * on desktop (`toast-host.tsx`). Mount once in the layout. The host loads when the page is idle (or
+ * when the first toast is asked for), so it stays out of the first load.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        const mount = () => setMounted(true);
+        requestHost = mount;
+        if (queued.length > 0) mount();
+        const idle =
+            typeof window.requestIdleCallback === "function"
+                ? window.requestIdleCallback(mount, { timeout: 5000 })
+                : window.setTimeout(mount, 2000);
+        return () => {
+            if (requestHost === mount) requestHost = null;
+            if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+            else window.clearTimeout(idle);
+        };
+    }, []);
     return (
-        <Toast.Provider limit={3}>
+        <>
             {children}
-            <Toast.Portal>
-                <Toast.Viewport className="fixed inset-x-4 bottom-[calc(var(--bottom-nav-space)+env(safe-area-inset-bottom,0px)+1rem)] z-toast mx-auto max-w-sm outline-none lg:inset-x-auto lg:start-6 lg:bottom-6 lg:w-96 lg:max-w-none">
-                    <ToastList />
-                </Toast.Viewport>
-            </Toast.Portal>
-        </Toast.Provider>
+            {mounted ? <ToastHost /> : null}
+        </>
     );
 }
