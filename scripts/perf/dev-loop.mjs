@@ -346,8 +346,16 @@ try {
             const after = server.rss().totalMb;
             const heap = heapBetween(from, Date.now());
             const pageMs = round.rows.map((r) => r.wallMs).sort((a, b) => a - b);
-            report.cold.soak.push({ round: i + 1, rssAfterIdleMb: idleRss, rssAfterCrawlMb: after, p50PageMs: pageMs[Math.floor(pageMs.length / 2)], heap });
-            console.log(`[soak ${i + 1}] after idle ${idleRss} MB, after crawl ${after} MB, page p50 ${pageMs[Math.floor(pageMs.length / 2)]} ms`);
+            report.cold.soak.push({
+                round: i + 1,
+                rssAfterIdleMb: idleRss,
+                rssAfterCrawlMb: after,
+                p50PageMs: pageMs[Math.floor(pageMs.length / 2)],
+                heap,
+            });
+            console.log(
+                `[soak ${i + 1}] after idle ${idleRss} MB, after crawl ${after} MB, page p50 ${pageMs[Math.floor(pageMs.length / 2)]} ms`,
+            );
         }
     }
     report.cold.heap = heapBetween(coldFrom, Date.now());
