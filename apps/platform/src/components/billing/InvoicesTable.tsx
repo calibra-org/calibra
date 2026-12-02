@@ -75,14 +75,14 @@ export function InvoicesTable({
                         : rows.map((row) => (
                               <TableRow
                                   key={row.id}
-                                  className="cursor-pointer transition-colors hover:bg-accent/40"
+                                  className="cursor-pointer transition-colors hover:bg-accent"
                                   onClick={() => router.push(`/billing/invoices/${row.id}`)}
                               >
                                   <TableCell>
                                       {row.number ? (
                                           <Ltr>{row.number}</Ltr>
                                       ) : (
-                                          <span className="text-muted-foreground/60">
+                                          <span className="text-faint">
                                               <span aria-hidden="true">—</span>
                                               <span className="sr-only">{t("draftNumber")}</span>
                                           </span>
@@ -118,7 +118,7 @@ export function InvoicesTable({
                                       {row.amount_due > 0 ? (
                                           <Money value={row.amount_due} className="font-medium" />
                                       ) : (
-                                          <span className="text-muted-foreground/60">—</span>
+                                          <span className="text-faint">—</span>
                                       )}
                                   </TableCell>
                                   <TableCell>
@@ -207,5 +207,5 @@ export function reminderToast(status: string | undefined, t: (key: "reminderSent
 
 /** The one placeholder for an empty cell (no number, period, issue or due date yet): a muted dash. */
 function EmptyCell() {
-    return <span className="text-muted-foreground/60">—</span>;
+    return <span className="text-faint">—</span>;
 }

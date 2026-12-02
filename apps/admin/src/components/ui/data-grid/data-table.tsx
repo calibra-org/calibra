@@ -882,7 +882,7 @@ export function DataTable<TData extends RowData>({
              */}
             <div
                 role="presentation"
-                className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
+                className={cn("relative overflow-hidden rounded-lg border border-border bg-card shadow-xs", fillGrowClass)}
                 onKeyDown={onTableKeyDown}
             >
                 <div ref={frameRef} data-slot="data-grid-frame" className={fillFrameClass}>
@@ -997,12 +997,12 @@ export function DataTable<TData extends RowData>({
                                                 <TableRow>
                                                     <TableCell
                                                         colSpan={table.getVisibleLeafColumns().length}
-                                                        className="bg-destructive/5 p-0 [&]:px-0 [&]:py-0"
+                                                        className="bg-danger-subtle p-0 [&]:px-0 [&]:py-0"
                                                     >
                                                         <div
                                                             className={cn(
                                                                 VIEWPORT_CELL_CONTENT_CLASS,
-                                                                "flex items-center gap-3 px-4 py-3 text-destructive",
+                                                                "flex items-center gap-3 px-4 py-3 text-danger",
                                                             )}
                                                             style={VIEWPORT_CELL_CONTENT_STYLE}
                                                         >
@@ -1115,7 +1115,7 @@ export function DataTable<TData extends RowData>({
                      * the viewport is below `md` — `md:hidden` stays as the first-paint guard.
                      */}
                     {renderCard !== undefined && isMobile && (
-                        <div className="flex flex-col divide-y divide-border md:hidden">
+                        <div className="flex flex-col divide-y divide-border-subtle md:hidden">
                             {visibleRows.length === 0 && !isLoading ? (
                                 <DataTableEmpty {...emptyProps} />
                             ) : (
@@ -1423,7 +1423,7 @@ function DraggableHeader<TData extends RowData>({
                     "group/header",
                     sticky?.className,
                     /** Full-height vertical separator (pseudo-element so it survives sticky positioning). */
-                    "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-foreground/8 before:content-['']",
+                    "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border-subtle before:content-['']",
                     "first:before:hidden",
                     /** Start-cluster pinned cells sit flush with the row gutter — the end cluster keeps a leading divider. */
                     placement?.side === "start" && "before:hidden",
@@ -1489,7 +1489,7 @@ function DraggableHeader<TData extends RowData>({
                         }}
                         className={cn(
                             "absolute inset-y-0 end-0 z-20 block w-1.5 cursor-col-resize touch-none select-none outline-none",
-                            "bg-transparent opacity-0 transition-opacity hover:bg-primary/40 group-hover/header:opacity-100",
+                            "bg-transparent opacity-0 transition-opacity hover:bg-ring group-hover/header:opacity-100",
                             "focus-visible:bg-ring focus-visible:opacity-100",
                             "data-[resizing=true]:bg-primary data-[resizing=true]:opacity-100",
                         )}
@@ -1700,7 +1700,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
      */
     if (rowOverride !== undefined) {
         return (
-            <TableRow {...windowProps} className="border-border border-y bg-muted/40">
+            <TableRow {...windowProps} className="border-border border-y bg-inset">
                 <TableCell colSpan={visibleCellCount} className="p-0">
                     <div className={VIEWPORT_CELL_CONTENT_CLASS} style={VIEWPORT_CELL_CONTENT_STYLE}>
                         {rowOverride}
@@ -1719,7 +1719,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
      */
     if (isExpanded && renderSubComponent !== undefined) {
         return (
-            <TableRow {...windowProps} className="border-primary/30 border-y bg-muted/30">
+            <TableRow {...windowProps} className="border-selected-border border-y bg-inset">
                 <TableCell colSpan={visibleCellCount} className="p-0">
                     <div className={VIEWPORT_CELL_CONTENT_CLASS} style={VIEWPORT_CELL_CONTENT_STYLE}>
                         {renderSubComponent(row)}
@@ -1742,13 +1742,15 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                  * state colour shows under the pinned columns. Every state colour MUST be fully
                  * opaque — sticky cells with an alpha background let the non-sticky body cells
                  * (currently scrolled behind them) bleed through, which surfaced as ghost text
-                 * overlapping the product name on hover. Use solid muted / accent tones instead
-                 * of the previous `/40` alpha variants.
+                 * overlapping the product name on hover. The translucent `--accent` hover therefore
+                 * rides on `background-image` (a one-colour gradient) over the opaque `bg-card`, and a
+                 * selected row swaps to the opaque `bg-selected` / `bg-selected-hover` pair (spec §4.6).
                  */
-                "bg-card outline-none transition-colors focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-                "group/row hover:bg-muted",
+                "bg-card outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                "group/row hover:bg-card hover:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))]",
+                "focus-visible:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))]",
                 onRowOpen !== undefined && "cursor-pointer",
-                isSelected && "bg-selected hover:bg-selected",
+                isSelected && "bg-selected hover:bg-none hover:bg-selected-hover",
             )}
             onClick={(event) => {
                 if (onRowOpen === undefined) return;

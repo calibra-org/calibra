@@ -268,7 +268,7 @@ function PlanRow({
             style={sortable.style}
             {...sortable.dataAttributes}
             className={cn(
-                "cursor-pointer transition-colors hover:bg-accent/40",
+                "cursor-pointer transition-colors hover:bg-accent",
                 archived && "opacity-60",
                 sortable.isDragging && "opacity-35",
             )}
@@ -304,7 +304,7 @@ function PlanRow({
                 ) : null}
             </TableCell>
             <TableCell className="text-end">
-                {plan.setup_fee > 0 ? <Money value={plan.setup_fee} /> : <span className="text-muted-foreground/60">—</span>}
+                {plan.setup_fee > 0 ? <Money value={plan.setup_fee} /> : <span className="text-faint">—</span>}
             </TableCell>
             <TableCell>
                 <StatusPill tone={plan.db_tier === "dedicated" ? "info" : "neutral"}>

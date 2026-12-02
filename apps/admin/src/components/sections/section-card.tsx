@@ -83,14 +83,14 @@ export function SectionCard({
                 transition,
             }}
             className={cn(
-                "group/section rounded-lg border border-border bg-card text-card-foreground",
-                renderAsPlaceholder && "border-border border-dashed bg-muted/30 opacity-50",
+                "group/section rounded-lg border border-border bg-card shadow-xs text-card-foreground",
+                renderAsPlaceholder && "border-border border-dashed bg-inset opacity-50",
             )}
         >
             <header
                 className={cn(
                     "flex h-11 items-center gap-1.5 ps-2 pe-2",
-                    isOpen && !renderAsPlaceholder && "border-border/60 border-b",
+                    isOpen && !renderAsPlaceholder && "border-border-subtle border-b",
                 )}
             >
                 {isDraggable && (

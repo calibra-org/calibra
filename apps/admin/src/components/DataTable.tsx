@@ -83,7 +83,7 @@ const PINNED_HEAD =
 
 /** Pinned body cell: opaque card surface that picks up the row hover tint, plus a fade over content scrolling beneath it. */
 const PINNED_CELL =
-    "sticky end-0 z-10 bg-card group-hover:bg-linear-to-b group-hover:from-accent/60 group-hover:to-accent/60 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
+    "sticky end-0 z-10 bg-card group-hover:bg-linear-to-b group-hover:from-accent group-hover:to-accent before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r";
 
 /**
  * Lean generic table. Renders a single `<table>`; pagination, sorting, and selection are caller
@@ -117,7 +117,7 @@ export function DataTable<T>({
     return (
         <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center text-muted-foreground text-ui">
                     {emptyState}
                 </div>
             ) : (
@@ -158,7 +158,7 @@ function DataTableRows<T>({
             </td>
         ));
     const rowClassName =
-        "group group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:bg-accent/60 hover:duration-0";
+        "group group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:bg-accent hover:duration-0";
 
     let stacked: ReactNode = null;
     if (stackOnMobile && sortable !== undefined) {
@@ -180,7 +180,7 @@ function DataTableRows<T>({
             <div
                 aria-busy={isRefetching || undefined}
                 className={cn(
-                    "relative overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                    "relative overflow-x-auto rounded-lg border border-border bg-card shadow-xs transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
                     /** Fill mode (`<FillPage>`): the card takes the frame's height and scrolls both ways under a sticky header. */
                     "custom-scrollbar fill-page:min-h-0 fill-page:flex-1 fill-page:overflow-auto",
                     stackOnMobile && "hidden sm:block",
@@ -237,7 +237,7 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
             {rows.map((row, index) => (
                 <li
                     key={getRowKey?.(row, index) ?? index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card shadow-xs p-4 text-ui"
                 >
                     <CardBody columns={columns} row={row} index={index} />
                 </li>

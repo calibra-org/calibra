@@ -71,7 +71,7 @@ export function MediaFieldPreview({
             <Label>{label}</Label>
             <div
                 className={cn(
-                    "relative flex items-center justify-center overflow-hidden rounded-xl border border-border border-dashed bg-muted/30 transition-colors hover:border-primary/40 hover:bg-muted/50",
+                    "relative flex items-center justify-center overflow-hidden rounded-xl border border-input border-dashed bg-inset transition-colors hover:border-input-hover hover:bg-accent",
                     aspectClassName ?? (aspectRatio === undefined ? "h-32" : undefined),
                 )}
                 style={aspectRatio === undefined ? undefined : { aspectRatio }}

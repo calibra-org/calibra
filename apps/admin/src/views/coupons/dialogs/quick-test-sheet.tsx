@@ -233,7 +233,7 @@ function ResultCard({
         );
     }
     return (
-        <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-ui">
+        <div className="flex flex-col gap-2 rounded-md border border-danger-border bg-danger-subtle p-3 text-ui">
             <Badge variant="destructive" className="w-fit">
                 {t("ineligibleBadge")}
             </Badge>

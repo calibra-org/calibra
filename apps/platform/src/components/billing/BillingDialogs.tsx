@@ -250,7 +250,7 @@ function RecordPaymentSheet({
                 </div>
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-inset px-3 py-2 text-sm">
                         <span>
                             <Ltr>{inv.number ?? "—"}</Ltr> · {inv.tenant.name}
                         </span>
@@ -314,7 +314,7 @@ function RecordPaymentSheet({
                         </div>
                     </div>
                     {duplicate ? (
-                        <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                        <div className="flex flex-col gap-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-sm">
                             <p className="flex items-center gap-1.5">
                                 <TriangleAlert className="size-4 text-warning" aria-hidden="true" />
                                 {t("duplicate")} {duplicate.invoiceNumber ? <Ltr>{duplicate.invoiceNumber}</Ltr> : null}
@@ -389,7 +389,7 @@ function ShopPicker({
                     <li key={shop.id}>
                         <button
                             type="button"
-                            className="flex w-full items-center justify-between px-3 py-1.5 text-start text-sm hover:bg-muted"
+                            className="flex w-full items-center justify-between px-3 py-1.5 text-start text-sm hover:bg-accent"
                             onClick={() => onChange({ id: shop.id, name: shop.name })}
                         >
                             <span>{shop.name}</span>

@@ -154,8 +154,8 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={cn(
-                        "flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-muted/30 px-4 py-8 text-center transition-colors",
-                        dragOver ? "border-primary bg-primary/10" : "border-border/60",
+                        "flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-inset px-4 py-8 text-center transition-colors",
+                        dragOver ? "border-primary bg-selected" : "border-border-subtle",
                     )}
                 >
                     <Upload className="size-7 text-muted-foreground" aria-hidden="true" />
@@ -180,7 +180,7 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                         {queue.map((entry) => (
                             <li
                                 key={entry.id}
-                                className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5 text-ui"
+                                className="flex items-center gap-2 rounded-md border border-border-subtle px-2 py-1.5 text-ui"
                             >
                                 <QueueThumbnail entry={entry} />
                                 <span className="min-w-0 flex-1 truncate" dir="ltr">
@@ -233,7 +233,7 @@ interface QueueThumbnailProps {
 function QueueThumbnail({ entry }: QueueThumbnailProps) {
     const hasPreview = entry.previewUrl !== null;
     return (
-        <div className="relative size-9 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted/40">
+        <div className="relative size-9 shrink-0 overflow-hidden rounded-md border border-border-subtle bg-inset">
             {hasPreview ? (
                 /* oxlint-disable-next-line nextjs/no-img-element -- local blob preview, no Next/Image loader configured */
                 <img src={entry.previewUrl ?? ""} alt="" className="size-full object-cover" />
@@ -253,7 +253,7 @@ function QueueThumbnail({ entry }: QueueThumbnailProps) {
             {entry.status === "failed" && (
                 <span
                     aria-hidden="true"
-                    className="absolute end-[-3px] top-[-3px] inline-flex size-4 items-center justify-center rounded-full border-2 border-card bg-destructive text-destructive-foreground"
+                    className="absolute end-[-3px] top-[-3px] inline-flex size-4 items-center justify-center rounded-full border-2 border-card bg-danger-solid text-danger-foreground"
                 >
                     <X className="size-2.5" />
                 </span>

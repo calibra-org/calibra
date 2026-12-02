@@ -63,7 +63,7 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
         <div className="@container flex flex-col gap-3">
             {order.deliverySlot ? (
                 <div
-                    className="flex items-start gap-2 rounded-md border bg-muted/40 px-3 py-2 text-ui"
+                    className="flex items-start gap-2 rounded-md border bg-inset px-3 py-2 text-ui"
                     data-testid="order-delivery-slot"
                 >
                     <Timer className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -28,7 +28,7 @@ function ExitButton() {
             type="button"
             onClick={exit}
             disabled={exiting}
-            className="rounded-md border border-warning-foreground/30 bg-warning-foreground/10 px-2.5 py-1 font-medium text-warning-foreground transition-colors hover:bg-warning-foreground/20 disabled:opacity-60"
+            className="rounded-md border border-warning-foreground px-2.5 py-1 font-medium text-warning-foreground transition-colors hover:bg-warning-solid-hover disabled:opacity-60"
         >
             {exiting ? t("exiting") : t("exit")}
         </button>
@@ -47,7 +47,7 @@ export function ImpersonationBanner({ shopName }: { shopName: string }) {
     return (
         <div
             role="alert"
-            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-warning px-4 py-2 text-sm text-warning-foreground"
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-warning-solid px-4 py-2 text-sm text-warning-foreground"
         >
             <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
             <span className="font-medium">{t("banner", { shop: shopName })}</span>

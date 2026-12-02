@@ -109,7 +109,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
     const message = error ?? rejection;
 
     return (
-        <article className="rounded-lg border bg-card text-card-foreground">
+        <article className="rounded-lg border bg-card shadow-xs text-card-foreground">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
                 <div className="flex flex-col gap-1">
                     <h2 className="font-semibold text-heading">{t("title")}</h2>
@@ -191,8 +191,8 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <p role={message !== null ? "alert" : undefined} className="flex min-h-5 items-center gap-1.5 text-meta">
                         {message !== null ? (
                             <>
-                                <TriangleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
-                                <span className="text-destructive">{message}</span>
+                                <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden />
+                                <span className="text-danger">{message}</span>
                             </>
                         ) : (
                             <span className="text-muted-foreground">{t("pasteHint")}</span>
@@ -265,8 +265,8 @@ function NativeSelect({
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
-                        "h-8 w-full appearance-none rounded-md border bg-background ps-3 pe-9 text-ui outline-none",
-                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                        "h-8 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-ui outline-none",
+                        "hover:border-input-hover focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     )}
                 >
                     {children}

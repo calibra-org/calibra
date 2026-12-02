@@ -6,7 +6,7 @@ import { tv } from "../lib/tv";
  */
 export const card = tv({
     slots: {
-        root: "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground",
+        root: "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-xs",
         header: "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 has-[data-slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-3",
         title: "font-semibold text-body",
         description: "text-meta text-muted-foreground",
@@ -17,10 +17,10 @@ export const card = tv({
     variants: {
         tone: {
             default: {},
-            success: { root: "border-success/40", title: "text-success" },
-            warning: { root: "border-warning/40", title: "text-warning" },
-            danger: { root: "border-danger/40", title: "text-danger" },
-            info: { root: "border-info/40", title: "text-info" },
+            success: { root: "border-success-border", title: "text-success" },
+            warning: { root: "border-warning-border", title: "text-warning" },
+            danger: { root: "border-danger-border", title: "text-danger" },
+            info: { root: "border-info-border", title: "text-info" },
         },
     },
     defaultVariants: { tone: "default" },

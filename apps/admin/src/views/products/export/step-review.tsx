@@ -124,7 +124,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
     return (
         <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card p-5 text-card-foreground">
+            <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
                 <h2 className="font-semibold text-heading">{t("title")}</h2>
                 <p className="mt-1 text-muted-foreground text-ui">{t("subtitle")}</p>
 
@@ -141,14 +141,12 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
             </section>
 
             {error !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-ui">
-                    {error}
-                </div>
+                <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-danger text-ui">{error}</div>
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
                 <aside className="flex flex-col gap-4">
-                    <section className="rounded-lg border bg-card p-5 text-card-foreground">
+                    <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
                         <header className="flex items-center gap-2">
                             <Sliders className="size-4 text-muted-foreground" aria-hidden />
                             <h3 className="font-semibold text-body">{t("formatTitle")}</h3>
@@ -197,7 +195,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                 </aside>
 
                 <div className="flex flex-col gap-4">
-                    <section className="rounded-lg border bg-card p-5 text-card-foreground">
+                    <section className="rounded-lg border bg-card shadow-xs p-5 text-card-foreground">
                         <header className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 className="font-semibold text-body">{t("previewTitle")}</h3>
@@ -211,7 +209,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                             </Button>
                         </header>
 
-                        <div className="mt-3 flex items-start gap-2 rounded-md border bg-muted/30 p-3 text-muted-foreground text-meta">
+                        <div className="mt-3 flex items-start gap-2 rounded-md border bg-inset p-3 text-muted-foreground text-meta">
                             <Info className="size-3.5 shrink-0" aria-hidden />
                             <p>
                                 {t("previewCapNote", {
@@ -223,7 +221,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
                         <div className="mt-3 overflow-x-auto rounded-md border">
                             <table className="w-full text-meta">
-                                <thead className="bg-muted/40 text-muted-foreground">
+                                <thead className="bg-inset text-muted-foreground">
                                     <tr>
                                         {state.preview.columns.map((c) => (
                                             <th
@@ -252,7 +250,7 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
                         </div>
                     </section>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
+                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card shadow-xs p-4 text-card-foreground">
                         <Button variant="ghost" onClick={onBackToFilter}>
                             <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
                             {t("backToFilter")}
@@ -279,9 +277,9 @@ function Stat({ label, value, tone }: StatProps): React.JSX.Element {
         <div
             className={cn(
                 "rounded-md border p-3",
-                tone === "primary" && "border-primary/30 bg-primary/5",
-                tone === "info" && "border-info/30 bg-info/5",
-                tone === "muted" && "bg-muted/30",
+                tone === "primary" && "border-selected-border bg-selected",
+                tone === "info" && "border-info-border bg-info-subtle",
+                tone === "muted" && "bg-inset",
             )}
         >
             <dt className="text-muted-foreground text-meta">{label}</dt>
@@ -316,7 +314,7 @@ function SelectField({
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
                         "h-8 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-ui outline-none",
-                        "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
+                        "hover:border-input-hover focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
                     )}
                 >
                     {options.map((o) => (

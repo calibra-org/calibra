@@ -154,7 +154,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card p-4 text-card-foreground sm:p-5", statusTone.border)}>
+            <section className={cn("rounded-lg border bg-card shadow-xs p-4 text-card-foreground sm:p-5", statusTone.border)}>
                 <header className="flex items-start gap-3">
                     <StatusIcon status={row.status} className={cn("size-6 shrink-0", statusTone.icon)} />
                     <div className="flex-1">
@@ -182,7 +182,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
             </section>
 
             {showRollback ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/5 p-4 text-ui">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-subtle p-4 text-ui">
                     <p className="flex items-center gap-2 text-warning">
                         <Undo2 className="size-4" aria-hidden />
                         {t("rollback.banner")}
@@ -194,20 +194,20 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 </div>
             ) : null}
             {wasRolledBack ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-destructive text-ui">
+                <div className="rounded-md border border-danger-border bg-danger-subtle p-4 text-danger text-ui">
                     {t("rollback.afterMessage", {
                         at: row.rolled_back_at !== null ? formatDateTime(row.rolled_back_at, locale as Locale) : "",
                     })}
                 </div>
             ) : null}
             {rollbackError !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-ui">
+                <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-danger text-ui">
                     {rollbackError}
                 </div>
             ) : null}
 
             {errors.length > 0 ? (
-                <section className="rounded-lg border bg-card text-card-foreground">
+                <section className="rounded-lg border bg-card shadow-xs text-card-foreground">
                     <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
                         <h3 className="font-semibold text-heading">{t("errors.title")}</h3>
                         <div className="flex items-center gap-2">
@@ -271,7 +271,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                                     </div>
                                 ) : null}
                                 {retryErrors[err.id] !== undefined ? (
-                                    <p role="alert" className="text-destructive text-meta leading-5">
+                                    <p role="alert" className="text-danger text-meta leading-5">
                                         {retryErrors[err.id]}
                                     </p>
                                 ) : null}
@@ -281,7 +281,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                 </section>
             ) : null}
             {!errorsLoaded && (row.failed_count > 0 || row.skipped_count > 0) ? (
-                <section aria-busy className="rounded-lg border bg-card p-4 sm:p-5">
+                <section aria-busy className="rounded-lg border bg-card shadow-xs p-4 sm:p-5">
                     <span className="sr-only">{t("errors.loading")}</span>
                     <Skeleton className="h-6 w-48" />
                     <div className="mt-4 flex flex-col gap-2">
@@ -334,12 +334,12 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
 }
 
 function statusToTone(status: ProductImportRow["status"]): { border: string; icon: string } {
-    if (status === "completed") return { border: "border-success/30", icon: "text-success" };
-    if (status === "completed_with_errors") return { border: "border-warning/30", icon: "text-warning" };
-    if (status === "failed") return { border: "border-destructive/30", icon: "text-destructive" };
-    if (status === "cancelled") return { border: "border-muted-foreground/30", icon: "text-muted-foreground" };
-    if (status === "rolled_back") return { border: "border-destructive/30", icon: "text-destructive" };
-    return { border: "border-muted-foreground/30", icon: "text-muted-foreground" };
+    if (status === "completed") return { border: "border-success-border", icon: "text-success" };
+    if (status === "completed_with_errors") return { border: "border-warning-border", icon: "text-warning" };
+    if (status === "failed") return { border: "border-danger-border", icon: "text-danger" };
+    if (status === "cancelled") return { border: "border-input", icon: "text-muted-foreground" };
+    if (status === "rolled_back") return { border: "border-danger-border", icon: "text-danger" };
+    return { border: "border-input", icon: "text-muted-foreground" };
 }
 
 function StatusIcon({ status, className }: { status: ProductImportRow["status"]; className: string }): React.JSX.Element {
@@ -377,8 +377,8 @@ function Stat({ label, value, tone }: StatProps): React.JSX.Element {
                         "size-1.5 rounded-full",
                         tone === "success" && "bg-success",
                         tone === "info" && "bg-info",
-                        tone === "muted" && "bg-muted-foreground/50",
-                        tone === "danger" && "bg-destructive",
+                        tone === "muted" && "bg-border-strong",
+                        tone === "danger" && "bg-danger-solid",
                     )}
                 />
                 {label}

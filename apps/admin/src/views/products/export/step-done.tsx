@@ -49,11 +49,11 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
     const sizeLabel = formatBytes(exportRow.file_size_bytes, fmt);
     const StatusIcon = exportRow.status === "completed" ? CheckCircle2 : XCircle;
-    const statusTone = exportRow.status === "completed" ? "text-success" : "text-destructive";
+    const statusTone = exportRow.status === "completed" ? "text-success" : "text-danger";
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card p-6 text-card-foreground ")}>
+            <section className={cn("rounded-lg border bg-card shadow-xs p-6 text-card-foreground ")}>
                 <header className="flex items-start gap-3">
                     <StatusIcon className={cn("size-6 shrink-0", statusTone)} aria-hidden />
                     <div className="flex-1">
@@ -95,7 +95,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
                         </Button>
                     </div>
                 ) : exportRow.status === "completed" ? (
-                    <div className="mt-6 rounded-md border border-warning/30 bg-warning/5 p-3 text-ui text-warning">
+                    <div className="mt-6 rounded-md border border-warning-border bg-warning-subtle p-3 text-ui text-warning">
                         {t("noLongerAvailable")}
                     </div>
                 ) : null}
@@ -122,7 +122,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
 
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
     return (
-        <div className="rounded-md border bg-muted/30 p-3">
+        <div className="rounded-md border bg-inset p-3">
             <dt className="text-muted-foreground text-meta">{label}</dt>
             <dd className="mt-1 truncate font-semibold text-ui">{value}</dd>
         </div>

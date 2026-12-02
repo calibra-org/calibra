@@ -178,7 +178,7 @@ function VitalTile({ summary, threshold, t }: { summary: VitalSummary; threshold
     const format = useVitalFormat();
     const metric = summary.metric as VitalMetric;
     return (
-        <li className="flex min-w-0 flex-col gap-3 rounded-md bg-muted/50 p-4">
+        <li className="flex min-w-0 flex-col gap-3 rounded-md bg-inset p-4">
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-baseline gap-1.5">
@@ -208,7 +208,7 @@ function DiagnosticRow({ summary, t }: { summary: VitalSummary; t: T }) {
     const format = useVitalFormat();
     const metric = summary.metric as VitalMetric;
     return (
-        <li className="flex min-w-0 flex-col gap-2 rounded-md bg-muted/50 p-3">
+        <li className="flex min-w-0 flex-col gap-2 rounded-md bg-inset p-3">
             <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-baseline gap-1.5">
                     <span className="truncate font-medium text-ui">{t(`metrics.${metric}.short`)}</span>
@@ -293,7 +293,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
             {hasPoints ? (
                 <ResponsiveContainer width="100%" height={220} className="[&_svg]:[direction:ltr]">
                     <LineChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                        <CartesianGrid stroke="hsl(var(--border-subtle))" vertical={false} />
                         <XAxis
                             dataKey="date"
                             tickFormatter={(value: string) => formatDate(value, locale, { month: "short", day: "numeric" })}
@@ -301,7 +301,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
                             axisLine={false}
                             tickMargin={6}
                             minTickGap={16}
-                            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                            tick={{ fontSize: 11, fill: "hsl(var(--faint))" }}
                         />
                         <YAxis
                             domain={[0, ceiling]}
@@ -309,7 +309,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
                             tickLine={false}
                             axisLine={false}
                             width={64}
-                            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                            tick={{ fontSize: 11, fill: "hsl(var(--faint))" }}
                         />
                         {threshold ? (
                             <>

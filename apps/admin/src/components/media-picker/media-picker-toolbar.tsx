@@ -60,7 +60,7 @@ export function MediaPickerToolbar({
                         type="button"
                         aria-label={tToolbar("clearSearch")}
                         onClick={() => onSearchChange("")}
-                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="absolute end-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                         <X className="size-3.5" aria-hidden="true" />
                     </button>

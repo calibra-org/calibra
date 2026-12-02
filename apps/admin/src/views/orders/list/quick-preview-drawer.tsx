@@ -180,7 +180,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                 <time dateTime={order.createdAt} title={absolute} className="text-muted-foreground">
                     {formatRelativeTime(order.createdAt, locale)}
                 </time>
-                <span className="text-muted-foreground/80 text-meta tabular-nums">{absolute}</span>
+                <span className="text-faint text-meta tabular-nums">{absolute}</span>
             </div>
         </header>
     );

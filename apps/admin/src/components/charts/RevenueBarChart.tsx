@@ -17,20 +17,15 @@ export function RevenueBarChart({ data, height = 280, asMoney = true }: RevenueB
     return (
         <ResponsiveContainer width="100%" height={height}>
             <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border-subtle))" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "hsl(var(--faint))" }} />
                 <YAxis
                     tickFormatter={(value: number) => formatAxisTick(value, locale, { money: asMoney })}
                     allowDecimals={asMoney}
                     tickLine={false}
                     axisLine={false}
                     width={64}
-                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    tick={{ fontSize: 11, fill: "hsl(var(--faint))" }}
                 />
                 <Tooltip
                     cursor={{ fill: "hsl(var(--accent))" }}
@@ -46,7 +41,7 @@ export function RevenueBarChart({ data, height = 280, asMoney = true }: RevenueB
                         "",
                     ]}
                 />
-                <Bar dataKey="value" fill="hsl(var(--chart-2))" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="value" fill="hsl(var(--chart-1))" radius={[6, 6, 0, 0]} />
             </BarChart>
         </ResponsiveContainer>
     );

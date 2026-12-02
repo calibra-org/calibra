@@ -186,11 +186,7 @@ function Field({
                 {label}
             </Label>
             {children}
-            {error ? (
-                <p className="text-destructive text-meta">{error}</p>
-            ) : (
-                <p className="text-muted-foreground text-meta">{help}</p>
-            )}
+            {error ? <p className="text-danger text-meta">{error}</p> : <p className="text-muted-foreground text-meta">{help}</p>}
         </div>
     );
 }
@@ -205,7 +201,7 @@ function WebhookUrl({ url }: { url: string }) {
     return (
         <div className="flex flex-col gap-1.5">
             <Label className="text-ui">{t("webhookUrl")}</Label>
-            <div className="flex max-w-2xl items-center gap-2 rounded-md border bg-muted/40 px-3 py-2">
+            <div className="flex max-w-2xl items-center gap-2 rounded-md border bg-inset px-3 py-2">
                 <code dir="ltr" className="min-w-0 flex-1 truncate font-mono text-meta">
                     {url}
                 </code>
@@ -295,15 +291,15 @@ function TestResult({ result }: { result: AdminSmsTestResult }) {
         <output
             className={
                 result.ok
-                    ? "flex flex-col gap-2 rounded-md border border-success/40 bg-success/5 p-3"
-                    : "flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+                    ? "flex flex-col gap-2 rounded-md border border-success-border bg-success-subtle p-3"
+                    : "flex flex-col gap-2 rounded-md border border-danger-border bg-danger-subtle p-3"
             }
         >
             <span className="flex items-center gap-2 font-medium text-ui">
                 {result.ok ? (
                     <CheckCircle2 className="size-4 text-success" aria-hidden />
                 ) : (
-                    <XCircle className="size-4 text-destructive" aria-hidden />
+                    <XCircle className="size-4 text-danger" aria-hidden />
                 )}
                 {result.ok ? t("ok") : t("failed")}
             </span>

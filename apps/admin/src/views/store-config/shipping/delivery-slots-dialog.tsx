@@ -159,7 +159,7 @@ export function DeliverySlotsEditor({
 
     return (
         <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
-            <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-3">
+            <div className="flex items-center justify-between gap-4 rounded-md border bg-inset px-3 py-3">
                 <div className="flex flex-col gap-0.5">
                     <Label htmlFor={`${formId}-enabled`}>{t("enabled")}</Label>
                     <span className="text-muted-foreground text-meta">{t("enabledHelp")}</span>
@@ -300,7 +300,7 @@ export function DeliverySlotsEditor({
                                                 </IconButton>
                                             </div>
                                             {shown[w.key] ? (
-                                                <p className="text-destructive text-meta" role="alert">
+                                                <p className="text-danger text-meta" role="alert">
                                                     {t(`errors.${shown[w.key]}`)}
                                                 </p>
                                             ) : null}
@@ -391,9 +391,7 @@ export function DeliverySlotsEditor({
                         {draft.closedDates.map((date) => (
                             <li
                                 key={date}
-                                className={cn(
-                                    "flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-3 pe-1 text-meta",
-                                )}
+                                className={cn("flex items-center gap-1 rounded-full border bg-inset py-0.5 ps-3 pe-1 text-meta")}
                             >
                                 <span>{formatDate(`${date}T12:00:00`, locale, { dateStyle: "medium" })}</span>
                                 <IconButton
@@ -413,10 +411,7 @@ export function DeliverySlotsEditor({
             </fieldset>
 
             {shown.form ? (
-                <p
-                    className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive text-ui"
-                    role="alert"
-                >
+                <p className="rounded-md border border-danger-border bg-danger-subtle px-3 py-2 text-danger text-ui" role="alert">
                     {t(`errors.${shown.form}`)}
                 </p>
             ) : null}

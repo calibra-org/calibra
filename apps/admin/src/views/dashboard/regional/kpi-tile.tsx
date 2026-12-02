@@ -40,7 +40,7 @@ export const KpiTile = memo(function KpiTile({ label, value, formatAs, locale, i
     }, [value, motionValue]);
 
     return (
-        <div className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-card-foreground">
+        <div className="flex flex-col gap-1 rounded-lg border bg-card shadow-xs p-3 text-card-foreground">
             <span className="font-medium text-meta text-muted-foreground">{label}</span>
             {isPending ? (
                 <Skeleton className="h-6 w-24" />

@@ -102,7 +102,7 @@ function Section({
                 />
                 {title}
             </h3>
-            <ul className="mt-1 flex flex-col divide-y divide-border/60">{children}</ul>
+            <ul className="mt-1 flex flex-col divide-y divide-border-subtle">{children}</ul>
         </section>
     );
 }

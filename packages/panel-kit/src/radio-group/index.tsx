@@ -26,14 +26,14 @@ export function Radio({ className, children, ...props }: RadioProps) {
         <BaseRadio.Root
             data-slot="radio"
             className={cn(
-                "group relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
-                "hover:border-foreground/60",
+                "group relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-input bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
+                "hover:border-input-hover",
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 "data-[checked]:border-primary",
                 /** Expanded touch / click target on top of the visual circle. */
                 "after:absolute after:inset-[-6px] after:content-['']",
-                "aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20",
+                "aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger/20",
                 className,
             )}
             {...props}
@@ -64,9 +64,9 @@ export function RadioCard({ className, children, ...props }: RadioProps) {
             data-slot="radio-card"
             className={cn(
                 "group flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-field px-3.5 py-3 text-start outline-none transition-[color,box-shadow,background-color,border-color]",
-                "hover:bg-accent/40",
+                "hover:bg-accent",
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
-                "data-[checked]:border-primary data-[checked]:bg-primary/5",
+                "data-[checked]:border-ring data-[checked]:bg-selected",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                 className,
             )}
@@ -75,8 +75,8 @@ export function RadioCard({ className, children, ...props }: RadioProps) {
             <span
                 aria-hidden="true"
                 className={cn(
-                    "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-foreground/30 transition-colors",
-                    "group-hover:border-foreground/60 group-data-[checked]:border-primary",
+                    "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-input bg-field transition-colors",
+                    "group-hover:border-input-hover group-data-[checked]:border-primary",
                 )}
             >
                 <BaseRadio.Indicator

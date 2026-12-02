@@ -133,11 +133,11 @@ export function CalendarMonth({
                                         }}
                                         className={cn(
                                             "mx-auto grid size-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors",
-                                            "focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                                            "focus-visible:ring-2 focus-visible:ring-ring",
                                             isSelected
                                                 ? "bg-primary font-medium text-primary-foreground"
                                                 : "text-foreground hover:bg-accent hover:text-accent-foreground",
-                                            !isSelected && cell.ymd === today && "ring-1 ring-primary/50 ring-inset",
+                                            !isSelected && cell.ymd === today && "ring-1 ring-ring ring-inset",
                                             outOfRange && "cursor-not-allowed opacity-35 hover:bg-transparent",
                                         )}
                                     >

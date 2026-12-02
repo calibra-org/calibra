@@ -129,8 +129,8 @@ export function MediaList({
                                 <tr
                                     key={row.id}
                                     className={cn(
-                                        "group border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-                                        isActive || isSelected ? "bg-selected" : "hover:bg-accent/60",
+                                        "group border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+                                        isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                     )}
                                 >
                                     {bulkMode && (
@@ -240,14 +240,14 @@ function Thumbnail({ row }: ThumbnailProps) {
                 src={mediaVariantUrl(row, "thumbnail")}
                 alt={row.alt ?? row.filename}
                 loading="lazy"
-                className="size-10 shrink-0 rounded-md border border-border/40 object-cover"
+                className="size-10 shrink-0 rounded-md border border-border-subtle object-cover"
             />
         );
     }
     const Icon = pickIcon(category);
     return (
         <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border/40 bg-muted text-muted-foreground"
+            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-muted text-muted-foreground"
             aria-hidden="true"
         >
             <Icon className="size-4" />
@@ -269,7 +269,7 @@ function HoverAction({ icon: Icon, label, onClick, tone = "default" }: HoverActi
             onClick={onClick}
             className={cn(
                 "inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium text-micro",
-                tone === "danger" ? "text-destructive hover:text-destructive/80" : "text-muted-foreground hover:text-foreground",
+                tone === "danger" ? "text-danger hover:text-danger" : "text-muted-foreground hover:text-foreground",
             )}
         >
             <Icon className="size-3" aria-hidden="true" />

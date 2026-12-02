@@ -204,7 +204,7 @@ const TopProvinceList = memo(function TopProvinceList({
     const max = Math.max(...rows.map((r) => metricValue(r, metric)), 1);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card shadow-xs">
             <ScrollArea className="h-full">
                 <motion.ul className="flex flex-col gap-2 p-3" variants={listVariants} initial="hidden" animate="show">
                     {rows.map((row) => {

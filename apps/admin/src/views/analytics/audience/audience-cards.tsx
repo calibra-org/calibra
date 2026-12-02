@@ -119,7 +119,7 @@ export function DeviceSplitCard({ devices, isLoading }: { devices: AudienceBreak
                             const key = row.key as DeviceKey;
                             const Icon = DEVICE_ICON[key];
                             return (
-                                <li key={key} className="flex min-w-0 flex-col gap-1.5 rounded-md bg-muted/50 p-3">
+                                <li key={key} className="flex min-w-0 flex-col gap-1.5 rounded-md bg-inset p-3">
                                     <div className="flex min-w-0 items-center gap-2">
                                         <Swatch color={DEVICE_COLOR[key]} />
                                         <span className="truncate font-medium text-ui">{t(`devices.${key}`)}</span>
@@ -416,7 +416,7 @@ export function VisitorTypeCard({ rows, isLoading }: { rows: AudienceBreakdownRo
                         {keys.map((key) => {
                             const row = rows.find((r) => r.key === key);
                             return (
-                                <div key={key} className="flex flex-col gap-1 rounded-md bg-muted/50 p-3">
+                                <div key={key} className="flex flex-col gap-1 rounded-md bg-inset p-3">
                                     <dt className="flex items-center gap-2 text-muted-foreground text-ui">
                                         <Swatch color={VISITOR_COLOR[key]} />
                                         {t(`visitorType.${key}`)}

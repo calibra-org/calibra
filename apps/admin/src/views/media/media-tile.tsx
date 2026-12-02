@@ -130,7 +130,7 @@ interface FilePlaceholderProps {
 function FilePlaceholder({ category, filename }: FilePlaceholderProps) {
     const Icon = pickIcon(category);
     return (
-        <div className="flex size-full flex-col items-center justify-center gap-2 bg-muted/30 px-2 text-center">
+        <div className="flex size-full flex-col items-center justify-center gap-2 bg-inset px-2 text-center">
             <Icon className="size-8 text-faint" aria-hidden="true" />
             <bdi className="line-clamp-2 break-all text-meta text-muted-foreground">{filename}</bdi>
         </div>

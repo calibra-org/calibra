@@ -101,7 +101,7 @@ export function MarketingPrefsCard({ customerId, locale, t }: MarketingPrefsCard
                     </summary>
                     <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">
                         {history.map((h) => (
-                            <li key={h.id} className="flex items-center justify-between rounded bg-muted/30 px-2 py-1">
+                            <li key={h.id} className="flex items-center justify-between rounded bg-inset px-2 py-1">
                                 <span>
                                     {h.channel} → {h.optedIn ? t("channelEnabled") : t("channelDisabled")}
                                 </span>

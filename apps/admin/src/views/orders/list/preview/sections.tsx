@@ -208,7 +208,7 @@ function ItemsSection({ order, locale }: { order: AdminOrder; locale: Locale }) 
             {order.lineItems.length === 0 ? (
                 <p className="py-2 text-muted-foreground text-ui">{t("noItems")}</p>
             ) : (
-                <ul className="flex flex-col divide-y divide-border/70">
+                <ul className="flex flex-col divide-y divide-border-subtle">
                     {order.lineItems.map((line) => (
                         <LineRow key={line.id} line={line} locale={locale} />
                     ))}
@@ -226,7 +226,7 @@ function LineThumb({ url }: { url: string | null }) {
                 // oxlint-disable-next-line nextjs/no-img-element -- media bucket URL with its own pre-sized thumbnail variant; next/image remote patterns would add nothing
                 <img src={url} alt="" loading="lazy" className="size-full object-cover" />
             ) : (
-                <ImageOff className="size-4 text-muted-foreground/70" aria-hidden="true" />
+                <ImageOff className="size-4 text-faint" aria-hidden="true" />
             )}
         </span>
     );
@@ -276,7 +276,7 @@ function MoneySummary({ order, locale }: { order: AdminOrder; locale: Locale }) 
     const paid = amountReceived(order);
     const due = Math.max(0, order.grandTotal - paid);
     return (
-        <div className="mt-2 flex flex-col rounded-lg bg-muted/40 px-3 py-2">
+        <div className="mt-2 flex flex-col rounded-lg bg-inset px-3 py-2">
             <Row label={t("subtotal")}>
                 <span className="tabular-nums">{formatMoney(order.itemsTotal, locale)}</span>
             </Row>
@@ -500,7 +500,7 @@ function TimelineSection({ order, locale }: { order: AdminOrder; locale: Locale 
                                 aria-hidden="true"
                                 className={cn(
                                     "relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full ring-4 ring-dialog",
-                                    idx === 0 ? "bg-primary" : "bg-muted-foreground/40",
+                                    idx === 0 ? "bg-primary" : "bg-border-strong",
                                 )}
                             />
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -603,7 +603,7 @@ function ShipForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
     };
     return (
         <form
-            className="flex items-center gap-2 border-border border-b bg-muted/30 px-5 py-3"
+            className="flex items-center gap-2 border-border border-b bg-inset px-5 py-3"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
@@ -647,7 +647,7 @@ function NoteForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
     };
     return (
         <form
-            className="flex flex-col gap-2 border-border border-b bg-muted/30 px-5 py-3"
+            className="flex flex-col gap-2 border-border border-b bg-inset px-5 py-3"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();

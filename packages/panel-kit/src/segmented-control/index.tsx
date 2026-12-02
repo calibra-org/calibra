@@ -19,12 +19,12 @@ const TRACK_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-7", md: 
 const ITEM_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-full px-2.5", md: "h-full px-3" };
 
 /**
- * One look (spec §6.2): a muted track with the selected segment lifted onto a card-coloured pill with a
- * hairline. A selection is never violet — the `primary` variant is deprecated and renders the same.
+ * One look (spec §6.2): a muted track with a subtle edge (so it still reads on the canvas) and the
+ * selected segment lifted onto a card-coloured pill with a hairline and `shadow-xs`. A selection is never violet — the `primary` variant is deprecated and renders the same.
  */
-const TRACK_CLASS = "border-transparent bg-muted";
-const INDICATOR_CLASS = "border border-border bg-card dark:bg-accent";
-const ITEM_CHECKED_CLASS = "data-[checked]:bg-card data-[checked]:text-foreground dark:data-[checked]:bg-accent";
+const TRACK_CLASS = "border-border-subtle bg-muted";
+const INDICATOR_CLASS = "border border-border bg-card shadow-xs dark:bg-secondary-hover";
+const ITEM_CHECKED_CLASS = "data-[checked]:bg-card data-[checked]:text-foreground dark:data-[checked]:bg-secondary-hover";
 
 export interface SegmentedControlProps<TValue extends string> extends Omit<
     ComponentProps<typeof BaseRadioGroup>,

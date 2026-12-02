@@ -81,17 +81,17 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
                 "flex h-7 items-center gap-2 rounded-md text-muted-foreground text-ui outline-none pointer-coarse:h-8",
                 "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
-                /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: a quiet field (spec §4.4). */
+                /** Below `sm`: a ghost icon button like the rest of the bar. From `sm`: a raised white field on the canvas (spec §4.4). */
                 "w-7 justify-center hover:bg-accent hover:text-accent-foreground",
-                "sm:w-auto sm:justify-start sm:border sm:border-transparent sm:bg-muted/60 sm:ps-2 sm:pe-1 sm:text-muted-foreground sm:hover:border-input sm:hover:bg-muted/60",
+                "sm:w-auto sm:justify-start sm:border sm:border-border sm:bg-field sm:ps-2 sm:pe-1 sm:text-faint sm:hover:border-border-strong sm:hover:bg-field sm:hover:text-faint",
                 className,
             )}
         >
             <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
             <span dir="ltr" className="ms-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
-                <Kbd className="h-5 min-w-5 bg-background font-sans text-faint text-micro">{mod}</Kbd>
-                <Kbd className="h-5 min-w-5 bg-background font-sans text-faint text-micro">K</Kbd>
+                <Kbd className="h-5 min-w-5 border-transparent bg-muted font-sans text-faint text-micro">{mod}</Kbd>
+                <Kbd className="h-5 min-w-5 border-transparent bg-muted font-sans text-faint text-micro">K</Kbd>
             </span>
         </button>
     );

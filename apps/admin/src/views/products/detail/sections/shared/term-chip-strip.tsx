@@ -164,7 +164,7 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
                 type="button"
                 onClick={onClick}
                 {...attributes}
-                className="rounded-md border border-border px-2 py-0.5 text-muted-foreground text-meta transition-colors hover:border-ring/40"
+                className="rounded-md border border-border-strong px-2 py-0.5 text-muted-foreground text-meta transition-colors hover:border-input-hover"
             >
                 {label}
             </button>
@@ -177,8 +177,8 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
             style={style}
             {...attributes}
             className={cn(
-                "inline-flex items-center overflow-hidden rounded-md border border-primary/50 bg-primary/10 text-meta transition-colors",
-                isDragging && "opacity-70 ring-2 ring-primary/40",
+                "inline-flex items-center overflow-hidden rounded-md border border-selected-border bg-selected text-meta transition-colors",
+                isDragging && "opacity-70 ring-2 ring-ring",
             )}
         >
             <button
@@ -186,14 +186,18 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
                 {...(sortable ? listeners : {})}
                 aria-label="reorder"
                 className={cn(
-                    "flex items-center justify-center self-stretch border-primary/30 border-e px-1 text-muted-foreground/70 transition-colors",
-                    "hover:bg-primary/20 hover:text-foreground active:cursor-grabbing",
+                    "flex items-center justify-center self-stretch border-selected-border border-e px-1 text-faint transition-colors",
+                    "hover:bg-selected-hover hover:text-foreground active:cursor-grabbing",
                     sortable && "cursor-grab",
                 )}
             >
                 <GripVertical className="size-3" aria-hidden="true" />
             </button>
-            <button type="button" onClick={onClick} className="px-2 py-0.5 text-foreground transition-colors hover:bg-primary/20">
+            <button
+                type="button"
+                onClick={onClick}
+                className="px-2 py-0.5 text-foreground transition-colors hover:bg-selected-hover"
+            >
                 {label}
             </button>
         </div>

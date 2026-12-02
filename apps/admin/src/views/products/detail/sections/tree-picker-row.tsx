@@ -91,9 +91,9 @@ export function TreePickerRow({
                 onKeyDown={handleRowKeyDown}
                 className={cn(
                     "flex h-8 items-center gap-2 rounded-md pe-2 transition-colors",
-                    "hover:bg-accent/40",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                    isChecked && "bg-primary/10",
+                    "hover:bg-accent",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isChecked && "bg-selected",
                 )}
                 style={{ paddingInlineStart: `${indentPx + 4}px` }}
             >
@@ -108,7 +108,7 @@ export function TreePickerRow({
                         tabIndex={-1}
                         className={cn(
                             "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors",
-                            "hover:bg-muted/60 hover:text-foreground",
+                            "hover:bg-accent hover:text-foreground",
                             row.hasChildren ? "opacity-100" : "pointer-events-none opacity-0",
                         )}
                     >
@@ -143,7 +143,7 @@ export function TreePickerRow({
                 <span className="min-w-0 flex-1 truncate text-ui">{label}</span>
 
                 {productCount !== undefined && productCount !== null && productCount >= 0 ? (
-                    <span className="shrink-0 rounded bg-secondary/60 px-1.5 py-px font-normal text-foreground/70 text-meta tabular-nums">
+                    <span className="shrink-0 rounded bg-secondary px-1.5 py-px font-normal text-muted-foreground text-meta tabular-nums">
                         {formatNumber(productCount, locale)}
                     </span>
                 ) : null}

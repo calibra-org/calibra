@@ -98,7 +98,7 @@ function FlagChips({ flags, t }: { flags: string[]; t: Translate }) {
     return (
         <div className="flex flex-wrap gap-1">
             {flags.map((flag) => (
-                <span key={flag} className="rounded bg-warning/12 px-1.5 py-0.5 text-[11px] text-warning">
+                <span key={flag} className="rounded bg-warning-subtle px-1.5 py-0.5 text-[11px] text-warning">
                     {flagLabel(t, flag)}
                 </span>
             ))}

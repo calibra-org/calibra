@@ -142,7 +142,7 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
     const form = { draft, set, errors };
     return (
         <>
-            <div className="flex flex-col divide-y divide-border/60">
+            <div className="flex flex-col divide-y divide-border-subtle">
                 <FormSection title={t("rulesTitle")} description={t("rulesBody")}>
                     <RulesFields {...form} />
                 </FormSection>
@@ -309,10 +309,10 @@ function ReminderFields({ draft, set, errors }: FormProps) {
                 disabled={!enabled || (!on && full) || (on && offsets.length <= 1)}
                 onClick={() => toggle(offset)}
                 className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
                     on
-                        ? "border-primary/40 bg-primary/12 text-foreground"
-                        : "border-input text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                        ? "border-selected-border bg-selected text-foreground"
+                        : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
             >
                 {on ? <Check className="size-3.5 text-link" aria-hidden="true" /> : null}
@@ -417,7 +417,7 @@ function NumberingFields({ draft, set, errors, minSeq }: FormProps & { minSeq: n
                 />
             </Field>
             <Field label={t("preview")}>
-                <div className="flex h-9 items-center rounded-md border border-border/60 border-dashed px-3">
+                <div className="flex h-9 items-center rounded-md border border-border-subtle border-dashed px-3">
                     <Code bare className="font-medium text-sm">
                         {invoiceNumberPreview(draft.invoice_prefix ?? "", draft.next_invoice_seq ?? 1)}
                     </Code>
@@ -464,7 +464,7 @@ function SellerFields({ draft, set, errors }: FormProps) {
                     />
                 </Field>
             </div>
-            <div className="grid gap-x-6 gap-y-5 border-border/60 border-t pt-5 sm:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-5 border-border-subtle border-t pt-5 sm:grid-cols-2">
                 <Field
                     id="settings-bank_card_number"
                     label={t("cardNumber")}
@@ -486,7 +486,7 @@ function SellerFields({ draft, set, errors }: FormProps) {
                     {text("reply_to_email", true)}
                 </Field>
             </div>
-            <div className="rounded-md border border-border/60 border-dashed p-3 text-sm">
+            <div className="rounded-md border border-border-subtle border-dashed p-3 text-sm">
                 <p className="mb-1.5 font-medium text-muted-foreground text-xs">{t("footerPreview")}</p>
                 <p>{draft.seller_legal_name ?? "—"}</p>
                 {draft.bank_card_number ? (

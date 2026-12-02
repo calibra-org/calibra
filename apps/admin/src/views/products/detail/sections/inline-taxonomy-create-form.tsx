@@ -83,7 +83,7 @@ export function InlineTaxonomyCreateForm({
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-md border border-border/60 bg-muted/30 p-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-md border border-border-subtle bg-inset p-2">
             <Input
                 value={name}
                 onChange={(event) => setName(event.target.value)}

@@ -13,8 +13,8 @@ export type Severity = Exclude<InfraLevel, "unknown">;
 /** Base colour of a graded series, and the reserved status tokens its breaching stretches take. */
 export const SEVERITY_COLOR: Record<Severity, string> = {
     ok: "hsl(var(--chart-1))",
-    warning: "hsl(var(--warning-h))",
-    critical: "hsl(var(--danger-h))",
+    warning: "hsl(var(--warning))",
+    critical: "hsl(var(--danger))",
 };
 
 /** `above`: value ≥ critical → critical, ≥ warning → warning. `below` mirrors it (lower is worse). */

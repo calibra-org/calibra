@@ -110,16 +110,16 @@ export function TabStrip<T extends string>({
                                 "flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm outline-none transition-colors",
                                 variant === "underline"
                                     ? cn(
-                                          "h-10 rounded-t-md px-3 font-medium focus-visible:bg-accent/50 focus-visible:text-foreground",
+                                          "h-10 rounded-t-md px-3 font-medium focus-visible:bg-accent focus-visible:text-foreground",
                                           active
                                               ? "text-foreground shadow-[inset_0_-2px_0_var(--color-primary)]"
                                               : "text-muted-foreground hover:text-foreground",
                                       )
                                     : cn(
-                                          "h-8 rounded-full border px-3 focus-visible:ring-2 focus-visible:ring-ring/50",
+                                          "h-8 rounded-full border px-3 focus-visible:ring-2 focus-visible:ring-ring",
                                           active
-                                              ? "border-primary/40 bg-primary/12 text-foreground"
-                                              : "border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                                              ? "border-selected-border bg-selected text-foreground"
+                                              : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
                                       ),
                             )}
                         >
@@ -130,7 +130,7 @@ export function TabStrip<T extends string>({
                                     format={(count) => formatChipCount(count, locale)}
                                     className={cn(
                                         "rounded px-1 font-normal text-[11px] leading-4",
-                                        active ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
+                                        active ? "bg-selected text-link" : "bg-muted text-muted-foreground",
                                         counts[item.key] === 0 && "opacity-60",
                                     )}
                                 />
@@ -138,7 +138,7 @@ export function TabStrip<T extends string>({
                             {hints && index < 9 ? (
                                 <kbd
                                     aria-hidden="true"
-                                    className="hidden min-w-4 rounded border border-border/70 px-1 text-center font-sans text-[10px] text-muted-foreground leading-4 opacity-0 transition-opacity group-focus-within/tabs:opacity-100 group-hover/tabs:opacity-100 md:inline-block"
+                                    className="hidden min-w-4 rounded border border-border-subtle px-1 text-center font-sans text-[10px] text-muted-foreground leading-4 opacity-0 transition-opacity group-focus-within/tabs:opacity-100 group-hover/tabs:opacity-100 md:inline-block"
                                 >
                                     {formatNumber(index + 1, locale)}
                                 </kbd>

@@ -119,8 +119,8 @@ export function DataTableColumnHeader({
                             aria-label={triggerLabel(canSort, direction, labels, t("menu"))}
                             className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
-                                "text-muted-foreground/60 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
-                                "data-[popup-open]:bg-muted data-[popup-open]:text-foreground",
+                                "text-faint hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+                                "data-[popup-open]:bg-accent data-[popup-open]:text-foreground",
                                 /** Only the sorted column shows its glyph; the rest appear on header hover / focus (spec §4.6). Touch keeps them. */
                                 isActive
                                     ? "text-foreground"

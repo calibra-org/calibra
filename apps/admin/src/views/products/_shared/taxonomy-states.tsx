@@ -45,8 +45,8 @@ export function TaxonomyErrorState({ onRetry }: TaxonomyErrorStateProps) {
     const t = useTranslations("Common");
     return (
         <section className="flex flex-col gap-5">
-            <div className="flex min-h-[28rem] flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 border-dashed bg-destructive/5 p-12 text-center">
-                <div className="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+            <div className="flex min-h-[28rem] flex-col items-center justify-center gap-3 rounded-lg border border-danger-border border-dashed bg-danger-subtle p-12 text-center">
+                <div className="grid size-12 place-items-center rounded-full bg-danger-subtle text-danger">
                     <AlertTriangle className="size-5" aria-hidden="true" />
                 </div>
                 <p className="max-w-sm text-muted-foreground text-ui">{t("errorLoading")}</p>

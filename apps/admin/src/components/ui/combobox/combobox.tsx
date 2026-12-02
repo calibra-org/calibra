@@ -124,7 +124,7 @@ export function Combobox({
                     <BaseCombobox.Popup
                         className={cn(
                             "w-[min(20rem,calc(100vw-2rem))] origin-[var(--transform-origin)]",
-                            "overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none",
+                            "overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-popover outline-none",
                             "data-[ending-style]:scale-95 data-[starting-style]:scale-95",
                             "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
                             "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
@@ -159,7 +159,7 @@ export function Combobox({
                                                     "flex w-full cursor-default items-center gap-2 px-3 py-1.5 text-start text-sm outline-none",
                                                     "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
                                                     "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-                                                    isSelected && "bg-accent/40",
+                                                    isSelected && "bg-accent",
                                                 )}
                                                 onPointerDown={(event) => {
                                                     event.preventDefault();

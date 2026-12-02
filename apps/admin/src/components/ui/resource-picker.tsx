@@ -205,7 +205,7 @@ function SingleResourcePicker({
                                 type="button"
                                 aria-label={t("remove")}
                                 onClick={() => onChange(null)}
-                                className="ms-1 grid size-4 place-items-center rounded hover:bg-foreground/10"
+                                className="ms-1 grid size-4 place-items-center rounded hover:bg-accent"
                             >
                                 <X className="size-3" aria-hidden="true" />
                             </button>
@@ -263,7 +263,7 @@ function SingleResourcePicker({
                                                 className={cn(
                                                     "flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm outline-none",
                                                     "hover:bg-accent hover:text-accent-foreground",
-                                                    isSelected && "bg-accent/40",
+                                                    isSelected && "bg-accent",
                                                 )}
                                             >
                                                 <span

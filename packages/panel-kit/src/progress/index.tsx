@@ -24,7 +24,7 @@ export function Progress({ className, value, tone = "primary", ...props }: Progr
             aria-valuenow={clamped}
             aria-valuemin={0}
             aria-valuemax={100}
-            className={cn("h-1.5 w-full overflow-hidden rounded-full bg-secondary", className)}
+            className={cn("h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}
             {...props}
         >
             <div className={progressIndicator({ tone })} style={{ width: `${clamped}%` }} />

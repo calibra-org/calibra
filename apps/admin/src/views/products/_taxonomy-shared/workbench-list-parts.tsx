@@ -23,8 +23,8 @@ export const workbenchHeadRowClass = "h-8 border-border border-b text-meta text-
 /** A workbench body row: 44px, hairline separators, hover tint, `bg-selected` when active or checked. */
 export function workbenchRowClass(highlighted: boolean): string {
     return cn(
-        "group/row h-11 border-border/70 border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
-        highlighted ? "bg-selected" : "hover:bg-accent/60",
+        "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0",
+        highlighted ? "bg-selected" : "hover:bg-accent",
     );
 }
 
@@ -183,7 +183,7 @@ export function WorkbenchInspectorIdle({
     children: ReactNode;
 }) {
     return (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
+        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card shadow-xs px-6 py-10 text-center">
             <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
             <p className="max-w-64 text-muted-foreground text-ui">{children}</p>
         </div>

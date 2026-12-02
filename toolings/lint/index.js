@@ -11,6 +11,7 @@ import noPrimaryInChrome from "./rules/no-primary-in-chrome.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
+import noTokenAlpha from "./rules/no-token-alpha.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
@@ -58,6 +59,8 @@ import singlePrimaryAction from "./rules/single-primary-action.js";
  *   and the deprecated `variant="default"` is written `primary`.
  * - `no-primary-in-chrome` — the top bar, sidebar, Composer entry points and empty states render no
  *   primary at all, so the page header's primary is the one loud action.
+ * - `no-token-alpha` — no opacity modifier on a semantic colour token (`bg-muted/40`); colour v2
+ *   gives every tint its own step token.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -80,6 +83,7 @@ const plugin = {
         "personal-read-in-hole": personalReadInHole,
         "single-primary-action": singlePrimaryAction,
         "no-primary-in-chrome": noPrimaryInChrome,
+        "no-token-alpha": noTokenAlpha,
     },
 };
 

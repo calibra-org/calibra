@@ -196,7 +196,7 @@ function InspectorForm({
                                     {isNew ? t("menu.createSibling") : t("menu.createChild")}
                                 </DropdownMenuItem>
                                 {!isNew && (
-                                    <DropdownMenuItem onClick={() => onDelete(draft.id)} className="text-destructive">
+                                    <DropdownMenuItem onClick={() => onDelete(draft.id)} className="text-danger">
                                         <Trash2 aria-hidden="true" />
                                         {t("menu.delete")}
                                     </DropdownMenuItem>
@@ -289,7 +289,7 @@ function InspectorForm({
                 </div>
 
                 {!isNew && (
-                    <dl className="grid grid-cols-3 gap-3 rounded-md bg-muted/50 p-3">
+                    <dl className="grid grid-cols-3 gap-3 rounded-md bg-inset p-3">
                         <Stat label={t("stats.products")} value={formatNumber(draft.productCount, locale)} />
                         <Stat label={t("stats.children")} value={formatNumber(childrenCount, locale)} />
                         <Stat label={t("stats.depth")} value={formatNumber(depthOf(rows, draft.id), locale)} />

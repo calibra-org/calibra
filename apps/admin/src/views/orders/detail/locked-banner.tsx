@@ -51,7 +51,7 @@ export function LockedBanner({ order }: LockedBannerProps) {
 
     return (
         <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-ui text-warning">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-ui text-warning">
                 <div className="flex items-center gap-2">
                     <Lock className="size-4" aria-hidden="true" />
                     <p>{t("title")}</p>
@@ -59,7 +59,7 @@ export function LockedBanner({ order }: LockedBannerProps) {
                 <Button
                     size="sm"
                     variant="outline"
-                    className="border-warning/50 bg-warning/0 text-warning hover:bg-warning/15"
+                    className="border-warning-border bg-warning-subtle text-warning hover:bg-warning-subtle"
                     onClick={() => setOpen(true)}
                 >
                     <Unlock className="size-3.5" aria-hidden="true" />

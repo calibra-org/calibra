@@ -20,7 +20,7 @@ export interface TimeSelectProps {
 }
 
 const CHIP =
-    "grid h-8 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50";
+    "grid h-8 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * 24-hour time entry in two ways at once: a typed field that forgives how people type (`۱۴:۳۰`,
@@ -84,7 +84,7 @@ export function TimeSelect({
                     }}
                 />
                 {draftInvalid ? (
-                    <span id={`${id}-error`} role="alert" className="text-destructive text-xs">
+                    <span id={`${id}-error`} role="alert" className="text-danger text-xs">
                         {labels.invalid}
                     </span>
                 ) : null}

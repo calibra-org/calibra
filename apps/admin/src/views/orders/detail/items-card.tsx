@@ -128,7 +128,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
             ) : (
                 <>
                     {/** Below a 42rem card the five columns can't fit, so each line stacks as a card instead of a sideways-scrolling table. */}
-                    <ul className="flex flex-col divide-y divide-border/40 @2xl:hidden">
+                    <ul className="flex flex-col divide-y divide-border-subtle @2xl:hidden">
                         {order.lineItems.map((line) => (
                             <LineCard
                                 key={line.id}
@@ -211,7 +211,7 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     const lineTotal = quantity * priceMinor;
     const isDirty = dirty !== undefined;
     return (
-        <TableRow className={isDirty ? "bg-warning/10" : undefined}>
+        <TableRow className={isDirty ? "bg-warning-subtle" : undefined}>
             <TableCell className="min-w-48 whitespace-normal px-2 py-2">
                 <div className="flex items-center gap-3">
                     {line.imageUrl !== null ? (
@@ -277,7 +277,7 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
     const quantity = dirty?.quantity ?? line.quantity;
     const priceMinor = dirty?.priceMinor ?? line.unitPrice;
     return (
-        <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning/10" : ""}`}>
+        <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning-subtle" : ""}`}>
             <div className="flex items-center gap-3">
                 {line.imageUrl !== null ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
@@ -465,7 +465,7 @@ function ItemsAdjustments({ onAddFee, onAddShipping, onApplyCoupon }: ItemsAdjus
                 {trigger("coupon", tItems("applyCoupon"))}
             </div>
             {open === "fee" && (
-                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[1fr_180px_auto]">
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-inset p-3 @xl:grid-cols-[1fr_180px_auto]">
                     <Input
                         value={feeTitle}
                         onChange={(event) => setFeeTitle(event.target.value)}
@@ -478,7 +478,7 @@ function ItemsAdjustments({ onAddFee, onAddShipping, onApplyCoupon }: ItemsAdjus
                 </div>
             )}
             {open === "shipping" && (
-                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[120px_1fr_180px_auto]">
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-inset p-3 @xl:grid-cols-[120px_1fr_180px_auto]">
                     <Input
                         value={shipMethod}
                         onChange={(event) => setShipMethod(event.target.value)}
@@ -494,7 +494,7 @@ function ItemsAdjustments({ onAddFee, onAddShipping, onApplyCoupon }: ItemsAdjus
                 </div>
             )}
             {open === "coupon" && (
-                <div className="grid grid-cols-1 gap-2 rounded-md bg-muted/50 p-3 @xl:grid-cols-[1fr_auto]">
+                <div className="grid grid-cols-1 gap-2 rounded-md bg-inset p-3 @xl:grid-cols-[1fr_auto]">
                     <Input
                         value={coupon}
                         onChange={(event) => setCoupon(event.target.value)}

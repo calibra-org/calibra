@@ -40,7 +40,7 @@ export function Panel({ title, description, action, flush = false, className, bo
                 <header
                     className={cn(
                         "flex min-h-11 items-center justify-between gap-3 px-4 pt-3",
-                        flush ? "border-border/60 border-b pb-3" : "pb-1",
+                        flush ? "border-border-subtle border-b pb-3" : "pb-1",
                     )}
                 >
                     <div className="flex min-w-0 flex-col gap-0.5">
@@ -84,7 +84,7 @@ export function InlineEmpty({
     return (
         <div
             className={cn(
-                "flex items-center gap-2.5 rounded-md border border-border/60 border-dashed px-3 py-2.5 text-muted-foreground text-sm",
+                "flex items-center gap-2.5 rounded-md border border-border-subtle border-dashed px-3 py-2.5 text-muted-foreground text-sm",
                 className,
             )}
         >

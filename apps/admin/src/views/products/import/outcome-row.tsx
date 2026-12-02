@@ -7,7 +7,7 @@ import { SlugChip } from "#/views/products/_taxonomy-shared/slug-chip";
 export type OutcomeTone = "danger" | "warning" | "info" | "success" | "muted";
 
 const TONE_CLASS: Record<OutcomeTone, string> = {
-    danger: "text-destructive",
+    danger: "text-danger",
     warning: "text-warning",
     info: "text-info",
     success: "text-success",

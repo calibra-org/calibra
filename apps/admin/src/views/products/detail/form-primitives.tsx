@@ -35,7 +35,7 @@ export function Field({ id, label, error, hint, span, helper, children }: FieldP
             </Label>
             {children}
             {error !== undefined ? (
-                <p className="inline-flex items-center gap-1 text-destructive text-meta">
+                <p className="inline-flex items-center gap-1 text-danger text-meta">
                     <Info className="size-3" aria-hidden="true" />
                     {error}
                 </p>
@@ -69,10 +69,10 @@ export function ToggleRow({ id, title, icon, checked, onChange, compact, span }:
         <label
             htmlFor={id}
             className={cn(
-                "flex h-9 cursor-pointer items-center gap-2 self-end rounded-md border border-input bg-field px-2.5 transition-colors hover:border-ring/40",
+                "flex h-9 cursor-pointer items-center gap-2 self-end rounded-md border border-input bg-field px-2.5 transition-colors hover:border-input-hover",
                 compact ? "py-1" : "py-1.5",
                 span,
-                checked && "border-primary/40 bg-primary/5",
+                checked && "border-selected-border bg-selected",
             )}
         >
             <span className={cn("shrink-0 text-muted-foreground", checked && "text-link")}>{icon}</span>
@@ -98,7 +98,7 @@ export interface LocaleTabsProps {
 export function LocaleTabs({ locales, active, onChange, children }: LocaleTabsProps) {
     return (
         <div className="flex flex-col gap-3">
-            <div className="inline-flex items-center self-start rounded-md border border-border bg-card p-0.5">
+            <div className="inline-flex items-center self-start rounded-md border border-border-subtle bg-muted p-0.5">
                 {locales.map((locale) => {
                     const isActive = locale.code === active;
                     return (
@@ -108,7 +108,9 @@ export function LocaleTabs({ locales, active, onChange, children }: LocaleTabsPr
                             onClick={() => onChange(locale.code)}
                             className={cn(
                                 "rounded-sm px-3 py-1 font-medium text-meta transition-colors",
-                                isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
+                                isActive
+                                    ? "bg-card text-foreground shadow-xs dark:bg-secondary-hover"
+                                    : "text-muted-foreground hover:text-foreground",
                             )}
                             aria-pressed={isActive}
                         >

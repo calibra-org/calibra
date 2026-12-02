@@ -17,28 +17,30 @@ interface OrdersByStatusChartProps {
 
 /** Slice colour per status — exported so the legend beside the chart uses the same mapping. */
 export const ORDER_STATUS_CHART_COLORS: Record<OrderStatus, string> = {
-    completed: "var(--chart-status-completed)",
-    processing: "var(--chart-status-processing)",
-    pending: "var(--chart-status-pending)",
-    refunded: "var(--chart-status-refunded)",
-    on_hold: "var(--chart-status-on-hold)",
-    failed: "var(--chart-status-failed)",
-    cancelled: "var(--chart-status-cancelled)",
-    draft: "var(--chart-status-draft)",
+    completed: "hsl(var(--chart-status-completed))",
+    processing: "hsl(var(--chart-status-processing))",
+    pending: "hsl(var(--chart-status-pending))",
+    cancelled: "hsl(var(--chart-status-cancelled))",
+    failed: "hsl(var(--chart-status-failed))",
+    on_hold: "hsl(var(--chart-status-on-hold))",
+    refunded: "hsl(var(--chart-status-refunded))",
+    draft: "hsl(var(--chart-status-draft))",
 };
 
 /**
- * Fixed slice + legend order. Neighbouring slices were validated as pairs (CVD + normal-vision
- * separation, light and dark), so the order is part of the palette — never sort by count.
+ * Fixed slice + legend order (spec §2.6). Neighbouring slices — the wrap-around pair from the last
+ * slice back to the first included — were validated as pairs (CVD + normal-vision separation, light
+ * and dark), and the two greys (cancelled, draft / «سایر») never touch, so the order is part of the
+ * palette: never sort by count.
  */
 const STATUS_ORDER: readonly OrderStatus[] = [
     "completed",
     "processing",
     "pending",
-    "refunded",
-    "on_hold",
-    "failed",
     "cancelled",
+    "failed",
+    "on_hold",
+    "refunded",
     "draft",
 ];
 
@@ -54,9 +56,9 @@ const TOOLTIP_CONTENT_STYLE = {
 /** At most this many slices (spec §6.5); the smallest statuses past it fold into one "Other" slice. */
 const MAX_SLICES = 5;
 
-/** The folded slice's key and colour: a quiet neutral, so it never reads as a status of its own. */
+/** The folded slice's key and colour: the quiet N8 neutral, so it never reads as a status of its own. */
 const OTHER_KEY = "other";
-const OTHER_COLOR = "hsl(var(--chart-2))";
+const OTHER_COLOR = "hsl(var(--chart-other))";
 
 interface Slice {
     key: string;
@@ -90,9 +92,13 @@ export function OrdersByStatusChart({ data, height = 200 }: OrdersByStatusChartP
             color: ORDER_STATUS_CHART_COLORS[row.status],
         });
         if (rows.length <= MAX_SLICES) return rows.map(toSlice);
-        /** Keep the largest statuses (still in the validated palette order), fold the rest. */
+        /**
+         * Keep the largest statuses (still in the validated palette order), fold the rest. Draft
+         * always folds: it shares the «سایر» grey, so the two must never sit side by side.
+         */
         const kept = new Set(
             rows
+                .filter((row) => row.status !== "draft")
                 .toSorted((a, b) => b.count - a.count)
                 .slice(0, MAX_SLICES - 1)
                 .map((row) => row.status),

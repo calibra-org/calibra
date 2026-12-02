@@ -55,8 +55,8 @@ export function FeaturedImageBody() {
                     "relative flex w-full items-center justify-center overflow-hidden rounded-lg",
                     /** Empty it is a compact drop zone (spec §6.6: at most 160px); with an image it keeps the square preview. */
                     featuredUrl === null
-                        ? "h-40 border border-input border-dashed hover:bg-accent/40"
-                        : "aspect-square border border-border bg-muted/40",
+                        ? "h-40 border border-input border-dashed hover:bg-accent"
+                        : "aspect-square border border-border bg-inset",
                     "transition-colors",
                 )}
             >
