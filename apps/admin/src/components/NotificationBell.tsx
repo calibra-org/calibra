@@ -277,7 +277,7 @@ export function NotificationDot({ count }: { count: number }) {
         <span
             aria-hidden="true"
             data-testid="notification-badge"
-            className="pointer-events-none absolute end-1 top-1 size-1.5 rounded-full bg-foreground ring-2 ring-background"
+            className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-danger-dot ring-2 ring-sidebar"
         />
     );
 }
