@@ -19,8 +19,8 @@
  * The check fails when a route is over its limit (a route not listed uses `default`), when the shared
  * chunks or the CSS are over theirs, or when a forbidden marker shows up in any route's first-load
  * chunks. A marker that appears in none of the app's chunks fails too, so a library that renames its
- * marker string cannot make the check pass blind. 0.5% over a limit is tolerated: zlib output differs
- * slightly between Node versions (CI runs 24, dev runs 26).
+ * marker string cannot make the check pass blind. 0.5% over a limit is tolerated: zlib output can
+ * differ slightly between Node and zlib versions (CI and dev both run Node 26.3 today).
  *
  * `--update` rewrites every limit to the current size × 1.03 and keeps `default` and the markers. Use
  * it only in a commit whose body says why a limit grew; the owner accepts every increase. Node
