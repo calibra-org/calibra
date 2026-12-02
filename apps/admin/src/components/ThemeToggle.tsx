@@ -8,8 +8,11 @@ import { Check, Monitor, Moon, Sun } from "#/icons";
 import { useThemePreference } from "#/lib/use-theme-preference";
 import { cn } from "#/lib/utils";
 
-/** The Light / Dark / System menu the signed-out pages (login, password reset) show in their corner. */
-export function ThemeToggle() {
+/**
+ * The Light / Dark / System menu behind a moon / sun icon button: an outline button in the
+ * signed-out pages' corner, a quiet ghost button (`variant="ghost"`) in the admin top bar.
+ */
+export function ThemeToggle({ variant = "outline" }: { variant?: "outline" | "ghost" }) {
     const t = useTranslations("Theme");
     const { theme, setTheme: select } = useThemePreference();
 
@@ -19,7 +22,15 @@ export function ThemeToggle() {
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={(props) => (
-                    <IconButton {...props} variant="outline" aria-label={t("toggle")}>
+                    <IconButton
+                        {...props}
+                        variant={variant}
+                        size={variant === "ghost" ? "sm" : undefined}
+                        className={cn(
+                            variant === "ghost" && "text-faint hover:text-foreground data-[popup-open]:text-foreground",
+                        )}
+                        aria-label={t("toggle")}
+                    >
                         <ResolvedIcon className="size-4" aria-hidden="true" />
                     </IconButton>
                 )}

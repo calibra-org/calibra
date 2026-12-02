@@ -165,7 +165,7 @@ function IconCell({
             className={cn(
                 "grid size-9 cursor-default select-none place-items-center rounded-md text-foreground outline-none",
                 "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                selected && "bg-selected text-link ring-1 ring-ring",
+                selected && "bg-selected text-link",
             )}
         >
             {item === NONE ? (

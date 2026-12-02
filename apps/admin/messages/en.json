@@ -108,7 +108,9 @@
             "ordersProcessing": "{count} orders processing",
             "returnsRequested": "{count} return requests",
             "reviewsPending": "{count} reviews awaiting moderation"
-        }
+        },
+        "analyticsMap": "Orders map",
+        "reportMap": "Orders map"
     },
     "Topbar": {
         "search": "Search…",
@@ -219,85 +221,73 @@
     },
     "Dashboard": {
         "title": "Dashboard",
-        "subtitle": "Overview of the store at a glance.",
-        "ordersToday": "Orders today",
-        "revenueToday": "Revenue today",
-        "activeProducts": "Active products",
-        "pendingFulfilments": "Pending fulfilments",
-        "newCustomers": "New customers",
-        "newCustomersDescription": "Sign-ups in the last 24h",
-        "newCustomersComparison": "vs prior 24h",
-        "recentCustomers": "Recently joined",
-        "recentCustomersSubtitle": "Latest customers to register an account",
-        "noNewCustomers": "No new registrations in the last 24h.",
-        "joinedRelative": "{relative}",
-        "salesTrend": "Sales trend",
-        "salesTrendSubtitle": "Daily revenue over the last two weeks",
-        "ordersByStatus": "Orders by status",
-        "ordersByStatusSubtitle": "Active order mix in the system",
-        "ordersByStatusOther": "Other",
-        "topProducts": "Top products",
-        "topProductsSubtitle": "Best sellers this month",
-        "recentOrders": "Recent orders",
-        "viewAll": "View all",
-        "comparedTo": "vs previous period",
-        "customerInsights": {
-            "title": "Customer summary",
-            "subtitle": "Customer base health and the last 30 days",
-            "viewAll": "View all customers",
-            "total": "Total customers",
-            "avgOrderCount": "Avg orders",
-            "avgLifetimeSpend": "Avg lifetime spend",
-            "avgOrderValue": "Avg order value",
-            "pctWithAccount": "With account",
-            "delta30d": "vs 30 days ago",
-            "sparklines": {
-                "total": "30-day daily new customer count",
-                "spend": "30-day daily revenue"
-            }
+        "subtitle": "Your shop at a glance · Today, {date}",
+        "addProduct": "Add product",
+        "rangeLabel": "Date range",
+        "rangeOption": "Last {days} days",
+        "rangeShort": "{days} days",
+        "scale": {
+            "thousand": "thousand {symbol}",
+            "million": "million {symbol}",
+            "billion": "billion {symbol}"
         },
-        "regional": {
-            "title": "Regional orders",
-            "subtitle": "Tune the date range and heatmap metric",
-            "metricLabel": "Map metric",
-            "metricOrders": "Orders",
-            "metricRevenue": "Revenue",
-            "metricCustomers": "Customers",
-            "topProductsLabel": "Top products",
-            "topProductsCount": "Count",
-            "backToCountry": "Back to country",
-            "totalOrders": "Total orders",
-            "totalRevenue": "Total revenue",
-            "totalCustomers": "Total customers",
-            "topProvince": "Top province",
-            "topCounty": "Top county",
-            "empty": "No orders in the selected range",
-            "emptyProvince": "Empty province",
-            "tooltipHint": "Click for details",
-            "legendTitle": "Legend",
-            "countiesHeading": "Counties",
-            "unmatchedCounty": "Unrecognised county",
-            "dateRangeLabel": "Date range",
-            "dateRangeAddLabel": "Add date range",
-            "zoomIn": "Zoom in",
-            "zoomOut": "Zoom out",
-            "zoomReset": "Reset zoom to 100%"
+        "kpi": {
+            "ordersToday": "Orders today",
+            "revenueToday": "Revenue today",
+            "awaitingShipment": "Awaiting shipment",
+            "newCustomers": "New customers",
+            "vsYesterday": "vs yesterday",
+            "vsLastWeek": "vs last week",
+            "noComparison": "Today",
+            "overdue": "{count} orders over 2 days",
+            "onTime": "All on time"
         },
-        "recentOrdersSubtitle": "The latest orders placed in the store",
-        "recentOrdersColumns": {
-            "order": "Order",
-            "customer": "Customer",
-            "total": "Total",
-            "status": "Status"
+        "sales": {
+            "title": "Sales trend",
+            "vsPrevious": "vs the previous {days} days",
+            "thisPeriod": "This period",
+            "previousPeriod": "Previous period",
+            "chartLabel": "Daily sales this period beside the previous period",
+            "empty": "No sales in this range yet.",
+            "periodLabel": "Chart period"
         },
-        "topProductsUnits": "{count} sold",
-        "audience": {
-            "title": "Audience",
-            "subtitle": "Last 30 days",
-            "visitors": "visitors",
-            "visits": "visits",
-            "viewReport": "Full report",
-            "empty": "No visits recorded yet"
+        "statuses": {
+            "title": "Orders by status",
+            "subtitle": "Status mix of the last {days} days' orders",
+            "caption": "orders",
+            "other": "Other",
+            "empty": "No orders in this range.",
+            "avgProcessing": "Average processing time",
+            "cancellationRate": "Cancellation rate",
+            "overdue": "Orders waiting over 2 days",
+            "days": "{value} days",
+            "hours": "{value} hours",
+            "none": "—"
+        },
+        "recentOrders": {
+            "title": "Recent orders",
+            "subtitle": "The shop's last {count} orders",
+            "viewAll": "View all",
+            "empty": "No orders yet. New orders show up here.",
+            "guest": "Guest",
+            "today": "Today, {time}",
+            "yesterday": "Yesterday, {time}",
+            "columns": {
+                "order": "Order",
+                "customer": "Customer",
+                "time": "Time",
+                "status": "Status",
+                "total": "Amount"
+            },
+            "dated": "{date}, {time}"
+        },
+        "topProducts": {
+            "title": "Best sellers",
+            "subtitle": "By units sold in the last {days} days",
+            "units": "{count} sold",
+            "empty": "Nothing sold in this range.",
+            "lowStock": "{count} best sellers are running low on stock.",
+            "checkStock": "Check stock"
         }
     },
     "ProductsExport": {
@@ -5043,7 +5033,8 @@
             "coupons": "Coupons",
             "taxes": "Taxes",
             "stock": "Stock",
-            "audience": "Audience"
+            "audience": "Audience",
+            "map": "Orders map"
         },
         "metrics": {
             "totalSales": "Total sales",
@@ -6017,7 +6008,11 @@
             "body": "Change banners, page layout and colours on the shop itself.",
             "live": "Version {number} is live",
             "default": "Default layout",
-            "unpublished": "You have unpublished changes"
+            "unpublished": "You have unpublished changes",
+            "lastEdit": "Last edited {when}.",
+            "preview": "Preview",
+            "publish": "Publish changes",
+            "edit": "Edit design"
         }
     },
     "Pages": {
@@ -6332,5 +6327,32 @@
             "collapse": "Collapse",
             "expand": "Expand"
         }
+    },
+    "OrdersMap": {
+        "title": "Regional orders",
+        "subtitle": "Orders, sales and customers by province. Click a province for its counties and best sellers.",
+        "metricLabel": "Map metric",
+        "metricOrders": "Orders",
+        "metricRevenue": "Revenue",
+        "metricCustomers": "Customers",
+        "topProductsLabel": "Top products",
+        "topProductsCount": "Count",
+        "backToCountry": "Back to country",
+        "totalOrders": "Total orders",
+        "totalRevenue": "Total revenue",
+        "totalCustomers": "Total customers",
+        "topProvince": "Top province",
+        "topCounty": "Top county",
+        "empty": "No orders in the selected range",
+        "emptyProvince": "Empty province",
+        "tooltipHint": "Click for details",
+        "legendTitle": "Legend",
+        "countiesHeading": "Counties",
+        "unmatchedCounty": "Unrecognised county",
+        "dateRangeLabel": "Date range",
+        "dateRangeAddLabel": "Add date range",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomReset": "Reset zoom to 100%"
     }
 }

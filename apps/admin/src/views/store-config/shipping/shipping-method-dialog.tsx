@@ -449,7 +449,7 @@ function EstimatePreviewCard({
             data-testid="estimate-preview"
         >
             <span className="font-medium text-muted-foreground text-meta">{t("previewLegend")}</span>
-            <div className={cn("flex items-center gap-3 rounded-lg border bg-card shadow-xs px-3 py-3", busy && "opacity-70")}>
+            <div className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-3", busy && "opacity-70")}>
                 <ProviderLogo code={logo} size="xl" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-medium text-ui">{title}</span>

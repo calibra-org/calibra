@@ -307,7 +307,7 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ deals_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card shadow-xs px-4 py-2.5">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
             <div className="flex min-w-0 flex-col">
                 <span className="font-medium text-ui">{t("fallbackTitle")}</span>
                 <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>

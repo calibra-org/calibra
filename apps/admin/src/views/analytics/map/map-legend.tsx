@@ -19,12 +19,12 @@ interface MapLegendProps {
  * (no non-zero values) — the country view then renders a single "no orders" overlay instead.
  */
 export function MapLegend({ scale, metric, locale }: MapLegendProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const { zero } = useMapPalette();
     const formatValue = metric === "revenue" ? (v: number) => formatMoney(v, locale) : (v: number) => formatNumber(v, locale);
 
     return (
-        <div className="flex flex-col gap-2 rounded-lg border bg-card shadow-xs p-3 text-card-foreground">
+        <div className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground">
             <h4 className="font-medium text-meta">{t("legendTitle")}</h4>
             {scale.bands.length === 0 ? (
                 <div className="flex items-center gap-2">

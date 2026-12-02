@@ -19,7 +19,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
             data-slot="checkbox"
             className={cn(
                 /** Lock width + height with explicit min/max so a flex parent can't squash the box to a sliver. */
-                "peer inline-grid size-4 min-h-4 min-w-4 shrink-0 basis-4 place-items-center rounded-sm border border-input bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
+                "peer inline-grid size-4 min-h-4 min-w-4 shrink-0 basis-4 place-items-center rounded-sm border border-[hsl(var(--control,var(--input)))] bg-[hsl(var(--control-fill,var(--field)))] outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:border-input-hover",
                 "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
                 "disabled:cursor-not-allowed disabled:opacity-60",

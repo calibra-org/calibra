@@ -7,6 +7,7 @@ const AudienceReportController = () => import("#controllers/admin/audience_repor
 
 router
     .group(() => {
+        router.get("/dashboard", [AdminReportsController, "dashboard"]).as("admin.reports.dashboard");
         router.get("/top-products", [AdminReportsController, "topProducts"]).as("admin.reports.top_products");
         router.get("/top-categories", [AdminReportsController, "topCategories"]).as("admin.reports.top_categories");
         router.get("/sales-stats", [AdminReportsController, "salesStats"]).as("admin.reports.sales_stats");

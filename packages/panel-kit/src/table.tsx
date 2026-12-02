@@ -11,15 +11,18 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
 }
 
 /**
- * The header band (spec §4.6): the inset surface, 40px labels and a `--border-strong` rule under it.
- * Header rows drop the body rows' 44px floor and hover tint.
+ * The table header (spec §4.6): 40px labels over a rule. Its fill, rule and label colour read the
+ * optional `--table-header` / `--table-rule` / `--table-header-foreground` hooks (the admin sets a
+ * card-white header, a hairline rule and low-tier labels) and fall back to the inset band, the
+ * `--border-strong` rule and `--muted-foreground` labels. Header rows drop the body rows' 44px
+ * floor and hover tint.
  */
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
     return (
         <thead
             data-slot="table-header"
             className={cn(
-                "bg-inset [&_tr]:h-auto [&_tr]:border-border-strong [&_tr]:border-b [&_tr]:hover:bg-transparent",
+                "bg-[hsl(var(--table-header,var(--inset)))] [&_tr]:h-auto [&_tr]:border-[hsl(var(--table-rule,var(--border-strong)))] [&_tr]:border-b [&_tr]:hover:bg-transparent",
                 className,
             )}
             {...props}
@@ -60,7 +63,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         <th
             data-slot="table-head"
             className={cn(
-                "h-10 whitespace-nowrap px-3 text-start align-middle font-medium text-meta text-muted-foreground first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
+                "h-10 whitespace-nowrap px-3 text-start align-middle font-medium text-meta text-[hsl(var(--table-header-foreground,var(--muted-foreground)))] first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
                 className,
             )}
             {...props}

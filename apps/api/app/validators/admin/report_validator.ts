@@ -11,6 +11,16 @@ export const adminTopProductsValidator = vine.compile(
     }),
 );
 
+/**
+ * Query parameters for `GET /api/v1/admin/reports/dashboard`: the window the sales trend, the status
+ * mix, the top products and the sparklines cover, one of the dashboard's four period choices.
+ */
+export const adminDashboardValidator = vine.compile(
+    vine.object({
+        days: vine.number().in([7, 14, 30, 90]).optional(),
+    }),
+);
+
 /** `GET /api/v1/admin/reports/top-categories` — same trailing-window contract as top-products. */
 export const adminTopCategoriesValidator = adminTopProductsValidator;
 

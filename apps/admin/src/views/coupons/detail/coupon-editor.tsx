@@ -368,7 +368,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
     if (isPending && !isNew) {
         return (
             <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card shadow-xs p-5">
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
                     <Skeleton className="h-5 w-32" />
                     <div className="grid gap-4 sm:grid-cols-2">
                         {["a", "b", "c", "d"].map((k) => (
@@ -379,7 +379,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                         ))}
                     </div>
                 </div>
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card shadow-xs p-5">
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
                     <Skeleton className="h-5 w-28" />
                     <div className="grid gap-4 sm:grid-cols-2">
                         {["e", "f"].map((k) => (

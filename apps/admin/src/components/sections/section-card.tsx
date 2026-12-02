@@ -83,7 +83,7 @@ export function SectionCard({
                 transition,
             }}
             className={cn(
-                "group/section rounded-lg border border-border bg-card shadow-xs text-card-foreground",
+                "group/section rounded-lg border border-border bg-card text-card-foreground",
                 renderAsPlaceholder && "border-border border-dashed bg-inset opacity-50",
             )}
         >
