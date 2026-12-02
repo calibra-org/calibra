@@ -8,8 +8,10 @@
  *       [--device desktop|mobile] [--throttle] [--api-log <ndjson>] [--trace] [--label before] [--out <dir>]
  *   node apps/web/scripts/perf-measure.mjs --compare before.json after.json
  *
- * Per route, cold (fresh context) and warm (same context, second load): TTFB, FCP, LCP, CLS, an
- * INP-ish worst event duration after one real tap, script/total transfer bytes, request count. Then a
+ * Per route, cold (fresh context) and warm (same context, second load): TTFB, FCP, LCP, CLS,
+ * script/total transfer bytes, request count; then hydration INP in fresh contexts with the round's
+ * one method (`hydration-inp.mjs`: taps during hydration, the slowest one with its LoAF attribution;
+ * `--throttle` adds 4× CPU to the network profile, as the round measures it). Then a
  * navigation tour through the routes with client-side clicks and back/forward: time to the new URL's
  * content, requests issued per navigation (RSC payloads separately), and whether a route-level
  * skeleton (`[aria-busy=true]`) or any shimmer (`.animate-shimmer`) was painted. `--api-log` points at
@@ -30,6 +32,7 @@ if (args.compare) {
 }
 
 const { chromium, devices } = await import("@playwright/test");
+const { hydrationInitScript, measureHydrationInp, topScripts } = await import("./hydration-inp.mjs");
 
 const base = (args.base ?? "").replace(/\/+$/, "");
 if (!base) {
@@ -48,12 +51,11 @@ mkdirSync(outDir, { recursive: true });
 
 /** Collects paint/layout/event metrics inside the page; read back through `window.__perf`. */
 const INIT = `(() => {
-  const perf = { lcp: null, cls: 0, inp: 0, fcp: null, busySeen: false, shimmerSeen: false };
+  const perf = { lcp: null, cls: 0, fcp: null, busySeen: false, shimmerSeen: false };
   window.__perf = perf;
   const po = (type, cb, opts = {}) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true, ...opts }); } catch {} };
   po("largest-contentful-paint", (e) => { perf.lcp = e.startTime; perf.lcpEl = (e.element && (e.element.tagName + (e.element.getAttribute("src") ? "[img]" : ""))) || null; });
   po("layout-shift", (e) => { if (!e.hadRecentInput) perf.cls += e.value; });
-  po("event", (e) => { perf.inp = Math.max(perf.inp, e.duration); }, { durationThreshold: 16 });
   po("paint", (e) => { if (e.name === "first-contentful-paint") perf.fcp = e.startTime; });
   const watch = () => {
     const check = () => {
@@ -95,8 +97,11 @@ function readApiLog(file, from, to) {
     };
 }
 
-/** `--throttle` emulates a mid mobile link (150ms RTT, 1.6 Mbps down, 750 kbps up) through CDP. */
-async function throttle(context, page) {
+/**
+ * `--throttle` emulates a mid mobile link (150ms RTT, 1.6 Mbps down, 750 kbps up) through CDP; `cpu`
+ * adds the 4× CPU slowdown (the hydration INP pass).
+ */
+async function throttle(context, page, { cpu = false } = {}) {
     if (!args.throttle) return;
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.emulateNetworkConditions", {
@@ -105,6 +110,18 @@ async function throttle(context, page) {
         downloadThroughput: (1.6 * 1024 * 1024) / 8,
         uploadThroughput: (750 * 1024) / 8,
     });
+    if (cpu) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+}
+
+/** Hydration INP of one fresh visit (`hydration-inp.mjs`). */
+async function hydrationOnce(url) {
+    const context = await browser.newContext({ ...device, ignoreHTTPSErrors: true });
+    await context.addInitScript(hydrationInitScript());
+    const page = await context.newPage();
+    await throttle(context, page, { cpu: true });
+    const result = await measureHydrationInp(page, { url, touch: args.device === "mobile" });
+    await context.close();
+    return result;
 }
 
 async function loadOnce(context, url, tag) {
@@ -122,14 +139,6 @@ async function loadOnce(context, url, tag) {
     const started = Date.now();
     await page.goto(url, { waitUntil: "load", timeout: 60_000 });
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
-    /** One real interaction so the event observer has something to time (INP-ish). */
-    await page
-        .locator("main button, main a")
-        .first()
-        .hover({ timeout: 2_000 })
-        .catch(() => undefined);
-    await page.mouse.click(5, 300).catch(() => undefined);
-    await page.waitForTimeout(300);
     const nav = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0];
         return n
@@ -155,7 +164,6 @@ async function loadOnce(context, url, tag) {
         lcpEl: metrics?.lcpEl ?? null,
         fcp: metrics?.fcp ?? null,
         cls: Number((metrics?.cls ?? 0).toFixed(4)),
-        inpish: metrics?.inp ?? 0,
         requests: requests.length,
         scripts: scripts.length,
         scriptBytes: scripts.reduce((s, r) => s + r.bytes, 0),
@@ -173,7 +181,7 @@ function median(values) {
 }
 
 function summarize(samples) {
-    const keys = ["ttfb", "fcp", "lcp", "cls", "inpish", "requests", "scriptBytes", "totalBytes", "htmlBytes"];
+    const keys = ["ttfb", "fcp", "lcp", "cls", "requests", "scriptBytes", "totalBytes", "htmlBytes"];
     const out = Object.fromEntries(keys.map((k) => [k, median(samples.map((s) => s[k]))]));
     out.apiCalls = median(samples.map((s) => s.api?.calls));
     out.apiMs = median(samples.map((s) => s.api?.totalMs));
@@ -195,7 +203,20 @@ for (const route of routes) {
         warm.push(await loadOnce(context, base + route, `${slug(route)}-warm-${i}`));
         await context.close();
     }
-    report.routes[route] = { cold: summarize(cold), warm: summarize(warm) };
+    const hydration = [];
+    for (let i = 0; i < runs; i += 1) hydration.push(await hydrationOnce(base + route));
+    const valid = hydration.filter((h) => !h.navigated && h.inp !== null);
+    report.routes[route] = {
+        cold: summarize(cold),
+        warm: summarize(warm),
+        hydration: {
+            inp: median(valid.map((h) => h.inp)),
+            inputDelay: median(valid.map((h) => h.attribution?.inputDelay)),
+            loafBlockingMs: median(valid.map((h) => h.loafBlockingMs)),
+            topScripts: topScripts(valid.flatMap((h) => h.attribution?.loaf ?? [])),
+            discarded: hydration.length - valid.length,
+        },
+    };
     console.log(route, JSON.stringify(report.routes[route]));
 }
 
@@ -299,7 +320,7 @@ function parseArgs(argv) {
 function compare(beforeFile, afterFile) {
     const before = JSON.parse(readFileSync(beforeFile, "utf8"));
     const after = JSON.parse(readFileSync(afterFile, "utf8"));
-    const fields = ["ttfb", "lcp", "cls", "inpish", "scriptBytes", "requests", "apiCalls", "apiMs"];
+    const fields = ["ttfb", "lcp", "cls", "scriptBytes", "requests", "apiCalls", "apiMs"];
     for (const route of Object.keys(before.routes)) {
         for (const phase of ["cold", "warm"]) {
             const b = before.routes[route]?.[phase] ?? {};
@@ -307,6 +328,9 @@ function compare(beforeFile, afterFile) {
             const cells = fields.map((f) => `${f} ${fmt(b[f])}→${fmt(a[f])}`);
             console.log(`${route} [${phase}] ${cells.join("  ")}`);
         }
+        console.log(
+            `${route} [hydration INP] ${fmt(before.routes[route]?.hydration?.inp)}→${fmt(after.routes[route]?.hydration?.inp)}`,
+        );
     }
     for (const row of before.tour) {
         const match = after.tour.find((r) => r.name === row.name);

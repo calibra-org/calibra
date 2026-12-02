@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import type { CardProduct } from "#/lib/client/card-product";
+import { pathSegment } from "#/lib/url-segment";
 
 import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
@@ -280,7 +281,7 @@ function pickedCategory(context: HomeContext, id: number) {
     const node = findCategoryNode(context.shell.tree, id);
     if (node) return node;
     const ref = context.refs.categories[String(id)];
-    return ref ? { id, name: ref.name, href: `/category/${encodeURIComponent(ref.slug)}`, icon: null, children: [] } : null;
+    return ref ? { id, name: ref.name, href: `/category/${pathSegment(ref.slug)}`, icon: null, children: [] } : null;
 }
 
 interface CategoryRailData {
@@ -427,7 +428,7 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
             if (!ref) return null;
             return {
                 title: ref.title,
-                href: `/collections/${encodeURIComponent(ref.slug)}`,
+                href: `/collections/${pathSegment(ref.slug)}`,
                 products: await collectionProducts(ref.slug, settingCount(settings.count, 12, 4, 16)),
             };
         },

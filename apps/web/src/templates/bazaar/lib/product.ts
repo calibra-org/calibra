@@ -1,5 +1,6 @@
 import type { CardProduct } from "#/lib/client/card-product";
 import { discountPercent } from "#/lib/format";
+import { pathSegment } from "#/lib/url-segment";
 
 /**
  * Pure product helpers for bazaar cards and rails. They read the API's own fields only — prices are
@@ -9,7 +10,7 @@ import { discountPercent } from "#/lib/format";
 
 /** The product page path: the localized slug, falling back to the numeric id (which redirects). */
 export function productHref(product: Pick<CardProduct, "id" | "slug">): string {
-    return `/product/${product.slug ? encodeURIComponent(product.slug) : product.id}`;
+    return `/product/${product.slug ? pathSegment(product.slug) : product.id}`;
 }
 
 /** Whether a card should show the product as sold out (no price, muted). */
