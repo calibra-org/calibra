@@ -127,9 +127,11 @@ export function formatInvoiceNumber(prefix: string, seq: number): string {
  */
 export const BillingSettingsService = {
     async get(client: QueryClientContract | TransactionClientContract = admin()): Promise<BillingSettings> {
-        await client.rawQuery(`INSERT INTO billing_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`);
+        /** A read stays a read: the row is created only when it is missing (a wiped table). */
         const row = await client.from("billing_settings").where("id", 1).first();
-        return fromRow(row);
+        if (row) return fromRow(row);
+        await client.rawQuery(`INSERT INTO billing_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`);
+        return fromRow(await client.from("billing_settings").where("id", 1).first());
     },
 
     /** Same as {@link get} but row-locked for the rest of `trx` (numbering, settings writes). */
