@@ -1,6 +1,6 @@
 title: ComposerStatus
 type: object
-required: [template, composable, published, has_unpublished_changes]
+required: [template, composable, published, has_unpublished_changes, draft_updated_at]
 properties:
     template: { type: string }
     composable: { type: boolean, description: Whether the shop's template can be customized with the Composer. }
@@ -22,3 +22,7 @@ properties:
                                 id: { type: integer }
                                 name: { type: string }
     has_unpublished_changes: { type: boolean }
+    draft_updated_at:
+        type: [string, "null"]
+        format: date-time
+        description: When the design draft was last edited; `null` before the shop's first edit or when the template is not composable.

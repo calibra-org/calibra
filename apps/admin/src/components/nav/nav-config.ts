@@ -35,12 +35,14 @@ export type NavLabelKey =
     | "analyticsTaxes"
     | "analyticsStock"
     | "analyticsAudience"
+    | "analyticsMap"
     | "reportOrders"
     | "reportProducts"
     | "reportCategories"
     | "reportCoupons"
     | "reportTaxes"
-    | "reportStock";
+    | "reportStock"
+    | "reportMap";
 
 /** The sub-items that carry an action count (spec §6.11.2). */
 export type NavCountKey = "ordersProcessing" | "returnsRequested" | "reviewsPending";
@@ -149,7 +151,7 @@ export interface AnalyticsReport {
     paletteLabelKey: NavLabelKey;
 }
 
-/** The nine reports, rendered as line tabs on every `/analytics` page (spec §6.11.5). */
+/** The ten reports, rendered as line tabs on every `/analytics` page (spec §6.11.5). */
 export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
     { id: "overview", href: "/analytics", labelKey: "analyticsOverview", paletteLabelKey: "analyticsOverview" },
     { id: "revenue", href: "/analytics/revenue", labelKey: "analyticsRevenue", paletteLabelKey: "analyticsRevenue" },
@@ -160,6 +162,7 @@ export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
     { id: "taxes", href: "/analytics/taxes", labelKey: "reportTaxes", paletteLabelKey: "analyticsTaxes" },
     { id: "stock", href: "/analytics/stock", labelKey: "reportStock", paletteLabelKey: "analyticsStock" },
     { id: "audience", href: "/analytics/audience", labelKey: "analyticsAudience", paletteLabelKey: "analyticsAudience" },
+    { id: "map", href: "/analytics/map", labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
 ];
 
 /** Every link the nav renders, top links first, then the group children in order, then the footer. */

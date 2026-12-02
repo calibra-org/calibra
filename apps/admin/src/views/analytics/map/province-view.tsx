@@ -39,7 +39,7 @@ interface ProvinceViewProps {
  * top-cities mini-list with seeded/unmatched flagging.
  */
 export function ProvinceView({ code, data, isPending, isError, metric, onBack, locale }: ProvinceViewProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const tCommon = useTranslations("Common");
     const reduce = useReducedMotion();
 
@@ -128,9 +128,9 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
                 <div className="relative xl:col-span-2">
                     {isPending ? (
-                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[560px]" />
                     ) : (
-                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[560px]">
                             <ProvinceSvg
                                 code={code}
                                 counties={childCounties}
@@ -169,7 +169,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                     ) : null}
                 </div>
 
-                <div className="flex h-[500px] flex-col gap-3">
+                <div className="flex h-[560px] flex-col gap-3">
                     <MapLegend scale={scale} metric={metric} locale={locale} />
                     {isPending ? (
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
@@ -203,7 +203,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
 
 /** The only part of the province view that follows the pointer — it alone subscribes to the pointer store. */
 function CountyTooltip({ store, county, locale }: { store: PointerStore; county: AdminRegionalCounty; locale: Locale }) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const pointer = usePointerPosition(store);
     if (pointer === null) return null;
     return (

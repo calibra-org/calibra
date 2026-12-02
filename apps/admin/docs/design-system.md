@@ -183,7 +183,7 @@ If the owner or an auditor asks for the strict reading of 1.4.11, set `--input: 
 | `--sidebar-accent-icon` *(new)* | V9 | V11 | The active item's icon: the only violet in the sidebar. |
 | `--sidebar-chip` | G3 | G5 | Count chip (a full pill, G11 digits). |
 | `--sidebar-primary` | `#7A5CFF` | same | The logo tile. |
-| `--sidebar-border` | G4 | white 5.5% | Sidebar edge, brand-cell rule, footer rule, top-bar bottom rule. |
+| `--sidebar-border` | G7 | white 11% | Sidebar edge, brand-cell rule, footer rule, top-bar bottom rule. One step firmer than card edges so the frame (sidebar + top bar) reads clearly against the canvas (owner review 2026-12-02). |
 | `--sidebar-guide` *(new)* | G5 | white 8% | The vertical guide beside a group's children. |
 
 The top bar is 52px (the sidebar's brand cell matches): the filled 280×34 search field with `Ctrl` `K` keycaps at the inline start; at the inline end the quiet storefront actions (icon + label), an 18px divider, the theme toggle, the bell (an ink unread dot) and the 28px neutral initials avatar. Everything is a 28px ghost.
@@ -666,7 +666,7 @@ What moved, and why:
 - **مشتری‌ها joins فروش** beside orders and returns, as in every commerce admin the nav study compared (Shopify, WooCommerce, Salla).
 - **کدهای تخفیف moves to بازاریابی.** Discounts are promotion; Salla and WooCommerce file them there too.
 - **طراحی فروشگاه leaves the settings rail and joins فروشگاه آنلاین.** The `/design` folder moves from `(store-config)` to `(authenticated)`, and its `TABS` entry is removed from `SettingsNav`. The page is about how the shop looks, not a setting.
-- **تحلیل و گزارش becomes one link.** Its nine reports move into the page (§6.11.5). That is what lets every group start open and the nav still fit.
+- **تحلیل و گزارش becomes one link.** Its reports move into the page (§6.11.5). That is what lets every group start open and the nav still fit.
 
 **Counts.** One `useNavCounts()` hook reuses the list pages' query keys, so the sidebar and the tabs share one cache. It uses `staleTime` 60s and `refetchOnWindowFocus`; the 15s polling stays on the orders list only.
 
@@ -735,10 +735,10 @@ Violet appears in exactly two places: the active icon and the active guide segme
 
 #### 6.11.5 Analytics reports move into the page
 
-`تحلیل و گزارش` is one sidebar link. Every `/analytics/*` page renders the nine reports as line tabs (§6.2), placed under its `PageHeader` and above the sticky toolbar. They are rendered once, from the analytics chrome.
+`تحلیل و گزارش` is one sidebar link. Every `/analytics/*` page renders the ten reports as line tabs (§6.2), placed under its `PageHeader` and above the sticky toolbar. They are rendered once, from the analytics chrome.
 
-- **Order and labels:** بررسی اجمالی, درآمد, سفارش‌ها, محصولات, دسته‌بندی‌ها, کدهای تخفیف, مالیات, موجودی انبار, مخاطبان.
-- **New `Nav` keys:** `reportOrders`, `reportProducts`, `reportCategories`, `reportCoupons`, `reportTaxes` and `reportStock`, holding the short labels. The existing `analyticsOverview`, `analyticsRevenue` and `analyticsAudience` keep theirs.
+- **Order and labels:** بررسی اجمالی, درآمد, سفارش‌ها, محصولات, دسته‌بندی‌ها, کدهای تخفیف, مالیات, موجودی انبار, مخاطبان, نقشهٔ سفارش‌ها.
+- **New `Nav` keys:** `reportOrders`, `reportProducts`, `reportCategories`, `reportCoupons`, `reportTaxes`, `reportStock` and `reportMap`, holding the short labels (`analyticsMap` is the map's palette label). The existing `analyticsOverview`, `analyticsRevenue` and `analyticsAudience` keep theirs.
 - **Markup.** The tabs are links, not a tablist: `nav[aria-label=«گزارش‌ها»]`, with `aria-current="page"` on the current report. They scroll horizontally with the §6.2 edge fade.
 - **Ctrl K.** The palette keeps the long labels (`analyticsOrders` «گزارش سفارش‌ها» and so on) with the subtitle «تحلیل و گزارش».
 

@@ -20,9 +20,11 @@ import {
     resolveInterval,
     type StockStatusFilter,
 } from "#services/reports/analytics_service";
+import { computeDashboardSummary, type DashboardRange, dashboardWindow } from "#services/reports/dashboard_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
     adminReportStatsValidator,
+    adminDashboardValidator,
     adminReportTableValidator,
     adminStockReportValidator,
     adminTopCategoriesValidator,
@@ -52,6 +54,29 @@ interface TopProductRow {
  * stringifies by default; the dashboard's revenue / unit numbers live well below 2^53.
  */
 export default class AdminReportsController {
+    /**
+     * The dashboard's numbers in one read: today's KPIs with their deltas and sparklines, the sales
+     * trend against the previous period, the status mix, the fulfilment metrics and the top products
+     * (see {@link computeDashboardSummary}). Short-lived cache: "today" must feel live, so one minute
+     * and a short grace; the key carries the shop day, so midnight starts a fresh slot.
+     */
+    async dashboard(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(adminDashboardValidator);
+        const days = (payload.days ?? 14) as DashboardRange;
+        const locale = ctx.i18n.locale;
+        const tenantId = currentTenantId();
+        const today = dashboardWindow(days).today.toISODate();
+
+        const data = await cache.getOrSet({
+            key: CacheKeys.admin.report(tenantId, "dashboard", { days, today }, locale),
+            ttl: "1m",
+            grace: "30s",
+            tags: [CacheTags.adminReports(tenantId), CacheTags.adminCustomers(tenantId), CacheTags.catalogProducts(tenantId)],
+            factory: () => computeDashboardSummary(days, locale),
+        });
+        return { data };
+    }
+
     /**
      * Ranks products by gross revenue over a trailing window. Only counts orders the merchant has
      * actually fulfilled or is fulfilling (`processing` + `completed`); refunded / cancelled /

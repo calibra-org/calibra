@@ -310,7 +310,7 @@
     --sidebar-chip: var(--gray-3);
     --sidebar-primary: var(--brand-purple);
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-border: var(--gray-4);
+    --sidebar-border: var(--gray-7);
     --sidebar-guide: var(--gray-5);
 
     /**
@@ -417,7 +417,7 @@
         --sidebar-accent: 0 0% 100% / 0.07;
         --sidebar-accent-icon: var(--violet-11);
         --sidebar-chip: var(--gray-5);
-        --sidebar-border: 0 0% 100% / 0.055;
+        --sidebar-border: 0 0% 100% / 0.11;
         --sidebar-guide: 0 0% 100% / 0.08;
 
         --button-hover: var(--gray-5);

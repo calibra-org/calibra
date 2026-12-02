@@ -35,7 +35,7 @@ interface CountryViewProps {
  * `<ProvinceView>` provides the destination.
  */
 export function CountryView({ data, isPending, isError, metric, onSelect, locale }: CountryViewProps) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const [hoveredCode, setHoveredCode] = useState<string | null>(null);
     const pointerStore = usePointerStore();
 
@@ -123,9 +123,9 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     className="relative xl:col-span-2"
                 >
                     {isPending ? (
-                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[560px]" />
                     ) : (
-                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[560px]">
                             <MapSvg
                                 fillForCode={fillForCode}
                                 hoveredCode={hoveredCode}
@@ -138,7 +138,7 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     )}
                 </motion.div>
 
-                <div className="flex h-[500px] flex-col gap-3">
+                <div className="flex h-[560px] flex-col gap-3">
                     <MapLegend scale={scale} metric={metric} locale={locale} />
                     <TopProvinceList data={data} metric={metric} locale={locale} onSelect={onSelect} />
                 </div>
@@ -162,7 +162,7 @@ function ProvinceTooltip({
     province: { orders: number; revenue: number; customers: number; name: { fa: string; en: string } };
     locale: Locale;
 }) {
-    const t = useTranslations("Dashboard.regional");
+    const t = useTranslations("OrdersMap");
     const pointer = usePointerPosition(store);
     if (pointer === null) return null;
     return (

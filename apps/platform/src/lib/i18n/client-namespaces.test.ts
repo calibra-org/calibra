@@ -23,7 +23,7 @@ function files(dir: string): string[] {
 /** The namespaces a route file ships itself: every `<ClientMessages namespaces={[…]}>` literal in it. */
 function ownNamespaces(file: string): string[] {
     const text = readFileSync(file, "utf8");
-    return [...text.matchAll(/<ClientMessages namespaces=\{\[([^\]]*)\]\}/g)].flatMap((m) =>
+    return [...text.matchAll(/<ClientMessages\s+namespaces=\{\[([^\]]*)\]\}/g)].flatMap((m) =>
         [...m[1]!.matchAll(/"([^"]+)"/g)].map((n) => n[1]!),
     );
 }

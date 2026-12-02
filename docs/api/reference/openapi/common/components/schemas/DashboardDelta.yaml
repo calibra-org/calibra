@@ -1,0 +1,18 @@
+title: DashboardDelta
+description: >
+    One dashboard KPI with its comparison and sparkline. `value` is today's figure (a shop day in
+    Asia/Tehran), `previous` the comparison day's (yesterday, or the same weekday last week for new
+    customers), and `series` one value per shop day of the selected window, oldest first.
+type: object
+required: [value, previous, change, series]
+properties:
+    value: { type: integer, minimum: 0 }
+    previous: { type: integer, minimum: 0 }
+    change:
+        type: [number, "null"]
+        description: "`(value − previous) ÷ previous`, rounded to four places; `null` when `previous` is zero."
+    series:
+        type: array
+        items: { type: integer, minimum: 0 }
+examples:
+    - { value: 48, previous: 43, change: 0.1163, series: [31, 40, 38, 44, 43, 48, 39] }

@@ -64,13 +64,22 @@ export default class AdminComposerController {
         };
     }
 
-    /** `GET /api/v1/admin/composer/status` — what is live: version, when, by whom; unpublished changes. */
+    /**
+     * `GET /api/v1/admin/composer/status` — what is live: version, when, by whom; unpublished changes
+     * and when the draft was last edited (`draft_updated_at`, `null` before the first edit).
+     */
     async status() {
         const tenant = await resolveTenantByRef(String(currentTenantId()));
         const template = tenant?.templateKey ?? "default";
         if (!manifestFor(template)) {
             return {
-                data: { template, composable: false, published: null, has_unpublished_changes: false },
+                data: {
+                    template,
+                    composable: false,
+                    published: null,
+                    has_unpublished_changes: false,
+                    draft_updated_at: null,
+                },
             };
         }
         const tenantId = String(currentTenantId());
@@ -101,6 +110,7 @@ export default class AdminComposerController {
                       }
                     : null,
                 has_unpublished_changes: design ? (version ? version.documentHash !== design.draftHash : true) : false,
+                draft_updated_at: design?.draftUpdatedAt?.toISO() ?? null,
             },
         };
     }

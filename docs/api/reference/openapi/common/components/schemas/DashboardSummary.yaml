@@ -1,0 +1,96 @@
+title: DashboardSummary
+description: >
+    Everything the admin dashboard shows, in one read. Every day is a calendar day in the shop's
+    timezone (`timezone`); the window is `range.days` days ending today, and the previous period is
+    the same number of days just before it.
+type: object
+required:
+    [generated_at, timezone, today, range, kpis, sales, statuses, operations, top_products, low_stock_bestsellers]
+properties:
+    generated_at: { type: string, format: date-time }
+    timezone: { type: string, examples: [Asia/Tehran] }
+    today: { type: string, format: date }
+    range:
+        type: object
+        required: [days, start_date, end_date, previous_start_date, previous_end_date]
+        properties:
+            days: { type: integer, enum: [7, 14, 30, 90] }
+            start_date: { type: string, format: date }
+            end_date: { type: string, format: date }
+            previous_start_date: { type: string, format: date }
+            previous_end_date: { type: string, format: date }
+    kpis:
+        type: object
+        required: [orders_today, revenue_today, awaiting_shipment, new_customers]
+        properties:
+            orders_today:
+                $ref: "./DashboardDelta.yaml"
+                description: Orders placed today vs yesterday (drafts and failed payments excluded).
+            revenue_today:
+                $ref: "./DashboardDelta.yaml"
+                description: Σ `grand_total` of today's paid orders vs yesterday, in Rial minor units.
+            awaiting_shipment:
+                type: object
+                description: >
+                    Paid orders not yet completed (status `processing`). `overdue` counts those paid more
+                    than 48 hours ago; `series` is orders paid per day of the window.
+                required: [value, overdue, series]
+                properties:
+                    value: { type: integer, minimum: 0 }
+                    overdue: { type: integer, minimum: 0 }
+                    series: { type: array, items: { type: integer, minimum: 0 } }
+            new_customers:
+                $ref: "./DashboardDelta.yaml"
+                description: Customers created today vs the same weekday last week.
+    sales:
+        type: object
+        required: [total, previous_total, change, orders, series]
+        properties:
+            total: { $ref: "./Money.yaml" }
+            previous_total: { $ref: "./Money.yaml" }
+            change:
+                type: [number, "null"]
+                description: "Relative change of `total` vs `previous_total`; `null` when the previous period sold nothing."
+            orders: { type: integer, minimum: 0 }
+            series:
+                type: array
+                items: { $ref: "./DashboardSalesPoint.yaml" }
+    statuses:
+        type: object
+        description: Orders placed in the window by current status (drafts excluded), largest first.
+        required: [total, rows]
+        properties:
+            total: { type: integer, minimum: 0 }
+            rows:
+                type: array
+                items:
+                    type: object
+                    required: [status, count]
+                    properties:
+                        status:
+                            type: string
+                            enum: [pending, on_hold, processing, completed, cancelled, refunded, failed]
+                        count: { type: integer, minimum: 0 }
+    operations:
+        type: object
+        required: [avg_processing_hours, cancellation_rate, previous_cancellation_rate, overdue_orders]
+        properties:
+            avg_processing_hours:
+                type: [number, "null"]
+                description: Mean hours from payment to completion over orders completed in the window; `null` when none were.
+            cancellation_rate:
+                type: [number, "null"]
+                description: Cancelled ÷ placed over the window (0–1); `null` when nothing was placed.
+            previous_cancellation_rate: { type: [number, "null"] }
+            overdue_orders:
+                type: integer
+                minimum: 0
+                description: Paid orders waiting more than 48 hours to ship.
+    top_products:
+        type: array
+        maxItems: 5
+        items: { $ref: "./DashboardTopProduct.yaml" }
+    low_stock_bestsellers:
+        type: integer
+        minimum: 0
+        description: How many of `top_products` are low on stock or out of stock.
