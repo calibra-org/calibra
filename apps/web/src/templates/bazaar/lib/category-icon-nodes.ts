@@ -1,5 +1,5 @@
 import "server-only";
-import dynamicIconImports from "lucide-react/dynamicIconImports";
+import { loadLucideIconCatalogue } from "@raayti/shared/lucide-icons";
 
 import type { CategoryIconNode, CategoryNode } from "./category-tree";
 
@@ -10,31 +10,23 @@ import type { CategoryIconNode, CategoryNode } from "./category-tree";
  * the admin), so it cannot be a static import, and the client alternative (`DynamicIcon`) renders
  * nothing until each icon's chunk arrives — an empty slot that pops in on every menu open, plus the
  * ~2,400-entry lazy-import map in the client bundle. Resolving here instead costs the browser
- * nothing: only the few icons the tree actually uses are loaded (each lucide icon is its own module
- * behind `dynamicIconImports`, so the server never parses the rest), and their geometry (a few
- * hundred bytes each) rides along in the tree props. `CategoryIcon` then renders it synchronously
- * with lucide's tiny `Icon` renderer — present in the server HTML, so no flash and no layout shift.
+ * nothing: the geometry of the few icons the tree uses (a few hundred bytes each) rides along in
+ * the tree props, and `CategoryIcon` renders it synchronously with lucide's tiny `Icon` renderer —
+ * present in the server HTML, so no flash and no layout shift.
+ *
+ * The geometry comes from `@raayti/shared/lucide-icons`: the whole catalogue as ONE module, parsed
+ * once per server process. `lucide-react/dynamicIconImports` (one `import()` per icon) was dropped
+ * because Turbopack builds and tracks a separate server chunk for each of its ~1,600 entries.
  */
 
-type IconModule = { __iconData?: { node?: CategoryIconNode } };
-
-const loaders = dynamicIconImports as unknown as Record<string, (() => Promise<IconModule>) | undefined>;
-
-/** Process-wide memo: an icon's geometry never changes within a deployed lucide version. */
-const memo = new Map<string, Promise<CategoryIconNode | null>>();
-
 /** One icon's geometry, or `null` for an unknown name or a failed load (the caller shows the generic glyph). */
-export function loadIconNode(name: string): Promise<CategoryIconNode | null> {
-    const cached = memo.get(name);
-    if (cached) return cached;
-    const loader = Object.hasOwn(loaders, name) ? loaders[name] : undefined;
-    const pending = loader
-        ? loader()
-              .then((module) => module.__iconData?.node ?? null)
-              .catch(() => null)
-        : Promise.resolve(null);
-    memo.set(name, pending);
-    return pending;
+export async function loadIconNode(name: string): Promise<CategoryIconNode | null> {
+    try {
+        const catalogue = await loadLucideIconCatalogue();
+        return (catalogue.get(name) as CategoryIconNode | undefined) ?? null;
+    } catch {
+        return null;
+    }
 }
 
 /** The tree with every node's `icon` resolved to `iconNode`, loading each distinct icon once. */
