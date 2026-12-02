@@ -1,0 +1,24 @@
+{
+    "shared": 249.3,
+    "default": 440,
+    "routes": {
+        "/[locale]": 442.2,
+        "/[locale]/billing": 454.2,
+        "/[locale]/billing/invoices/[id]": 444.6,
+        "/[locale]/billing/invoices/[id]/print": 420.2,
+        "/[locale]/infrastructure": 458.2,
+        "/[locale]/login": 257.4,
+        "/[locale]/plans": 462.6,
+        "/[locale]/settings": 436.7,
+        "/[locale]/tenants": 444.1,
+        "/[locale]/tenants/[id]": 479.1,
+        "/[locale]/tenants/new": 438
+    },
+    "css": 116.9,
+    "forbiddenInFirstLoad": [
+        {
+            "name": "recharts",
+            "marker": "recharts-wrapper"
+        }
+    ]
+}
