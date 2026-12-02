@@ -20,6 +20,7 @@ import type { MouseEvent } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { formatDate } from "#/lib/format";
 import { mediaVariantUrl } from "#/lib/media-variants";
@@ -104,7 +105,7 @@ export function MediaList({
             <div className="overflow-hidden rounded-lg border border-border">
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className="h-8 border-border border-b text-meta text-muted-foreground">
+                        <tr className={HEAD_ROW_CLASS}>
                             {bulkMode && (
                                 <th className="w-10 ps-4 pe-2">
                                     <Checkbox
@@ -134,7 +135,7 @@ export function MediaList({
                                     )}
                                 >
                                     {bulkMode && (
-                                        <td className="w-10 px-3 py-2 align-top">
+                                        <td className="w-10 px-3 py-2 align-middle">
                                             <Checkbox
                                                 aria-label={tTable("selectRow", { name: display })}
                                                 checked={isSelected}
@@ -142,8 +143,8 @@ export function MediaList({
                                             />
                                         </td>
                                     )}
-                                    <td className="px-3 py-2 align-top">
-                                        <div className="flex items-start gap-3">
+                                    <td className="px-3 py-2 align-middle">
+                                        <div className="flex items-center gap-3">
                                             <Thumbnail row={row} />
                                             <div className="flex min-w-0 flex-col gap-0.5">
                                                 <button
@@ -193,13 +194,13 @@ export function MediaList({
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="hidden px-3 py-2 align-top text-muted-foreground md:table-cell">
+                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground md:table-cell">
                                         {row.uploadedByUserId === null ? tTable("unknown") : `#${row.uploadedByUserId}`}
                                     </td>
-                                    <td className="hidden px-3 py-2 align-top text-muted-foreground lg:table-cell">
+                                    <td className="hidden px-3 py-2 align-middle text-muted-foreground lg:table-cell">
                                         {tTable("unknown")}
                                     </td>
-                                    <td className="px-3 py-2 align-top text-muted-foreground">
+                                    <td className="px-3 py-2 align-middle text-muted-foreground">
                                         {row.createdAt ? formatDate(row.createdAt, locale) : tTable("unknown")}
                                     </td>
                                 </tr>

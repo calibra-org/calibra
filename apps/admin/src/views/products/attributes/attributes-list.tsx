@@ -109,7 +109,7 @@ export function AttributesList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0} totalAttributes={rows.length} />
             ) : (
-                <div className={cn(workbenchScrollClass, "xl:fill-page:[&_thead]:bg-card")}>
+                <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
                             <tr className={workbenchHeadRowClass}>

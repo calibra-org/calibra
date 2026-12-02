@@ -26,7 +26,7 @@ export const workbenchListClass =
  * and scrolls (both axes) under a sticky header; elsewhere it only scrolls sideways.
  */
 export const workbenchScrollClass =
-    "custom-scrollbar overflow-x-auto xl:fill-page:min-h-0 xl:fill-page:flex-1 xl:fill-page:overflow-auto xl:fill-page:[&_thead]:sticky xl:fill-page:[&_thead]:top-0 xl:fill-page:[&_thead]:z-10 xl:fill-page:[&_thead]:bg-card";
+    "custom-scrollbar overflow-x-auto xl:fill-page:min-h-0 xl:fill-page:flex-1 xl:fill-page:overflow-auto xl:fill-page:[&_thead]:sticky xl:fill-page:[&_thead]:top-0 xl:fill-page:[&_thead]:z-10 xl:fill-page:[&_thead]:bg-inset";
 
 /** Query matching the stacked (single-column) layout of {@link workbenchGridClass}. */
 const STACKED_QUERY = "(max-width: 1279.98px)";
