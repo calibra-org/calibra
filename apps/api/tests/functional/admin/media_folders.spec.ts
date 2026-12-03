@@ -190,8 +190,7 @@ test.group("/api/v1/admin/media folders", (group) => {
         );
 
         const range = await api.get("/api/v1/admin/media", {
-            from: "2026-03-01T00:00:00+03:30",
-            to: "2026-04-01T00:00:00+03:30",
+            "filter[]": "created_at:between:2026-03-01,2026-03-31T23:59:59.999Z",
         });
         range.assertStatus(200);
         assert.deepEqual(

@@ -19696,10 +19696,6 @@ export interface operations {
                 folder?: string;
                 /** @description A smart group: files used by products, banners, the storefront design (and branding), content pages, categories / brands / collections, or used nowhere (`unused`, same as `type=unattached`). */
                 group?: "products" | "banners" | "design" | "pages" | "taxonomy" | "unused";
-                /** @description Uploaded at or after this instant (the admin sends the start of a Tehran day). */
-                from?: string;
-                /** @description Uploaded before this instant (exclusive). */
-                to?: string;
                 /** @description Restrict to rows uploaded by the given user id. */
                 uploaded_by?: number;
             };

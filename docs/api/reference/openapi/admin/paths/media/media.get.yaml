@@ -64,14 +64,6 @@ parameters:
           A smart group: files used by products, banners, the storefront design (and branding),
           content pages, categories / brands / collections, or used nowhere (`unused`, same as
           `type=unattached`).
-    - name: from
-      in: query
-      schema: { type: string, format: date-time }
-      description: Uploaded at or after this instant (the admin sends the start of a Tehran day).
-    - name: to
-      in: query
-      schema: { type: string, format: date-time }
-      description: Uploaded before this instant (exclusive).
     - name: uploaded_by
       in: query
       schema: { type: integer, minimum: 1 }

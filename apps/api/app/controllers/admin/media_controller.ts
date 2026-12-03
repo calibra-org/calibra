@@ -54,10 +54,6 @@ const adminMediaListValidator = adminMediaView.compileStrict({
             .optional(),
         /** A smart group (where the files are used): products, banners, design, pages, taxonomy, unused. */
         group: vine.enum(MEDIA_GROUP_KEYS).optional(),
-        /** Uploaded at or after this instant (ISO 8601; the admin sends the start of a Tehran day). */
-        from: vine.string().trim().maxLength(40).optional(),
-        /** Uploaded before this instant (exclusive). */
-        to: vine.string().trim().maxLength(40).optional(),
     },
     defaultLimit: 60,
     maxLimit: ADMIN_MEDIA_MAX_LIMIT,
@@ -168,12 +164,6 @@ export default class AdminMediaController {
             const clause = mediaGroupClause(parsed.group as MediaGroup);
             query.whereRaw(clause.sql, clause.bindings as never[]);
         }
-
-        /** A custom date range (the admin's Jalali picker), on top of or instead of `month`. */
-        const from = parsed.from === undefined ? null : DateTime.fromISO(parsed.from, { setZone: true });
-        const to = parsed.to === undefined ? null : DateTime.fromISO(parsed.to, { setZone: true });
-        if (from?.isValid) query.where("created_at", ">=", from.toUTC().toISO()!);
-        if (to?.isValid) query.where("created_at", "<", to.toUTC().toISO()!);
 
         const uploadedBy = Number(request.input("uploaded_by", 0));
         if (Number.isFinite(uploadedBy) && uploadedBy > 0) {
