@@ -16,8 +16,11 @@ import type { LucidRow } from "@adonisjs/lucid/types/model";
  *    earlier in the same request (read-after-write) nor — under fail-closed RLS on `raayti_app` —
  *    any tenant rows at all. Because static `find`/`findBy`/`first`/relation preloads all funnel
  *    through `query()`, wrapping it covers the whole read surface.
+ *  - **Upserts and bulk writes** (`updateOrCreate`, `createMany`, `updateOrCreateMany`,
+ *    `fetchOrCreateMany`, `fetchOrNewUpMany`, `createManyQuietly`) open their own transaction rather
+ *    than going through `query()`, so they are defaulted to the request transaction separately.
  *
- * On a global / platform / no-context path both behaviours are no-ops and the model uses the default
+ * On a global / platform / no-context path these behaviours are no-ops and the model uses the default
  * connection as usual (raw inserts and the seeder set `tenant_id` explicitly).
  *
  * `User` / `OtpCode` additionally use the `TenantScoped` mixin; the duplicate create-stamp and the
@@ -59,6 +62,42 @@ function bindQueryToTenant(model: typeof BaseModel): void {
     } as typeof model.query;
 }
 
+/**
+ * The static helpers that open their OWN managed transaction (`managedTransaction`) on
+ * `options.client ?? <model's default connection>`, with the index of their `options` argument. With
+ * no client they run on a second pool connection: no `app.current_tenant`, so under `raayti_app` the
+ * lookup sees zero rows and the insert fails RLS `WITH CHECK` (500 in production, green under the
+ * superuser suite); they also miss the request's uncommitted rows and hold a second connection while
+ * the request holds its own. Their inner `query({ client: trx })` already carries a client, so the
+ * `query()` wrapper never reaches them — each is defaulted to the request transaction here instead.
+ */
+const SELF_TRANSACTING_STATICS = {
+    createMany: 1,
+    createManyQuietly: 1,
+    updateOrCreate: 2,
+    updateOrCreateMany: 2,
+    fetchOrCreateMany: 2,
+    fetchOrNewUpMany: 2,
+} as const;
+
+function bindSelfTransactingStaticsToTenant(model: typeof BaseModel): void {
+    const target = model as unknown as Record<string, (...args: unknown[]) => unknown>;
+    for (const [name, optionsIndex] of Object.entries(SELF_TRANSACTING_STATICS)) {
+        const inherited = Object.getPrototypeOf(model)[name] as ((...args: unknown[]) => unknown) | undefined;
+        if (typeof inherited !== "function") {
+            continue;
+        }
+        target[name] = function tenantScopedStatic(this: typeof BaseModel, ...args: unknown[]) {
+            const ctx = maybeTenantContext();
+            const options = args[optionsIndex] as { client?: unknown } | undefined;
+            if (ctx && (options === undefined || options.client === undefined)) {
+                args[optionsIndex] = { ...options, client: ctx.trx };
+            }
+            return inherited.apply(this, args);
+        };
+    }
+}
+
 const modelsDir = new URL("../app/models/", import.meta.url);
 const entries = await readdir(modelsDir);
 
@@ -77,4 +116,5 @@ for (const file of entries) {
     }
     model.before("create", stampTenant);
     bindQueryToTenant(model);
+    bindSelfTransactingStaticsToTenant(model);
 }
