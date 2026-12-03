@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -145,24 +146,27 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                 lang={active}
             />
 
-            <div className="flex items-start justify-between gap-4 rounded-md border border-border px-3 py-2.5">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <Label htmlFor={ids.noindex}>{t("noindex")}</Label>
-                    <span className="text-muted-foreground text-meta">{t("noindexHint")}</span>
-                </div>
-                <Controller
-                    control={control}
-                    name="noindex"
-                    render={({ field }) => (
-                        <Switch
-                            id={ids.noindex}
-                            checked={field.value}
-                            disabled={disabled}
-                            onCheckedChange={(next) => field.onChange(next)}
-                        />
-                    )}
-                />
-            </div>
+            <Controller
+                control={control}
+                name="noindex"
+                render={({ field }) => (
+                    <SettingRow
+                        htmlFor={ids.noindex}
+                        label={t("noindex")}
+                        hint={t("noindexHint")}
+                        className="border-border-subtle border-t pt-4"
+                        control={
+                            <Switch
+                                id={ids.noindex}
+                                checked={field.value}
+                                disabled={disabled}
+                                onCheckedChange={(next) => field.onChange(next)}
+                                aria-describedby={`${ids.noindex}-hint`}
+                            />
+                        }
+                    />
+                )}
+            />
         </div>
     );
 }

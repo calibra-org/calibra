@@ -3,40 +3,26 @@
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 
 import { MediaFieldPreview } from "#/components/media-picker";
-import { DetailPageShell } from "#/components/sections/detail-page-shell";
-import { resetSectionGridStorage, type SectionSpec } from "#/components/sections/draggable-section-grid";
+import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
+import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
+import { RecordBanner } from "#/components/record/next-step";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordSaveButton, useRecordForm } from "#/components/record/record-form";
+import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/record-header";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
 import { Button } from "#/components/ui/button";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu";
-import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
-import {
-    AlertTriangle,
-    ArchiveRestore,
-    CopyPlus,
-    ExternalLink,
-    Info,
-    MoreHorizontal,
-    Palette,
-    RefreshCw,
-    Save,
-    SearchX,
-    Trash2,
-} from "#/icons";
-import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { ArchiveRestore, CopyPlus, ExternalLink, Info, Palette, Trash2 } from "#/icons";
+import { formatDate, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
+import { useRouter } from "#/lib/i18n/navigation";
 import {
     pageFieldErrors,
     type PageFormField,
@@ -57,67 +43,43 @@ import { hasChanges, pageSettingsValues, pageUpdateBody, type PageSettingsValues
 import { SeoSection } from "./seo-section";
 import { VisibilitySection } from "./visibility-section";
 
-const STORAGE_PREFIX = "pages.detail.sections";
+/** Field names in reading order, so an invalid submit focuses the first one on screen. */
+const PAGE_FIELD_ORDER = ["titleFa", "titleEn", "slug", "seoFaTitle", "seoFaDescription", "seoEnTitle", "seoEnDescription"];
 
 /**
- * Online store → Pages → one page's settings (spec §8 "Settings"): the titles and address, SEO, the
- * social image, visibility and where the page is linked from. The body is designed in the Composer
- * ("Edit in Composer"). Saving is one discrete PATCH of what changed; the visibility switch is the
- * only control that saves by itself (settle-then-persist).
+ * Online store → Pages → one page's settings (spec §8 "Settings"; `docs/detail-pages.md` §4.A,
+ * archetype A): the titles and address, SEO, the social image in the main column; visibility,
+ * where the page is linked from and its facts in the aside. The body is designed in the Composer.
+ * Saving is one discrete PATCH of what changed from the header (or ⌘S); the visibility switch is
+ * the only control that saves by itself (settle-then-persist), outside the form.
  */
 export function PageSettings({ id }: { id: number }) {
     const t = useTranslations("Pages.settings");
     const query = usePage(isPageId(id) ? id : null);
 
-    if (!isPageId(id) || (query.isError && proxyErrorStatus(query.error) === 404)) {
-        return (
-            <EmptyState
-                icon={SearchX}
-                title={t("notFound")}
-                description={t("notFoundBody")}
-                action={
-                    <Button asChild variant="outline">
-                        <Link href={"/pages" as never}>{t("backToList")}</Link>
-                    </Button>
-                }
-            />
-        );
-    }
-    if (query.isError) {
-        return (
-            <EmptyState
-                icon={AlertTriangle}
-                title={t("loadFailed")}
-                action={
-                    <Button variant="outline" onClick={() => void query.refetch()}>
-                        <RefreshCw className="me-2 size-4" aria-hidden="true" />
-                        {t("retry")}
-                    </Button>
-                }
-            />
-        );
-    }
-    if (query.data === undefined) {
-        return (
-            <div className="flex flex-col gap-6" aria-busy="true">
-                <Skeleton className="h-10 w-72" />
-                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]">
-                    <Skeleton className="h-96" />
-                    <Skeleton className="h-64" />
-                </div>
-            </div>
-        );
-    }
-    return <PageSettingsForm page={query.data} />;
+    if (query.data !== undefined) return <PageSettingsForm key={query.data.id} page={query.data} />;
+    const notFound = !isPageId(id) || (query.isError && proxyErrorStatus(query.error) === 404);
+    if (!notFound && !query.isError) return <RecordPageSkeleton archetype="split" mainCards={3} asideCards={3} />;
+    return (
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/pages", label: t("backToList") }, sticky: false }}
+            main={
+                notFound ? (
+                    <RecordNotFound resource={t("resource")} backHref="/pages" backLabel={t("backToList")} />
+                ) : (
+                    <RecordLoadError onRetry={() => void query.refetch()} isRetrying={query.isRefetching} />
+                )
+            }
+        />
+    );
 }
 
 function PageSettingsForm({ page }: { page: AdminPage }) {
     const t = useTranslations("Pages.settings");
     const tp = useTranslations("Pages");
-    const tDnd = useTranslations("Pages.dnd");
     const locale = useLocale() as Locale;
     const router = useRouter();
-    const ids = { fa: useId(), en: useId() };
     const actions = usePageActions();
     const update = useUpdatePage(page.id);
     const references = usePageReferences(page.id);
@@ -130,418 +92,385 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
     }, [saved, form]);
 
     const values = useWatch({ control: form.control }) as PageSettingsValues;
-    const body = pageUpdateBody(saved, { ...saved, ...values });
-    const dirty = hasChanges(body);
-
     const [slugCheck, setSlugCheck] = useState<SlugState>({ kind: "unchanged" });
     const [errors, setErrors] = useState<Partial<Record<PageFormField, string>>>({});
     const [trashOpen, setTrashOpen] = useState<AdminPage | null>(null);
     const [deleteOpen, setDeleteOpen] = useState<AdminPage | null>(null);
 
     const trashed = page.deleted_at !== null;
-    const titleMissing = (values.titleFa ?? "").trim().length === 0;
-    const blocked = titleMissing || slugBlocksSave(slugCheck) || slugCheck.kind === "checking";
     const title = pageTitle(page.title, locale);
     const storeUrl = page.display_status === "published" ? actions.storeUrl(page.slug) : null;
+    const slugReason =
+        slugCheck.kind === "checking" ? t("slugChecking") : slugBlocksSave(slugCheck) ? t("slugBlocked") : undefined;
 
-    const save = useCallback(async () => {
-        if (!dirty || blocked || update.isPending) return;
-        try {
-            const next = await update.mutateAsync(body);
-            setErrors({});
-            form.reset(pageSettingsValues(next));
-            toast.add({
-                title: body.slug !== undefined ? t("savedRenamed") : t("saved"),
-                timeout: 3000,
-                data: { tone: "success" },
-            });
-        } catch (error) {
-            const fields = pageFieldErrors(error);
-            setErrors(fields);
-            const detail = proxyErrorMessage(error);
-            const heading = Object.keys(fields).length > 0 ? t("fixErrors") : t("saveFailed");
-            toast.add({
-                title: heading,
-                description: detail !== heading ? detail : undefined,
-                timeout: 5000,
-                data: { tone: "error" },
-            });
-        }
-    }, [dirty, blocked, update, body, form, t]);
-
-    const discard = () => {
-        form.reset(saved);
-        setErrors({});
-    };
+    const record = useRecordForm({
+        form,
+        fieldOrder: PAGE_FIELD_ORDER,
+        canSave: !trashed,
+        disabledReason: slugReason,
+        onSubmit: async (next) => {
+            const body = pageUpdateBody(saved, next);
+            if (!hasChanges(body)) {
+                form.reset(next);
+                return;
+            }
+            try {
+                const result = await update.mutateAsync(body);
+                setErrors({});
+                form.reset(pageSettingsValues(result));
+                toast.add({
+                    title: body.slug !== undefined ? t("savedRenamed") : t("saved"),
+                    timeout: 3000,
+                    data: { tone: "success" },
+                });
+            } catch (error) {
+                const fields = pageFieldErrors(error);
+                setErrors(fields);
+                const detail = proxyErrorMessage(error);
+                const heading = Object.keys(fields).length > 0 ? t("fixErrors") : t("saveFailed");
+                toast.add({
+                    title: heading,
+                    description: detail !== heading ? detail : undefined,
+                    timeout: 5000,
+                    data: { tone: "error" },
+                });
+            }
+        },
+    });
 
     const duplicate = async () => {
         const copy = await actions.duplicatePage(page.id);
         if (copy !== undefined) router.push(`/pages/${copy.id}` as never);
     };
 
-    const mainSections: SectionSpec[] = [
+    const overflow: RecordMenuItem[] = [
+        ...(storeUrl === null
+            ? []
+            : [
+                  {
+                      id: "view",
+                      label: tp("actions.viewOnStore"),
+                      icon: <ExternalLink aria-hidden="true" />,
+                      href: storeUrl,
+                      external: true,
+                  } satisfies RecordMenuItem,
+              ]),
         {
-            id: "general",
-            title: t("sections.general"),
-            isCollapsible: false,
-            body: (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="grid content-start gap-2">
-                        <Label htmlFor={ids.fa}>{t("titleFa")}</Label>
-                        <Input
-                            id={ids.fa}
-                            dir="rtl"
-                            lang="fa"
-                            maxLength={120}
-                            disabled={trashed}
-                            aria-invalid={titleMissing || errors.titleFa !== undefined || undefined}
-                            {...form.register("titleFa")}
-                            data-testid="page-title-fa"
-                        />
-                        {errors.titleFa !== undefined || titleMissing ? (
-                            <span role="alert" className="text-danger text-meta">
-                                {errors.titleFa ?? t("titleRequired")}
-                            </span>
-                        ) : null}
-                    </div>
-                    <div className="grid content-start gap-2">
-                        <Label htmlFor={ids.en}>
-                            {t("titleEn")} <span className="font-normal text-muted-foreground">{t("optional")}</span>
-                        </Label>
-                        <Input
-                            id={ids.en}
-                            dir="ltr"
-                            lang="en"
-                            maxLength={120}
-                            disabled={trashed}
-                            aria-invalid={errors.titleEn !== undefined || undefined}
-                            {...form.register("titleEn")}
-                            data-testid="page-title-en"
-                        />
-                        <span
-                            className={errors.titleEn !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}
-                        >
-                            {errors.titleEn ??
-                                (saved.titleEn !== "" && (values.titleEn ?? "").trim() === ""
-                                    ? t("titleEnRemoved")
-                                    : (values.titleEn ?? "").trim() !== ""
-                                      ? t("titleEnLiveHint")
-                                      : t("titleEnHint"))}
-                        </span>
-                    </div>
-                    <div className="flex flex-col gap-2 md:col-span-2">
-                        <Controller
-                            control={form.control}
-                            name="slug"
-                            render={({ field }) => (
-                                <SlugField
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    onStateChange={setSlugCheck}
-                                    pageId={page.id}
-                                    current={page.slug}
-                                    serverError={errors.slug}
-                                    disabled={trashed}
-                                />
-                            )}
-                        />
-                        {values.slug !== undefined &&
-                        values.slug.replace(/-+$/, "") !== page.slug &&
-                        page.published_at !== null ? (
-                            <p
-                                className="flex items-start gap-2 text-muted-foreground text-meta"
-                                data-testid="page-rename-notice"
-                            >
-                                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                                {t("renameNotice")}
-                            </p>
-                        ) : null}
-                        {page.old_slugs.length > 0 ? (
-                            <div className="flex flex-col gap-1">
-                                <span className="text-muted-foreground text-meta">{t("oldSlugs")}</span>
-                                <ul className="flex flex-wrap gap-1.5">
-                                    {page.old_slugs.map((slug) => (
-                                        <li key={slug}>
-                                            <bdi dir="ltr" className="rounded bg-muted px-1.5 py-0.5 text-meta">
-                                                {readablePagePath(slug)}
-                                            </bdi>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ) : null}
-                    </div>
-                </div>
-            ),
+            id: "duplicate",
+            label: tp("actions.duplicate"),
+            icon: <CopyPlus aria-hidden="true" />,
+            onSelect: () => void duplicate(),
         },
-        {
-            id: "seo",
-            title: t("sections.seo"),
-            body: <SeoSection disabled={trashed} errors={errors} />,
-        },
-        {
-            id: "social",
-            title: t("sections.social"),
-            defaultCollapsed: page.og_image === null,
-            body: (
-                <div className="flex flex-col gap-2">
-                    <Controller
-                        control={form.control}
-                        name="ogImage"
-                        render={({ field }) => (
-                            <MediaFieldPreview
-                                label={t("ogImage")}
-                                value={field.value}
-                                onChange={field.onChange}
-                                aspectRatio="1200 / 630"
-                                previewSize="large"
-                                fit="cover"
-                            />
-                        )}
-                    />
-                    <span className={errors.ogImage !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}>
-                        {errors.ogImage ?? t("ogImageHint")}
-                    </span>
-                </div>
-            ),
-        },
+        trashed
+            ? {
+                  id: "delete",
+                  label: tp("actions.deletePermanently"),
+                  icon: <Trash2 aria-hidden="true" />,
+                  tone: "danger",
+                  separatorBefore: true,
+                  onSelect: () => setDeleteOpen(page),
+              }
+            : {
+                  id: "trash",
+                  label: tp("actions.trash"),
+                  icon: <Trash2 aria-hidden="true" />,
+                  tone: "danger",
+                  separatorBefore: true,
+                  onSelect: () => setTrashOpen(page),
+              },
     ];
 
-    const sidebarSections: SectionSpec[] = [
-        {
-            id: "visibility",
-            title: t("sections.visibility"),
-            isDraggable: false,
-            body: <VisibilitySection page={page} references={references.data} composable={page.composable} />,
-        },
-        {
-            id: "linked",
-            title: t("sections.linkedFrom"),
-            body: references.isPending ? (
-                <Skeleton className="h-16" />
-            ) : references.data === undefined || references.data.length === 0 ? (
-                <p className="text-muted-foreground text-ui">{t("notLinked")}</p>
+    /**
+     * One primary (spec §4.5, the swap rule): «ویرایش در Composer» while the form is pristine, «ذخیره»
+     * once it has changes (the Composer button then steps back to an outline beside it).
+     */
+    const composerFirst = !record.dirty && !trashed && page.composable;
+    const composerButton = (
+        <Button
+            type="button"
+            size="sm"
+            variant={composerFirst ? "primary" : "outline"}
+            onClick={() => actions.editInComposer(page.id)}
+            data-testid="page-edit-in-composer"
+        >
+            <Palette aria-hidden="true" />
+            {tp("actions.editInComposer")}
+        </Button>
+    );
+
+    const meta = (
+        <>
+            {storeUrl !== null ? (
+                <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    <bdi dir="ltr">{readablePagePath(page.slug)}</bdi>
+                </a>
             ) : (
-                <PageReferenceList references={references.data} />
-            ),
-        },
-        {
-            id: "details",
-            title: t("sections.details"),
-            body: (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-ui">
-                    <dt className="text-muted-foreground">{t("detail.published")}</dt>
-                    <dd
-                        className="text-end"
-                        title={page.published_at === null ? undefined : formatDateTime(page.published_at, locale)}
-                    >
-                        {page.published_at === null ? t("detail.never") : formatDate(page.published_at, locale)}
-                    </dd>
-                    <dt className="text-muted-foreground">{t("detail.updated")}</dt>
-                    <dd className="text-end" title={formatDateTime(page.updated_at, locale)}>
-                        {formatDate(page.updated_at, locale)}
-                    </dd>
-                    {page.preset !== null ? (
-                        <>
-                            <dt className="text-muted-foreground">{t("detail.preset")}</dt>
-                            <dd className="text-end">{tp(`presetNames.${page.preset}`)}</dd>
-                        </>
-                    ) : null}
-                    <dt className="text-muted-foreground">{t("detail.limit")}</dt>
-                    <dd className="text-end tabular-nums">
-                        {t("detail.limitValue", {
-                            used: formatNumber(page.limits.used, locale),
-                            max: formatNumber(page.limits.max_pages, locale),
-                        })}
-                    </dd>
-                </dl>
-            ),
-        },
-    ];
+                <bdi dir="ltr">{readablePagePath(page.slug)}</bdi>
+            )}
+            {" · "}
+            <span title={formatDateTime(page.updated_at, locale)}>
+                {t("meta.updated", { when: formatRelativeTime(page.updated_at, locale) })}
+            </span>
+        </>
+    );
 
     return (
         <FormProvider {...form}>
-            <DetailPageShell
-                back={{ href: "/pages", label: t("backToList") }}
-                title={
-                    <span className="block truncate" title={title}>
-                        <bdi>{title}</bdi>
-                    </span>
-                }
-                badges={<PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />}
-                subtitle={
-                    dirty ? (
-                        t("unsaved")
+            <RecordPage
+                archetype="split"
+                form={record}
+                header={{
+                    title: <bdi>{title}</bdi>,
+                    back: { href: "/pages", label: t("backToList") },
+                    badges: <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />,
+                    subtitle: meta,
+                    overflow: <RecordOverflowMenu items={overflow} />,
+                    actions: trashed ? undefined : !composerFirst && page.composable ? (
+                        composerButton
                     ) : storeUrl !== null ? (
-                        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-meta hover:underline">
-                            <bdi dir="ltr">{readablePagePath(page.slug)}</bdi>
-                        </a>
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
+                                <ExternalLink aria-hidden="true" />
+                                {tp("actions.viewOnStore")}
+                            </a>
+                        </Button>
+                    ) : undefined,
+                    primaryAction: composerFirst ? (
+                        composerButton
                     ) : (
-                        <bdi dir="ltr" className="text-meta">
-                            {readablePagePath(page.slug)}
-                        </bdi>
-                    )
+                        <RecordSaveButton label={t("save")} data-testid="page-save" />
+                    ),
+                }}
+                banner={<SettingsBanner page={page} onRestore={() => void actions.restorePage(page.id)} />}
+                lead={
+                    <RecordCard title={t("sections.visibility")}>
+                        <VisibilitySection page={page} references={references.data} composable={page.composable} />
+                    </RecordCard>
                 }
-                headerActions={
-                    /**
-                     * Spec §4.5 order, inline-end last: overflow, secondary actions, then the one
-                     * primary — "Edit in Composer" while the form is pristine, Save once it has changes.
-                     */
-                    <div className="flex flex-wrap items-center gap-2">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={(props) => (
-                                    <Button {...props} type="button" variant="ghost" size="icon-sm" aria-label={t("more")}>
-                                        <MoreHorizontal aria-hidden="true" />
-                                    </Button>
+                main={
+                    <fieldset disabled={trashed} className="contents">
+                        <RecordCard title={t("sections.general")}>
+                            <GeneralFields
+                                page={page}
+                                savedTitleEn={saved.titleEn}
+                                values={values}
+                                errors={errors}
+                                onSlugState={setSlugCheck}
+                            />
+                        </RecordCard>
+                        <RecordCard title={t("sections.seo")} description={t("sections.seoHint")}>
+                            <SeoSection disabled={trashed} errors={errors} />
+                        </RecordCard>
+                        <RecordCard title={t("sections.social")} description={t("ogImageHint")}>
+                            <Controller
+                                control={form.control}
+                                name="ogImage"
+                                render={({ field }) => (
+                                    <MediaFieldPreview
+                                        label={t("ogImage")}
+                                        hideLabel
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        aspectRatio={field.value === null ? undefined : "1200 / 630"}
+                                        aspectClassName={field.value === null ? "h-40" : undefined}
+                                        previewSize="large"
+                                        fit="cover"
+                                        className="max-w-[26rem]"
+                                    />
                                 )}
                             />
-                            <DropdownMenuContent align="end" className="w-56">
-                                {storeUrl !== null ? (
-                                    <DropdownMenuItem
-                                        render={(props) => (
-                                            <a {...props} href={storeUrl} target="_blank" rel="noopener noreferrer">
-                                                <ExternalLink className="size-3.5" aria-hidden="true" />
-                                                {tp("actions.viewOnStore")}
-                                            </a>
-                                        )}
-                                    />
-                                ) : null}
-                                <DropdownMenuItem onClick={() => void duplicate()}>
-                                    <CopyPlus className="size-3.5" aria-hidden="true" />
-                                    {tp("actions.duplicate")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    onClick={() => {
-                                        resetSectionGridStorage(`${STORAGE_PREFIX}.main`);
-                                        resetSectionGridStorage(`${STORAGE_PREFIX}.sidebar`);
-                                    }}
-                                >
-                                    <RefreshCw className="size-3.5" aria-hidden="true" />
-                                    {t("resetLayout")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                {trashed ? (
-                                    <DropdownMenuItem variant="danger" onClick={() => setDeleteOpen(page)}>
-                                        <Trash2 className="size-3.5" aria-hidden="true" />
-                                        {tp("actions.deletePermanently")}
-                                    </DropdownMenuItem>
-                                ) : (
-                                    <DropdownMenuItem variant="danger" onClick={() => setTrashOpen(page)}>
-                                        <Trash2 className="size-3.5" aria-hidden="true" />
-                                        {tp("actions.trash")}
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        {trashed ? (
-                            <Button type="button" variant="outline" size="sm" onClick={() => void actions.restorePage(page.id)}>
-                                <ArchiveRestore aria-hidden="true" />
-                                {tp("actions.restore")}
-                            </Button>
-                        ) : null}
-                        {storeUrl !== null && !dirty ? (
-                            <Button variant="outline" size="sm" asChild>
-                                <a href={storeUrl} target="_blank" rel="noopener noreferrer" data-testid="page-view-on-store">
-                                    <ExternalLink aria-hidden="true" />
-                                    {tp("actions.viewOnStore")}
-                                </a>
-                            </Button>
-                        ) : null}
-                        {dirty ? (
-                            <Button type="button" variant="ghost" size="sm" onClick={discard} disabled={update.isPending}>
-                                {t("discard")}
-                            </Button>
-                        ) : null}
-                        {!trashed && page.composable ? (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant={dirty ? "outline" : "primary"}
-                                onClick={() => actions.editInComposer(page.id)}
-                                data-testid="page-edit-in-composer"
-                            >
-                                <Palette aria-hidden="true" />
-                                {tp("actions.editInComposer")}
-                            </Button>
-                        ) : null}
-                        {dirty ? (
-                            // oxlint-disable-next-line raayti/single-primary-action -- swaps with "Edit in Composer": Save only renders while the form is dirty, when that one turns outline
-                            <Button
-                                variant="primary"
-                                size="sm"
-                                type="button"
-                                isLoading={update.isPending}
-                                disabled={blocked}
-                                onClick={() => void save()}
-                                data-testid="page-save"
-                            >
-                                <Save aria-hidden="true" />
-                                {t("save")}
-                            </Button>
-                        ) : null}
-                    </div>
+                            {errors.ogImage !== undefined ? <p className="text-danger text-meta">{errors.ogImage}</p> : null}
+                        </RecordCard>
+                    </fieldset>
                 }
-                banner={<SettingsBanner page={page} />}
-                mainSections={mainSections}
-                sidebarSections={sidebarSections}
-                storageKeyPrefix={STORAGE_PREFIX}
-                labels={{ grabHandle: tDnd("grabHandle"), collapse: tDnd("collapse"), expand: tDnd("expand") }}
-            />
-            <OverlayTarget target={trashOpen} identity={(row) => row.id}>
-                {(row, { open }) => (
-                    <TrashPageDialog
-                        page={row}
-                        open={open}
-                        onOpenChange={(next) => !next && setTrashOpen(null)}
-                        onTrash={() => actions.trashPage(row.id)}
-                    />
-                )}
-            </OverlayTarget>
-            <OverlayTarget target={deleteOpen} identity={(row) => row.id}>
-                {(row, { open }) => (
-                    <DeletePageDialog
-                        page={row}
-                        open={open}
-                        onOpenChange={(next) => !next && setDeleteOpen(null)}
-                        onDelete={async () => {
-                            await actions.deletePage(row.id);
-                            router.push("/pages?status=trash" as never);
-                        }}
-                    />
-                )}
-            </OverlayTarget>
+                aside={
+                    <>
+                        <RecordCard title={t("sections.linkedFrom")}>
+                            {references.isPending ? (
+                                <Skeleton className="h-16" />
+                            ) : references.data === undefined || references.data.length === 0 ? (
+                                <p className="text-muted-foreground text-ui">{t("notLinked")}</p>
+                            ) : (
+                                <PageReferenceList references={references.data} />
+                            )}
+                        </RecordCard>
+                        <RecordCard title={t("sections.details")}>
+                            <KeyValueList>
+                                <KeyValue
+                                    label={t("detail.published")}
+                                    value={page.published_at === null ? t("detail.never") : formatDate(page.published_at, locale)}
+                                    title={page.published_at === null ? undefined : formatDateTime(page.published_at, locale)}
+                                />
+                                <KeyValue
+                                    label={t("detail.updated")}
+                                    value={formatDate(page.updated_at, locale)}
+                                    title={formatDateTime(page.updated_at, locale)}
+                                />
+                                {page.preset !== null ? (
+                                    <KeyValue label={t("detail.preset")} value={tp(`presetNames.${page.preset}`)} />
+                                ) : null}
+                                <KeyValue
+                                    label={t("detail.limit")}
+                                    value={
+                                        <span className="tabular-nums">
+                                            {t("detail.limitValue", {
+                                                used: formatNumber(page.limits.used, locale),
+                                                max: formatNumber(page.limits.max_pages, locale),
+                                            })}
+                                        </span>
+                                    }
+                                />
+                            </KeyValueList>
+                        </RecordCard>
+                    </>
+                }
+            >
+                <OverlayTarget target={trashOpen} identity={(row) => row.id}>
+                    {(row, { open }) => (
+                        <TrashPageDialog
+                            page={row}
+                            open={open}
+                            onOpenChange={(next) => !next && setTrashOpen(null)}
+                            onTrash={() => actions.trashPage(row.id)}
+                        />
+                    )}
+                </OverlayTarget>
+                <OverlayTarget target={deleteOpen} identity={(row) => row.id}>
+                    {(row, { open }) => (
+                        <DeletePageDialog
+                            page={row}
+                            open={open}
+                            onOpenChange={(next) => !next && setDeleteOpen(null)}
+                            onDelete={async () => {
+                                await actions.deletePage(row.id);
+                                await record.guard.leave(() => router.push("/pages?status=trash" as never));
+                            }}
+                        />
+                    )}
+                </OverlayTarget>
+            </RecordPage>
         </FormProvider>
     );
 }
 
-/** The trashed and cannot-be-designed notices above the cards. */
-function SettingsBanner({ page }: { page: AdminPage }) {
+/** «عنوان و نشانی»: the Persian title (required), the English title and the address. */
+function GeneralFields({
+    page,
+    savedTitleEn,
+    values,
+    errors,
+    onSlugState,
+}: {
+    page: AdminPage;
+    savedTitleEn: string;
+    values: PageSettingsValues;
+    errors: Partial<Record<PageFormField, string>>;
+    onSlugState: (state: SlugState) => void;
+}) {
+    const t = useTranslations("Pages.settings");
+    const form = useFormContext<PageSettingsValues>();
+    const titleError =
+        errors.titleFa ??
+        (typeof form.formState.errors.titleFa?.message === "string" ? form.formState.errors.titleFa.message : undefined);
+    const titleEnHint =
+        savedTitleEn !== "" && (values.titleEn ?? "").trim() === ""
+            ? t("titleEnRemoved")
+            : (values.titleEn ?? "").trim() !== ""
+              ? t("titleEnLiveHint")
+              : t("titleEnHint");
+    return (
+        <FieldGrid>
+            <Field label={t("titleFa")} htmlFor="page-title-fa" name="titleFa" required error={titleError}>
+                <Input
+                    id="page-title-fa"
+                    dir="rtl"
+                    lang="fa"
+                    maxLength={120}
+                    aria-invalid={titleError !== undefined || undefined}
+                    aria-describedby={fieldDescribedBy("page-title-fa", { error: titleError })}
+                    {...form.register("titleFa", { validate: (value) => (value.trim() === "" ? t("titleRequired") : true) })}
+                    data-testid="page-title-fa"
+                />
+            </Field>
+            <Field label={t("titleEn")} htmlFor="page-title-en" name="titleEn" error={errors.titleEn} hint={titleEnHint}>
+                <Input
+                    id="page-title-en"
+                    dir="ltr"
+                    lang="en"
+                    maxLength={120}
+                    aria-invalid={errors.titleEn !== undefined || undefined}
+                    aria-describedby={fieldDescribedBy("page-title-en", { error: errors.titleEn, hint: titleEnHint })}
+                    {...form.register("titleEn")}
+                    data-testid="page-title-en"
+                />
+            </Field>
+            <div className="col-span-full flex flex-col gap-2" data-field="slug">
+                <Controller
+                    control={form.control}
+                    name="slug"
+                    render={({ field }) => (
+                        <SlugField
+                            value={field.value}
+                            onChange={field.onChange}
+                            onStateChange={onSlugState}
+                            pageId={page.id}
+                            current={page.slug}
+                            serverError={errors.slug}
+                            disabled={page.deleted_at !== null}
+                        />
+                    )}
+                />
+                {values.slug !== undefined && values.slug.replace(/-+$/, "") !== page.slug && page.published_at !== null ? (
+                    <p className="flex items-start gap-2 text-muted-foreground text-meta" data-testid="page-rename-notice">
+                        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        {t("renameNotice")}
+                    </p>
+                ) : null}
+                {page.old_slugs.length > 0 ? (
+                    <div className="flex flex-col gap-1">
+                        <span className="text-muted-foreground text-meta">{t("oldSlugs")}</span>
+                        <ul className="flex flex-wrap gap-1.5">
+                            {page.old_slugs.map((slug) => (
+                                <li key={slug}>
+                                    <bdi dir="ltr" className="rounded bg-inset px-1.5 py-0.5 text-meta">
+                                        {readablePagePath(slug)}
+                                    </bdi>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+            </div>
+        </FieldGrid>
+    );
+}
+
+/** The trashed and cannot-be-designed notices under the header (one line each). */
+function SettingsBanner({ page, onRestore }: { page: AdminPage; onRestore: () => void }) {
     const t = useTranslations("Pages.settings");
     const tp = useTranslations("Pages");
     if (page.deleted_at !== null) {
         return (
-            <div
-                role="note"
-                className="flex items-start gap-3 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-ui"
+            <RecordBanner
+                tone="warning"
+                icon={Trash2}
+                action={
+                    <Button type="button" size="xs" onClick={onRestore}>
+                        <ArchiveRestore aria-hidden="true" />
+                        {tp("actions.restore")}
+                    </Button>
+                }
             >
-                <Trash2 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-                <span>{t("trashedBanner")}</span>
-            </div>
+                {t("trashedBanner")}
+            </RecordBanner>
         );
     }
     if (!page.composable) {
         return (
-            <div
-                role="note"
-                className="flex items-start gap-3 rounded-lg border border-info-border bg-info-subtle px-4 py-3 text-ui"
-            >
-                <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
-                <div className="flex flex-col gap-0.5">
-                    <span className="font-medium">{tp("notComposable.title")}</span>
-                    <span className="text-muted-foreground">{tp("notComposable.body")}</span>
-                </div>
-            </div>
+            <RecordBanner tone="info">
+                <span className="font-medium">{tp("notComposable.title")}</span>{" "}
+                <span className="text-muted-foreground">{tp("notComposable.body")}</span>
+            </RecordBanner>
         );
     }
     return null;

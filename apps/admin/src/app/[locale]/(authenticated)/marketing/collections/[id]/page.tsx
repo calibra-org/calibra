@@ -20,7 +20,7 @@ export default async function CollectionEditorRoute({ params }: PageProps) {
     setRequestLocale(locale);
     const numeric = Number(id);
     return (
-        <ClientMessages namespaces={["Marketing.collections.editor"]}>
+        <ClientMessages namespaces={["Marketing.collections"]}>
             <CollectionEditorPage id={id === "new" || !Number.isSafeInteger(numeric) ? null : numeric} />
         </ClientMessages>
     );

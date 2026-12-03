@@ -26,7 +26,7 @@ export default async function AttributeTermsPage({ params }: PageProps) {
     const attributeId = Number(id);
     if (!Number.isInteger(attributeId) || attributeId <= 0) notFound();
     return (
-        <ClientMessages namespaces={["AttributeTerms"]}>
+        <ClientMessages namespaces={["AttributeTerms", "Attributes"]}>
             <AttributeTermsView attributeId={attributeId} />
         </ClientMessages>
     );

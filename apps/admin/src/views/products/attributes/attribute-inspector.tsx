@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from "react";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -216,15 +217,19 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                     <p className="text-muted-foreground text-meta">{t("fields.slug.hint")}</p>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <Label htmlFor="attr-archives">{t("fields.hasArchives.label")}</Label>
-                            <p className="text-muted-foreground text-meta">{t("fields.hasArchives.hint")}</p>
-                        </div>
-                        <Switch id="attr-archives" checked={draft.hasArchives} onCheckedChange={handleHasArchivesChange} />
-                    </div>
-                </div>
+                <SettingRow
+                    htmlFor="attr-archives"
+                    label={t("fields.hasArchives.label")}
+                    hint={t("fields.hasArchives.hint")}
+                    control={
+                        <Switch
+                            id="attr-archives"
+                            checked={draft.hasArchives}
+                            onCheckedChange={handleHasArchivesChange}
+                            aria-describedby="attr-archives-hint"
+                        />
+                    }
+                />
 
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="attr-order-by">{t("fields.orderBy.label")}</Label>
