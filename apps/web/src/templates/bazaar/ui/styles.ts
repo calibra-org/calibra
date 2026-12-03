@@ -188,7 +188,8 @@ const SCROLLBAR_SIZE: Record<ScrollbarSize, Record<ScrollAreaOrientation, string
 export function scrollbarClasses(options: { orientation?: ScrollAreaOrientation; size?: ScrollbarSize } = {}): string {
     const { orientation = "vertical", size = "sm" } = options;
     return cn(
-        "z-[1] flex touch-none p-0.5 opacity-0 transition-opacity delay-500 duration-200 select-none",
+        /** Above anything sticky inside the viewport (group titles at `z-10`), which otherwise cut the thumb into pieces. */
+        "z-20 flex touch-none p-0.5 opacity-0 transition-opacity delay-500 duration-200 select-none",
         "data-hovering:opacity-100 data-hovering:delay-0 data-scrolling:opacity-100 data-scrolling:delay-0 data-scrolling:duration-75",
         orientation === "vertical" ? "justify-center" : "flex-col justify-center",
         SCROLLBAR_SIZE[size][orientation],
