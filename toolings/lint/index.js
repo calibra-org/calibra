@@ -21,6 +21,7 @@ import panelHeavyLazyBoundary from "./rules/panel-heavy-lazy-boundary.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
+import sheetsThroughRegistry from "./rules/sheets-through-registry.js";
 import singlePrimaryAction from "./rules/single-primary-action.js";
 import starColour from "./rules/star-colour.js";
 
@@ -79,6 +80,8 @@ import starColour from "./rules/star-colour.js";
  *   to a literal `lang`, no language-suffixed field name or label (`titleEn`, `t("descriptionFa")`).
  * - `no-raw-internal-path` — links come from the app's route table (`routes.<page>.generate(…)`), never
  *   a path string in an `href`, `router.push` / `replace`, `redirect` or `revalidatePath`.
+ * - `sheets-through-registry` — record and sub-task sheets are URL sheets declared with `defineSheet`
+ *   in the app's `#/lib/sheets`, never a sheet root opened from component state.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -108,6 +111,7 @@ const plugin = {
         "no-literal-colour": noLiteralColour,
         "borrowed-colour": borrowedColour,
         "no-raw-internal-path": noRawInternalPath,
+        "sheets-through-registry": sheetsThroughRegistry,
     },
 };
 
