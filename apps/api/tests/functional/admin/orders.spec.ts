@@ -1,6 +1,8 @@
+import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
+import { CouponFactory } from "#database/factories/coupon_factory";
 import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";
@@ -66,6 +68,95 @@ test.group("GET /api/v1/admin/orders/counts", (group) => {
         assert.equal(data.trashed, 1);
         assert.equal(data.completed, 0);
         assert.equal(data.refunded, 0);
+    });
+
+    test("counts only one customer's orders when scoped by customer_id", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const { customer } = await buyer();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const mine = await makeDraftOrder({
+            customerId: Number(customer.id),
+            productId: Number(product.id),
+            quantity: 1,
+            price: 1_000_000,
+        });
+        await makeDraftOrder({ customerId: Number(customer.id), productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await client.post(`/api/v1/admin/orders/${mine.id}/status`).loginAs(admin).json({ to_status: "pending" });
+
+        const res = await client
+            .get("/api/v1/admin/orders/counts")
+            .qs({ "filter[]": [`customer_id:eq:${customer.id}`, "status:eq:pending"] })
+            .loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const data = res.body().data as Record<string, number>;
+        assert.equal(data.all, 2, "the status filter is ignored; the customer scope is not");
+        assert.equal(data.pending, 1);
+        assert.equal(data.draft, 1);
+        assert.equal(data.trashed, 0);
+    });
+
+    test("scopes the list and the counts to the orders that used one coupon", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const coupon = await CouponFactory.apply("percent").create();
+        const other = await CouponFactory.apply("fixedCart").create();
+        const used = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        const usedTwice = await makeDraftOrder({
+            customerId: null,
+            productId: Number(product.id),
+            quantity: 1,
+            price: 1_000_000,
+        });
+        const otherOrder = await makeDraftOrder({
+            customerId: null,
+            productId: Number(product.id),
+            quantity: 1,
+            price: 1_000_000,
+        });
+        await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        const line = (orderId: number, couponId: number, code: string) => ({
+            order_id: orderId,
+            coupon_id: couponId,
+            code_snapshot: code,
+            discount: 1_000,
+            discount_tax: 0,
+        });
+        await db
+            .table("order_coupon_lines")
+            .multiInsert([
+                line(Number(used.id), Number(coupon.id), coupon.code),
+                line(Number(usedTwice.id), Number(coupon.id), coupon.code),
+                line(Number(usedTwice.id), Number(other.id), other.code),
+                line(Number(otherOrder.id), Number(other.id), other.code),
+            ]);
+
+        const scope = { "filter[]": [`coupon_id:in:${coupon.id}`] };
+        const list = await client.get("/api/v1/admin/orders").qs(scope).loginAs(admin);
+        list.assertStatus(200);
+        list.assertAgainstApiSpec();
+        const ids = (list.body().data as { id: number }[]).map((row) => Number(row.id)).sort((a, b) => a - b);
+        assert.deepEqual(
+            ids,
+            [Number(used.id), Number(usedTwice.id)].sort((a, b) => a - b),
+            "one row per order, no join fan-out",
+        );
+        assert.equal(list.body().meta.total, 2);
+
+        const counts = await client.get("/api/v1/admin/orders/counts").qs(scope).loginAs(admin);
+        counts.assertStatus(200);
+        counts.assertAgainstApiSpec();
+        assert.equal((counts.body().data as Record<string, number>).all, 2);
+    });
+
+    test("rejects a filter on a field the list does not declare", async ({ client }) => {
+        const admin = await adminUser();
+        const res = await client
+            .get("/api/v1/admin/orders/counts")
+            .qs({ "filter[]": ["secret:eq:1"] })
+            .loginAs(admin);
+        res.assertStatus(422);
     });
 
     test("requires admin role", async ({ client }) => {

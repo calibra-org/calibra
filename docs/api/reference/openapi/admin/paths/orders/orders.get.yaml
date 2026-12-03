@@ -7,7 +7,8 @@ description: >
 
     **Filterable fields** (with allowed operators per type):
         `id` (bigint), `order_number` (bigint), `status` (enum: draft, pending, on_hold,
-        processing, completed, cancelled, refunded, failed), `customer_id` (bigint),
+        processing, completed, cancelled, refunded, failed), `customer_id` (bigint), `coupon_id`
+        (bigint; matches an order when one of its coupon lines used that coupon),
         `created_via` (string), `payment_method_code_snapshot` (string), `billing_email`
         (string), `created_at` (datetime), `grand_total` (bigint), `date_paid_at` (datetime),
         `date_completed_at` (datetime).

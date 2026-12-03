@@ -5,7 +5,16 @@ description: >
     aggregate and a `trashed` bucket sourced from soft-deleted rows. Powers the admin Orders
     tab strip; the response is short-cached (10 s) so a heavy filter switch doesn't re-hit the
     DB.
+
+
+    Takes the list's `filter[]` / `filterOr[]` (same fields as the list), so a list scoped to one
+    customer (`filter[]=customer_id:eq:7`) or one coupon (`filter[]=coupon_id:in:3`) gets that
+    scope's counts. A `status` entry is ignored, since the buckets are the statuses.
 tags: [Admin / Orders]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
 
 responses:
     "200":
@@ -32,5 +41,7 @@ responses:
                                 trashed: { type: integer }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
     "403":
         $ref: "../../../common/components/responses/Forbidden.yaml"

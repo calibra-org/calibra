@@ -4,7 +4,7 @@ import { DateTime } from "luxon";
 import Product from "#models/product";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
-import { createAdmin, createProduct } from "./helpers.js";
+import { createAdmin, createCategory, createProduct } from "./helpers.js";
 
 /**
  * Coverage for the trash / restore / force-delete + counts + new index filter dimensions
@@ -102,6 +102,34 @@ test.group("Admin products — trash, restore, force-delete, counts", (group) =>
         assert.equal(data.draft, 1);
         assert.equal(data.trash, 1);
         assert.equal(data.any, 2);
+    });
+
+    test("GET /products/counts scoped to one category counts its products, trash included", async ({ client, assert }) => {
+        const inScope = await createProduct({ fa: { name: "در دسته" }, en: { name: "In" }, status: "publish" });
+        const trashedInScope = await createProduct({ fa: { name: "زبالهٔ دسته" }, en: { name: "Trashed in" } });
+        const trashedElsewhere = await createProduct({ fa: { name: "زبالهٔ دیگر" }, en: { name: "Trashed out" } });
+        await createProduct({ fa: { name: "بیرون" }, en: { name: "Out" }, status: "draft" });
+        const category = await createCategory({
+            fa: { name: "دسته" },
+            en: { name: "Category" },
+            products: [inScope, trashedInScope],
+        });
+        for (const product of [trashedInScope, trashedElsewhere]) {
+            product.deletedAt = DateTime.utc();
+            await product.save();
+        }
+
+        const res = await client
+            .get("/api/v1/admin/products/counts")
+            .qs({ category: String(category.id) })
+            .withGuard("api")
+            .loginAs(admin);
+        res.assertStatus(200);
+        const data = res.body().data;
+        assert.equal(data.any, 1);
+        assert.equal(data.publish, 1);
+        assert.equal(data.draft, 0);
+        assert.equal(data.trash, 1, "only the category's trashed product");
     });
 
     test("on_sale=1 honors the sale schedule window", async ({ client, assert }) => {

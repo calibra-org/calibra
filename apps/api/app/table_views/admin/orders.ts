@@ -24,6 +24,13 @@ export const adminOrdersView = createTableView({
             orderable: true,
         },
         customer_id: { type: "bigint", filterable: true, orderable: false },
+        /** An order matches when one of its coupon lines used the coupon (the coupon page's «سفارش‌ها»). */
+        coupon_id: {
+            type: "bigint",
+            filterable: true,
+            orderable: false,
+            through: { table: "order_coupon_lines", foreignKey: "order_id", column: "coupon_id" },
+        },
         created_via: { type: "string", filterable: true, orderable: false },
         payment_method_code_snapshot: { type: "string", filterable: true, orderable: false },
         billing_email: { type: "string", filterable: true, orderable: false },

@@ -3,7 +3,7 @@ import vine, { errors as vineErrors } from "@vinejs/vine";
 import type { SchemaTypes } from "@vinejs/vine/types";
 
 import { TABLE_VIEW_DEFAULT_LIMIT, TABLE_VIEW_MAX_LIMIT } from "./constants.js";
-import { buildFieldIndex, runTableView } from "./runtime.js";
+import { applyTableViewFilters, buildFieldIndex, runTableView } from "./runtime.js";
 import type { CompileStrictOptions, TableView, TableViewColumn, TableViewConfig } from "./types.js";
 import { filterRule, STRICT_KEYS_RULE_NAME, sortRule } from "./validators.js";
 
@@ -114,6 +114,10 @@ export function createTableView<Model extends LucidModel, const Columns extends 
         schema: schema as unknown as TableView<Model, Columns>["schema"],
         async run(builder, parsed, options) {
             return runTableView(config, fieldIndex, builder, parsed as never, options);
+        },
+        applyFilters(builder, parsed) {
+            applyTableViewFilters(config, fieldIndex, builder, parsed as never);
+            return builder;
         },
         compileStrict: (<Extras extends Record<string, SchemaTypes> = Record<string, never>>(
             options?: CompileStrictOptions<Extras>,
