@@ -2332,7 +2332,7 @@
                     "shipping": "Shipping only",
                     "none": "Exempt"
                 },
-                "standard": "Standard"
+                "standard": "No class (no tax)"
             },
             "waitlist": {
                 "title": "Waiting shoppers",
