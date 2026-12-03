@@ -128,7 +128,7 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, conte
             frame = 0;
             const offset = Math.abs(el.scrollLeft);
             const clientWidth = el.clientWidth;
-            if (!force && offset === lastOffset && clientWidth === lastWidth) return;
+            if (!force && offset === lastOffset && clientWidth === lastWidth && el.clientHeight === lastHeight) return;
             force = false;
             const maxScroll = el.scrollWidth - clientWidth;
             const hasStart = offset > 1;
@@ -919,10 +919,7 @@ export function DataTable<TData extends RowData>({
             <div
                 role="presentation"
                 data-empty={settledEmpty ? "" : undefined}
-                className={cn(
-                    "relative overflow-hidden rounded-lg border border-border bg-card",
-                    fillGrowClass,
-                )}
+                className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
                 onKeyDown={onTableKeyDown}
             >
                 <div ref={frameRef} data-slot="data-grid-frame" className={fillFrameClass}>
@@ -1081,13 +1078,17 @@ export function DataTable<TData extends RowData>({
                                                     </TableCell>
                                                 </TableRow>
                                             ) : visibleRows.length === 0 ? (
-                                                <TableRow>
+                                                /** Not a row anyone acts on: no hover tint (only its buttons are interactive). */
+                                                <TableRow className="hover:bg-transparent">
                                                     <TableCell
                                                         colSpan={table.getVisibleLeafColumns().length}
                                                         className="p-0 [&]:px-0 [&]:py-0"
                                                     >
                                                         <div
-                                                            className={VIEWPORT_CELL_CONTENT_CLASS}
+                                                            className={cn(
+                                                                VIEWPORT_CELL_CONTENT_CLASS,
+                                                                "fill-page:flex fill-page:min-h-[calc(var(--dt-viewport-height,0px)-2.5rem)] fill-page:flex-col fill-page:justify-center",
+                                                            )}
                                                             style={VIEWPORT_CELL_CONTENT_STYLE}
                                                         >
                                                             {/**
