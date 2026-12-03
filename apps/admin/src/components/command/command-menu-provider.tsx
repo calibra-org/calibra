@@ -63,6 +63,8 @@ export function CommandMenuProvider({ userId, children }: { userId: number | str
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.key ?? "").toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
                 return;
+            /** Something focused already took it (the rich-text editor's Mod+K is "link"). */
+            if (event.defaultPrevented) return;
             event.preventDefault();
             setMounted(true);
             setIsOpen((current) => {

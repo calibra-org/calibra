@@ -782,11 +782,22 @@ html:not([lang="fa"]) {
 /*  `is-editor-empty` + `data-placeholder`; painting the text is left to CSS.  */
 /*  `float: inline-start` keeps it on the reading-start edge in RTL and LTR.   */
 /* -------------------------------------------------------------------------- */
-.tiptap :where(p, h2, h3).is-editor-empty:first-child::before {
+.tiptap :where(p, h2, h3, h4).is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     color: hsl(var(--muted-foreground));
     float: inline-start;
     height: 0;
+    pointer-events: none;
+}
+
+/*  Cells of a table selection (prosemirror-tables' CellSelection) take the     */
+/*  selection tint; the cell's own text stays readable on top.                 */
+.tiptap .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: hsl(var(--selected));
+    opacity: 0.6;
     pointer-events: none;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { IconButton } from "#/components/ui/button";
@@ -67,6 +67,26 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
         return () => observer.disconnect();
     }, [sticky]);
 
+    /**
+     * Publish the header's height as `--record-header-height` on the record page, so whatever else
+     * sticks under it (the rich-text toolbar) sits flush below it instead of behind it. Measured,
+     * not a constant: the header compacts once stuck, wraps on phones and grows with the dirty note.
+     */
+    const bar = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const node = bar.current;
+        const host = node?.closest<HTMLElement>("[data-slot=record-page]") ?? null;
+        if (!sticky || node === null || host === null || typeof ResizeObserver === "undefined") return;
+        const publish = () => host.style.setProperty("--record-header-height", `${node.getBoundingClientRect().height}px`);
+        publish();
+        const observer = new ResizeObserver(publish);
+        observer.observe(node);
+        return () => {
+            observer.disconnect();
+            host.style.removeProperty("--record-header-height");
+        };
+    }, [sticky]);
+
     const dirty = form?.dirty === true;
     const hasActions = actions !== undefined;
 
@@ -74,6 +94,7 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
         <>
             <div ref={sentinel} aria-hidden="true" className="h-0" />
             <div
+                ref={bar}
                 data-slot="record-header"
                 data-stuck={stuck || undefined}
                 className={cn(
