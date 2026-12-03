@@ -818,7 +818,7 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 >
                     <FilePen className="size-4" aria-hidden="true" />
                 </IconButton>
-                {isFavorite ? <Star className="size-4 fill-warning text-warning" aria-label={t("columns.favorite")} /> : null}
+                {isFavorite ? <Star className="size-4 fill-warning-dot text-warning-dot" aria-label={t("columns.favorite")} /> : null}
             </div>
         </article>
     );
