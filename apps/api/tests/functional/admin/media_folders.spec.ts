@@ -165,16 +165,14 @@ test.group("/api/v1/admin/media folders", (group) => {
         const api = as(client, await createAdmin());
         const old = await file("old.webp", "image/webp", DateTime.fromISO("2026-01-10T10:00:00Z"));
         const banner = await file("banner.webp", "image/webp", DateTime.fromISO("2026-03-05T10:00:00Z"));
-        await admin()
-            .table("banners")
-            .insert({
-                tenant_id: TEST_TENANT_ID,
-                placement: "home_hero",
-                position: 0,
-                desktop_media_id: banner.id,
-                created_at: now(),
-                updated_at: now(),
-            });
+        await admin().table("banners").insert({
+            tenant_id: TEST_TENANT_ID,
+            placement: "home_hero",
+            position: 0,
+            desktop_media_id: banner.id,
+            created_at: now(),
+            updated_at: now(),
+        });
 
         const banners = await api.get("/api/v1/admin/media", { group: "banners" });
         banners.assertStatus(200);
