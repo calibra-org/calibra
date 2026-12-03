@@ -439,24 +439,31 @@ function PageTiles({ status, className }: { status: ComposerStatus | undefined; 
 
 const TILE_CLASS = cn(
     "group flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card text-start text-card-foreground outline-none",
-    "transition-colors duration-150 hover:border-border-strong hover:duration-0 motion-reduce:transition-none",
+    "transition-[border-color,box-shadow,transform] duration-150 ease-out motion-reduce:transition-none",
+    "hover:border-border-strong hover:ring-3 hover:ring-ring/15 active:scale-[0.99] motion-reduce:active:scale-100",
     "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
 );
 
 function TileBody({ tile, brand, trailing }: { tile: TileSpec; brand: string | null; trailing: ReactNode }) {
     return (
         <>
-            <span className="block border-border-subtle border-b bg-inset p-3 transition-colors duration-150 group-hover:bg-accent group-hover:duration-0">
-                <PageThumb kind={tile.kind} brand={brand} />
+            <span className="block overflow-hidden border-border-subtle border-b bg-inset p-3 transition-colors duration-150 group-hover:bg-accent">
+                <span className="block origin-center transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                    <PageThumb kind={tile.kind} brand={brand} />
+                </span>
             </span>
             <span className="flex flex-1 items-start gap-2 p-3">
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-medium text-ui">{tile.title}</span>
+                    <span className="truncate font-medium text-ui transition-colors duration-150 group-hover:text-link">
+                        {tile.title}
+                    </span>
                     <span className="truncate text-meta text-muted-foreground">
                         {tile.meta ?? <Skeleton className="mt-1 h-3 w-12" />}
                     </span>
                 </span>
-                <span className="mt-0.5 text-faint group-hover:text-muted-foreground">{trailing}</span>
+                <span className="mt-0.5 text-faint transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-link motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:group-hover:-translate-x-0.5">
+                    {trailing}
+                </span>
             </span>
         </>
     );
@@ -524,15 +531,20 @@ function RelatedCard({ wide, className }: { wide: boolean; className?: string })
                             href={href}
                             className="group flex items-start gap-3 rounded-md px-2 py-2 outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                         >
-                            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-inset">
-                                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-inset transition-colors duration-150 group-hover:bg-selected">
+                                <Icon
+                                    className="size-4 text-muted-foreground transition-colors duration-150 group-hover:text-link"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col">
-                                <span className="font-medium text-ui">{t(`${key}.label`)}</span>
+                                <span className="font-medium text-ui transition-colors duration-150 group-hover:text-link">
+                                    {t(`${key}.label`)}
+                                </span>
                                 <span className="text-meta text-muted-foreground">{t(`${key}.hint`)}</span>
                             </span>
                             <ArrowEnd
-                                className="mt-1.5 size-3.5 shrink-0 text-faint group-hover:text-muted-foreground"
+                                className="mt-1.5 size-3.5 shrink-0 text-faint transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-link motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:group-hover:-translate-x-0.5"
                                 aria-hidden="true"
                             />
                         </Link>
