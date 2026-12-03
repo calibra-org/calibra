@@ -122,7 +122,7 @@ describe("home defaults are today's home", () => {
 
     it("keeps today's titles, counts and looks", () => {
         const doc = fresh();
-        expect(find(doc, "d_deals_rail").settings).toMatchObject({ title: null, count: 16, countdown: true });
+        expect(find(doc, "d_deals_rail").settings).toMatchObject({ title: null, count: 16, countdown: true, personalize: true });
         expect(find(doc, "d_best_sellers").settings).toMatchObject({ title: null, count: 9 });
         expect(find(doc, "d_category_tiles").settings).toMatchObject({ count: 8, divider_before: "band" });
         expect(find(doc, "d_category_rails").settings).toMatchObject({ max_rails: 3, card: "boxed" });
@@ -155,6 +155,7 @@ describe("home settings validation (what the API enforces on every write)", () =
         ["an unknown strip style", (d) => (find(d, "d_promo_strip").settings.style = "neon"), "setting_invalid"],
         ["a tone the section does not offer", (d) => (find(d, "d_trust_strip").settings.tone = "accent"), "setting_invalid"],
         ["a toggle as a string", (d) => (find(d, "d_shortcuts").settings.account_links = "yes"), "setting_invalid"],
+        ["personal mode as a string", (d) => (find(d, "d_deals_rail").settings.personalize = "on"), "setting_invalid"],
         ["an unknown rating floor", (d) => (find(d, "d_top_rated").settings.min_rating = "5"), "setting_invalid"],
         ["HTML in a title", (d) => (find(d, "d_deals_rail").settings.title = { fa: "<img src=x onerror=1>" }), "text_html"],
         ["an overlong title", (d) => (find(d, "d_newest_rail").settings.title = { fa: "ت".repeat(61) }), "text_too_long"],

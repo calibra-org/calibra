@@ -299,6 +299,20 @@ export const DEALS_RAIL = home("deals_rail", {
         title(),
         count(4, 16, 16),
         { key: "countdown", kind: "toggle", label: field("countdown"), group: "content", default: true },
+        /**
+         * Personal mode ("Deals for you", `docs/recommendations.md` §3.4 W8, D12): for a shopper with
+         * enough browsing evidence the band re-ranks its own deals around what they viewed, under the
+         * platform's tested title. Default on; it reaches a shop only through the platform rollout and
+         * the shop's own settings switch, and the merchant's choice here always wins.
+         */
+        {
+            key: "personalize",
+            kind: "toggle",
+            label: field("personalize"),
+            help: field("personalize_help"),
+            group: "content",
+            default: true,
+        },
         ...dividerFields,
     ],
     hints: [preferTop(6, hint("deals_top"))],
