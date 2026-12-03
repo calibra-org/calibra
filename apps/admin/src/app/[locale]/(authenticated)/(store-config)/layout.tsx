@@ -1,3 +1,4 @@
+import { contentWidthProps } from "@raayti/panel-kit/content-width";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
@@ -20,8 +21,15 @@ export default async function StoreConfigLayout({ children, params }: LayoutProp
     setRequestLocale(locale);
     return (
         <ClientMessages namespaces={["Settings"]}>
-            {/** A list section (`<FillPage>`, e.g. Sent messages) hands the fill height through the grid (`fill-host:`). */}
-            <div className="grid w-full grid-cols-1 gap-5 xl:gap-8 xl:grid-cols-[13rem_minmax(0,1fr)] fill-host:min-h-0 fill-host:flex-1 fill-host:grid-rows-[auto_minmax(0,1fr)] xl:fill-host:grid-rows-[minmax(0,1fr)]">
+            {/**
+             * A list section (`<FillPage>`, e.g. Sent messages) hands the fill height through the grid (`fill-host:`).
+             * The settings surface keeps the document width on every section (`contentWidthProps`), so the rail
+             * doesn't move when a list section would otherwise widen the column to the list cap.
+             */}
+            <div
+                {...contentWidthProps("document")}
+                className="grid w-full grid-cols-1 gap-5 xl:gap-8 xl:grid-cols-[13rem_minmax(0,1fr)] fill-host:min-h-0 fill-host:flex-1 fill-host:grid-rows-[auto_minmax(0,1fr)] xl:fill-host:grid-rows-[minmax(0,1fr)]"
+            >
                 <aside className="min-w-0 xl:sticky xl:top-0 xl:self-start">
                     <SettingsNav />
                 </aside>

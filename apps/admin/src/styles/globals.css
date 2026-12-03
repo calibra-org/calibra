@@ -9,6 +9,9 @@
 @custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
 /** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
+/** The content column's width cap (`--content-max`), its opt-outs and the `bleed-*` chrome utilities behind panel-kit's `content-width`. */
+@import "../../../../packages/panel-kit/src/content-width/content-width.css";
+@import "../../../../packages/panel-kit/src/content-width/content-width-options.css";
 /** The table header cell's band, rule and column separators behind panel-kit's `TableHead`. */
 @import "../../../../packages/panel-kit/src/table-head.css";
 

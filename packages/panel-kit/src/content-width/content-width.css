@@ -1,0 +1,38 @@
+/*
+ * The content column — a maximum width for the operator panels' pages (see `./index.tsx`).
+ *
+ * The shell's scroll container (`<main data-content-shell>`) keeps the full width, so its scrollbar
+ * stays at the window edge and the canvas fills the rest; from `md` its inline padding is the 24px
+ * gutter or half of what the cap leaves, whichever is larger, so the page is centred in a column no
+ * wider than the cap. Below `md` the shell's own `px-4` applies; the cap can't bite there anyway. No
+ * wrapper element: the fill-page flex chain, sticky offsets and `min-h-full` pages see exactly the
+ * `<main>` they always did.
+ *
+ * Unlayered on purpose: it must beat the shell's `px-*` utility from `md` up. Kept this small because
+ * the console's CSS budget is tight; the opt-outs and the `bleed-*` chrome utilities live in
+ * `./content-width-options.css`, which only the admin imports today.
+ *
+ * Both operator panels import this file from their `globals.css`, right after `tailwindcss`.
+ * Keep the values in sync with `CONTENT_MAX` in `./index.tsx`.
+ */
+
+/* The cap for documents: dashboard, analytics, settings, record pages, design, templates. */
+:root {
+    --content-max: 96rem;
+}
+
+@media (min-width: 48rem) {
+    /* `50%` is half the containing block's width, which `<main>` fills. */
+    [data-content-shell] {
+        padding-inline: max(1.5rem, 50% - var(--content-cap, var(--content-max)) / 2);
+    }
+
+    /*
+     * A list page takes the wider list cap on its own: more columns fit, but a row still has to
+     * scan. A literal rather than a second token, to keep the console's CSS inside its budget; it
+     * matches `CONTENT_MAX.list` and the `list` opt-out (`content-width.test.ts` checks all three).
+     */
+    [data-content-shell]:has([data-fill-page]) {
+        --content-cap: 112rem;
+    }
+}

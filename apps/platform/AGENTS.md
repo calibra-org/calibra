@@ -58,3 +58,7 @@ A new integration adds its official logo to `packages/shared/src/provider-logos/
 ## List pages fill the viewport
 
 A list page renders `<Page fill>` (panel-kit `FillPage` underneath). On a screen at least `md` wide and 40rem tall the shell pins to one viewport (`fill-host:` on the frame and `<main>`), the `ListFrame` takes the height left under the header, tabs and filters, its table scrolls inside the panel under the sticky `.console-table` header, and the `Pager` below stays in view. Smaller screens scroll the page. A wrapper between the page and the `ListFrame` (a billing tab's root) carries `fillGrowClass`. Documents — the overview, shop detail, settings, infrastructure, invoice detail — stay plain `<Page>`. Rows keep one height (`.console-table tbody tr`); long text in a cell is one truncated line with a `title`. The shared rules live in `apps/admin/AGENTS.md` → "List pages fill the viewport".
+
+## Pages sit in a content column
+
+Like the admin, the console centres every page in a column of at most `--content-max` (96rem) for documents and 112rem for `<Page fill>` lists, through `contentShellProps` on `<main>` (panel-kit `content-width.css`; `<main>` keeps `px-4` for phones, and from `md` the column owns its inline padding). Below the cap nothing changes. A page opts out only with `contentWidthProps("document" | "list" | "full")`, and the first console page that does imports `content-width-options.css` in `globals.css` too (`content-width.test.ts` insists). The rules: `apps/admin/AGENTS.md` → "Pages sit in a content column".

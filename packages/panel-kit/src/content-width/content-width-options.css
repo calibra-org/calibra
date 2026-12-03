@@ -1,0 +1,43 @@
+/*
+ * The content column's opt-outs and edge-to-edge chrome (see `./content-width.css` and `./index.tsx`).
+ * Import it right after `./content-width.css`: the explicit widths must come after the fill-page
+ * rule so they win over it. The admin imports it; the console doesn't yet (no page there needs an
+ * opt-out, and its CSS budget is tight) — `content-width.test.ts` fails if a console page starts
+ * using `contentWidthProps` without it.
+ */
+
+@media (min-width: 48rem) {
+    [data-content-shell]:has([data-content-width="document"]) {
+        --content-cap: var(--content-max);
+    }
+
+    [data-content-shell]:has([data-content-width="list"]) {
+        --content-cap: 112rem;
+    }
+
+    [data-content-shell]:has([data-content-width="full"]) {
+        --content-cap: 100%;
+    }
+}
+
+/*
+ * Page chrome that spans the whole scroll container while its content stays in the column: the
+ * page-tabs rule, the analytics toolbar band, the import wizard's action bar. The paint runs out
+ * through a `border-image` outset, which is ink overflow — it never adds scrollable width — and the
+ * scroll container's `overflow-x: hidden` clips it at its own edges. Below the cap that is exactly
+ * where the old negative-margin bleeds stopped.
+ */
+
+/* A 1px `--color-border` rule along the element's block-end edge. */
+@utility bleed-rule {
+    border-bottom: 1px solid var(--color-border);
+    border-image: linear-gradient(var(--color-border), var(--color-border)) 0 0 1 0 / 0 0 1px 0 / 0 100vw;
+}
+
+/*
+ * The element's own background, painted across the scroll container. Set the colour with
+ * `--bleed-band` (and `--bleed-band-rule` for a 1px rule along the block-start edge).
+ */
+@utility bleed-band {
+    border-image: linear-gradient(var(--bleed-band-rule, var(--bleed-band)) 0 1px, var(--bleed-band) 1px) fill 0 / 0 / 0 100vw;
+}

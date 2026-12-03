@@ -1,3 +1,4 @@
+import { contentShellProps } from "@raayti/panel-kit/content-width";
 import { fillHostClass } from "@raayti/panel-kit/fill-page";
 import { PrimaryActionAudit } from "@raayti/panel-kit/primary-action-audit";
 import { setRequestLocale } from "next-intl/server";
@@ -81,6 +82,12 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                          * through `:has([data-fill-page])` (`fillHostClass`), so the page takes exactly the
                                          * height left under the banner and top bar and its table scrolls inside its card.
                                          *
+                                         * `<main>` is also the content column (`contentShellProps`, panel-kit `content-width`):
+                                         * it stays full width, so its scrollbar keeps to the window edge. Below `md` its
+                                         * inline padding is `px-4`; from `md` the column's rule takes over (it beats any
+                                         * `md:px-*`): the 24px gutter, growing on a very wide screen so the page is centred
+                                         * under `--content-max` (112rem for a fill page).
+                                         *
                                          * The shell and `<main>` are both `relative`. An absolutely positioned element
                                          * with no positioned ancestor (a `sr-only` label, a hidden input) is placed
                                          * against the page, not against `<main>`, so `<main>`'s overflow never clips it:
@@ -101,7 +108,8 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                                         shop={shop}
                                                     />
                                                     <main
-                                                        className={`relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:px-6 md:py-5 ${fillHostClass}`}
+                                                        {...contentShellProps}
+                                                        className={`relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:py-5 ${fillHostClass}`}
                                                     >
                                                         {children}
                                                         <MainScrollReset />

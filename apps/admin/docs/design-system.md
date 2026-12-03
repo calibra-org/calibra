@@ -438,8 +438,9 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 | View shop / Customize shop | **ghost `sm`** with a 16px icon and label; icon-only below `lg`. **Never primary.** |
 | Bell | ghost `icon-sm` with a 6px `bg-primary` unread dot. The number goes in the popover header, not as a "+۹۰" badge. |
 | Avatar | `size-6` |
-| Main | `px-6 py-5` (md and up), `px-4 py-4` (mobile), on `bg-background`. |
-| Page width | Lists and workbenches are full width. Settings and form pages are capped at `max-w-[72rem]` and start-aligned, not centred. The one exception is the profile page, which joins the settings layout. Detail (record) pages follow [`detail-pages.md`](detail-pages.md) §1.2 instead: split pages are `max-w-[80rem]`, single-column pages are `max-w-[48rem]`, and both are centred. |
+| Main | `px-6 py-5` (md and up), `px-4 py-4` (mobile), on `bg-background`. From `md` the inline padding comes from the content column (panel-kit `content-width`), not a `md:px-*` class: it grows past the 24px gutter on a very wide screen to centre the page. |
+| Content column | Pages are centred in a column of at most `--content-max` (96rem / 1536px) for documents and 112rem / 1792px for list pages (`FillPage`); the canvas fills the rest, and nothing changes below the cap. A page opts out with `contentWidthProps("document" \| "list" \| "full")`. Page-tabs rules and sticky bands span the whole of `<main>` (`bleed-rule`, `bleed-band`) while their content stays in the column. See `apps/admin/AGENTS.md` → "Pages sit in a content column". |
+| Page width | Lists and workbenches fill the content column. Settings and form pages are capped at `max-w-[72rem]` and start-aligned, not centred. The one exception is the profile page, which joins the settings layout. Detail (record) pages follow [`detail-pages.md`](detail-pages.md) §1.2 instead: split pages are `max-w-[80rem]`, single-column pages are `max-w-[48rem]`, and both are centred. |
 
 ### 4.5 Page header (one component: `PageHeader`)
 
