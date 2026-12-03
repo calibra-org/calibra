@@ -5,6 +5,7 @@ import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import PaymentGateway from "#models/payment_gateway";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
 import { ensureRegisteredGatewayRows } from "#services/payments/gateway_catalog";
+import { paymentUrls } from "#services/payments/payment_urls";
 import { adminPaymentGatewaysView } from "#table_views/admin/payment_gateways";
 import PaymentGatewayTransformer, {
     isSecretSetting,
@@ -30,14 +31,14 @@ export default class AdminPaymentGatewaysController {
         const query = PaymentGateway.query().whereIn("code", paymentAdapterRegistry.codes());
         const { data: rows, meta } = await adminPaymentGatewaysView.run<PaymentGateway>(query, parsed);
         return {
-            data: rows.map((row) => new PaymentGatewayTransformer(row).forAdmin()),
+            data: await Promise.all(rows.map((row) => withCallbackUrl(row))),
             meta,
         };
     }
 
     async show(ctx: HttpContext) {
         const gateway = await this.findOrFail(ctx.params.id);
-        return { data: new PaymentGatewayTransformer(gateway).forAdmin() };
+        return { data: await withCallbackUrl(gateway) };
     }
 
     async update(ctx: HttpContext) {
@@ -64,7 +65,7 @@ export default class AdminPaymentGatewaysController {
             gateway.supports = { ...existing, ...payload.supports };
         }
         await gateway.save();
-        return { data: new PaymentGatewayTransformer(gateway).forAdmin() };
+        return { data: await withCallbackUrl(gateway) };
     }
 
     private async findOrFail(id: unknown): Promise<PaymentGateway> {
@@ -91,4 +92,15 @@ function dropMaskEchoes(code: string, settings: Record<string, unknown>): Record
         kept[key] = value;
     }
     return kept;
+}
+
+/**
+ * The admin shape plus `callback_url`: the address the PSP calls back for this gateway, which the
+ * owner pastes into the provider's panel. Resolved per tenant like the engine does it.
+ */
+async function withCallbackUrl(gateway: PaymentGateway) {
+    return {
+        ...new PaymentGatewayTransformer(gateway).forAdmin(),
+        callback_url: await paymentUrls.callbackUrl(gateway.code),
+    };
 }

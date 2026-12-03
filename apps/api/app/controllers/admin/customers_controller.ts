@@ -11,6 +11,7 @@ import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#servic
 import phoneService from "#services/phone_service";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomersViewQuery, adminCustomersView } from "#table_views/admin/customers";
+import CustomerAddressTransformer from "#transformers/customer_address_transformer";
 import CustomerDownloadTransformer from "#transformers/customer_download_transformer";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
@@ -286,6 +287,7 @@ export default class AdminCustomersController {
         const customer = await this.findOrFail(ctx.params.id);
         await customer.load("tags");
         await customer.load("marketingPref");
+        await customer.load("addresses", (query) => query.orderBy("is_default", "desc").orderBy("id", "asc"));
         const stats = await forSingleCustomer(Number(customer.id));
         const transformer = new CustomerTransformer(customer);
         /**
@@ -300,6 +302,10 @@ export default class AdminCustomersController {
                 ...transformer.withProfileExtensions(),
                 user: customer.user ? new UserTransformer(customer.user).forAdmin() : null,
                 tags: customer.tags?.map((t) => t.name) ?? [],
+                /** The same tags with their ids, so the record page can detach one without a lookup. */
+                tag_items: customer.tags?.map((t) => ({ id: Number(t.id), name: t.name })) ?? [],
+                /** Every saved address, the default first: the record page lists them. */
+                addresses: customer.addresses.map((address) => new CustomerAddressTransformer(address).toObject()),
                 stats: {
                     lifetime_order_count: stats.lifetimeOrderCount,
                     lifetime_spend_minor: stats.lifetimeSpendMinor,

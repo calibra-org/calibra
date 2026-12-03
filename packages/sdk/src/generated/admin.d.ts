@@ -6976,11 +6976,17 @@ export interface components {
                 order_line_item_id: number;
                 name: string | null;
                 sku: string | null;
+                /** @description The variation's terms («مشکی / ۱۲۸GB») from the order line's snapshot; null for simple products and older lines. */
+                variant_label?: string | null;
                 quantity: number;
                 image_url: string | null;
                 refund_estimate: number;
             }[];
             refund_id: number | null;
+            /** @description The linked order's grand total (minor units). */
+            order_total_minor?: number | null;
+            /** @description The linked order's status. */
+            order_status?: string | null;
             customer: {
                 id: number;
                 name: string;
@@ -6988,6 +6994,7 @@ export interface components {
             } | null;
             decided_by: {
                 id: number;
+                /** @description The admin's display name; never their email (null when they have no name). */
                 name: string | null;
             } | null;
             /** Format: date-time */
@@ -8108,6 +8115,58 @@ export interface components {
             deleted_at?: string | null;
         };
         /**
+         * CustomerAddress
+         * @description Customer-owned postal address as returned by `GET/POST/PATCH /account/addresses`. Country is stored as ISO-3166-1 alpha-2 (uppercase). Phone is normalised server-side per `country`. The `attributes` map is a free-form key-value bag for country-scoped extras (e.g. Iranian extras live separately on the customer profile and are not echoed here).
+         */
+        CustomerAddress: {
+            /** @description BIGINT id serialised as a string (Lucid default for safety above 2^53). */
+            id: string;
+            /** @enum {string} */
+            kind: "billing" | "shipping" | "both";
+            /**
+             * @description The card's label chip; `label` holds the free-text name for `other`.
+             * @enum {string|null}
+             */
+            label_kind?: "home" | "work" | "other" | null;
+            label?: string | null;
+            first_name: string;
+            last_name: string;
+            company?: string | null;
+            address_line_1: string;
+            address_line_2?: string | null;
+            city: string;
+            /** @description City region (child of `region_id`) from `GET /storefront/regions/{id}/cities`. */
+            city_id?: number | null;
+            region_id?: number | null;
+            region_text?: string | null;
+            postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
+            /** @description ISO-3166-1 alpha-2 country code (uppercase). */
+            country: string;
+            /** @description Recipient phone (E.164). */
+            phone?: string | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            latitude?: number | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            longitude?: number | null;
+            is_default: boolean;
+            /**
+             * Format: date-time
+             * @description When checkout last shipped to this address.
+             */
+            last_used_at?: string | null;
+            attributes?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
          * AdminCustomer
          * @description Admin customer envelope — matches the controller's `CustomerTransformer.toObject()` spread with `user: UserTransformer.forAdmin()` (or `user: null` when the customer is guest-only). The detail variant additionally folds in `profile_extensions` for IR fiscal identifiers; the list variant omits `profile_extensions`. Refer to `CustomerBase` for the base customer columns and `UserAdmin` for the user audit shape.
          */
@@ -8115,6 +8174,13 @@ export interface components {
             user?: null | components["schemas"]["UserAdmin"];
             /** @description Free-text tag names attached via `customer_tag_pivot`. Empty array when no tags assigned. */
             tags?: string[];
+            /** @description The attached tags with their ids (detail endpoint only), so a client can detach one. */
+            tag_items?: {
+                id: number;
+                name: string;
+            }[];
+            /** @description Every saved address, the default first (detail endpoint only). */
+            addresses?: components["schemas"]["CustomerAddress"][];
             addresses_count?: number | null;
             notes_count?: number | null;
             /** @description Count of orders in counted statuses (pending/on_hold/processing/completed/refunded). Drafts and cancelled/failed do not contribute. */
@@ -8346,6 +8412,11 @@ export interface components {
             /** @description Stable adapter code (e.g. `bank_transfer`, `zarinpal`). */
             code: string;
             enabled: boolean;
+            /**
+             * Format: uri
+             * @description The address the PSP calls back for this gateway (tenant-scoped); the owner pastes it into the provider's panel.
+             */
+            callback_url?: string;
             ordering: number;
             /** @description Adapter-reported capability flags (`refunds`, `partial_refunds`, …). */
             supports: {
@@ -8454,6 +8525,8 @@ export interface components {
         AdminPaymentAttempt: {
             id: number;
             order_id: number;
+            /** @description The order's human number on the list endpoint; null on the detail endpoint. */
+            order_number?: number | null;
             gateway_id: number;
             gateway_code?: string | null;
             /** @enum {string} */

@@ -58,6 +58,8 @@ export function toAdminPaymentGateway(g: SdkAdminPaymentGateway): AdminPaymentGa
         devOnly: Boolean(provider?.dev_only),
         settingsSchema: (provider?.settings_schema ?? []) as PaymentSettingField[],
         settings,
+        callbackUrl: typeof g.callback_url === "string" && g.callback_url !== "" ? g.callback_url : null,
+        offline: provider === null || provider.kind === "offline",
     };
 }
 
@@ -156,6 +158,25 @@ export function useOrderPaymentAttempts(orderId: number) {
             }),
         select: (res) => res.data ?? [],
         enabled: orderId > 0,
+        staleTime: 0,
+    });
+}
+
+/**
+ * The newest payment attempts made through one gateway (the gateway page's «تراکنش‌های اخیر»), each
+ * with its order's number. Refetched on focus like every payment truth.
+ */
+export function useGatewayPaymentAttempts(code: string, limit = 10) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: ["admin", "payment-attempts", "gateway", code, limit, { locale }] as const,
+        queryFn: ({ signal }) =>
+            apiGet<{ data: OrderPaymentAttempt[] }>(
+                `payment-attempts?filter[]=gateway_code_snapshot:eq:${encodeURIComponent(code)}&sort[]=id:desc&limit=${limit}`,
+                { locale, signal },
+            ),
+        select: (res) => res.data ?? [],
+        enabled: code !== "",
         staleTime: 0,
     });
 }

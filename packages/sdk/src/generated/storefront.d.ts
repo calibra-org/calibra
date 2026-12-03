@@ -6277,6 +6277,8 @@ export interface components {
                 order_line_item_id: number;
                 name: string | null;
                 sku: string | null;
+                /** @description The variation's terms from the order line's snapshot; null for simple products and older lines. */
+                variant_label?: string | null;
                 quantity: number;
                 image_url: string | null;
                 refund_estimate: number;
