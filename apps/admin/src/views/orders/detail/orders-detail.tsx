@@ -487,7 +487,7 @@ function PrimaryAction({ action, label, onClick }: { action: OrderActionId; labe
     );
 }
 
-/** «چاپ» as an outline menu: the invoice (⌘P) and the packing slip (⌘⇧P), each in a new tab. */
+/** «چاپ» as an outline menu: the invoice (Mod+P) and the packing slip (Mod+Shift+P), each in a new tab. */
 function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string }) {
     return (
         <DropdownMenu>
@@ -500,7 +500,7 @@ function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string })
                     </Button>
                 )}
             />
-            <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuContent align="end" className="w-max min-w-52">
                 {items.map((item, index) => (
                     <DropdownMenuItem
                         key={item.id}
@@ -511,8 +511,8 @@ function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string })
                         )}
                     >
                         {item.icon}
-                        <span className="min-w-0 flex-1">{item.label}</span>
-                        <DropdownMenuShortcut>{index === 0 ? "⌘P" : "⌘⇧P"}</DropdownMenuShortcut>
+                        <span className="min-w-0 flex-1 whitespace-nowrap">{item.label}</span>
+                        <DropdownMenuShortcut keys={index === 0 ? "Mod+P" : "Mod+Shift+P"} />
                     </DropdownMenuItem>
                 ))}
             </DropdownMenuContent>

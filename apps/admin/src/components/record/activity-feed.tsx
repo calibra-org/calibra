@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "rea
 
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
+import { Kbd } from "#/components/ui/kbd";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
@@ -142,9 +143,7 @@ export function ActivityComposer({ segments, label, placeholder, onSubmit, focus
                     <span />
                 )}
                 <div className="flex items-center gap-2">
-                    <span className="hidden text-faint text-micro sm:inline" dir="ltr">
-                        ⌘↵
-                    </span>
+                    <Kbd keys="Mod+Enter" size="sm" className="hidden sm:inline-flex" />
                     <Button type="button" size="sm" onClick={() => void submit()} isLoading={busy} disabled={text.trim() === ""}>
                         {t("submit")}
                     </Button>

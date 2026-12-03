@@ -39,6 +39,7 @@ import {
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Kbd } from "#/components/ui/kbd";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
 import {
@@ -408,7 +409,7 @@ export function LinkPickerPanel({
             </div>
 
             <p className="hidden items-center gap-3 border-border border-t px-3 py-1.5 text-[0.6875rem] text-muted-foreground pointer-fine:flex">
-                <KeyHint keys="↑↓" label={t("hint.move")} />
+                <KeyHint keys="Up+Down" label={t("hint.move")} />
                 <KeyHint keys="↵" label={t("hint.pick")} />
                 <KeyHint keys="Tab" label={t("hint.filter")} />
                 <KeyHint keys="Esc" label={t("hint.close")} />
@@ -422,10 +423,8 @@ export function LinkPickerPanel({
 
 function KeyHint({ keys, label }: { keys: string; label: string }) {
     return (
-        <span className="flex items-center gap-1">
-            <kbd dir="ltr" className="rounded border border-border bg-muted px-1 font-sans">
-                {keys}
-            </kbd>
+        <span className="flex items-center gap-1.5">
+            <Kbd keys={keys} size="sm" />
             {label}
         </span>
     );

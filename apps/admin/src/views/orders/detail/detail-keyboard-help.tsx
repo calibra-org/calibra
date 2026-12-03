@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { DialogBody, DialogContent, DialogHeader, DialogRoot, DialogTitle } from "#/components/ui/dialog";
+import { KbdAlternatives } from "#/components/ui/kbd";
 
 interface DetailKeyboardHelpProps {
     open: boolean;
@@ -18,10 +19,10 @@ export function DetailKeyboardHelp({ open, onOpenChange }: DetailKeyboardHelpPro
     const t = useTranslations("Orders.record.keyboard");
     const rows: { keys: string[]; label: string }[] = [
         { keys: ["N"], label: t("focusNote") },
-        { keys: ["⌘P", "Ctrl+P"], label: t("printInvoice") },
-        { keys: ["⌘⇧P", "Ctrl+Shift+P"], label: t("printPacking") },
-        { keys: ["⌘S", "Ctrl+S"], label: t("saveItems") },
-        { keys: ["⌘↵", "Ctrl+Enter"], label: t("submitNote") },
+        { keys: ["Mod+P"], label: t("printInvoice") },
+        { keys: ["Mod+Shift+P"], label: t("printPacking") },
+        { keys: ["Mod+S"], label: t("saveItems") },
+        { keys: ["Mod+Enter"], label: t("submitNote") },
         { keys: ["?"], label: t("openHelp") },
     ];
     return (
@@ -33,17 +34,10 @@ export function DetailKeyboardHelp({ open, onOpenChange }: DetailKeyboardHelpPro
                 <DialogBody>
                     <dl className="flex flex-col divide-y divide-border-subtle">
                         {rows.map((row) => (
-                            <div key={row.label} className="flex items-center justify-between gap-3 py-2 text-ui">
+                            <div key={row.label} className="flex min-h-10 items-center justify-between gap-3 py-1.5 text-ui">
                                 <dt>{row.label}</dt>
-                                <dd className="flex items-center gap-1" dir="ltr">
-                                    {row.keys.map((key) => (
-                                        <kbd
-                                            key={key}
-                                            className="rounded border border-border bg-inset px-1.5 py-0.5 font-mono text-micro"
-                                        >
-                                            {key}
-                                        </kbd>
-                                    ))}
+                                <dd>
+                                    <KbdAlternatives options={row.keys} />
                                 </dd>
                             </div>
                         ))}

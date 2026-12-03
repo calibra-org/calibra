@@ -484,7 +484,7 @@ export function ProductsList() {
             {
                 title: shortcutT("selection"),
                 items: [
-                    { label: shortcutT("selectAll"), keys: ["Shift", "A"] },
+                    { label: shortcutT("selectAll"), keys: ["Shift+A"] },
                     { label: shortcutT("trash"), keys: ["Del"] },
                     { label: shortcutT("clearSelection"), keys: ["Esc"] },
                 ],

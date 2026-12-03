@@ -129,7 +129,7 @@ export interface RecordMenuItem {
     tone?: "danger";
     /** Draw a separator above this row. */
     separatorBefore?: boolean;
-    /** A shortcut hint at the inline end («⌘P»). */
+    /** A shortcut hint at the inline end, in the `Kbd` grammar (`"Mod+P"`, `"?"`). */
     shortcut?: string;
 }
 
@@ -153,7 +153,7 @@ export function RecordOverflowMenu({
             <>
                 {item.icon}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {item.shortcut !== undefined && <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut>}
+                {item.shortcut !== undefined && <DropdownMenuShortcut keys={item.shortcut} />}
             </>
         );
         return (

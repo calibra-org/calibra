@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#/components/ui/dialog";
+import { KbdAlternatives } from "#/components/ui/kbd";
 
 interface KeyboardHelpDialogProps {
     open: boolean;
@@ -21,10 +22,10 @@ export function KeyboardHelpDialog({ open, onOpenChange }: KeyboardHelpDialogPro
         {
             title: t("section.rows"),
             rows: [
-                { keys: ["j", "↓"], label: t("nextRow") },
-                { keys: ["k", "↑"], label: t("prevRow") },
-                { keys: ["x"], label: t("toggleSelect") },
-                { keys: ["e"], label: t("openPreview") },
+                { keys: ["J", "Down"], label: t("nextRow") },
+                { keys: ["K", "Up"], label: t("prevRow") },
+                { keys: ["X"], label: t("toggleSelect") },
+                { keys: ["E"], label: t("openPreview") },
                 { keys: ["Enter"], label: t("openDetail") },
             ],
         },
@@ -32,14 +33,14 @@ export function KeyboardHelpDialog({ open, onOpenChange }: KeyboardHelpDialogPro
             title: t("section.page"),
             rows: [
                 { keys: ["/"], label: t("focusSearch") },
-                { keys: ["n"], label: t("newOrder") },
+                { keys: ["N"], label: t("newOrder") },
                 { keys: ["?"], label: t("openHelp") },
             ],
         },
         {
             title: t("section.preview"),
             rows: [
-                { keys: ["←", "→"], label: t("navigatePreview") },
+                { keys: ["Left", "Right"], label: t("navigatePreview") },
                 { keys: ["Esc"], label: t("closePreview") },
             ],
         },
@@ -56,19 +57,15 @@ export function KeyboardHelpDialog({ open, onOpenChange }: KeyboardHelpDialogPro
                     {sections.map((section) => (
                         <section key={section.title} className="flex flex-col gap-2">
                             <h3 className="text-muted-foreground text-meta">{section.title}</h3>
-                            <dl className="flex flex-col gap-1.5">
+                            <dl className="flex flex-col divide-y divide-border-subtle">
                                 {section.rows.map((row) => (
-                                    <div key={row.label} className="flex items-center justify-between gap-3 text-ui">
+                                    <div
+                                        key={row.label}
+                                        className="flex min-h-10 items-center justify-between gap-3 py-1.5 text-ui"
+                                    >
                                         <dt>{row.label}</dt>
-                                        <dd className="flex items-center gap-1">
-                                            {row.keys.map((key) => (
-                                                <kbd
-                                                    key={key}
-                                                    className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-micro"
-                                                >
-                                                    {key}
-                                                </kbd>
-                                            ))}
+                                        <dd>
+                                            <KbdAlternatives options={row.keys} />
                                         </dd>
                                     </div>
                                 ))}
