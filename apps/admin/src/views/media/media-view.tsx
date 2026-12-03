@@ -30,7 +30,16 @@ import { MediaDetailsModal } from "./media-details-modal";
 import { MediaGrid } from "./media-grid";
 import { MediaList } from "./media-list";
 import { MediaToolbar } from "./media-toolbar";
-import { useBulkDeleteMedia, useDeleteMedia, useMedia, useMediaInfiniteList, useMediaMonths, useUpdateMedia } from "./queries";
+import {
+    useBulkDeleteMedia,
+    useDeleteMedia,
+    useMedia,
+    useMediaInfiniteList,
+    useMediaMonths,
+    useMediaReferences,
+    useUpdateMedia,
+} from "./queries";
+import { groupReferences, type MediaUsage } from "./references";
 import { buildMonthOptions, classifyMediaType, type MediaTypeFilter, type MediaViewMode } from "./types";
 import { UploadDropzone } from "./upload-dropzone";
 
@@ -393,6 +402,8 @@ export function MediaView({ openId }: MediaViewProps) {
                         open={open}
                         row={activeRow}
                         locale={locale}
+                        position={activeIndex >= 0 ? activeIndex + 1 : null}
+                        total={total}
                         canPrev={canPrev}
                         canNext={canNext}
                         saving={updateMutation.isPending}
@@ -408,9 +419,10 @@ export function MediaView({ openId }: MediaViewProps) {
 
             <UploadDropzone open={uploadOpen} onClose={() => setUploadOpen(false)} onUploaded={() => undefined} />
 
-            <OverlayTarget target={pendingDeleteRow}>
-                {(_row, { open }) => (
+            <OverlayTarget target={pendingDeleteRow} identity={(row) => row.id}>
+                {(row, { open }) => (
                     <DeleteOneDialog
+                        row={row}
                         open={open}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteRow(null)}
@@ -453,26 +465,57 @@ function FooterCount({ visible, total, locale }: FooterCountProps) {
 }
 
 interface DeleteOneDialogProps {
+    row: AdminMedia;
     open: boolean;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+/** How many usage rows the confirm lists before «و N مورد دیگر». */
+const DELETE_USAGE_PREVIEW = 5;
+
+/**
+ * Delete confirm that warns with the file's usage: the records that will be left without it (the
+ * same «کاربردها» query the sheet already ran, so it opens without a second request), or the calm
+ * «جایی استفاده نشده» when nothing depends on it.
+ */
+function DeleteOneDialog({ row, open, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("Media.deleteDialog");
+    const tUsage = useTranslations("Media.usage");
+    const locale = useLocale() as Locale;
+    const references = useMediaReferences(row.id);
+    const usages = references.data === undefined ? null : groupReferences(references.data);
+    const shown = usages?.slice(0, DELETE_USAGE_PREVIEW) ?? [];
+    const rest = usages === null ? 0 : usages.length - shown.length;
+    const checking = usages === null && !references.isError;
     return (
         <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
-                    <AlertDialogDescription>{t("description")}</AlertDialogDescription>
+                    <AlertDialogDescription>{deleteDescription(t, usages, locale, references.isError)}</AlertDialogDescription>
                 </AlertDialogHeader>
+                {shown.length > 0 ? (
+                    <ul className="flex flex-col gap-1 rounded-md bg-inset px-3 py-2 text-ui">
+                        {shown.map((usage) => (
+                            <li key={usage.key} className="flex min-w-0 items-center gap-2">
+                                <span className="shrink-0 text-meta text-muted-foreground">{tUsage(`kind.${usage.kind}`)}</span>
+                                <bdi className="min-w-0 truncate">{usage.label ?? tUsage(`fallback.${usage.kind}`)}</bdi>
+                            </li>
+                        ))}
+                        {rest > 0 ? (
+                            <li className="text-meta text-muted-foreground">
+                                {t("more", { count: formatNumber(rest, locale) })}
+                            </li>
+                        ) : null}
+                    </ul>
+                ) : null}
                 <AlertDialogFooter>
-                    <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+                    <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
                         {t("cancel")}
                     </Button>
-                    <Button type="button" variant="destructive" onClick={onConfirm} disabled={pending}>
+                    <Button type="button" variant="destructive" onClick={onConfirm} disabled={pending || checking}>
                         <Trash2 className="size-4" aria-hidden="true" />
                         {pending ? t("pending") : t("confirm")}
                     </Button>
@@ -480,6 +523,19 @@ function DeleteOneDialog({ open, pending, onCancel, onConfirm }: DeleteOneDialog
             </AlertDialogContent>
         </AlertDialog>
     );
+}
+
+/** The confirm's sentence: still checking, unused, or used in N places (a failed check falls back to the plain warning). */
+function deleteDescription(
+    t: ReturnType<typeof useTranslations<"Media.deleteDialog">>,
+    usages: readonly MediaUsage[] | null,
+    locale: Locale,
+    failed: boolean,
+): string {
+    if (failed) return t("description");
+    if (usages === null) return t("loading");
+    if (usages.length === 0) return t("unused");
+    return t("used", { count: formatNumber(usages.length, locale) });
 }
 
 interface DeleteBulkDialogProps {

@@ -3240,7 +3240,8 @@
         "tile": {
             "selectAria": "Select {name}",
             "openAria": "Open details for {name}",
-            "fallbackName": "Untitled"
+            "fallbackName": "Untitled",
+            "unused": "Unused"
         },
         "emptyList": {
             "empty": {
@@ -3273,7 +3274,7 @@
             },
             "fields": {
                 "alt": "Alternative text",
-                "altHelper": "Describe the image in one short sentence for screen readers.",
+                "altHelper": "Describe the image in one short sentence for screen readers and search engines.",
                 "title": "Title",
                 "caption": "Caption",
                 "description": "Description",
@@ -3295,19 +3296,33 @@
                 "description": "It may have been deleted. Refresh the library."
             },
             "previewMissingAlt": "Preview unavailable",
-            "openFile": "Open file",
-            "previousHint": "Previous item (K)",
-            "nextHint": "Next item (J)",
+            "openFile": "Open",
+            "previousHint": "Previous item",
+            "nextHint": "Next item",
             "uploadedBySystem": "System (import)",
-            "copyUrl": "Copy file address",
-            "cancel": "Cancel"
+            "copyUrl": "Copy address",
+            "cancel": "Cancel",
+            "position": "{index} of {total}",
+            "zoom": "Zoom",
+            "useProductName": "Use the product name: {name}",
+            "more": "More details",
+            "moreEmpty": "Title, caption and file address",
+            "titleHint": "Shown in the library and in search.",
+            "unsaved": "Unsaved changes",
+            "convertedFrom": "(from {ext})",
+            "convertedHint": "The {ext} file was converted to {format} on upload to keep it light.",
+            "uploaded": "Uploaded"
         },
         "deleteDialog": {
             "title": "Delete this file?",
-            "description": "This cannot be undone. If the file is attached to a product, category or brand, that link is removed.",
+            "description": "This can't be undone.",
             "cancel": "Cancel",
             "confirm": "Delete",
-            "pending": "Deleting…"
+            "pending": "Deleting…",
+            "unused": "This file isn't used anywhere. Deleting it can't be undone.",
+            "used": "This file is used in {count} places. After deleting it, these are left without it:",
+            "loading": "Checking where it's used…",
+            "more": "and {count} more"
         },
         "bulkDeleteDialog": {
             "title": "Delete {count} files?",
@@ -3330,7 +3345,7 @@
             "document": "Documents",
             "spreadsheet": "Spreadsheets",
             "archive": "Archives",
-            "unattached": "Unattached",
+            "unattached": "Unused",
             "mine": "Mine"
         },
         "dateFilter": {
@@ -3363,6 +3378,60 @@
             "failed": "Upload failed",
             "doneClose": "Done",
             "filesCounter": "{done} of {total}"
+        },
+        "usage": {
+            "title": "Where it's used",
+            "empty": "This file isn't used anywhere",
+            "emptyHint": "No product, banner, page or design depends on it, so deleting it breaks nothing.",
+            "error": "Couldn't load where this file is used.",
+            "retry": "Try again",
+            "trashed": "In trash",
+            "orderNumber": "Order #{number}",
+            "kind": {
+                "product": "Product",
+                "category": "Category",
+                "brand": "Brand",
+                "collection": "Collection",
+                "banner": "Banner",
+                "page": "Page",
+                "design": "Shop design",
+                "branding": "Branding",
+                "order": "Order document"
+            },
+            "fallback": {
+                "product": "Untitled product",
+                "category": "Untitled category",
+                "brand": "Untitled brand",
+                "collection": "Untitled collection",
+                "banner": "Untitled banner",
+                "page": "Untitled page",
+                "design": "Shop design",
+                "branding": "Logo and favicon",
+                "order": "Order"
+            },
+            "role": {
+                "featured": "Main image",
+                "gallery": "Gallery",
+                "variation": "Variation",
+                "download": "Download",
+                "description": "In description",
+                "image": "Image",
+                "desktop": "Desktop",
+                "mobile": "Mobile",
+                "og_image": "Share image",
+                "content_draft": "Draft",
+                "content_published": "Published",
+                "content_scheduled": "Scheduled",
+                "design_draft": "Draft",
+                "design_published": "Published",
+                "logo": "Logo",
+                "favicon": "Favicon",
+                "document": "Invoice"
+            },
+            "placement": {
+                "home_hero": "Home slider",
+                "home_promo": "Home promo tiles"
+            }
         }
     },
     "MediaPicker": {

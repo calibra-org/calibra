@@ -105,6 +105,13 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
                 <Check className="size-4" aria-hidden="true" />
             </button>
 
+            {row.usageCount === 0 ? (
+                /** «استفاده‌نشده»: nothing in the shop uses the file (the list's usage count), so it is safe to clear out. */
+                <span className="pointer-events-none absolute start-2 top-2 rounded-full border border-border bg-card px-2 py-0.5 text-micro text-muted-foreground">
+                    {tTile("unused")}
+                </span>
+            ) : null}
+
             {isImage && (
                 <div
                     className={cn(

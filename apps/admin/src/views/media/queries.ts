@@ -15,6 +15,7 @@ import { apiGet, apiMutate, apiUpload } from "#/lib/queries/api-client";
 import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
+import type { MediaReference } from "./references";
 import type { MediaTypeFilter } from "./types";
 
 /**
@@ -64,6 +65,7 @@ interface AdminMediaWire {
     size_bytes: number | null;
     uploaded_by_user_id: number | null;
     uploaded_by?: { id: number; name: string | null } | null;
+    usage_count?: number;
     created_at: string | null;
     updated_at: string | null;
 }
@@ -85,6 +87,7 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
         sizeBytes: row.size_bytes,
         uploadedByUserId: row.uploaded_by_user_id,
         ...(row.uploaded_by === undefined ? {} : { uploadedBy: row.uploaded_by }),
+        ...(row.usage_count === undefined ? {} : { usageCount: row.usage_count }),
         createdAt: row.created_at,
         updatedAt: row.updated_at,
     };
@@ -137,6 +140,22 @@ export function useMedia(id: number | null): UseQueryResult<AdminMedia, Error> {
         queryFn: () => apiGet<MediaResourceEnvelope>(`media/${id}`, { locale }),
         select: (payload) => toAdminMedia(payload.data),
         staleTime: 30_000,
+        enabled: id !== null,
+    });
+}
+
+const REFERENCES_KEY = ["admin", "media", "references"] as const;
+
+/**
+ * «کاربردها»: every place in the shop that uses the item (`GET media/:id/references`). Shared by the
+ * sheet and the delete confirm, so opening the confirm from the sheet costs no second request.
+ */
+export function useMediaReferences(id: number | null): UseQueryResult<MediaReference[], Error> {
+    const locale = useLocale() as Locale;
+    return useQuery<{ data: MediaReference[] }, Error, MediaReference[]>({
+        queryKey: [...REFERENCES_KEY, { locale, id }],
+        queryFn: ({ signal }) => apiGet<{ data: MediaReference[] }>(`media/${id}/references`, { locale, signal }),
+        select: (payload) => payload.data ?? [],
         enabled: id !== null,
     });
 }

@@ -690,6 +690,8 @@ export interface AdminMedia {
     uploadedByUserId: number | null;
     /** Who uploaded it, by name: only on the single-row read (`GET media/:id`); `undefined` on list rows. */
     uploadedBy?: { id: number; name: string | null } | null;
+    /** How many places use the file (list and single-row reads); `0` is an unused file. */
+    usageCount?: number;
     createdAt: string | null;
     updatedAt: string | null;
 }
