@@ -7937,7 +7937,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`. `recommendations`: `personalization`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -8006,6 +8006,8 @@ export interface components {
             deals_fallback?: boolean;
             /** @description With no live home collection, the home keeps its automatic picks rail. Default on. */
             collections_fallback?: boolean;
+            /** @description Personal recommendations ("Deals for you" reorders the shop's real discounts around what the shopper viewed). Default on; the platform rollout decides when the shop's personal mode goes live. Off → every visitor sees the sections' normal content. */
+            personalization?: boolean;
         };
         /**
          * AdminSettingsGroup
@@ -8013,7 +8015,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
+            group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -13925,7 +13927,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
             };
             cookie?: never;
         };
@@ -13955,7 +13957,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising" | "recommendations";
             };
             cookie?: never;
         };

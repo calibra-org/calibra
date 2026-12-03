@@ -5061,6 +5061,8 @@ export interface components {
             /** @description The success page's order key. */
             order_key?: string;
             user_agent?: string;
+            /** @description The product a product page shows (the page already knows it). Checked against the shop at ingest; when absent, a `/product/<slug or id>` path is resolved before its digits are collapsed. Stored on the pageview for recommendations (shop-level aggregates only). */
+            product_id?: number;
         };
         /**
          * AudienceVitalSample
@@ -5238,6 +5240,17 @@ export interface components {
             rails: components["schemas"]["HomeCollectionRail"][];
         };
         /**
+         * ProductListMeta
+         * @description Pagination metadata of a storefront product list. A list sorted by `popularity` also says which basis the shop's nightly best-seller rank used, so a rail can title itself honestly.
+         */
+        ProductListMeta: components["schemas"]["PaginationMeta"] & {
+            /**
+             * @description Present only with `sort=popularity`. `sales`: units sold per distinct buyer from real orders (the shop clears the best-seller bar: at least 20 qualifying orders in 90 days and 4 listed products bought by 2 or more distinct buyers). `engagement`: product views, cart adds and purchases, decayed (sales are still thin).
+             * @enum {string}
+             */
+            ranked_by?: "sales" | "engagement";
+        };
+        /**
          * ProductFacets
          * @description Facets of a filtered product listing (`GET /products/facets`).
          */
@@ -5256,7 +5269,7 @@ export interface components {
          */
         ProductList: {
             data: components["schemas"]["Product"][];
-            meta: components["schemas"]["PaginationMeta"];
+            meta: components["schemas"]["ProductListMeta"];
         };
         /**
          * ProductDetail
@@ -8823,7 +8836,7 @@ export interface operations {
                  *     - `featured` — featured first, then most recent
                  *     - `price_asc`, `price_desc`
                  *     - `newest`, `oldest`
-                 *     - `popularity` — by review count
+                 *     - `popularity` — best selling: the nightly rank by units sold per distinct buyer from real orders, or by engagement while sales are thin (`meta.ranked_by` says which)
                  *     - `discount` — biggest discount (deal or sale) first
                  *     - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
                  *     - `deal_ending` — the live deal ending soonest first
@@ -8847,7 +8860,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Product"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["ProductListMeta"];
                     };
                 };
             };
@@ -9887,6 +9900,8 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
                 /** @description Client-generated idempotency token (≤ 64 chars) for write operations that must be safe to retry: `POST /checkout/submit`, `POST /payment/init/:order_key`, admin `POST .../refunds`. A retry with the same key returns the original result without re-running side effects. Keys are scoped per-resource (per-order for refunds, per-cart for submit). */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKeyHeader"];
+                /** @description Set by the storefront server only, when the order comes from a staff device (the browser the shop owner opened the editor in): `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + ".raayti-staff-order")>`, within 300 s. The order is then stamped as a staff order and never counts in sales, best sellers, Audience or recommendation experiments. An invalid value is ignored. */
+                "x-raayti-staff"?: string;
             };
             path?: never;
             cookie?: never;
