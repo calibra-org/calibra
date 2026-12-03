@@ -43,3 +43,13 @@ export function reportIdFor(pathname: string): string {
 export function reportChrome(id: string): ReportChrome {
     return REPORT_CHROME[id] ?? REPORT_CHROME.overview!;
 }
+
+/**
+ * The queries a report draws from: every `["analytics", …]` query, plus the map's regional insights
+ * (`["dashboard", "regional", …]`, shared with the dashboard's map). The toolbar's refresh renews
+ * only the ACTIVE ones among these, which are the shown report's.
+ */
+export function isReportQuery(query: { queryKey: readonly unknown[] }): boolean {
+    const [root, scope] = query.queryKey;
+    return root === "analytics" || (root === "dashboard" && scope === "regional");
+}

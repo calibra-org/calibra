@@ -6772,6 +6772,7 @@
         "export": "دانلود",
         "empty": "در این بازهٔ زمانی داده‌ای نیست",
         "updated": "به‌روزرسانی {when}",
+        "refreshed": "به‌روزرسانی شد",
         "pageOf": "صفحه {page} از {total}",
         "rowsTotal": "{total} ردیف",
         "prev": "قبلی",

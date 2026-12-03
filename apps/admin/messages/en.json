@@ -6772,6 +6772,7 @@
         "export": "Export",
         "empty": "No data in this date range",
         "updated": "Updated {when}",
+        "refreshed": "Report updated",
         "pageOf": "Page {page} of {total}",
         "rowsTotal": "{total} rows",
         "prev": "Previous",

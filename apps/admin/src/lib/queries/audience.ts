@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 
 import type { ReportWindow } from "#/lib/queries/analytics";
 import { apiGet } from "#/lib/queries/api-client";
+import { freshParam } from "#/lib/queries/fresh-refetch";
 import { useListQuery } from "#/lib/queries/list-query";
 
 /**
@@ -52,7 +53,7 @@ export function useAudienceReport(
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "audience", { locale, ...win }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<AudienceReport>("reports/audience", {
                 locale,
                 query: {
@@ -62,6 +63,7 @@ export function useAudienceReport(
                     calendar: win.calendar,
                     compare_from: win.compareFrom,
                     compare_to: win.compareTo,
+                    ...freshParam(queryKey),
                 },
             }),
     });
@@ -83,8 +85,11 @@ export function useAudienceSources(win: ReportWindow, params: AudienceTableParam
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "audience", "sources", { locale, from: win.from, to: win.to, ...params }],
-        queryFn: () =>
-            apiGet<AudienceTable<AudienceSourceRow>>("reports/audience/sources", { locale, query: tableQuery(win, params) }),
+        queryFn: ({ queryKey }) =>
+            apiGet<AudienceTable<AudienceSourceRow>>("reports/audience/sources", {
+                locale,
+                query: { ...tableQuery(win, params), ...freshParam(queryKey) },
+            }),
     });
 }
 
@@ -93,10 +98,10 @@ export function useAudiencePages(win: ReportWindow, kind: "landing" | "page", pa
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "audience", "pages", kind, { locale, from: win.from, to: win.to, ...params }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<AudienceTable<AudiencePageRow>>("reports/audience/pages", {
                 locale,
-                query: { ...tableQuery(win, params), kind },
+                query: { ...tableQuery(win, params), kind, ...freshParam(queryKey) },
             }),
     });
 }
@@ -106,10 +111,10 @@ export function useAudienceVitals(win: Pick<ReportWindow, "from" | "to">) {
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "audience", "vitals", { locale, from: win.from, to: win.to }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<AudienceVitalsReport>("reports/audience/vitals", {
                 locale,
-                query: { date_from: win.from, date_to: win.to },
+                query: { date_from: win.from, date_to: win.to, ...freshParam(queryKey) },
             }),
     });
 }
