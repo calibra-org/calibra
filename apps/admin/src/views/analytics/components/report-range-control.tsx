@@ -15,7 +15,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { CalendarDays, ChevronDown } from "#/icons";
+import { MenuTriggerChevron } from "#/components/ui/menu-item";
+import { CalendarDays } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { formatRangeLabel, isRangePreset, parseDay, RANGE_PRESETS } from "../lib/report-range";
@@ -68,18 +69,18 @@ export function ReportRangeControl() {
                             aria-label={`${t("label")}: ${t(`presets.${rangeKey}`)}, ${label}`}
                             className={cn(
                                 "inline-flex h-7 max-w-full items-center gap-2 rounded-md border border-input bg-field px-2.5 text-ui outline-none transition-colors",
-                                "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                                "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:border-ring",
                             )}
                         >
                             <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                             <span className="shrink-0 font-medium">{t(`presets.${rangeKey}`)}</span>
                             <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
                             <span className="truncate text-muted-foreground tabular-nums">{label}</span>
-                            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <MenuTriggerChevron className="text-muted-foreground" />
                         </button>
                     )}
                 />
-                <DropdownMenuContent align="start" className="min-w-48">
+                <DropdownMenuContent align="start">
                     <DropdownMenuRadioGroup
                         value={rangeKey}
                         onValueChange={(value: string) => {

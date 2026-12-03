@@ -4,9 +4,16 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import {
+    MENU_ITEM_CLASS,
+    MENU_ITEM_SELECTED_CLASS,
+    MENU_MOTION_CLASS,
+    MenuItemCheck,
+    MenuTriggerChevron,
+} from "#/components/ui/menu-item";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Spinner } from "#/components/ui/spinner";
-import { Check, ChevronsUpDown, Search } from "#/icons";
+import { Search } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import type { ComboboxLabels, ComboboxOption } from "./combobox.types";
@@ -112,7 +119,7 @@ export function Combobox({
                         )}
                     >
                         <span className="truncate">{triggerLabel}</span>
-                        <ChevronsUpDown className="ms-auto size-3.5 text-faint" aria-hidden="true" />
+                        <MenuTriggerChevron className="ms-auto" />
                     </Button>
                 )}
             />
@@ -126,11 +133,9 @@ export function Combobox({
                 >
                     <BaseCombobox.Popup
                         className={cn(
-                            "w-[min(20rem,calc(100vw-2rem))] origin-[var(--transform-origin)]",
-                            "overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-popover outline-none",
-                            "data-[ending-style]:scale-95 data-[starting-style]:scale-95",
-                            "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                            "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                            "w-[min(20rem,calc(100vw-2rem))] min-w-(--anchor-width)",
+                            "overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-popover outline-none",
+                            MENU_MOTION_CLASS,
                         )}
                     >
                         <div className="flex items-center gap-2 border-border border-b px-3 py-2">
@@ -145,7 +150,7 @@ export function Combobox({
                             </span>
                         </div>
                         <ScrollArea className="max-h-[min(15rem,60vh)]">
-                            <BaseCombobox.List className="flex flex-col py-1">
+                            <BaseCombobox.List className="flex flex-col gap-px p-1">
                                 {options.length === 0 && !isPending ? (
                                     <BaseCombobox.Empty className="px-3 py-4 text-center text-muted-foreground text-sm">
                                         {labels.empty}
@@ -159,10 +164,9 @@ export function Combobox({
                                                 value={opt}
                                                 disabled={opt.disabled}
                                                 className={cn(
-                                                    "flex w-full cursor-default items-center gap-2 px-3 py-1.5 text-start text-sm outline-none",
-                                                    "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                                                    "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-                                                    isSelected && "bg-accent",
+                                                    MENU_ITEM_CLASS,
+                                                    "h-auto min-h-8 py-1.5",
+                                                    isSelected && MENU_ITEM_SELECTED_CLASS,
                                                 )}
                                                 onPointerDown={(event) => {
                                                     event.preventDefault();
@@ -175,9 +179,6 @@ export function Combobox({
                                                     }
                                                 }}
                                             >
-                                                <span className="grid size-4 shrink-0 place-items-center" aria-hidden="true">
-                                                    {isSelected && <Check className="size-3 text-link" aria-hidden="true" />}
-                                                </span>
                                                 {opt.imageUrl !== undefined && opt.imageUrl !== null && (
                                                     // oxlint-disable-next-line nextjs/no-img-element -- lazy-loaded thumbnail of an arbitrary URL
                                                     <img
@@ -187,14 +188,15 @@ export function Combobox({
                                                         loading="lazy"
                                                     />
                                                 )}
-                                                <span className="flex min-w-0 flex-col">
+                                                <span className="flex min-w-0 flex-1 flex-col">
                                                     <span className="truncate">{opt.label}</span>
                                                     {opt.sublabel !== undefined && (
-                                                        <span className="truncate text-muted-foreground text-xs">
+                                                        <span className="truncate font-normal text-meta text-muted-foreground">
                                                             {opt.sublabel}
                                                         </span>
                                                     )}
                                                 </span>
+                                                <MenuItemCheck selected={isSelected} />
                                             </BaseCombobox.Item>
                                         );
                                     })

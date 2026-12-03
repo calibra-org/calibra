@@ -3,9 +3,10 @@
 import { foldSearchText } from "@raayti/links";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { MenuItemCheck } from "#/components/ui/menu-item";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { SearchField } from "#/components/ui/search-field";
-import { Check, ChevronDown } from "#/icons";
+import { ChevronDown } from "#/icons";
 import { cn } from "#/lib/utils";
 
 export interface CategoryFilterOption {
@@ -153,7 +154,7 @@ function Row({
                 <span className="truncate">{children}</span>
                 {secondary !== undefined ? <span className="truncate text-faint text-micro">{secondary}</span> : null}
             </span>
-            {selected ? <Check className="size-3.5 shrink-0 text-foreground" aria-hidden="true" /> : null}
+            <MenuItemCheck selected={selected} />
         </button>
     );
 }

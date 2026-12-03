@@ -11,10 +11,12 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { CalendarRange, Check } from "#/icons";
+import { CalendarRange } from "#/icons";
 import { dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
 
 import { DATE_PRESETS, presetOf, presetValue, recentMonths, recentYears } from "./date-model";
@@ -59,15 +61,12 @@ export function MediaDateMenu({ value, onChange, className }: MediaDateMenuProps
         });
     };
 
-    const item = (next: DateFilterValue | null, text: string) => {
-        const selected = (next === null ? null : JSON.stringify(next)) === (value?.key ?? null);
-        return (
-            <DropdownMenuItem key={text} onClick={() => select(next)} aria-checked={selected} role="menuitemradio">
-                <Check className={selected ? "size-4 opacity-100" : "size-4 opacity-0"} aria-hidden="true" />
-                {text}
-            </DropdownMenuItem>
-        );
-    };
+    /** Each choice's radio value is its filter's JSON (the selection `key`); «همه» is the empty string. */
+    const item = (next: DateFilterValue | null, text: string) => (
+        <DropdownMenuRadioItem key={text} value={next === null ? "" : JSON.stringify(next)} onClick={() => select(next)}>
+            {text}
+        </DropdownMenuRadioItem>
+    );
 
     return (
         <>
@@ -76,15 +75,17 @@ export function MediaDateMenu({ value, onChange, className }: MediaDateMenuProps
                     <DateTriggerFace label={value?.label ?? t("all")} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="max-h-[min(28rem,70vh)] w-56 overflow-y-auto">
-                    {item(null, t("all"))}
-                    <DropdownMenuSeparator />
-                    {DATE_PRESETS.map((key) => item(presetValue(key, locale), t(`preset.${key}`)))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>{t("months")}</DropdownMenuLabel>
-                    {months.map((month) => item(month, formatValueOnly(month, { locale })))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>{t("years")}</DropdownMenuLabel>
-                    {years.map((year) => item(year, formatValueOnly(year, { locale })))}
+                    <DropdownMenuRadioGroup value={value?.key ?? ""}>
+                        {item(null, t("all"))}
+                        <DropdownMenuSeparator />
+                        {DATE_PRESETS.map((key) => item(presetValue(key, locale), t(`preset.${key}`)))}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>{t("months")}</DropdownMenuLabel>
+                        {months.map((month) => item(month, formatValueOnly(month, { locale })))}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>{t("years")}</DropdownMenuLabel>
+                        {years.map((year) => item(year, formatValueOnly(year, { locale })))}
+                    </DropdownMenuRadioGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setCustomOpen(true)}>
                         <CalendarRange className="size-4" aria-hidden="true" />

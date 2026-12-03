@@ -31,8 +31,8 @@ import {
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
+import { MENU_ITEM_CLASS, MENU_ITEM_SELECTED_CLASS, MENU_LABEL_CLASS, MenuItemCheck } from "#/components/ui/menu-item";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { Radio, RadioGroup } from "#/components/ui/radio";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Settings2 } from "#/icons";
 import { GripVertical, RotateCcw } from "#/icons";
@@ -148,8 +148,8 @@ export function DataTableViewOptions({
                     )}
                 />
                 <PopoverContent align="end" className="w-64 p-0">
-                    <div className="flex flex-col gap-1 p-2">
-                        <p className="px-2 pb-1 font-medium text-meta text-muted-foreground">{labels.columnsHeading}</p>
+                    <div className="flex flex-col p-1">
+                        <p className={MENU_LABEL_CLASS}>{labels.columnsHeading}</p>
                         {/** 19rem stops mid-row (rows are 2rem), so the cut-off row hints that the list scrolls. */}
                         <ScrollArea viewportClassName="max-h-[19rem]">
                             <DndContext
@@ -176,34 +176,38 @@ export function DataTableViewOptions({
                             </DndContext>
                         </ScrollArea>
                     </div>
-                    <hr className="border-border" />
-                    <div className="flex flex-col gap-1 p-2">
-                        <p className="px-2 pb-1 font-medium text-meta text-muted-foreground">{labels.densityHeading}</p>
-                        <RadioGroup
-                            value={density}
-                            onValueChange={(value) => onDensityChange(value as DataTableDensity)}
-                            className="flex flex-col gap-0.5"
-                        >
-                            {(["comfortable", "cozy", "compact"] as const).map((option) => (
-                                // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Radio.Root is a focusable button — wrapping it in a label is the right click-into pattern for Base UI's RadioGroup
-                                <label
-                                    key={option}
-                                    className={cn(
-                                        "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none",
-                                        "hover:bg-accent hover:text-accent-foreground",
-                                        density === option && "text-foreground",
-                                    )}
-                                >
-                                    <Radio value={option} />
-                                    <span className="flex-1">{labels.density[option]}</span>
-                                </label>
-                            ))}
-                        </RadioGroup>
+                    <hr className="h-px border-0 bg-border" />
+                    <div className="flex flex-col p-1">
+                        <p className={MENU_LABEL_CLASS}>{labels.densityHeading}</p>
+                        {/** One choice: the chosen density carries the end check (the panel-wide option-list rule). */}
+                        <div role="radiogroup" aria-label={labels.densityHeading} className="flex flex-col">
+                            {(["comfortable", "cozy", "compact"] as const).map((option) => {
+                                const selected = density === option;
+                                return (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a menu-style option row: the whole row is the hit target and the end check is its visual, so a native radio input would add a second, circular indicator
+                                        role="radio"
+                                        aria-checked={selected}
+                                        onClick={() => onDensityChange(option)}
+                                        className={cn(
+                                            MENU_ITEM_CLASS,
+                                            "hover:bg-accent focus-visible:bg-accent",
+                                            selected && MENU_ITEM_SELECTED_CLASS,
+                                        )}
+                                    >
+                                        <span className="min-w-0 flex-1 truncate">{labels.density[option]}</span>
+                                        <MenuItemCheck selected={selected} />
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                     {onReset !== undefined && (
                         <>
-                            <hr className="border-border" />
-                            <div className="p-2">
+                            <hr className="h-px border-0 bg-border" />
+                            <div className="p-1">
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -287,7 +291,7 @@ function ColumnRow({ column, checked, reorderable, reorderLabel, onToggle }: Col
                 disabled={!column.canHide}
                 onClick={() => column.canHide && onToggle()}
                 className={cn(
-                    "flex flex-1 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1.5 text-start text-sm outline-none",
+                    "flex h-8 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-start text-ui outline-none pointer-coarse:h-10",
                     "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent",
                     !column.canHide && "cursor-not-allowed opacity-50",
                 )}

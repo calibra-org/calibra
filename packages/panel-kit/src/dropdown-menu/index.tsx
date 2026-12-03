@@ -6,21 +6,19 @@ import type { ComponentProps } from "react";
 import { Check, ChevronEnd } from "../icons";
 import { Kbd } from "../kbd";
 import { cn } from "../lib/cn";
-import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+import { FLOATING_LAYER_CLASS } from "../lib/floating";
+import {
+    MENU_CHECK_ICON_CLASS,
+    MENU_CHECK_SLOT_CLASS,
+    MENU_CHECKBOX_CLASS,
+    MENU_ITEM_CLASS,
+    MENU_LABEL_CLASS,
+    MENU_POPUP_CLASS,
+    MENU_SEPARATOR_CLASS,
+} from "../menu-item";
 
 /** Shared row geometry + highlight for every item kind (plain, checkbox, radio, submenu trigger). */
-const ITEM_CLASS = cn(
-    "flex h-7 cursor-pointer select-none items-center gap-2 rounded-md px-2 text-ui outline-none pointer-coarse:h-9",
-    "[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:shrink-0",
-    "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-    "data-[disabled]:pointer-events-none data-[disabled]:opacity-60",
-);
-
-/** Shared popup surface for the root menu and submenus. */
-const POPUP_CLASS = cn(
-    "min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground text-ui shadow-popover outline-none",
-    FLOATING_MOTION_CLASS,
-);
+const ITEM_CLASS = MENU_ITEM_CLASS;
 
 /**
  * Menu root. Non-modal by default, for the same reason as `Select`: a modal menu locks scrolling on
@@ -51,7 +49,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = "end", 
     return (
         <Menu.Portal>
             <Menu.Positioner sideOffset={sideOffset} align={align} className={FLOATING_LAYER_CLASS}>
-                <Menu.Popup data-slot="dropdown-menu-content" className={cn(POPUP_CLASS, className)} {...props}>
+                <Menu.Popup data-slot="dropdown-menu-content" className={cn(MENU_POPUP_CLASS, className)} {...props}>
                     {children}
                 </Menu.Popup>
             </Menu.Positioner>
@@ -89,20 +87,12 @@ DropdownMenuItem.displayName = "DropdownMenuItem";
  * a11y-grouped label.
  */
 export function DropdownMenuLabel({ className, ...props }: ComponentProps<"div">) {
-    return (
-        <div
-            data-slot="dropdown-menu-label"
-            className={cn("flex h-6 items-center px-2 font-medium text-meta text-muted-foreground", className)}
-            {...props}
-        />
-    );
+    return <div data-slot="dropdown-menu-label" className={cn(MENU_LABEL_CLASS, className)} {...props} />;
 }
 DropdownMenuLabel.displayName = "DropdownMenuLabel";
 
 export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof Menu.Separator>) {
-    return (
-        <Menu.Separator data-slot="dropdown-menu-separator" className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
-    );
+    return <Menu.Separator data-slot="dropdown-menu-separator" className={cn(MENU_SEPARATOR_CLASS, className)} {...props} />;
 }
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
@@ -113,13 +103,7 @@ DropdownMenuGroup.displayName = "DropdownMenuGroup";
 
 /** Accessible group label — must sit inside a {@link DropdownMenuGroup}. */
 export function DropdownMenuGroupLabel({ className, ...props }: ComponentProps<typeof Menu.GroupLabel>) {
-    return (
-        <Menu.GroupLabel
-            data-slot="dropdown-menu-group-label"
-            className={cn("flex h-6 items-center px-2 font-medium text-meta text-muted-foreground", className)}
-            {...props}
-        />
-    );
+    return <Menu.GroupLabel data-slot="dropdown-menu-group-label" className={cn(MENU_LABEL_CLASS, className)} {...props} />;
 }
 DropdownMenuGroupLabel.displayName = "DropdownMenuGroupLabel";
 
@@ -141,16 +125,30 @@ export function DropdownMenuShortcut({ className, keys, ...props }: ComponentPro
 }
 DropdownMenuShortcut.displayName = "DropdownMenuShortcut";
 
-/** Toggle row. The check sits in a fixed leading slot so checked / unchecked rows stay aligned. */
+/**
+ * Toggle row for a multi-choice menu (column visibility, filters). A checkbox box sits at the inline
+ * start so unchecked rows still read as tickable; single-choice menus use {@link DropdownMenuRadioItem}.
+ * Stays open on click so several boxes can be ticked in one visit.
+ */
 export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
     return (
-        <Menu.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(ITEM_CLASS, "ps-2", className)} {...props}>
-            <span className="flex size-4 shrink-0 items-center justify-center">
+        <Menu.CheckboxItem
+            data-slot="dropdown-menu-checkbox-item"
+            className={cn(ITEM_CLASS, "group/menu-item data-[checked]:font-medium", className)}
+            {...props}
+        >
+            <span
+                aria-hidden="true"
+                className={cn(
+                    MENU_CHECKBOX_CLASS,
+                    "group-data-[checked]/menu-item:border-primary group-data-[checked]/menu-item:bg-primary",
+                )}
+            >
                 <Menu.CheckboxItemIndicator>
-                    <Check className="size-3.5" aria-hidden="true" />
+                    <Check className="size-3.5 text-primary-foreground" aria-hidden="true" />
                 </Menu.CheckboxItemIndicator>
             </span>
-            {children}
+            <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
         </Menu.CheckboxItem>
     );
 }
@@ -161,14 +159,30 @@ export function DropdownMenuRadioGroup(props: ComponentProps<typeof Menu.RadioGr
 }
 DropdownMenuRadioGroup.displayName = "DropdownMenuRadioGroup";
 
-/** Single-choice row inside a {@link DropdownMenuRadioGroup}; a dot marks the selected value. */
-export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
+/**
+ * Single-choice row inside a {@link DropdownMenuRadioGroup}. The chosen row shows a check at the
+ * inline END and a `font-medium` label; there is no leading dot. The end slot is always rendered so
+ * labels never shift as the choice moves. Closes the menu on pick (`closeOnClick={false}` to keep it open).
+ */
+export function DropdownMenuRadioItem({
+    className,
+    children,
+    closeOnClick = true,
+    ...props
+}: ComponentProps<typeof Menu.RadioItem>) {
     return (
-        <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(ITEM_CLASS, "ps-2", className)} {...props}>
-            <span className="flex size-4 shrink-0 items-center justify-center">
-                <Menu.RadioItemIndicator className="size-1.5 rounded-full bg-current" />
+        <Menu.RadioItem
+            data-slot="dropdown-menu-radio-item"
+            closeOnClick={closeOnClick}
+            className={cn(ITEM_CLASS, "data-[checked]:font-medium data-[checked]:text-foreground", className)}
+            {...props}
+        >
+            <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+            <span data-slot="dropdown-menu-radio-check" aria-hidden="true" className={MENU_CHECK_SLOT_CLASS}>
+                <Menu.RadioItemIndicator className="flex items-center justify-center">
+                    <Check className={MENU_CHECK_ICON_CLASS} aria-hidden="true" />
+                </Menu.RadioItemIndicator>
             </span>
-            {children}
         </Menu.RadioItem>
     );
 }
@@ -205,7 +219,11 @@ export function DropdownMenuSubContent({ className, sideOffset = 2, alignOffset 
     return (
         <Menu.Portal>
             <Menu.Positioner sideOffset={sideOffset} alignOffset={alignOffset} className={FLOATING_LAYER_CLASS}>
-                <Menu.Popup data-slot="dropdown-menu-sub-content" className={cn(POPUP_CLASS, className)} {...props} />
+                <Menu.Popup
+                    data-slot="dropdown-menu-sub-content"
+                    className={cn(MENU_POPUP_CLASS, "min-w-44", className)}
+                    {...props}
+                />
             </Menu.Positioner>
         </Menu.Portal>
     );

@@ -10,6 +10,7 @@ import { CategoryFilter, type CategoryFilterOption } from "#/components/business
 import { type EmptyFilterChip, EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { Kbd } from "#/components/ui/kbd";
+import { MenuItemCheck } from "#/components/ui/menu-item";
 import { Spinner } from "#/components/ui/spinner";
 import { ArrowStart, Check, ChevronEnd, RefreshCw, Search, SearchX, TriangleAlert, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -565,9 +566,7 @@ function ProductOption({ index, product, query, mode, multiple, selected, added,
                 <ProductRowBody product={product} query={query} aside={aside} />
             </span>
             {drills ? <ChevronEnd className="size-4 shrink-0 text-faint" aria-label={t("hasVersions")} /> : null}
-            {mode === "select" && !multiple && selected ? (
-                <Check className="size-4 shrink-0 text-link" aria-hidden="true" />
-            ) : null}
+            {mode === "select" && !multiple ? <MenuItemCheck selected={selected} /> : null}
         </Combobox.Item>
     );
 }

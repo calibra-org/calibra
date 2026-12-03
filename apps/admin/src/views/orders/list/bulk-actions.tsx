@@ -119,7 +119,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                             </Button>
                         )}
                     />
-                    <DropdownMenuContent align="center" className="min-w-40">
+                    <DropdownMenuContent align="center">
                         {BULK_STATUS_TARGETS.map((status) => (
                             <DropdownMenuItem key={status} onClick={() => changeStatus(status)}>
                                 {statusT(status)}

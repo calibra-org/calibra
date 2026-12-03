@@ -12,7 +12,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ChevronDown } from "#/icons";
+import { MenuTriggerChevron } from "#/components/ui/menu-item";
 import { formatNumber } from "#/lib/format";
 import type { OrderCountsMap } from "#/lib/queries/orders";
 import type { OrderStatus } from "#/lib/types";
@@ -57,7 +57,7 @@ export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps)
                         render={(props) => (
                             <Button {...props} variant="ghost" size="sm" className="shrink-0 text-muted-foreground">
                                 {t("tabs.more")}
-                                <ChevronDown aria-hidden="true" />
+                                <MenuTriggerChevron />
                             </Button>
                         )}
                     />

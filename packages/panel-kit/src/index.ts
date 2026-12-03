@@ -37,6 +37,7 @@ export {
     useFrozenWhileClosing,
     useOverlayTarget,
 } from "./lib/motion";
+export * from "./menu-item";
 export * from "./number-field";
 export * from "./onboarding-hint";
 export * from "./popover";

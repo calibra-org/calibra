@@ -6,8 +6,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
+import {
+    MENU_ITEM_CLASS,
+    MENU_ITEM_SELECTED_CLASS,
+    MENU_LABEL_CLASS,
+    MenuItemCheck,
+    MenuTriggerChevron,
+} from "#/components/ui/menu-item";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { Check, ChevronsUpDown, Search, XCircle } from "#/icons";
+import { Search, XCircle } from "#/icons";
 import { cn } from "#/lib/utils";
 
 export interface DestinationPickerProps {
@@ -94,7 +101,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                 ) : (
                     <span className="text-muted-foreground">{t("dontImport")}</span>
                 )}
-                <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <MenuTriggerChevron className="text-muted-foreground" />
             </PopoverTrigger>
             <PopoverContent className="w-72 p-0">
                 <div className="relative border-b">
@@ -115,18 +122,22 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                 onChange(null);
                                 setOpen(false);
                             }}
-                            className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
+                            className={cn(
+                                MENU_ITEM_CLASS,
+                                "hover:bg-accent focus-visible:bg-accent",
+                                value === null && MENU_ITEM_SELECTED_CLASS,
+                            )}
                         >
                             <span className="flex items-center gap-2 text-muted-foreground">
                                 <XCircle className="size-4" aria-hidden />
                                 {t("dontImport")}
                             </span>
-                            {value === null ? <Check className="size-4 text-link" aria-hidden /> : null}
+                            <MenuItemCheck selected={value === null} />
                         </button>
                     </li>
                     {grouped.map(([group, fields]) => (
                         <li key={group}>
-                            <div className="px-2 pt-2 pb-1 font-semibold text-muted-foreground text-meta">{tGroup(group)}</div>
+                            <div className={MENU_LABEL_CLASS}>{tGroup(group)}</div>
                             {fields.map((field) => (
                                 <button
                                     type="button"
@@ -135,7 +146,11 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                         onChange(field.key);
                                         setOpen(false);
                                     }}
-                                    className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-ui hover:bg-accent"
+                                    className={cn(
+                                        MENU_ITEM_CLASS,
+                                        "hover:bg-accent focus-visible:bg-accent",
+                                        value === field.key && MENU_ITEM_SELECTED_CLASS,
+                                    )}
                                 >
                                     <span className="flex items-center gap-2 truncate">
                                         <span className="truncate">
@@ -145,7 +160,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled, label 
                                             {tType(field.type)}
                                         </Badge>
                                     </span>
-                                    {value === field.key ? <Check className="size-4 text-link" aria-hidden /> : null}
+                                    <MenuItemCheck selected={value === field.key} />
                                 </button>
                             ))}
                         </li>

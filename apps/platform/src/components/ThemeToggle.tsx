@@ -4,9 +4,14 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { IconButton } from "#/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
-import { Check, Monitor, Moon, Sun } from "#/icons";
-import { cn } from "#/lib/utils";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { Monitor, Moon, Sun } from "#/icons";
 
 export type Theme = "light" | "dark" | "system";
 
@@ -90,17 +95,15 @@ export function ThemeToggle({ className }: { className?: string }) {
                     </IconButton>
                 )}
             />
-            <DropdownMenuContent className="min-w-40">
-                {THEME_OPTIONS.map(({ value: option, icon: Icon }) => {
-                    const selected = theme === option;
-                    return (
-                        <DropdownMenuItem key={option} onClick={() => select(option)} className={cn(selected && "font-medium")}>
+            <DropdownMenuContent>
+                <DropdownMenuRadioGroup value={theme} onValueChange={(next: string) => select(next as Theme)}>
+                    {THEME_OPTIONS.map(({ value: option, icon: Icon }) => (
+                        <DropdownMenuRadioItem key={option} value={option}>
                             <Icon className="size-4" aria-hidden="true" />
-                            <span className="flex-1">{t(option)}</span>
-                            {selected ? <Check className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
-                        </DropdownMenuItem>
-                    );
-                })}
+                            {t(option)}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
             </DropdownMenuContent>
         </DropdownMenu>
     );
