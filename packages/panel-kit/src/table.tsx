@@ -51,6 +51,8 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
             className={cn(
                 /** `h-11` is a floor, not a clamp: a table row is never shorter than 44px and grows to a two-line cell. */
                 "h-11 border-border-subtle border-b transition-colors hover:bg-accent data-[state=selected]:bg-selected data-[state=selected]:hover:bg-selected-hover",
+                /** A loading row (it holds skeletons) is a placeholder, not a row: no hover tint, no pointer. */
+                "has-[[data-slot=skeleton]]:pointer-events-none",
                 className,
             )}
             {...props}
