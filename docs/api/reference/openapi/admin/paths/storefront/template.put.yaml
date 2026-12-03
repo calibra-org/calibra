@@ -1,0 +1,34 @@
+operationId: adminStorefrontTemplateUpdate
+summary: Activate a storefront template
+description: >
+    Switch the shop to another template. Only the look changes: products, orders and customers are
+    untouched, and a composable template keeps its own saved design. Audited
+    (`storefront.template.update`); busts the tenant resolution cache and purges the shop's
+    storefront cache. Sending the current template is a no-op (no write, no audit, no purge).
+tags: [Admin / Shop]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminStorefrontTemplateUpdate.yaml" }
+
+responses:
+    "200":
+        description: The picker with the new current template.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminStorefrontTemplates.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

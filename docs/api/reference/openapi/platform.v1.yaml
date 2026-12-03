@@ -285,6 +285,11 @@ paths:
             $ref: "./platform/paths/infrastructure/infrastructure-tenants.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/templates:
+        get:
+            $ref: "./platform/paths/templates/templates.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/plans:
         get:
             $ref: "./platform/paths/plans/plans.get.yaml"

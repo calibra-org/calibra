@@ -103,6 +103,13 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     STOREFRONT_INTERNAL_URL: Env.schema.string.optional(),
     STOREFRONT_REVALIDATE_SECRET: Env.schema.string.optional(),
+    /**
+     * Storefront templates (`#services/storefront_templates`), read with the web app's rules so both
+     * sides agree: `TEMPLATE_KEYS` narrows the templates this deployment serves (comma list, empty →
+     * all), and `TEMPLATE_PREVIEW=1` allows `?template=` previews in production.
+     */
+    TEMPLATE_KEYS: Env.schema.string.optional(),
+    TEMPLATE_PREVIEW: Env.schema.string.optional(),
 
     /** Comma-separated origins allowed via CORS. Empty falls back to `*` in dev. */
     ALLOWED_ORIGINS: Env.schema.string.optional(),

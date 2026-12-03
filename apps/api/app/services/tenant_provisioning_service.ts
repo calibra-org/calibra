@@ -11,6 +11,7 @@ import { SubscriptionService } from "#services/platform/subscription_service";
 import { CARRIERS } from "#services/shipping/carriers";
 import { DEFAULT_WORKING_DAYS } from "#services/shipping/delivery_estimate";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
+import { DEFAULT_STOREFRONT_TEMPLATE } from "#services/storefront_templates";
 import { runWithTenant } from "#services/tenant_context";
 
 /**
@@ -59,7 +60,7 @@ export interface ProvisionInput {
     ownerPassword?: string | null;
     /** Initial branding overrides (palette / tagline / logo). Unset tokens fall back to the defaults. */
     branding?: BrandingSettingsInput;
-    /** Storefront locale + initial template. Default to Persian / `default` when unset. */
+    /** Storefront locale + initial template. Default to Persian / `bazaar` (`DEFAULT_STOREFRONT_TEMPLATE`) when unset. */
     primaryLocale?: string;
     templateKey?: string;
     /** Hostname suffix for the auto-created subdomain. Defaults to `SHOP_DOMAIN_SUFFIX` (`raayti.com`). */
@@ -146,7 +147,7 @@ export class TenantProvisioningService {
                     status: "active",
                     plan_id: plan.id,
                     db_tier: plan.db_tier,
-                    template_key: input.templateKey ?? "default",
+                    template_key: input.templateKey ?? DEFAULT_STOREFRONT_TEMPLATE,
                     currency_code: input.currencyCode,
                     primary_locale: input.primaryLocale ?? "fa",
                     created_at: now,

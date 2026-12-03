@@ -168,6 +168,69 @@ test.group("Platform console", (group) => {
         assert.equal(res.body().data.name, "Renamed");
     });
 
+    test("templates lists the registry for the console's select", async ({ client, assert }) => {
+        (await client.get("/api/v1/platform/templates")).assertStatus(401);
+        const pat = await operatorToken(client);
+        const res = await client
+            .get("/api/v1/platform/templates")
+            .header("Authorization", `Bearer ${pat}`)
+            .header("Accept-Language", "fa");
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const templates = res.body().data as Array<{ key: string; name: string; is_default: boolean; composable: boolean }>;
+        assert.deepEqual(
+            templates.map((t) => t.key),
+            ["bazaar", "default"],
+        );
+        assert.equal(templates[0]!.name, "بازار");
+        assert.deepEqual(
+            templates.filter((t) => t.is_default).map((t) => t.key),
+            ["bazaar"],
+        );
+    });
+
+    test("a new shop gets the bazaar template unless the operator picks another", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const id = await provision(client, pat, uid());
+        const row = await admin().from("tenants").where("id", id).select("template_key").firstOrFail();
+        assert.equal(row.template_key, "bazaar");
+
+        const slug = uid();
+        const res = await client
+            .post("/api/v1/platform/tenants")
+            .header("Authorization", `Bearer ${pat}`)
+            .json({
+                slug,
+                name: "Starter",
+                plan_key: "starter",
+                currency_code: "IRR",
+                owner_email: `${slug}@owner.test`,
+                template_key: "default",
+            });
+        res.assertStatus(201);
+        const starter = await admin().from("tenants").where("slug", slug).select("template_key").firstOrFail();
+        assert.equal(starter.template_key, "default");
+    });
+
+    test("update validates the template against the registry", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const id = await provision(client, pat, uid());
+        const bad = await client
+            .patch(`/api/v1/platform/tenants/${id}`)
+            .header("Authorization", `Bearer ${pat}`)
+            .json({ template_key: "nope" });
+        bad.assertStatus(422);
+        assert.equal(bad.body().errors[0].field, "template_key");
+
+        const ok = await client
+            .patch(`/api/v1/platform/tenants/${id}`)
+            .header("Authorization", `Bearer ${pat}`)
+            .json({ template_key: "default" });
+        ok.assertStatus(200);
+        ok.assertAgainstApiSpec();
+        assert.equal(ok.body().data.template_key, "default");
+    });
+
     test("update rejects a status change (422 E_USE_LIFECYCLE_ENDPOINT)", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const id = await provision(client, pat, uid());

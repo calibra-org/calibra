@@ -26,6 +26,7 @@ const PaymentsController = () => import("#controllers/platform/payments_controll
 const HealthController = () => import("#controllers/platform/health_controller");
 const InfrastructureController = () => import("#controllers/platform/infrastructure_controller");
 const PlatformVitalsController = () => import("#controllers/platform/vitals_controller");
+const TemplatesController = () => import("#controllers/platform/templates_controller");
 
 router
     .group(() => {
@@ -136,6 +137,8 @@ router
                         router.get("/vitals", [PlatformVitalsController, "fleet"]).as("platform.infrastructure.vitals");
                     })
                     .prefix("/infrastructure");
+
+                router.get("/templates", [TemplatesController, "index"]).as("platform.templates.index");
 
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");

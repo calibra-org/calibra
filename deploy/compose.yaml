@@ -86,6 +86,10 @@ x-api-env: &api-env
     # the edge network, signed with the secret the web service shares. Unset secret → no webhook.
     STOREFRONT_INTERNAL_URL: ${STOREFRONT_INTERNAL_URL:-http://web:3000}
     STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:-}
+    # The templates the web serves (same list as the web service's) and whether it allows previews:
+    # the template picker only offers what the storefront can render.
+    TEMPLATE_KEYS: ${TEMPLATE_KEYS:-}
+    TEMPLATE_PREVIEW: ${TEMPLATE_PREVIEW:-}
     GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     PAYMENT_WEBHOOK_SECRET_ZARINPAL: ${PAYMENT_WEBHOOK_SECRET_ZARINPAL:-}

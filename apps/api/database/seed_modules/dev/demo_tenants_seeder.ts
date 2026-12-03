@@ -118,6 +118,8 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                           ownerEmail: tenant.ownerEmail,
                           ownerPassword: "Passw0rd1!",
                           branding: tenant.branding,
+                          /** Demo shops show the full marketplace template; the starter stays one click away. */
+                          templateKey: "bazaar",
                       })
                   ).id;
             /** Branding is upserted unconditionally so spins provisioned before it gain it on re-seed. */

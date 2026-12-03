@@ -1,5 +1,10 @@
 import vine from "@vinejs/vine";
 
+import { availableTemplateKeys } from "#services/storefront_templates";
+
+/** A storefront template this deployment serves (`#services/storefront_templates`). */
+const TEMPLATE_KEY = () => vine.enum(availableTemplateKeys());
+
 /** Tenant slug: lowercase alphanumerics joined by single dashes (matches `TenantProvisioningService`). */
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -16,7 +21,7 @@ export const createTenantValidator = vine.compile(
         plan_key: vine.string().trim().minLength(1).maxLength(48),
         currency_code: vine.string().trim().minLength(3).maxLength(8),
         primary_locale: vine.string().trim().minLength(2).maxLength(8).optional(),
-        template_key: vine.string().trim().minLength(1).maxLength(48).optional(),
+        template_key: TEMPLATE_KEY().optional(),
         owner_email: vine.string().trim().email().maxLength(254).optional(),
         owner_phone: vine.string().trim().maxLength(32).optional(),
         /** Email the owner a set-password invite. Defaults to true when an owner email is present. */
@@ -53,7 +58,7 @@ export const updateTenantValidator = vine.compile(
     vine.object({
         name: vine.string().trim().minLength(1).maxLength(120).optional(),
         plan_key: vine.string().trim().minLength(1).maxLength(48).optional(),
-        template_key: vine.string().trim().minLength(1).maxLength(48).optional(),
+        template_key: TEMPLATE_KEY().optional(),
         currency_code: vine.string().trim().minLength(3).maxLength(8).optional(),
     }),
 );
