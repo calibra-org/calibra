@@ -44,7 +44,11 @@ export function useLeaveGuard(): LeaveGuardApi {
     return useContext(LeaveGuardContext) ?? DISARMED;
 }
 
-/** Same-origin `<a>` clicks that would move the page somewhere else; everything else passes through. */
+/**
+ * Same-origin `<a>` clicks that would move the page somewhere else; everything else passes through.
+ * A link marked `data-sheet-link` only stacks a `?sheets=` layer over the page (a taxonomy chip), so
+ * the form stays where it is and needs no confirmation.
+ */
 export function interceptableAnchor(event: MouseEvent): HTMLAnchorElement | null {
     if (event.defaultPrevented || event.button !== 0) return null;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
@@ -53,7 +57,7 @@ export function interceptableAnchor(event: MouseEvent): HTMLAnchorElement | null
     const anchor = target.closest("a[href]");
     if (!(anchor instanceof HTMLAnchorElement)) return null;
     if (anchor.target !== "" && anchor.target !== "_self") return null;
-    if (anchor.hasAttribute("download")) return null;
+    if (anchor.hasAttribute("download") || anchor.hasAttribute("data-sheet-link")) return null;
     const url = new URL(anchor.href, window.location.href);
     if (url.origin !== window.location.origin) return null;
     if (url.pathname === window.location.pathname && url.search === window.location.search) return null;

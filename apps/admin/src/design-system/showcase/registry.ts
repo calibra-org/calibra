@@ -403,20 +403,12 @@ export const PRIMITIVES: PrimitiveMeta[] = [
     },
     {
         tier: "business",
-        name: "category-picker",
-        label: "CategoryPicker",
+        name: "taxonomy-field",
+        label: "TaxonomyField",
         category: "picker",
-        description: "Category entity picker.",
-        importPath: "#/components/business/category-picker",
-        asyncAware: true,
-    },
-    {
-        tier: "business",
-        name: "brand-picker",
-        label: "BrandPicker",
-        category: "picker",
-        description: "Brand entity picker.",
-        importPath: "#/components/business/brand-picker",
+        description:
+            "The one way to assign categories, brands and tags: chips with paths and logos, a tree / usage-ranked Persian-aware picker, inline create and free entry for tags.",
+        importPath: "#/components/business/taxonomy-field",
         asyncAware: true,
     },
     {

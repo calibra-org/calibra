@@ -16,6 +16,9 @@ globalThis.ResizeObserver ??= class {
     disconnect() {}
 };
 
+/** Base UI waits on running animations before it unmounts a popup; jsdom has none. */
+Element.prototype.getAnimations ??= () => [];
+
 const toasts = vi.hoisted(() => ({ add: vi.fn() }));
 const apiMutate = vi.hoisted(() => vi.fn());
 vi.mock("#/components/ui/toast", () => ({ toast: toasts }));
@@ -195,6 +198,29 @@ describe("products quick edit sheet", () => {
         });
         expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "success" } }));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves organisation edits made through the taxonomy fields with the same payload keys", async () => {
+        await render(product());
+        const remove = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="حذف ${name}"]`);
+        expect(remove("کنسول")).not.toBeNull();
+        await act(async () => remove("کنسول")?.click());
+        await act(async () => remove("سونی")?.click());
+        await act(async () => button("افزودن برچسب")?.click());
+        await settle();
+        const search = document.querySelector<HTMLInputElement>('[data-slot="taxonomy-picker"] input');
+        const paste = new Event("paste", { bubbles: true, cancelable: true });
+        Object.assign(paste, { clipboardData: { getData: () => "پرفروش," } });
+        await act(async () => {
+            search?.dispatchEvent(paste);
+        });
+        await settle();
+        await pressKey("Escape");
+        await pressKey("s", { metaKey: true });
+
+        expect(patches()).toHaveLength(1);
+        const [, , options] = patches()[0] as [string, string, { body: Record<string, unknown> }];
+        expect(options.body).toMatchObject({ category_ids: [], brand_ids: [], tag_ids: [12] });
     });
 
     it("sends a quantity change through the inventory endpoint with ⌘Enter", async () => {

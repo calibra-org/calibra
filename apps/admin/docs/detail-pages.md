@@ -870,7 +870,7 @@ Everything lives in `apps/admin/src/components/record/`, with one `index.ts`. Th
 | `RecordNotFound`, `RecordLoadError`, `RecordBanner` | `record-states.tsx` | `resource`, `backHref`; `onRetry`; `tone`, `children`, `action?` | panel-kit `EmptyState`, `QueryErrorState` |
 | `RecordPageSkeleton` | `record-skeleton.tsx` | `archetype`, `mainCards?`, `asideCards?` | `DetailPageSkeleton` becomes its alias |
 | `ConflictDialog` | `conflict-dialog.tsx` | moved from the product detail | — |
-| `ChipsCombobox` | `chips-combobox.tsx` | `value`, `onChange`, `options` / `search`, `creatable?`, `tree?` | admin `entity-combobox`, Base UI Combobox |
+| `TaxonomyField` | `components/business/taxonomy-field` | `source`, `label`, `value`, `onChange`, `mode?`, `linkToSheet?`, `creatable?` (`CategoryField` / `BrandField` / `TagField` bind the source) | Base UI Combobox; replaced `ChipsCombobox` |
 
 **Foundation also:**
 

@@ -26,8 +26,8 @@ interface UseOptionSearchResult {
 }
 
 /**
- * Debounced async option search shared by the admin pickers ({@link Combobox}, `MultiCombobox`,
- * `ChipsCombobox`). A request-id guards against stale responses from earlier keystrokes, and the
+ * Debounced async option search shared by the admin pickers ({@link Combobox} and
+ * `MultiCombobox`). A request-id guards against stale responses from earlier keystrokes, and the
  * last settled query is tracked so the pending flag also spans the debounce window.
  */
 export function useOptionSearch({

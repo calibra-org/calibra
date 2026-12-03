@@ -211,15 +211,14 @@ function TypeDialog({
 }
 
 /**
- * «سازمان‌دهی» (§2.3 item 2): categories, brand and tags as chosen tags with ×, each adding through a
- * search popover (categories as an indented tree, one brand, creatable tags). Replaces three
- * always-open 500px pickers.
+ * «سازمان‌دهی» (§2.3 item 2): categories (with their path), the brand (with its logo) and tags, one
+ * `TaxonomyField` each in ruled sections. Chips open the term's detail sheet over the page.
  */
 export function OrganisationCard() {
     const t = useTranslations("Products.record.organisation");
     return (
         <RecordCard title={t("title")}>
-            <OrganisationFields />
+            <OrganisationFields divided />
         </RecordCard>
     );
 }
