@@ -34,11 +34,6 @@ type FieldKind = "number" | "switch" | "url" | "phone" | "text";
 const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldKind }>> = {
     products: [{ key: "low_stock_threshold_default", kind: "number" }],
     tax: [{ key: "prices_include_tax", kind: "switch" }],
-    advanced: [
-        { key: "checkout_return_url_success", kind: "url" },
-        { key: "checkout_return_url_failed", kind: "url" },
-        { key: "payment_callback_base_url", kind: "url" },
-    ],
     /** Rendered by the channel-tabbed dedicated view (`#/views/settings/notifications`), not here. */
     notifications: [],
     returns: [
@@ -66,7 +61,7 @@ function inputModeFor(kind: FieldKind): "tel" | "url" | "text" {
 }
 
 /**
- * Settings group screen for the registry-driven groups (products, tax, advanced, notifications): loads the group
+ * Settings group screen for the registry-driven groups (products, tax, notifications, returns): loads the group
  * from `GET /admin/settings/:group`, edits it with react-hook-form, and saves only the dirty keys
  * through the sticky save bar (the API no-ops unchanged ones).
  */

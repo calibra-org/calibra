@@ -29,20 +29,6 @@ interface SettingsGroupDefinition {
     validator: { validate(data: unknown): Promise<{ values: Record<string, unknown> }> };
 }
 
-const httpUrl = () =>
-    vine
-        .string()
-        .trim()
-        .maxLength(500)
-        .url({ require_protocol: true, protocols: ["http", "https"], require_tld: false });
-
-/**
- * Payment URLs accept an empty string meaning "automatic" — `PaymentUrls` derives a per-tenant
- * default (primary domain in production, this API + the dev return pages otherwise).
- */
-const httpUrlOrEmpty = () =>
-    vine.union([vine.union.if((value: unknown) => value === "", vine.string().trim().maxLength(0)), vine.union.else(httpUrl())]);
-
 function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinition {
     const properties: Record<string, SchemaTypes> = {};
     for (const [key, field] of Object.entries(fields)) {
@@ -61,7 +47,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`products_controller#transformerOptions`).
  * - `tax.prices_include_tax` → cart totals + order creation treat catalog prices as gross
  *   (`cart_view_builder`, `order_factory`).
- * - `advanced.*` → payment callback + return URLs (`PaymentUrls`; empty = per-tenant automatic default).
+ * - The payment callback base and return URLs (`PaymentUrls`) are not here on purpose: they are
+ *   platform-managed (automatic per tenant, seeded for dev shops); an owner could only break checkout.
  * - `notifications.*` → per (message type × channel) toggles read by the messaging engine
  *   (`isNotificationEnabled`) plus the SMS quiet-hours window (`readQuietHours`).
  * - `returns.*` → whether shoppers may request returns and the window (days after delivery) they
@@ -89,26 +76,6 @@ export const SETTINGS_GROUPS = {
             type: "boolean",
             fallback: true,
             schema: vine.boolean(),
-        },
-    }),
-    advanced: defineGroup({
-        checkout_return_url_success: {
-            storage: { group: "general", key: "checkout_return_url_success" },
-            type: "string",
-            fallback: "",
-            schema: httpUrlOrEmpty(),
-        },
-        checkout_return_url_failed: {
-            storage: { group: "general", key: "checkout_return_url_failed" },
-            type: "string",
-            fallback: "",
-            schema: httpUrlOrEmpty(),
-        },
-        payment_callback_base_url: {
-            storage: { group: "payments", key: "callback_base_url" },
-            type: "string",
-            fallback: "",
-            schema: httpUrlOrEmpty(),
         },
     }),
     notifications: defineGroup({

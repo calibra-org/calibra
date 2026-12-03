@@ -9,7 +9,6 @@ import {
     RotateCcw,
     Settings2,
     ShoppingBag,
-    Sliders,
     Truck,
     Wallet,
 } from "#/icons";
@@ -43,7 +42,6 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
     { href: "/settings/notifications", match: "/settings/notifications", labelKey: "notifications", icon: Bell },
     { href: "/messages", match: "/messages", labelKey: "messages", icon: Inbox },
     { href: "/settings/returns", match: "/settings/returns", labelKey: "returns", icon: RotateCcw },
-    { href: "/settings/advanced", match: "/settings/advanced", labelKey: "advanced", icon: Sliders },
 ];
 
 /** True when `pathname` is `prefix` itself or a page below it (a segment boundary, never a bare string prefix). */

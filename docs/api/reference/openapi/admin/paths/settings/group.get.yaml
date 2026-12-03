@@ -1,10 +1,10 @@
 operationId: adminSettingsGroupShow
 summary: Read a settings group (admin)
-description: Returns the current values of a registry-driven settings group (`products`, `tax`, `advanced`).
+description: Returns the current values of a registry-driven settings group (`products`, `tax`, `returns`, …).
 tags: [Admin / Settings]
 
 parameters:
-    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, advanced, notifications, returns, checkout, merchandising] } }
+    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, notifications, returns, checkout, merchandising] } }
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
 responses:

@@ -5762,7 +5762,6 @@
             "payments": "Payments",
             "account": "Accounts",
             "email": "Email",
-            "advanced": "Advanced",
             "datetime": "Date & Time",
             "media": "Media",
             "branding": "Branding",
@@ -5914,10 +5913,6 @@
                 "title": "Tax calculation",
                 "subtitle": "How catalog prices are treated when cart and order taxes are calculated."
             },
-            "advanced": {
-                "title": "Advanced",
-                "subtitle": "Payment return addresses and the SMS sender. Change only if you know what they do."
-            },
             "fields": {
                 "low_stock_threshold_default": {
                     "label": "Default low-stock threshold",
@@ -5926,18 +5921,6 @@
                 "prices_include_tax": {
                     "label": "Prices include tax",
                     "help": "On: tax is extracted from the product price. Off: tax is added on top."
-                },
-                "checkout_return_url_success": {
-                    "label": "Return address after successful payment",
-                    "help": "Shoppers land here after a successful online payment. Leave empty for the automatic default."
-                },
-                "checkout_return_url_failed": {
-                    "label": "Return address after failed payment",
-                    "help": "Shoppers land here after a failed or cancelled online payment. Leave empty for the automatic default."
-                },
-                "payment_callback_base_url": {
-                    "label": "Payment callback base address",
-                    "help": "The public API address gateways call back to after payment. Leave empty for the automatic default."
                 },
                 "enabled": {
                     "label": "Accept return requests",
@@ -5962,7 +5945,6 @@
             "datetime": "How dates and times are displayed across the store.",
             "media": "Image sizes and how uploaded files are stored.",
             "products": "Inventory defaults for products.",
-            "advanced": "Payment return addresses.",
             "notifications": "SMS and emails your shoppers and you receive.",
             "returns": "Whether customers can request returns, and for how long.",
             "checkout": "How guests check out and get an account."

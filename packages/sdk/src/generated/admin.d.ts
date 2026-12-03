@@ -7932,19 +7932,13 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
             low_stock_threshold_default?: number;
             /** @description Catalog prices are tax-inclusive; checkout extracts tax from them instead of adding it. */
             prices_include_tax?: boolean;
-            /** @description Where the shopper lands after a successful online payment (http/https). */
-            checkout_return_url_success?: string;
-            /** @description Where the shopper lands after a failed or cancelled online payment (http/https). */
-            checkout_return_url_failed?: string;
-            /** @description Public origin of this API; payment gateways call back to `<base>/api/v1/payment/callback/<gateway>`. */
-            payment_callback_base_url?: string;
             /** @description Send `order_placed` to the shopper by SMS. */
             order_placed_sms?: boolean;
             /** @description Send `order_placed` to the shopper by email. */
@@ -8014,7 +8008,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
+            group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -13914,7 +13908,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
             };
             cookie?: never;
         };
@@ -13944,7 +13938,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
+                group: "products" | "tax" | "notifications" | "returns" | "checkout" | "merchandising";
             };
             cookie?: never;
         };

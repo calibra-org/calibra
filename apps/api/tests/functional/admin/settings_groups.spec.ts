@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
 import User from "#models/user";
+import { RETURNS_SETTINGS_GROUP } from "#services/return_policy";
 import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
 import SettingsService from "#services/settings_service";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
@@ -45,31 +46,21 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const tax = await client.get("/api/v1/admin/settings/tax").withGuard("api").loginAs(admin);
         tax.assertStatus(200);
         assert.isTrue(tax.body().data.values.prices_include_tax);
-
-        const advanced = await client.get("/api/v1/admin/settings/advanced").withGuard("api").loginAs(admin);
-        advanced.assertStatus(200);
-        advanced.assertAgainstApiSpec();
-        assert.notProperty(advanced.body().data.values, "sms_from_number");
     });
 
     test("PATCH writes to the storage group the app reads from", async ({ client, assert }) => {
         const admin = await createUser("admin");
         const response = await client
-            .patch("/api/v1/admin/settings/advanced")
+            .patch("/api/v1/admin/settings/returns")
             .withGuard("api")
             .loginAs(admin)
-            .json({
-                values: {
-                    checkout_return_url_success: "https://shop.example.com/thanks",
-                    payment_callback_base_url: "https://api.example.com",
-                },
-            });
+            .json({ values: { enabled: false, window_days: 10 } });
         response.assertStatus(200);
         response.assertAgainstApiSpec();
 
         const settings = new SettingsService();
-        assert.equal(await settings.get("general", "checkout_return_url_success", ""), "https://shop.example.com/thanks");
-        assert.equal(await settings.get("payments", "callback_base_url", ""), "https://api.example.com");
+        assert.equal(await settings.get(RETURNS_SETTINGS_GROUP, "window_days", 0), 10);
+        assert.isFalse(await settings.get(RETURNS_SETTINGS_GROUP, "enabled", true));
 
         const products = await client
             .patch("/api/v1/admin/settings/products")
@@ -80,34 +71,31 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         assert.equal(await settings.get("inventory", "low_stock_threshold_default", 0), 12);
     });
 
-    test("PATCH with an emptied URL clears it back to the automatic default", async ({ client, assert }) => {
+    test("payment return and callback URLs are platform-managed: owners can neither read nor set them", async ({
+        client,
+        assert,
+    }) => {
         const admin = await createUser("admin");
+        (await client.get("/api/v1/admin/settings/advanced").withGuard("api").loginAs(admin)).assertStatus(404);
+        (
+            await client
+                .patch("/api/v1/admin/settings/advanced")
+                .withGuard("api")
+                .loginAs(admin)
+                .json({ values: { checkout_return_url_success: "https://evil.example.com" } })
+        ).assertStatus(404);
         const settings = new SettingsService();
-        await client
-            .patch("/api/v1/admin/settings/advanced")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ values: { checkout_return_url_success: "https://shop.example.com/thanks" } });
-
-        const cleared = await client
-            .patch("/api/v1/admin/settings/advanced")
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ values: { checkout_return_url_success: "" } });
-        cleared.assertStatus(200);
-        cleared.assertAgainstApiSpec();
-        assert.equal(cleared.body().data.values.checkout_return_url_success, "");
-        assert.equal(await settings.get("general", "checkout_return_url_success", "x"), "");
+        assert.equal(await settings.get("general", "checkout_return_url_success", ""), "");
     });
 
     test("PATCH validates values against the group schema", async ({ client }) => {
         const admin = await createUser("admin");
-        const badUrl = await client
-            .patch("/api/v1/admin/settings/advanced")
+        const tooLong = await client
+            .patch("/api/v1/admin/settings/returns")
             .withGuard("api")
             .loginAs(admin)
-            .json({ values: { checkout_return_url_failed: "javascript:alert(1)" } });
-        badUrl.assertStatus(422);
+            .json({ values: { window_days: 9999 } });
+        tooLong.assertStatus(422);
 
         const negative = await client
             .patch("/api/v1/admin/settings/products")
