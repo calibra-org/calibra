@@ -97,7 +97,6 @@
         "showLess": "نمایش کمتر",
         "showAll": "نمایش همهٔ {count} مورد",
         "showResults": "نمایش نتایج",
-        "resultsNow": "{count, plural, =0 {فعلاً کالایی مطابق نیست} other {فعلاً # کالا مطابق است}} — با اعمال فیلترها نتایج به‌روز می‌شود.",
         "activeFilters": "فیلترهای فعال",
         "removeFilter": "حذف فیلتر: {label}",
         "chipPriceRange": "{min} تا {max}",
@@ -109,7 +108,17 @@
         "browseAll": "مشاهدهٔ همهٔ کالاها",
         "tryCategory": "یا یکی از دسته‌بندی‌ها را ببینید",
         "popularNow": "پرطرفدارهای این روزها",
-        "pageN": "صفحهٔ {page}"
+        "pageN": "صفحهٔ {page}",
+        "clearAll": "پاک کردن همه",
+        "clear": "حذف",
+        "clearSection": "حذف فیلترهای {section}",
+        "activeInSection": "{count, plural, other {# فیلتر فعال}}",
+        "activeCount": "{count, plural, other {# فیلتر فعال}}",
+        "priceMinLabel": "کمترین قیمت",
+        "priceMaxLabel": "بیشترین قیمت",
+        "brandSearch": "جست‌وجوی برند",
+        "noBrandMatch": "برندی با این نام پیدا نشد",
+        "showProducts": "{count, plural, =0 {کالایی پیدا نشد} other {نمایش # کالا}}"
     },
     "product": {
         "addToCart": "افزودن به سبد",

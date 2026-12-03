@@ -18,6 +18,7 @@ export function Sheet({
     children,
     footer,
     desktop = "sheet",
+    flush = false,
 }: {
     open: boolean;
     onClose: () => void;
@@ -25,6 +26,8 @@ export function Sheet({
     children: ReactNode;
     footer?: ReactNode;
     desktop?: "sheet" | "dialog";
+    /** The body brings its own inline padding (edge-to-edge sections with dividers). */
+    flush?: boolean;
 }) {
     const t = useTranslations("common");
     const ref = useRef<HTMLDialogElement>(null);
@@ -61,7 +64,9 @@ export function Sheet({
                     <X aria-hidden="true" className="size-5" />
                 </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", flush ? "py-1" : "px-4 py-4")}>
+                {children}
+            </div>
             {footer ? (
                 <div className="border-t border-border px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>
             ) : null}

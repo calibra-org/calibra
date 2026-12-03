@@ -16,10 +16,12 @@ import { ProductGrid } from "#/components/product/product-card";
 import { ProductRail } from "#/components/product/product-rail";
 import { buttonClass } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/misc";
+import { parsePriceInput } from "#/lib/catalog-filters";
 import { type CatalogParams, catalogHref, clearedFilters, hasActiveFilters, toProductQuery } from "#/lib/catalog-query";
 import { getAttributesWithTerms, getBrands, getCategories, getMoneyConfig, listProducts, productRail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { priceSpan } from "#/lib/page-models/catalog";
 
 /** Page numbers to show: first, last, and a window around the current page, with gaps as `null`. */
 export function pageWindow(page: number, last: number): (number | null)[] {
@@ -75,7 +77,11 @@ export async function CatalogView({
         },
         money,
     );
-    const { data: products, meta } = await listProducts(query);
+    const [{ data: products, meta }, price] = await Promise.all([listProducts(query), priceSpan(query, money)]);
+    const fixed = {
+        ...(fixedCategory ? { category: fixedCategory } : {}),
+        ...(fixedCollection ? { collection: fixedCollection } : {}),
+    };
     const active = hasActiveFilters(params);
 
     const facetBrands: FacetBrand[] = brands.map((b) => ({ value: b.slug ?? String(b.id), label: b.name ?? "" }));
@@ -85,10 +91,16 @@ export async function CatalogView({
         .map(({ attribute, terms }) => ({
             code: attribute.code,
             name: attribute.name ?? attribute.code,
-            terms: terms.filter((term) => term.slug).map((term) => ({ slug: term.slug!, label: term.name ?? term.slug! })),
+            terms: terms
+                .filter((term) => term.slug)
+                .map((term) => ({
+                    slug: term.slug!,
+                    label: term.name ?? term.slug!,
+                    color: typeof term.color_hex === "string" && term.color_hex !== "" ? term.color_hex : null,
+                })),
         }));
 
-    const chips: { key: string; label: string; href: string }[] = [];
+    const chips: { key: string; label: string; href: string; color?: string | null }[] = [];
     const flag = (key: "in_stock" | "on_sale" | "featured", label: string) => {
         if (params[key]) chips.push({ key, label, href: catalogHref(pathname, params, { [key]: null }) });
     };
@@ -99,14 +111,16 @@ export async function CatalogView({
         const label = facetBrands.find((b) => b.value === params.brand)?.label ?? params.brand;
         chips.push({ key: "brand", label, href: catalogHref(pathname, params, { brand: null }) });
     }
-    if (params.min || params.max) {
-        const amount = (value: string) => `${formatNumber(Number(value.replace(/\D/g, "")) || 0, locale)} ${money.symbol}`;
+    const minPrice = parsePriceInput(params.min);
+    const maxPrice = parsePriceInput(params.max);
+    if (minPrice !== null || maxPrice !== null) {
+        const amount = (value: number) => `${formatNumber(value, locale)} ${money.symbol}`;
         const label =
-            params.min && params.max
-                ? t("chipPriceRange", { min: amount(params.min), max: amount(params.max) })
-                : params.min
-                  ? t("chipPriceMin", { min: amount(params.min) })
-                  : t("chipPriceMax", { max: amount(params.max!) });
+            minPrice !== null && maxPrice !== null
+                ? t("chipPriceRange", { min: amount(minPrice), max: amount(maxPrice) })
+                : minPrice !== null
+                  ? t("chipPriceMin", { min: amount(minPrice) })
+                  : t("chipPriceMax", { max: amount(maxPrice!) });
         chips.push({ key: "price", label, href: catalogHref(pathname, params, { min: null, max: null }) });
     }
     if (params.attr) {
@@ -117,6 +131,7 @@ export async function CatalogView({
             key: "attr",
             label: term ? `${attribute!.name}: ${term.label}` : params.attr,
             href: catalogHref(pathname, params, { attr: null }),
+            color: term?.color ?? null,
         });
     }
 
@@ -142,14 +157,22 @@ export async function CatalogView({
                 {above}
                 <MobileCatalogBar
                     params={params}
+                    fixed={fixed}
                     brands={facetBrands}
                     attributes={facetAttributes}
+                    price={price}
                     symbol={money.symbol}
                     total={meta.total}
                 />
-                <div className="grid gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:gap-8">
+                <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
                     <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-                        <FilterPanel params={params} brands={facetBrands} attributes={facetAttributes} symbol={money.symbol} />
+                        <FilterPanel
+                            params={params}
+                            brands={facetBrands}
+                            attributes={facetAttributes}
+                            price={price}
+                            symbol={money.symbol}
+                        />
                     </aside>
                     <div className="min-w-0 space-y-5">
                         <div className="hidden items-center justify-between gap-3 lg:flex">
@@ -162,25 +185,32 @@ export async function CatalogView({
                                         <Link
                                             href={chip.href}
                                             scroll={false}
-                                            className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft py-1 ps-3 pe-2 text-sm font-medium text-accent-ink transition hover:border-accent-ink"
+                                            className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface ps-3 pe-1.5 text-sm font-medium text-foreground transition outline-none hover:border-foreground/40 focus-visible:ring-4 focus-visible:ring-ring"
                                             aria-label={t("removeFilter", { label: chip.label })}
                                         >
+                                            {chip.color ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    style={{ backgroundColor: chip.color }}
+                                                    className="size-3.5 shrink-0 rounded-full ring-1 ring-foreground/15 ring-inset"
+                                                />
+                                            ) : null}
                                             {chip.label}
-                                            <X aria-hidden="true" className="size-3.5" />
+                                            <span className="grid size-5 place-items-center rounded-full bg-muted text-muted-foreground transition group-hover:bg-foreground group-hover:text-background">
+                                                <X aria-hidden="true" className="size-3" />
+                                            </span>
                                         </Link>
                                     </li>
                                 ))}
-                                {chips.length > 1 ? (
-                                    <li>
-                                        <Link
-                                            href={catalogHref(pathname, params, clearedFilters())}
-                                            scroll={false}
-                                            className="rounded-md px-2 py-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
-                                        >
-                                            {t("clearFilters")}
-                                        </Link>
-                                    </li>
-                                ) : null}
+                                <li>
+                                    <Link
+                                        href={catalogHref(pathname, params, clearedFilters())}
+                                        scroll={false}
+                                        className="inline-flex h-8 items-center rounded-md px-2 text-sm font-semibold text-accent-ink outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring"
+                                    >
+                                        {t("clearAll")}
+                                    </Link>
+                                </li>
                             </ul>
                         ) : null}
                         <PendingRegion>
