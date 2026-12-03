@@ -99,7 +99,10 @@ export function PageHeader({
                     </Link>
                 )}
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <div
+                        data-slot="page-header-title-row"
+                        className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+                    >
                         <h1 data-slot="page-header-title" className="min-w-0 font-semibold text-foreground-heading text-page">
                             {title}
                         </h1>

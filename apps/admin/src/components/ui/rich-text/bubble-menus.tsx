@@ -54,6 +54,8 @@ interface MenusProps {
     onLink: () => void;
     onEditImage: (pos: number) => void;
     onReplaceImage: (pos: number) => void;
+    /** One of the editor's dialogs (media picker, image details) is open: the menus hide under it. */
+    suspended?: boolean;
 }
 
 function useMenuOptions(scrollTarget: HTMLElement | null, placement: "top" | "bottom" = "top") {
@@ -85,7 +87,7 @@ export function BubbleMenus(props: MenusProps) {
     );
 }
 
-function TextBubble({ editor, state, scrollTarget, onLink }: MenusProps) {
+function TextBubble({ editor, state, scrollTarget, onLink, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
     const options = useMenuOptions(scrollTarget);
     const run = (command: (instance: Editor) => void) => () => command(editor);
@@ -94,7 +96,7 @@ function TextBubble({ editor, state, scrollTarget, onLink }: MenusProps) {
             editor={editor}
             pluginKey="raaytiTextBubble"
             options={options}
-            className={MENU_CLASS}
+            className={cn(MENU_CLASS, suspended && "!hidden")}
             role="toolbar"
             aria-label={t("textBubble")}
             shouldShow={({ editor: instance, state: editorState }) => {
@@ -156,7 +158,7 @@ function selectedImage(editor: Editor): { pos: number; attrs: ImageAttrs } | nul
     return { pos: selection.from, attrs: selection.node.attrs as ImageAttrs };
 }
 
-function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage }: MenusProps) {
+function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
     const options = useMenuOptions(scrollTarget);
     const faces = alignFaces(dir);
@@ -169,7 +171,7 @@ function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage }:
             editor={editor}
             pluginKey="raaytiImageBubble"
             options={options}
-            className={MENU_CLASS}
+            className={cn(MENU_CLASS, suspended && "!hidden")}
             role="toolbar"
             aria-label={t("imageBubble")}
             shouldShow={({ editor: instance }) => instance.isEditable && selectedImage(instance) !== null}
@@ -237,7 +239,7 @@ function tableElement(editor: Editor): HTMLElement | null {
     return null;
 }
 
-function TableBubble({ editor, scrollTarget }: MenusProps) {
+function TableBubble({ editor, scrollTarget, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
     const options = useMenuOptions(scrollTarget);
     const run = (command: (instance: Editor) => boolean) => () => {
@@ -260,7 +262,7 @@ function TableBubble({ editor, scrollTarget }: MenusProps) {
             pluginKey="raaytiTableBubble"
             options={options}
             getReferencedVirtualElement={virtual}
-            className={MENU_CLASS}
+            className={cn(MENU_CLASS, suspended && "!hidden")}
             role="toolbar"
             aria-label={t("tableBubble")}
             shouldShow={({ editor: instance, state: editorState }) => {

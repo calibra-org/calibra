@@ -48,7 +48,8 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
  *   hidden, the title at `text-heading`.
  * - **Unsaved changes.** Inside a `RecordFormScope` it doubles as the unsaved-changes bar: while the
  *   form is dirty, «N تغییر ذخیره‌نشده» and a ghost «انصراف» sit just before the primary.
- * - **Phone.** Below `md` the title truncates to one line and the outline `actions` hide; fold them
+ * - **One-line title.** The title truncates to one line at every width, badges beside it.
+ * - **Phone.** Below `md` the outline `actions` hide; fold them
  *   into the overflow (`RecordOverflowMenu`'s `folded`) so they stay reachable. The primary stays.
  */
 export function RecordHeader({ sticky = true, className, actions, primaryAction, subtitle, ...props }: RecordHeaderProps) {
@@ -110,7 +111,8 @@ export function RecordHeader({ sticky = true, className, actions, primaryAction,
                     {...props}
                     subtitle={subtitle}
                     className={cn(
-                        "flex-nowrap max-md:[&_[data-slot=page-header-title]]:truncate",
+                        /** A record's name stays on one line at every width (long product names truncate), badges beside it. */
+                        "flex-nowrap [&_[data-slot=page-header-title-row]]:flex-nowrap [&_[data-slot=page-header-title]]:truncate [&_[data-slot=page-header-title-row]>*:not(h1)]:shrink-0",
                         "[&>div:first-child]:min-w-0 [&>div:first-child]:flex-1",
                         "[&_[data-slot=page-header-actions]]:shrink-0 [&_[data-slot=page-header-actions]]:flex-nowrap",
                     )}

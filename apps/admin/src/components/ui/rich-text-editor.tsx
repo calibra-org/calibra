@@ -435,6 +435,7 @@ export function RichTextEditor({
                     onLink={openLink}
                     onEditImage={openDetails}
                     onReplaceImage={replaceImage}
+                    suspended={picker !== null || details !== null}
                 />
             )}
             {/** Mounted on first use only: the picker queries the library as soon as it renders. */}
