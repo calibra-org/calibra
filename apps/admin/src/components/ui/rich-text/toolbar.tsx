@@ -732,7 +732,7 @@ function OverflowMenu({ editor, state, folded, dir, disabled, onPickImage, onUpl
                     </ToolButton>
                 )}
             />
-            <DropdownMenuContent align="end" className="max-h-[min(32rem,var(--available-height))] w-72 overflow-y-auto">
+            <DropdownMenuContent align="end" className="max-h-[min(32rem,var(--available-height))] w-max overflow-y-auto">
                 {sections.flatMap((section, index) =>
                     index === 0 ? [section] : [<DropdownMenuSeparator key={`sep-${index}`} />, section],
                 )}
