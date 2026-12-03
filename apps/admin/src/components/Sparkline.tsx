@@ -11,9 +11,9 @@ interface SparklineProps {
 }
 
 const STROKE: Record<NonNullable<SparklineProps["tone"]>, string> = {
-    positive: "hsl(var(--success))",
-    negative: "hsl(var(--danger))",
-    neutral: "hsl(var(--primary))",
+    positive: "hsl(var(--positive))",
+    negative: "hsl(var(--negative))",
+    neutral: "hsl(var(--chart-1))",
 };
 
 /**

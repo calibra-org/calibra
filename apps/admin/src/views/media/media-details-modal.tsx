@@ -638,7 +638,7 @@ function PreviewStage({ row, category, onZoom }: PreviewStageProps) {
     }
     if (category === "video") {
         return (
-            <div className={cn(stage, "bg-black")}>
+            <div className={cn(stage, "bg-media-stage")}>
                 <video src={row.url} controls className="max-h-full max-w-full">
                     <track kind="captions" />
                 </video>

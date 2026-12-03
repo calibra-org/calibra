@@ -136,7 +136,7 @@ function SalesBody({
 }
 
 /**
- * A change chip (prototype `.delta`): arrow and signed percentage, success when up, danger when down;
+ * A change chip (prototype `.delta`): arrow and signed percentage, positive when up, negative when down;
  * nothing when the previous window had no sales to compare with.
  */
 export function ChangeChip({
@@ -146,7 +146,7 @@ export function ChangeChip({
 }: {
     change: number | null;
     locale: Locale;
-    /** For a metric where up is bad (cancellations): up reads as danger. */
+    /** For a metric where up is bad (cancellations): up reads as negative. */
     invert?: boolean;
 }) {
     if (change === null) return null;
@@ -155,7 +155,7 @@ export function ChangeChip({
     const good = invert ? !up : up;
     const Icon = up ? TrendingUp : TrendingDown;
     return (
-        <span className={cn("inline-flex items-center gap-0.5 font-medium text-meta", good ? "text-success" : "text-danger")}>
+        <span className={cn("inline-flex items-center gap-0.5 font-medium text-meta", good ? "text-positive" : "text-negative")}>
             <Icon className="size-3" aria-hidden="true" />
             <span className="tabular-nums">{formatSignedDelta(shown, locale, "percent")}</span>
         </span>

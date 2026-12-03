@@ -326,6 +326,61 @@
     --info-foreground: var(--on-solid);
 
     /**
+     * Meaning tokens (§2.10). Each names a job, never a hue, so a status tone, the primary or a chart
+     * slot is never borrowed for something it does not mean. Several share a value with a status or
+     * brand role today; a re-theme of one must not drag the other along.
+     */
+    /** A change or sentiment for the better / for the worse: KPI deltas, review pros and cons, a figure below zero. */
+    --positive: var(--green-fg);
+    --negative: var(--red-fg);
+    /**
+     * The required-field marker (`*`) beside a label: the medium text tier, as on the record pages.
+     * "Required" is not an error, so it never wears the danger red.
+     */
+    --required: var(--gray-11);
+    /** An edit that is not saved or not live yet: a coupon added in the order editor, a page's unpublished design. */
+    --changed: var(--amber-solid);
+    /** An unread notification: its row tint and its dot. */
+    --unread: var(--violet-2);
+    --unread-dot: var(--violet-9);
+    /** The top-bar bell's "new notifications" dot. */
+    --notification-dot: var(--red-solid);
+    /** A price cut as the shopper sees it: a deal's discount badge. */
+    --sale: var(--red-fg);
+    --sale-subtle: var(--red-bg);
+    /**
+     * Drag and drop. `--drop-target` tints a zone, row or folder that will take the drop;
+     * `--drag-indicator` is the solid line, edge or chip that marks the lifted item and where it lands.
+     */
+    --drop-target: var(--violet-2);
+    --drag-indicator: var(--violet-9);
+    --drag-indicator-foreground: 0 0% 100%;
+    /** The edge around a selected tile or option card, where a tint alone cannot read (photos, option cards). */
+    --selected-edge: var(--violet-9);
+    /** Text or an icon that marks a selected, checked or current item: the check, the active settings tab, a count on a selected chip. */
+    --selected-foreground: var(--violet-11);
+    /** The whisper edge of the accent pill and a brand-washed card (`bg-accent-subtle`). */
+    --accent-subtle-border: var(--violet-3);
+    /** Destructive text on the inverted bulk bar (ink in light, the popover pair in dark). */
+    --inverse-danger: var(--red-bg);
+    /** Text on a colour the shop picked (its brand-colour swatch): fixed white. */
+    --on-swatch: 0 0% 100%;
+    /** The switch thumb. */
+    --control-thumb: 0 0% 100%;
+    /** The shade at a scrolled edge (pinned table columns) saying more content waits behind it. */
+    --scroll-shadow: var(--gray-6);
+    /**
+     * Over photos, fixed in both themes: the veil outside a crop window or behind a caption
+     * (`scrim`, `scrim-strong`), text and icons on it, the white edge of a control on a photo, and
+     * the black stage behind a full-size image.
+     */
+    --scrim: 0 0% 0% / 0.45;
+    --scrim-strong: 0 0% 0% / 0.7;
+    --on-scrim: 0 0% 100%;
+    --on-scrim-edge: 0 0% 100% / 0.8;
+    --media-stage: 0 0% 0%;
+
+    /**
      * Sidebar (§2.4.6): the canvas colour, medium labels, a neutral ink-wash active item with a
      * high label (only its icon is violet), neutral count chips, the Raayti Purple mark tile, and
      * subtle shell lines shared with the top bar.
@@ -431,6 +486,12 @@
         --selected-border: var(--violet-4);
         --accent-subtle: var(--violet-3);
         --accent-subtle-foreground: var(--violet-11);
+        --accent-subtle-border: var(--violet-4);
+        --unread: var(--violet-1);
+        --drop-target: var(--violet-1);
+        --selected-edge: var(--violet-8);
+        --inverse-danger: var(--red-fg);
+        --scroll-shadow: 0 0% 0% / 0.6;
         /** The primary fill stays V9 (the same in both themes); hover darkens. */
         --primary-hover: var(--violet-10);
 
@@ -569,6 +630,32 @@
     --color-info-solid: hsl(var(--blue-fill));
     --color-info-solid-hover: hsl(var(--blue-fill-hover));
     --color-info-foreground: hsl(var(--on-solid));
+
+    /** Meaning tokens (§2.10). */
+    --color-positive: hsl(var(--positive));
+    --color-negative: hsl(var(--negative));
+    --color-required: hsl(var(--required));
+    --color-changed: hsl(var(--changed));
+    --color-unread: hsl(var(--unread));
+    --color-unread-dot: hsl(var(--unread-dot));
+    --color-notification-dot: hsl(var(--notification-dot));
+    --color-sale: hsl(var(--sale));
+    --color-sale-subtle: hsl(var(--sale-subtle));
+    --color-drop-target: hsl(var(--drop-target));
+    --color-drag-indicator: hsl(var(--drag-indicator));
+    --color-drag-indicator-foreground: hsl(var(--drag-indicator-foreground));
+    --color-selected-edge: hsl(var(--selected-edge));
+    --color-selected-foreground: hsl(var(--selected-foreground));
+    --color-accent-subtle-border: hsl(var(--accent-subtle-border));
+    --color-inverse-danger: hsl(var(--inverse-danger));
+    --color-on-swatch: hsl(var(--on-swatch));
+    --color-control-thumb: hsl(var(--control-thumb));
+    --color-scroll-shadow: hsl(var(--scroll-shadow));
+    --color-scrim: hsl(var(--scrim));
+    --color-scrim-strong: hsl(var(--scrim-strong));
+    --color-on-scrim: hsl(var(--on-scrim));
+    --color-on-scrim-edge: hsl(var(--on-scrim-edge));
+    --color-media-stage: hsl(var(--media-stage));
 
     --color-chart-1: hsl(var(--chart-1));
     --color-chart-2: hsl(var(--chart-2));

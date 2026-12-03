@@ -87,7 +87,7 @@ export function ImageDetailsDialog({ open, mode, initial, onSubmit, onClose, dir
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor={altId} className="font-medium text-foreground text-ui">
-                            {t("imageAlt")} <span className="text-muted-foreground">*</span>
+                            {t("imageAlt")} <span className="text-required">*</span>
                         </label>
                         <Input
                             id={altId}

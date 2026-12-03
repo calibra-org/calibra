@@ -138,7 +138,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={restore}
                     disabled={bulk.isPending}
                 >
@@ -149,7 +149,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => setDeleteOpen(true)}
                     disabled={bulk.isPending}
                 >
@@ -204,7 +204,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => setStatus("active")}
                     disabled={bulk.isPending}
                 >
@@ -215,7 +215,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => setStatus("disabled")}
                     disabled={bulk.isPending}
                 >
@@ -226,7 +226,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => setExpiryOpen(true)}
                     disabled={bulk.isPending}
                 >
@@ -236,7 +236,13 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={(props) => (
-                            <Button {...props} type="button" variant="ghost" size="sm" className="text-primary-foreground">
+                            <Button
+                                {...props}
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-background hover:bg-background/10 hover:text-background"
+                            >
                                 …
                             </Button>
                         )}

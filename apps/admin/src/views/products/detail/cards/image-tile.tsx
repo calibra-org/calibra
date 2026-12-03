@@ -107,7 +107,7 @@ export function ImageTile({
             <div
                 className={cn(
                     TILE_FRAME,
-                    selected ? "border-primary" : isCover ? "border-border-strong" : "border-border-subtle",
+                    selected ? "border-selected-edge" : isCover ? "border-border-strong" : "border-border-subtle",
                     isDragging && "border-border-strong border-dashed",
                 )}
             >
@@ -210,7 +210,7 @@ export function ImageTile({
                 <span
                     aria-hidden="true"
                     className={cn(
-                        "pointer-events-none absolute inset-y-1 z-[2] w-[3px] rounded-full bg-ring",
+                        "pointer-events-none absolute inset-y-1 z-[2] w-[3px] rounded-full bg-drag-indicator",
                         dropIndicator === "before" ? "-start-[5px]" : "-end-[5px]",
                     )}
                 />
@@ -299,7 +299,7 @@ function TileMenu({
 /** The lifted copy that follows the pointer while a tile is dragged. */
 export function ImageTileOverlay({ url }: { url: string | null }) {
     return (
-        <div className="size-24 -rotate-3 overflow-hidden rounded-md bg-inset ring-2 ring-ring motion-reduce:rotate-0">
+        <div className="size-24 -rotate-3 overflow-hidden rounded-md bg-inset ring-2 ring-drag-indicator motion-reduce:rotate-0">
             {url === null ? null : (
                 /* oxlint-disable-next-line nextjs/no-img-element -- object-storage variant; next/image has no loader for the media bucket */
                 <img src={url} alt="" draggable={false} className="size-full object-contain" />

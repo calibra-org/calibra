@@ -188,7 +188,7 @@ function TypeDialog({
                     ))}
                 </RadioGroup>
                 {consequence !== null && consequence !== "" && (
-                    <p className="rounded-md bg-warning-subtle px-3 py-2 text-meta text-warning-foreground">{consequence}</p>
+                    <p className="rounded-md bg-warning-subtle px-3 py-2 text-meta text-warning">{consequence}</p>
                 )}
                 <DialogFooter>
                     <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

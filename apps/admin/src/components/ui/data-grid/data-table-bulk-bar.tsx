@@ -39,8 +39,8 @@ export const BulkBarOpenContext = createContext<boolean | null>(null);
  * glaring off-white slab where `text-danger` drops under 3:1, so the bar re-points `--foreground` /
  * `--background` at the popover pair for itself and its children: the actions keep writing
  * `text-background` and `hover:bg-background/10`, and the bar renders as an elevated dark surface.
- * A destructive action reads `text-danger-border dark:text-danger`: the light tone step that keeps
- * 4.5:1 on the ink pill, and the dark tone text once the bar is the popover pair.
+ * A destructive action reads `text-inverse-danger`: the pale danger step that keeps 4.5:1 on the
+ * ink pill in light, and the danger text once the bar is the popover pair in dark.
  */
 export function DataTableBulkBar({ children, selectedCount, onClear, label, clearLabel }: DataTableBulkBarProps) {
     const hostOpen = useContext(BulkBarOpenContext);

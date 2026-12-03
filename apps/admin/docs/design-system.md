@@ -287,6 +287,58 @@ Alpha lives in tokens, not classes (`raayti/no-token-alpha`, §7.4): hover, pres
 
 `apps/platform` keeps the v2 palette (neutral hue 226, violet 262) in its own `globals.css`, and the owner wants it unchanged. Every panel-kit change made for Calm Neutral is a hook with a console fallback (§2.4.8) or an opt-in prop, and the console was verified pixel-identical before and after (overview, tenants, plans, settings, light and dark). One deliberate exception (2026-12-03): the shared table header. Every panel's tables now carry the column separators and the header rule from `TableHead`, in the console's own tokens (`--border`, `--border-strong`); `.console-table` keeps its inset band and its height, and its sortable headers use the shared trigger.
 
+### 2.10 Token meaning: every role, what it means, where it must not go
+
+A colour token is a meaning, never a hue (owner, 2026-12-03: "raw colors are bad; tokens require meaning to be used in the code"). `raayti/semantic-tokens` keeps palette steps out of the code; this table keeps each semantic token on its own job. When a screen needs a colour for something no row names, add a token for that meaning (in both panels' `globals.css`, light and dark, with a `--color-*` entry) instead of borrowing the nearest hue. Two tokens may share a value today (`--required` and `--danger` were both red, `--star` and `--warning-dot` are both amber); a re-theme of one must never drag the other along.
+
+**Status and brand roles**
+
+| Token | Means | Never for |
+|---|---|---|
+| `success*` | Something worked or is in a good state: paid, completed, in stock, connected, verified. | A change for the better (`positive`), a decorative accent, a discount amount. |
+| `warning*` | Needs attention soon: low stock, a soft check that fails (missing alt text), a deadline within 7 days, an unhealthy-but-working state. | A highlight, an active filter, a "new" badge, a featured or starred item (`star`), an unsaved change (`changed`). |
+| `danger*` | Failed, blocked, destructive or invalid: errors, delete, out of stock, cancelled. | The required `*` (`required`), a change for the worse (`negative`), a sale price (`sale`), the notification dot (`notification-dot`). |
+| `info*` | A neutral, informational status or callout: processing, an update in an import, a tip box. | An unsaved or new marker (`changed`), decoration. |
+| `{tone}-foreground` | Text on the `{tone}-solid` fill only. | Text on the pale `{tone}-subtle` fill (that is the bare `text-{tone}`). |
+| `{tone}-border` | An edge. | Text (`raayti/borrowed-colour` checks it). |
+| `primary*` | The one primary action, checked controls (checkbox, radio, switch on, the chosen day), progress fills, the current step. | Decoration, a logo tile (`sidebar-primary`), an unread dot (`unread-dot`), drag and drop (`drag-indicator`), data bars and sparklines (`chart-*`), an avatar. |
+| `link` | Links. | A check mark, an active tab, a count on a selected chip (`selected-foreground`), decorative accent text and icons (`accent-subtle-foreground`). |
+| `ring` | Keyboard focus. | Selection (`selected-edge`), drag and drop (`drag-indicator`). |
+| `selected*` | A selected row, a checked item, an `aria-pressed` toggle. `-edge` is the strong edge around a selected tile or option card where a tint cannot read; `-foreground` the check, active tab or count that marks the selection. | A drop zone (`drop-target`), an unread row (`unread`), a brand-washed card (`accent-subtle`). |
+| `accent` | The hover / highlight wash (shadcn's name). | Anything that is not hover or the keyboard-highlighted row. |
+| `accent-subtle*` | Brand decoration: the accent pill, the active filter chip, a washed hint card, a decorative icon chip, accent text (a "suggested" mapping). | Selection or state. |
+| `overlay` | The modal scrim behind dialogs, sheets and the palette. | A shade at a scrolled edge (`scroll-shadow`), a veil over a photo (`scrim`). |
+| `chart-*` | Data: series, data bars, sparklines, the map ramp; `chart-status-*` / `chart-vital-*` follow the status they count. | UI state (selected, active, warning). |
+| `star` | A rating, a favourite, a default or pinned item. | Anything else amber. `raayti/star-colour` keeps status tones off stars. |
+| `sidebar-primary` | The logo tile. | Buttons, decoration. |
+
+**Meaning tokens** *(new, 2026-12-03)*
+
+| Token | Light / dark (admin) | Means | Replaces |
+|---|---|---|---|
+| `positive` / `negative` | green fg, red fg | A change or sentiment for the better / worse: KPI deltas, review pros and cons, a recommendation, a figure below zero. | `text-success` / `text-danger` on deltas, pros, cons, negative figures; the sparkline's tone strokes. |
+| `required` | G11 (the medium text) | The required-field `*`. | `text-danger` in `Label required`, `text-muted-foreground` in record fields and the image dialog. |
+| `changed` | amber solid | An edit not saved or not live yet: a coupon added in the order editor, a page's unpublished design. | `text-info`, `bg-warning`. |
+| `unread`, `unread-dot` | V2 / V1, V9 | An unread notification row and its dot. | `bg-selected`, `bg-primary`. |
+| `notification-dot` | red solid | The top-bar bell's "new notifications" dot. | `bg-danger-dot`. |
+| `sale`, `sale-subtle` | red fg, red bg | A price cut as the shopper sees it (a deal's discount badge). | `danger`. |
+| `drop-target` | V2 / V1 | A zone, row or folder that will take the drop. | `bg-selected`. |
+| `drag-indicator`, `-foreground` | V9, white | The line, edge or chip that marks the lifted item and where it lands (column drop line, image insertion bar, tiptap drop cursor, the dragged chip's ring). | `bg-primary`, `ring-ring`, `border-ring`, `border-primary`, `text-link`. |
+| `selected-edge` | V9 / V8 | The strong edge around a selected media tile, gallery image, option card, active template, editor node. | `ring-ring`, `border-ring`, `border-primary`. |
+| `selected-foreground` | V11 | The mark of a selected / current item. | `text-link`. |
+| `accent-subtle-border` | V3 / V4 | The edge of the accent pill or a washed card. | `border-selected-border`. |
+| `inverse-danger` | red bg / red fg | Destructive text on the inverted bulk bar. | `text-danger-border dark:text-danger`. |
+| `on-swatch` | white | Text on a colour the shop picked (its brand-colour swatch). | `text-primary-foreground`. |
+| `control-thumb` | white | The switch thumb. | `bg-white`. |
+| `scroll-shadow` | G6 / black 60% | The shade at a scrolled edge (pinned table columns, the console's sticky end column). | `from-border`, `dark:from-overlay`. |
+| `scrim`, `scrim-strong` | black 45%, 70% (both themes) | The veil over a photo: outside the avatar crop window, behind a caption on a tile. | `rgb(0 0 0/0.45)`, `from-black/45`, `from-black/70`. |
+| `on-scrim`, `on-scrim-edge` | white, white 80% | Text on that veil; the edge of a control or crop window on a photo. | `text-white`, `ring-white/80`, `border-white/80`. |
+| `media-stage` | black | The stage behind a full-size image or video. | `bg-black`. |
+
+The console defines the same names in its own scales (`--required` stays its danger red, `--selected-edge` its ring violet) so panel-kit renders the same, plus three console-only roles: `avatar` / `avatar-foreground` (the operator's initials tile), `hero-accent` (the accent stat tile's glow and sparkline) and `sparkline` (the default sparkline stroke, formerly `accent-cyan`). Its `--sidebar-primary` holds the console violet, which is what its logo tile has always worn.
+
+**Lint.** `raayti/no-literal-colour` bans `black` / `white` utilities and colour literals in class strings (`shadow-[…rgb(…)]`, `bg-[#…]`); print documents (invoice, packing slip) are paper and are exempt. `raayti/borrowed-colour` flags primary / selection / focus / link classes applied under a drag or drop condition, borrowed roles under an `unread` condition, gradients from `overlay` or a border token, a border token used as text, `text-{tone}-foreground` on `bg-{tone}-subtle`, and a coloured `*` that is not `text-required`. `raayti/star-colour` covers stars.
+
 ---
 
 ## 3. Typography
@@ -890,7 +942,7 @@ It also holds the product, order and per-page plans, the shared `components/reco
 
 ### 6.16 Star ratings
 
-Every star row is `RatingStars` (`#/components/rating-stars`): filled stars in `warning-dot`, empty ones in `muted`, solid shapes, `sm` (12px) in grids and filters, `md` (14px) in cards and sheets, with a spoken label («۴ از ۵»). Never colour stars by hand (the old `text-warning` rows read brown).
+Every star row is `RatingStars` (`#/components/rating-stars`): filled stars in `star` (its own token, §2.10), empty ones in `muted`, solid shapes, `sm` (12px) in grids and filters, `md` (14px) in cards and sheets, with a spoken label («۴ از ۵»). Never colour stars by hand (the old `text-warning` rows read brown).
 
 ### 6.15 Keyboard shortcuts
 

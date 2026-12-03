@@ -149,7 +149,7 @@ export const MediaPickTile = memo(function MediaPickTile({
                     className={cn(
                         "pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg px-2 pt-5 pb-1.5 text-start text-meta",
                         loaded
-                            ? "bg-gradient-to-t from-black/45 to-transparent text-white opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+                            ? "bg-gradient-to-t from-scrim to-transparent text-on-scrim opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
                             : "text-muted-foreground",
                     )}
                 >

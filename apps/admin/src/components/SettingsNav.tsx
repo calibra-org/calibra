@@ -47,7 +47,7 @@ export function SettingsNav() {
                         <Icon
                             className={cn(
                                 "size-4 shrink-0 stroke-[1.75]",
-                                active ? "text-link" : "text-faint group-hover/tab:text-muted-foreground",
+                                active ? "text-selected-foreground" : "text-faint group-hover/tab:text-muted-foreground",
                             )}
                             aria-hidden="true"
                         />

@@ -93,7 +93,7 @@ export function FiltersCount({
                 data-part="count"
                 aria-hidden="true"
                 className={cn(
-                    "grid min-w-4 place-items-center rounded-sm bg-selected px-1 font-medium text-[10px] text-link tabular-nums",
+                    "grid min-w-4 place-items-center rounded-sm bg-selected px-1 font-medium text-[10px] text-selected-foreground tabular-nums",
                     className,
                 )}
             >

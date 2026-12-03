@@ -77,7 +77,7 @@ export function buildExtensions({ placeholder, dir, keys }: BuildExtensionsOptio
             codeBlock: false,
             /** Registered below with our rel / target; StarterKit v3 would add a second copy. */
             link: false,
-            dropcursor: { color: "hsl(var(--ring))", width: 2 },
+            dropcursor: { color: "hsl(var(--drag-indicator))", width: 2 },
         }),
         Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
         Placeholder.configure({ placeholder }),

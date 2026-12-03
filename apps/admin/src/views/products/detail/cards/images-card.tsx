@@ -377,9 +377,9 @@ export function ImagesCard() {
             {dragOver ? (
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-[3] flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-ring border-dashed bg-card/95 text-center"
+                    className="pointer-events-none absolute inset-0 z-[3] flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-drag-indicator border-dashed bg-card/95 text-center"
                 >
-                    <Upload className="size-6 text-link" />
+                    <Upload className="size-6 text-drag-indicator" />
                     <p className="font-medium text-body text-foreground">{t("drop.title")}</p>
                     <p className="text-meta text-muted-foreground">{t("drop.hint")}</p>
                 </div>

@@ -54,7 +54,7 @@ export function Field({
                 <Label htmlFor={htmlFor} className="font-medium text-foreground text-ui">
                     {label}
                     {required && (
-                        <span aria-hidden="true" className="ms-0.5 text-muted-foreground">
+                        <span aria-hidden="true" className="ms-0.5 text-required">
                             *
                         </span>
                     )}

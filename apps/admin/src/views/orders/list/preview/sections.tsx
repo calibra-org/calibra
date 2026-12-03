@@ -293,7 +293,7 @@ function MoneySummary({ order, locale }: { order: AdminOrder; locale: Locale }) 
                         </span>
                     }
                 >
-                    <span className="text-success tabular-nums">{formatMoney(-order.discountTotal, locale)}</span>
+                    <span className="tabular-nums">{formatMoney(-order.discountTotal, locale)}</span>
                 </Row>
             )}
             <Row label={shippingTitle.length > 0 ? t("shippingVia", { method: shippingTitle }) : t("shipping")}>

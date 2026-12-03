@@ -128,7 +128,7 @@ function ChangeLine({ summary, t }: { summary: VitalSummary; t: T }) {
     const Arrow = change.percent < 0 ? ArrowDown : ArrowUp;
     const key = `${change.better ? "better" : "worse"}${stability ? "Cls" : ""}` as const;
     return (
-        <span className={cn("inline-flex items-center gap-1 text-meta", change.better ? "text-success" : "text-danger")}>
+        <span className={cn("inline-flex items-center gap-1 text-meta", change.better ? "text-positive" : "text-negative")}>
             <Arrow className="size-3.5" aria-hidden="true" />
             {t(`change.${key}`, { percent })}
         </span>

@@ -30,7 +30,7 @@ export function Switch({ className, ...props }: SwitchProps) {
             <BaseSwitch.Thumb
                 data-slot="switch-thumb"
                 className={cn(
-                    "pointer-events-none block size-3 rounded-full bg-white shadow-xs ring-0 transition-transform",
+                    "pointer-events-none block size-3 rounded-full bg-control-thumb shadow-xs ring-0 transition-transform",
                     "data-[checked]:translate-x-3 data-[unchecked]:translate-x-0 rtl:data-[checked]:-translate-x-3",
                 )}
             />

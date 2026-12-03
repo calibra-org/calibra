@@ -172,7 +172,9 @@ function CancellationRate({
         <span className="inline-flex items-center gap-2">
             {formatPercent(rate * 100, locale)}
             {points !== null && points !== 0 ? (
-                <span className={cn("inline-flex items-center gap-0.5 text-meta", points > 0 ? "text-danger" : "text-success")}>
+                <span
+                    className={cn("inline-flex items-center gap-0.5 text-meta", points > 0 ? "text-negative" : "text-positive")}
+                >
                     <Icon className="size-3" aria-hidden="true" />
                     {formatSignedDelta(points, locale, "percent")}
                 </span>

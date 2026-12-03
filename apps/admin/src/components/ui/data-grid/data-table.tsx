@@ -1140,7 +1140,7 @@ export function DataTable<TData extends RowData>({
                                         ref={dropIndicatorRef}
                                         hidden
                                         aria-hidden="true"
-                                        className="pointer-events-none absolute top-0 z-[17] w-0.5 rounded-full bg-primary"
+                                        className="pointer-events-none absolute top-0 z-[17] w-0.5 rounded-full bg-drag-indicator"
                                         style={DROP_INDICATOR_STYLE}
                                     />
                                 </div>

@@ -276,7 +276,7 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
                         }}
                         className={cn(
                             "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-ui transition-colors",
-                            state.scope === opt.id ? "border-ring bg-selected" : "enabled:hover:bg-accent",
+                            state.scope === opt.id ? "border-selected-edge bg-selected" : "enabled:hover:bg-accent",
                             opt.disabled && "cursor-not-allowed",
                         )}
                     >

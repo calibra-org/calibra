@@ -398,7 +398,7 @@ export function PricePreview({
             </span>
             <span className="font-medium text-foreground">{price === null ? "—" : format(price)}</span>
             {discount !== null ? (
-                <span className="rounded bg-danger-subtle px-1 font-medium text-danger">
+                <span className="rounded bg-sale-subtle px-1 font-medium text-sale">
                     {t("discount", { percent: formatNumber(discount, locale) })}
                 </span>
             ) : null}

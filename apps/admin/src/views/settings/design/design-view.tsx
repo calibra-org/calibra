@@ -89,7 +89,7 @@ function ShopMark({ look, size }: { look: NonNullable<ComposerStatus["look"]> | 
             className={cn(
                 box,
                 "grid shrink-0 place-items-center font-semibold",
-                look?.brand_color ? "text-primary-foreground" : "bg-inset text-foreground",
+                look?.brand_color ? "text-on-swatch" : "bg-inset text-foreground",
             )}
             style={look?.brand_color ? { backgroundColor: look.brand_color } : undefined}
         >
@@ -531,7 +531,7 @@ function RelatedCard({ wide, className }: { wide: boolean; className?: string })
                             href={href}
                             className="group flex items-start gap-3 rounded-md px-2 py-2 outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                         >
-                            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-inset transition-colors duration-150 group-hover:bg-selected">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-inset transition-colors duration-150 group-hover:bg-accent-subtle">
                                 <Icon
                                     className="size-4 text-muted-foreground transition-colors duration-150 group-hover:text-link"
                                     aria-hidden="true"

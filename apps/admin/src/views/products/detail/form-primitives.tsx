@@ -75,7 +75,7 @@ export function ToggleRow({ id, title, icon, checked, onChange, compact, span }:
                 checked && "border-selected-border bg-selected",
             )}
         >
-            <span className={cn("shrink-0 text-muted-foreground", checked && "text-link")}>{icon}</span>
+            <span className={cn("shrink-0 text-muted-foreground", checked && "text-selected-foreground")}>{icon}</span>
             <span className="min-w-0 flex-1 truncate font-medium text-foreground text-meta">{title}</span>
             <Switch id={id} checked={checked} onCheckedChange={onChange} />
         </label>

@@ -314,7 +314,7 @@ function RowStatus({
     } else if (origin === "suggested") {
         icon = <Sparkles className="size-3.5 shrink-0" aria-hidden />;
         text = t("suggested");
-        tone = "text-link";
+        tone = "text-accent-subtle-foreground";
     } else if (origin === "preset") {
         icon = <History className="size-3.5 shrink-0" aria-hidden />;
         text = t("preset");

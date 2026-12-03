@@ -434,7 +434,7 @@ export function MediaPickerBody({ mode, value, onOpenChange, onSelect, accept = 
                     {dragOver ? (
                         <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-primary border-dashed bg-selected text-foreground"
+                            className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-drag-indicator border-dashed bg-drop-target text-foreground"
                         >
                             <Upload className="size-6 text-muted-foreground" aria-hidden="true" />
                             <p className="font-medium text-ui">

@@ -59,7 +59,10 @@ export const MediaTile = memo(function MediaTile({
         <div
             draggable
             onDragStart={(event) => onDragStart(row, event)}
-            className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}
+            className={cn(
+                "group relative",
+                selected && "rounded-lg ring-2 ring-selected-edge ring-offset-2 ring-offset-background",
+            )}
         >
             <button
                 type="button"
@@ -118,8 +121,8 @@ export const MediaTile = memo(function MediaTile({
                     selected
                         ? "border-primary bg-primary text-primary-foreground opacity-100"
                         : bulkMode
-                          ? "border-white/80 bg-background/70 text-transparent opacity-100 hover:text-foreground"
-                          : "border-white/80 bg-background/70 text-transparent opacity-0 hover:text-foreground group-focus-within:opacity-100 group-hover:opacity-100",
+                          ? "border-on-scrim-edge bg-background/70 text-transparent opacity-100 hover:text-foreground"
+                          : "border-on-scrim-edge bg-background/70 text-transparent opacity-0 hover:text-foreground group-focus-within:opacity-100 group-hover:opacity-100",
                 )}
             >
                 <Check className="size-4" aria-hidden="true" />
@@ -138,7 +141,7 @@ export const MediaTile = memo(function MediaTile({
                         "pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg px-2 pt-5 pb-1.5 text-start text-meta",
                         /** A light caption that only appears on hover / focus, so the grid reads as images, not labels. */
                         loaded
-                            ? "bg-gradient-to-t from-black/45 to-transparent text-white opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+                            ? "bg-gradient-to-t from-scrim to-transparent text-on-scrim opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
                             : "text-muted-foreground",
                     )}
                 >

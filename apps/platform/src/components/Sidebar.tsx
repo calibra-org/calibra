@@ -64,11 +64,14 @@ export function SidebarNav({
                             <motion.span
                                 layoutId={pillId}
                                 transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }}
-                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-ring"
+                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-selected-edge"
                                 aria-hidden="true"
                             />
                         ) : null}
-                        <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-link")} aria-hidden="true" />
+                        <Icon
+                            className={cn("relative z-10 size-4 shrink-0", active && "text-selected-foreground")}
+                            aria-hidden="true"
+                        />
                         {!collapsed ? <span className="relative z-10 truncate">{t(key)}</span> : null}
                     </IntentLink>
                 );
@@ -82,7 +85,7 @@ export function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
     const site = useTranslations("Site");
     return (
         <span className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground accent-glow">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground logo-glow">
                 <Zap className="size-4" aria-hidden="true" />
             </span>
             {!collapsed ? (

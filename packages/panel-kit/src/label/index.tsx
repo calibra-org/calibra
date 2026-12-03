@@ -28,7 +28,7 @@ export function Label({ className, required, optional, children, ...props }: Lab
         >
             {children}
             {required && (
-                <span aria-hidden="true" className="text-danger">
+                <span aria-hidden="true" className="text-required">
                     *
                 </span>
             )}

@@ -178,7 +178,7 @@ function TermChip({ id, active, sortable, label, onClick }: TermChipProps) {
             {...attributes}
             className={cn(
                 "inline-flex items-center overflow-hidden rounded-md bg-muted text-meta text-muted-foreground transition-colors",
-                isDragging && "opacity-70 ring-2 ring-ring",
+                isDragging && "opacity-70 ring-2 ring-drag-indicator",
             )}
         >
             <button

@@ -47,7 +47,7 @@ function RadioChipButton({ active, onClick, label }: { active: boolean; onClick:
                 "inline-flex h-7 items-center rounded-full border px-3 text-xs outline-none transition-colors",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none",
                 active
-                    ? "border-ring bg-selected text-foreground"
+                    ? "border-selected-edge bg-selected text-foreground"
                     : "border-border bg-transparent text-muted-foreground hover:bg-accent",
             )}
         >

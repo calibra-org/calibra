@@ -388,7 +388,7 @@ function ScopeRow({ icon: Icon, label, count, locale, active, onSelect, onDropFi
             className={cn(
                 ROW_CLASS,
                 active && "bg-selected font-medium hover:bg-selected",
-                drop.over && "bg-selected outline-2 outline-ring outline-dashed",
+                drop.over && "bg-drop-target outline-2 outline-drag-indicator outline-dashed",
             )}
             {...drop.handlers}
         >
@@ -532,7 +532,7 @@ function FolderRow({
                     ROW_CLASS,
                     "pe-8",
                     active && "bg-selected font-medium hover:bg-selected",
-                    drop.over && "bg-selected outline-2 outline-ring outline-dashed",
+                    drop.over && "bg-drop-target outline-2 outline-drag-indicator outline-dashed",
                 )}
                 title={folder.name}
                 {...drop.handlers}

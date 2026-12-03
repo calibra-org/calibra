@@ -55,7 +55,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                         type="button"
                         className="flex h-9 items-center gap-2 rounded-md border border-input bg-field ps-1 pe-1 shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring data-[popup-open]:bg-accent sm:pe-3"
                     >
-                        <span className="grid size-7 place-items-center rounded-[calc(var(--radius)-4px)] bg-primary font-semibold text-primary-foreground text-xs">
+                        <span className="grid size-7 place-items-center rounded-[calc(var(--radius)-4px)] bg-avatar font-semibold text-avatar-foreground text-xs">
                             {initials || "O"}
                         </span>
                         <bdi className="hidden max-w-40 truncate text-sm sm:inline">{name}</bdi>
