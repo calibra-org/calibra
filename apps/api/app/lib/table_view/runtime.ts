@@ -146,8 +146,17 @@ export function applyTableView<Model extends LucidModel>(
             if (resolved === undefined) continue;
             if (resolved.joinKey !== undefined) ensureJoin(resolved.joinKey);
             applySortClause(builder, resolved, dir);
+            seenSort.add(f);
         }
     }
+    /**
+     * Every list ends on its primary key, whatever the view declares: rows that tie on the sort
+     * (imported reviews sharing one `created_at`, products with the same price) otherwise come back
+     * in whatever order the plan picks, so changing the page size or the page showed a different set
+     * of rows for the same filter.
+     */
+    const primaryKey = config.model.primaryKey ?? "id";
+    if (!seenSort.has(primaryKey)) builder.orderBy(`${config.model.table}.${primaryKey}`, "desc");
 
     return builder;
 }

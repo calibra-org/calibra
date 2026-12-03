@@ -190,6 +190,18 @@ test.group("table_view runtime / composition", () => {
         );
         assert.match(sql, /order by "customers"."status" asc,\s*"customers"."id" desc/);
     });
+
+    test("every list ends on the primary key, so ties never shuffle between page sizes", ({ assert }) => {
+        const sql = buildSql(emptyQuery());
+        assert.match(sql, /order by "customers"."created_at" desc,\s*"customers"."id" desc$/);
+        const byStatus = buildSql(emptyQuery({ sort: { status: { field: "status", dir: "asc" } } }));
+        assert.match(byStatus, /"customers"."id" desc$/);
+    });
+
+    test("an explicit id sort is not repeated", ({ assert }) => {
+        const sql = buildSql(emptyQuery({ sort: { id: { field: "id", dir: "asc" } } }));
+        assert.equal(sql.match(/"customers"."id"/g)?.length, 1);
+    });
 });
 
 test.group("table_view runtime / overrides", () => {
