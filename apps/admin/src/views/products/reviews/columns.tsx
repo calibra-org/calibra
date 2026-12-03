@@ -36,7 +36,6 @@ interface ColumnContext extends RowActionHandlers {
     sort: SortState | undefined;
     onSort: (next: SortState | undefined) => void;
     onHideColumn: (columnId: string) => void;
-    onToggleQuickEdit: (rowId: string) => void;
     t: TFunction;
     statusT: TFunction;
     sortLabels: { asc: string; desc: string; hide: string };
@@ -222,7 +221,6 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                     onMarkSpam={ctx.onMarkSpam}
                     onUnspam={ctx.onUnspam}
                     onReply={ctx.onReply}
-                    onQuickEdit={ctx.onQuickEdit}
                     onTrash={ctx.onTrash}
                     onRestore={ctx.onRestore}
                     onDelete={ctx.onDelete}

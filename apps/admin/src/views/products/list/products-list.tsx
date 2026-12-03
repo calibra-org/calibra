@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { PageHeader } from "#/components/PageHeader";
@@ -50,7 +50,7 @@ import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 import { BulkActions } from "./bulk-actions";
 import { buildProductColumns, productStatusTone, StockCell } from "./columns";
 import { useProductFilters } from "./filters";
-import { QuickEditPanel } from "./quick-edit/quick-edit-panel";
+import { QuickEditSheet } from "./quick-edit/quick-edit-sheet";
 import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
 import { useProductsListShortcuts } from "./shortcuts";
 
@@ -312,14 +312,28 @@ export function ProductsList() {
     }, [tv]);
 
     /**
-     * Quick Edit expansion is keyed by the TanStack row id (a stringified product id). Driving
-     * it from a single piece of state here enforces single-row expansion across both the menu
-     * trigger and the keyboard `e` shortcut.
+     * The product open in the quick edit sheet: a snapshot taken when it opens, so a refetch that
+     * moves or drops the row never yanks the form away mid-edit. The grid marks its row through
+     * `expandedRowId` (no sub-row renderer, so the row stays a row), and every way in (the row's
+     * quick action, the menu, `e` / `q`, the phone card) goes through {@link onToggleQuickEdit}.
      */
-    const [expandedRowId, setExpandedRowId] = useState<string | undefined>(undefined);
+    const [quickEdit, setQuickEdit] = useState<AdminProduct | null>(null);
+    const rowsRef = useRef<AdminProduct[]>(rows);
+    useEffect(() => {
+        rowsRef.current = rows;
+    });
     const onToggleQuickEdit = useCallback(
-        (rowId: string) => setExpandedRowId((current) => (current === rowId ? undefined : rowId)),
+        (rowId: string) =>
+            setQuickEdit((current) =>
+                current !== null && String(current.id) === rowId
+                    ? null
+                    : (rowsRef.current.find((product) => String(product.id) === rowId) ?? null),
+            ),
         [],
+    );
+    const onQuickEditRowChange = useCallback(
+        (rowId: string | undefined) => (rowId === undefined ? setQuickEdit(null) : onToggleQuickEdit(rowId)),
+        [onToggleQuickEdit],
     );
     const onOpenDetail = useCallback((row: AdminProduct) => router.push(`/products/${row.id}` as never), [router]);
 
@@ -603,11 +617,8 @@ export function ProductsList() {
                 viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
                 rowShortcuts={rowShortcuts}
-                expandedRowId={expandedRowId}
-                onExpandedRowIdChange={setExpandedRowId}
-                renderSubComponent={(row: Row<AdminProduct>) => (
-                    <QuickEditPanel product={row.original} onClose={() => setExpandedRowId(undefined)} />
-                )}
+                expandedRowId={quickEdit === null ? undefined : String(quickEdit.id)}
+                onExpandedRowIdChange={onQuickEditRowChange}
                 renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
@@ -703,6 +714,9 @@ export function ProductsList() {
                 tone="danger"
                 onConfirm={trashSelected}
             />
+            <OverlayTarget target={quickEdit} identity={(product) => product.id}>
+                {(product, { open }) => <QuickEditSheet open={open} product={product} onClose={() => setQuickEdit(null)} />}
+            </OverlayTarget>
             <OverlayTarget target={removing}>
                 {(target, { open }) => (
                     <RemoveProductDialog

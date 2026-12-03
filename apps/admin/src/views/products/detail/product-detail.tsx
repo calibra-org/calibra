@@ -35,15 +35,8 @@ import { RemoveProductDialog, type RemoveProductTarget } from "#/views/products/
 
 import { MoreSettingsCard, OrganisationCard, StatusCard, TaxCard, WaitlistCard } from "./cards/aside-cards";
 import { BasicsCard } from "./cards/basics-card";
-import {
-    DownloadsCard,
-    ExternalLinkCard,
-    GroupedCard,
-    IdentifierFields,
-    PricingCard,
-    RelatedCard,
-    ShippingCard,
-} from "./cards/commerce-cards";
+import { DownloadsCard, ExternalLinkCard, GroupedCard, PricingCard, RelatedCard, ShippingCard } from "./cards/commerce-cards";
+import { IdentifierFields } from "./cards/identifier-fields";
 import { ImagesCard } from "./cards/images-card";
 import { SeoCard, useProductSlugState } from "./cards/seo-card";
 import { SpecsCard } from "./cards/specs-card";
