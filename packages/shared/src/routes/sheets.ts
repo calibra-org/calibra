@@ -81,3 +81,41 @@ export function openSheetLayer(stack: readonly SheetStackEntry[], depth: number,
     const existing = base.findIndex((candidate) => candidate.sheet === entry.sheet);
     return existing === -1 ? [...base, entry] : [...base.slice(0, existing), entry];
 }
+
+/**
+ * The stack after pushing `entry` on top of EVERYTHING open (as opposed to {@link openSheetLayer},
+ * which stacks above its caller's layer). Re-pushing an id already open collapses back to it.
+ */
+export function pushSheetLayer(stack: readonly SheetStackEntry[], entry: SheetStackEntry): SheetStackEntry[] {
+    return openSheetLayer(stack, stack.length - 1, entry);
+}
+
+/**
+ * The stack with the layer at `depth` swapped for `entry` and every layer above it dropped: the
+ * lateral move a sheet makes to its previous / next record. Written with a history *replace*, so
+ * Back leaves the sheet instead of replaying every record visited. A `depth` outside the stack
+ * behaves like a page-level open (a fresh one-layer stack).
+ */
+export function replaceSheetLayer(stack: readonly SheetStackEntry[], depth: number, entry: SheetStackEntry): SheetStackEntry[] {
+    if (depth < 0 || depth >= stack.length) return [entry];
+    return openSheetLayer(stack, depth - 1, entry);
+}
+
+/** The stack without its top layer (`[]` stays `[]`). */
+export function popSheetLayer(stack: readonly SheetStackEntry[]): SheetStackEntry[] {
+    return stack.slice(0, Math.max(0, stack.length - 1));
+}
+
+/**
+ * The full query string (`?…`, or `""`) for `search` with its `sheets` param set to `stack`. Every
+ * other param is kept as it was (a list's filters and page survive a sheet opening over it), and
+ * the stack is written readable and last. `search` is the current query, with or without its `?`.
+ */
+export function withSheetStack(search: string | URLSearchParams, stack: readonly SheetStackEntry[]): string {
+    const params = new URLSearchParams(search);
+    params.delete("sheets");
+    const rest = params.toString();
+    const value = encodeURIComponent(serializeSheetStack(stack)).replace(/%3A/gi, ":").replace(/%2C/gi, ",");
+    const parts = [rest, stack.length > 0 ? `sheets=${value}` : ""].filter((part) => part !== "");
+    return parts.length === 0 ? "" : `?${parts.join("&")}`;
+}
