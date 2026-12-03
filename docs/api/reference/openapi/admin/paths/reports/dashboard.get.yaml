@@ -15,6 +15,7 @@ parameters:
       in: query
       description: Window length in days, ending today. Defaults to 14.
       schema: { type: integer, enum: [7, 14, 30, 90], default: 14 }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
 
 responses:
     "200":

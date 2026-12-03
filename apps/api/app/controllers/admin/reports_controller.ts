@@ -1,4 +1,3 @@
-import cache from "@adonisjs/cache/services/main";
 import type { HttpContext } from "@adonisjs/core/http";
 import { DateTime } from "luxon";
 
@@ -20,6 +19,7 @@ import {
     type StockStatusFilter,
 } from "#services/reports/analytics_service";
 import { computeDashboardSummary, type DashboardRange, dashboardWindow } from "#services/reports/dashboard_service";
+import { getOrSetReport } from "#services/reports/report_cache";
 import {
     type IntervalUnit,
     parseComparePeriod,
@@ -64,6 +64,9 @@ interface TopProductRow {
  * Tehran time ({@link "#services/reports/report_period"}); cache keys carry the normalized days, the
  * interval and the calendar, so two spellings of one window share a slot and two windows never do. Numeric returns are coerced into JS `number`s because pg's bigint
  * stringifies by default; the dashboard's revenue / unit numbers live well below 2^53.
+ *
+ * Every cached read goes through {@link getOrSetReport}: `?fresh=1` recomputes and replaces the
+ * entry, at most once per key every ten seconds (the Analytics refresh button).
  */
 export default class AdminReportsController {
     /**
@@ -79,7 +82,7 @@ export default class AdminReportsController {
         const tenantId = currentTenantId();
         const today = dashboardWindow(days).today.toISODate();
 
-        const data = await cache.getOrSet({
+        const data = await getOrSetReport(ctx, {
             key: CacheKeys.admin.report(tenantId, "dashboard", { days, today }, locale),
             ttl: "1m",
             grace: "30s",
@@ -105,7 +108,7 @@ export default class AdminReportsController {
         const limit = payload.limit ?? DEFAULT_LIMIT;
         const locale = ctx.i18n.locale;
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(currentTenantId(), "top-products", { ...window.range, limit }, locale),
             ttl: "5m",
             grace: "1h",
@@ -121,7 +124,7 @@ export default class AdminReportsController {
         const limit = payload.limit ?? DEFAULT_LIMIT;
         const locale = ctx.i18n.locale;
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(currentTenantId(), "top-categories", { ...window.range, limit }, locale),
             ttl: "5m",
             grace: "1h",
@@ -144,7 +147,7 @@ export default class AdminReportsController {
         const { period, compare, unit, calendar } = this.statsWindow(payload);
         const locale = ctx.i18n.locale;
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "sales-stats",
@@ -174,7 +177,7 @@ export default class AdminReportsController {
         const { period, compare, unit, calendar } = this.statsWindow(payload);
         const locale = ctx.i18n.locale;
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "coupons-stats",
@@ -228,7 +231,7 @@ export default class AdminReportsController {
             return this.csv(ctx, "revenue-report", rows);
         }
 
-        const result = await cache.getOrSet({
+        const result = await getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "revenue-table",
@@ -290,7 +293,7 @@ export default class AdminReportsController {
             const result = await compute(1, CSV_ROW_CAP);
             return this.csv(ctx, "products-report", result.data as unknown as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "products-table",
@@ -326,7 +329,7 @@ export default class AdminReportsController {
             const result = await compute(1, CSV_ROW_CAP);
             return this.csv(ctx, "categories-report", result.data as unknown as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "categories-table",
@@ -360,7 +363,7 @@ export default class AdminReportsController {
             const result = await compute(1, CSV_ROW_CAP);
             return this.csv(ctx, "coupons-report", result.data as unknown as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "coupons-table",
@@ -390,7 +393,7 @@ export default class AdminReportsController {
             const result = await compute(1, CSV_ROW_CAP);
             return this.csv(ctx, "taxes-report", result.data as unknown as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "taxes-table",
@@ -431,7 +434,7 @@ export default class AdminReportsController {
             const result = await compute(1, CSV_ROW_CAP);
             return this.csv(ctx, "stock-report", result.data as unknown as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "stock-table",
@@ -480,7 +483,7 @@ export default class AdminReportsController {
             const result = await runner(from, to, { orderBy, orderDir, page: 1, limit: CSV_ROW_CAP });
             return this.csv(ctx, scope, result.data as Record<string, unknown>[]);
         }
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 scope,

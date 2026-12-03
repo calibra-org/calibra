@@ -11387,6 +11387,8 @@ export interface components {
         PageQuery: number;
         /** @description Client-generated idempotency token (≤ 64 chars) for write operations that must be safe to retry: `POST /checkout/submit`, `POST /payment/init/:order_key`, admin `POST .../refunds`. A retry with the same key returns the original result without re-running side effects. Keys are scoped per-resource (per-order for refunds, per-cart for submit). */
         IdempotencyKeyHeader: string;
+        /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+        ReportFreshQuery: "1" | "true";
         /** @description Items per page. Capped at 500 on selector / tree / taxonomy endpoints whose UIs fetch the whole set in one shot (the standard cap on every other list endpoint is 100). Defaults to the endpoint's natural page size. */
         Limit500: number;
     };
@@ -13507,6 +13509,8 @@ export interface operations {
                 to?: string;
                 /** @description Informational flag (response always carries orders + revenue + customers). Kept on the cache key so each mode gets its own slot. */
                 metric?: "orders" | "revenue" | "customers";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
@@ -13554,6 +13558,8 @@ export interface operations {
                 to?: string;
                 /** @description Number of top products to include (1..10; default 5). */
                 top_products?: number;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
@@ -16086,6 +16092,8 @@ export interface operations {
             query?: {
                 /** @description Window length in days, ending today. Defaults to 14. */
                 days?: 7 | 14 | 30 | 90;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16120,6 +16128,8 @@ export interface operations {
                 date_to?: string;
                 /** @description Maximum number of rows to return. Defaults to 5; capped at 50. */
                 limit?: number;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16154,6 +16164,8 @@ export interface operations {
                 date_to?: string;
                 /** @description Maximum number of rows to return. Defaults to 5; capped at 50. */
                 limit?: number;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16191,6 +16203,8 @@ export interface operations {
                 /** @description Comparison window start. Both compare bounds must be sent together. */
                 compare_from?: string;
                 compare_to?: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16221,6 +16235,8 @@ export interface operations {
                 calendar?: "jalali" | "gregorian";
                 compare_from?: string;
                 compare_to?: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16253,6 +16269,8 @@ export interface operations {
                 limit?: number;
                 /** @description When `csv`, returns a `text/csv` attachment of the full windowed result. */
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16288,6 +16306,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16325,6 +16345,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16359,6 +16381,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16393,6 +16417,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16427,6 +16453,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16463,6 +16491,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16502,6 +16532,8 @@ export interface operations {
                 /** @description Comparison window start. Both compare bounds must be sent together. */
                 compare_from?: string;
                 compare_to?: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16533,6 +16565,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16569,6 +16603,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 format?: "csv";
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;
@@ -16599,6 +16635,8 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
             };
             header?: never;
             path?: never;

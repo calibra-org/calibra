@@ -29,6 +29,7 @@ parameters:
     - name: format
       in: query
       schema: { type: string, enum: [csv] }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
 
 responses:
     "200":

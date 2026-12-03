@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { freshParam } from "#/lib/queries/fresh-refetch";
 import { useHydrationSafe } from "#/lib/queries/hydration-safe";
 import { useListQuery } from "#/lib/queries/list-query";
 import type { AdminRegionalCountry, AdminRegionalProvinceDetail } from "#/lib/types";
@@ -127,10 +128,10 @@ export function useRegionalProvinces(filters: RegionalFilters = {}) {
     return useHydrationSafe(
         useListQuery<SdkCountryEnvelope, Error, AdminRegionalCountry>({
             queryKey: ["dashboard", "regional", "provinces", { locale, ...filters }],
-            queryFn: () =>
+            queryFn: ({ queryKey }) =>
                 apiGet<SdkCountryEnvelope>("insights/regional/provinces", {
                     locale,
-                    query: { from: filters.from, to: filters.to },
+                    query: { from: filters.from, to: filters.to, ...freshParam(queryKey) },
                 }),
             select: adaptCountry,
             staleTime: 60_000,
@@ -155,13 +156,14 @@ export function useRegionalProvinceDetail(code: string | null, filters: Regional
         useListQuery<SdkProvinceDetailEnvelope, Error, AdminRegionalProvinceDetail>({
             queryKey: ["dashboard", "regional", "province", code, { locale, ...filters }],
             scope: code,
-            queryFn: () =>
+            queryFn: ({ queryKey }) =>
                 apiGet<SdkProvinceDetailEnvelope>(`insights/regional/provinces/${code}`, {
                     locale,
                     query: {
                         from: filters.from,
                         to: filters.to,
                         top_products: filters.topProducts,
+                        ...freshParam(queryKey),
                     },
                 }),
             select: adaptProvince,

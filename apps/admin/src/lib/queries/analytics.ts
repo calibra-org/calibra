@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { freshParam } from "#/lib/queries/fresh-refetch";
 import { useListQuery } from "#/lib/queries/list-query";
 
 /**
@@ -60,7 +61,8 @@ export function useSalesStats(win: ReportWindow) {
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "sales-stats", { locale, ...win }],
-        queryFn: () => apiGet<ReportSalesStats>("reports/sales-stats", { locale, query: statsQuery(win) }),
+        queryFn: ({ queryKey }) =>
+            apiGet<ReportSalesStats>("reports/sales-stats", { locale, query: { ...statsQuery(win), ...freshParam(queryKey) } }),
     });
 }
 
@@ -68,7 +70,11 @@ export function useCouponsStats(win: ReportWindow) {
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "coupons-stats", { locale, ...win }],
-        queryFn: () => apiGet<ReportCouponsStats>("reports/coupons-stats", { locale, query: statsQuery(win) }),
+        queryFn: ({ queryKey }) =>
+            apiGet<ReportCouponsStats>("reports/coupons-stats", {
+                locale,
+                query: { ...statsQuery(win), ...freshParam(queryKey) },
+            }),
     });
 }
 
@@ -97,7 +103,7 @@ function useReportTable<T>(report: string, win: ReportWindow, params: TableParam
             "table",
             { locale, from: win.from, to: win.to, interval: win.interval, calendar: win.calendar, ...params },
         ],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<ReportTableEnvelope<T>>(`reports/${report}`, {
                 locale,
                 query: {
@@ -111,6 +117,7 @@ function useReportTable<T>(report: string, win: ReportWindow, params: TableParam
                     order_dir: params.orderDir,
                     q: params.q,
                     category_id: params.categoryId,
+                    ...freshParam(queryKey),
                 },
             }),
     });
@@ -142,7 +149,7 @@ export function useStockReport(params: StockParams = {}) {
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "stock", "table", { locale, ...params }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<ReportTableEnvelope<StockReportRow>>("reports/stock", {
                 locale,
                 query: {
@@ -152,6 +159,7 @@ export function useStockReport(params: StockParams = {}) {
                     limit: params.limit,
                     order_by: params.orderBy,
                     order_dir: params.orderDir,
+                    ...freshParam(queryKey),
                 },
             }),
     });
@@ -167,10 +175,10 @@ export function useTopProductsLeaderboard(win: Pick<ReportWindow, "from" | "to">
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "top-products", { locale, from: win.from, to: win.to, limit }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<LeaderboardResponse<TopProduct>>("reports/top-products", {
                 locale,
-                query: { date_from: win.from, date_to: win.to, limit },
+                query: { date_from: win.from, date_to: win.to, limit, ...freshParam(queryKey) },
             }),
     });
 }
@@ -180,10 +188,10 @@ export function useTopCategoriesLeaderboard(win: Pick<ReportWindow, "from" | "to
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "top-categories", { locale, from: win.from, to: win.to, limit }],
-        queryFn: () =>
+        queryFn: ({ queryKey }) =>
             apiGet<LeaderboardResponse<TopCategory>>("reports/top-categories", {
                 locale,
-                query: { date_from: win.from, date_to: win.to, limit },
+                query: { date_from: win.from, date_to: win.to, limit, ...freshParam(queryKey) },
             }),
     });
 }

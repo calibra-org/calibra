@@ -3,18 +3,20 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { startTransition, useCallback, useId, useOptimistic, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useId, useOptimistic, useState, type ReactNode } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { RefreshCw } from "#/icons";
 import { formatRelativeTime } from "#/lib/format";
+import { refetchFresh } from "#/lib/queries/fresh-refetch";
+import { cn } from "#/lib/utils";
 
 import { allowedIntervals, type IntervalUnit } from "../lib/report-range";
 import { type CompareMode, useAnalyticsParams } from "../lib/use-analytics-params";
 
 import { useAnalyticsShell } from "./analytics-shell";
-import { reportChrome } from "./report-chrome";
+import { isReportQuery, reportChrome } from "./report-chrome";
 import { ReportRangeControl } from "./report-range-control";
 
 interface SegmentOption<T extends string> {
@@ -72,7 +74,6 @@ export interface AnalyticsToolbarProps {
  */
 export function AnalyticsToolbar({ compare: showCompare = true, granularity = true, extra }: AnalyticsToolbarProps) {
     const t = useTranslations("Analytics");
-    const queryClient = useQueryClient();
     const { compare, interval, days, setCompare, setInterval } = useAnalyticsParams();
     /**
      * The URL-state setters run in a transition so the report re-renders interruptibly; the
@@ -132,14 +133,7 @@ export function AnalyticsToolbar({ compare: showCompare = true, granularity = tr
                 ) : null}
                 <span className="flex items-center gap-1">
                     <Freshness />
-                    <IconButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => queryClient.invalidateQueries({ queryKey: ["analytics"] })}
-                        aria-label={t("refresh")}
-                    >
-                        <RefreshCw aria-hidden="true" />
-                    </IconButton>
+                    <RefreshButton />
                 </span>
             </div>
         </div>
@@ -147,18 +141,95 @@ export function AnalyticsToolbar({ compare: showCompare = true, granularity = tr
 }
 
 /**
- * «به‌روزرسانی ۲ دقیقه پیش» beside the refresh button: how old the shown report's cached numbers
- * are, next to the control that renews them. Only reports with a cache window have it; the slot
- * keeps its place (blank) until the report hands its `generated_at` up, so nothing shifts.
+ * Renews the report on screen: refetches only the active report queries (the shown report's; other
+ * reports and windows stay cached) with `fresh=1`, so the API recomputes instead of answering from
+ * its report cache. Spins and is disabled while busy, and says «به‌روزرسانی شد» politely when done.
+ * The toolbar's window, comparison and interval are URL state, so nothing else resets.
+ */
+function RefreshButton() {
+    const t = useTranslations("Analytics");
+    const queryClient = useQueryClient();
+    const [busy, setBusy] = useState(false);
+    const [announcement, setAnnouncement] = useState("");
+    const onRefresh = async () => {
+        setBusy(true);
+        setAnnouncement("");
+        try {
+            const { failed } = await refetchFresh(queryClient, isReportQuery);
+            if (!failed) setAnnouncement(t("refreshed"));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <>
+            <IconButton
+                variant="ghost"
+                size="sm"
+                onClick={() => void onRefresh()}
+                disabled={busy}
+                aria-busy={busy}
+                aria-label={t("refresh")}
+                data-analytics-refresh=""
+            >
+                <RefreshCw aria-hidden="true" className={cn(busy && "motion-safe:animate-spin")} />
+            </IconButton>
+            <output aria-live="polite" className="sr-only">
+                {announcement}
+            </output>
+        </>
+    );
+}
+
+/** How often the relative time re-reads the clock: every 10 s in its first minute (seconds show), then every 30 s. */
+function tickDelay(ageMs: number): number {
+    return ageMs < 60_000 ? 10_000 : 30_000;
+}
+
+/** The clock the freshness label reads, re-read on a timer so «… پیش» never goes stale on screen. */
+function useTickingNow(at: string | null): number {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (at === null) return;
+        let timer: ReturnType<typeof setTimeout>;
+        const tick = (delay: number) => {
+            timer = setTimeout(() => {
+                const next = Date.now();
+                setNow(next);
+                tick(tickDelay(next - Date.parse(at)));
+            }, delay);
+        };
+        tick(0);
+        return () => clearTimeout(timer);
+    }, [at]);
+    return now;
+}
+
+/** The freshness slot: a fixed width that fits the longest label in both locales, on one truncated line. */
+export const FRESHNESS_SLOT_CLASS =
+    "inline-block w-38 shrink-0 truncate text-end text-faint text-meta tabular-nums max-sm:hidden";
+
+/**
+ * «به‌روزرسانی ۲ دقیقه پیش» beside the refresh button: how old the shown report's numbers are, next
+ * to the control that renews them. The slot has a fixed width from the first paint (sized to the
+ * longest label, «به‌روزرسانی ۵۹ دقیقه پیش» / "Updated 59 minutes ago"), stays blank until the report
+ * hands its `generated_at` up, and uses tabular digits and truncation, so neither the text landing
+ * nor its length changing («۹ ثانیه» → «۲۴ ثانیه») moves the toolbar. On phones it hides rather than
+ * wrapping the controls. Only reports with a cache window show it.
  */
 function Freshness() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { shownId, freshness } = useAnalyticsShell();
+    const at = freshness !== null && freshness.reportId === shownId ? freshness.at : null;
+    const now = useTickingNow(at);
     if (!reportChrome(shownId).freshness) return null;
+    /** A server clock slightly ahead of this one reads as "now", never "in 3 seconds". */
     const label =
-        freshness !== null && freshness.reportId === shownId
-            ? t("updated", { when: formatRelativeTime(freshness.at, locale) })
-            : null;
-    return <span className="min-w-24 text-end text-faint text-meta tabular-nums">{label ?? "\u00A0"}</span>;
+        at === null ? null : t("updated", { when: formatRelativeTime(at, locale, new Date(Math.max(now, Date.parse(at)))) });
+    return (
+        <span data-analytics-freshness="" title={label ?? undefined} className={FRESHNESS_SLOT_CLASS}>
+            {label ?? " "}
+        </span>
+    );
 }

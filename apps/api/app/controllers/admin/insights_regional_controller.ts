@@ -1,4 +1,3 @@
-import cache from "@adonisjs/cache/services/main";
 import type { HttpContext } from "@adonisjs/core/http";
 import { DateTime } from "luxon";
 
@@ -6,6 +5,7 @@ import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { listCountiesForProvince, resolveCounty } from "#services/iran_county_resolver";
 import { normalizeIranText } from "#services/iran_text_normalize";
+import { getOrSetReport } from "#services/reports/report_cache";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
     adminRegionalProvinceCodeValidator,
@@ -70,7 +70,7 @@ export default class AdminInsightsRegionalController {
         const locale = ctx.i18n.locale;
         const range = this.resolveRange(payload.from, payload.to);
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.regionalProvinces(
                 currentTenantId(),
                 { from: range.from.toISOString(), to: range.to.toISOString(), metric: payload.metric ?? "orders" },
@@ -93,7 +93,7 @@ export default class AdminInsightsRegionalController {
 
         const province = await this.findProvinceOr404(params.code);
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.regionalProvinceDetail(
                 currentTenantId(),
                 params.code,

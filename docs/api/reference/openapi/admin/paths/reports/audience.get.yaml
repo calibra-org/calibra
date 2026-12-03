@@ -34,6 +34,7 @@ parameters:
     - name: compare_to
       in: query
       schema: { type: string, maxLength: 40 }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
 
 responses:
     "200":
