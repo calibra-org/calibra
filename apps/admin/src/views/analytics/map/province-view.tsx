@@ -125,12 +125,13 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                 />
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+            {/** The same single card as the country view: the province map, its legend and the county ranking. */}
+            <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-lg border bg-card xl:grid-cols-3">
                 <div className="relative xl:col-span-2">
                     {isPending ? (
                         <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[560px]" />
                     ) : (
-                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[560px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] rounded-none border-0 bg-transparent md:aspect-auto md:h-[560px]">
                             <ProvinceSvg
                                 code={code}
                                 counties={childCounties}
@@ -169,12 +170,13 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                     ) : null}
                 </div>
 
-                <div className="flex h-[560px] flex-col gap-3">
+                <div className="flex h-[560px] flex-col gap-3 border-border border-t p-3 xl:border-t-0 xl:border-s">
                     <MapLegend scale={scale} metric={metric} locale={locale} />
+                    <div className="-mx-3 border-border-subtle border-t" aria-hidden="true" />
                     {isPending ? (
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
                     ) : isError ? (
-                        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border bg-card">
+                        <div className="flex min-h-0 flex-1 items-center justify-center">
                             <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                         </div>
                     ) : (

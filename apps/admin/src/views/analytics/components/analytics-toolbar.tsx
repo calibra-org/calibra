@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { startTransition, useCallback, useId, useOptimistic } from "react";
+import { startTransition, useCallback, useId, useOptimistic, type ReactNode } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
@@ -56,6 +56,8 @@ function LabelledSegments<T extends string>({
 export interface AnalyticsToolbarProps {
     compare?: boolean;
     granularity?: boolean;
+    /** A report's own control, placed right after the window (the map's metric toggle). */
+    extra?: ReactNode;
 }
 
 /**
@@ -64,7 +66,7 @@ export interface AnalyticsToolbarProps {
  * because the trailing group is one flex child. The bucket unit shows the unit the charts actually
  * use and offers only the units that read sensibly for the window (none for a single day).
  */
-export function AnalyticsToolbar({ compare: showCompare = true, granularity = true }: AnalyticsToolbarProps) {
+export function AnalyticsToolbar({ compare: showCompare = true, granularity = true, extra }: AnalyticsToolbarProps) {
     const t = useTranslations("Analytics");
     const queryClient = useQueryClient();
     const { compare, interval, days, setCompare, setInterval } = useAnalyticsParams();
@@ -106,6 +108,7 @@ export function AnalyticsToolbar({ compare: showCompare = true, granularity = tr
     return (
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
             <ReportRangeControl />
+            {extra}
             <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-2">
                 {showCompare ? (
                     <LabelledSegments
