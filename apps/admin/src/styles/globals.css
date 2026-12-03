@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 /** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
+/** The table header cell's band, rule and column separators behind panel-kit's `TableHead`. */
+@import "../../../../packages/panel-kit/src/table-head.css";
 
 /**
  * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its
@@ -231,14 +233,16 @@
 
     /**
      * Borders are decorative and capped: subtle 1.14:1 (row rules, dividers), default 1.25:1 (card
-     * edges, outline buttons), strong 1.33:1 (dashed chips, drop zones). `--table-rule` (1.19:1) sits
-     * under a table header. Contrast is spent on what the owner acts on: `--input-hover` and
-     * `--control` (checkbox, radio, switch off) are the 3:1 grey.
+     * edges, outline buttons), strong 1.33:1 (dashed chips, drop zones). `--table-rule` (1.25:1) sits
+     * under a table header and `--table-separator` (1.33:1) between its cells. Contrast is spent on
+     * what the owner acts on: `--input-hover` and `--control` (checkbox, radio, switch off) are the
+     * 3:1 grey.
      */
     --border-subtle: var(--gray-4);
     --border: var(--gray-6);
     --border-strong: var(--gray-7);
-    --table-rule: var(--gray-5);
+    --table-rule: var(--gray-6);
+    --table-separator: var(--gray-7);
     /** Field edge at rest (soft: the fill, label and placeholder identify the field), on hover (3:1). */
     --input: var(--gray-7);
     --input-hover: var(--gray-9);
@@ -326,14 +330,16 @@
 
     /**
      * Panel-kit hooks. The shared primitives read these with a fallback to the console's tokens, so
-     * only the admin changes: no card shadow, a card-white table header over a hairline rule with
-     * low-tier labels, outline buttons on the default edge with a canvas hover, a subtle tab rule.
+     * only the admin changes: no card shadow, a tinted table header band (one step darker on hover
+     * when the header sorts or opens a menu) over a hairline rule, with inset column separators and
+     * medium-tier labels, outline buttons on the default edge with a canvas hover, a subtle tab rule.
      * `--control`, `--control-fill` and `--{tone}-dot` are hooks too.
      */
     --card-shadow: none;
     --tabs-rule: var(--border-subtle);
-    --table-header: var(--card);
-    --table-header-foreground: var(--faint);
+    --table-header: var(--inset);
+    --table-header-hover: var(--gray-4);
+    --table-header-foreground: var(--muted-foreground);
     --button-border: var(--border);
     --button-hover: var(--gray-1);
 
@@ -416,11 +422,13 @@
         /** The primary fill stays V9 (the same in both themes); hover darkens. */
         --primary-hover: var(--violet-10);
 
-        /** Translucent white lines: 5.5% subtle and row rules, 7% table rule, 8.5% card edge, 11% strong, 12% field edge. */
+        /** Translucent white lines: 5.5% subtle and row rules, 8.5% card edge and table rule, 11% strong and column separator, 12% field edge. */
         --border-subtle: 0 0% 100% / 0.055;
         --border: 0 0% 100% / 0.085;
         --border-strong: 0 0% 100% / 0.11;
-        --table-rule: 0 0% 100% / 0.07;
+        --table-rule: 0 0% 100% / 0.085;
+        --table-separator: 0 0% 100% / 0.11;
+        --table-header-hover: var(--gray-5);
         --input: 0 0% 100% / 0.12;
         --input-hover: var(--gray-9);
         --control: var(--gray-9);

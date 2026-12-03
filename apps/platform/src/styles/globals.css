@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 /** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
+@import "../../../../packages/panel-kit/src/table-head.css";
 
 /**
  * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its
@@ -693,6 +694,10 @@ html[lang="fa"] {
     top: 0;
     z-index: 2;
     background-color: hsl(var(--inset));
+}
+/* A header that sorts (it holds the shared header trigger) steps one tone darker under the pointer. */
+.console-table thead th:has([data-table-head-trigger]):hover {
+    background-color: hsl(var(--muted));
 }
 /* Rows are one fixed height: cell content stays on one or two lines and never grows the row. */
 .console-table tbody tr {

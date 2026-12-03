@@ -10,6 +10,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCode } from "#/components/ui/data-grid/cells";
 import { Skeleton } from "#/components/ui/skeleton";
+import { TableHead } from "#/components/ui/table";
 import { ChevronDown, ChevronRight, Settings2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -25,7 +26,6 @@ import {
     WorkbenchFooterCount,
     WorkbenchListHeader,
     WorkbenchRowActions,
-    workbenchHeadRowClass,
     workbenchNameButtonClass,
     workbenchRowClass,
     workbenchRowOpen,
@@ -122,14 +122,14 @@ export function AttributesList({
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
-                            <tr className={workbenchHeadRowClass}>
-                                <th className="w-10 ps-4 pe-2">
+                            <tr>
+                                <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
                                         onCheckedChange={onToggleAllSelected}
                                     />
-                                </th>
+                                </TableHead>
                                 <SortHeader
                                     label={tTable("name")}
                                     active={sortKey === "name"}
@@ -143,11 +143,11 @@ export function AttributesList({
                                     onClick={() => onSort("slug")}
                                     className="hidden sm:table-cell"
                                 />
-                                <th className="hidden px-3 text-start font-medium sm:table-cell">{tTable("orderBy")}</th>
-                                <th className="whitespace-nowrap px-3 text-start font-medium">{tTable("termsPreview")}</th>
-                                <th className="w-px whitespace-nowrap pe-4">
+                                <TableHead className="hidden sm:table-cell">{tTable("orderBy")}</TableHead>
+                                <TableHead className="whitespace-nowrap">{tTable("termsPreview")}</TableHead>
+                                <TableHead className="w-px whitespace-nowrap pe-4">
                                     <span className="sr-only">{tTable("actions")}</span>
-                                </th>
+                                </TableHead>
                             </tr>
                         </thead>
                         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}

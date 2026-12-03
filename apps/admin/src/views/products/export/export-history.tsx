@@ -15,9 +15,9 @@ import {
     DataGridCellStatus,
     TypeCircle,
 } from "#/components/ui/data-grid/cells";
-import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
+import { TableHead } from "#/components/ui/table";
 import { Download, Plus, Trash2 } from "#/icons";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
@@ -97,23 +97,15 @@ export function ExportHistory(): React.JSX.Element {
             ) : (
                 <div className="overflow-x-auto rounded-lg border border-border bg-card">
                     <table className="w-full text-ui">
-                        <thead className="text-meta text-faint">
-                            <tr className={HEAD_ROW_CLASS}>
-                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                    {t("col.file")}
-                                </th>
-                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                    {t("col.date")}
-                                </th>
-                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                    {t("col.status")}
-                                </th>
-                                <th scope="col" className="px-3 text-start font-medium first:ps-4">
-                                    {t("col.rows")}
-                                </th>
-                                <th scope="col" className="px-3 pe-4 text-end font-medium">
+                        <thead>
+                            <tr>
+                                <TableHead scope="col">{t("col.file")}</TableHead>
+                                <TableHead scope="col">{t("col.date")}</TableHead>
+                                <TableHead scope="col">{t("col.status")}</TableHead>
+                                <TableHead scope="col">{t("col.rows")}</TableHead>
+                                <TableHead scope="col" className="pe-4 text-end">
                                     {t("col.actions")}
-                                </th>
+                                </TableHead>
                             </tr>
                         </thead>
                         <tbody>

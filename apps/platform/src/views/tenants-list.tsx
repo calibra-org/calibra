@@ -30,7 +30,7 @@ import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { TABLE_HEAD_TRIGGER_CLASS, Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
     ChevronDown,
     ChevronsUpDown,
@@ -119,7 +119,8 @@ function SortHeader({
             <button
                 type="button"
                 onClick={() => onSort(field)}
-                className="inline-flex items-center gap-1 align-middle outline-none hover:text-foreground focus-visible:text-foreground"
+                data-table-head-trigger=""
+                className={cn(TABLE_HEAD_TRIGGER_CLASS, active && "text-foreground")}
             >
                 {label}
                 <Icon className={cn("size-3.5", active ? "text-foreground" : "text-faint")} aria-hidden="true" />

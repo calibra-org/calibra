@@ -1,0 +1,96 @@
+/*
+ * The table header cell's paint (spec `apps/admin/docs/design-system.md` §4.6), shared by every
+ * operator-panel table through panel-kit's `TableHead` (`data-slot="table-head"`). Both panels import
+ * this file from their `globals.css`, right after `tailwindcss`. It lives here rather than in
+ * utilities because the layered images are long and every header cell repeats them: as one rule they
+ * cost a few hundred bytes of CSS instead of several kilobytes of arbitrary-value classes.
+ *
+ * - Band: an opaque tinted fill (`--table-header`, console fallback `--inset`), so a sticky or pinned
+ *   cell hides the rows scrolling under it. A cell holding a `data-table-head-trigger` control (a
+ *   sort button, a column-menu trigger) steps to `--table-header-hover` under the pointer.
+ * - Rule: a 1px `--table-rule` line at the cell's foot.
+ * - Separator: a 1px `--table-separator` tick on the inline-end edge, inset to half the band's
+ *   height, none after the last cell. The gradient's direction flips under RTL, so it always sits on
+ *   the edge a resize handle grabs.
+ *
+ * Rule and tick are background images: they ride a sticky header and a pinned cell (whose pseudo
+ * elements carry the edge shadow and the scroll fade). The rules sit in `components`, so a cell's
+ * own utilities (a fill, a height, `text-end`) still win.
+ */
+@layer components {
+    [data-slot="table-head"] {
+        --table-separator-to: to left;
+        background-color: hsl(var(--table-header, var(--inset)));
+        background-image:
+            linear-gradient(to top, hsl(var(--table-rule, var(--border-strong))) 1px, transparent 1px),
+            linear-gradient(var(--table-separator-to), hsl(var(--table-separator, var(--border))) 1px, transparent 1px);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size:
+            100% 100%,
+            100% 50%;
+        transition: background-color 150ms;
+    }
+
+    [dir="rtl"] [data-slot="table-head"] {
+        --table-separator-to: to right;
+    }
+
+    [data-slot="table-head"]:last-child {
+        background-size:
+            100% 100%,
+            0 0;
+    }
+
+    @media (hover: hover) {
+        [data-slot="table-head"]:has([data-table-head-trigger]):hover {
+            background-color: hsl(var(--table-header-hover, var(--muted)));
+            transition-duration: 0s;
+        }
+    }
+
+    /*
+     * The control that makes a header cell interactive: its hit area stretches over the whole cell,
+     * and keyboard focus draws an inset `--ring` outline around the cell.
+     */
+    [data-table-head-trigger]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    [data-table-head-trigger]:focus-visible::after {
+        outline: 2px solid hsl(var(--ring));
+        outline-offset: -2px;
+    }
+
+    /*
+     * A column's resize handle (`data-column-resize`, an 8px strip on the cell's inline-end edge):
+     * at rest the separator tick shows; hovering the header draws the edge full height in
+     * `--border-strong`, the handle itself 2px in the 3:1 `--control` grey, and keyboard focus or a
+     * live drag 2px in `--ring`. Never a filled slab.
+     */
+    [data-column-resize]::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        width: 1px;
+        pointer-events: none;
+    }
+
+    [data-slot="table-head"]:hover [data-column-resize]::after {
+        background-color: hsl(var(--border-strong));
+    }
+
+    [data-column-resize]:hover::after {
+        width: 2px;
+        background-color: hsl(var(--control));
+    }
+
+    [data-column-resize]:focus-visible::after,
+    [data-column-resize][data-resizing="true"]::after {
+        width: 2px;
+        background-color: hsl(var(--ring));
+    }
+}

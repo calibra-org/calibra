@@ -11,6 +11,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount } from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
+import { TableHead } from "#/components/ui/table";
 import { Pencil, Search, Trash2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
@@ -19,7 +20,7 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
-import { WorkbenchEmptyList, workbenchHeadRowClass, workbenchRowOpen } from "../_taxonomy-shared/workbench-list-parts";
+import { WorkbenchEmptyList, workbenchRowOpen } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
@@ -125,14 +126,14 @@ export function TagsList({
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
-                            <tr className={workbenchHeadRowClass}>
-                                <th className="w-10 ps-4 pe-2">
+                            <tr>
+                                <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
                                         onCheckedChange={onToggleAllSelected}
                                     />
-                                </th>
+                                </TableHead>
                                 <SortHeader
                                     label={tTable("name")}
                                     active={sortKey === "name"}
@@ -153,9 +154,9 @@ export function TagsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-px whitespace-nowrap pe-4">
+                                <TableHead className="w-px whitespace-nowrap pe-4">
                                     <span className="sr-only">{tTable("actions")}</span>
-                                </th>
+                                </TableHead>
                             </tr>
                         </thead>
                         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}

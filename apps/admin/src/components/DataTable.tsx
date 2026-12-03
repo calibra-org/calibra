@@ -1,7 +1,6 @@
 import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@raayti/panel-kit";
 import type { MouseEvent, ReactNode } from "react";
 
-import { HEADER_RULE_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import {
     CELL_CLAMP_CLASS,
     CELL_TYPE_CLASS,
@@ -16,6 +15,7 @@ import {
     SortableTableBody,
 } from "#/components/ui/sortable-table";
 import { Spinner } from "#/components/ui/spinner";
+import { TableHead, tableSortGlyphClass } from "#/components/ui/table";
 import { ArrowDown, ArrowUp } from "#/icons";
 import { cn } from "#/lib/utils";
 
@@ -130,8 +130,11 @@ const REVEAL_CLASS =
 const PINNED_FADE =
     "before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-inherit before:[background-image:inherit] before:[mask-image:linear-gradient(to_left,black,transparent)] rtl:before:[mask-image:linear-gradient(to_right,black,transparent)]";
 
-/** Pinned header cell: keeps the header's inset surface and rule, plus the fade. */
-const PINNED_HEAD = `sticky end-0 z-20 ${PINNED_FADE}`;
+/**
+ * Pinned header cell: keeps the header's band and rule (from `TableHead`), plus the fade. The fade
+ * inherits the cell's images, so it takes their size too: the band's rule rides along, nothing else.
+ */
+const PINNED_HEAD = `sticky end-0 z-20 ${PINNED_FADE} before:[background-size:inherit] before:bg-no-repeat`;
 
 /**
  * Pinned body cell: inherits the row's opaque fill AND its hover layer (an image, see the row), so
@@ -292,30 +295,27 @@ function DataTableRows<T>({
             >
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className="text-meta text-faint">
-                            {sortable === undefined ? null : (
-                                <SortableHeaderCell className={cn("sticky top-0 z-[11] h-10 bg-card py-0", HEADER_RULE_CLASS)} />
-                            )}
+                        <tr>
+                            {sortable === undefined ? null : <SortableHeaderCell className="sticky top-0 z-[11] py-0" />}
                             {columns.map((column) => (
-                                <th
+                                <TableHead
                                     key={column.id}
                                     className={cn(
-                                        "sticky top-0 z-[11] h-10 whitespace-nowrap bg-card px-3 text-start font-medium first:ps-4 last:pe-4",
-                                        HEADER_RULE_CLASS,
+                                        "sticky top-0 z-[11]",
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
                                     )}
                                     aria-sort={ariaSortOf(sort, column.id)}
                                 >
                                     {sort?.column === column.id ? (
-                                        <span className="inline-flex items-center gap-1">
+                                        <span className="inline-flex items-center gap-1.5 align-middle [th.text-end_&]:flex-row-reverse">
                                             {column.header}
                                             <SortGlyph direction={sort.direction} />
                                         </span>
                                     ) : (
                                         column.header
                                     )}
-                                </th>
+                                </TableHead>
                             ))}
                         </tr>
                     </thead>
@@ -413,8 +413,8 @@ function ariaSortOf(sort: DataTableProps<unknown>["sort"], column: string): "asc
     return sort.direction === "asc" ? "ascending" : "descending";
 }
 
-/** The arrow after a sorted column's label, in the label's colour one step up (spec §4.6). */
+/** The arrow beside a sorted column's label, in high text (spec §4.6). These tables don't re-sort, so it never hides. */
 function SortGlyph({ direction }: { direction: "asc" | "desc" }) {
     const Icon = direction === "asc" ? ArrowUp : ArrowDown;
-    return <Icon data-sort-glyph={direction} className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />;
+    return <Icon data-sort-glyph={direction} className={tableSortGlyphClass(true)} aria-hidden="true" />;
 }

@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
+import { TableHead } from "#/components/ui/table";
 import {
     ArrowEnd,
     ArrowStart,
@@ -138,17 +139,17 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
 
                 <table className="w-full text-ui md:table-fixed">
                     <caption className="sr-only">{t("tableCaption")}</caption>
-                    <thead className="text-faint text-meta max-md:hidden">
-                        <tr className="border-b">
-                            <th scope="col" className="px-5 py-2.5 text-start font-medium">
+                    <thead className="max-md:hidden">
+                        <tr>
+                            <TableHead scope="col" className="px-5">
                                 {t("columnHeader")}
-                            </th>
-                            <th scope="col" className="w-60 px-3 py-2.5 text-start font-medium">
+                            </TableHead>
+                            <TableHead scope="col" className="w-60">
                                 {t("destinationHeader")}
-                            </th>
-                            <th scope="col" className="w-40 px-5 py-2.5 text-start font-medium">
+                            </TableHead>
+                            <TableHead scope="col" className="w-40 px-5">
                                 {t("statusHeader")}
-                            </th>
+                            </TableHead>
                         </tr>
                     </thead>
                     <tbody className="divide-y">

@@ -62,13 +62,13 @@ Rules that still hold: **HSL triples only, no OKLCH** (`apps/admin/AGENTS.md`); 
 | G1 | `#FAFAFB` | canvas, sidebar, top bar, outline-button hover | `#0E0E10` | canvas, sidebar, field well |
 | G2 | `#F7F7F9` | field fill, wells (`--inset`) | `#151518` | card |
 | G3 | `#F3F3F6` | muted: count chips, tracks, tags, neutral pill, skeleton | `#1A1A1D` | wells (`--inset`) |
-| G4 | `#F0F0F3` | `--border-subtle`, row rules, chart grid, shell line | `#1E1E22` | popover, dialog |
-| G5 | `#EBEBEE` | `--table-rule`, nav guide, secondary hover | `#242428` | muted, neutral pill, skeleton |
+| G4 | `#F0F0F3` | `--border-subtle`, row rules, chart grid, shell line, table header hover | `#1E1E22` | popover, dialog |
+| G5 | `#EBEBEE` | nav guide, secondary hover | `#242428` | muted, neutral pill, skeleton |
 | G6 | `#E6E6E9` | `--border`: card edge, outline button | `#2B2B2F` | secondary hover, map land |
 | G7 | `#DFDFE3` | `--border-strong`, `--input` (field edge at rest), scrollbar | `#353539` | scrollbar |
 | G8 | `#BDBDC2` | disabled text, comparison series | `#4C4C52` | disabled text, comparison series |
 | G9 | `#8D8D92` | the only 3:1 grey: `--control`, `--input-hover`, chart 6 | `#6A6A70` | same |
-| G10 | `#6C6D72` | low text (`--faint`), placeholders, table header labels | `#97989E` | low text |
+| G10 | `#6C6D72` | low text (`--faint`), placeholders | `#97989E` | low text |
 | G11 | `#4C4C53` | medium text, nav labels | `#C0C0C5` | medium text |
 | G12 | `#26262C` | high text (15:1 on white, not 18:1) | `#E9E9EC` | high text |
 
@@ -114,10 +114,10 @@ The shadcn names keep their jobs (over a thousand call sites), Calm Neutral give
 |---|---|---|---|
 | `--background` | G1 | G1 | **Canvas** behind cards; also the top bar. |
 | `--sidebar` | white | G2 | The frame (sidebar + top bar) is a card-white surface, closed by the `--sidebar-border` line, so it reads as a solid frame around the slightly darker canvas (owner review 2026-12-02). |
-| `--card` | white | G2 | Cards, table cards, inspectors, the table header. |
+| `--card` | white | G2 | Cards, table cards, inspectors. |
 | `--popover`, `--dialog` | white | G4 | Menus, selects, popovers, toasts; dialogs, sheets, the palette. |
 | `--field` | G2 | G1 | **Filled** inputs, select and date triggers, textareas, the top-bar search. In dark the field is a darker well. |
-| `--inset` | G2 | G3 | Wells inside a card: card footers, code, drop zones, addons, the stat-tile icon chip. Never a table header. |
+| `--inset` | G2 | G3 | Wells inside a card: card footers, code, drop zones, addons, the stat-tile icon chip, and the table header band (through `--table-header`). |
 | `--muted` | G3 | G5 | Count chips, tracks, tags, segmented track, avatar fallback. |
 | `--overlay` | ink 32% | black 60% | Scrim. |
 
@@ -140,7 +140,8 @@ The shadcn names keep their jobs (over a thousand call sites), Calm Neutral give
 | `--border-subtle` | G4 (1.14:1) | white 5.5% | Row rules, dividers inside a card, the tab rule. |
 | `--border` | G6 (1.25:1) | white 8.5% | Card edges, popovers, menus, dialogs; outline buttons (via `--button-border`). |
 | `--border-strong` | G7 (1.33:1) | white 11% | Rare emphasis: dashed chips, drop zones, the chart cursor. |
-| `--table-rule` *(new)* | G5 (1.19:1) | white 7% | The rule under a table header. |
+| `--table-rule` *(new)* | G6 (1.25:1) | white 8.5% | The rule under a table header. |
+| `--table-separator` *(new)* | G7 (1.33:1) | white 11% | The inset tick between table header cells (the column separators). |
 | `--input` | G7 (1.33:1) | white 12% | Field edge **at rest**. Soft on purpose: the fill, the label above and a 4.5:1 placeholder identify the field (WCAG 1.4.11 Understanding: a control needs no 3:1 boundary when identifiable otherwise). |
 | `--input-hover` | G9 (3.30:1) | G9 (3.39:1) | Field edge on hover. |
 | `--control` *(new)* | G9 | G9 | Checkbox, radio and switch-off edge (3:1): these have no label inside them. |
@@ -156,7 +157,7 @@ If the owner or an auditor asks for the strict reading of 1.4.11, set `--input: 
 |---|---|---|---|
 | `--foreground`, `--foreground-heading` | G12 | G12 | High: values, titles, active labels. |
 | `--muted-foreground` | G11 | G11 | Medium: body labels, nav labels, descriptions. |
-| `--faint` | G10 | G10 | Low (AA): help, meta, placeholders, **table header labels**, axis text, idle icons. |
+| `--faint` | G10 | G10 | Low (AA): help, meta, placeholders, axis text, idle icons. |
 | `--disabled` | G8 | G8 | Disabled labels (exempt). |
 | `--link` | V11 | V11 | Links and accent text. Never `text-primary`. |
 
@@ -207,12 +208,12 @@ The primitives are shared with the console, which must not change, so the Calm N
 |---|---|---|---|
 | `--card-shadow` | `Card` root | `none` | `--shadow-xs-value` |
 | `--control`, `--control-fill` | `Checkbox`, `RadioGroup`, `Switch` off track | G9, white / G1 | `--input`, `--field` |
-| `--table-header`, `--table-rule`, `--table-header-foreground` | panel-kit `Table` header | `--card`, G5, `--faint` | `--inset`, `--border-strong`, `--muted-foreground` |
+| `--table-header`, `--table-header-hover`, `--table-rule`, `--table-separator`, `--table-header-foreground` | panel-kit `TableHead` (every table header) | `--inset` (G2 / dark G3), G4 / dark G5, G6, G7, `--muted-foreground` | `--inset`, `--muted`, `--border-strong`, `--border`, `--muted-foreground` |
 | `--button-border`, `--button-hover` | `outline` button | `--border`, G1 (dark G5) | `--border-strong`, `--secondary` |
 | `--tabs-rule` | `Tabs` list rule | `--border-subtle` | `--border` |
 | `--{tone}-dot` | `Badge dot tinted` | the tone solid | `--{tone}` |
 
-`Badge` also gained the opt-in `tinted` flag: with `dot`, a borderless pill tinted by its tone (the admin's status pill). The admin's own tables (`data-grid`, the simple `DataTable`, `HEAD_ROW_CLASS`) use `bg-card`, `text-faint` and `--table-rule` directly.
+`Badge` also gained the opt-in `tinted` flag: with `dot`, a borderless pill tinted by its tone (the admin's status pill). Every admin table (`data-grid`, the simple `DataTable`, the hand-rolled lists) renders its header cells through `TableHead`, so they read the same hooks. The console's `.console-table` keeps its own band colour and height but inherits the rule, the separators and the shared trigger.
 
 ### 2.5 Focus
 
@@ -284,7 +285,7 @@ Alpha lives in tokens, not classes (`raayti/no-token-alpha`, §7.4): hover, pres
 
 ### 2.9 The console
 
-`apps/platform` keeps the v2 palette (neutral hue 226, violet 262) in its own `globals.css`, and the owner wants it unchanged. Every panel-kit change made for Calm Neutral is a hook with a console fallback (§2.4.8) or an opt-in prop, and the console was verified pixel-identical before and after (overview, tenants, plans, settings, light and dark).
+`apps/platform` keeps the v2 palette (neutral hue 226, violet 262) in its own `globals.css`, and the owner wants it unchanged. Every panel-kit change made for Calm Neutral is a hook with a console fallback (§2.4.8) or an opt-in prop, and the console was verified pixel-identical before and after (overview, tenants, plans, settings, light and dark). One deliberate exception (2026-12-03): the shared table header. Every panel's tables now carry the column separators and the header rule from `TableHead`, in the console's own tokens (`--border`, `--border-strong`); `.console-table` keeps its inset band and its height, and its sortable headers use the shared trigger.
 
 ---
 
@@ -412,13 +413,14 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 | Cell clamp | One-line: 36px content box at cozy and comfortable, 28px at compact. Two-line: 40px at every density. |
 | Second line in a cell | The cell type scope runs `text-ui` at line-height 18 and `text-meta` at line-height 16 in both locales, so a stack is 34px. The second line is `text-meta text-muted-foreground` (an SKU, the old price struck through, an end date); never `text-faint`. Prefer a separate column, or drop low-value repeats such as "فروشگاه آنلاین" under the order number, or "دیروز" under a status. |
 | Vertical alignment | One rule for every cell kind: centred on the row's middle. A two-line stack centres as a unit; pills, switches, thumbnails, numbers and action buttons sit on the same centre line (inline controls are `vertical-align: middle`, not baseline). |
-| Header row | `h-10` (40), `text-meta` 500 `text-muted-foreground`, `bg-inset`, bottom rule `border-border-strong` painted on each `<th>` (it survives a sticky header). Sort glyph sits right after the label (`gap-1`); the column grip sits at the cell's end. (v2.1: 32px headers with a `border-border` rule read too faint.) |
+| Header row | One anatomy, panel-kit `TableHead` (label classes in `TABLE_HEAD_CLASS`, paint in `table-head.css` on `data-slot="table-head"`), all painted on each `<th>` so it survives a sticky header and pinned cells: the tinted band (`--table-header`, the inset G2 / dark G3), a 1px `--table-rule` at the foot, a 1px `--table-separator` tick on each cell's inline-end edge inset to half the band's height (none after the last cell, mirrored under RTL, exactly where the resize handle grabs), `text-meta` 500 labels in `--table-header-foreground` (`--muted-foreground`). Height follows the density: 44 / **40** / 32. The column grip sits at the cell's end. (2026-12-03: the owner found the card-white header with no ticks "barebone"; this replaces the no-band, no-ticks header.) |
 | Pinned and hover-revealed cells | Use the row's surface in every state: the row paints its opaque fill plus the hover / focus tint as a background image, and pinned cells inherit both. Their scroll fade inherits the cell's paint through a mask, never a fixed `--card` gradient. |
 | Cell padding | `px-3`. The first cell in reading order gets `ps-4`, the last `pe-4`. |
-| Separators | `border-b border-border-subtle` between rows, none after the last row, no zebra striping |
+| Separators | `border-b border-border-subtle` between rows, none after the last row, no zebra striping. Column separators live in the header only: the ticks mark the columns, and vertical rules through every row would turn a hairline list into graph paper and fight the pinned-edge shadows. While a column resizes, its edge draws full height in the header. |
 | Hover / selected | Hover: `bg-accent`. Selected: `bg-selected`, and `bg-selected-hover` under the pointer. **No ring or border on a selected row.** |
 | Thumbnails | 28px (`size-7 rounded-md`) in one-line tables, 32px (`size-8`) in two-line tables, 40px only in detail-page item tables; always on a `bg-inset ring-1 ring-border-subtle` tile with `object-contain` (photos `object-cover`). Avatars 24px one-line, 28px two-line, one initial (§6.3.1). |
-| Sort affordance | The sort icon shows only on the sorted column and on header hover. Not on every column. |
+| Sort affordance | Label and glyph are one control (`TABLE_HEAD_TRIGGER_CLASS`, `data-table-head-trigger`) whose hit area is the whole cell: the band steps to `--table-header-hover` under the pointer, keyboard focus rings the cell (inset `--ring`), `title` states the sort, the cell carries `aria-sort`. The sorted column's arrow always shows beside a high-text label; an unsorted sortable column's double arrow (and a menu-only column's chevron) shows on hover or focus, always on touch. In an end-aligned (numeric) column the glyph sits before the label. In the data grid the control opens the column menu. |
+| Resize handle | 8px on the header cell's inline-end edge. Header hover: the edge full-height in `--border-strong`; handle hover: 2px `--control` with a `col-resize` cursor; keyboard focus or a live drag: 2px `--ring`. Never a filled violet slab. Select and actions columns don't resize. |
 | Row actions | Hidden until row hover or focus-within (`opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100`): ghost `icon-xs` buttons plus one `…` menu. Keyboard and touch still reach them (focus-within and `pointer-coarse:opacity-100`). |
 | Count cells | Plain `tabular-nums` text, **not pills** |
 | Links in cells | The primary column is `text-foreground` 500 with hover underline. **Not violet in every row.** `text-link` is only for inline links in prose. |

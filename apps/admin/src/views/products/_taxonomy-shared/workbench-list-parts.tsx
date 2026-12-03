@@ -7,7 +7,6 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 import { CountTabs } from "#/components/CountTabs";
 import { EmptyState, type EmptyIllustrationName } from "#/components/empty-state";
 import { IconButton } from "#/components/ui/button";
-import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { SearchField } from "#/components/ui/search-field";
 import { Pencil, Trash2 } from "#/icons";
 import { cn } from "#/lib/utils";
@@ -18,9 +17,6 @@ import { cn } from "#/lib/utils";
  * the chrome identical: count tabs + search in one header band, 44px rows with `bg-selected`, row
  * actions on hover, a plain footer count and the one-line empty state (spec §4.6, §6.2, §6.6).
  */
-
-/** Header row of a workbench table: the admin's table header band (40px, inset, strong rule). */
-export const workbenchHeadRowClass = HEAD_ROW_CLASS;
 
 /** A workbench body row: 44px, hairline separators, hover tint, `bg-selected` when active or checked; checkboxes and buttons centre on the row (no baseline drop). */
 export function workbenchRowClass(highlighted: boolean): string {

@@ -1,5 +1,6 @@
 "use client";
 
+import { TABLE_HEAD_TRIGGER_CLASS, TableHead, tableSortGlyphClass } from "#/components/ui/table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "#/icons";
 import { cn } from "#/lib/utils";
 
@@ -12,31 +13,29 @@ interface SortHeaderProps {
 }
 
 /**
- * Sortable `<th>` shared by the taxonomy tables (tags, brands, attributes, terms). The sort glyph
- * always trails the label, so every sortable column reads the same way in both directions.
+ * Sortable header cell shared by the taxonomy tables (tags, brands, attributes, terms), on the shared
+ * header anatomy (`TableHead` + `TABLE_HEAD_TRIGGER_CLASS`): the whole cell is the sort button, the
+ * band tints on hover, and the glyph shows on the sorted column only (on hover or focus elsewhere).
+ * In an end-aligned cell the glyph sits before the label, so the label meets the figures under it.
  */
 export function SortHeader({ label, active, direction, onClick, className }: SortHeaderProps) {
     const Icon = active ? (direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
     return (
-        <th className={cn("px-3 text-start font-medium text-meta", className)}>
+        <TableHead className={className} aria-sort={ariaSort(active, direction)}>
             <button
                 type="button"
                 onClick={onClick}
-                className={cn(
-                    "group/sort inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
-                    active ? "text-foreground" : "text-muted-foreground",
-                )}
+                data-table-head-trigger=""
+                className={cn(TABLE_HEAD_TRIGGER_CLASS, active && "text-foreground")}
             >
-                <span>{label}</span>
-                {/** The glyph shows on the sorted column only, and on hover / focus elsewhere (spec §4.6). */}
-                <Icon
-                    className={cn(
-                        "size-3",
-                        !active && "opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
-                    )}
-                    aria-hidden="true"
-                />
+                <span className="truncate">{label}</span>
+                <Icon className={tableSortGlyphClass(active)} aria-hidden="true" />
             </button>
-        </th>
+        </TableHead>
     );
+}
+
+function ariaSort(active: boolean, direction: "asc" | "desc"): "ascending" | "descending" | undefined {
+    if (!active) return undefined;
+    return direction === "asc" ? "ascending" : "descending";
 }
