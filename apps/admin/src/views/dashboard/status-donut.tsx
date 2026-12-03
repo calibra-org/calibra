@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "#/lib/utils";
@@ -36,7 +36,9 @@ export function StatusDonut({
     active: DonutSlice["key"] | null;
     onActiveChange: (key: DonutSlice["key"] | null) => void;
 }) {
-    const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+    const frame = useRef<HTMLDivElement>(null);
+    /** Where the tooltip points: just outside the ring at the middle of the active slice, in viewport px. */
+    const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
     const circumference = 2 * Math.PI * RADIUS;
     const centre = SIZE / 2;
     const lengths = slices.map((slice) => slice.share * circumference);
@@ -50,9 +52,28 @@ export function StatusDonut({
 
     const activeSlice = active === null ? undefined : slices.find((slice) => slice.key === active);
     const tip = activeSlice === undefined ? null : describe(activeSlice);
+    const activeArc = arcs.find((arc) => arc.key === active);
+    const activeMid =
+        activeArc === undefined ? null : (activeArc.offset + (lengths[arcs.indexOf(activeArc)] ?? 0) / 2) / circumference;
+
+    /** Anchored to the slice, never the pointer: works from the legend too and can't drift. */
+    useLayoutEffect(() => {
+        const box = frame.current?.getBoundingClientRect();
+        if (activeMid === null || box === undefined) {
+            setAnchor(null);
+            return;
+        }
+        const angle = activeMid * 2 * Math.PI - Math.PI / 2;
+        const reach = RADIUS + STROKE / 2 + 6;
+        const scale = box.width / SIZE;
+        setAnchor({
+            x: box.left + (centre + Math.cos(angle) * reach) * scale,
+            y: box.top + (centre + Math.sin(angle) * reach) * scale,
+        });
+    }, [activeMid, centre]);
 
     return (
-        <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }} onPointerLeave={() => setPointer(null)}>
+        <div ref={frame} className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
             <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden="true" className="block">
                 <circle cx={centre} cy={centre} r={RADIUS} fill="none" strokeWidth={STROKE} className="stroke-muted" />
                 {arcs.map((arc) => (
@@ -74,10 +95,6 @@ export function StatusDonut({
                         )}
                         style={active === arc.key ? { strokeWidth: STROKE + 4 } : undefined}
                         onPointerEnter={() => onActiveChange(arc.key)}
-                        onPointerMove={(event) => {
-                            const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
-                            if (box !== undefined) setPointer({ x: event.clientX - box.left, y: event.clientY - box.top });
-                        }}
                         onPointerLeave={() => onActiveChange(null)}
                     />
                 ))}
@@ -94,14 +111,14 @@ export function StatusDonut({
                 </text>
             </svg>
             {/** Portalled and `fixed` in viewport coordinates, so the card's overflow never clips it. */}
-            {tip !== null && pointer !== null
+            {tip !== null && anchor !== null
                 ? createPortal(
                       <div
                           role="tooltip"
                           className="pointer-events-none fixed z-50 flex w-max max-w-48 -translate-x-1/2 -translate-y-[calc(100%+12px)] flex-col gap-0.5 rounded-md border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md"
                           style={{
-                              left: Math.min(Math.max(pointer.x, 104), window.innerWidth - 104),
-                              top: Math.max(pointer.y, 64),
+                              left: Math.min(Math.max(anchor.x, 104), window.innerWidth - 104),
+                              top: anchor.y,
                           }}
                       >
                           <span className="flex items-center gap-1.5 font-medium text-ui">
