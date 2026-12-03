@@ -11,8 +11,15 @@ import {
     getQuarter,
     valueStringToDate,
 } from "./date-lib";
-import { formatValueOnly } from "./format";
-import { parseDateFilterInput } from "./parse";
+import { focusDayOf, planSelection, type Selection, selectionToSmartValue } from "./smart-selection";
+import { formatSmartValue } from "./smart/describe";
+import {
+    type DatePreference,
+    parseSmartDate,
+    type SmartAccept,
+    type SmartDateResult,
+    type SmartValue,
+} from "./smart/parse-smart";
 import {
     ALLOWED_OPERATORS_BY_GRANULARITY,
     type Calendar,
@@ -42,19 +49,24 @@ export interface UseDateFilterOptions {
     defaultOperator?: Operator;
     yearRange?: YearRange;
     fieldLabel?: string;
+    /**
+     * Which way typed text with no year leans: `"past"` (default) for filters and report windows,
+     * `"future"` for schedules (sale windows, expiry, closed days).
+     */
+    prefer?: DatePreference;
+    /**
+     * What typed text may resolve to. Derived from the allowed operators and granularities when
+     * omitted; a single-date form field passes `ACCEPT_SINGLE`.
+     */
+    accept?: SmartAccept;
+    /** Inclusive bounds (local midnight); typed dates outside them are explained, not applied. */
+    min?: Date | null;
+    max?: Date | null;
     onSubmit?: (v: DateFilterValue) => void;
     onCancel?: () => void;
 }
 
-/**
- * Internal staging selection — what the user has "drawn on the dialog" but hasn't committed yet.
- * The hook keeps this separate from the committed `value` so Cancel can revert without firing
- * onChange.
- */
-type Selection =
-    | { kind: "none" }
-    | { kind: "period"; granularity: Granularity; value: string }
-    | { kind: "range"; start: string; end: string };
+export type { Selection };
 
 export interface UseDateFilterReturn {
     locale: "fa" | "en";
@@ -70,11 +82,26 @@ export interface UseDateFilterReturn {
     isInputDirty: boolean;
     /** True when the staged selection can be committed via Apply (input is dirty, OR a range is staged in within-mode). */
     canApply: boolean;
+    /** Legacy coarse error; {@link parsed} carries the detail. */
     parseError: "empty" | "invalid" | "ambiguous" | null;
+    /** What the typed text was understood as (null until the operator types). */
+    parsed: SmartDateResult | null;
+    /** Other readings of the typed text, current reading first when there are any. */
+    suggestions: SmartValue[];
+    /** Index into {@link suggestions} the arrow keys have highlighted, or -1. */
+    activeSuggestion: number;
+    /** First month the day grid shows; follows what is typed. */
+    viewMonth: Date;
 
     setOperator: (op: Operator) => void;
     setGranularity: (g: Granularity) => void;
     setInputValue: (s: string) => void;
+    /** Field lost focus: show the understood value in canonical words. */
+    settleInput: () => void;
+    moveSuggestion: (delta: 1 | -1) => void;
+    /** Stage a suggestion; with `commit` also apply it. */
+    pickSuggestion: (value: SmartValue, commit?: boolean) => void;
+    setViewMonth: (month: Date) => void;
 
     handleDayClick: (date: Date) => void;
     handleMonthClick: (year: number, monthZero: number) => void;
@@ -90,22 +117,38 @@ export interface UseDateFilterReturn {
     ariaLiveAnnouncement: string;
 }
 
+const ALL_OPERATORS: Operator[] = ["in", "before", "after", "within"];
+
 /**
  * Headless state machine for the date filter dialog. Owns every piece of mutable state (operator,
- * granularity, staged selection, input string); the dialog + parts read from it and call back into
- * the mutators. The day grid's hover preview is painted by the grid itself, outside React state.
+ * granularity, staged selection, input string, the parse of what is typed); the dialog + parts read
+ * from it and call back into the mutators. The day grid's hover preview is painted by the grid
+ * itself, outside React state.
  *
- * The hook stages selections internally and only writes to `onChange` from {@link commit} or
- * direct grid clicks. Cancel reverts; clear writes `null`.
+ * Typing parses on every keystroke with the smart parser and stages what it understood at once —
+ * the calendar jumps to it — while the field keeps the operator's own text until it loses focus.
+ * The hook only writes to `onChange` from {@link commit} or direct grid clicks. Cancel reverts;
+ * clear writes `null`.
  */
 export function useDateFilter(options: UseDateFilterOptions): UseDateFilterReturn {
     const locale: "fa" | "en" = options.locale ?? "fa";
     const calendar: Calendar = options.calendar ?? calendarForLocale(locale);
+    const prefer: DatePreference = options.prefer ?? "past";
 
     const allowedGranularities = useMemo<Granularity[]>(
         () => options.allowedGranularities ?? ["day", "month", "quarter", "half_year", "year"],
         [options.allowedGranularities],
     );
+
+    const accept = useMemo<SmartAccept>(() => {
+        if (options.accept !== undefined) return options.accept;
+        const ops = options.allowedOperators ?? ALL_OPERATORS;
+        return {
+            range: ops.includes("within") && allowedGranularities.includes("day"),
+            open: ops.includes("before") || ops.includes("after"),
+            periods: ops.includes("in") && allowedGranularities.some((g) => g !== "day"),
+        };
+    }, [allowedGranularities, options.accept, options.allowedOperators]);
 
     const initialGranularity = useMemo<Granularity>(() => {
         if (options.value !== null) return options.value.granularity;
@@ -133,17 +176,18 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
     }, [allowedOperators, granularity, options.defaultOperator, options.value]);
 
     const [operator, setOperatorState] = useState<Operator>(initialOperator);
+    const operatorTouchedRef = useRef(options.value !== null);
 
     const [selection, setSelection] = useState<Selection>(() => selectionFromValue(options.value));
 
     const [inputValue, setInputValueState] = useState<string>(() =>
-        options.value !== null ? formatValueOnly(options.value, { locale }) : "",
+        selectionText(selectionFromValue(options.value), calendar, locale),
     );
     const [isInputDirty, setIsInputDirty] = useState(false);
-    const [parseError, setParseError] = useState<"empty" | "invalid" | "ambiguous" | null>(null);
+    const [parsed, setParsed] = useState<SmartDateResult | null>(null);
+    const [activeSuggestion, setActiveSuggestion] = useState(-1);
+    const [viewMonth, setViewMonth] = useState<Date>(() => initialViewMonth(options.value, calendar));
     const [ariaLiveAnnouncement, setAriaLiveAnnouncement] = useState<string>("");
-
-    const inputDebounceRef = useRef<number | null>(null);
 
     /**
      * Mirror the staged selection back into the input field whenever the user hasn't typed —
@@ -154,21 +198,15 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
      */
     useEffect(() => {
         if (isInputDirty) return;
-        if (selection.kind === "none") {
-            setInputValueState("");
-            return;
-        }
-        const preview = buildValueFromSelection(selection, operator, calendar);
-        if (preview !== null) {
-            setInputValueState(formatValueOnly(preview, { locale }));
-        }
-    }, [calendar, isInputDirty, locale, operator, selection]);
+        setInputValueState(selectionText(selection, calendar, locale));
+    }, [calendar, isInputDirty, locale, selection]);
 
     /**
      * Operator switch. Within → before/after collapses any pending range to its earlier
      * endpoint; before/after → within seeds the range from the current point.
      */
     const setOperator = useCallback((op: Operator) => {
+        operatorTouchedRef.current = true;
         setOperatorState(op);
         setSelection((current) => {
             if (op === "within" && current.kind === "period" && current.granularity === "day") {
@@ -198,44 +236,78 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         [allowedGranularities, calendar],
     );
 
+    /** Stage a parsed value: flip the tab and operator it needs, select it, and bring it into view. */
+    const stageValue = useCallback(
+        (value: SmartValue): boolean => {
+            const plan = planSelection(value, {
+                accept,
+                allowedOperators: options.allowedOperators,
+                allowedGranularities,
+                operator,
+                operatorTouched: operatorTouchedRef.current,
+            });
+            if (plan === null) return false;
+            setGranularityState(plan.granularity);
+            setOperatorState(plan.operator);
+            setSelection(plan.selection);
+            const focus = focusDayOf(value, calendar);
+            if (focus !== null) setViewMonth(getDateLib(calendar).startOfMonth(focus));
+            return true;
+        },
+        [accept, allowedGranularities, calendar, operator, options.allowedOperators],
+    );
+
     /**
-     * Free-text input. We parse on a debounce so every keystroke doesn't recompute, then surface a
-     * granularityHint by flipping the active tab when the parse succeeds.
+     * Free-text input. Parsed on every keystroke (the parser is pure and cheap) so the calendar
+     * follows the text immediately; the field keeps exactly what was typed.
      */
     const setInputValue = useCallback(
         (s: string) => {
             setInputValueState(s);
             setIsInputDirty(true);
-            if (inputDebounceRef.current !== null) window.clearTimeout(inputDebounceRef.current);
-            inputDebounceRef.current = window.setTimeout(() => {
-                if (s.trim() === "") {
-                    setParseError(null);
-                    return;
-                }
-                const result = parseDateFilterInput(s, { locale, calendar });
-                if ("error" in result) {
-                    setParseError(result.error);
-                    return;
-                }
-                setParseError(null);
-                if (result.granularityHint !== granularity) {
-                    setGranularityState(result.granularityHint);
-                    setOperatorState((current) => {
-                        const valid = ALLOWED_OPERATORS_BY_GRANULARITY[result.granularityHint];
-                        return valid.includes(current) ? current : valid[0];
-                    });
-                }
-                setSelection(selectionFromParsed(result.selection));
-            }, 200);
+            setActiveSuggestion(-1);
+            if (s.trim() === "") {
+                setParsed(null);
+                return;
+            }
+            const result = parseSmartDate(s, { calendar, locale, prefer, accept, min: options.min, max: options.max });
+            if (result.ok && !stageValue(result.value)) {
+                setParsed({ ok: false, error: { code: "unknown" }, alternatives: [] });
+                return;
+            }
+            setParsed(result);
+            if (result.ok) {
+                setAriaLiveAnnouncement(formatSmartValue(result.value, calendar, locale));
+            } else if (result.alternatives[0] !== undefined) {
+                const focus = focusDayOf(result.alternatives[0], calendar);
+                if (focus !== null) setViewMonth(getDateLib(calendar).startOfMonth(focus));
+            }
         },
-        [calendar, granularity, locale],
+        [accept, calendar, locale, options.max, options.min, prefer, stageValue],
     );
 
-    useEffect(
-        () => () => {
-            if (inputDebounceRef.current !== null) window.clearTimeout(inputDebounceRef.current);
+    const settleInput = useCallback(() => {
+        if (!isInputDirty || parsed === null || !parsed.ok) return;
+        setInputValueState(formatSmartValue(parsed.value, calendar, locale));
+    }, [calendar, isInputDirty, locale, parsed]);
+
+    const suggestions = useMemo<SmartValue[]>(() => {
+        if (!isInputDirty || parsed === null) return [];
+        if (parsed.ok) return parsed.alternatives.length > 0 ? [parsed.value, ...parsed.alternatives] : [];
+        return parsed.alternatives;
+    }, [isInputDirty, parsed]);
+
+    const moveSuggestion = useCallback(
+        (delta: 1 | -1) => {
+            if (suggestions.length === 0) return;
+            setActiveSuggestion((current) => {
+                const next = current + delta;
+                if (next < -1) return suggestions.length - 1;
+                if (next >= suggestions.length) return -1;
+                return next;
+            });
         },
-        [],
+        [suggestions.length],
     );
 
     const commitValue = useCallback(
@@ -246,6 +318,39 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         [options],
     );
 
+    const pickSuggestion = useCallback(
+        (value: SmartValue, commit = false) => {
+            const plan = planSelection(value, {
+                accept,
+                allowedOperators: options.allowedOperators,
+                allowedGranularities,
+                operator,
+                operatorTouched: operatorTouchedRef.current,
+            });
+            if (plan === null) return;
+            stageValue(value);
+            setInputValueState(formatSmartValue(value, calendar, locale));
+            setParsed({ ok: true, value, alternatives: [], swapped: false });
+            setActiveSuggestion(-1);
+            setIsInputDirty(true);
+            if (commit) {
+                const built = buildValueFromSelection(plan.selection, plan.operator, calendar);
+                if (built !== null) {
+                    commitValue(built);
+                    setIsInputDirty(false);
+                }
+            }
+        },
+        [accept, allowedGranularities, calendar, commitValue, locale, operator, options.allowedOperators, stageValue],
+    );
+
+    /** A grid click replaces whatever was typed: the field goes back to mirroring the selection. */
+    const resetTyping = useCallback(() => {
+        setIsInputDirty(false);
+        setParsed(null);
+        setActiveSuggestion(-1);
+    }, []);
+
     /**
      * Direct grid clicks (Day / Month / Quarter / Half / Year) commit immediately per the
      * instant-commit rule. The dialog wrapper closes itself in response to the onSubmit fire.
@@ -255,11 +360,12 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
             if (sel.kind === "none") return;
             const built = buildValueFromSelection(sel, operator, calendar);
             if (built !== null) {
+                resetTyping();
                 commitValue(built);
                 setSelection(sel);
             }
         },
-        [calendar, commitValue, operator],
+        [calendar, commitValue, operator, resetTyping],
     );
 
     /**
@@ -289,15 +395,23 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
                 commitFromSelection({ kind: "period", granularity: "day", value });
                 return;
             }
-            /** Second click — close the range, but stage it for the operator to confirm. */
+            resetTyping();
+            /**
+             * Second click — close the range, but stage it for the operator to confirm. A typed
+             * one-day window («۲۰ بهمن») is an anchor too, so the next click stretches it.
+             */
             if (selection.kind === "period" && selection.granularity === "day") {
                 setSelection(orderRange({ kind: "range", start: selection.value, end: value }));
+                return;
+            }
+            if (selection.kind === "range" && selection.start === selection.end && selection.start !== value) {
+                setSelection(orderRange({ kind: "range", start: selection.start, end: value }));
                 return;
             }
             /** First click OR reset after a completed range — start a new anchor, stage only. */
             setSelection({ kind: "period", granularity: "day", value });
         },
-        [calendar, commitFromSelection, operator, selection],
+        [calendar, commitFromSelection, operator, resetTyping, selection],
     );
 
     const handleMonthClick = useCallback(
@@ -332,51 +446,43 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         [commitFromSelection],
     );
 
+    const canApply = useMemo(() => {
+        if (isInputDirty) return parsed !== null && parsed.ok;
+        return operator === "within" && selection.kind === "range";
+    }, [isInputDirty, operator, parsed, selection]);
+
     /**
-     * Apply-button commit — the safety valve for typed input. Reads the current selection,
-     * builds a value, fires onChange. Click-driven flows go through {@link commitFromSelection}
-     * before they ever reach here.
+     * Apply-button / Enter commit. Reads the staged selection, builds a value, fires onChange.
+     * Typed text that was not understood never commits.
      */
     const commit = useCallback(() => {
-        if (selection.kind === "none") return;
+        if (!canApply || selection.kind === "none") return;
         const built = buildValueFromSelection(selection, operator, calendar);
         if (built === null) return;
         commitValue(built);
         setIsInputDirty(false);
-    }, [calendar, commitValue, operator, selection]);
+    }, [calendar, canApply, commitValue, operator, selection]);
 
     const cancel = useCallback(() => {
         setSelection(selectionFromValue(options.value));
-        setInputValueState(options.value !== null ? formatValueOnly(options.value, { locale }) : "");
-        setIsInputDirty(false);
-        setParseError(null);
+        setInputValueState(selectionText(selectionFromValue(options.value), calendar, locale));
+        resetTyping();
         if (options.onCancel !== undefined) options.onCancel();
-    }, [locale, options]);
+    }, [calendar, locale, options, resetTyping]);
 
     const clear = useCallback(() => {
         setSelection({ kind: "none" });
         setInputValueState("");
-        setIsInputDirty(false);
-        setParseError(null);
+        resetTyping();
         commitValue(null);
-    }, [commitValue]);
+    }, [commitValue, resetTyping]);
 
     const isAwaitingRangeEnd = operator === "within" && selection.kind === "period" && selection.granularity === "day";
 
-    /**
-     * Apply is enabled when the staged state would produce a different commit than the
-     * currently-committed value. The two paths:
-     *   - operator `within` with a complete range staged → commit replaces the value;
-     *   - typed input that parsed cleanly → commit replaces the value;
-     * a single-day anchor in within mode is intentionally NOT applicable — without a second
-     * endpoint there's no range to commit.
-     */
-    const canApply = useMemo(() => {
-        if (parseError !== null && parseError !== "empty") return false;
-        if (operator === "within" && selection.kind === "range") return true;
-        if (isInputDirty && parseError === null) return true;
-        return false;
-    }, [isInputDirty, operator, parseError, selection]);
+    const parseError = useMemo<UseDateFilterReturn["parseError"]>(() => {
+        if (!isInputDirty || parsed === null || parsed.ok) return null;
+        return parsed.error.code === "empty" ? "empty" : "invalid";
+    }, [isInputDirty, parsed]);
 
     return {
         locale,
@@ -391,9 +497,17 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         isInputDirty,
         canApply,
         parseError,
+        parsed: isInputDirty ? parsed : null,
+        suggestions,
+        activeSuggestion,
+        viewMonth,
         setOperator,
         setGranularity,
         setInputValue,
+        settleInput,
+        moveSuggestion,
+        pickSuggestion,
+        setViewMonth,
         handleDayClick,
         handleMonthClick,
         handleQuarterClick,
@@ -414,10 +528,22 @@ function selectionFromValue(value: DateFilterValue | null): Selection {
     return { kind: "period", granularity: value.granularity, value: value.value };
 }
 
-function selectionFromParsed(
-    parsed: { kind: "period"; granularity: Granularity; value: string } | { kind: "range"; start: string; end: string },
-): Selection {
-    return parsed;
+/** The selection in the field's canonical words (with years, so it parses back unchanged). */
+function selectionText(selection: Selection, calendar: Calendar, locale: "fa" | "en"): string {
+    const value = selectionToSmartValue(selection, calendar);
+    return value === null ? "" : formatSmartValue(value, calendar, locale);
+}
+
+function initialViewMonth(value: DateFilterValue | null, calendar: Calendar): Date {
+    const lib = getDateLib(calendar);
+    if (value !== null) {
+        const anchor =
+            value.operator === "within"
+                ? valueStringToDate(value.start, "day", lib)
+                : valueStringToDate(value.value, value.granularity, lib);
+        if (anchor !== null) return lib.startOfMonth(anchor);
+    }
+    return lib.startOfMonth(lib.today());
 }
 
 function buildValueFromSelection(selection: Selection, operator: Operator, calendar: Calendar): DateFilterValue | null {

@@ -8,6 +8,20 @@ export { DateFilterChip } from "./filter-chip";
 export { formatDateFilterValue, formatOperator, formatValueOnly } from "./format";
 export { OperatorMenu } from "./operator-menu";
 export { parseDateFilterInput } from "./parse";
+export {
+    ACCEPT_ANY,
+    ACCEPT_RANGE,
+    ACCEPT_SINGLE,
+    type DatePreference,
+    describeSmartValue,
+    formatSmartValue,
+    parseSmartDate,
+    type SmartAccept,
+    type SmartDateContext,
+    type SmartDateError,
+    type SmartDateResult,
+    type SmartValue,
+} from "./smart";
 export { ALLOWED_OPERATORS_BY_GRANULARITY, DEFAULT_OPERATOR_BY_GRANULARITY } from "./types";
 export { parseDateFilter, serializeDateFilter } from "./url";
 export { useDateFilter } from "./use-date-filter";

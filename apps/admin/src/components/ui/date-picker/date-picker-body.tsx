@@ -13,8 +13,10 @@ import { HalfYearGrid } from "./parts/half-year-grid";
 import { MonthGrid } from "./parts/month-grid";
 import { OperatorChips } from "./parts/operator-chips";
 import { QuarterGrid } from "./parts/quarter-grid";
-import { ValueInput } from "./parts/value-input";
+import { ValueInput, type ValueSuggestion } from "./parts/value-input";
 import { YearList } from "./parts/year-list";
+import { smartStatus, suggestionDetail } from "./smart-status";
+import { formatSmartValue } from "./smart/describe";
 import type { UseDateFilterReturn } from "./use-date-filter";
 
 interface DatePickerBodyProps {
@@ -26,22 +28,33 @@ interface DatePickerBodyProps {
  * The dialog body — the part that's identical between filter-mode (modal Dialog) and form-mode
  * (Popover). Reads everything from the headless hook and renders the active grid based on the
  * staged granularity.
+ *
+ * The operator chips and granularity tabs only show when there is a choice to make: a report
+ * window or a range field is always «بین» two days, so a lone «بین» chip would only confuse.
  */
 export function DatePickerBody({ state, fieldLabel }: DatePickerBodyProps) {
     const t = useTranslations("DatePicker");
     const [numberOfMonths, containerRef] = useResponsiveMonthCount();
 
+    const suggestions: ValueSuggestion[] = state.suggestions.map((value) => ({
+        label: formatSmartValue(value, state.calendar, state.locale),
+        detail: suggestionDetail(value, state.calendar, state.locale),
+    }));
+    const status = smartStatus(state.parsed, state.calendar, state.locale, t);
+
     return (
         <div ref={containerRef} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground text-sm">{fieldLabel ?? t("defaultFieldLabel")}</span>
-                <OperatorChips
-                    operator={state.operator}
-                    allowed={state.allowedOperators}
-                    onChange={state.setOperator}
-                    labelFor={(op) => t(`operator.${op}`)}
-                    groupLabel={t("operatorGroupLabel")}
-                />
+            <div className="flex min-h-7 items-center justify-between gap-2">
+                <span className="font-semibold text-foreground text-ui">{fieldLabel ?? t("defaultFieldLabel")}</span>
+                {state.allowedOperators.length > 1 && (
+                    <OperatorChips
+                        operator={state.operator}
+                        allowed={state.allowedOperators}
+                        onChange={state.setOperator}
+                        labelFor={(op) => t(`operator.${op}`)}
+                        groupLabel={t("operatorGroupLabel")}
+                    />
+                )}
             </div>
 
             <ValueInput
@@ -49,18 +62,30 @@ export function DatePickerBody({ state, fieldLabel }: DatePickerBodyProps) {
                 onChange={state.setInputValue}
                 onSubmit={state.commit}
                 onCancel={state.cancel}
+                onSettle={state.settleInput}
                 placeholder={t(`placeholder.${state.calendar}`)}
-                invalid={state.parseError !== null && state.parseError !== "empty"}
-                errorLabel={state.parseError !== null ? t(`error.${state.parseError}`) : null}
+                aria-label={fieldLabel ?? t("defaultFieldLabel")}
+                invalid={status?.tone === "danger"}
+                status={status ?? { text: t(`hint.${state.calendar}`), tone: "faint" }}
+                suggestions={suggestions}
+                activeSuggestion={state.activeSuggestion}
+                onMoveSuggestion={state.moveSuggestion}
+                onPickSuggestion={(index, commit) => {
+                    const value = state.suggestions[index];
+                    if (value !== undefined) state.pickSuggestion(value, commit);
+                }}
+                suggestionsLabel={t("suggestions")}
             />
 
-            <GranularityTabs
-                granularity={state.granularity}
-                allowed={state.allowedGranularities}
-                onChange={state.setGranularity}
-                labelFor={(g) => t(`granularity.${g}`)}
-                groupLabel={t("granularityGroupLabel")}
-            />
+            {state.allowedGranularities.length > 1 && (
+                <GranularityTabs
+                    granularity={state.granularity}
+                    allowed={state.allowedGranularities}
+                    onChange={state.setGranularity}
+                    labelFor={(g) => t(`granularity.${g}`)}
+                    groupLabel={t("granularityGroupLabel")}
+                />
+            )}
 
             <ActiveGrid state={state} numberOfMonths={numberOfMonths} />
 
@@ -72,7 +97,7 @@ export function DatePickerBody({ state, fieldLabel }: DatePickerBodyProps) {
                 onCancel={state.cancel}
                 onApply={state.commit}
                 canApply={state.canApply}
-                labels={{ cancel: t("cancel"), apply: t("apply") }}
+                labels={{ cancel: t("cancel"), apply: t("apply"), applyKey: t("keys.apply"), cancelKey: t("keys.cancel") }}
             />
         </div>
     );
@@ -89,6 +114,8 @@ function ActiveGrid({ state, numberOfMonths }: { state: UseDateFilterReturn; num
                     selection={state.selection}
                     onDayClick={state.handleDayClick}
                     numberOfMonths={numberOfMonths}
+                    month={state.viewMonth}
+                    onMonthChange={state.setViewMonth}
                 />
             </div>
         );

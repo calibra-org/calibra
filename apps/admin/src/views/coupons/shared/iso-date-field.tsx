@@ -2,8 +2,15 @@
 
 import { useLocale } from "next-intl";
 
-import { DateField, dateToValueString, getDateLib, toGregorianISO, valueStringToDate } from "#/components/ui/date-picker";
-import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
+import { DateField } from "#/components/ui/date-picker/date-field";
+import {
+    calendarForLocale,
+    dateToValueString,
+    getDateLib,
+    toGregorianISO,
+    valueStringToDate,
+} from "#/components/ui/date-picker/date-lib";
+import type { DatePreference } from "#/components/ui/date-picker/smart/parse-smart";
 
 interface IsoDateFieldProps {
     /** The trigger's id, so an outside `<label htmlFor>` (the record `Field`) names it. */
@@ -14,6 +21,14 @@ interface IsoDateFieldProps {
     onChange: (next: string) => void;
     placeholder?: string;
     description?: string;
+    /**
+     * Which way a typed date with no year leans. Every current use is a schedule (a coupon's start
+     * and expiry, a sale window, a closed day), so «۲۰ بهمن» means the next one by default.
+     */
+    prefer?: DatePreference;
+    /** Inclusive Gregorian `YYYY-MM-DD` bounds (e.g. an end that cannot precede its start). */
+    min?: string;
+    max?: string;
     "aria-invalid"?: boolean;
     "aria-describedby"?: string;
 }
@@ -30,6 +45,9 @@ export function IsoDateField({
     onChange,
     placeholder,
     description,
+    prefer = "future",
+    min,
+    max,
     "aria-invalid": ariaInvalid,
     "aria-describedby": ariaDescribedBy,
 }: IsoDateFieldProps) {
@@ -50,6 +68,9 @@ export function IsoDateField({
             }}
             placeholder={placeholder}
             description={description}
+            prefer={prefer}
+            min={min === undefined ? null : isoToNative(min, lib)}
+            max={max === undefined ? null : isoToNative(max, lib)}
             aria-invalid={ariaInvalid}
             aria-describedby={ariaDescribedBy}
         />

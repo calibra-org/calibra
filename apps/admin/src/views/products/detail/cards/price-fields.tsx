@@ -171,6 +171,7 @@ function ScheduleLine({
                             <IsoDateField
                                 id={`${idPrefix}-sale-start`}
                                 value={startDay}
+                                max={endDay === "" ? undefined : endDay}
                                 onChange={(next) =>
                                     onChange({ ...value, saleStartsAt: dayToInstant(value.saleStartsAt, next, "start") })
                                 }
@@ -180,6 +181,7 @@ function ScheduleLine({
                             <IsoDateField
                                 id={`${idPrefix}-sale-end`}
                                 value={endDay}
+                                min={startDay === "" ? undefined : startDay}
                                 onChange={(next) =>
                                     onChange({ ...value, saleEndsAt: dayToInstant(value.saleEndsAt, next, "end") })
                                 }

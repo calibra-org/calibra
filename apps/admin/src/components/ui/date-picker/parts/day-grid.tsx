@@ -55,6 +55,13 @@ const DAY_PICKER_CLASS_NAMES = {
 };
 const DAY_PICKER_MODIFIER_CLASS_NAMES = { ...DAY_GRID_MODIFIER_CLASS_NAMES };
 
+/**
+ * RDP treats `selected` as an initial value unless `onSelect` is passed, so a selection staged
+ * after mount (typing «۱۰ بهمن») never painted. The hook owns selection through `onDayClick`;
+ * this no-op only makes RDP read `selected` on every render.
+ */
+const KEEP_SELECTION = () => {};
+
 /** RDP's `data-day` key format: the active calendar's date with zero-padded ASCII digits. */
 const DAY_KEY_FORMAT = "yyyy-MM-dd";
 
@@ -74,6 +81,12 @@ interface DayGridProps {
     onDayClick: (date: Date) => void;
     /** Two-up on ≥ 640 px viewports; the consumer passes the resolved count. */
     numberOfMonths: number;
+    /**
+     * First month shown, controlled so typing «۲۰ بهمن» jumps the grid there. Omit for the
+     * uncontrolled default (the month of the selection, else today).
+     */
+    month?: Date;
+    onMonthChange?: (month: Date) => void;
 }
 
 /**
@@ -88,6 +101,8 @@ export const DayGrid = memo(function DayGrid({
     selection,
     onDayClick,
     numberOfMonths,
+    month,
+    onMonthChange,
 }: DayGridProps) {
     const dateLib = getDateLib(calendar);
 
@@ -120,7 +135,8 @@ export const DayGrid = memo(function DayGrid({
      */
     const selected = useMemo(() => {
         if (operator === "within") {
-            if (selection.kind === "range") {
+            /** A one-day window is painted as the anchor circle below, not a zero-length band. */
+            if (selection.kind === "range" && selection.start !== selection.end) {
                 const start = valueStringToDate(selection.start, "day", dateLib);
                 const end = valueStringToDate(selection.end, "day", dateLib);
                 if (start === null || end === null) return undefined;
@@ -142,6 +158,9 @@ export const DayGrid = memo(function DayGrid({
      * conflicting with the start/end pseudo-element layout. */
     const anchorDate = useMemo(() => {
         if (operator !== "within") return undefined;
+        if (selection.kind === "range" && selection.start === selection.end) {
+            return valueStringToDate(selection.start, "day", dateLib) ?? undefined;
+        }
         if (selection.kind !== "period" || selection.granularity !== "day") return undefined;
         return valueStringToDate(selection.value, "day", dateLib) ?? undefined;
     }, [dateLib, operator, selection]);
@@ -196,8 +215,8 @@ export const DayGrid = memo(function DayGrid({
      * (range), both of which are valid for the chosen mode.
      */
     const dayPickerProps = (operator === "within"
-        ? { mode: "range", selected }
-        : { mode: "single", selected }) as unknown as DayPickerProps;
+        ? { mode: "range", selected, onSelect: KEEP_SELECTION }
+        : { mode: "single", selected, onSelect: KEEP_SELECTION }) as unknown as DayPickerProps;
 
     return (
         <div ref={gridRef} className="contents">
@@ -214,6 +233,8 @@ export const DayGrid = memo(function DayGrid({
                 onDayMouseEnter={handleDayMouseEnter}
                 onDayMouseLeave={handleDayMouseLeave}
                 numberOfMonths={numberOfMonths}
+                month={month}
+                onMonthChange={onMonthChange}
                 dateLib={dateLib}
                 dir={locale === "fa" ? "rtl" : "ltr"}
                 modifiers={modifiers}

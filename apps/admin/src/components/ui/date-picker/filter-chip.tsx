@@ -6,8 +6,8 @@ import { useState } from "react";
 
 import { cn } from "#/lib/utils";
 
-import { DatePickerDialog } from "./date-picker-dialog";
 import { formatOperator, formatValueOnly } from "./format";
+import { LazyDatePickerDialog, warmDatePicker } from "./lazy-dialog";
 import { OperatorMenu } from "./operator-menu";
 import type { DateFilterValue, Granularity, Operator } from "./types";
 import type { UseDateFilterOptions } from "./use-date-filter";
@@ -22,13 +22,15 @@ interface DateFilterChipProps {
     allowedGranularities?: Granularity[];
     /** Label rendered when no value is set (matches Linear's "+ Due date" affordance). */
     addLabel?: string;
+    /** Which way a typed date with no year leans; list filters look back (the default). */
+    prefer?: UseDateFilterOptions["prefer"];
 }
 
 /**
  * Three-segment filter chip — `[field-label | operator | value] ✕`. Each segment is its own
  * click target: operator opens the {@link OperatorMenu} popover (no calendar reopen), value opens
- * the {@link DatePickerDialog} pre-populated, the field-label is a passive surface, and × clears
- * the filter outright.
+ * the date picker dialog pre-populated, the field-label is a passive surface, and × clears the
+ * filter outright.
  *
  * When no value is set, the chip collapses into a single "+ <fieldLabel>" affordance.
  */
@@ -41,16 +43,40 @@ export function DateFilterChip({
     allowedOperators,
     allowedGranularities,
     addLabel,
+    prefer,
 }: DateFilterChipProps) {
     const t = useTranslations("DatePicker");
     const [open, setOpen] = useState(false);
+    /** The dialog mounts on the first open and stays mounted, so it can animate out. */
+    const [mounted, setMounted] = useState(false);
+    const show = () => {
+        setMounted(true);
+        setOpen(true);
+    };
+
+    const dialog = mounted ? (
+        <LazyDatePickerDialog
+            open={open}
+            onOpenChange={setOpen}
+            value={value}
+            onChange={onChange}
+            locale={locale}
+            calendar={calendar}
+            allowedOperators={allowedOperators}
+            allowedGranularities={allowedGranularities}
+            prefer={prefer}
+            fieldLabel={fieldLabel}
+        />
+    ) : null;
 
     if (value === null) {
         return (
             <>
                 <button
                     type="button"
-                    onClick={() => setOpen(true)}
+                    onClick={show}
+                    onPointerEnter={warmDatePicker}
+                    onFocus={warmDatePicker}
                     className={cn(
                         "inline-flex h-7 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-ui outline-none transition-colors",
                         "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
@@ -59,17 +85,7 @@ export function DateFilterChip({
                     <CalendarDays className="size-3.5" aria-hidden="true" />
                     <span>{addLabel ?? fieldLabel}</span>
                 </button>
-                <DatePickerDialog
-                    open={open}
-                    onOpenChange={setOpen}
-                    value={value}
-                    onChange={onChange}
-                    locale={locale}
-                    calendar={calendar}
-                    allowedOperators={allowedOperators}
-                    allowedGranularities={allowedGranularities}
-                    fieldLabel={fieldLabel}
-                />
+                {dialog}
             </>
         );
     }
@@ -103,7 +119,9 @@ export function DateFilterChip({
                 />
                 <button
                     type="button"
-                    onClick={() => setOpen(true)}
+                    onClick={show}
+                    onPointerEnter={warmDatePicker}
+                    onFocus={warmDatePicker}
                     className="h-7 px-2.5 font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {formatValueOnly(value, { locale })}
@@ -117,17 +135,7 @@ export function DateFilterChip({
                     <X className="size-3.5" aria-hidden="true" />
                 </button>
             </div>
-            <DatePickerDialog
-                open={open}
-                onOpenChange={setOpen}
-                value={value}
-                onChange={onChange}
-                locale={locale}
-                calendar={calendar}
-                allowedOperators={allowedOperators}
-                allowedGranularities={allowedGranularities}
-                fieldLabel={fieldLabel}
-            />
+            {dialog}
         </>
     );
 }
