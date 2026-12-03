@@ -3,6 +3,8 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
+import { routes } from "#/lib/routes";
+
 type TFunction = ReturnType<typeof useTranslations>;
 
 import type { StatusTone } from "#/components/StatusBadge";
@@ -117,7 +119,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 return (
                     <Link
                         prefetch={false}
-                        href={`/products/${r.productId}` as never}
+                        href={routes.products.detail.generate({ id: r.productId }) as never}
                         title={label}
                         onClick={(event) => event.stopPropagation()}
                         className="flex min-w-0 items-center gap-2.5 text-foreground text-ui underline-offset-4 hover:underline"

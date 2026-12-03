@@ -2,6 +2,7 @@ import type { Locale } from "@raayti/shared/i18n";
 
 import type { ActivityItem } from "#/lib/activity/activity";
 import { formatMoney, formatOrderNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import type { AdminCustomerTimelineEntry, MoneyMinor } from "#/lib/types";
 
 /** The words the mapper needs, resolved by the caller from `Customers.detail.activity`. */
@@ -50,7 +51,10 @@ export function customerActivity(
                     kind: "order",
                     title: copy.order({ number, total }),
                     body: status === "" ? undefined : copy.orderStatus(status),
-                    href: p.order_id === undefined || p.order_id === null ? undefined : `/orders/${String(p.order_id)}`,
+                    href:
+                        p.order_id === undefined || p.order_id === null
+                            ? undefined
+                            : routes.orders.detail.generate({ id: String(p.order_id) }),
                     tone: "info",
                 };
             }

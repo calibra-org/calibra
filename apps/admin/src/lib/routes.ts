@@ -1,0 +1,131 @@
+import { createShopRoutes, defineListRoute, defineRoute } from "@raayti/shared/routes";
+
+/**
+ * The admin's route table: every page under `src/app/[locale]`, declared once.
+ *
+ * Link by naming an entry, never by spelling a path (`raayti/no-raw-internal-path`):
+ *
+ * ```tsx
+ * <Link href={routes.coupons.detail.generate({ id: coupon.id })} />
+ * router.push(routes.orders.list.generate(undefined, { filter: [scopeFilter("customer_id", id)] }));
+ * ```
+ *
+ * Paths are locale-less; the locale-aware `Link` / `router` / `redirect` from `#/lib/i18n/navigation`
+ * add the `/en` prefix. List pages are `defineListRoute`s: their search is the TableView grammar the
+ * list's `useTableView` reads back (filters, sort, the list's declared `extras`, `sheets`).
+ * `routes.test.ts` fails when a page here has no `page.tsx`, or a `page.tsx` is missing here.
+ */
+export const routes = {
+    root: defineRoute("/"),
+    login: defineRoute("/login"),
+    forgotPassword: defineRoute("/forgot-password"),
+    resetPassword: defineRoute("/reset-password"),
+    unknownShop: defineRoute("/unknown-shop"),
+
+    dashboard: defineRoute("/dashboard"),
+    profile: defineRoute("/profile"),
+    design: defineRoute("/design"),
+    templates: defineRoute("/templates"),
+    messages: defineRoute("/messages"),
+    branding: defineRoute("/branding"),
+    banners: defineRoute("/banners"),
+
+    analytics: {
+        overview: defineRoute("/analytics"),
+        revenue: defineRoute("/analytics/revenue"),
+        orders: defineRoute("/analytics/orders"),
+        products: defineRoute("/analytics/products"),
+        categories: defineRoute("/analytics/categories"),
+        coupons: defineRoute("/analytics/coupons"),
+        taxes: defineRoute("/analytics/taxes"),
+        stock: defineRoute("/analytics/stock"),
+        map: defineRoute("/analytics/map"),
+        audience: defineRoute("/analytics/audience"),
+    },
+
+    orders: {
+        list: defineListRoute("/orders"),
+        create: defineRoute("/orders/new"),
+        detail: defineRoute("/orders/:id"),
+        invoice: defineRoute("/orders/:id/invoice"),
+        packingSlip: defineRoute("/orders/:id/packing-slip"),
+    },
+    returns: {
+        list: defineListRoute("/returns"),
+        detail: defineRoute("/returns/:id"),
+    },
+    customers: {
+        list: defineListRoute("/customers"),
+        detail: defineRoute("/customers/:id"),
+    },
+
+    products: {
+        list: defineListRoute("/products"),
+        create: defineRoute("/products/new"),
+        detail: defineRoute("/products/:id"),
+        reviews: defineListRoute("/products/reviews"),
+        categories: defineRoute("/products/categories"),
+        brands: defineRoute("/products/brands"),
+        tags: defineRoute("/products/tags"),
+        attributes: defineRoute("/products/attributes"),
+        attribute: defineRoute("/products/attributes/:id"),
+        import: defineRoute("/products/import"),
+        importHistory: defineRoute("/products/import/history"),
+        export: defineRoute("/products/export"),
+        exportHistory: defineRoute("/products/export/history"),
+    },
+
+    media: {
+        library: defineRoute("/media"),
+        detail: defineRoute("/media/:id"),
+    },
+
+    coupons: {
+        list: defineListRoute("/coupons"),
+        create: defineRoute("/coupons/new"),
+        detail: defineRoute("/coupons/:id"),
+    },
+    marketing: {
+        deals: defineRoute("/marketing/deals"),
+        collections: defineRoute("/marketing/collections"),
+        collection: defineRoute("/marketing/collections/:id"),
+    },
+    pages: {
+        list: defineListRoute("/pages"),
+        create: defineRoute("/pages/new"),
+        detail: defineRoute("/pages/:id"),
+    },
+
+    settings: {
+        overview: defineRoute("/settings"),
+        /** One settings group (`general`, `checkout`, `notifications`, …). */
+        group: defineRoute("/settings/:group"),
+    },
+    payments: {
+        list: defineRoute("/payments"),
+        gateway: defineRoute("/payments/:code"),
+    },
+    shipping: {
+        overview: defineRoute("/shipping"),
+        zones: defineRoute("/shipping/zones"),
+        methods: defineRoute("/shipping/methods"),
+    },
+    tax: {
+        overview: defineRoute("/tax"),
+        classes: defineRoute("/tax/classes"),
+        rates: defineListRoute("/tax/rates"),
+        options: defineRoute("/tax/options"),
+    },
+
+    dev: {
+        designSystem: defineRoute("/dev/ds"),
+        tokens: defineRoute("/dev/ds/tokens"),
+        primitive: defineRoute("/dev/ds/:primitive"),
+    },
+} as const;
+
+/**
+ * The storefront's public pages, for "View on shop" links. Never handed to the admin's `Link`: put
+ * the path on the shop's origin with `absoluteHref(storefrontUrl, shopRoutes.product.generate(…))`.
+ */
+export const shopRoutes = createShopRoutes();

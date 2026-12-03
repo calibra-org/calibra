@@ -11,6 +11,7 @@ import { Input } from "#/components/ui/input";
 import { Package, ReceiptText, Search, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
+import { routes } from "#/lib/routes";
 
 import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
@@ -81,7 +82,7 @@ export function ProductsView() {
                 <div className="w-72 max-w-80 min-w-0">
                     <DataGridCellEntity
                         name={r.name}
-                        href={`/products/${r.product_id}`}
+                        href={routes.products.detail.generate({ id: r.product_id })}
                         anchor={false}
                         secondary={r.sku ? <bdi dir="ltr">{r.sku}</bdi> : undefined}
                     />

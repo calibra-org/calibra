@@ -11,6 +11,7 @@ import { ChevronDown, Download, FileSpreadsheet, History, TriangleAlert, Upload 
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importTemplateUrl } from "#/lib/imports/api";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 const ACCEPTED_MIME = {
@@ -123,7 +124,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                         </a>
                     </Button>
                     <Button asChild variant="ghost" size="sm">
-                        <Link href={"/products/import/history" as never}>
+                        <Link href={routes.products.importHistory.generate() as never}>
                             <History aria-hidden />
                             {t("history")}
                         </Link>

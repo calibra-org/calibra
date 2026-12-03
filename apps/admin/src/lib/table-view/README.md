@@ -12,8 +12,10 @@ this module produces is the wire grammar that module consumes.
 - `date-adapter.ts` — `dateFilterValueToTableViewFilter(field, value)` projects a date-picker
   `DateFilterValue` onto a single `TableViewFilter` entry with the right bounds.
 - `use-table-view.ts` — `useTableView({ initial?, extras? })` reads/writes the URL.
-- `list-href.ts` — `listHref(route, { filter, filterOr, sort, extras })`: the one way to link into a
-  filtered list (`scopeFilter(field, id)` for a record scope, `scopeIdFrom` / `withoutScope` to read
+- `list-href.ts` — the scope helpers. A link into a filtered list is its route-table entry,
+  `routes.<list>.generate(undefined, { filter, filterOr, sort, extras })` (`#/lib/routes`; the
+  grammar lives in `@raayti/shared/routes`), with `scopeFilter(field, id)` for a record scope
+  (`scopeIdFrom` / `withoutScope` to read
   and leave one). `list-links.test.ts` rejects hand-built `?product=` style list links.
 - `legacy-params.ts` — `useLegacyListParams({ product: legacyId("product_id") })` rewrites a list's
   old bookmarked params into the grammar once on load (`history.replaceState`).

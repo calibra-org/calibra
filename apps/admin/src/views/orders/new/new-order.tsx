@@ -44,6 +44,7 @@ import {
 } from "#/lib/queries/orders";
 import { usePaymentGateways } from "#/lib/queries/payments";
 import { type AdminShippingMethod, useShippingMethods } from "#/lib/queries/shipping";
+import { routes } from "#/lib/routes";
 import type { MoneyMinor } from "#/lib/types";
 import { methodLogoCode } from "#/views/store-config/shipping/method-delivery";
 
@@ -90,7 +91,11 @@ export function NewOrder() {
         return (
             <RecordPage
                 archetype="single"
-                header={{ title: t("title"), back: { href: "/orders", label: t("backToOrders") }, sticky: false }}
+                header={{
+                    title: t("title"),
+                    back: { href: routes.orders.list.generate(), label: t("backToOrders") },
+                    sticky: false,
+                }}
                 main={<RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />}
             />
         );
@@ -176,7 +181,7 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
             }
             toast.add({ title: mode === "place" ? t("placed") : t("draftSaved"), timeout: 2500, data: { tone: "success" } });
             const id = orderId;
-            await guard.leave(() => router.replace(`/orders/${id}` as never));
+            await guard.leave(() => router.replace(routes.orders.detail.generate({ id }) as never));
         } catch (error) {
             const reason = proxyErrorMessage(error);
             toast.add({
@@ -187,7 +192,7 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
             });
             if (orderId !== null) {
                 const id = orderId;
-                await guard.leave(() => router.replace(`/orders/${id}` as never));
+                await guard.leave(() => router.replace(routes.orders.detail.generate({ id }) as never));
             }
         } finally {
             setBusy(null);
@@ -214,7 +219,7 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
                 archetype="split"
                 header={{
                     title: t("title"),
-                    back: { href: "/orders", label: t("backToOrders") },
+                    back: { href: routes.orders.list.generate(), label: t("backToOrders") },
                     subtitle: t("subtitle"),
                     overflow: (
                         <span className="contents md:hidden">

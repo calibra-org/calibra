@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
 import { getPathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { CONSOLE_URL, TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 
@@ -131,7 +132,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         secure: process.env.NODE_ENV === "production",
         maxAge: 60 * 60 * 24 * 7,
     });
-    return { ok: true, error: null, redirectTo: getPathname({ href: "/dashboard", locale }) };
+    return { ok: true, error: null, redirectTo: getPathname({ href: routes.dashboard.generate(), locale }) };
 }
 
 /**
@@ -193,7 +194,7 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
     }
     store.delete(SESSION_COOKIE);
     store.delete(CSRF_COOKIE);
-    return { redirectTo: getPathname({ href: "/login", locale: "fa" }) };
+    return { redirectTo: getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }
 
 /**
@@ -226,5 +227,5 @@ export async function stopImpersonationAction(): Promise<{ redirectTo: string }>
     store.delete(SESSION_COOKIE);
     store.delete(CSRF_COOKIE);
 
-    return { redirectTo: CONSOLE_URL.length > 0 ? CONSOLE_URL : getPathname({ href: "/login", locale: "fa" }) };
+    return { redirectTo: CONSOLE_URL.length > 0 ? CONSOLE_URL : getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }

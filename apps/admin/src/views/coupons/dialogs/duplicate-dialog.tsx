@@ -9,6 +9,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useRouter } from "#/lib/i18n/navigation";
 import { type CouponWritePayload, useCouponCodeCheck, useCreateCoupon } from "#/lib/queries/coupons";
+import { routes } from "#/lib/routes";
 import type { AdminCoupon } from "#/lib/types";
 import { ltrIsolate } from "#/views/coupons/shared/ltr-isolate";
 
@@ -50,7 +51,7 @@ export function DuplicateCouponDialog({ open, onOpenChange, sourceCoupon, source
         };
         const result = await create.mutateAsync(payload);
         onOpenChange(false);
-        router.push(`/coupons/${result.data.id}`);
+        router.push(routes.coupons.detail.generate({ id: result.data.id }));
     };
 
     return (

@@ -23,6 +23,7 @@ import { formatMoney } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useQuickEditProduct } from "#/lib/products/mutations";
 import { useSettingsGroup } from "#/lib/queries/settings-groups";
+import { routes } from "#/lib/routes";
 import type { AdminProduct } from "#/lib/types";
 import { MD_UP_QUERY, useMediaQuery } from "#/lib/use-media-query";
 import { cn } from "#/lib/utils";
@@ -204,7 +205,7 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
 
                         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-4 py-3">
                             <Link
-                                href={`/products/${product.id}` as never}
+                                href={routes.products.detail.generate({ id: product.id }) as never}
                                 prefetch={false}
                                 className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ms-2 text-muted-foreground")}
                             >
@@ -425,7 +426,7 @@ function ManagedElsewhere({ product }: { product: AdminProduct }) {
                 <p className="text-meta text-muted-foreground">{variable ? t("versionsNote") : t("groupedNote")}</p>
             </div>
             <Link
-                href={`/products/${product.id}` as never}
+                href={routes.products.detail.generate({ id: product.id }) as never}
                 prefetch={false}
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
             >

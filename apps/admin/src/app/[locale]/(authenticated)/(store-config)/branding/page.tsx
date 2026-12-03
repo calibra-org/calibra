@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { redirect } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -14,5 +15,5 @@ interface PageProps {
 export default async function BrandingPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
-    redirect({ href: "/design", locale });
+    redirect({ href: routes.design.generate(), locale });
 }

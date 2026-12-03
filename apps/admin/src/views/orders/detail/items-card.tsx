@@ -19,6 +19,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { isPaymentReceived } from "#/lib/payment-status";
 import { useOrderRefunds } from "#/lib/queries/orders";
 import { useShippingMethods } from "#/lib/queries/shipping";
+import { routes } from "#/lib/routes";
 import type { AdminOrder, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -131,7 +132,7 @@ function ItemRow({ line, locale, refunded }: { line: AdminOrderLineItem; locale:
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     {line.productId > 0 ? (
                         <Link
-                            href={`/products/${line.productId}` as never}
+                            href={routes.products.detail.generate({ id: line.productId }) as never}
                             className="line-clamp-2 font-medium text-foreground text-ui hover:text-link hover:underline"
                         >
                             {lineName(line, locale)}

@@ -8,6 +8,7 @@ import { Info, Package } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { DashboardSummary, DashboardTopProduct } from "#/lib/queries/dashboard";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 import { DashboardCard, WidgetEmpty, WidgetError } from "./dashboard-card";
@@ -68,7 +69,7 @@ export function TopProductsCard({
                     <Info className="size-3.5 shrink-0 text-faint" aria-hidden="true" />
                     <span className="text-muted-foreground">{t("lowStock", { count: formatNumber(lowStock, locale) })}</span>
                     <Link
-                        href={"/analytics/stock?status=lowstock" as never}
+                        href={routes.analytics.stock.generate(undefined, { status: "lowstock" }) as never}
                         className="ms-auto shrink-0 font-medium text-link hover:underline"
                     >
                         {t("checkStock")}
@@ -94,7 +95,7 @@ function ProductRow({ product, share, locale }: { product: DashboardTopProduct; 
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-center gap-2 text-ui">
                     <Link
-                        href={`/products/${product.product_id}` as never}
+                        href={routes.products.detail.generate({ id: product.product_id }) as never}
                         title={product.name}
                         className="truncate font-medium text-foreground hover:underline"
                     >

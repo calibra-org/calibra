@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { AdminRegionalProvinceDetail } from "#/lib/types";
 
 import { itemVariants, listVariants } from "./motion-variants";
@@ -41,7 +42,7 @@ export function TopProductsList({ products, locale }: TopProductsListProps) {
                     {products.map((product, index) => (
                         <motion.li key={product.productId} variants={itemVariants}>
                             <Link
-                                href={`/products/${product.productId}` as never}
+                                href={routes.products.detail.generate({ id: product.productId }) as never}
                                 title={product.sku ? `${product.name} · ${product.sku}` : product.name}
                                 className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 outline-none transition-colors hover:bg-accent focus-visible:bg-accent"
                             >

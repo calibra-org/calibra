@@ -7,6 +7,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "#/components/ui/dropdow
 import { toast } from "#/components/ui/toast";
 import { Copy, Eye, FileText, Hash, Mail, Pencil, Printer, Trash2, Truck } from "#/icons";
 import { useMarkShipped, useResendConfirmation } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 
 interface RowActionsProps {
@@ -33,7 +34,7 @@ export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash 
     };
 
     const onCopyLink = () => {
-        void navigator.clipboard?.writeText(`/orders/${order.id}`);
+        void navigator.clipboard?.writeText(routes.orders.detail.generate({ id: order.id }));
         toast.add({ title: t("linkCopied"), timeout: 2000, data: { tone: "success" } });
     };
 
@@ -76,11 +77,15 @@ export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash 
                 {t("actions.resendConfirmation")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/invoice?print=1`, "_blank")}>
+            <DropdownMenuItem
+                onClick={() => window.open(routes.orders.invoice.generate({ id: order.id }, { print: 1 }), "_blank")}
+            >
                 <Printer className="size-3.5" aria-hidden="true" />
                 {t("actions.printInvoice")}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/packing-slip?print=1`, "_blank")}>
+            <DropdownMenuItem
+                onClick={() => window.open(routes.orders.packingSlip.generate({ id: order.id }, { print: 1 }), "_blank")}
+            >
                 <FileText className="size-3.5" aria-hidden="true" />
                 {t("actions.printPackingSlip")}
             </DropdownMenuItem>

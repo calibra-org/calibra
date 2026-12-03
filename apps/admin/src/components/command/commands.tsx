@@ -42,6 +42,7 @@ import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct } from "#/lib/products/mutations";
 import { apiGet } from "#/lib/queries/api-client";
 import { useResendConfirmation } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import { NEW_ENTITY } from "#/lib/sheets";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
@@ -156,8 +157,11 @@ function actionCommands(tools: Tools): Command[] {
         perform: (ctx) => ctx.navigate(href),
     });
     return [
-        make("new-product", t("actions.newProduct"), <PackagePlus />, "/products/new", ["new product", "add product"]),
-        make("new-order", t("actions.newOrder"), <Plus />, "/orders/new", ["new order", "create order"]),
+        make("new-product", t("actions.newProduct"), <PackagePlus />, routes.products.create.generate(), [
+            "new product",
+            "add product",
+        ]),
+        make("new-order", t("actions.newOrder"), <Plus />, routes.orders.create.generate(), ["new order", "create order"]),
         {
             id: "action:new-customer",
             title: t("actions.newCustomer"),
@@ -167,10 +171,13 @@ function actionCommands(tools: Tools): Command[] {
             remember: { kind: "action", id: "action:new-customer", title: t("actions.newCustomer") },
             perform: () => tools.openCustomerCreateSheet(NEW_ENTITY),
         },
-        make("new-coupon", t("actions.newCoupon"), <BadgePercent />, "/coupons/new", ["new coupon", "discount"]),
-        make("profile", t("actions.profile"), <User />, "/profile", ["profile", "account", "password"]),
-        make("import-products", t("actions.importProducts"), <Upload />, "/products/import", ["import", "csv"]),
-        make("export-products", t("actions.exportProducts"), <Download />, "/products/export", ["export", "csv"]),
+        make("new-coupon", t("actions.newCoupon"), <BadgePercent />, routes.coupons.create.generate(), [
+            "new coupon",
+            "discount",
+        ]),
+        make("profile", t("actions.profile"), <User />, routes.profile.generate(), ["profile", "account", "password"]),
+        make("import-products", t("actions.importProducts"), <Upload />, routes.products.import.generate(), ["import", "csv"]),
+        make("export-products", t("actions.exportProducts"), <Download />, routes.products.export.generate(), ["export", "csv"]),
         {
             id: "action:switch-locale",
             title: t("actions.switchLocale"),
@@ -312,14 +319,14 @@ function orderPage(tools: Tools, id: number, title: string): CommandPage {
                     title: t("steps.openOrder"),
                     group: "steps",
                     icon: <ReceiptText />,
-                    perform: (ctx) => ctx.navigate(`/orders/${id}`),
+                    perform: (ctx) => ctx.navigate(routes.orders.detail.generate({ id })),
                 },
                 {
                     id: `order:${id}:invoice`,
                     title: t("steps.printInvoice"),
                     group: "steps",
                     icon: <Printer />,
-                    perform: (ctx) => ctx.navigate(`/orders/${id}/invoice`),
+                    perform: (ctx) => ctx.navigate(routes.orders.invoice.generate({ id })),
                 },
                 {
                     id: `order:${id}:resend`,
@@ -363,7 +370,7 @@ function productPage(tools: Tools, id: number, title: string): CommandPage {
                     title: t("steps.openProduct"),
                     group: "steps",
                     icon: <Package />,
-                    perform: (ctx) => ctx.navigate(`/products/${id}`),
+                    perform: (ctx) => ctx.navigate(routes.products.detail.generate({ id })),
                 },
                 {
                     id: `product:${id}:duplicate`,
@@ -373,7 +380,7 @@ function productPage(tools: Tools, id: number, title: string): CommandPage {
                     perform: async (ctx) => {
                         const newId = await tools.duplicateProduct(id);
                         toast.add({ title: t("steps.duplicated"), timeout: 3000, data: { tone: "success" } });
-                        ctx.navigate(`/products/${newId}`);
+                        ctx.navigate(routes.products.detail.generate({ id: newId }));
                     },
                 },
             ],
@@ -408,7 +415,7 @@ function customerPage(tools: Tools, id: number, title: string, email: string): C
                     title: t("steps.openCustomer"),
                     group: "steps",
                     icon: <Users />,
-                    perform: (ctx) => ctx.navigate(`/customers/${id}`),
+                    perform: (ctx) => ctx.navigate(routes.customers.detail.generate({ id })),
                 },
                 ...(email.length > 0
                     ? [

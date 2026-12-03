@@ -12,6 +12,7 @@ import { Plus } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useCustomer } from "#/lib/queries/customers";
+import { routes } from "#/lib/routes";
 import type { AdminCustomer } from "#/lib/types";
 
 import { CustomerActivityCard } from "./activity-card";
@@ -45,10 +46,18 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/customers", label: t("backToCustomers") }, sticky: false }}
+            header={{
+                title: t("resource"),
+                back: { href: routes.customers.list.generate(), label: t("backToCustomers") },
+                sticky: false,
+            }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/customers" backLabel={t("backToCustomers")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.customers.list.generate()}
+                        backLabel={t("backToCustomers")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
                 )
@@ -74,12 +83,12 @@ function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale:
                     archetype="split"
                     header={{
                         ...header,
-                        back: { href: "/customers", label: t("backToCustomers") },
+                        back: { href: routes.customers.list.generate(), label: t("backToCustomers") },
                         overflow: actions.overflow,
                         actions: actions.outline,
                         primaryAction: (
                             <Button asChild variant="primary" size="sm">
-                                <Link href={`/orders/new?customer=${customer.id}` as never}>
+                                <Link href={routes.orders.create.generate(undefined, { customer: customer.id }) as never}>
                                     <Plus aria-hidden="true" />
                                     {t("newOrder")}
                                 </Link>

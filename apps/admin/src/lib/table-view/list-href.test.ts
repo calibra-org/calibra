@@ -1,7 +1,10 @@
+import type { TableSearch } from "@raayti/shared/routes";
 import { describe, expect, test } from "vitest";
 
+import { routes } from "#/lib/routes";
+
 import { legacyId, translateLegacyListParams } from "./legacy-params";
-import { listHref, type ListHrefInput, scopeFilter } from "./list-href";
+import { scopeFilter } from "./list-href";
 import { parseTableViewQuery } from "./serialize";
 
 /** What the list's own `useTableView` reads back from a link. */
@@ -10,8 +13,8 @@ function readBack(href: string) {
     return { path: url.pathname, query: parseTableViewQuery(url.searchParams), params: url.searchParams };
 }
 
-describe("listHref", () => {
-    const cases: ReadonlyArray<readonly [string, ListHrefInput]> = [
+describe("links into a list (routes.<list>.generate)", () => {
+    const cases: ReadonlyArray<readonly [string, TableSearch]> = [
         ["one product's reviews", { filter: [scopeFilter("product_id", 1133)] }],
         ["one customer's orders", { filter: [{ field: "customer_id", op: "eq", value: 7 }] }],
         ["one coupon's orders", { filter: [scopeFilter("coupon_id", 58)] }],
@@ -28,7 +31,7 @@ describe("listHref", () => {
     ];
 
     test.each(cases)("%s round-trips through the list's parser", (_label, input) => {
-        const { path, query } = readBack(listHref("/products/reviews", input));
+        const { path, query } = readBack(routes.products.reviews.generate(undefined, input));
         expect(path).toBe("/products/reviews");
         expect(query.filter).toEqual(input.filter ?? []);
         expect(query.filterOr).toEqual(input.filterOr ?? []);
@@ -37,14 +40,14 @@ describe("listHref", () => {
     });
 
     test("speaks the grammar, never a bare record param", () => {
-        const href = listHref("/products/reviews", { filter: [scopeFilter("product_id", 1133)] });
+        const href = routes.products.reviews.generate(undefined, { filter: [scopeFilter("product_id", 1133)] });
         expect(href).toBe("/products/reviews?filter%5B%5D=product_id%3Ain%3A1133");
         expect(href).not.toMatch(/[?&]product=/);
     });
 
     test("carries a list's extras next to the grammar, joining arrays and skipping empties", () => {
         const { params, query } = readBack(
-            listHref("/products", { extras: { category: [3, 9], brand: undefined, tag: "", q: "lamp" } }),
+            routes.products.list.generate(undefined, { extras: { category: [3, 9], brand: undefined, tag: "", q: "lamp" } }),
         );
         expect(params.get("category")).toBe("3,9");
         expect(params.get("q")).toBe("lamp");
@@ -54,7 +57,7 @@ describe("listHref", () => {
     });
 
     test("with nothing to narrow, it is the bare route", () => {
-        expect(listHref("/orders")).toBe("/orders");
+        expect(routes.orders.list.generate()).toBe("/orders");
     });
 });
 

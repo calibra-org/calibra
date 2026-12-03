@@ -1,9 +1,10 @@
-import "server-only";
 import { BackendError, createApiClient } from "@raayti/sdk";
+import "server-only";
 import { cookies } from "next/headers";
 
 import { apiOrigin } from "#/lib/api-origin";
 import { redirect } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 
@@ -77,7 +78,7 @@ export interface AuthenticatedSession {
 export async function requireSession(locale: string): Promise<AuthenticatedSession> {
     const session = await getSession();
     if (session === null) {
-        redirect({ href: "/login", locale });
+        redirect({ href: routes.login.generate(), locale });
         return null as unknown as AuthenticatedSession;
     }
 
@@ -89,7 +90,7 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
      */
     const hostRef = await tenantRefFromHeaders();
     if (hostRef === null || session.tenantSlug !== hostRef) {
-        redirect({ href: "/login", locale });
+        redirect({ href: routes.login.generate(), locale });
         return null as unknown as AuthenticatedSession;
     }
 
@@ -103,7 +104,7 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
         const { data } = await api.storefront.GET("/api/v1/auth/me", {});
         /** Only the shop's owners use the admin (the API refuses everyone else on every admin route too). */
         if (data?.is_shop_owner !== true) {
-            redirect({ href: "/login", locale });
+            redirect({ href: routes.login.generate(), locale });
             return null as unknown as AuthenticatedSession;
         }
         const impersonatedBy = typeof data.impersonated_by === "number" ? data.impersonated_by : null;
@@ -118,7 +119,7 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
              * both cookies on the next successful sign-in. Explicit sign-out still routes
              * through {@link logoutAction} which clears them in a valid context.
              */
-            redirect({ href: "/login", locale });
+            redirect({ href: routes.login.generate(), locale });
             return null as unknown as AuthenticatedSession;
         }
         throw err;

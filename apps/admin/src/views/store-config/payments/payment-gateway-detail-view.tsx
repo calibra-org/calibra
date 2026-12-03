@@ -36,6 +36,7 @@ import {
     usePaymentGateway,
     useUpdatePaymentGateway,
 } from "#/lib/queries/payments";
+import { routes } from "#/lib/routes";
 import type { AdminPaymentGateway, MoneyMinor, PaymentSettingField } from "#/lib/types";
 
 /**
@@ -146,10 +147,18 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
         return (
             <RecordPage
                 archetype="single"
-                header={{ title: t("resource"), back: { href: "/payments", label: t("backToList") }, sticky: false }}
+                header={{
+                    title: t("resource"),
+                    back: { href: routes.payments.list.generate(), label: t("backToList") },
+                    sticky: false,
+                }}
                 main={
                     gateway === null ? (
-                        <RecordNotFound resource={t("resource")} backHref="/payments" backLabel={t("backToList")} />
+                        <RecordNotFound
+                            resource={t("resource")}
+                            backHref={routes.payments.list.generate()}
+                            backLabel={t("backToList")}
+                        />
                     ) : (
                         <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
                     )
@@ -246,7 +255,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                         <span className="min-w-0 truncate">{title}</span>
                     </span>
                 ),
-                back: { href: "/payments", label: t("backToList") },
+                back: { href: routes.payments.list.generate(), label: t("backToList") },
                 badges: (
                     <>
                         <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
@@ -437,7 +446,7 @@ function RecentAttempts({
             {attempts.map((attempt) => (
                 <li key={attempt.id}>
                     <Link
-                        href={`/orders/${attempt.order_id}` as never}
+                        href={routes.orders.detail.generate({ id: attempt.order_id }) as never}
                         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-ui outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:bg-accent sm:grid-cols-[7rem_minmax(0,1fr)_auto_8rem] motion-reduce:transition-none"
                     >
                         <span className="font-medium text-link tabular-nums">

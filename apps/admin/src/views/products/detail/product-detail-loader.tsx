@@ -9,6 +9,7 @@ import { useProductVariations } from "#/lib/products/queries";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useProductInventory } from "#/lib/queries/product-stock";
 import { useProductDetail, useShippingClassOptions, useTaxClassOptions } from "#/lib/queries/products";
+import { routes } from "#/lib/routes";
 
 import { ProductDetail } from "./product-detail";
 
@@ -69,8 +70,18 @@ export function ProductDetailLoader({ productId, isNew = false }: ProductDetailL
         return (
             <RecordPage
                 archetype="single"
-                header={{ title: t("resource"), back: { href: "/products", label: t("backToList") }, sticky: false }}
-                main={<RecordNotFound resource={t("resource")} backHref="/products" backLabel={t("backToList")} />}
+                header={{
+                    title: t("resource"),
+                    back: { href: routes.products.list.generate(), label: t("backToList") },
+                    sticky: false,
+                }}
+                main={
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.products.list.generate()}
+                        backLabel={t("backToList")}
+                    />
+                }
             />
         );
     }
@@ -100,7 +111,11 @@ function LoadFailure({ onRetry, isRetrying }: { onRetry: () => void; isRetrying?
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/products", label: t("backToList") }, sticky: false }}
+            header={{
+                title: t("resource"),
+                back: { href: routes.products.list.generate(), label: t("backToList") },
+                sticky: false,
+            }}
             main={<RecordLoadError onRetry={onRetry} isRetrying={isRetrying} />}
         />
     );

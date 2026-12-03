@@ -12,6 +12,7 @@ import {
     Truck,
     Wallet,
 } from "#/icons";
+import { routes } from "#/lib/routes";
 
 export interface SettingsTab {
     /** Link target: each section's real first page (never a redirect-only index route). */
@@ -31,17 +32,52 @@ export interface SettingsTab {
  * `match` here, so it stays lit across the whole rail.
  */
 export const SETTINGS_TABS: readonly SettingsTab[] = [
-    { href: "/settings/general", match: "/settings/general", labelKey: "general", icon: Settings2 },
-    { href: "/settings/datetime", match: "/settings/datetime", labelKey: "datetime", icon: CalendarDays },
-    { href: "/settings/media", match: "/settings/media", labelKey: "media", icon: ImageIcon },
-    { href: "/settings/products", match: "/settings/products", labelKey: "products", icon: Package },
-    { href: "/tax/classes", match: "/tax", labelKey: "tax", icon: Wallet },
-    { href: "/shipping/zones", match: "/shipping", labelKey: "shipping", icon: Truck },
-    { href: "/payments", match: "/payments", labelKey: "payments", icon: Banknote },
-    { href: "/settings/checkout", match: "/settings/checkout", labelKey: "checkout", icon: ShoppingBag },
-    { href: "/settings/notifications", match: "/settings/notifications", labelKey: "notifications", icon: Bell },
-    { href: "/messages", match: "/messages", labelKey: "messages", icon: Inbox },
-    { href: "/settings/returns", match: "/settings/returns", labelKey: "returns", icon: RotateCcw },
+    {
+        href: routes.settings.group.generate({ group: "general" }),
+        match: routes.settings.group.generate({ group: "general" }),
+        labelKey: "general",
+        icon: Settings2,
+    },
+    {
+        href: routes.settings.group.generate({ group: "datetime" }),
+        match: routes.settings.group.generate({ group: "datetime" }),
+        labelKey: "datetime",
+        icon: CalendarDays,
+    },
+    {
+        href: routes.settings.group.generate({ group: "media" }),
+        match: routes.settings.group.generate({ group: "media" }),
+        labelKey: "media",
+        icon: ImageIcon,
+    },
+    {
+        href: routes.settings.group.generate({ group: "products" }),
+        match: routes.settings.group.generate({ group: "products" }),
+        labelKey: "products",
+        icon: Package,
+    },
+    { href: routes.tax.classes.generate(), match: routes.tax.overview.generate(), labelKey: "tax", icon: Wallet },
+    { href: routes.shipping.zones.generate(), match: routes.shipping.overview.generate(), labelKey: "shipping", icon: Truck },
+    { href: routes.payments.list.generate(), match: routes.payments.list.generate(), labelKey: "payments", icon: Banknote },
+    {
+        href: routes.settings.group.generate({ group: "checkout" }),
+        match: routes.settings.group.generate({ group: "checkout" }),
+        labelKey: "checkout",
+        icon: ShoppingBag,
+    },
+    {
+        href: routes.settings.group.generate({ group: "notifications" }),
+        match: routes.settings.group.generate({ group: "notifications" }),
+        labelKey: "notifications",
+        icon: Bell,
+    },
+    { href: routes.messages.generate(), match: routes.messages.generate(), labelKey: "messages", icon: Inbox },
+    {
+        href: routes.settings.group.generate({ group: "returns" }),
+        match: routes.settings.group.generate({ group: "returns" }),
+        labelKey: "returns",
+        icon: RotateCcw,
+    },
 ];
 
 /** True when `pathname` is `prefix` itself or a page below it (a segment boundary, never a bare string prefix). */

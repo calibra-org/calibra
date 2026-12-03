@@ -8,6 +8,7 @@ import { DataGridCellEntity } from "#/components/ui/data-grid/cells";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
 import { formatPhone, orderCustomerIdentity } from "#/lib/customer-display";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 
 /**
@@ -64,7 +65,7 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
                     {order.customerId !== null ? (
                         <Link
                             prefetch={false}
-                            href={`/customers/${order.customerId}` as never}
+                            href={routes.customers.detail.generate({ id: order.customerId }) as never}
                             className="text-link hover:underline"
                         >
                             {t("openCustomer")}

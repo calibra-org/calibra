@@ -7,6 +7,7 @@ import { PageHeader } from "#/components/PageHeader";
 import { getExport } from "#/lib/exports/api";
 import type { ProductExportRow, ProductExportScope } from "#/lib/exports/types";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 import { StepDone } from "./step-done";
 import { StepExporting } from "./step-exporting";
@@ -73,7 +74,7 @@ export function ExportWizard({ initialScope = "filter", initialSelectedIds = [] 
         window.history.replaceState({}, "", url.toString());
     }, []);
 
-    const handleBackToList = useCallback(() => router.push("/products" as never), [router]);
+    const handleBackToList = useCallback(() => router.push(routes.products.list.generate() as never), [router]);
 
     const handleStepClick = useCallback(
         (target: WizardState["step"]) => {
@@ -179,7 +180,7 @@ export function ExportWizard({ initialScope = "filter", initialSelectedIds = [] 
                 <PageHeader
                     title={t("title")}
                     subtitle={t("subtitle")}
-                    back={{ href: "/products", label: t("backToProducts") }}
+                    back={{ href: routes.products.list.generate(), label: t("backToProducts") }}
                 />
                 <Stepper current={state.step} farthest={farthest} onStepClick={handleStepClick} />
             </div>

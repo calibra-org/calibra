@@ -11,7 +11,8 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrdersList } from "#/lib/queries/orders";
-import { listHref, scopeFilter } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
+import { scopeFilter } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
 
 /** How many of the newest orders the card lists before «همهٔ سفارش‌ها». */
@@ -34,7 +35,7 @@ export function CustomerOrdersCard({ customer, locale }: { customer: AdminCustom
     });
     const rows = data?.data ?? [];
     const total = data?.meta.total ?? 0;
-    const allHref = listHref("/orders", { filter: [scopeFilter("customer_id", customer.id)] });
+    const allHref = routes.orders.list.generate(undefined, { filter: [scopeFilter("customer_id", customer.id)] });
 
     return (
         <RecordCard
@@ -61,7 +62,7 @@ export function CustomerOrdersCard({ customer, locale }: { customer: AdminCustom
                     {rows.map((order) => (
                         <li key={order.id}>
                             <Link
-                                href={`/orders/${order.id}` as never}
+                                href={routes.orders.detail.generate({ id: order.id }) as never}
                                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-ui outline-none transition-colors duration-150 hover:bg-accent hover:duration-0 focus-visible:bg-accent sm:grid-cols-[6rem_minmax(0,1fr)_auto_7.5rem] motion-reduce:transition-none"
                             >
                                 <span className="font-medium text-link tabular-nums">

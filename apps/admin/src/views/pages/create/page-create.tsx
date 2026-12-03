@@ -37,6 +37,7 @@ import {
 } from "#/lib/pages/page-helpers";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminPagePreset, type PagePresetKey, useCreatePage, usePagePresets } from "#/lib/queries/pages";
+import { routes } from "#/lib/routes";
 import { PRESET_ICONS } from "#/views/pages/shared/preset-icons";
 import { settledSlug, SlugField } from "#/views/pages/shared/slug-field";
 
@@ -125,7 +126,7 @@ export function PageCreate() {
                         launchComposer(pageTarget(page.id), locale, tab.name);
                     }
                 }
-                await guard.leave(() => router.push(`/pages/${page.id}` as never));
+                await guard.leave(() => router.push(routes.pages.detail.generate({ id: page.id }) as never));
             } catch (error) {
                 tab?.close();
                 const fields = pageFieldErrors(error, editingLocale);
@@ -160,7 +161,7 @@ export function PageCreate() {
                 archetype="single"
                 header={{
                     title: t("title"),
-                    back: { href: "/pages", label: t("back") },
+                    back: { href: routes.pages.list.generate(), label: t("back") },
                     actions: (
                         <Button
                             variant="outline"

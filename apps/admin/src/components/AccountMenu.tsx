@@ -19,6 +19,7 @@ import { LogOut, Store, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
 import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useProfile } from "#/lib/queries/profile";
+import { routes } from "#/lib/routes";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { cn } from "#/lib/utils";
 
@@ -118,7 +119,7 @@ export function AccountMenu({ displayName: sessionName, email: sessionEmail, sho
                     </div>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/profile")}>
+                <DropdownMenuItem onClick={() => router.push(routes.profile.generate())}>
                     <User className="size-4 text-muted-foreground" aria-hidden="true" />
                     <span>{t("profile")}</span>
                 </DropdownMenuItem>

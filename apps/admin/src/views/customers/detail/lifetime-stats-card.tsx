@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { RecordStats } from "#/components/record/record-stats";
 import { formatDate, formatMoney, formatMonthYear, formatNumber, formatRelativeTime } from "#/lib/format";
-import { listHref, scopeFilter } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
+import { scopeFilter } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
 
 /**
@@ -14,7 +15,7 @@ import type { AdminCustomer } from "#/lib/types";
  */
 export function CustomerStats({ customer, locale }: { customer: AdminCustomer; locale: Locale }) {
     const t = useTranslations("Customers.detail.stats");
-    const ordersHref = listHref("/orders", { filter: [scopeFilter("customer_id", customer.id)] });
+    const ordersHref = routes.orders.list.generate(undefined, { filter: [scopeFilter("customer_id", customer.id)] });
     return (
         <RecordStats
             items={[

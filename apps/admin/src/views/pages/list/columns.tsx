@@ -19,6 +19,7 @@ import { ArchiveRestore, CopyPlus, ExternalLink, MoreHorizontal, Palette, Settin
 import { Link } from "#/lib/i18n/navigation";
 import { pageTitle, readablePagePath } from "#/lib/pages/page-helpers";
 import type { AdminPageSummary } from "#/lib/queries/pages";
+import { routes } from "#/lib/routes";
 import { PageStatus } from "#/views/pages/shared/page-status";
 
 export interface PageColumnContext {
@@ -97,7 +98,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             cell: ({ row }) => (
                 <DataGridCellEntity
                     name={pageTitle(row.original.title, ctx.contentLocale)}
-                    href={`/pages/${row.original.id}`}
+                    href={routes.pages.detail.generate({ id: row.original.id })}
                     secondary={<bdi dir="ltr">{readablePagePath(row.original.slug)}</bdi>}
                 />
             ),
@@ -214,7 +215,11 @@ function RowMenu({ row, ctx }: { row: AdminPageSummary; ctx: PageColumnContext }
                             ) : null}
                             <DropdownMenuItem
                                 render={(props) => (
-                                    <Link prefetch={false} {...props} href={`/pages/${row.id}` as never}>
+                                    <Link
+                                        prefetch={false}
+                                        {...props}
+                                        href={routes.pages.detail.generate({ id: row.id }) as never}
+                                    >
                                         <Settings className="size-3.5" aria-hidden="true" />
                                         {t("actions.settings")}
                                     </Link>

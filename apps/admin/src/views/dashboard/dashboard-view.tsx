@@ -20,6 +20,7 @@ import { CalendarDays, Plus, RefreshCw } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useDashboardSummary } from "#/lib/queries/dashboard";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 import { type DashboardRange, DASHBOARD_RANGES, DEFAULT_RANGE, isDashboardRange, shopLongDate } from "./dashboard-lib";
@@ -77,7 +78,7 @@ export function DashboardView() {
                 }
                 primaryAction={
                     <Button asChild variant="primary" size="sm">
-                        <Link href="/products/new">
+                        <Link href={routes.products.create.generate()}>
                             <Plus aria-hidden="true" />
                             {t("addProduct")}
                         </Link>

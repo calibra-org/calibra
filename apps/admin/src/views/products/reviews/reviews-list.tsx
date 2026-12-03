@@ -31,6 +31,7 @@ import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
 import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
+import { routes } from "#/lib/routes";
 import {
     type FacetColumnMap,
     type LegacyParamSpec,
@@ -398,7 +399,10 @@ export function ReviewsList() {
 
     const onCopyEmail = useCallback(() => toast.add({ title: t("emailCopied"), timeout: 2000, data: { tone: "success" } }), [t]);
     const onCopyId = useCallback(() => toast.add({ title: t("idCopied"), timeout: 2000, data: { tone: "success" } }), [t]);
-    const onOpenProduct = useCallback((review: AdminReview) => router.push(`/products/${review.productId}` as never), [router]);
+    const onOpenProduct = useCallback(
+        (review: AdminReview) => router.push(routes.products.detail.generate({ id: review.productId }) as never),
+        [router],
+    );
 
     const columns: ColumnDef<AdminReview>[] = useMemo(
         () =>
@@ -499,7 +503,7 @@ export function ReviewsList() {
             }),
         [q, chipFacets, facetValues, setFacetValues, toggles, toggleValues, setToggleValue],
     );
-    const productHref = productScopeId === null ? undefined : `/products/${productScopeId}`;
+    const productHref = productScopeId === null ? undefined : routes.products.detail.generate({ id: productScopeId });
     /** A product with no reviews at all: say so, and offer the way out (all reviews) and back (the product). */
     const scopedEmpty = productScopeId !== null && !hasActiveFilters;
     const emptyCopy = ((): { title: string; description: string } => {
@@ -752,7 +756,7 @@ const ReviewCard = memo(function ReviewCard({ row, onOpen, locale, statusT }: Re
             <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-meta">
                 <Link
                     prefetch={false}
-                    href={`/products/${row.productId}` as never}
+                    href={routes.products.detail.generate({ id: row.productId }) as never}
                     title={product}
                     className="min-w-0 truncate hover:text-foreground hover:underline"
                 >

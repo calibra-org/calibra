@@ -24,8 +24,8 @@ import { Pencil, Plus, Trash2 } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
+import { routes } from "#/lib/routes";
 import { defaultSortFor } from "#/lib/table-view";
-import { listHref } from "#/lib/table-view";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -123,7 +123,7 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                             cell: (row) => (
                                 <Link
                                     href={
-                                        listHref("/tax/rates", {
+                                        routes.tax.rates.generate(undefined, {
                                             filter: [{ field: "tax_class_id", op: "eq", value: row.id }],
                                         }) as never
                                     }

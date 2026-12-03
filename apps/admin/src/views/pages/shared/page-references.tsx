@@ -9,6 +9,7 @@ import { FileText, Palette } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { groupReferences, pageTitle, referenceComposerTarget, type ReferenceGroup } from "#/lib/pages/page-helpers";
 import type { PageReference } from "#/lib/queries/pages";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 /** The name of the place a link lives in: the footer, a fixed design page, or another page's title. */
@@ -47,7 +48,7 @@ export function PageReferenceList({
         if (compact) return name;
         if (group.pageId !== null) {
             return (
-                <Link href={`/pages/${group.pageId}` as never} className="hover:underline">
+                <Link href={routes.pages.detail.generate({ id: group.pageId }) as never} className="hover:underline">
                     {name}
                 </Link>
             );

@@ -19,6 +19,7 @@ import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminDeal, type AdminDealStatus, useUpdateDeal } from "#/lib/queries/marketing";
+import { routes } from "#/lib/routes";
 
 import { isInvertedWindow, isoToSchedule, previewDiscount, scheduleToIso } from "../shared/schedule";
 import { ScheduleField } from "../shared/schedule-field";
@@ -125,7 +126,7 @@ export function DealSheet({
                             ) : null}
                             <Link
                                 prefetch={false}
-                                href={`/products/${deal.product.id}` as never}
+                                href={routes.products.detail.generate({ id: deal.product.id }) as never}
                                 className="inline-flex shrink-0 items-center gap-1 text-link hover:underline"
                             >
                                 {t("openProduct")}

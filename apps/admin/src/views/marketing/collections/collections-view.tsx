@@ -34,6 +34,7 @@ import {
 import { useSettingsGroup, useUpdateSettingsGroup } from "#/lib/queries/settings-groups";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { routes } from "#/lib/routes";
 
 import { collectionTitle } from "./collection-form";
 import { COLLECTION_TYPE_INDICATOR } from "./collection-type";
@@ -86,7 +87,7 @@ export function CollectionsView() {
                 subtitle={t("subtitle")}
                 primaryAction={
                     <Button variant="primary" size="sm" asChild>
-                        <Link href={"/marketing/collections/new" as never}>
+                        <Link href={routes.marketing.collection.generate({ id: "new" }) as never}>
                             <Plus aria-hidden="true" />
                             {t("add")}
                         </Link>
@@ -99,7 +100,7 @@ export function CollectionsView() {
                 stackOnMobile
                 rows={order.ordered}
                 getRowKey={(row) => row.id}
-                onRowOpen={(row) => router.push(`/marketing/collections/${row.id}` as never)}
+                onRowOpen={(row) => router.push(routes.marketing.collection.generate({ id: row.id }) as never)}
                 sortable={{
                     id: "collections",
                     getLabel: (row) => collectionTitle(row, mainLocale),
@@ -113,7 +114,7 @@ export function CollectionsView() {
                         illustration="categories"
                         title={t("empty")}
                         description={t("emptyDescription")}
-                        action={{ label: t("add"), href: "/marketing/collections/new" }}
+                        action={{ label: t("add"), href: routes.marketing.collection.generate({ id: "new" }) }}
                     />
                 }
                 columns={[
@@ -127,7 +128,7 @@ export function CollectionsView() {
                             <DataGridCellEntity
                                 media={<DataGridCellImage src={collectionCover(row)} size={8} fit="cover" icon={LayoutGrid} />}
                                 name={collectionTitle(row, mainLocale)}
-                                href={`/marketing/collections/${row.id}`}
+                                href={routes.marketing.collection.generate({ id: row.id })}
                                 secondary={<bdi dir="ltr">/collections/{row.slug}</bdi>}
                             />
                         ),
@@ -169,7 +170,7 @@ export function CollectionsView() {
                         cell: (row) => (
                             <div className="flex justify-end gap-0.5">
                                 <IconButton variant="ghost" size="xs" aria-label={commonT("edit")} asChild>
-                                    <Link href={`/marketing/collections/${row.id}` as never}>
+                                    <Link href={routes.marketing.collection.generate({ id: row.id }) as never}>
                                         <Pencil aria-hidden="true" />
                                     </Link>
                                 </IconButton>

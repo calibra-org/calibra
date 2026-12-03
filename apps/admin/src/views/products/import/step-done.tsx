@@ -35,6 +35,7 @@ import { formatDateTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportErrors, retryFailedImport, retryImportRow, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportErrorRow, ProductImportRow } from "#/lib/imports/types";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 import { OutcomeMeta, OutcomeRow } from "./outcome-row";
@@ -301,7 +302,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                     {t("actions.importAnother")}
                 </Button>
                 <Button asChild variant="ghost">
-                    <Link href={"/products/import/history" as never}>
+                    <Link href={routes.products.importHistory.generate() as never}>
                         <History className="size-4" aria-hidden />
                         {t("actions.history")}
                     </Link>

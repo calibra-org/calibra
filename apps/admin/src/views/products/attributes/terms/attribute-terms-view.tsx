@@ -22,6 +22,7 @@ import { Plus, Settings2, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useAttribute } from "#/lib/queries/attributes";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { routes } from "#/lib/routes";
 import type { AdminAttribute, AdminAttributeTerm } from "#/lib/types";
 
 import { notifyMutationError } from "../../_shared/taxonomy-mutations";
@@ -325,7 +326,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                         {t("meta.order", { order: tOrderBy(attribute.orderBy) })}
                     </>
                 }
-                back={{ href: "/products/attributes", label: t("backToAttributes") }}
+                back={{ href: routes.products.attributes.generate(), label: t("backToAttributes") }}
                 overflow={
                     <RecordOverflowMenu
                         items={[

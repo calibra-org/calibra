@@ -33,6 +33,7 @@ import {
     useUpdateCustomer,
     useUpdateCustomerStatus,
 } from "#/lib/queries/customers";
+import { routes } from "#/lib/routes";
 import type { AdminCustomer } from "#/lib/types";
 
 /** One status, one tone (spec §6.7): active is success here exactly as on payments and deals. */
@@ -347,7 +348,7 @@ export function CustomerActions({
                             { success: t("deleted"), error: t("deleteFailed") },
                             { rethrow: true },
                         );
-                        router.push("/customers");
+                        router.push(routes.customers.list.generate());
                     }}
                 />
             </>

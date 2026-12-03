@@ -16,6 +16,7 @@ import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/compon
 import { formatCountry } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateCustomer } from "#/lib/queries/customers";
+import { routes } from "#/lib/routes";
 import { useCloseSheet } from "#/lib/sheets";
 
 const passwordRule = /^(?=.*[A-Za-z])(?=.*\d).{8,128}$/;
@@ -101,7 +102,7 @@ export function NewCustomerSheet() {
                         <Button
                             variant="primary"
                             onClick={() => {
-                                router.push({ pathname: "/customers/[id]", params: { id: String(successId) } } as never);
+                                router.push(routes.customers.detail.generate({ id: successId }));
                             }}
                         >
                             {t("new.openProfile")}

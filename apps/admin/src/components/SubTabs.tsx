@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Link, usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 export interface SubTab {
@@ -12,8 +13,8 @@ export interface SubTab {
 
 /** The Shipping section's sub-routes. */
 export const SHIPPING_TABS: SubTab[] = [
-    { href: "/shipping/zones", labelKey: "zones" },
-    { href: "/shipping/methods", labelKey: "methods" },
+    { href: routes.shipping.zones.generate(), labelKey: "zones" },
+    { href: routes.shipping.methods.generate(), labelKey: "methods" },
 ];
 
 interface SubTabsProps {

@@ -1,3 +1,5 @@
+import { routes } from "#/lib/routes";
+
 /**
  * «کاربردها»: where a media item is used, as `GET media/:id/references` returns it, and the pure
  * rules the media sheet and the delete confirm build on (one row per record, where each row
@@ -60,22 +62,28 @@ export interface MediaUsage {
 export function referenceHref(kind: MediaReferenceKind, id: number | null): string {
     switch (kind) {
         case "product":
-            return id === null ? "/products" : `/products/${id}`;
+            return id === null ? routes.products.list.generate() : routes.products.detail.generate({ id });
         case "category":
-            return id === null ? "/products/categories" : `/products/categories?sheets=taxonomy.detail~category:${id}`;
+            return id === null
+                ? routes.products.categories.generate()
+                : routes.products.categories.generate(undefined, {
+                      sheets: [{ sheet: "taxonomy.detail", entity: `category:${id}` }],
+                  });
         case "brand":
-            return id === null ? "/products/brands" : `/products/brands?sheets=taxonomy.detail~brand:${id}`;
+            return id === null
+                ? routes.products.brands.generate()
+                : routes.products.brands.generate(undefined, { sheets: [{ sheet: "taxonomy.detail", entity: `brand:${id}` }] });
         case "collection":
-            return id === null ? "/marketing/collections" : `/marketing/collections/${id}`;
+            return id === null ? routes.marketing.collections.generate() : routes.marketing.collection.generate({ id });
         case "page":
-            return id === null ? "/pages" : `/pages/${id}`;
+            return id === null ? routes.pages.list.generate() : routes.pages.detail.generate({ id });
         case "order":
-            return id === null ? "/orders" : `/orders/${id}`;
+            return id === null ? routes.orders.list.generate() : routes.orders.detail.generate({ id });
         case "branding":
-            return "/branding";
+            return routes.branding.generate();
         case "banner":
         case "design":
-            return "/design";
+            return routes.design.generate();
     }
 }
 

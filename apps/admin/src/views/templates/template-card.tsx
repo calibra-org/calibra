@@ -8,6 +8,7 @@ import { Button } from "#/components/ui/button";
 import { Check, ExternalLink, Eye, Palette } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import type { StorefrontTemplate } from "#/lib/queries/storefront-templates";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 interface TemplateCardProps {
@@ -67,7 +68,7 @@ export function TemplateCard({ template, busy, onActivate }: TemplateCardProps) 
                         <>
                             {template.composable ? (
                                 <Button size="sm" variant="secondary" asChild>
-                                    <Link href="/design">
+                                    <Link href={routes.design.generate()}>
                                         <Palette aria-hidden="true" />
                                         {t("customize")}
                                     </Link>

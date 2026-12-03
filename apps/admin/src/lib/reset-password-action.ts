@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { apiServer } from "#/lib/api";
 import { getPathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 export interface ResetPasswordState {
     ok: boolean;
@@ -39,5 +40,5 @@ export async function resetPasswordAction(_state: ResetPasswordState, formData: 
         if (err instanceof BackendError && err.status === 422) return { ok: false, error: t("invalidLink") };
         return { ok: false, error: t("failed") };
     }
-    return { ok: true, error: null, redirectTo: getPathname({ href: "/login", locale }) };
+    return { ok: true, error: null, redirectTo: getPathname({ href: routes.login.generate(), locale }) };
 }

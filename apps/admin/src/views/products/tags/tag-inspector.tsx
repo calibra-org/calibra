@@ -12,7 +12,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { Tag as TagIcon, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { listHref } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
 import type { AdminTag, LocalizedString } from "#/lib/types";
 
 import { type InspectorVariant, inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
@@ -241,7 +241,11 @@ function InspectorForm({
                         <Stat
                             label={t("stats.products")}
                             value={formatNumber(draft.productCount, locale)}
-                            href={draft.productCount > 0 ? listHref("/products", { extras: { tag: draft.id } }) : undefined}
+                            href={
+                                draft.productCount > 0
+                                    ? routes.products.list.generate(undefined, { extras: { tag: draft.id } })
+                                    : undefined
+                            }
                         />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
                     </dl>

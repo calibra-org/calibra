@@ -23,6 +23,7 @@ import {
     useOrderRefunds,
     useOrderReturns,
 } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import type { AdminOrder, AdminOrderStatusHistoryEntry, OrderStatus } from "#/lib/types";
 
 import { type LooseT, refundReasonText } from "../shared/order-labels";
@@ -186,7 +187,7 @@ export function ActivityCard({ order }: { order: AdminOrder }) {
                 actor: { kind: "customer" },
                 kind: "return",
                 title: t("return", { number: formatOrderNumber(request.return_number, locale) }),
-                href: `/returns/${request.id}`,
+                href: routes.returns.detail.generate({ id: request.id }),
                 tone: "warning",
             });
         }
