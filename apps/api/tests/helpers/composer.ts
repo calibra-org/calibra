@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import Media from "#models/media";
 import User from "#models/user";
 import { adminUrlFor } from "#services/platform/admin_url";
+import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /** Shared fixtures for the Composer specs (handoff, sessions, design, publish, lock). */
@@ -15,9 +16,16 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 export const OTHER_TENANT_ID = 100_093;
 export const OTHER_TENANT_SLUG = "composer-other";
 
+/**
+ * Tenant lookups are cached for 60s, including "no such shop", so every helper that creates, drops or
+ * edits a tenant clears that cache. Otherwise a spec run earlier in the same process (CI shards share
+ * one) can leave a stale answer and a request for this shop 404s.
+ */
+
 /** The test tenant renders the bazaar template (composable) while a Composer spec runs. */
 export async function useTemplate(key: "bazaar" | "default"): Promise<void> {
     await db.connection("postgres_admin").from("tenants").where("id", TEST_TENANT_ID).update({ template_key: key });
+    await invalidateTenantResolution();
 }
 
 export async function ensureOtherTenant(): Promise<void> {
@@ -40,7 +48,8 @@ export async function ensureOtherTenant(): Promise<void> {
             updated_at: now,
         })
         .onConflict("id")
-        .ignore();
+        .merge(["slug", "name", "template_key", "status"]);
+    await invalidateTenantResolution();
 }
 
 export async function dropOtherTenant(): Promise<void> {
@@ -58,6 +67,7 @@ export async function dropOtherTenant(): Promise<void> {
         await admin.from(table).where("tenant_id", OTHER_TENANT_ID).delete();
     }
     await admin.from("tenants").where("id", OTHER_TENANT_ID).delete();
+    await invalidateTenantResolution();
 }
 
 let counter = 0;

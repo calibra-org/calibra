@@ -27,7 +27,7 @@ import { createAdmin, createCategory, createProduct } from "../catalog/helpers.j
  */
 
 const SECRET = "revalidate-test-secret";
-const OTHER_TENANT_ID = 100_091;
+const OTHER_TENANT_ID = 100_095;
 const OTHER_TENANT_SLUG = "revalidate-b";
 
 interface Sent {

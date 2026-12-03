@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import Customer from "#models/customer";
 import Media from "#models/media";
 import User from "#models/user";
+import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 
 /** Shared fixtures for the banner specs (admin CRUD, storefront read, isolation). */
 
@@ -61,6 +62,7 @@ export async function ensureOtherTenant(): Promise<void> {
         })
         .onConflict("id")
         .merge(["slug", "name", "template_key", "status"]);
+    await invalidateTenantResolution();
 }
 
 /** A live banner owned by the other tenant (media + banner + fa copy), written past RLS. */
@@ -111,4 +113,5 @@ export async function dropOtherTenant(): Promise<void> {
     await admin.from("banners").where("tenant_id", OTHER_TENANT_ID).delete();
     await admin.from("media").where("tenant_id", OTHER_TENANT_ID).delete();
     await admin.from("tenants").where("id", OTHER_TENANT_ID).delete();
+    await invalidateTenantResolution();
 }

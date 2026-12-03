@@ -26,7 +26,7 @@ import { createAdmin, createCategory } from "../catalog/helpers.js";
  * superuser (RLS bypassed), so the "foreign id" cases prove the explicit tenant filter; the RLS
  * policy itself is exercised under `raayti_app` in `reorder_isolation.spec.ts`.
  */
-const FOREIGN_TENANT_ID = 100_091;
+const FOREIGN_TENANT_ID = 100_096;
 const FOREIGN_TENANT_SLUG = "reorder-foreign";
 
 async function ensureForeignTenant(): Promise<void> {

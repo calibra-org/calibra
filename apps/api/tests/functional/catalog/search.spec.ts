@@ -23,7 +23,7 @@ import { createAdmin, createBrand, createCategory, createProduct } from "./helpe
  * `tests/unit/services/search_meili_live.spec.ts` (opt-in).
  */
 
-const OTHER_TENANT_ID = 100_093;
+const OTHER_TENANT_ID = 100_094;
 const OTHER_TENANT_SLUG = "search-b";
 
 async function ensureOtherTenant(): Promise<void> {
