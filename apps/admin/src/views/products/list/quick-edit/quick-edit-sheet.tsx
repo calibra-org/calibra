@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type KeyboardEvent, type ReactNode, useMemo } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { useEditingLocale } from "#/components/localized";
@@ -15,17 +15,19 @@ import { StatusBadge } from "#/components/StatusBadge";
 import { Button, buttonVariants, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
-import { SheetContent, SheetDescription, SheetRoot, SheetTitle } from "#/components/ui/sheet";
+import { SheetDescription, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { ExternalLink, X } from "#/icons";
 import { formatMoney } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useQuickEditProduct } from "#/lib/products/mutations";
+import { useProductRow } from "#/lib/products/queries";
 import { useSettingsGroup } from "#/lib/queries/settings-groups";
 import { routes } from "#/lib/routes";
+import { SheetBackButton, SheetLoading, SheetNotFound, useCloseSheet, useSheetScrollMemory } from "#/lib/sheets";
+import { useSheetRecordGuard } from "#/lib/sheets/guard";
 import type { AdminProduct } from "#/lib/types";
-import { MD_UP_QUERY, useMediaQuery } from "#/lib/use-media-query";
 import { cn } from "#/lib/utils";
 import { IdentifierFields } from "#/views/products/detail/cards/identifier-fields";
 import { OrganisationFields } from "#/views/products/detail/cards/organisation-fields";
@@ -45,19 +47,12 @@ import {
     quickEditScope,
     type QuickEditValues,
 } from "./quick-edit-schema";
+import { quickEditSheet } from "./quick-edit-sheet-definition";
 
 const STATUSES = ["publish", "draft", "pending", "private"] as const;
 const VISIBILITIES = ["visible", "catalog", "search", "hidden"] as const;
 /** The platform's own default when the products settings group hasn't loaded (or doesn't say). */
 const FALLBACK_LOW_STOCK_THRESHOLD = 5;
-
-export interface QuickEditSheetProps {
-    /** From `OverlayTarget`: false while the sheet animates out with its frozen product. */
-    open: boolean;
-    /** The list row, as it was when the sheet opened. */
-    product: AdminProduct;
-    onClose: () => void;
-}
 
 /**
  * «ویرایش سریع» on the products list: a record sheet (`docs/detail-pages.md` §1.1) that slides in
@@ -71,14 +66,26 @@ export interface QuickEditSheetProps {
  * asks before dropping changes (the explicit «انصراف» drops them without asking). Focus starts on
  * the name and goes back to the product's row on close. The list row updates optimistically while
  * the request runs; a failure keeps the sheet open with the API's reason on the field or in a toast.
+ *
+ * Content of the `?sheets=products.quick-edit~<id>` layer: the row comes from the cached list when the
+ * list is on screen, else from `GET products?ids=<id>`, so a link (or a review sheet's product) opens it
+ * too.
  */
-export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) {
+export function QuickEditSheet(): ReactNode {
+    const params = quickEditSheet.useParams();
+    const query = useProductRow(params?.id ?? null);
+    if (query.data === null || (query.isError && query.data === undefined)) return <SheetNotFound />;
+    if (query.data === undefined) return <SheetLoading />;
+    return <QuickEditForm product={query.data} />;
+}
+
+function QuickEditForm({ product }: { product: AdminProduct }) {
     const t = useTranslations("Products.list.quickEdit");
     const typeT = useTranslations("Products.list.type");
     const statusT = useTranslations("ProductStatus");
     const recordT = useTranslations("RecordPage");
     const locale = useLocale() as Locale;
-    const isWide = useMediaQuery(MD_UP_QUERY);
+    const closeSheet = useCloseSheet();
     const mutation = useQuickEditProduct();
     const scope = quickEditScope(product.type);
 
@@ -106,18 +113,19 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
                 return;
             }
             toast.add({ title: t("saved", { name: values.name.trim() }), timeout: 2500, data: { tone: "success" } });
-            await leave(onClose);
+            await leave(() => closeSheet({ discard: true }));
         },
     });
     const { guard } = record;
+    /** The layer's close (Esc, the scrim, the ×, Back) asks through this guard while there are changes. */
+    useSheetRecordGuard(guard);
 
-    /** Esc, the scrim and the × ask first while there are changes; «انصراف» discards without asking. */
-    const requestClose = async () => {
+    const requestClose = () => {
         if (record.isSaving) return;
-        if (!(await guard.confirm())) return;
-        await guard.leave(onClose);
+        closeSheet();
     };
-    const discardAndClose = () => void guard.leave(onClose);
+    /** «انصراف» discards without asking. */
+    const discardAndClose = () => closeSheet({ discard: true });
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const enter = (event.metaKey || event.ctrlKey) && event.key === "Enter";
@@ -129,124 +137,113 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
         if (node instanceof HTMLFormElement) node.requestSubmit();
     };
 
+    const scrollMemory = useSheetScrollMemory<HTMLDivElement>();
+    /**
+     * Focus starts on the name. The shell asks for it on open, but a cold open mounts this form only
+     * once its chunk and row arrive, so the form takes focus itself when it lands.
+     */
+    useEffect(() => {
+        const name = document.getElementById("qe-name");
+        if (name !== null && !(document.activeElement instanceof HTMLInputElement)) name.focus();
+    }, []);
     const liveStatus = useWatch({ control: form.control, name: "status" });
     const name = product.name[locale] || `#${product.id}`;
     const meta = [product.sku.length > 0 ? product.sku : null, typeT(product.type)].filter((part) => part !== null);
 
     return (
-        <SheetRoot
-            open={open}
-            onOpenChange={(next) => {
-                if (!next) void requestClose();
-            }}
-        >
-            <SheetContent
-                side={isWide ? "end" : "bottom"}
-                size="lg"
-                withCloseButton={false}
-                initialFocus={() => document.getElementById("qe-name")}
-                finalFocus={() => document.querySelector<HTMLElement>(`tr[data-row-id="${product.id}"]`) ?? true}
-                onKeyDown={onKeyDown}
-                className={cn("overflow-hidden p-0", !isWide && "max-h-[92dvh] rounded-t-xl")}
-            >
-                <header className="flex shrink-0 items-center gap-3 border-border border-b px-4 py-3">
-                    <ProductThumb src={product.imageUrl} className="size-9" />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <SheetTitle className="truncate" dir="auto">
-                            {name}
-                        </SheetTitle>
-                        <SheetDescription className="truncate">
-                            {t("title")}
-                            {meta.map((part) => (
-                                <span key={part}>
-                                    <span aria-hidden="true"> · </span>
-                                    <bdi>{part}</bdi>
-                                </span>
-                            ))}
-                        </SheetDescription>
-                    </div>
-                    <StatusBadge tone={productStatusTone[liveStatus]}>{statusT(liveStatus)}</StatusBadge>
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t("close")}
-                        onClick={() => void requestClose()}
-                    >
-                        <X className="size-4" aria-hidden="true" />
-                    </IconButton>
-                </header>
-
-                <FormProvider {...form}>
-                    <form {...record.formProps} className="flex min-h-0 flex-1 flex-col" aria-label={t("title")}>
-                        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                            <Section title={t("sections.basics")}>
-                                <BasicsFields />
-                            </Section>
-                            {scope.ownPrice ? (
-                                <Section title={t("sections.price")}>
-                                    <PriceSection />
-                                </Section>
-                            ) : (
-                                <Section title={t("sections.priceAndStock")}>
-                                    <ManagedElsewhere product={product} />
-                                </Section>
-                            )}
-                            {scope.ownStock && (
-                                <Section title={t("sections.stock")}>
-                                    <StockSection />
-                                </Section>
-                            )}
-                            <Section title={t("sections.organisation")}>
-                                <OrganisationFields linkToSheet={false} />
-                                <FeaturedRow />
-                            </Section>
-                        </div>
-
-                        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-4 py-3">
-                            <Link
-                                href={routes.products.detail.generate({ id: product.id }) as never}
-                                prefetch={false}
-                                className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ms-2 text-muted-foreground")}
-                            >
-                                <ExternalLink className="size-4" aria-hidden="true" />
-                                {t("openFullEdit")}
-                            </Link>
-                            <span aria-live="polite" className="ms-auto text-meta text-muted-foreground tabular-nums">
-                                {record.dirty ? (
-                                    recordT("unsaved", { count: Math.max(1, record.dirtyCount) })
-                                ) : (
-                                    <span className="hidden items-center gap-3 text-faint md:inline-flex">
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {t("shortcutSave")}
-                                            <Kbd keys="Mod+S" size="sm" />
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {t("shortcutClose")}
-                                            <Kbd keys="Esc" size="sm" />
-                                        </span>
-                                    </span>
-                                )}
+        <div role="group" aria-label={t("title")} className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
+            <header className="flex shrink-0 items-center gap-3 border-border border-b px-4 py-3">
+                <SheetBackButton />
+                <ProductThumb src={product.imageUrl} className="size-9" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <SheetTitle className="truncate" dir="auto">
+                        {name}
+                    </SheetTitle>
+                    <SheetDescription className="truncate">
+                        {t("title")}
+                        {meta.map((part) => (
+                            <span key={part}>
+                                <span aria-hidden="true"> · </span>
+                                <bdi>{part}</bdi>
                             </span>
-                            <Button type="button" variant="ghost" onClick={discardAndClose} disabled={record.isSaving}>
-                                {t("cancel")}
-                            </Button>
-                            <Button
-                                type="submit"
-                                variant="primary"
-                                disabled={!record.canSave}
-                                isLoading={record.isSaving}
-                                aria-keyshortcuts="Meta+S Control+S Meta+Enter Control+Enter"
-                                title={record.dirty ? undefined : t("nothingToSave")}
-                            >
-                                {t("save")}
-                            </Button>
-                        </footer>
-                    </form>
-                </FormProvider>
-                <ConfirmLeaveDialog open={guard.dialogOpen} onAnswer={guard.answer} />
-            </SheetContent>
-        </SheetRoot>
+                        ))}
+                    </SheetDescription>
+                </div>
+                <StatusBadge tone={productStatusTone[liveStatus]}>{statusT(liveStatus)}</StatusBadge>
+                <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={requestClose}>
+                    <X className="size-4" aria-hidden="true" />
+                </IconButton>
+            </header>
+
+            <FormProvider {...form}>
+                <form {...record.formProps} className="flex min-h-0 flex-1 flex-col" aria-label={t("title")}>
+                    <div ref={scrollMemory} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                        <Section title={t("sections.basics")}>
+                            <BasicsFields />
+                        </Section>
+                        {scope.ownPrice ? (
+                            <Section title={t("sections.price")}>
+                                <PriceSection />
+                            </Section>
+                        ) : (
+                            <Section title={t("sections.priceAndStock")}>
+                                <ManagedElsewhere product={product} />
+                            </Section>
+                        )}
+                        {scope.ownStock && (
+                            <Section title={t("sections.stock")}>
+                                <StockSection />
+                            </Section>
+                        )}
+                        <Section title={t("sections.organisation")}>
+                            <OrganisationFields linkToSheet={false} />
+                            <FeaturedRow />
+                        </Section>
+                    </div>
+
+                    <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-4 py-3">
+                        <Link
+                            href={routes.products.detail.generate({ id: product.id }) as never}
+                            prefetch={false}
+                            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ms-2 text-muted-foreground")}
+                        >
+                            <ExternalLink className="size-4" aria-hidden="true" />
+                            {t("openFullEdit")}
+                        </Link>
+                        <span aria-live="polite" className="ms-auto text-meta text-muted-foreground tabular-nums">
+                            {record.dirty ? (
+                                recordT("unsaved", { count: Math.max(1, record.dirtyCount) })
+                            ) : (
+                                <span className="hidden items-center gap-3 text-faint md:inline-flex">
+                                    <span className="inline-flex items-center gap-1.5">
+                                        {t("shortcutSave")}
+                                        <Kbd keys="Mod+S" size="sm" />
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        {t("shortcutClose")}
+                                        <Kbd keys="Esc" size="sm" />
+                                    </span>
+                                </span>
+                            )}
+                        </span>
+                        <Button type="button" variant="ghost" onClick={discardAndClose} disabled={record.isSaving}>
+                            {t("cancel")}
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={!record.canSave}
+                            isLoading={record.isSaving}
+                            aria-keyshortcuts="Meta+S Control+S Meta+Enter Control+Enter"
+                            title={record.dirty ? undefined : t("nothingToSave")}
+                        >
+                            {t("save")}
+                        </Button>
+                    </footer>
+                </form>
+            </FormProvider>
+            <ConfirmLeaveDialog open={guard.dialogOpen} onAnswer={guard.answer} />
+        </div>
     );
 }
 

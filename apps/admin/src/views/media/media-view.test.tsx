@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,9 +100,11 @@ describe("MediaView load more", () => {
         await act(async () => {
             root.render(
                 <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-                    <QueryClientProvider client={client}>
-                        <MediaView />
-                    </QueryClientProvider>
+                    <NuqsTestingAdapter hasMemory>
+                        <QueryClientProvider client={client}>
+                            <MediaView />
+                        </QueryClientProvider>
+                    </NuqsTestingAdapter>
                 </NextIntlClientProvider>,
             );
         });
@@ -143,9 +146,11 @@ describe("MediaView fill layout", () => {
         await act(async () => {
             root.render(
                 <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-                    <QueryClientProvider client={client}>
-                        <MediaView />
-                    </QueryClientProvider>
+                    <NuqsTestingAdapter hasMemory>
+                        <QueryClientProvider client={client}>
+                            <MediaView />
+                        </QueryClientProvider>
+                    </NuqsTestingAdapter>
                 </NextIntlClientProvider>,
             );
         });

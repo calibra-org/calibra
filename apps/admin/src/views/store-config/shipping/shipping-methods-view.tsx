@@ -30,7 +30,7 @@ import { defaultSortFor } from "#/lib/table-view";
 import { DeliverySlotsDialog } from "./delivery-slots-dialog";
 import { methodLogoCode } from "./method-delivery";
 import { ShippingCalendarCard } from "./shipping-calendar-card";
-import { ShippingMethodDialog } from "./shipping-method-dialog";
+import { shippingMethodSheet } from "./shipping-method-sheet-definition";
 import { SHIPPING_METHOD_TYPE_INDICATOR } from "./type-indicator";
 
 /**
@@ -48,7 +48,10 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
     const cols = t.raw("table") as Record<string, string>;
     const { data, isPending, isError, refetch } = useShippingMethods();
     const remove = useDeleteShippingMethod();
-    const [editing, setEditing] = useState<AdminShippingMethod | "new" | null>(null);
+    /** The method editor is the `?sheets=shipping.method~<id|new>` layer: Back closes it, a link opens it. */
+    const methodSheet = shippingMethodSheet.useSheet();
+    const { open: openMethod, close: closeMethod } = methodSheet;
+    const setEditing = (row: AdminShippingMethod | "new") => openMethod({ id: row === "new" ? null : row.id });
     const [deleting, setDeleting] = useState<AdminShippingMethod | null>(null);
     const [scheduling, setScheduling] = useState<AdminShippingMethod | null>(null);
 
@@ -251,19 +254,12 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
 
             <ShippingCalendarCard />
 
-            <OverlayTarget target={editing} identity={(row) => (row === "new" ? "new" : row.id)}>
-                {(target, { open }) => (
-                    <ShippingMethodDialog
-                        open={open}
-                        method={target === "new" ? null : target}
-                        onClose={() => setEditing(null)}
-                        onOpenSlots={(row) => {
-                            setEditing(null);
-                            setScheduling(row);
-                        }}
-                    />
-                )}
-            </OverlayTarget>
+            <shippingMethodSheet.Host
+                onOpenSlots={(row) => {
+                    closeMethod();
+                    setScheduling(row);
+                }}
+            />
 
             <OverlayTarget target={scheduling} identity={(row) => row.id}>
                 {(row, { open }) => <DeliverySlotsDialog open={open} method={row} onClose={() => setScheduling(null)} />}

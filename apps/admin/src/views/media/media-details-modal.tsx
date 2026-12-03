@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { useMedia, useMediaReferences } from "#/components/media-library/queries";
 import {
@@ -22,7 +22,7 @@ import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
-import { SheetClose, SheetContent, SheetFooter, SheetRoot, SheetTitle } from "#/components/ui/sheet";
+import { SheetFooter, SheetTitle } from "#/components/ui/sheet";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
@@ -49,14 +49,17 @@ import {
 import { formatDate, formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { mediaVariantUrl } from "#/lib/media-variants";
+import { SheetBackButton, SheetLoading, SheetNotFound, useCloseSheet, useIsTopSheet } from "#/lib/sheets";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { type MediaField, type MediaPatch, mediaPatch, stepForKey } from "./sheet-model";
 
-interface MediaDetailsModalProps {
-    open: boolean;
+export interface MediaDetailsSheetProps {
+    /** The open item, or `null` while it loads (or when it doesn't exist). */
     row: AdminMedia | null;
+    /** The item could not be found (a stale link): the sheet says so. */
+    missing: boolean;
     locale: Locale;
     /** 1-based position of the row in the loaded list, and the list's total (the «۳ از ۶۰» counter). */
     position: number | null;
@@ -65,7 +68,6 @@ interface MediaDetailsModalProps {
     canNext: boolean;
     saving: boolean;
     deleting: boolean;
-    onClose: () => void;
     onPrev: () => void;
     onNext: () => void;
     onSave: (patch: MediaPatch) => Promise<void>;
@@ -94,9 +96,9 @@ const KEY_IGNORE =
  * - **Saving** is one PATCH from the footer's «ذخیره» or ⌘S / Ctrl+S; nothing saves on blur.
  *   J / K, ↑ / ↓ and ← / → step through the items; Esc closes.
  */
-export function MediaDetailsModal({
-    open,
+export function MediaDetailsSheet({
     row,
+    missing,
     locale,
     position,
     total,
@@ -104,17 +106,20 @@ export function MediaDetailsModal({
     canNext,
     saving,
     deleting,
-    onClose,
     onPrev,
     onNext,
     onSave,
     onDelete,
-}: MediaDetailsModalProps) {
+}: MediaDetailsSheetProps): ReactNode {
     const t = useTranslations("Media.modal");
     const rtl = useLocale() === "fa";
+    const isTop = useIsTopSheet();
+    const closeSheet = useCloseSheet();
+    const onClose = useCallback(() => closeSheet(), [closeSheet]);
 
     useEffect(() => {
-        if (!open) return;
+        /** Only the top layer steps: a sheet stacked above this one owns the keys. */
+        if (!isTop) return;
         const handler = (event: KeyboardEvent) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
             if (event.target instanceof HTMLElement && event.target.closest(KEY_IGNORE) !== null) return;
@@ -127,77 +132,67 @@ export function MediaDetailsModal({
         /** Capture phase: the dialog popup stops keydown propagation before it reaches `window`. */
         window.addEventListener("keydown", handler, true);
         return () => window.removeEventListener("keydown", handler, true);
-    }, [open, rtl, canPrev, canNext, onPrev, onNext]);
+    }, [isTop, rtl, canPrev, canNext, onPrev, onNext]);
+
+    if (missing) return <SheetNotFound title={t("missing.title")} description={t("missing.description")} />;
 
     return (
-        <SheetRoot open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-            <SheetContent
-                side="end"
-                width="45rem"
-                withCloseButton={false}
-                className="overflow-hidden p-0"
-                /** Land on the title (not the close button's tooltip), so ← / → / J / K step at once. */
-                initialFocus={() => document.getElementById("media-sheet-title")}
-            >
-                <header className="flex h-12 shrink-0 items-center gap-1 border-border border-b ps-4 pe-2">
-                    <SheetTitle
-                        render={<span id="media-sheet-title" tabIndex={-1} />}
-                        className="min-w-0 flex-1 truncate font-semibold text-body outline-none"
-                        title={row === null ? undefined : row.title || row.filename}
-                    >
-                        {row === null ? t("title") : <bdi>{row.title || row.filename}</bdi>}
-                    </SheetTitle>
-                    {position !== null && total > 0 ? (
-                        <span className="me-1 shrink-0 text-meta text-muted-foreground tabular-nums">
-                            {t("position", { index: formatNumber(position, locale), total: formatNumber(total, locale) })}
-                        </span>
-                    ) : null}
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={onPrev}
-                        disabled={!canPrev}
-                        aria-label={t("previousHint")}
-                    >
-                        <ChevronStart className="size-4" aria-hidden="true" />
-                    </IconButton>
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={onNext}
-                        disabled={!canNext}
-                        aria-label={t("nextHint")}
-                    >
-                        <ChevronEnd className="size-4" aria-hidden="true" />
-                    </IconButton>
-                    <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-                    <SheetClose
-                        render={(props) => (
-                            <IconButton {...props} variant="ghost" size="sm" aria-label={t("closeAria")}>
-                                <X className="size-4" aria-hidden="true" />
-                            </IconButton>
-                        )}
-                    />
-                </header>
+        <>
+            <header className="flex h-12 shrink-0 items-center gap-1 border-border border-b ps-4 pe-2">
+                <SheetBackButton />
+                <SheetTitle
+                    render={<span id="media-sheet-title" tabIndex={-1} />}
+                    className="min-w-0 flex-1 truncate font-semibold text-body outline-none"
+                    title={row === null ? undefined : row.title || row.filename}
+                >
+                    {row === null ? t("title") : <bdi>{row.title || row.filename}</bdi>}
+                </SheetTitle>
+                {position !== null && total > 0 ? (
+                    <span className="me-1 shrink-0 text-meta text-muted-foreground tabular-nums">
+                        {t("position", { index: formatNumber(position, locale), total: formatNumber(total, locale) })}
+                    </span>
+                ) : null}
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onPrev}
+                    disabled={!canPrev}
+                    aria-label={t("previousHint")}
+                >
+                    <ChevronStart className="size-4" aria-hidden="true" />
+                </IconButton>
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onNext}
+                    disabled={!canNext}
+                    aria-label={t("nextHint")}
+                >
+                    <ChevronEnd className="size-4" aria-hidden="true" />
+                </IconButton>
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+                <IconButton variant="ghost" size="sm" aria-label={t("closeAria")} onClick={onClose}>
+                    <X className="size-4" aria-hidden="true" />
+                </IconButton>
+            </header>
 
-                {row === null ? (
-                    <MissingState />
-                ) : (
-                    <Body
-                        key={row.id}
-                        row={row}
-                        locale={locale}
-                        saving={saving}
-                        deleting={deleting}
-                        onSave={onSave}
-                        onDelete={onDelete}
-                        onClose={onClose}
-                    />
-                )}
-            </SheetContent>
-        </SheetRoot>
+            {row === null ? (
+                <SheetLoading />
+            ) : (
+                <Body
+                    key={row.id}
+                    row={row}
+                    locale={locale}
+                    saving={saving}
+                    deleting={deleting}
+                    onSave={onSave}
+                    onDelete={onDelete}
+                    onClose={onClose}
+                />
+            )}
+        </>
     );
 }
 
@@ -206,7 +201,7 @@ interface BodyProps {
     locale: Locale;
     saving: boolean;
     deleting: boolean;
-    onSave: MediaDetailsModalProps["onSave"];
+    onSave: MediaDetailsSheetProps["onSave"];
     onDelete: () => void;
     onClose: () => void;
 }
@@ -658,16 +653,6 @@ function PreviewStage({ row, category, onZoom }: PreviewStageProps) {
         <div className={cn(stage, "h-32 flex-col gap-1 text-muted-foreground")}>
             <FileText className="size-6" aria-hidden="true" />
             <bdi className="text-ui">{row.filename}</bdi>
-        </div>
-    );
-}
-
-function MissingState() {
-    const t = useTranslations("Media.modal.missing");
-    return (
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
-            <h3 className="font-medium text-foreground">{t("title")}</h3>
-            <p className="text-ui">{t("description")}</p>
         </div>
     );
 }

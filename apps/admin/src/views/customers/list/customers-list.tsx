@@ -36,7 +36,6 @@ import {
     useRestoreCustomer,
 } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
-import { NEW_ENTITY } from "#/lib/sheets";
 import {
     boundsToDateFilterValue,
     dateFilterValueToTableViewFilter,
@@ -106,7 +105,7 @@ export function CustomersListClient() {
     const t = useTranslations("Customers");
     const router = useRouter();
     const statusT = useTranslations("Customers.statusBadge");
-    const { openRoot: openNewCustomer, prefetch: prefetchNewCustomer } = newCustomerSheet.useSheet();
+    const { open: openNewCustomer, prefetch: prefetchNewCustomer } = newCustomerSheet.useSheet();
 
     /**
      * One URL-state hook for everything that lives on the wire: pagination, sort, filter[],
@@ -380,7 +379,7 @@ export function CustomersListClient() {
                     <Button
                         variant="primary"
                         size="sm"
-                        onClick={() => openNewCustomer(NEW_ENTITY)}
+                        onClick={() => openNewCustomer({})}
                         onPointerEnter={prefetchNewCustomer}
                         onFocus={prefetchNewCustomer}
                     >
@@ -429,7 +428,7 @@ export function CustomersListClient() {
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
                 emptyIllustration="customers"
-                emptyAction={{ label: t("emptyCta"), onClick: () => openNewCustomer(NEW_ENTITY) }}
+                emptyAction={{ label: t("emptyCta"), onClick: () => openNewCustomer({}) }}
                 renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">

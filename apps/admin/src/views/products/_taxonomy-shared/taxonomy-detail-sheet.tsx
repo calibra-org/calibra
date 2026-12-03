@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
 import { SheetBody, SheetTitle } from "#/components/ui/sheet";
-import { useCloseSheet, useSheetEntity } from "#/lib/sheets";
+import { SheetNotFound, useCloseSheet } from "#/lib/sheets";
 
 import { type AdminBrandDraft, BrandInspector } from "../brands/brand-inspector";
 import { useDeleteBrand, useUpdateBrand } from "../brands/queries";
@@ -16,7 +16,7 @@ import { useCategoriesList, useDeleteCategory, useUpdateCategory } from "../cate
 import { useDeleteTag, useUpdateTag } from "../tags/queries";
 import { type AdminTagDraft, TagInspector } from "../tags/tag-inspector";
 
-import { parseTaxonomyEntity } from "./taxonomy-entity";
+import { taxonomyDetailSheet } from "./taxonomy-detail-sheet-definition";
 import { useDeleteConfirm } from "./use-delete-confirm";
 import { useTaxonomyTerm } from "./use-taxonomy-term";
 
@@ -27,21 +27,12 @@ import { useTaxonomyTerm } from "./use-taxonomy-term";
  * taxonomy management page uses — so editing a brand/category/tag is identical everywhere and there's
  * one code path to maintain. Per-kind wiring lives in the three thin body components below.
  */
-export function TaxonomyDetailSheet() {
+export function TaxonomyDetailSheet(): ReactNode {
     const t = useTranslations("Products.list");
-    const target = parseTaxonomyEntity(useSheetEntity());
+    const target = taxonomyDetailSheet.useParams();
     const closeSheet = useCloseSheet();
     const onClose = () => closeSheet();
-    if (target === null) {
-        return (
-            <>
-                <SheetTitle className="sr-only">{t("taxonomySheet.loadError")}</SheetTitle>
-                <SheetBody>
-                    <p className="text-muted-foreground text-ui">{t("taxonomySheet.loadError")}</p>
-                </SheetBody>
-            </>
-        );
-    }
+    if (target === null) return <SheetNotFound />;
     return (
         <>
             <SheetTitle className="sr-only">{t(`taxonomySheet.${target.kind}` as never)}</SheetTitle>

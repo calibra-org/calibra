@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { RatingStars } from "#/components/rating-stars";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
-import { SheetClose, SheetContent, SheetRoot, SheetTitle } from "#/components/ui/sheet";
+import { SheetTitle } from "#/components/ui/sheet";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import {
@@ -29,26 +29,24 @@ import {
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useSaveReviewReply } from "#/lib/reviews/mutations";
+import { useReview } from "#/lib/reviews/queries";
 import { routes } from "#/lib/routes";
+import { SheetBackButton, SheetLink, SheetLoading, SheetNotFound, useCloseSheet, useIsTopSheet } from "#/lib/sheets";
 import type { AdminReview } from "#/lib/types";
 import { cn } from "#/lib/utils";
+import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-sheet-definition";
 
 import { productLabel, reviewStatusTone } from "./columns";
 import { ProductThumb } from "./product-thumb";
+import { reviewDetailSheet } from "./review-detail-sheet-definition";
 import type { RowActionHandlers } from "./row-actions";
 
 export interface ReviewDetailSheetProps extends Pick<
     RowActionHandlers,
     "onApprove" | "onUnapprove" | "onMarkSpam" | "onUnspam" | "onTrash" | "onRestore" | "onDelete"
 > {
-    open: boolean;
-    /** The review the sheet opened for (frozen by `OverlayTarget` while it animates out). */
-    review: AdminReview;
-    /** The list's current page, for ↑/↓ (and J/K) moderation without closing the sheet. */
+    /** The list's current page: the live row, and ↑/↓ (and J/K) moderation without closing the sheet. */
     rows: readonly AdminReview[];
-    /** Swap the open review — the list keeps the id, so the row stays highlighted. */
-    onNavigate: (review: AdminReview) => void;
-    onClose: () => void;
     /** Focus the reply composer on open (the row's Reply action). */
     focusReply?: boolean;
 }
@@ -60,47 +58,53 @@ const KEY_IGNORE = 'input, textarea, select, [contenteditable="true"], [role="li
  * Everything about one review, outside the table: the table row stays one line (reviewer, product,
  * stars, a one-line excerpt, status, votes, date) and the full text, pros / cons, reviewer, votes,
  * timeline, reply thread and moderation actions live here. ↑ / ↓ (or J / K) step through the list's
- * page, so a moderator can work a queue without leaving the sheet. Mount it through `OverlayTarget`.
+ * page with a history *replace*, so a moderator can work a queue without leaving the sheet.
+ *
+ * Content of the page-scoped `?sheets=reviews.detail~<id>` layer: the reviews list mounts its host
+ * with its rows and moderation handlers. A review that is not on the page on screen (a link, a
+ * reload) is fetched by id. The product opens its quick edit sheet stacked on top.
  */
-export function ReviewDetailSheet({
-    open,
-    review: target,
-    rows,
-    onNavigate,
-    onClose,
-    focusReply = false,
-    ...actions
-}: ReviewDetailSheetProps) {
+export function ReviewDetailSheet({ rows, ...props }: ReviewDetailSheetProps): ReactNode {
+    const id = reviewDetailSheet.useParams()?.id ?? null;
+    const row = rows.find((candidate) => candidate.id === id);
+    const fetched = useReview(id, row);
+    const review = row ?? fetched.data;
+    if (review === null || (review === undefined && fetched.isError)) return <SheetNotFound />;
+    if (review === undefined) return <SheetLoading />;
+    return <ReviewDetail review={review} rows={rows} {...props} />;
+}
+
+function ReviewDetail({ review, rows, focusReply = false, ...actions }: ReviewDetailSheetProps & { review: AdminReview }) {
     const t = useTranslations("Reviews.list");
     const d = useTranslations("Reviews.list.detail");
     const statusT = useTranslations("ReviewStatus");
     const locale = useLocale() as Locale;
+    const isTop = useIsTopSheet();
+    const step = reviewDetailSheet.useOpen();
+    const onNavigate = useCallback((target: AdminReview) => step({ id: target.id }, { mode: "replace" }), [step]);
+    const close = useCloseSheet();
 
-    /** Prefer the live row (a moderation action refetches the list) over the frozen snapshot. */
-    const review = rows.find((row) => row.id === target.id) ?? target;
     const index = rows.findIndex((row) => row.id === review.id);
     const prev = index > 0 ? rows[index - 1] : undefined;
     const next = index !== -1 && index < rows.length - 1 ? rows[index + 1] : undefined;
 
     useEffect(() => {
-        if (!open) return;
+        /** Only the top layer listens: the product sheet stacked above owns the keys. */
+        if (!isTop) return;
         const handler = (event: KeyboardEvent) => {
             if (event.metaKey || event.ctrlKey || event.altKey) return;
             if (event.target instanceof HTMLElement && event.target.closest(KEY_IGNORE) !== null) return;
-            const step =
-                event.key === "ArrowUp" || event.key === "k"
-                    ? prev
-                    : event.key === "ArrowDown" || event.key === "j"
-                      ? next
-                      : null;
-            if (step === null) return;
+            const up = event.key === "ArrowUp" || event.key === "k";
+            const down = event.key === "ArrowDown" || event.key === "j";
+            if (!up && !down) return;
             event.preventDefault();
-            if (step !== undefined) onNavigate(step);
+            const target = up ? prev : next;
+            if (target !== undefined) onNavigate(target);
         };
         /** Capture phase: the dialog popup stops keydown propagation before it reaches `window`. */
         window.addEventListener("keydown", handler, true);
         return () => window.removeEventListener("keydown", handler, true);
-    }, [open, prev, next, onNavigate]);
+    }, [isTop, prev, next, onNavigate]);
 
     const product = productLabel(review, locale);
     const isTrashed = review.status === "trash";
@@ -108,220 +112,211 @@ export function ReviewDetailSheet({
     const [replySignal, setReplySignal] = useState(0);
 
     return (
-        <SheetRoot
-            open={open}
-            onOpenChange={(nextOpen) => {
-                if (!nextOpen) onClose();
-            }}
-        >
-            <SheetContent side="end" width="34rem" withCloseButton={false} className="overflow-hidden p-0">
-                <header className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <SheetTitle render={<span />} className="truncate font-semibold text-heading leading-none" dir="auto">
-                                {review.reviewerName}
-                            </SheetTitle>
-                            {review.verified ? (
-                                <BadgeCheck className="size-4 shrink-0 text-success" aria-label={t("verifiedPurchase")} />
-                            ) : null}
-                            <StatusBadge tone={reviewStatusTone[review.status]}>{statusT(review.status)}</StatusBadge>
-                        </div>
-                        <div className="-me-1.5 flex shrink-0 items-center">
-                            <IconButton
-                                variant="ghost"
-                                size="sm"
-                                disabled={prev === undefined}
-                                onClick={() => prev !== undefined && onNavigate(prev)}
-                                aria-label={d("previous")}
-                                title={d("previousHint")}
-                            >
-                                <ChevronUp className="size-4" aria-hidden="true" />
-                            </IconButton>
-                            <IconButton
-                                variant="ghost"
-                                size="sm"
-                                disabled={next === undefined}
-                                onClick={() => next !== undefined && onNavigate(next)}
-                                aria-label={d("next")}
-                                title={d("nextHint")}
-                            >
-                                <ChevronDown className="size-4" aria-hidden="true" />
-                            </IconButton>
-                            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-                            <SheetClose
-                                render={(props) => (
-                                    <IconButton {...props} variant="ghost" size="sm" aria-label={d("close")}>
-                                        <X className="size-4" aria-hidden="true" />
-                                    </IconButton>
-                                )}
-                            />
-                        </div>
+        <>
+            <header className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <SheetBackButton />
+                        <SheetTitle render={<span />} className="truncate font-semibold text-heading leading-none" dir="auto">
+                            {review.reviewerName}
+                        </SheetTitle>
+                        {review.verified ? (
+                            <BadgeCheck className="size-4 shrink-0 text-success" aria-label={t("verifiedPurchase")} />
+                        ) : null}
+                        <StatusBadge tone={reviewStatusTone[review.status]}>{statusT(review.status)}</StatusBadge>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui">
-                        <Link
-                            prefetch={false}
-                            href={routes.products.detail.generate({ id: review.productId }) as never}
-                            className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
+                    <div className="-me-1.5 flex shrink-0 items-center">
+                        <IconButton
+                            variant="ghost"
+                            size="sm"
+                            disabled={prev === undefined}
+                            onClick={() => prev !== undefined && onNavigate(prev)}
+                            aria-label={d("previous")}
+                            title={d("previousHint")}
                         >
-                            <ProductThumb src={review.productImage} />
-                            <bdi className="max-w-[14rem] truncate">{product}</bdi>
-                        </Link>
-                        <span aria-hidden="true" className="text-muted-foreground">
-                            ·
-                        </span>
-                        <Stars rating={review.rating} />
-                        <span aria-hidden="true" className="text-muted-foreground">
-                            ·
-                        </span>
-                        <time dateTime={review.createdAt} className="text-muted-foreground">
-                            {formatRelativeTime(review.createdAt, locale)}
-                        </time>
-                        <span className="text-faint text-meta tabular-nums">{formatDateTime(review.createdAt, locale)}</span>
+                            <ChevronUp className="size-4" aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                            variant="ghost"
+                            size="sm"
+                            disabled={next === undefined}
+                            onClick={() => next !== undefined && onNavigate(next)}
+                            aria-label={d("next")}
+                            title={d("nextHint")}
+                        >
+                            <ChevronDown className="size-4" aria-hidden="true" />
+                        </IconButton>
+                        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+                        <IconButton variant="ghost" size="sm" aria-label={d("close")} onClick={() => close()}>
+                            <X className="size-4" aria-hidden="true" />
+                        </IconButton>
                     </div>
-                </header>
-
-                <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
-                    <section className="flex flex-col gap-2">
-                        {review.title !== null && review.title.length > 0 ? (
-                            <h3 dir="auto" className="text-start font-semibold text-body">
-                                {review.title}
-                            </h3>
-                        ) : null}
-                        <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">
-                            {review.body}
-                        </p>
-                        {review.recommended !== null ? (
-                            <p className={cn("text-meta", review.recommended ? "text-positive" : "text-muted-foreground")}>
-                                {review.recommended ? d("recommends") : d("doesNotRecommend")}
-                            </p>
-                        ) : null}
-                    </section>
-
-                    {review.pros.length > 0 || review.cons.length > 0 ? (
-                        <section className="grid gap-3 sm:grid-cols-2">
-                            <PointList title={d("pros")} items={review.pros} sign="+" className="text-positive" />
-                            <PointList title={d("cons")} items={review.cons} sign="−" className="text-negative" />
-                        </section>
-                    ) : null}
-
-                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5 text-ui">
-                        <Fact label={t("columns.reviewer")}>
-                            <div className="flex min-w-0 flex-col">
-                                {review.customerId !== null ? (
-                                    <Link
-                                        prefetch={false}
-                                        href={routes.customers.detail.generate({ id: review.customerId }) as never}
-                                        className="w-fit max-w-full truncate hover:text-link hover:underline"
-                                    >
-                                        <bdi>{review.reviewerName}</bdi>
-                                    </Link>
-                                ) : (
-                                    <span className="truncate">
-                                        <bdi>{review.reviewerName}</bdi>
-                                        <span className="ms-1.5 text-muted-foreground text-meta">({d("guest")})</span>
-                                    </span>
-                                )}
-                                {review.reviewerEmail.length > 0 ? (
-                                    <button
-                                        type="button"
-                                        dir="ltr"
-                                        onClick={() => {
-                                            void navigator.clipboard?.writeText(review.reviewerEmail);
-                                            toast.add({ title: t("emailCopied"), timeout: 2000, data: { tone: "success" } });
-                                        }}
-                                        title={t("copyEmail")}
-                                        className="inline-flex w-fit max-w-full items-center gap-1 truncate text-muted-foreground text-meta hover:text-foreground"
-                                    >
-                                        {review.reviewerEmail}
-                                        <Copy className="size-3 shrink-0" aria-hidden="true" />
-                                    </button>
-                                ) : null}
-                            </div>
-                        </Fact>
-                        <Fact label={t("columns.votes")}>
-                            <span className="inline-flex items-center gap-3 text-muted-foreground tabular-nums">
-                                <span className="inline-flex items-center gap-1">
-                                    <ThumbsUp className="size-3.5" aria-hidden="true" />
-                                    {formatNumber(review.likesCount, locale)}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                    <ThumbsDown className="size-3.5" aria-hidden="true" />
-                                    {formatNumber(review.dislikesCount, locale)}
-                                </span>
-                                <span className="sr-only">
-                                    {t("columns.votesLabel", {
-                                        likes: formatNumber(review.likesCount, locale),
-                                        dislikes: formatNumber(review.dislikesCount, locale),
-                                    })}
-                                </span>
-                            </span>
-                        </Fact>
-                    </dl>
-
-                    <section className="flex flex-col gap-2">
-                        <h4 className="font-medium text-muted-foreground text-meta">{d("timeline")}</h4>
-                        <ol className="flex flex-col gap-1.5 text-ui">
-                            <TimelineItem label={d("submitted")} at={review.createdAt} locale={locale} />
-                            {review.updatedAt !== null && review.updatedAt !== review.createdAt ? (
-                                <TimelineItem
-                                    label={d("lastStatus", { status: statusT(review.status) })}
-                                    at={review.updatedAt}
-                                    locale={locale}
-                                />
-                            ) : null}
-                            {review.repliedAt !== null ? (
-                                <TimelineItem label={d("replied")} at={review.repliedAt} locale={locale} />
-                            ) : null}
-                        </ol>
-                    </section>
-
-                    <ReplyThread key={review.id} review={review} autoFocus={focusReply} focusSignal={replySignal} />
                 </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui">
+                    <SheetLink
+                        to={quickEditSheet.entry({ id: review.productId })}
+                        mode="push"
+                        title={d("openProduct")}
+                        className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
+                    >
+                        <ProductThumb src={review.productImage} />
+                        <bdi className="max-w-[14rem] truncate">{product}</bdi>
+                    </SheetLink>
+                    <span aria-hidden="true" className="text-muted-foreground">
+                        ·
+                    </span>
+                    <Stars rating={review.rating} />
+                    <span aria-hidden="true" className="text-muted-foreground">
+                        ·
+                    </span>
+                    <time dateTime={review.createdAt} className="text-muted-foreground">
+                        {formatRelativeTime(review.createdAt, locale)}
+                    </time>
+                    <span className="text-faint text-meta tabular-nums">{formatDateTime(review.createdAt, locale)}</span>
+                </div>
+            </header>
 
-                <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-5 py-3">
-                    {isTrashed ? (
-                        <>
-                            <ActionButton icon={Undo2} onClick={() => actions.onRestore?.(review)}>
-                                {t("actions.restore")}
-                            </ActionButton>
-                            <ActionButton icon={Trash2} tone="danger" onClick={() => actions.onDelete?.(review)}>
-                                {t("actions.delete")}
-                            </ActionButton>
-                        </>
-                    ) : (
-                        <>
-                            {review.status === "approved" ? (
-                                <>
-                                    <ActionButton icon={CornerDownRight} primary onClick={() => setReplySignal((n) => n + 1)}>
-                                        {d("reply")}
-                                    </ActionButton>
-                                    <ActionButton icon={XCircle} onClick={() => actions.onUnapprove?.(review)}>
-                                        {t("actions.unapprove")}
-                                    </ActionButton>
-                                </>
+            <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
+                <section className="flex flex-col gap-2">
+                    {review.title !== null && review.title.length > 0 ? (
+                        <h3 dir="auto" className="text-start font-semibold text-body">
+                            {review.title}
+                        </h3>
+                    ) : null}
+                    <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">
+                        {review.body}
+                    </p>
+                    {review.recommended !== null ? (
+                        <p className={cn("text-meta", review.recommended ? "text-positive" : "text-muted-foreground")}>
+                            {review.recommended ? d("recommends") : d("doesNotRecommend")}
+                        </p>
+                    ) : null}
+                </section>
+
+                {review.pros.length > 0 || review.cons.length > 0 ? (
+                    <section className="grid gap-3 sm:grid-cols-2">
+                        <PointList title={d("pros")} items={review.pros} sign="+" className="text-positive" />
+                        <PointList title={d("cons")} items={review.cons} sign="−" className="text-negative" />
+                    </section>
+                ) : null}
+
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5 text-ui">
+                    <Fact label={t("columns.reviewer")}>
+                        <div className="flex min-w-0 flex-col">
+                            {review.customerId !== null ? (
+                                <Link
+                                    prefetch={false}
+                                    href={routes.customers.detail.generate({ id: review.customerId }) as never}
+                                    className="w-fit max-w-full truncate hover:text-link hover:underline"
+                                >
+                                    <bdi>{review.reviewerName}</bdi>
+                                </Link>
                             ) : (
-                                <ActionButton icon={CheckCircle2} primary onClick={() => actions.onApprove?.(review)}>
-                                    {t("actions.approve")}
-                                </ActionButton>
+                                <span className="truncate">
+                                    <bdi>{review.reviewerName}</bdi>
+                                    <span className="ms-1.5 text-muted-foreground text-meta">({d("guest")})</span>
+                                </span>
                             )}
-                            {review.status === "spam" ? (
-                                <ActionButton icon={Undo2} onClick={() => actions.onUnspam?.(review)}>
-                                    {t("actions.unspam")}
+                            {review.reviewerEmail.length > 0 ? (
+                                <button
+                                    type="button"
+                                    dir="ltr"
+                                    onClick={() => {
+                                        void navigator.clipboard?.writeText(review.reviewerEmail);
+                                        toast.add({ title: t("emailCopied"), timeout: 2000, data: { tone: "success" } });
+                                    }}
+                                    title={t("copyEmail")}
+                                    className="inline-flex w-fit max-w-full items-center gap-1 truncate text-muted-foreground text-meta hover:text-foreground"
+                                >
+                                    {review.reviewerEmail}
+                                    <Copy className="size-3 shrink-0" aria-hidden="true" />
+                                </button>
+                            ) : null}
+                        </div>
+                    </Fact>
+                    <Fact label={t("columns.votes")}>
+                        <span className="inline-flex items-center gap-3 text-muted-foreground tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                                <ThumbsUp className="size-3.5" aria-hidden="true" />
+                                {formatNumber(review.likesCount, locale)}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                                <ThumbsDown className="size-3.5" aria-hidden="true" />
+                                {formatNumber(review.dislikesCount, locale)}
+                            </span>
+                            <span className="sr-only">
+                                {t("columns.votesLabel", {
+                                    likes: formatNumber(review.likesCount, locale),
+                                    dislikes: formatNumber(review.dislikesCount, locale),
+                                })}
+                            </span>
+                        </span>
+                    </Fact>
+                </dl>
+
+                <section className="flex flex-col gap-2">
+                    <h4 className="font-medium text-muted-foreground text-meta">{d("timeline")}</h4>
+                    <ol className="flex flex-col gap-1.5 text-ui">
+                        <TimelineItem label={d("submitted")} at={review.createdAt} locale={locale} />
+                        {review.updatedAt !== null && review.updatedAt !== review.createdAt ? (
+                            <TimelineItem
+                                label={d("lastStatus", { status: statusT(review.status) })}
+                                at={review.updatedAt}
+                                locale={locale}
+                            />
+                        ) : null}
+                        {review.repliedAt !== null ? (
+                            <TimelineItem label={d("replied")} at={review.repliedAt} locale={locale} />
+                        ) : null}
+                    </ol>
+                </section>
+
+                <ReplyThread key={review.id} review={review} autoFocus={focusReply} focusSignal={replySignal} />
+            </div>
+
+            <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-5 py-3">
+                {isTrashed ? (
+                    <>
+                        <ActionButton icon={Undo2} onClick={() => actions.onRestore?.(review)}>
+                            {t("actions.restore")}
+                        </ActionButton>
+                        <ActionButton icon={Trash2} tone="danger" onClick={() => actions.onDelete?.(review)}>
+                            {t("actions.delete")}
+                        </ActionButton>
+                    </>
+                ) : (
+                    <>
+                        {review.status === "approved" ? (
+                            <>
+                                <ActionButton icon={CornerDownRight} primary onClick={() => setReplySignal((n) => n + 1)}>
+                                    {d("reply")}
                                 </ActionButton>
-                            ) : (
-                                <ActionButton icon={ShieldAlert} onClick={() => actions.onMarkSpam?.(review)}>
-                                    {t("actions.spam")}
+                                <ActionButton icon={XCircle} onClick={() => actions.onUnapprove?.(review)}>
+                                    {t("actions.unapprove")}
                                 </ActionButton>
-                            )}
-                            <ActionButton icon={Trash2} tone="danger" onClick={() => actions.onTrash?.(review)}>
-                                {t("actions.trash")}
+                            </>
+                        ) : (
+                            <ActionButton icon={CheckCircle2} primary onClick={() => actions.onApprove?.(review)}>
+                                {t("actions.approve")}
                             </ActionButton>
-                        </>
-                    )}
-                    <span className="ms-auto hidden text-muted-foreground text-meta sm:inline">{d("keyboardHint")}</span>
-                </footer>
-            </SheetContent>
-        </SheetRoot>
+                        )}
+                        {review.status === "spam" ? (
+                            <ActionButton icon={Undo2} onClick={() => actions.onUnspam?.(review)}>
+                                {t("actions.unspam")}
+                            </ActionButton>
+                        ) : (
+                            <ActionButton icon={ShieldAlert} onClick={() => actions.onMarkSpam?.(review)}>
+                                {t("actions.spam")}
+                            </ActionButton>
+                        )}
+                        <ActionButton icon={Trash2} tone="danger" onClick={() => actions.onTrash?.(review)}>
+                            {t("actions.trash")}
+                        </ActionButton>
+                    </>
+                )}
+                <span className="ms-auto hidden text-muted-foreground text-meta sm:inline">{d("keyboardHint")}</span>
+            </footer>
+        </>
     );
 }
 

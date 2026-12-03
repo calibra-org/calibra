@@ -67,6 +67,10 @@
             "types": "./src/routes/index.ts",
             "import": "./src/routes/index.ts"
         },
+        "./routes/sheets": {
+            "types": "./src/routes/sheets.ts",
+            "import": "./src/routes/sheets.ts"
+        },
         "./next-config": {
             "types": "./src/next-config.d.mts",
             "default": "./src/next-config.mjs"

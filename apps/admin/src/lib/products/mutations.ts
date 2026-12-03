@@ -160,6 +160,7 @@ export function useQuickEditProduct() {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", id, "inventory"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", id, "alerts"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "products", "row", id] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
         },
     });

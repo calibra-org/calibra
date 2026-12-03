@@ -35,9 +35,13 @@ export {
     NEW_ENTITY,
     openSheetLayer,
     parseSheetStack,
+    popSheetLayer,
+    pushSheetLayer,
+    replaceSheetLayer,
     type SheetStackEntry,
     serializeSheetStack,
     sheetStackEquals,
+    withSheetStack,
 } from "./sheets";
 export {
     TABLE_VIEW_OPERATORS,

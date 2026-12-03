@@ -2,7 +2,7 @@
 
 import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Ltr } from "#/components/billing/invoice-ui";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
@@ -16,7 +16,6 @@ import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
-import { Sheet } from "#/components/ui/sheet";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
@@ -35,8 +34,12 @@ import {
     useSaveInvoice,
     useTenants,
 } from "#/lib/queries";
+import { useTenant } from "#/lib/queries/tenants";
 import { routes } from "#/lib/routes";
+import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet } from "#/lib/sheets";
 import type { Invoice, PaymentRecorded } from "#/lib/types";
+
+import { invoiceSheet, paymentSheet } from "./billing-sheets-definition";
 
 /** Every billing dialog the console opens from a list row, a header, a palette entry or a shortcut. */
 export type BillingDialogState =
@@ -58,36 +61,24 @@ export function BillingDialogs({ state, onClose }: { state: BillingDialogState; 
     const close = (open: boolean) => {
         if (!open) onClose();
     };
+    /**
+     * The two sheets are `?sheets=` layers (Back closes them, a reload or link reopens them): a request
+     * for one is handed to the URL and the local state cleared; confirmations stay local dialogs.
+     */
+    const openPayment = paymentSheet.useOpen();
+    const openInvoice = invoiceSheet.useOpen();
+    useEffect(() => {
+        if (state === null) return;
+        if (state.kind === "pay") openPayment({ id: state.invoiceId });
+        else if (state.kind === "new") openInvoice({ mode: "new", tenantId: state.tenantId ?? null });
+        else if (state.kind === "edit") openInvoice({ mode: "edit", id: state.invoice.id });
+        else return;
+        onClose();
+    }, [state, onClose, openPayment, openInvoice]);
     return (
         <>
-            <OverlayTarget target={state?.kind === "pay" ? state : null} identity={(pay) => pay.invoiceId}>
-                {(pay, { open }) => (
-                    <RecordPaymentSheet
-                        invoiceId={pay.invoiceId}
-                        open={open}
-                        onOpenChange={close}
-                        onRestore={(request) => {
-                            onClose();
-                            setRestore(request);
-                        }}
-                    />
-                )}
-            </OverlayTarget>
-            <OverlayTarget
-                target={state?.kind === "new" || state?.kind === "edit" ? state : null}
-                identity={(draft) => (draft.kind === "edit" ? `edit:${draft.invoice.id}` : `new:${draft.tenantId ?? ""}`)}
-            >
-                {(draft, { open }) => (
-                    <NewInvoiceSheet
-                        presetTenant={
-                            draft.kind === "new" && draft.tenantId ? { id: draft.tenantId, name: draft.tenantName ?? "" } : null
-                        }
-                        editing={draft.kind === "edit" ? draft.invoice : null}
-                        open={open}
-                        onOpenChange={close}
-                    />
-                )}
-            </OverlayTarget>
+            <paymentSheet.Host onRestore={(request) => setRestore(request)} />
+            <invoiceSheet.Host />
             <OverlayTarget
                 target={state?.kind === "void" || state?.kind === "uncollectible" ? state : null}
                 identity={(reason) => `${reason.kind}:${reason.invoiceId}`}
@@ -113,17 +104,15 @@ function FormError({ message }: { message: string | null }) {
 
 const METHODS = ["card_to_card", "bank_transfer", "cash", "other"] as const;
 
-function RecordPaymentSheet({
-    invoiceId,
-    open,
-    onOpenChange,
-    onRestore,
-}: {
-    invoiceId: number | null;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onRestore: (request: ShopActionRequest) => void;
-}) {
+/** Content of the `?sheets=billing.payment~<invoiceId>` layer: record a payment against one invoice. */
+export function RecordPaymentSheet({ onRestore }: { onRestore: (request: ShopActionRequest) => void }): ReactNode {
+    const invoiceId = paymentSheet.useParams()?.id ?? null;
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
+    const restoreAndClose = (request: ShopActionRequest) => {
+        closeSheet({ discard: true });
+        onRestore(request);
+    };
     const t = useTranslations("Payments");
     const tc = useTranslations("Common");
     const locale = useLocale();
@@ -200,7 +189,7 @@ function RecordPaymentSheet({
             <Button
                 variant="primary"
                 onClick={() =>
-                    onRestore({
+                    restoreAndClose({
                         action: "restore",
                         shop: done.invoice.tenant,
                         defaultReason: t("restoreReason", { number: done.invoice.number ?? "" }),
@@ -228,7 +217,7 @@ function RecordPaymentSheet({
     );
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange} title={t("recordTitle")} footer={footer}>
+        <SheetFrame title={t("recordTitle")} footer={footer}>
             {invoice.isError && !inv ? (
                 <div role="alert" className="flex flex-col items-start gap-3 text-sm">
                     <p className="flex items-center gap-1.5 text-danger">
@@ -343,7 +332,7 @@ function RecordPaymentSheet({
                     <FormError message={formError} />
                 </div>
             )}
-        </Sheet>
+        </SheetFrame>
     );
 }
 
@@ -407,17 +396,30 @@ function ShopPicker({
  * New-invoice sheet; with `editing` it reopens a saved draft pre-filled (lines, due date, notes) and
  * saves through the draft PATCH. A draft's shop and kind are fixed once saved, so they show read-only.
  */
-function NewInvoiceSheet({
+export function NewInvoiceSheet(): ReactNode {
+    const target = invoiceSheet.useParams();
+    const invoice = useInvoice(target?.mode === "edit" ? target.id : null);
+    const tenant = useTenant(target?.mode === "new" ? target.tenantId : null);
+    if (target === null) return <SheetNotFound />;
+    if (target.mode === "edit") {
+        if (invoice.isError) return <SheetNotFound />;
+        if (invoice.data === undefined) return <SheetLoading />;
+        return <InvoiceEditor key={`edit:${target.id}`} presetTenant={null} editing={invoice.data} />;
+    }
+    if (target.tenantId !== null && tenant.data === undefined) return tenant.isError ? <SheetNotFound /> : <SheetLoading />;
+    const preset = tenant.data === undefined ? null : { id: tenant.data.id, name: tenant.data.name };
+    return <InvoiceEditor key={`new:${target.tenantId ?? ""}`} presetTenant={preset} editing={null} />;
+}
+
+function InvoiceEditor({
     presetTenant,
     editing,
-    open,
-    onOpenChange,
 }: {
     presetTenant: { id: number; name: string } | null;
     editing: Invoice | null;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
 }) {
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
     const t = useTranslations("Invoices");
     const tc = useTranslations("Common");
     const locale = useLocale();
@@ -509,11 +511,8 @@ function NewInvoiceSheet({
     }
 
     return (
-        <Sheet
-            open={open}
-            onOpenChange={onOpenChange}
+        <SheetFrame
             title={editing ? t("editTitle") : t("newTitle")}
-            size="lg"
             footer={
                 editing ? (
                     <div className="flex justify-end gap-2">
@@ -677,7 +676,7 @@ function NewInvoiceSheet({
                     <FormError message={formError} />
                 </div>
             )}
-        </Sheet>
+        </SheetFrame>
     );
 }
 

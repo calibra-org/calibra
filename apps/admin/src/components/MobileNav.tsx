@@ -1,4 +1,5 @@
 "use client";
+/* oxlint-disable raayti/sheets-through-registry -- the mobile nav drawer is chrome, not a record or a sub-task: it never belongs in the URL */
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";

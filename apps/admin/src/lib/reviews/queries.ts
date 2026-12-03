@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
-import { type ProductLookupEntry, productLookupEntry } from "#/lib/adapters/reviews";
+import { type ProductLookupEntry, productLookupEntry, toAdminReview } from "#/lib/adapters/reviews";
 import { apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
@@ -97,6 +97,33 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         ],
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
         select,
+    });
+}
+
+/**
+ * One review by id (`filter[]=id:eq:<id>`, trash included), for its detail sheet when the row is not
+ * on the list page on screen (a link, a reload, another page of the list). `null` when it doesn't exist.
+ */
+export function useReview(id: number | null, initial?: AdminReview) {
+    const locale = useLocale() as Locale;
+    return useQuery<ReviewListEnvelope, Error, AdminReview | null>({
+        queryKey: ["admin", "reviews", "one", id, { locale }],
+        enabled: id !== null && initial === undefined,
+        queryFn: () =>
+            apiGet<ReviewListEnvelope>("reviews", {
+                locale,
+                query: tableViewQueryToSdkQuery({
+                    page: 1,
+                    limit: 1,
+                    filter: [{ field: "id", op: "eq", value: id ?? 0 }],
+                    filterOr: [],
+                    sort: [],
+                }),
+            }),
+        select: (payload) => {
+            const row = payload.data?.[0];
+            return row === undefined ? null : toAdminReview(row, {});
+        },
     });
 }
 

@@ -594,6 +594,12 @@ export function DataTable<TData extends RowData>({
             onColumnOrderChange(typeof updater === "function" ? updater(effectiveColumnOrder) : updater);
         },
         onExpandedChange: setExpanded,
+        /**
+         * An expansion owned by the caller (the row a URL sheet has open) must not be reset when the
+         * rows change: TanStack's auto-reset would report "nothing expanded" as the first page loads,
+         * and the caller would close a sheet a deep link or Back just restored.
+         */
+        autoResetExpanded: onExpandedRowIdChange === undefined,
         getRowCanExpand: () => renderSubComponent !== undefined,
     });
 

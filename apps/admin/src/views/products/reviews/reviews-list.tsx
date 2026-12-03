@@ -1,6 +1,6 @@
 "use client";
 
-import { FillPage, OverlayTarget } from "@raayti/panel-kit";
+import { FillPage } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,11 +45,12 @@ import {
     withoutScope,
 } from "#/lib/table-view";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
+import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-sheet-definition";
 
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
-import { ReviewDetailSheet } from "./review-detail-sheet";
+import { reviewDetailSheet } from "./review-detail-sheet-definition";
 import { type PendingKind, UndoStrip } from "./undo-strip";
 
 interface PendingEntry {
@@ -248,13 +249,17 @@ export function ReviewsList() {
      * The review open in the detail sheet. Rows stay one line; the full text, pros / cons, reviewer,
      * timeline, reply thread and moderation live in the sheet (row click, or Reply from the menu).
      */
-    const [openReview, setOpenReview] = useState<AdminReview | null>(null);
+    const detail = reviewDetailSheet.useSheet();
+    const openReviewId = detail.params?.id ?? null;
+    const { open: openDetailSheet, close: closeDetail } = detail;
     const [focusReply, setFocusReply] = useState(false);
-    const openDetail = useCallback((review: AdminReview, reply = false) => {
-        setFocusReply(reply);
-        setOpenReview(review);
-    }, []);
-    const closeDetail = useCallback(() => setOpenReview(null), []);
+    const openDetail = useCallback(
+        (review: AdminReview, reply = false) => {
+            setFocusReply(reply);
+            openDetailSheet({ id: review.id });
+        },
+        [openDetailSheet],
+    );
     /**
      * The grid marks the open review's row (`expandedRowId` with no sub-row renderer) and its `e` key
      * opens or closes the sheet for the focused row, like quick edit on the products list. The old
@@ -269,10 +274,6 @@ export function ReviewsList() {
         },
         [rows, closeDetail, openDetail],
     );
-    const navigateDetail = useCallback((review: AdminReview) => {
-        setFocusReply(false);
-        setOpenReview(review);
-    }, []);
 
     const onHideColumn = useCallback(
         (id: string) => ui.setColumnVisibility({ ...ui.columnVisibility, [id]: false }),
@@ -604,7 +605,7 @@ export function ReviewsList() {
                     ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
                     ...filterChips,
                 ]}
-                expandedRowId={openReview === null ? undefined : String(openReview.id)}
+                expandedRowId={openReviewId === null ? undefined : String(openReviewId)}
                 onExpandedRowIdChange={onOpenRowChange}
                 onRowOpen={openDetail}
                 renderRowOverride={(row: Row<AdminReview>) => {
@@ -702,28 +703,21 @@ export function ReviewsList() {
                 )}
             />
 
-            <OverlayTarget target={openReview}>
-                {(review, { open }) => (
-                    <ReviewDetailSheet
-                        open={open}
-                        review={review}
-                        rows={rows}
-                        focusReply={focusReply}
-                        onNavigate={navigateDetail}
-                        onClose={closeDetail}
-                        onApprove={onApprove}
-                        onUnapprove={onUnapprove}
-                        onMarkSpam={onMarkSpam}
-                        onUnspam={onUnspam}
-                        onTrash={onTrash}
-                        onRestore={onRestore}
-                        onDelete={(target) => {
-                            closeDetail();
-                            void onDelete(target);
-                        }}
-                    />
-                )}
-            </OverlayTarget>
+            <quickEditSheet.Host />
+            <reviewDetailSheet.Host
+                rows={rows}
+                focusReply={focusReply}
+                onApprove={onApprove}
+                onUnapprove={onUnapprove}
+                onMarkSpam={onMarkSpam}
+                onUnspam={onUnspam}
+                onTrash={onTrash}
+                onRestore={onRestore}
+                onDelete={(target) => {
+                    closeDetail();
+                    void onDelete(target);
+                }}
+            />
         </FillPage>
     );
 }

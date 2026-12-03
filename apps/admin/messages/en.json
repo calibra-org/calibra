@@ -3285,7 +3285,8 @@
                 "editReply": "Edit reply",
                 "sendReply": "Post reply",
                 "hasReply": "Shop has replied",
-                "reply": "Reply"
+                "reply": "Reply",
+                "openProduct": "Quick edit the product"
             },
             "emptyQueue": {
                 "pending": {
@@ -7123,6 +7124,13 @@
                 "next_week": "In a week",
                 "end_of_month": "End of month"
             }
+        },
+        "sheets": {
+            "loading": "Loading…",
+            "back": "Back to the previous sheet",
+            "close": "Close",
+            "notFoundTitle": "Not found",
+            "notFoundBody": "This item doesn't exist or was deleted. The link may be out of date."
         }
     },
     "Command": {

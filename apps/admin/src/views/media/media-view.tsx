@@ -1,7 +1,6 @@
 "use client";
 
 import { FillPage, fillFrameClass, fillGrowClass, OverlayTarget, StableHeight } from "@raayti/panel-kit";
-import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -66,26 +65,7 @@ import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { MediaList } from "./media-list";
-
-interface MediaViewProps {
-    /**
-     * Numeric id forwarded from the `/media/{id}` deep-link page. When present the workbench mounts
-     * with the details sheet pre-opened over the matching row; the row is resolved client-side
-     * (`useMedia`) so the link stays shareable even when the row isn't on the first list page.
-     */
-    openId?: number;
-}
-
-/**
- * The media sheet loads apart from the grid (its preview, form, «کاربردها» and lightbox are not
- * needed for the first paint). `preload` starts the download as soon as the page runs, so a click
- * opens it at once; a deep link (`/media/[id]`) waits only for this one chunk.
- */
-const MediaDetailsModal = lazyComponent(
-    () => import("./media-details-modal").then((module) => module.MediaDetailsModal),
-    () => null,
-    { preload: true },
-);
+import { mediaSheet } from "./media-sheet-definition";
 
 const SEARCH_DEBOUNCE_MS = 250;
 /** Per-viewer convenience: whether the folder rail is shown (browser storage, safe to lose). */
@@ -141,7 +121,7 @@ function useRailOpen(): boolean {
  * - **Keyboard**: arrows move between tiles, Enter opens the sheet; J / K step inside it.
  * - Uploads go into the folder on screen.
  */
-export function MediaView({ openId }: MediaViewProps) {
+export function MediaView() {
     const t = useTranslations("Media");
     const tLibrary = useTranslations("Media.library");
     const tBulkBar = useTranslations("Media.bulk");
@@ -156,7 +136,20 @@ export function MediaView({ openId }: MediaViewProps) {
     const railOpen = useRailOpen();
     const [bulkMode, setBulkMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
-    const [activeId, setActiveId] = useState<number | null>(openId ?? null);
+    /**
+     * The details sheet is the `?sheets=media.detail~<id>` layer: a tile opens it, Back closes it, and
+     * a link (the old `/media/<id>` redirects here) or a reload reopens it. The sheet's code loads apart
+     * from the grid; it is prefetched once the page is idle.
+     */
+    const mediaDetail = mediaSheet.useSheet();
+    const activeId = mediaDetail.params?.id ?? null;
+    const { open: openMediaSheet, close: closeMediaSheet, prefetch: prefetchMediaSheet } = mediaDetail;
+    const stepMedia = mediaSheet.useOpen();
+    const setActiveId = useCallback(
+        (id: number | null) => (id === null ? closeMediaSheet() : openMediaSheet({ id })),
+        [openMediaSheet, closeMediaSheet],
+    );
+    useEffect(() => prefetchMediaSheet(), [prefetchMediaSheet]);
     const [uploadOpen, setUploadOpen] = useState(false);
     const [pendingDeleteRow, setPendingDeleteRow] = useState<AdminMedia | null>(null);
     const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
@@ -259,8 +252,7 @@ export function MediaView({ openId }: MediaViewProps) {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
     }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-    const handleOpen = useCallback((row: AdminMedia) => setActiveId(row.id), []);
-    const handleCloseModal = useCallback(() => setActiveId(null), []);
+    const handleOpen = useCallback((row: AdminMedia) => setActiveId(row.id), [setActiveId]);
 
     const activeRowFromList = useMemo(() => rows.find((row) => row.id === activeId) ?? null, [rows, activeId]);
 
@@ -278,13 +270,15 @@ export function MediaView({ openId }: MediaViewProps) {
 
     const handlePrev = useCallback(() => {
         if (activeIndex <= 0) return;
-        setActiveId(rows[activeIndex - 1]?.id ?? null);
-    }, [activeIndex, rows]);
+        const target = rows[activeIndex - 1];
+        if (target !== undefined) stepMedia({ id: target.id }, { mode: "replace" });
+    }, [activeIndex, rows, stepMedia]);
 
     const handleNext = useCallback(() => {
         if (activeIndex < 0 || activeIndex >= rows.length - 1) return;
-        setActiveId(rows[activeIndex + 1]?.id ?? null);
-    }, [activeIndex, rows]);
+        const target = rows[activeIndex + 1];
+        if (target !== undefined) stepMedia({ id: target.id }, { mode: "replace" });
+    }, [activeIndex, rows, stepMedia]);
 
     const updateMutation = useUpdateMedia();
     const deleteMutation = useDeleteMedia();
@@ -333,7 +327,7 @@ export function MediaView({ openId }: MediaViewProps) {
         [locale, moveMutation, tLibrary],
     );
 
-    const handleListEdit = useCallback((row: AdminMedia) => setActiveId(row.id), []);
+    const handleListEdit = useCallback((row: AdminMedia) => setActiveId(row.id), [setActiveId]);
     const handleListDelete = useCallback((row: AdminMedia) => setPendingDeleteRow(row), []);
     const handleListView = useCallback((row: AdminMedia) => {
         window.open(row.url, "_blank", "noopener");
@@ -374,7 +368,7 @@ export function MediaView({ openId }: MediaViewProps) {
                 },
             },
         );
-    }, [activeId, deleteMutation, pendingDeleteRow]);
+    }, [activeId, deleteMutation, pendingDeleteRow, setActiveId]);
 
     const confirmBulkDelete = useCallback(() => {
         const ids = [...selectedIds];
@@ -393,7 +387,7 @@ export function MediaView({ openId }: MediaViewProps) {
                 },
             },
         );
-    }, [activeId, bulkDeleteMutation, selectedIds]);
+    }, [activeId, bulkDeleteMutation, selectedIds, setActiveId]);
 
     /** Selected files that something in the shop uses (the bulk delete warns with this). */
     const selectedInUse = useMemo(
@@ -605,26 +599,21 @@ export function MediaView({ openId }: MediaViewProps) {
                 }
             />
 
-            <OverlayTarget target={activeId}>
-                {(_id, { open }) => (
-                    <MediaDetailsModal
-                        open={open}
-                        row={activeRow}
-                        locale={locale}
-                        position={activeIndex >= 0 ? activeIndex + 1 : null}
-                        total={total}
-                        canPrev={canPrev}
-                        canNext={canNext}
-                        saving={updateMutation.isPending}
-                        deleting={deleteMutation.isPending}
-                        onClose={handleCloseModal}
-                        onPrev={handlePrev}
-                        onNext={handleNext}
-                        onSave={handleModalSave}
-                        onDelete={handleModalDelete}
-                    />
-                )}
-            </OverlayTarget>
+            <mediaSheet.Host
+                row={activeRow}
+                missing={activeRow === null && detailQuery.isError}
+                locale={locale}
+                position={activeIndex >= 0 ? activeIndex + 1 : null}
+                total={total}
+                canPrev={canPrev}
+                canNext={canNext}
+                saving={updateMutation.isPending}
+                deleting={deleteMutation.isPending}
+                onPrev={handlePrev}
+                onNext={handleNext}
+                onSave={handleModalSave}
+                onDelete={handleModalDelete}
+            />
 
             <UploadDropzone
                 open={uploadOpen}

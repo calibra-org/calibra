@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsAdapter } from "nuqs/adapters/react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,18 +19,31 @@ globalThis.ResizeObserver ??= class {
 };
 
 const apiMutate = vi.fn();
+/** The deals the sheet can load by id (`GET deals/:id`). */
+let byId = new Map<number, AdminDeal>();
 vi.mock("#/lib/queries/api-client", () => ({
-    apiGet: vi.fn(),
+    apiGet: async (path: string) => {
+        const deal = byId.get(Number(path.split("/")[1]));
+        if (deal === undefined) throw Object.assign(new Error("404"), { status: 404 });
+        return { data: deal };
+    },
+    proxyErrorStatus: (error: { status?: number }) => error.status,
     apiMutate: (...args: unknown[]) => apiMutate(...args),
     proxyErrorMessage: () => null,
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
 vi.mock("#/lib/i18n/navigation", () => ({
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
     useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
-const { DealSheet } = await import("./deal-sheet");
+const { dealSheet } = await import("./deal-sheet-definition");
+
+/** Stands in for the deals list: publishes its rows' order for J / K. */
+function Rows({ rows }: { rows: AdminDeal[] }) {
+    dealSheet.usePublishSequence(rows.map((row) => ({ id: row.id })));
+    return null;
+}
 
 function deal(overrides: Partial<AdminDeal>): AdminDeal {
     return {
@@ -70,21 +84,27 @@ afterEach(() => {
     container.remove();
 });
 
-async function render(props: { deal: AdminDeal; rows?: AdminDeal[]; onNavigate?: (deal: AdminDeal) => void }) {
-    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+/** Opens `?sheets=deals.detail~<id>` over a page that holds `rows`. */
+async function render(props: { deal: AdminDeal; rows?: AdminDeal[] }) {
+    byId = new Map([...(props.rows ?? []), props.deal].map((row) => [row.id, row]));
+    window.history.replaceState(null, "", `/marketing/deals?sheets=deals.detail~${props.deal.id}`);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
                 <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Tehran">
-                    <DealSheet open deal={props.deal} rows={props.rows} onNavigate={props.onNavigate} onClose={() => {}} />
+                    <NuqsAdapter>
+                        <Rows rows={props.rows ?? []} />
+                        <dealSheet.Host />
+                    </NuqsAdapter>
                 </NextIntlClientProvider>
             </QueryClientProvider>,
         );
     });
-    /** The sheet portals its popup in after mount; wait for its form. */
-    for (let attempt = 0; attempt < 20 && document.getElementById("deal-sheet-form") === null; attempt += 1) {
+    /** The sheet portals in after mount and its content chunk loads lazily; wait for its form. */
+    for (let attempt = 0; attempt < 60 && document.getElementById("deal-sheet-form") === null; attempt += 1) {
         await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
+            await new Promise((resolve) => setTimeout(resolve, 15));
         });
     }
 }
@@ -105,12 +125,19 @@ describe("DealSheet", () => {
     it("steps to the next deal with J", async () => {
         const first = deal({ id: 1 });
         const second = deal({ id: 2, product: { id: 11, name: "Tablet", sku: null, type: "simple", image_url: null } });
-        const onNavigate = vi.fn();
-        await render({ deal: first, rows: [first, second], onNavigate });
+        await render({ deal: first, rows: [first, second] });
+        const length = window.history.length;
         await act(async () => {
             window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true }));
         });
-        expect(onNavigate).toHaveBeenCalledWith(second);
+        for (let attempt = 0; attempt < 20 && !location.search.includes("deals.detail~2"); attempt += 1) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 15));
+            });
+        }
+        /** A lateral move replaces the history entry: Back leaves the sheet instead of replaying deals. */
+        expect(location.search).toBe("?sheets=deals.detail~2");
+        expect(window.history.length).toBe(length);
     });
 
     it("saves the window, cap and the deal price in one PATCH", async () => {

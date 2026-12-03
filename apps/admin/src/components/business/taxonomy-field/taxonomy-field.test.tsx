@@ -20,10 +20,17 @@ Element.prototype.getAnimations ??= () => [];
 
 const toasts = vi.hoisted(() => ({ add: vi.fn() }));
 vi.mock("#/components/ui/toast", () => ({ toast: toasts }));
-const openRoot = vi.hoisted(() => vi.fn());
+const openSheet = vi.hoisted(() => vi.fn());
 vi.mock("#/views/products/_taxonomy-shared/taxonomy-detail-sheet-definition", () => ({
-    taxonomyDetailSheet: { useSheet: () => ({ openRoot }) },
+    taxonomyDetailSheet: {
+        useOpen: () => openSheet,
+        entry: (target: { kind: string; id: number }) => ({ sheet: "taxonomy.detail", entity: `${target.kind}:${target.id}` }),
+    },
 }));
+vi.mock("#/lib/sheets", async () => {
+    const { sheetsHref } = await import("@raayti/shared/routes");
+    return { useSheetNavigation: () => ({ href: (entry: { sheet: string; entity: string }) => sheetsHref([entry]) }) };
+});
 
 const { TaxonomyField } = await import("./taxonomy-field");
 
@@ -48,7 +55,7 @@ let changes: TaxonomyId[][];
 
 beforeEach(() => {
     changes = [];
-    openRoot.mockReset();
+    openSheet.mockReset();
     toasts.add.mockReset();
     container = document.createElement("div");
     container.dir = "rtl";
@@ -124,7 +131,7 @@ describe("TaxonomyField", () => {
         expect(link.hasAttribute("data-sheet-link")).toBe(true);
         expect(link.getAttribute("aria-label")).toBe("کامپیوتر › شبکه › مودم، باز کردن جزئیات");
         act(() => link.click());
-        expect(openRoot).toHaveBeenCalledWith("category:3");
+        expect(openSheet).toHaveBeenCalledWith({ kind: "category", id: 3 });
     });
 
     it("renders plain chips without a link when linkToSheet is off", () => {

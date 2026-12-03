@@ -18,7 +18,17 @@ export default async function ReviewsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Reviews.list"]}>
+        /** A review sheet stacks its product's quick edit, which reuses the product page's fields. */
+        <ClientMessages
+            namespaces={[
+                "Reviews.list",
+                "Products.record.errors",
+                "Products.record.organisation",
+                "Products.record.pricing",
+                "Products.record.statusCard",
+                "Products.record.stock",
+            ]}
+        >
             <ReviewsList />
         </ClientMessages>
     );

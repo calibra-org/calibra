@@ -4,7 +4,11 @@ export {
     NEW_ENTITY,
     openSheetLayer,
     parseSheetStack,
+    popSheetLayer,
+    pushSheetLayer,
+    replaceSheetLayer,
     type SheetStackEntry,
     serializeSheetStack,
     sheetStackEquals,
+    withSheetStack,
 } from "@raayti/shared/routes";

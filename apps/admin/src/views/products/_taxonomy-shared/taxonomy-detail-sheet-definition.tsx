@@ -1,27 +1,22 @@
 "use client";
 
-import { defineSheet, type SheetShellProps, StackedSheet } from "#/lib/sheets";
+import { defineSheet, sheetParams } from "#/lib/sheets";
 
-/** Shell for the taxonomy detail: a 28rem panel; the inspector form inside owns its own close action. */
-function TaxonomyDetailShell({ sheet, children }: SheetShellProps) {
-    return (
-        <StackedSheet
-            open={sheet.isOpen}
-            onOpenChange={(next) => {
-                if (!next) sheet.close();
-            }}
-            size="lg"
-            withCloseButton={false}
-        >
-            {children}
-        </StackedSheet>
-    );
-}
+import { parseTaxonomyEntity, type TaxonomyTarget, taxonomyTargetToEntity } from "./taxonomy-entity";
 
-/** `?sheets=taxonomy.detail~<kind>:<id>` — the editable brand / category / tag detail. */
+/**
+ * `?sheets=taxonomy.detail~<kind>:<id>`: the editable brand / category / tag detail, opened from any
+ * taxonomy chip (and stacked above the sheet the chip sits in). A 28rem panel; the inspector form
+ * inside owns its own close action.
+ */
 export const taxonomyDetailSheet = defineSheet({
     id: "taxonomy.detail",
+    params: sheetParams.custom<TaxonomyTarget>({
+        parse: parseTaxonomyEntity,
+        serialize: taxonomyTargetToEntity,
+        example: { kind: "category", id: 1 },
+    }),
     load: () => import("./taxonomy-detail-sheet"),
     exportName: "TaxonomyDetailSheet",
-    Shell: TaxonomyDetailShell,
+    shell: { size: "lg", withCloseButton: false },
 });

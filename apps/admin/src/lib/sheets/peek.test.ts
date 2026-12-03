@@ -1,6 +1,5 @@
+import { computeSheetPeek } from "@raayti/panel-kit/sheets";
 import { describe, expect, test } from "vitest";
-
-import { computeSheetPeek } from "./peek";
 
 describe("computeSheetPeek", () => {
     test("the top layer (nothing above) has no peek", () => {

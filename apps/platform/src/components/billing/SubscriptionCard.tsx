@@ -16,7 +16,6 @@ import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Radio, RadioGroup } from "#/components/ui/radio-group";
-import { Sheet } from "#/components/ui/sheet";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
@@ -26,7 +25,10 @@ import { fieldErrors, serverMessage } from "#/lib/errors";
 import { addCalendarDays, billingTodayIso, formatCalendarDate, formatMoneyExact } from "#/lib/format";
 import { type SubscriptionInput, usePlans, useSubscription, useSubscriptionAction, useUpdateSubscription } from "#/lib/queries";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet } from "#/lib/sheets";
 import type { BillingCycle, Subscription } from "#/lib/types";
+
+import { subscriptionSheet } from "./subscription-sheet-definition";
 
 /** Subscription status → pill tone (text always accompanies the colour). */
 export function subscriptionStatusTone(status: string): PillTone {
@@ -36,7 +38,7 @@ export function subscriptionStatusTone(status: string): PillTone {
     return "neutral";
 }
 
-type Dialogs = "edit" | "cancel" | "trial" | "reactivate" | null;
+type Dialogs = "cancel" | "trial" | "reactivate" | null;
 
 /**
  * Shop detail → Billing tab → Subscription card (§6.4): plan, cycle, effective price, status,
@@ -50,6 +52,8 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
     const subscription = useSubscription(tenantId);
     const [dialog, setDialog] = useState<Dialogs>(null);
     const open = (next: Dialogs) => setDialog(next);
+    /** «ویرایش» is the `?sheets=billing.subscription~<tenantId>` layer (Back closes it, a reload reopens it). */
+    const openEdit = subscriptionSheet.useOpen();
 
     if (subscription.isPending) return <Skeleton className="h-48 w-full rounded-lg" />;
     if (subscription.isError || !subscription.data) {
@@ -80,7 +84,7 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
                 }
                 action={
                     <div className="flex flex-wrap gap-1.5">
-                        <Button size="sm" variant="outline" onClick={() => open("edit")}>
+                        <Button size="sm" variant="outline" onClick={() => openEdit({ id: tenantId })}>
                             <Pencil className="size-3.5" aria-hidden="true" />
                             {t("edit")}
                         </Button>
@@ -159,16 +163,7 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
                 ) : null}
             </Card>
 
-            <OverlayTarget target={dialog === "edit" ? sub : null}>
-                {(shown, { open: isOpen }) => (
-                    <EditSubscriptionSheet
-                        tenantId={tenantId}
-                        sub={shown}
-                        open={isOpen}
-                        onOpenChange={(o) => setDialog(o ? "edit" : null)}
-                    />
-                )}
-            </OverlayTarget>
+            <subscriptionSheet.Host tenantId={tenantId} sub={sub} />
             <OverlayTarget target={dialog === "cancel" ? sub : null}>
                 {(shown, { open: isOpen }) => (
                     <CancelDialog
@@ -229,17 +224,20 @@ function AutoInvoiceSwitch({ tenantId, sub }: { tenantId: number; sub: Subscript
     );
 }
 
-function EditSubscriptionSheet({
-    tenantId,
-    sub,
-    open,
-    onOpenChange,
-}: {
-    tenantId: number;
-    sub: Subscription;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-}) {
+/**
+ * Content of the `?sheets=billing.subscription~<tenantId>` layer, mounted by the shop's subscription
+ * card with the subscription it shows (another shop's id renders the not-found state).
+ */
+export function EditSubscriptionSheet({ tenantId, sub }: { tenantId: number; sub: Subscription | undefined }): ReactNode {
+    const target = subscriptionSheet.useParams();
+    if (target === null || target.id !== tenantId) return <SheetNotFound />;
+    if (sub === undefined) return <SheetLoading />;
+    return <EditSubscriptionForm tenantId={tenantId} sub={sub} />;
+}
+
+function EditSubscriptionForm({ tenantId, sub }: { tenantId: number; sub: Subscription }) {
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
     const t = useTranslations("Subscriptions");
     const tc = useTranslations("Common");
     const locale = useLocale();
@@ -302,9 +300,7 @@ function EditSubscriptionSheet({
     }
 
     return (
-        <Sheet
-            open={open}
-            onOpenChange={onOpenChange}
+        <SheetFrame
             title={t("editTitle")}
             footer={
                 <div className="flex justify-end gap-2">
@@ -399,7 +395,7 @@ function EditSubscriptionSheet({
                     </p>
                 ) : null}
             </div>
-        </Sheet>
+        </SheetFrame>
     );
 }
 

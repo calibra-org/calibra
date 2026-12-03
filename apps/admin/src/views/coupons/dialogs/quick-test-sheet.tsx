@@ -2,23 +2,20 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type PickerProduct, ProductPicker } from "#/components/business/product-picker";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { Trash2 } from "#/icons";
 import { formatMoney } from "#/lib/format";
 import { type TestResult, useTestCoupon } from "#/lib/queries/coupons";
+import { SheetBackButton, useCloseSheet } from "#/lib/sheets";
 
-interface QuickTestSheetProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    couponId: number;
-}
+import { couponTestSheet } from "./coupon-sheets-definition";
 
 interface LineItem {
     productId: number;
@@ -35,28 +32,16 @@ interface LineItem {
  * card (with the localized reason). No DB writes happen — the backend reuses the same
  * `checkEligibility` + `computeDiscounts` pipeline the storefront cart uses.
  */
-export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetProps) {
+export function QuickTestSheet(): ReactNode {
+    const couponId = couponTestSheet.useParams()?.id ?? 0;
     const locale = useLocale() as Locale;
     const t = useTranslations("Coupons.quickTest");
+    const close = useCloseSheet();
 
     const [email, setEmail] = useState("");
     const [country, setCountry] = useState("IR");
     const [items, setItems] = useState<LineItem[]>([]);
     const [result, setResult] = useState<TestResult | null>(null);
-
-    /**
-     * Reset the form whenever the sheet transitions from closed → open. The sheet stays mounted
-     * across opens so Base UI's entry transition plays every time; this effect makes sure stale
-     * state from a previous coupon's session doesn't leak into the next operator's test.
-     */
-    useEffect(() => {
-        if (open) {
-            setEmail("");
-            setCountry("IR");
-            setItems([]);
-            setResult(null);
-        }
-    }, [open]);
 
     const test = useTestCoupon(couponId);
 
@@ -96,111 +81,112 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
     };
 
     return (
-        <SheetRoot open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="end" className="sm:max-w-lg">
-                <SheetHeader>
+        <>
+            <SheetHeader>
+                <div className="flex min-w-0 items-center gap-1">
+                    <SheetBackButton />
                     <SheetTitle>{t("title")}</SheetTitle>
-                    <SheetDescription>{t("description")}</SheetDescription>
-                </SheetHeader>
-                <div className="flex flex-col gap-4 p-4">
-                    <div className="flex flex-col gap-1.5">
-                        <Label>{t("products")}</Label>
-                        <ProductPicker
-                            value={items.map((row) => row.productId)}
-                            onChange={(next) => setItems((prev) => prev.filter((row) => next.includes(row.productId)))}
-                            onPickProduct={addProduct}
-                            display="none"
-                            placeholder={t("addProduct")}
-                            aria-label={t("products")}
-                        />
-                        {items.length > 0 && (
-                            <div className="flex flex-col gap-2 rounded-md border border-border p-2">
-                                {items.map((row) => (
-                                    <div key={row.productId} className="flex items-center gap-3 text-ui">
-                                        {row.imageUrl !== undefined && row.imageUrl !== null ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            // oxlint-disable-next-line nextjs/no-img-element -- dialog list thumb of a remote URL; next/image's optimizer adds no value at 40px
-                                            <img
-                                                src={row.imageUrl}
-                                                alt=""
-                                                className="size-10 shrink-0 rounded border border-border bg-muted object-cover"
-                                                loading="lazy"
-                                            />
-                                        ) : (
-                                            <div
-                                                aria-hidden="true"
-                                                className="size-10 shrink-0 rounded border border-border bg-muted"
-                                            />
-                                        )}
-                                        <div className="flex min-w-0 grow flex-col">
-                                            <span className="line-clamp-2 text-ui" title={row.label}>
-                                                {row.label}
-                                            </span>
-                                            {row.sublabel !== undefined && (
-                                                <bdi dir="ltr" className="self-start truncate text-muted-foreground text-meta">
-                                                    {row.sublabel}
-                                                </bdi>
-                                            )}
-                                        </div>
-                                        <Input
-                                            type="number"
-                                            min="1"
-                                            value={row.quantity}
-                                            onChange={(e) => setQuantity(row.productId, Math.max(1, Number(e.target.value) || 1))}
-                                            className="h-8 w-16"
-                                            aria-label={t("quantity")}
-                                        />
-                                        <IconButton
-                                            type="button"
-                                            variant="ghost"
-                                            tone="danger"
-                                            onClick={() => removeItem(row.productId)}
-                                            aria-label={t("removeItem")}
-                                        >
-                                            <Trash2 className="size-4" aria-hidden="true" />
-                                        </IconButton>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="qt-email">{t("email")}</Label>
-                            <Input
-                                id="qt-email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                dir="ltr"
-                                placeholder="user@example.com"
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="qt-country">{t("country")}</Label>
-                            <Input
-                                id="qt-country"
-                                value={country}
-                                onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))}
-                                maxLength={2}
-                                dir="ltr"
-                            />
-                        </div>
-                    </div>
-
-                    {result !== null && <ResultCard result={result} locale={locale} t={t} />}
                 </div>
-                <SheetFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)} disabled={test.isPending}>
-                        {t("close")}
-                    </Button>
-                    <Button variant="primary" onClick={submit} disabled={test.isPending || items.length === 0}>
-                        {t("runTest")}
-                    </Button>
-                </SheetFooter>
-            </SheetContent>
-        </SheetRoot>
+                <SheetDescription>{t("description")}</SheetDescription>
+            </SheetHeader>
+            <div className="flex flex-col gap-4 p-4">
+                <div className="flex flex-col gap-1.5">
+                    <Label>{t("products")}</Label>
+                    <ProductPicker
+                        value={items.map((row) => row.productId)}
+                        onChange={(next) => setItems((prev) => prev.filter((row) => next.includes(row.productId)))}
+                        onPickProduct={addProduct}
+                        display="none"
+                        placeholder={t("addProduct")}
+                        aria-label={t("products")}
+                    />
+                    {items.length > 0 && (
+                        <div className="flex flex-col gap-2 rounded-md border border-border p-2">
+                            {items.map((row) => (
+                                <div key={row.productId} className="flex items-center gap-3 text-ui">
+                                    {row.imageUrl !== undefined && row.imageUrl !== null ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        // oxlint-disable-next-line nextjs/no-img-element -- dialog list thumb of a remote URL; next/image's optimizer adds no value at 40px
+                                        <img
+                                            src={row.imageUrl}
+                                            alt=""
+                                            className="size-10 shrink-0 rounded border border-border bg-muted object-cover"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div
+                                            aria-hidden="true"
+                                            className="size-10 shrink-0 rounded border border-border bg-muted"
+                                        />
+                                    )}
+                                    <div className="flex min-w-0 grow flex-col">
+                                        <span className="line-clamp-2 text-ui" title={row.label}>
+                                            {row.label}
+                                        </span>
+                                        {row.sublabel !== undefined && (
+                                            <bdi dir="ltr" className="self-start truncate text-muted-foreground text-meta">
+                                                {row.sublabel}
+                                            </bdi>
+                                        )}
+                                    </div>
+                                    <Input
+                                        type="number"
+                                        min="1"
+                                        value={row.quantity}
+                                        onChange={(e) => setQuantity(row.productId, Math.max(1, Number(e.target.value) || 1))}
+                                        className="h-8 w-16"
+                                        aria-label={t("quantity")}
+                                    />
+                                    <IconButton
+                                        type="button"
+                                        variant="ghost"
+                                        tone="danger"
+                                        onClick={() => removeItem(row.productId)}
+                                        aria-label={t("removeItem")}
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </IconButton>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="qt-email">{t("email")}</Label>
+                        <Input
+                            id="qt-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            dir="ltr"
+                            placeholder="user@example.com"
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="qt-country">{t("country")}</Label>
+                        <Input
+                            id="qt-country"
+                            value={country}
+                            onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))}
+                            maxLength={2}
+                            dir="ltr"
+                        />
+                    </div>
+                </div>
+
+                {result !== null && <ResultCard result={result} locale={locale} t={t} />}
+            </div>
+            <SheetFooter>
+                <Button variant="outline" onClick={() => close({ discard: true })} disabled={test.isPending}>
+                    {t("close")}
+                </Button>
+                <Button variant="primary" onClick={submit} disabled={test.isPending || items.length === 0}>
+                    {t("runTest")}
+                </Button>
+            </SheetFooter>
+        </>
     );
 }
 

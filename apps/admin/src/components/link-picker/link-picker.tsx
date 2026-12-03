@@ -1,4 +1,5 @@
 "use client";
+/* oxlint-disable raayti/sheets-through-registry -- the phone bottom sheet is this picker's own popup (an input control), not a record or a sub-task view */
 
 import { type LinkTarget, type LinkValue, linkRef } from "@raayti/links";
 import { useTranslations } from "next-intl";

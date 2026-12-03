@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
@@ -39,12 +39,11 @@ import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetV
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
 import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-definition";
-import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
 import { BulkActions } from "./bulk-actions";
 import { buildProductColumns, productStatusTone, StockCell } from "./columns";
 import { useProductFilters } from "./filters";
-import { QuickEditSheet } from "./quick-edit/quick-edit-sheet";
+import { quickEditSheet } from "./quick-edit/quick-edit-sheet-definition";
 import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
 import { useProductsListShortcuts } from "./shortcuts";
 
@@ -367,28 +366,24 @@ export function ProductsList() {
     }, [tv, scope?.kind]);
 
     /**
-     * The product open in the quick edit sheet: a snapshot taken when it opens, so a refetch that
-     * moves or drops the row never yanks the form away mid-edit. The grid marks its row through
-     * `expandedRowId` (no sub-row renderer, so the row stays a row), and every way in (the row's
-     * quick action, the menu, `e` / `q`, the phone card) goes through {@link onToggleQuickEdit}.
+     * The quick edit sheet is the `?sheets=products.quick-edit~<id>` layer (Back closes it, a link opens
+     * it). The grid marks its row through `expandedRowId` (no sub-row renderer, so the row stays a row),
+     * and every way in (the row's quick action, the menu, `e` / `q`, the phone card) goes through
+     * {@link onToggleQuickEdit}: the same row again closes it.
      */
-    const [quickEdit, setQuickEdit] = useState<AdminProduct | null>(null);
-    const rowsRef = useRef<AdminProduct[]>(rows);
-    useEffect(() => {
-        rowsRef.current = rows;
-    });
+    const quickEdit = quickEditSheet.useSheet();
+    const quickEditId = quickEdit.params?.id ?? null;
+    const { open: openQuickEdit, close: closeQuickEdit } = quickEdit;
     const onToggleQuickEdit = useCallback(
-        (rowId: string) =>
-            setQuickEdit((current) =>
-                current !== null && String(current.id) === rowId
-                    ? null
-                    : (rowsRef.current.find((product) => String(product.id) === rowId) ?? null),
-            ),
-        [],
+        (rowId: string) => {
+            if (quickEditId !== null && String(quickEditId) === rowId) closeQuickEdit();
+            else openQuickEdit({ id: Number(rowId) });
+        },
+        [quickEditId, openQuickEdit, closeQuickEdit],
     );
     const onQuickEditRowChange = useCallback(
-        (rowId: string | undefined) => (rowId === undefined ? setQuickEdit(null) : onToggleQuickEdit(rowId)),
-        [onToggleQuickEdit],
+        (rowId: string | undefined) => (rowId === undefined ? closeQuickEdit() : onToggleQuickEdit(rowId)),
+        [onToggleQuickEdit, closeQuickEdit],
     );
     const onOpenDetail = useCallback(
         (row: AdminProduct) => router.push(routes.products.detail.generate({ id: row.id }) as never),
@@ -399,9 +394,9 @@ export function ProductsList() {
     const [removing, setRemoving] = useState<RemoveProductTarget | null>(null);
 
     /** A taxonomy chip click opens the editable detail as a stacked `?sheets=taxonomy.detail~<kind>:<id>` layer. */
-    const { openRoot: openTaxonomyRoot } = taxonomyDetailSheet.useSheet();
+    const { open: openTaxonomyRoot } = taxonomyDetailSheet.useSheet();
     const onOpenTaxonomy = useCallback(
-        (kind: TaxonomyKind, term: TaxonomyRef) => openTaxonomyRoot(taxonomyTargetToEntity({ kind, id: term.id })),
+        (kind: TaxonomyKind, term: TaxonomyRef) => openTaxonomyRoot({ kind, id: term.id }),
         [openTaxonomyRoot],
     );
     /** A term picked in a list cell's hover card narrows the grid to it (the toolbar facet shows it). */
@@ -735,7 +730,7 @@ export function ProductsList() {
                 viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
                 rowShortcuts={rowShortcuts}
-                expandedRowId={quickEdit === null ? undefined : String(quickEdit.id)}
+                expandedRowId={quickEditId === null ? undefined : String(quickEditId)}
                 onExpandedRowIdChange={onQuickEditRowChange}
                 renderCard={renderCard}
                 toolbar={
@@ -833,9 +828,7 @@ export function ProductsList() {
                 tone="danger"
                 onConfirm={trashSelected}
             />
-            <OverlayTarget target={quickEdit} identity={(product) => product.id}>
-                {(product, { open }) => <QuickEditSheet open={open} product={product} onClose={() => setQuickEdit(null)} />}
-            </OverlayTarget>
+            <quickEditSheet.Host />
             <OverlayTarget target={removing}>
                 {(target, { open }) => (
                     <RemoveProductDialog

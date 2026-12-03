@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsAdapter } from "nuqs/adapters/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +39,7 @@ vi.mock("#/lib/queries/api-client", () => ({
     },
     apiMutate: (...args: unknown[]) => apiMutate(...args),
 }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
 vi.mock("#/lib/i18n/navigation", () => ({
     Link: ({ children, href, prefetch: _prefetch, ...props }: { children: ReactNode; href: string; prefetch?: boolean }) => (
         <a href={href} {...props}>
@@ -47,7 +49,14 @@ vi.mock("#/lib/i18n/navigation", () => ({
     useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
-const { QuickEditSheet } = await import("./quick-edit-sheet");
+/** The row the sheet loads by id (`useProductRow`): whatever the test rendered. */
+let currentRow: AdminProduct | null = null;
+vi.mock("#/lib/products/queries", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("#/lib/products/queries")>()),
+    useProductRow: () => ({ data: currentRow, isError: false }),
+}));
+
+const { quickEditSheet } = await import("./quick-edit-sheet-definition");
 
 function product(overrides: Partial<AdminProduct> = {}): AdminProduct {
     return {
@@ -89,12 +98,12 @@ function product(overrides: Partial<AdminProduct> = {}): AdminProduct {
 
 let container: HTMLDivElement;
 let root: Root;
-let onClose: ReturnType<typeof vi.fn<() => void>>;
+/** The sheet is the `?sheets=products.quick-edit~<id>` layer: closing it removes the layer from the URL. */
+const closed = () => !window.location.search.includes("products.quick-edit");
 
 beforeEach(() => {
     apiMutate.mockReset();
     apiMutate.mockResolvedValue({ data: {} });
-    onClose = vi.fn<() => void>();
     window.matchMedia = ((query: string) => ({
         matches: query.includes("min-width"),
         media: query,
@@ -121,17 +130,26 @@ async function settle() {
     }
 }
 
+/** Opens the sheet from its URL, with the row already in the cache (as when the list is on screen). */
 async function render(row: AdminProduct) {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY }, mutations: { retry: false } },
+    });
+    currentRow = row;
+    window.history.replaceState(null, "", `/products?sheets=products.quick-edit~${row.id}`);
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
                 <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <QuickEditSheet open product={row} onClose={onClose} />
+                    <NuqsAdapter>
+                        <quickEditSheet.Host />
+                    </NuqsAdapter>
                 </NextIntlClientProvider>
             </QueryClientProvider>,
         );
     });
+    /** The content chunk loads lazily (with the cold-load spinner's minimum time). */
+    for (let attempt = 0; attempt < 60 && document.getElementById("qe-name") === null; attempt += 1) await settle();
     await settle();
 }
 
@@ -197,7 +215,7 @@ describe("products quick edit sheet", () => {
             translations: [{ locale: "fa", name: "کنسول اسلیم", slug: "ps5-slim", short_description: "کوتاه" }],
         });
         expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "success" } }));
-        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(closed()).toBe(true);
     });
 
     it("saves organisation edits made through the taxonomy fields with the same payload keys", async () => {
@@ -240,7 +258,7 @@ describe("products quick edit sheet", () => {
         await pressKey("s", { ctrlKey: true });
         expect(patches()).toHaveLength(0);
         expect(sheet().textContent).toContain("قیمت حراج باید کمتر از قیمت اصلی باشد");
-        expect(onClose).not.toHaveBeenCalled();
+        expect(closed()).toBe(false);
     });
 
     it("stays open with the API's reason when the save fails", async () => {
@@ -251,7 +269,7 @@ describe("products quick edit sheet", () => {
         await type(input("qe-sku"), "DK-1");
         await pressKey("s", { metaKey: true });
 
-        expect(onClose).not.toHaveBeenCalled();
+        expect(closed()).toBe(false);
         expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "error" } }));
         expect(sheet().textContent).toContain("این SKU تکراری است");
         expect(button("ذخیره")?.disabled).toBe(false);
@@ -294,13 +312,13 @@ describe("products quick edit sheet", () => {
         await type(input("qe-name"), "نام تازه");
         await pressKey("Escape");
         expect(document.body.textContent).toContain("تغییرات ذخیره نشده‌اند");
-        expect(onClose).not.toHaveBeenCalled();
+        expect(closed()).toBe(false);
         await act(async () => button("ماندن")?.click());
         await settle();
 
         await act(async () => button("انصراف")?.click());
         await settle();
-        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(closed()).toBe(true);
         expect(patches()).toHaveLength(0);
     });
 });
