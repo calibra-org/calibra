@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { ArrowEnd, ReceiptText } from "#/icons";
+import { ArrowEnd } from "#/icons";
 import { formatDate, formatMoney, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useRecentOrders } from "#/lib/queries/dashboard";
@@ -45,10 +45,7 @@ export function RecentOrdersCard({ now }: { now: Date }) {
             {orders.isError ? (
                 <WidgetError onRetry={() => void orders.refetch()} className="h-[236px]" />
             ) : !orders.isPending && rows.length === 0 ? (
-                <WidgetEmpty
-                    className="h-[236px]"
-                    icon={<ReceiptText className="size-5 text-muted-foreground" aria-hidden="true" />}
-                >
+                <WidgetEmpty className="h-[236px]" illustration="orders">
                     {t("empty")}
                 </WidgetEmpty>
             ) : (

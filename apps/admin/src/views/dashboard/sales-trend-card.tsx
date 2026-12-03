@@ -126,7 +126,9 @@ function SalesBody({
     if (empty) {
         return (
             <div style={frame} className="flex items-center justify-center rounded-md bg-inset">
-                <WidgetEmpty>{emptyLabel}</WidgetEmpty>
+                <WidgetEmpty illustration="analytics" intent="no-results">
+                    {emptyLabel}
+                </WidgetEmpty>
             </div>
         );
     }

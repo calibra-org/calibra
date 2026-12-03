@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { workbenchRowOpen } from "./workbench-list-parts";
 
+/** The parts module renders the shared empty state, whose link action needs a Next router this suite lacks. */
+vi.mock("#/lib/i18n/navigation", () => ({ Link: () => null }));
+
 function table() {
     const tbody = document.createElement("tbody");
     tbody.innerHTML = `

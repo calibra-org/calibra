@@ -273,6 +273,11 @@ export function MediaView({ openId }: MediaViewProps) {
     }, [rows, total]);
 
     const isFiltering = debouncedSearch.length > 0 || type !== "all" || month.length > 0;
+    const clearFilters = () => {
+        setSearch("");
+        setType("all");
+        setMonth("");
+    };
 
     const gridOrList =
         view === "grid" ? (
@@ -286,6 +291,8 @@ export function MediaView({ openId }: MediaViewProps) {
                 isFiltering={isFiltering}
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
+                onUpload={() => setUploadOpen(true)}
+                onClearFilters={clearFilters}
                 onTileOpen={handleOpen}
                 onTileToggle={handleToggleSelect}
                 onLoadMore={handleLoadMore}
@@ -301,6 +308,8 @@ export function MediaView({ openId }: MediaViewProps) {
                 isFiltering={isFiltering}
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
+                onUpload={() => setUploadOpen(true)}
+                onClearFilters={clearFilters}
                 onRowOpen={handleOpen}
                 onRowToggle={handleToggleSelect}
                 onToggleAll={handleToggleAll}

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
+import { type EmptyIllustrationName, type EmptyIntent, EmptyState } from "#/components/empty-state";
 import { Button } from "#/components/ui/button";
 import { CardRoot } from "#/components/ui/card";
 import { cn } from "#/lib/utils";
@@ -60,8 +61,29 @@ export function WidgetError({ onRetry, className }: { onRetry: () => void; class
     );
 }
 
-/** A quiet empty message centred in the widget's frame (spec §6.6: no dashed border, no tinted disc). */
-export function WidgetEmpty({ icon, children, className }: { icon?: ReactNode; children: ReactNode; className?: string }) {
+/**
+ * An empty widget, centred in its frame (spec §6.6). With an `illustration` it is the shared
+ * card-size empty state (`no-results` when a date range hides everything); a frame too short for
+ * a drawing keeps the one quiet line.
+ */
+export function WidgetEmpty({
+    icon,
+    illustration,
+    intent,
+    children,
+    className,
+}: {
+    icon?: ReactNode;
+    illustration?: EmptyIllustrationName;
+    intent?: EmptyIntent;
+    children: ReactNode;
+    className?: string;
+}) {
+    if (illustration !== undefined) {
+        return (
+            <EmptyState illustration={illustration} intent={intent} description={children} className={cn("py-0", className)} />
+        );
+    }
     return (
         <div
             className={cn(

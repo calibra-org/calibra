@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader } from "#/components/PageHeader";
 import { SettingRow } from "#/components/record/setting-row";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -102,7 +103,16 @@ export function CollectionsView() {
                     onReorder: (ids) => order.reorder(ids as number[]),
                     disabled: order.isSaving,
                 }}
-                emptyState={collections.isPending ? t("loading") : t("empty")}
+                isLoading={collections.isPending}
+                emptyState={
+                    <EmptyState
+                        size="page"
+                        illustration="categories"
+                        title={t("empty")}
+                        description={t("emptyDescription")}
+                        action={{ label: t("add"), href: "/marketing/collections/new" }}
+                    />
+                }
                 columns={[
                     {
                         id: "title",

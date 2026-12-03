@@ -1,17 +1,16 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
-import { EmptyState } from "#/components/ui/empty-state";
 import { formatNumber } from "#/lib/format";
 import type { AdminMedia } from "#/lib/types";
 
+import { MediaEmpty, type MediaEmptyActions } from "./media-empty";
 import { MediaTile } from "./media-tile";
 
-interface MediaGridProps {
+interface MediaGridProps extends MediaEmptyActions {
     rows: readonly AdminMedia[];
     selectedIds: ReadonlySet<number>;
     activeId: number | null;
@@ -44,20 +43,13 @@ export function MediaGrid({
     onTileOpen,
     onTileToggle,
     onLoadMore,
+    onUpload,
+    onClearFilters,
 }: MediaGridProps) {
     const t = useTranslations("Media");
-    const tEmpty = useTranslations("Media.emptyList");
 
     if (rows.length === 0 && !isLoading) {
-        const key = isFiltering ? "noResults" : "empty";
-        return (
-            <EmptyState
-                icon={Search}
-                title={tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}
-                description={tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
-                className="min-h-60"
-            />
-        );
+        return <MediaEmpty isFiltering={isFiltering} onUpload={onUpload} onClearFilters={onClearFilters} />;
     }
 
     return (

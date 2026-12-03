@@ -4,6 +4,7 @@ import { useLazyModule } from "@raayti/panel-kit/lazy-module";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 
@@ -65,8 +66,8 @@ export function ReportSeriesChart({
         if (isError) return <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />;
         if (!hasData) {
             return (
-                <div className="grid place-items-center text-muted-foreground text-ui" style={{ height }}>
-                    {t("empty")}
+                <div className="grid place-items-center" style={{ height }}>
+                    <EmptyState illustration="analytics" intent="no-results" description={t("empty")} className="py-0" />
                 </div>
             );
         }

@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -156,7 +157,14 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                     rows={data}
                     getRowKey={(row) => row.id}
                     onRowOpen={(row) => setEditing(row)}
-                    emptyState={t("empty")}
+                    emptyState={
+                        <EmptyState
+                            illustration="receipt"
+                            title={t("empty")}
+                            description={t("emptyDescription")}
+                            action={{ label: t("add"), onClick: () => setEditing("new") }}
+                        />
+                    }
                 />
             )}
 

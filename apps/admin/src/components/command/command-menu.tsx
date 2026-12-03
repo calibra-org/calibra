@@ -3,6 +3,7 @@
 import { rank } from "@raayti/shared/fuzzy";
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { EmptyIllustration } from "#/components/empty-state/illustrations";
 import {
     CommandPalette,
     type CommandPaletteGroup,
@@ -242,7 +243,11 @@ const PageView = memo(function PageView({
             groups={groups}
             empty={
                 q.length > 0
-                    ? { title: t("empty.title", { query: q }), description: t("empty.hint") }
+                    ? {
+                          title: t("empty.title", { query: q }),
+                          description: t("empty.hint"),
+                          art: <EmptyIllustration name="search" accent={false} className="mb-2 h-auto w-28" />,
+                      }
                     : { title: t("empty.idle") }
             }
             error={rows.error ? { title: t("error"), retry: t("retry"), onRetry: () => rows.retry?.() } : null}

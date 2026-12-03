@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { Kbd } from "#/components/ui/kbd";
@@ -179,6 +180,7 @@ export function ActivityFeed({
     emptyText,
 }: ActivityFeedProps) {
     const t = useTranslations("RecordPage.activity");
+    const tShared = useTranslations("EmptyState");
     const locale = useLocale() as Locale;
     const [filter, setFilter] = useState(filters?.[0]?.value);
     const [expanded, setExpanded] = useState(false);
@@ -220,7 +222,16 @@ export function ActivityFeed({
                     ))}
                 </div>
             ) : visible.length === 0 ? (
-                <p className="text-muted-foreground text-ui">{emptyText ?? t("empty")}</p>
+                items.length > 0 && filters !== undefined && filter !== filters[0]?.value ? (
+                    <EmptyState
+                        intent="no-results"
+                        illustration="activity"
+                        title={t("emptyFiltered")}
+                        action={{ label: tShared("showAll"), onClick: () => setFilter(filters[0]?.value) }}
+                    />
+                ) : (
+                    <EmptyState illustration="activity" title={emptyText ?? t("empty")} />
+                )
             ) : (
                 <ol className="flex flex-col gap-4">
                     {limitedDays.map((day) => (

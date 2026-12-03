@@ -2,7 +2,7 @@
 
 import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
 import { directionFor, type Locale } from "@raayti/shared/i18n";
-import { ChevronsDownUp, ChevronsUpDown, LayoutList, ListTree, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, LayoutList, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -455,7 +455,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         )}
                     >
                         {filteredFlatRows.length === 0 ? (
-                            <EmptyTreeState hasSearch={search.length > 0} />
+                            <EmptyTreeState hasSearch={search.length > 0} onClear={() => setSearch("")} />
                         ) : (
                             <CategoryTree
                                 flatRowsForDrag={filteredFlatRows}
@@ -650,15 +650,20 @@ function DeleteBulkDialog({ count, open, pending, locale, onCancel, onConfirm }:
 
 interface EmptyTreeStateProps {
     hasSearch: boolean;
+    onClear: () => void;
 }
 
 /** One-line empty state (spec §6.6) — no CTA: the header's "Add category" is the action. */
-function EmptyTreeState({ hasSearch }: EmptyTreeStateProps) {
+function EmptyTreeState({ hasSearch, onClear }: EmptyTreeStateProps) {
+    const tShared = useTranslations("EmptyState");
     const t = useTranslations("Categories.emptyTree");
     const copy = hasSearch ? "noResults" : "empty";
     return (
         <EmptyState
-            icon={hasSearch ? Search : ListTree}
+            size="page"
+            intent={hasSearch ? "no-results" : "first-use"}
+            illustration="categories"
+            action={hasSearch ? { label: tShared("clearSearch"), onClick: onClear } : undefined}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
             className="h-full min-h-60"

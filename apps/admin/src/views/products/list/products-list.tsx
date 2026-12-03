@@ -26,9 +26,8 @@ import {
 } from "#/components/ui/data-grid";
 import { DataGridCellImage, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
-import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { toast } from "#/components/ui/toast";
-import { ChevronDown, Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
+import { ChevronDown, Download, FilePen, Plus, Star, Upload } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -262,6 +261,20 @@ export function ProductsList() {
 
     const rows = data?.data ?? [];
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
+
+    /** The trash tab with nothing else narrowing it: an empty one is good news, not "no results". */
+    const trashOnly =
+        tv.only_trashed &&
+        tv.q.length === 0 &&
+        tv.query.filter.length === 0 &&
+        tv.stock_status.length === 0 &&
+        tv.stock_level.length === 0 &&
+        tv.category.length === 0 &&
+        tv.brand.length === 0 &&
+        tv.tag.length === 0 &&
+        !tv.favorites &&
+        !tv.on_sale &&
+        !tv.has_image;
 
     const hasActiveFilters = useMemo(
         () =>
@@ -509,9 +522,6 @@ export function ProductsList() {
     const headerSubtitle =
         data === undefined ? t("loadingTotal") : t("totalProducts", { count: formatNumber(meta.total, locale) });
 
-    const hasNoFiltersOrSearch = !hasActiveFilters && !onlyTrashed;
-    const showOnboardingHint = hasNoFiltersOrSearch && !isPending && !isError && rows.length === 0;
-
     return (
         <FillPage className="gap-3">
             <PageHeader
@@ -567,17 +577,6 @@ export function ProductsList() {
                 />
             </div>
 
-            {showOnboardingHint && (
-                <OnboardingHint
-                    id="products.list.empty"
-                    icon={PackagePlus}
-                    title={t("emptyHint.title")}
-                    description={t("emptyHint.description")}
-                    cta={{ label: t("emptyHint.cta"), onClick: () => router.push("/products/new" as never) }}
-                    variant="card"
-                />
-            )}
-
             <DataTable<AdminProduct>
                 caption={t("title")}
                 data={rows}
@@ -602,18 +601,25 @@ export function ProductsList() {
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
-                hasActiveFilters={hasActiveFilters}
+                hasActiveFilters={hasActiveFilters && !trashOnly}
                 onClearFilters={clearAllFilters}
-                activeFilterChips={buildFilterChips({
-                    q: tv.q,
-                    onQChange: tv.setQ,
-                    facets,
-                    facetValues,
-                    onFacetValuesChange: setFacetValues,
-                    toggles,
-                    toggleValues,
-                    onToggleChange: setToggleValue,
-                })}
+                emptyIllustration="products"
+                emptyAllClear={trashOnly}
+                emptyAction={onlyTrashed ? undefined : { label: t("emptyCta"), href: "/products/new" }}
+                emptySecondaryAction={onlyTrashed ? undefined : { label: t("emptyImport"), href: "/products/import" }}
+                activeFilterChips={[
+                    ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
+                    ...buildFilterChips({
+                        q: tv.q,
+                        onQChange: tv.setQ,
+                        facets,
+                        facetValues,
+                        onFacetValuesChange: setFacetValues,
+                        toggles,
+                        toggleValues,
+                        onToggleChange: setToggleValue,
+                    }),
+                ]}
                 viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
                 rowShortcuts={rowShortcuts}
@@ -672,7 +678,9 @@ export function ProductsList() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty"), description: t("emptyDescription") },
+                    empty: onlyTrashed
+                        ? { title: t("trashEmpty"), description: t("trashEmptyDescription") }
+                        : { title: t("empty"), description: t("emptyDescription") },
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),

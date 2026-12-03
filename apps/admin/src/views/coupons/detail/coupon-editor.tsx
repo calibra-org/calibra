@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
+import { EmptyState } from "#/components/empty-state";
 import { CopyButton } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
@@ -1133,7 +1134,11 @@ function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
             {isPending ? (
                 <p className="text-muted-foreground text-ui">…</p>
             ) : rows.length === 0 ? (
-                <p className="text-muted-foreground text-ui">{t("redemptions.empty")}</p>
+                <EmptyState
+                    illustration="coupons"
+                    title={t("redemptions.empty")}
+                    description={t("redemptions.emptyDescription")}
+                />
             ) : (
                 <ul className="flex flex-col divide-y divide-border-subtle">
                     {rows.map((row) => (

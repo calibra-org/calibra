@@ -11,6 +11,7 @@ import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import {
+    buildFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
@@ -149,6 +150,21 @@ export function ReviewsList() {
             status !== "any",
         [q, facetValues.rating, facetValues.product, verifiedActive, status],
     );
+
+    /**
+     * A moderation tab that is empty with nothing else narrowing it is good news (nothing waiting,
+     * no spam, an empty trash): the grid shows an all-clear state instead of "no results".
+     */
+    const clearQueue =
+        status !== "any" &&
+        status !== "approved" &&
+        hasActiveFilters &&
+        q.length === 0 &&
+        !verifiedActive &&
+        (facetValues.rating?.length ?? 0) === 0 &&
+        (facetValues.product?.length ?? 0) === 0
+            ? status
+            : undefined;
 
     /** Clear every toolbar filter AND the status tab (back to "All") — search is local state, the
      *  rest is a single `clearFilters` (drops the status `filter[]` entry too). */
@@ -494,8 +510,23 @@ export function ReviewsList() {
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
-                hasActiveFilters={hasActiveFilters}
+                hasActiveFilters={hasActiveFilters && clearQueue === undefined}
                 onClearFilters={clearAllFilters}
+                emptyIllustration="reviews"
+                emptyAllClear={clearQueue !== undefined}
+                activeFilterChips={[
+                    ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
+                    ...buildFilterChips({
+                        q,
+                        onQChange: setQ,
+                        facets,
+                        facetValues,
+                        onFacetValuesChange: setFacetValues,
+                        toggles,
+                        toggleValues,
+                        onToggleChange: setToggleValue,
+                    }),
+                ]}
                 expandedRowId={openReview === null ? undefined : String(openReview.id)}
                 onExpandedRowIdChange={onOpenRowChange}
                 onRowOpen={openDetail}
@@ -563,7 +594,13 @@ export function ReviewsList() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty"), description: t("emptyDescription") },
+                    empty:
+                        clearQueue === undefined
+                            ? { title: t("empty"), description: t("emptyDescription") }
+                            : {
+                                  title: t(`emptyQueue.${clearQueue}.title`),
+                                  description: t(`emptyQueue.${clearQueue}.description`),
+                              },
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),

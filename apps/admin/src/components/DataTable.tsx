@@ -15,6 +15,7 @@ import {
     SortableStackedRows,
     SortableTableBody,
 } from "#/components/ui/sortable-table";
+import { Spinner } from "#/components/ui/spinner";
 import { cn } from "#/lib/utils";
 
 interface Column<T> {
@@ -58,7 +59,14 @@ interface DataTableProps<T> {
     rows: T[];
     /** Stable row key — falls back to the array index if `getRowKey` isn't supplied. */
     getRowKey?: (row: T, index: number) => string | number;
+    /**
+     * What a settled empty table shows: an `<EmptyState size="page">` from `#/components/empty-state`
+     * whose intent comes from `pickEmptyIntent` (filters → no results, good news → all clear, else
+     * first use). It sits in the table card, which stops filling the page while it is empty.
+     */
     emptyState: ReactNode;
+    /** The first load is still in flight: the card shows a spinner, never the empty state mid-flight. */
+    isLoading?: boolean;
     /** Below `sm`, render each row as a stacked card (label / value pairs + action row) instead of a scrolling table. */
     stackOnMobile?: boolean;
     /**
@@ -134,6 +142,7 @@ export function DataTable<T>({
     rows,
     getRowKey,
     emptyState,
+    isLoading = false,
     stackOnMobile = false,
     sortable,
     isRefetching = false,
@@ -159,10 +168,20 @@ export function DataTable<T>({
     });
 
     return (
-        <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
+        <div
+            ref={ref}
+            data-slot="data-table-frame"
+            className={cn("flex flex-col", fillFrameClass, rows.length === 0 && !isRefetching && "fill-page:flex-none")}
+        >
             {rows.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
-                    {emptyState}
+                <div className="flex items-center justify-center rounded-lg border border-border bg-card">
+                    {isLoading ? (
+                        <div className="grid min-h-80 place-items-center" aria-busy="true">
+                            <Spinner className="text-faint" />
+                        </div>
+                    ) : (
+                        emptyState
+                    )}
                 </div>
             ) : (
                 <DataTableRows

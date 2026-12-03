@@ -404,6 +404,8 @@ export function CouponsListClient() {
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
+                emptyIllustration="coupons"
+                emptyAction={{ label: t("emptyCta"), href: "/coupons/new" }}
                 onRowOpen={onOpenDetail}
                 bulkActions={({ selectedIds, clearSelection }) => (
                     <CouponBulkActions
@@ -439,7 +441,7 @@ export function CouponsListClient() {
                     />
                 }
                 labels={{
-                    empty: { title: t("empty") },
+                    empty: { title: t("empty"), description: t("emptyDescription") },
                     filtered: { title: t("emptyFiltered"), description: t("emptyFilteredHint") },
                     clearFiltersLabel: t("toolbar.clearAll"),
                     errorTitle: t("errorTitle"),
