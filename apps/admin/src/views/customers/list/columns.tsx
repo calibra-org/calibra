@@ -32,6 +32,7 @@ import { ArrowUpRight, MoreHorizontal, ReceiptText, ShieldCheck, ShieldOff, User
 import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-display";
 import { formatCountry, formatMoney } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { listHref, scopeFilter } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
 import { localDigits } from "#/views/orders/shared/address-parts";
 
@@ -288,7 +289,11 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                 />
                                 <DropdownMenuItem
                                     render={(props) => (
-                                        <Link prefetch={false} {...props} href={`/orders?customer_id=${c.id}` as never}>
+                                        <Link
+                                            prefetch={false}
+                                            {...props}
+                                            href={listHref("/orders", { filter: [scopeFilter("customer_id", c.id)] }) as never}
+                                        >
                                             <ReceiptText className="me-2 size-4" aria-hidden="true" />
                                             {t("rowActions.viewOrders")}
                                         </Link>

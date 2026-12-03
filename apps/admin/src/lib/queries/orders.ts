@@ -10,7 +10,7 @@ import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { tableViewQueryToSdkQuery } from "#/lib/table-view/to-sdk-query";
-import type { TableViewQuery } from "#/lib/table-view/types";
+import type { TableViewFilter, TableViewQuery } from "#/lib/table-view/types";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
@@ -166,9 +166,19 @@ export const orderCountsQuery = {
  * an aggressive interval (15 s) so a status flip in another tab is visible without a manual
  * refresh; the API caches for 10 s so the load is bounded regardless of how many admins are open.
  */
-export function useOrderCounts() {
+export function useOrderCounts(filter: readonly TableViewFilter[] = []) {
+    /**
+     * The list's filters minus the status tab (the buckets are the statuses): a list scoped to one
+     * customer or coupon counts its own orders. With no filter it is the sidebar's shared entry.
+     */
+    const scoped = filter.filter((f) => f.field !== "status");
+    const sdkQuery = tableViewQueryToSdkQuery({ page: 1, limit: 20, filter: scoped, filterOr: [], sort: [] });
+    const unfiltered = scoped.length === 0;
     return useQuery<OrderCountsEnvelope, Error, OrderCountsMap>({
-        ...orderCountsQuery,
+        queryKey: unfiltered ? orderCountsQuery.queryKey : [...orderCountsQuery.queryKey, sdkQuery],
+        queryFn: unfiltered
+            ? orderCountsQuery.queryFn
+            : () => apiGet<OrderCountsEnvelope>("orders/counts", { locale: "fa", query: sdkQuery }),
         select: (payload) => payload.data,
         refetchInterval: 15_000,
         staleTime: 10_000,

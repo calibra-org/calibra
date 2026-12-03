@@ -50,6 +50,7 @@ import {
     useDeleteCoupon,
     useUpdateCoupon,
 } from "#/lib/queries/coupons";
+import { listHref, scopeFilter } from "#/lib/table-view";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
@@ -1119,7 +1120,9 @@ function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
             action={
                 total > 0 ? (
                     <Button asChild variant="ghost" size="sm">
-                        <Link href={`/orders?coupon=${encodeURIComponent(coupon.code)}` as never}>{t("redemptions.all")}</Link>
+                        <Link href={listHref("/orders", { filter: [scopeFilter("coupon_id", coupon.id)] }) as never}>
+                            {t("redemptions.all")}
+                        </Link>
                     </Button>
                 ) : undefined
             }

@@ -19,6 +19,16 @@ export {
     useFacetValuesFromQuery,
     useSetFacetValue,
 } from "./facet-adapter";
+export { type LegacyParamSpec, legacyId, translateLegacyListParams, useLegacyListParams } from "./legacy-params";
+export {
+    type ListHrefExtra,
+    type ListHrefInput,
+    type ListRoute,
+    listHref,
+    scopeFilter,
+    scopeIdFrom,
+    withoutScope,
+} from "./list-href";
 export { defaultSortFor, effectiveSort, type ListSortKey, sortToWire, useListSort } from "./default-sorts";
 export { mergeTableViewSearch, TABLE_VIEW_WIRE_KEYS } from "./merge-search";
 export {

@@ -12,6 +12,7 @@ import { Layers, Package, Users } from "#/icons";
 import type { AdminProductDetailView } from "#/lib/adapters/product-detail";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { useProductPerformance } from "#/lib/queries/product-stock";
+import { listHref, scopeFilter } from "#/lib/table-view";
 
 import { isSaleLive, saleSchedule, stockAttention, versionPriceRange, versionsStockSummary } from "../product-facts";
 import type { ProductDetailFormValues } from "../schema";
@@ -94,7 +95,7 @@ export function ProductStatsStrip({
                 ? t("noRating")
                 : `★ ${formatNumber(Math.round(product.ratingAverage * 100) / 100, locale)}`,
         context: t("reviews", { count: product.reviewCount }),
-        href: `/products/reviews?product=${product.id}`,
+        href: listHref("/products/reviews", { filter: [scopeFilter("product_id", product.id)] }),
     };
 
     const salesStat: RecordStat = performance.isError

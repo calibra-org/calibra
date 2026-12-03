@@ -34,6 +34,7 @@ import {
 } from "#/lib/pages/page-helpers";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminPage, isPageId, usePage, usePageReferences, useUpdatePage } from "#/lib/queries/pages";
+import { listHref } from "#/lib/table-view";
 import { DeletePageDialog, TrashPageDialog } from "#/views/pages/shared/page-dialogs";
 import { PageReferenceList } from "#/views/pages/shared/page-references";
 import { PageStatus } from "#/views/pages/shared/page-status";
@@ -341,7 +342,9 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             onOpenChange={(next) => !next && setDeleteOpen(null)}
                             onDelete={async () => {
                                 await actions.deletePage(row.id);
-                                await record.guard.leave(() => router.push("/pages?status=trash" as never));
+                                await record.guard.leave(() =>
+                                    router.push(listHref("/pages", { extras: { status: "trash" } }) as never),
+                                );
                             }}
                         />
                     )}

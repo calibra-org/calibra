@@ -14,6 +14,7 @@ import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-di
 import { formatAxisTick, formatMonthYear, formatNumber, moneyUnit } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrderCustomerStats } from "#/lib/queries/orders";
+import { listHref, scopeFilter } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
 
 /** «۱۲٫۵ میلیون تومان»: a lifetime total, compact. */
@@ -122,7 +123,7 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
 
             {order.customerId !== null && ordersCount > 1 && (
                 <Link
-                    href={`/orders?customer_id=${order.customerId}` as never}
+                    href={listHref("/orders", { filter: [scopeFilter("customer_id", order.customerId)] }) as never}
                     className="self-start text-link text-ui hover:underline"
                 >
                     {t("otherOrders")}

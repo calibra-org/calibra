@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { DateFilterChip } from "#/components/ui/date-picker/filter-chip";
 import type { DateFilterValue } from "#/components/ui/date-picker/types";
@@ -13,6 +12,7 @@ import { cn } from "#/lib/utils";
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
 import { DataTableFilterPanel, type FilterPanelLabels } from "./data-table-filter-panel";
+import type { FilterChip } from "./empty-filters";
 import type { DateFacetDef, FacetedFilterDef, ToggleFilterDef } from "./types";
 
 interface DataTableToolbarProps {
@@ -53,6 +53,14 @@ interface DataTableToolbarProps {
      * its own schedule rather than all five list pages changing at once.
      */
     filterPanel?: FilterPanelLabels;
+    /**
+     * The active filters as removable chips, shown in a row under the toolbar with «پاک کردن همه» at
+     * its end — the same array the grid's `activeFilterChips` gets (`buildFilterChips`, plus a status
+     * tab chip), so the toolbar and the empty state always name the same filters. With chips given,
+     * the clear-all button moves from the toolbar row into the chip row. A record scope is not a chip:
+     * it has its own {@link ListScopeBar} above the tabs.
+     */
+    chips?: FilterChip[];
 }
 
 /**
@@ -82,8 +90,10 @@ export function DataTableToolbar({
     labels,
     searchDebounceMs = 250,
     filterPanel,
+    chips,
 }: DataTableToolbarProps) {
-    return (
+    const chipRow = chips !== undefined;
+    const row = (
         <div className="flex flex-wrap items-center gap-2">
             <SearchField
                 value={q}
@@ -150,7 +160,7 @@ export function DataTableToolbar({
                 );
             })}
 
-            {hasActiveFilters && (
+            {hasActiveFilters && !chipRow && (
                 <Button
                     variant="ghost"
                     size="sm"
@@ -172,36 +182,62 @@ export function DataTableToolbar({
             </div>
         </div>
     );
+    if (!chipRow) return row;
+    return (
+        <div className="flex flex-col gap-2">
+            {row}
+            <ActiveFilterChips chips={chips} onClearAll={onClearAll} clearAllLabel={labels.clearAll} />
+        </div>
+    );
 }
 
 /**
- * Renders one removable chip per selected facet value. Caller resolves option metadata
- * (label + tone) so the chip stays presentation-only.
+ * The active filters as a row of removable chips (spec §6.2: `h-6 rounded-md border
+ * border-border-strong bg-card text-meta` with a ×), and «پاک کردن همه» at its end once two or more
+ * are on. Renders nothing with no chips, so a list with no filters keeps a one-row toolbar. Labels
+ * come pre-resolved (`buildFilterChips`), so the chip stays presentation-only.
  */
 export function ActiveFilterChips({
     chips,
-    onRemove,
+    onClearAll,
+    clearAllLabel,
 }: {
-    chips: { key: string; value: string; label: ReactNode }[];
-    onRemove: (key: string, value: string) => void;
+    chips: readonly FilterChip[];
+    onClearAll?: () => void;
+    clearAllLabel?: string;
 }) {
     const t = useTranslations("DataGrid");
     if (chips.length === 0) return null;
     return (
-        <div className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("activeFilters")} data-slot="active-filter-chips">
             {chips.map((chip) => (
-                <Badge key={`${chip.key}:${chip.value}`} variant="secondary" className="gap-1 ps-2 pe-1">
-                    <span>{chip.label}</span>
+                <li
+                    key={chip.key}
+                    className="inline-flex h-6 max-w-72 items-center gap-1 rounded-md border border-border-strong bg-card ps-2 pe-0.5 text-foreground text-meta"
+                >
+                    <span className="min-w-0 truncate">{chip.label}</span>
                     <button
                         type="button"
-                        onClick={() => onRemove(chip.key, chip.value)}
-                        className="grid size-4 place-items-center rounded-full hover:bg-accent"
+                        onClick={chip.onRemove}
+                        className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={t("removeFilter")}
                     >
                         <X className="size-3" aria-hidden="true" />
                     </button>
-                </Badge>
+                </li>
             ))}
-        </div>
+            {onClearAll !== undefined && clearAllLabel !== undefined && chips.length > 1 ? (
+                <li>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onClearAll}
+                        className="h-6 px-2 text-meta text-muted-foreground hover:text-foreground"
+                    >
+                        {clearAllLabel}
+                    </Button>
+                </li>
+            ) : null}
+        </ul>
     );
 }

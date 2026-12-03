@@ -197,14 +197,21 @@ export type { AdminBrand, AdminCategory, AdminTag };
  * Per-status row counts powering the WP-style status tabs. Calls the dedicated counts endpoint
  * which returns `any | publish | draft | pending | private | trash` in one round-trip.
  */
-export function useProductCountsByStatus() {
+export function useProductCountsByStatus(scope: { category?: string; brand?: string; tag?: string } = {}) {
     const locale = useLocale() as Locale;
+    /** A list scoped to one category / brand / tag counts that term's products per tab (trash included). */
+    const query = {
+        category: scope.category || undefined,
+        brand: scope.brand || undefined,
+        tag: scope.tag || undefined,
+    };
     return useQuery({
-        queryKey: ["admin", "product-counts", { locale }],
+        queryKey: ["admin", "product-counts", { locale, ...query }],
         queryFn: async (): Promise<Partial<Record<"any" | "trash" | ProductStatus, number>>> => {
             try {
                 const envelope = await apiGet<{ data: Record<string, number> }>("products/counts", {
                     locale,
+                    query,
                 });
                 return envelope.data as Partial<Record<"any" | "trash" | ProductStatus, number>>;
             } catch {

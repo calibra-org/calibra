@@ -12,6 +12,8 @@ import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
 import { Ribbon, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import { listHref } from "#/lib/table-view";
 import type { AdminBrand, LocalizedString } from "#/lib/types";
 
 import { type InspectorVariant, inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
@@ -235,7 +237,11 @@ function InspectorForm({
 
                 {!isNew && (
                     <dl className="grid grid-cols-2 gap-3 rounded-md bg-inset p-3">
-                        <Stat label={t("stats.products")} value={formatNumber(draft.productCount, locale)} />
+                        <Stat
+                            label={t("stats.products")}
+                            value={formatNumber(draft.productCount, locale)}
+                            href={draft.productCount > 0 ? listHref("/products", { extras: { brand: draft.id } }) : undefined}
+                        />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
                     </dl>
                 )}
@@ -271,13 +277,23 @@ function LogoField({ value, onChange }: LogoFieldProps) {
 interface StatProps {
     label: string;
     value: string;
+    /** A list the figure opens (the term's products), so the count is a way in, not a dead end. */
+    href?: string;
 }
 
-function Stat({ label, value }: StatProps) {
+function Stat({ label, value, href }: StatProps) {
     return (
         <div className="flex flex-col gap-0.5">
             <dt className="text-meta text-muted-foreground">{label}</dt>
-            <dd className="font-medium text-foreground text-ui tabular-nums">{value}</dd>
+            <dd className="font-medium text-foreground text-ui tabular-nums">
+                {href === undefined ? (
+                    value
+                ) : (
+                    <Link href={href as never} prefetch={false} className="text-link underline-offset-4 hover:underline">
+                        {value}
+                    </Link>
+                )}
+            </dd>
         </div>
     );
 }

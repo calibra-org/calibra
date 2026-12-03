@@ -4,11 +4,12 @@ import { FillPage, OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { CustomerDisplayName } from "#/components/CustomerDisplayName";
+import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
+import { useCouponScopeRecord, useCustomerScopeRecord } from "#/components/list-scope/scope-records";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
@@ -26,21 +27,27 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { Keyboard, MoreHorizontal, Plus } from "#/icons";
+import { BadgePercent, Keyboard, MoreHorizontal, Plus, User } from "#/icons";
 import { orderCustomerIdentity } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { apiGet } from "#/lib/queries/api-client";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
 import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
+    type LegacyParamSpec,
+    legacyId,
+    scopeIdFrom,
     serializeDateFacetForUrl,
     type TableViewFilter,
+    useLegacyListParams,
     useListSort,
     useDateFacetValues,
     useFacetValuesFromQuery,
     useSetFacetValue,
     useTableView,
+    withoutScope,
 } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
 import { useMediaQuery } from "#/lib/use-media-query";
@@ -117,6 +124,25 @@ function toDayColumnFilter(filter: TableViewFilter): TableViewFilter {
     const day = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : value);
     return { ...filter, value: Array.isArray(filter.value) ? filter.value.map(day) : day(filter.value) } as TableViewFilter;
 }
+
+/**
+ * Old links and bookmarks keep opening the orders they meant: `?customer_id=7` (customer pages) and
+ * `?coupon=CODE` (the coupon page, which linked by code) become the grammar's scope once, on load.
+ */
+const LEGACY_PARAMS: LegacyParamSpec = {
+    customer_id: legacyId("customer_id"),
+    coupon: async (code) => {
+        const payload = await apiGet<{ data: { id: number; code: string }[] }>("coupons", {
+            locale: "fa",
+            query: { "filter[]": `code:eq:${code}`, limit: 1 },
+        }).catch(() => null);
+        const id = payload?.data[0]?.id;
+        return id === undefined ? null : { field: "coupon_id", op: "in", value: [id] };
+    },
+};
+
+/** The record scopes an orders list can be narrowed to; neither is ever a toolbar chip. */
+const SCOPE_FIELDS = new Set(["customer_id", "coupon_id"]);
 
 /** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
 const getOrderRowId = (row: AdminOrder) => String(row.id);
@@ -232,24 +258,21 @@ export function OrdersList() {
     /** The header's sort: the URL's, else the list's default (`default-sorts.json`, the API's own). */
     const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/orders");
 
-    const { data: counts } = useOrderCounts();
+    /** The tab counts follow the list's filters (the API ignores the status entry), so a scoped list counts its own orders. */
+    const { data: counts } = useOrderCounts(tv.query.filter);
 
     /**
-     * Read `?customer_id=` from the current URL so a `View this customer's orders` link from the
-     * customers detail page lands here pre-filtered. The current implementation pushes a
-     * `customer_id:eq:N` entry through `tv.setFilter` once on mount — the page builds its own
-     * cross-link rather than declaring `customer_id` as a top-level extra.
+     * One customer's orders (customer page, order page, customers list) or one coupon's orders (the
+     * coupon page): a `customer_id` / `coupon_id` filter naming one record is a scope, shown by the
+     * scope bar above the tabs and left with its «نمایش همه».
      */
-    const searchParams = useSearchParams();
-    const customerIdParam = searchParams?.get("customer_id");
-    const customerIdFilter = customerIdParam !== null && customerIdParam.length > 0 ? Number(customerIdParam) : undefined;
-    useEffect(() => {
-        if (customerIdFilter === undefined || !Number.isFinite(customerIdFilter)) return;
-        const existing = tv.query.filter.find((f) => f.field === "customer_id");
-        if (existing !== undefined && existing.value === customerIdFilter) return;
-        const others = tv.query.filter.filter((f) => f.field !== "customer_id");
-        tv.setFilter([...others, { field: "customer_id", op: "eq", value: customerIdFilter }]);
-    }, [customerIdFilter, tv.query.filter, tv.setFilter]);
+    useLegacyListParams(LEGACY_PARAMS);
+    const customerScopeId = scopeIdFrom(tv.query.filter, "customer_id");
+    const couponScopeId = scopeIdFrom(tv.query.filter, "coupon_id");
+    const customerScope = useCustomerScopeRecord(customerScopeId);
+    const couponScope = useCouponScopeRecord(couponScopeId);
+    const clearScope = useCallback((field: string) => tv.setFilter(withoutScope(tv.query.filter, field)), [tv]);
+    const scoped = customerScopeId !== null || couponScopeId !== null;
 
     const { data, isPending, isPlaceholderData, isError, refetch } = useOrdersList({
         query: tv.query,
@@ -400,15 +423,25 @@ export function OrdersList() {
         [tv],
     );
 
+    /** A record scope is not a filter: a customer with no orders is an empty list, not "nothing matched". */
     const hasActiveFilters = useMemo(
-        () => tv.q.length > 0 || tv.query.filter.length > 0 || tv.trashed || tv.created.length > 0 || tv.country.length > 0,
+        () =>
+            tv.q.length > 0 ||
+            tv.query.filter.some((f) => !SCOPE_FIELDS.has(f.field)) ||
+            tv.trashed ||
+            tv.created.length > 0 ||
+            tv.country.length > 0,
         [tv.q, tv.query.filter, tv.trashed, tv.created, tv.country],
     );
 
     const filterPanelLabels = useFilterPanelLabels();
 
+    /** Clears every filter and the tab in one write, keeping the record scope (the scope bar owns leaving it). */
     const clearAllFilters = useCallback(() => {
-        tv.resetFilters({ q: "", trashed: false, created: "", country: "" });
+        tv.patch({
+            query: { filter: tv.query.filter.filter((f) => SCOPE_FIELDS.has(f.field)), filterOr: [] },
+            extras: { q: "", trashed: false, created: "", country: "", delivery: "" },
+        });
     }, [tv]);
 
     /** Keyboard shortcuts living at the page level — DataTable owns j/k/x/e/Enter on focused rows. */
@@ -439,11 +472,46 @@ export function OrdersList() {
 
     const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
 
+    const filterChips = useMemo(
+        () => buildFilterChips({ q: tv.q, onQChange: tv.setQ, facets, facetValues, onFacetValuesChange: setFacetValues }),
+        [tv.q, tv.setQ, facets, facetValues, setFacetValues],
+    );
+    const scopeSummary = counts?.all === undefined ? undefined : t("totalOrders", { count: formatNumber(counts.all, locale) });
+    const customerHref = customerScopeId === null ? undefined : `/customers/${customerScopeId}`;
+    const couponHref = couponScopeId === null ? undefined : `/coupons/${couponScopeId}`;
+    const scopeTitle = ((): string => {
+        if (customerScopeId !== null) return t("scope.customer.title");
+        if (couponScopeId !== null) return t("scope.coupon.title");
+        return t("title");
+    })();
+    const scopeBack = ((): { href: string; label: string } | undefined => {
+        if (customerHref !== undefined) return { href: customerHref, label: t("scope.customer.back") };
+        if (couponHref !== undefined) return { href: couponHref, label: t("scope.coupon.back") };
+        return undefined;
+    })();
+    /** A scoped list with nothing in it at all: name the record and offer the next step. */
+    const scopedEmpty = scoped && !hasActiveFilters;
+    const emptyCopy = ((): { title: string; description: string } => {
+        if (scopedEmpty && customerScopeId !== null) {
+            return { title: t("scope.customer.emptyTitle"), description: t("scope.customer.emptyDescription") };
+        }
+        if (scopedEmpty) return { title: t("scope.coupon.emptyTitle"), description: t("scope.coupon.emptyDescription") };
+        return { title: t("empty"), description: t("emptyDescription") };
+    })();
+    const emptyAction = ((): { label: string; href?: string; onClick?: () => void } => {
+        if (scopedEmpty && customerScopeId !== null) {
+            return { label: t("scope.customer.newOrder"), href: `/orders/new?customer=${customerScopeId}` };
+        }
+        if (scopedEmpty) return { label: t("scope.showAll"), onClick: () => clearScope("coupon_id") };
+        return { label: t("emptyCta"), href: "/orders/new" };
+    })();
+
     return (
         <FillPage className="gap-3">
             <PageHeader
-                title={t("title")}
+                title={scopeTitle}
                 subtitle={headerSubtitle}
+                back={scopeBack}
                 overflow={
                     <DropdownMenu>
                         <DropdownMenuTrigger
@@ -492,6 +560,31 @@ export function OrdersList() {
                 }
             />
 
+            {customerScopeId === null ? null : (
+                <ListScopeBar
+                    label={t("scope.customer.kind")}
+                    name={customerScope?.name}
+                    href={customerHref}
+                    hrefLabel={customerScope === undefined ? undefined : t("scope.customer.open", { name: customerScope.name })}
+                    media={<ScopeMedia icon={<User />} />}
+                    summary={scopeSummary}
+                    clearLabel={t("scope.showAll")}
+                    onClear={() => clearScope("customer_id")}
+                />
+            )}
+            {couponScopeId === null ? null : (
+                <ListScopeBar
+                    label={t("scope.coupon.kind")}
+                    name={couponScope === undefined ? undefined : <bdi dir="ltr">{couponScope.name}</bdi>}
+                    href={couponHref}
+                    hrefLabel={couponScope === undefined ? undefined : t("scope.coupon.open", { name: couponScope.name })}
+                    media={<ScopeMedia icon={<BadgePercent />} />}
+                    summary={scopeSummary}
+                    clearLabel={t("scope.showAll")}
+                    onClear={() => clearScope("coupon_id")}
+                />
+            )}
+
             <StatusTabs value={status} onChange={onTabChange} counts={counts} locale={locale} />
 
             <DataTable<AdminOrder>
@@ -527,16 +620,10 @@ export function OrdersList() {
                     ...(status === "any"
                         ? []
                         : [{ key: "status", label: statusTabLabel(status, t, statusT), onRemove: () => onTabChange("any") }]),
-                    ...buildFilterChips({
-                        q: tv.q,
-                        onQChange: tv.setQ,
-                        facets,
-                        facetValues,
-                        onFacetValuesChange: setFacetValues,
-                    }),
+                    ...filterChips,
                 ]}
                 emptyIllustration="orders"
-                emptyAction={{ label: t("emptyCta"), href: "/orders/new" }}
+                emptyAction={emptyAction}
                 onRowOpen={onOpenDetail}
                 renderCard={renderCard}
                 toolbar={
@@ -554,6 +641,7 @@ export function OrdersList() {
                             locale={locale}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            chips={filterChips}
                             filterPanel={filterPanelLabels}
                             onRefresh={() => {
                                 void queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
@@ -591,7 +679,7 @@ export function OrdersList() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty"), description: t("emptyDescription") },
+                    empty: emptyCopy,
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),
