@@ -245,8 +245,13 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     if (outcome.status === "unavailable") return platformRewrite(request, "unavailable");
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
 
-    const previewChange = PREVIEW_ENABLED ? previewRequest(request.nextUrl.searchParams) : null;
-    const previewCookie = PREVIEW_ENABLED ? (request.cookies.get(TEMPLATE_PREVIEW_COOKIE)?.value ?? null) : null;
+    /**
+     * The Composer's canvas (an editor-scoped render) always shows the shop's own template, the one
+     * being designed: a template preview left in the cookie (from «پیش‌نمایش» in the admin's template
+     * picker) would otherwise swap the canvas to a template that can't be edited and leave it loading.
+     */
+    const previewChange = PREVIEW_ENABLED && !editor ? previewRequest(request.nextUrl.searchParams) : null;
+    const previewCookie = PREVIEW_ENABLED && !editor ? (request.cookies.get(TEMPLATE_PREVIEW_COOKIE)?.value ?? null) : null;
     const template = selectTemplate({
         tenantKey: outcome.tenant.template_key,
         previewKey: previewChange ?? previewCookie,
