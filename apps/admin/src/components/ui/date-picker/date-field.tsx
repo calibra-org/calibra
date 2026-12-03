@@ -6,9 +6,29 @@ import { useId, useState } from "react";
 import { CalendarDays } from "#/icons";
 import { cn } from "#/lib/utils";
 
-import { DatePickerDialog } from "./date-picker-dialog";
+import { getDateLib, valueStringToDate } from "./date-lib";
 import { formatValueOnly } from "./format";
-import type { Calendar, DateFilterValue } from "./types";
+import { LazyDatePickerDialog, warmDatePicker } from "./lazy-dialog";
+import type { DatePreference, SmartAccept } from "./smart/parse-smart";
+import type { Calendar, DateFilterValue, Granularity, Operator } from "./types";
+
+/** `ACCEPT_SINGLE`, spelled out so the field does not pull the parser into the page's first load. */
+const SINGLE_DAY: SmartAccept = { range: false, open: false, periods: false };
+
+/**
+ * The field stores one day, so the picker offers only the day grid: a month or year cell would
+ * hand back a `YYYY-MM` / `YYYY` string the field cannot hold.
+ */
+const DAY_ONLY: Granularity[] = ["day"];
+
+/** One operator, so no operator chips: the field stores a bare day, never a «before» / «between». */
+const POINT_ONLY: Operator[] = ["before"];
+
+/** A calendar-native day bound as a local-midnight `Date` for the parser. */
+export function boundDate(value: string | null, calendar: Calendar): Date | null {
+    if (value === null || value === "") return null;
+    return valueStringToDate(value, "day", getDateLib(calendar));
+}
 
 interface DateFieldProps {
     /** The trigger button's id, for an outside `<label htmlFor>`. */
@@ -21,6 +41,11 @@ interface DateFieldProps {
     calendar?: Calendar;
     placeholder?: string;
     disabled?: boolean;
+    /** Which way a typed date with no year leans: `"past"` (default) for filters, `"future"` for schedules. */
+    prefer?: DatePreference;
+    /** Inclusive bounds as calendar-native `YYYY-MM-DD`; typed dates outside them are explained, not applied. */
+    min?: string | null;
+    max?: string | null;
     /** Inline form caption rendered under the input. */
     description?: string;
     /** Marks the trigger invalid for assistive tech (pair with `aria-describedby` pointing at the error). */
@@ -46,12 +71,17 @@ export function DateField({
     calendar = locale === "fa" ? "jalali" : "gregorian",
     placeholder,
     disabled = false,
+    prefer,
+    min = null,
+    max = null,
     description,
     "aria-invalid": ariaInvalid,
     "aria-describedby": ariaDescribedBy,
 }: DateFieldProps) {
     const t = useTranslations("DatePicker");
     const [open, setOpen] = useState(false);
+    /** The dialog mounts on the first open and stays mounted, so it can animate out. */
+    const [mounted, setMounted] = useState(false);
     const labelId = useId();
     const valueId = useId();
 
@@ -71,7 +101,12 @@ export function DateField({
                 aria-labelledby={label !== undefined ? `${labelId} ${valueId}` : undefined}
                 data-invalid={ariaInvalid === true ? "" : undefined}
                 aria-describedby={ariaDescribedBy}
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                    setMounted(true);
+                    setOpen(true);
+                }}
+                onPointerEnter={warmDatePicker}
+                onFocus={warmDatePicker}
                 className={cn(
                     "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field px-3 text-start text-sm outline-none transition-colors",
                     "hover:border-input-hover focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring",
@@ -88,24 +123,31 @@ export function DateField({
                           : ""}
                 </span>
             </button>
-            <DatePickerDialog
-                open={open}
-                onOpenChange={setOpen}
-                value={wrapped}
-                onChange={(next) => {
-                    if (next === null) {
-                        onChange(null);
-                        return;
-                    }
-                    if (next.operator === "within") return;
-                    onChange(typeof next.value === "string" ? next.value : null);
-                }}
-                locale={locale}
-                calendar={calendar}
-                allowedGranularities={["day", "month", "year"]}
-                defaultGranularity="day"
-                fieldLabel={label}
-            />
+            {mounted && (
+                <LazyDatePickerDialog
+                    open={open}
+                    onOpenChange={setOpen}
+                    value={wrapped}
+                    onChange={(next) => {
+                        if (next === null) {
+                            onChange(null);
+                            return;
+                        }
+                        if (next.operator === "within") return;
+                        onChange(typeof next.value === "string" ? next.value : null);
+                    }}
+                    locale={locale}
+                    calendar={calendar}
+                    allowedGranularities={DAY_ONLY}
+                    allowedOperators={POINT_ONLY}
+                    defaultGranularity="day"
+                    accept={SINGLE_DAY}
+                    prefer={prefer}
+                    min={boundDate(min, calendar)}
+                    max={boundDate(max, calendar)}
+                    fieldLabel={label}
+                />
+            )}
             {description !== undefined && <p className="text-muted-foreground text-xs">{description}</p>}
         </div>
     );

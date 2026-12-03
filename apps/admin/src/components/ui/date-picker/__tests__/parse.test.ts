@@ -24,10 +24,15 @@ describe("parser — empty + invalid", () => {
         expect(parseDateFilterInput("¯\\_(ツ)_/¯", { locale: "fa", calendar: "jalali" })).toEqual({ error: "invalid" });
     });
 
-    it("returns 'ambiguous' for 1–2 digit numbers", () => {
-        expect(parseDateFilterInput("5", { locale: "en", calendar: "gregorian" })).toEqual({ error: "ambiguous" });
-        expect(parseDateFilterInput("27", { locale: "en", calendar: "gregorian" })).toEqual({ error: "ambiguous" });
-        expect(parseDateFilterInput("۲۷", { locale: "fa", calendar: "jalali" })).toEqual({ error: "ambiguous" });
+    it("reads a bare 1–2 digit number as that day of the nearest month that has started", () => {
+        const day = (value: string) => ({ selection: { kind: "period", granularity: "day", value }, granularityHint: "day" });
+        expect(parseDateFilterInput("5", { locale: "en", calendar: "gregorian", now: FROZEN_NOW })).toEqual(day("2026-05-05"));
+        expect(parseDateFilterInput("27", { locale: "en", calendar: "gregorian", now: FROZEN_NOW })).toEqual(day("2026-04-27"));
+        expect(parseDateFilterInput("۲۷", { locale: "fa", calendar: "jalali", now: FROZEN_NOW })).toEqual(day("1405-02-27"));
+    });
+
+    it("rejects a bare number that cannot be a day", () => {
+        expect(parseDateFilterInput("45", { locale: "en", calendar: "gregorian" })).toEqual({ error: "invalid" });
     });
 });
 
@@ -576,12 +581,18 @@ describe("parser — number-only", () => {
         });
     });
 
-    it("returns 'ambiguous' for 1-digit numbers", () => {
-        expect(parseDateFilterInput("5", { locale: "en", calendar: "gregorian" })).toEqual({ error: "ambiguous" });
+    it("reads a 1-digit number as a day of the month", () => {
+        expect(parseDateFilterInput("5", { locale: "en", calendar: "gregorian", now: FROZEN_NOW })).toEqual({
+            selection: { kind: "period", granularity: "day", value: "2026-05-05" },
+            granularityHint: "day",
+        });
     });
 
-    it("returns 'ambiguous' for 2-digit numbers", () => {
-        expect(parseDateFilterInput("27", { locale: "en", calendar: "gregorian" })).toEqual({ error: "ambiguous" });
+    it("reads a 2-digit number as a day of the month", () => {
+        expect(parseDateFilterInput("26", { locale: "en", calendar: "gregorian", now: FROZEN_NOW })).toEqual({
+            selection: { kind: "period", granularity: "day", value: "2026-05-26" },
+            granularityHint: "day",
+        });
     });
 });
 
@@ -605,13 +616,17 @@ describe("parser — Gregorian + Jalali cross-checks", () => {
         });
     });
 
-    it("English month names do not parse under Jalali calendar (different month set)", () => {
-        expect(parseDateFilterInput("May 2027", { locale: "fa", calendar: "jalali" })).toEqual({ error: "invalid" });
+    it("converts an English month under the Jalali calendar to the range of its days", () => {
+        expect(parseDateFilterInput("May 2027", { locale: "fa", calendar: "jalali" })).toEqual({
+            selection: { kind: "range", start: "1406-02-11", end: "1406-03-10" },
+            granularityHint: "day",
+        });
     });
 
-    it("Persian month names do not parse under Gregorian calendar", () => {
+    it("converts a Persian month under the Gregorian calendar to the range of its days", () => {
         expect(parseDateFilterInput("اردیبهشت 1405", { locale: "en", calendar: "gregorian" })).toEqual({
-            error: "invalid",
+            selection: { kind: "range", start: "2026-04-21", end: "2026-05-21" },
+            granularityHint: "day",
         });
     });
 });

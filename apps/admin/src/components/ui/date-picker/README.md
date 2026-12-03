@@ -31,7 +31,9 @@ import {
     DateRangeField,     // [start, end] form input (opens as Dialog)
     OperatorMenu,       // small dropdown for switching operator from a chip
     useDateFilter,      // headless hook — own the dialog yourself
-    parseDateFilterInput, // pure parser; same grammar the input field uses
+    parseSmartDate,     // the smart parser every field runs (see "Typing a date")
+    describeSmartValue, formatSmartValue, // «۲۰ بهمن ۱۴۰۵ — سه‌شنبه» / canonical field text
+    parseDateFilterInput, // legacy selection-shaped wrapper around parseSmartDate
     formatDateFilterValue,
     serializeDateFilter, parseDateFilter, toLegacyDateRange, // URL + back-compat
 } from "#/components/ui/date-picker";
@@ -99,7 +101,15 @@ date-picker/
 ├── types.ts                  DateFilterValue, Granularity, Operator
 ├── date-lib.ts               getDateLib(calendar) + period math (Q / H / Y)
 ├── format.ts                 value → display string (locale-aware digits)
-├── parse.ts                  11-branch grammar (try in order; first match wins)
+├── smart/                    the smart parser: normalize → grammar → resolve years → shape
+│   ├── normalize.ts          digits, Arabic letters, ZWNJ, number words, weekdays
+│   ├── months.ts             Jalali + Gregorian month names, typo / prefix matching
+│   ├── calendar-ops.ts       no-rollover day building, leap years, month arithmetic
+│   ├── parse-smart.ts        parseSmartDate (grammar, defaults, ranges, bounds)
+│   └── describe.ts           preview line and canonical text
+├── smart-selection.ts        parsed value → operator / granularity / selection
+├── smart-status.ts           parsed value → the live line under the field
+├── parse.ts                  legacy parseDateFilterInput over parseSmartDate
 ├── url.ts                    serialize / parse the URL form
 ├── use-date-filter.ts        headless state machine
 ├── date-picker-body.tsx      shared body rendered by both wrappers
@@ -126,23 +136,53 @@ Storage values are **always ASCII** regardless of calendar — Jalali is encoded
 not `۱۴۰۵-۰۲-۳۰`. Persian digits only appear at the display layer (via `toPersianDigits` from
 `@raayti/shared/digits`) when `locale === "fa"`.
 
-## Parser grammar (tried in order)
+## Typing a date
 
-1. Empty / whitespace → `{ error: 'empty' }`
-2. Relative keywords — `today`, `yesterday`, `tomorrow`, `this/last/next month/quarter/year`,
-   `این هفته`, `پارسال`, `امروز`, …
-3. Quarter — `Q1..Q4`, `Q4 2025`, `2025-Q4`, `2025/Q4`
-4. Half-year — `H1`, `H2`, `2025-H1`
-5. ISO date — `YYYY-MM-DD`
-6. ISO month — `YYYY-MM`
-7. Slash date — `MM/DD/YYYY` (en), `DD/MM/YYYY` (fa), `YYYY/MM/DD` (both)
-8. Named month — `May 2027`, `September 2026`, `اردیبهشت 1405`, `30 اردیبهشت 1405`
-9. ISO year — `YYYY` (3–4 digits)
-10. Number-only — 3–4 digits as year; 1–2 digits → `{ error: 'ambiguous' }`
-11. Anything else → `{ error: 'invalid' }`
+Every picker (report window, list filter chips, `DateField`, `DateRangeField`, `IsoDateField`,
+`JalaliDateRangeInput`) runs one parser, `parseSmartDate(text, ctx)`, on every keystroke. The
+calendar jumps to and paints what it understood, a live line under the field reads it back
+(«۲۰ بهمن ۱۴۰۵ — سه‌شنبه», «۱۳ آبان – ۲۰ بهمن ۱۴۰۵ · ۹۸ روز»), Enter applies, Esc cancels. The
+field keeps the operator's own text while focused and switches to the canonical words on blur.
 
-Persian / Arabic-Indic digits are normalised to ASCII before any branch runs. ZWNJ (U+200C) is
-collapsed to a regular space so `این‌هفته` and `این هفته` parse identically.
+| Kind | Examples |
+| --- | --- |
+| Day + month name, any order, optional year | `20 بهمن`, `بهمن ۲۰`, `۲۰ام بهمن`, `بیستم بهمن`, `اول اسفند`, `آخر بهمن`, `20 بهمن 1405`, `Feb 9`, `۹ فوریه` |
+| Month name typos / short forms | `فرور`, `اسفن`, `بهمم`, `اردی‌بهشت`, `اردبهشت`, `امرداد`, `sept`, `bahman` |
+| Numbers, any separator | `1405/11/20`, `۱۴۰۵-۱۱-۲۰`, `1405.11.20`, `14051120`, `20/11/1405`, `11/20`, `20/11`, `2027-02-09` |
+| Whole month / year | `بهمن`, `بهمن ۱۴۰۴`, `1405/11`, `۱۴۰۴`, `سال ۱۴۰۴` |
+| Relative days | `امروز`, `دیروز`, `فردا`, `پریروز`, `پس‌فردا`, `۳ روز پیش`, `۲ هفته قبل`, `۱۰ روز دیگر`, today, 3 days ago, in 10 days |
+| Relative windows | `۷ روز گذشته`, `۳۰ روز اخیر`, `۲ هفته آینده`, `این هفته`, `هفتهٔ آینده`, `ماه پیش`, `این فصل`, `فصل قبل`, `امسال`, `پارسال`, last 7 days, next week |
+| Start / end of | `اول ماه`, `آخر ماه`, `اول سال`, `آخر هفته`, `اول ماه بعد`, `آخر ماه قبل`, end of month |
+| Weekdays | `شنبه`, `سه‌شنبه گذشته`, `جمعهٔ آینده`, `این دوشنبه`, last friday, next monday |
+| Seasons / quarters / halves | `پاییز`, `زمستان ۱۴۰۴`, `فصل ۲`, `Q4 1404`, `نیمسال دوم`, `H1` |
+| Ranges | `۱۳ آبان – 20 بهمن`, `۱۰ تا ۲۰ بهمن`, `بهمن ۱۰ تا ۲۰`, `بهمن تا اسفند`, `از ۱ آبان تا ۲۰ بهمن`, `بین ۱۰ و ۲۰ بهمن`, `۱ آبان الی ۲۰ بهمن`, `1405/08/01 - 1405/11/20`, Feb 9 – Mar 1, between Feb 9 and Mar 1 |
+| Open ends | `از ۱۰ بهمن`, `بعد از ۱۰ بهمن`, `تا آخر ماه`, `قبل از ۱۰ بهمن`, since Feb 9, until end of month |
+
+Text is normalized first: Persian / Arabic-Indic digits, Arabic ي / ك, ZWNJ and spacing, «ۀ» /
+izafe «ی», ordinal suffixes (`۲۰ام`, `20th`) and number words up to «سی و یکم».
+
+**Defaults.** A date with no year resolves to the nearest occurrence in the consumer's direction
+(`prefer`): `"past"` (filters, report windows — the latest one that has started) or `"future"`
+(schedules — the earliest one that has not ended; `IsoDateField` defaults to it). A range's
+year-less side takes the other side's year («۱۳ آبان – ۲۰ بهمن ۱۴۰۴»), crosses the new year only
+when that keeps it under half a year («۲۰ اسفند تا ۱۰ فروردین»), and is otherwise read as typed
+backwards and swapped («۲۰ بهمن تا ۱۰ بهمن»). A year ≥ 1800 is Gregorian and 1200–1600 Jalali in
+either calendar, so `2027-02-09` and `Feb 9` convert to Jalali, and `20 بهمن 1405` to Gregorian.
+
+**Ambiguity.** The other reasonable reading (the neighbouring year, the day/month swap of `5/6`,
+the next weekday) comes back as `alternatives`, shown under the field; ↑ / ↓ and Enter pick one.
+Readings more than ~11 months from today are dropped as noise. A half-typed word («20 به»)
+offers its completions.
+
+**Errors** explain themselves: «روز ۳۰ در اسفند ۱۴۰۴ نیست» (with the clamped day as a
+suggestion), «اسفند روز ۳۱ ندارد», out-of-range months and days, `min` / `max` bounds, and a range
+typed into a single-day field (with its two ends as suggestions). Text that is merely not
+understood yet gets a quiet nudge, not a red error.
+
+**Consumers** shape the result through `accept`: `ACCEPT_ANY` (filter chips: days, periods, ranges
+and open ends — a day becomes a one-day `within`, «از …» becomes `after`), `ACCEPT_RANGE` (report
+windows, `DateRangeField`: a month becomes its days, «از ۱۰ بهمن» runs to today) and `ACCEPT_SINGLE`
+(`DateField`). `useDateFilter` derives it from the allowed operators unless passed.
 
 ## URL serialization
 
@@ -168,7 +208,8 @@ in UTC.
 | PgUp / PgDn        | Prev / next month in Day grid                            |
 | Shift + PgUp / PgDn| Prev / next year                                         |
 | Home / End         | Start / end of week in Day grid; first/last tab elsewhere |
-| Enter              | Commit focused cell (or Apply when input is dirty)       |
+| Enter              | Commit focused cell, or apply what was typed (or the highlighted reading) |
+| ↑ / ↓ (in the field) | Walk the list of other readings                        |
 | Esc                | Cancel dialog                                            |
 
 ## What's intentionally out of scope

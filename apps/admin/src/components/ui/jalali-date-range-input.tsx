@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { Button } from "#/components/ui/button";
-import { DateRangeField } from "#/components/ui/date-picker";
+import { DateRangeField } from "#/components/ui/date-picker/date-range-field";
 import { cn } from "#/lib/utils";
 
 export interface JalaliDateRangeValue {
@@ -179,6 +179,7 @@ export function JalaliDateRangeInput({
                 placeholder={placeholder}
                 disabled={disabled}
                 description={description}
+                prefer={direction}
             />
             {!hideQuickPicks && !disabled && (
                 /** Both preset sets hold six picks: a three-column grid wraps them into two even rows, never 5 + 1. */

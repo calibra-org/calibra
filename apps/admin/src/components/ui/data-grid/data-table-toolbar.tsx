@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { DateFilterChip, type DateFilterValue } from "#/components/ui/date-picker";
+import { DateFilterChip } from "#/components/ui/date-picker/filter-chip";
+import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { SearchField } from "#/components/ui/search-field";
 import { RefreshCw, X } from "#/icons";
 import { cn } from "#/lib/utils";

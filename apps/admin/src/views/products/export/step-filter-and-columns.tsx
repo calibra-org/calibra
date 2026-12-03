@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { DateField } from "#/components/ui/date-picker";
+import { DateField } from "#/components/ui/date-picker/date-field";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Spinner } from "#/components/ui/spinner";
@@ -414,6 +414,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
                         <DateField
                             locale={locale as "fa" | "en"}
                             value={state.filters.created_after ?? null}
+                            max={state.filters.created_before ?? null}
                             onChange={(next) => updateFilter({ created_after: next ?? undefined })}
                             placeholder={t("createdAfter")}
                         />
@@ -422,6 +423,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
                         <DateField
                             locale={locale as "fa" | "en"}
                             value={state.filters.created_before ?? null}
+                            min={state.filters.created_after ?? null}
                             onChange={(next) => updateFilter({ created_before: next ?? undefined })}
                             placeholder={t("createdBefore")}
                         />
