@@ -1,5 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/**
+ * `rtl:` from the document direction alone. The root layout always sets `<html dir>`, so Tailwind's
+ * default list of right-to-left `:lang(…)` codes (~220 bytes, repeated on every `rtl:` rule) only
+ * added weight; `dir` is also what Base UI and the logical utilities follow.
+ */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
 /** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
 /** The table header cell's band, rule and column separators behind panel-kit's `TableHead`. */
