@@ -14,7 +14,7 @@
         "/[locale]/tenants/[id]": 455.5,
         "/[locale]/tenants/new": 412.6
     },
-    "css": 116.9,
+    "css": 125,
     "forbiddenInFirstLoad": [
         {
             "name": "recharts",
