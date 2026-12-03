@@ -63,6 +63,10 @@
             "types": "./src/date-time.ts",
             "import": "./src/date-time.ts"
         },
+        "./routes": {
+            "types": "./src/routes/index.ts",
+            "import": "./src/routes/index.ts"
+        },
         "./next-config": {
             "types": "./src/next-config.d.mts",
             "default": "./src/next-config.mjs"

@@ -22,6 +22,8 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@raayti/shared/provider-logos` — `providerBrands`, `providerBrand`, `providerName`, `logoUrl`, `monogramLetter`: THE third-party logo registry (payment gateways, SMS providers, carriers, social networks, trust seals), pure data over local assets in `provider-logos/logos/` (sources in `logos/SOURCES.md`). The operator panels draw it through panel-kit's `<ProviderLogo>`; the storefront through its own components (footer social icons, trust seals). A new provider adds its file, a `SOURCES.md` row and an entry here.
 
+- Subpath `@raayti/shared/routes` — the route core (`defineRoute`, `defineListRoute`, `generate` / `match` / `matchPrefix` / `matches`, `findRoute`, `createShopRoutes`, `absoluteHref`, `externalHref`, `sheetsHref`) plus the TableView and `?sheets=` codecs it serialises with. Each app declares ONE table in `src/lib/routes.ts`; links come from it, never a path string (`raayti/no-raw-internal-path`). See [`src/routes/README.md`](src/routes/README.md).
+
 - Subpath `@raayti/shared/composer-target` — `parseDesignTarget` / `formatDesignTarget` / `FIXED_DESIGN_PAGES`: what the Composer opens on (`home` | `product` | `listing`, or a content page `page:<id>` with a positive id, no leading zero, ≤ 18 digits). The admin's launch route and the editor's `/__editor/start` + `/__editor` parse `page` through it; the API's handoff enforces the same shape.
 
 That's it. Everything else stays in the consuming app.
