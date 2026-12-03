@@ -25,7 +25,11 @@ export type ProductListQuery = NonNullable<StorefrontOperations["catalogProducts
 };
 
 /** One page of a product list: the cards and the pagination meta. */
-export type ProductListPage = { data: Product[]; meta: PaginationMeta };
+export type ProductListPage = {
+    data: Product[];
+    /** `ranked_by` comes with `sort=popularity`: what the shop's best-seller rank is based on (D11). */
+    meta: PaginationMeta & { ranked_by?: "sales" | "engagement" };
+};
 
 /** The API's cap on lists per `GET /products/batch`. */
 const PRODUCT_LIST_BATCH_MAX = 16;

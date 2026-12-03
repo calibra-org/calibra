@@ -29,6 +29,7 @@ import { useCheckoutVerification } from "#/lib/client/use-checkout-verification"
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
 import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { recordPurchases } from "#/lib/recs/device";
 import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
@@ -451,6 +452,11 @@ export function useCheckoutController({
                 return;
             }
             writeStash(null);
+            /** The device's own purchase list: a just-bought item stays out of "Deals for you" (`lib/recs/device.ts`). */
+            recordPurchases(
+                cart.items.map((line) => line.product_id),
+                new Date(),
+            );
             const { redirectUrl, orderNumber, orderKey, methodCode } = result.data;
             if (redirectUrl) {
                 if (!isSafeRedirect(redirectUrl)) {

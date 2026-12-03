@@ -111,6 +111,8 @@
             "account_links": "Account shortcuts",
             "account_links_help": "\"My orders\" and \"My lists\"",
             "countdown": "Countdown",
+            "personalize": "Order by each shopper's views",
+            "personalize_help": "Shoppers who viewed items in this shop see this band's deals in the order of their interest. Prices are the same for everyone.",
             "max_grids": "Number of categories",
             "max_rails": "Number of rails",
             "featured_title": "Shop picks title",

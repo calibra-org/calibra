@@ -49,6 +49,10 @@ interface ProductCardProps {
     priority?: boolean;
     /** Show the wishlist heart (default: grid). */
     showHeart?: boolean;
+    /** A short label over the image of a `compact` card (e.g. "Cheaper than when you viewed it"). */
+    badge?: string;
+    /** Marks the card as a recommended item (`data-rec-id`), for the click measurement of its widget. */
+    recId?: number;
     className?: string;
 }
 
@@ -64,6 +68,8 @@ export function ProductCard({
     showCountdown,
     priority = false,
     showHeart,
+    badge,
+    recId,
     className,
 }: ProductCardProps) {
     const t = useTranslations("bazaar.common");
@@ -156,9 +162,15 @@ export function ProductCard({
                 compact ? "rounded-card p-2" : "p-3 hover:z-[1] hover:shadow-card-hover lg:p-4",
                 className,
             )}
+            data-rec-id={recId}
         >
             <div className="relative">
                 {image("aspect-square w-full")}
+                {compact && badge ? (
+                    <span className="absolute start-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">
+                        {badge}
+                    </span>
+                ) : null}
                 {!compact && deal ? (
                     <span className="absolute start-1 top-1 rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">
                         {t("specialOffer")}

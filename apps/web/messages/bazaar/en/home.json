@@ -1,7 +1,17 @@
 {
     "categories": "Categories",
     "deals": "Special offers",
+    "dealsForYou": {
+        "title": "Deals you might like",
+        "subtitle": "Based on your views in this shop",
+        "priceDrop": "Cheaper than when you viewed it",
+        "why": "Why am I seeing these?",
+        "whyBody": "These are based on items you viewed or added to your cart in this shop. Your activity isn’t shared with other shops.",
+        "whyDeals": "Prices and discounts are the same for everyone. Only the order is chosen from your views.",
+        "close": "Got it"
+    },
     "bestSellers": "Best sellers",
+    "mostViewed": "Most viewed",
     "newest": "New arrivals",
     "hero": {
         "label": "{shop} highlights",

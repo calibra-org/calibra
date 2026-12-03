@@ -11,6 +11,7 @@ import {
     readVisitorId,
     signVisitorId,
 } from "#/lib/audience/beacon-guard";
+import { buildRecEvents, isRecsBeacon } from "#/lib/audience/recs-beacon";
 import { isStaffDevice, STAFF_DEVICE_COOKIE } from "#/lib/audience/staff-device";
 import {
     type BeaconBody,
@@ -39,7 +40,9 @@ function signed(payload: object): { params: { header: { [BEACON_SIGNATURE_HEADER
  *   Client Hints + UA, traffic source from referrer + UTM, language from `Accept-Language`, member
  *   from the session cookie the API client forwards), forwarded to `POST /storefront/visits`;
  * - a **Web Vitals batch** (`k: "v"`, `lib/audience/vitals.ts`): the page's LCP / INP / CLS / FCP /
- *   TTFB, device-classified the same way and forwarded to `POST /storefront/vitals`.
+ *   TTFB, device-classified the same way and forwarded to `POST /storefront/vitals`;
+ * - a **recommendation beacon** (`k: "r"`, `lib/recs/measure.ts`): impressions, clicks, adds and the
+ *   visit's experiment arm, forwarded to `POST /storefront/rec-events`.
  *
  * Both keep the visitor cookie (`<id>.<mac>`: an id this server minted, `beacon-guard.ts`), and the
  * forward is signed for the API (`x-raayti-beacon`), which refuses anything else. Same-origin JSON
@@ -77,6 +80,17 @@ export async function POST(request: NextRequest) {
                 ...(prefersNoTracking(get) ? {} : { maxAge: VISITOR_COOKIE_MAX_AGE }),
             });
         };
+
+        /** Recommendations (`k: "r"`): impressions, clicks, adds, the arm. Never mints a visitor cookie. */
+        if (isRecsBeacon(body)) {
+            const decision = buildRecEvents({ body, get, visitorId: existing });
+            if (decision.kind === "drop") return done;
+            const signature = signed(decision.payload);
+            if (!signature) return done;
+            const api = await apiServer({ tenantFromHost: true });
+            await api.storefront.POST("/api/v1/storefront/rec-events", { body: decision.payload, ...signature });
+            return done;
+        }
 
         if (isVitalsBeacon(body)) {
             const decision = buildVitals({ body, get, visitorId });

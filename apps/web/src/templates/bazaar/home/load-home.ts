@@ -82,16 +82,22 @@ export async function loadHomeTop(): Promise<HomeTop> {
 export interface HomeCategories {
     lists: CategoryProducts[];
     bestSellers: CardProduct[];
+    /**
+     * What the shop's best-seller rank is based on (`meta.ranked_by`, D11): `sales` once the shop
+     * clears the best-seller bar, else `engagement` (the rail is then titled "Most viewed").
+     */
+    bestSellersRankedBy: "sales" | "engagement";
 }
 
 export async function loadHomeCategories(tree: readonly CategoryNode[]): Promise<HomeCategories> {
     const roots = tree.slice(0, HOME_CATEGORY_LIMIT);
     const [bestSellers, ...lists] = await Promise.all([
-        productRail({ sort: "popularity", limit: 9 }),
+        listProducts({ sort: "popularity", limit: 9 }).catch(() => null),
         ...roots.map((node) => productRail({ category: String(node.id), sort: "popularity", limit: 12 })),
     ]);
     return {
-        bestSellers: bestSellers.map(toCardProduct),
+        bestSellers: (bestSellers?.data ?? []).map(toCardProduct),
+        bestSellersRankedBy: bestSellers?.meta.ranked_by === "sales" ? "sales" : "engagement",
         lists: roots.map((node, index) => ({ node, products: (lists[index] ?? []).map(toCardProduct) })),
     };
 }

@@ -17,6 +17,7 @@ import { isTenantSlug } from "#/lib/data/public/tags";
 import { BAZAAR_CLIENT_MESSAGES } from "#/lib/i18n/client-namespaces";
 import { type MessageTree, pickMessages } from "#/lib/i18n/pick-messages";
 import { routing } from "#/lib/i18n/routing";
+import { noFlashScript } from "#/lib/recs/device";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 import { themeFontVariables } from "#/lib/theme-fonts";
 import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
@@ -137,6 +138,10 @@ export default async function BazaarLayout({
             <head>
                 {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
                 <style id="shop-theme" dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, editor.draftTheme) }} />
+                {editor.edit ? null : (
+                    /* oxlint-disable-next-line react/no-danger -- a fixed, server-built script (no input): marks a browser with viewed products before first paint so personal slots reserve a skeleton instead of flashing (docs/recommendations.md §6.8) */
+                    <script dangerouslySetInnerHTML={{ __html: noFlashScript() }} />
+                )}
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
                 {/*

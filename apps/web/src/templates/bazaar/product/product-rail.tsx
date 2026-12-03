@@ -1,5 +1,6 @@
 import { BadgePercent, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CardProduct } from "#/lib/client/card-product";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -81,6 +82,9 @@ export function DealsRail({
     endsAt,
     href,
     titleAttrs,
+    note,
+    badgeFor,
+    markRecs = false,
     className,
 }: {
     title: string;
@@ -90,6 +94,15 @@ export function DealsRail({
     href?: string;
     /** Spread on the title text (the Composer marks it editable in place). */
     titleAttrs?: TitleAttrs;
+    /**
+     * A line under the title (the personal mode's subtitle and "Why am I seeing these?"). The personal
+     * island passes it in both variants (hidden in the fallback), so a swap never shifts the band.
+     */
+    note?: ReactNode;
+    /** A card badge per product (the price-drop label). */
+    badgeFor?: (productId: number) => string | undefined;
+    /** Mark the cards as recommended items (`data-rec-id`) for click measurement. */
+    markRecs?: boolean;
     className?: string;
 }) {
     const t = useTranslations("bazaar.common");
@@ -109,6 +122,7 @@ export function DealsRail({
                     <h2 className="text-title-sm leading-6 font-black" {...titleAttrs}>
                         {title}
                     </h2>
+                    {note}
                     {endsAt ? <Countdown endsAt={endsAt} tone="onDeal" size="sm" /> : null}
                     {href ? (
                         <ButtonLink href={href} variant="on-deal" size="sm" iconEnd={<ChevronForward className="size-3.5" />}>
@@ -124,6 +138,8 @@ export function DealsRail({
                                 product={product}
                                 variant="compact"
                                 showCountdown={false}
+                                badge={badgeFor?.(product.id)}
+                                recId={markRecs ? product.id : undefined}
                                 className="rounded-tile"
                             />
                         ))}

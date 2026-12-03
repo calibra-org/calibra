@@ -10,6 +10,7 @@ import { routes } from "#/lib/routes";
 import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../../home/load-home";
+import { PersonalDeals } from "../../home/personal-deals";
 import { BestSellers, BrandRow, CategoryTiles, OfferGrids, PromoStrip, Shortcuts, TrustStrip } from "../../home/sections";
 import { BADGE_ICON_NAMES, ServiceBadges } from "../../home/service-badges";
 import { Story } from "../../home/story";
@@ -102,10 +103,39 @@ function PromoStripSection({ data, settings, section, context }: SectionArgs<Hom
     return <PromoStrip dealCount={data.dealCount} look={stripStyle(settings.style)} />;
 }
 
-function DealsSection({ data, settings, section, context }: SectionArgs<HomeTop>) {
+/** How many items the home's recently viewed rail shows (`recentIds`' default). */
+const RECENT_RAIL_ITEMS = 12;
+
+function DealsSection({ data, settings, section, context, zone }: SectionArgs<HomeTop>) {
     const t = useTranslations("bazaar.home");
-    const products = data.deals.slice(0, settingCount(settings.count, 16, 4, 16));
+    const count = settingCount(settings.count, 16, 4, 16);
+    const products = data.deals.slice(0, count);
     if (onlyLiveDeals(products).length === 0) return <Empty context={context} section={section} reason="no_deals" />;
+    /**
+     * Personal mode ("Deals for you", D12): a client island over this same public band. The editor's
+     * canvas shows the public band (the merchant has no shopper history to show).
+     */
+    if (settings.personalize !== false && !context.edit) {
+        return (
+            <PersonalDeals
+                products={products}
+                count={count}
+                endsAt={settings.countdown === false ? null : data.dealsEndAt}
+                href={routes.deals.generate()}
+                title={own(settings, "title", context) ?? t("deals")}
+                copy={{
+                    title: t("dealsForYou.title"),
+                    subtitle: t("dealsForYou.subtitle"),
+                    why: t("dealsForYou.why"),
+                    whyBody: t("dealsForYou.whyBody"),
+                    whyDeals: t("dealsForYou.whyDeals"),
+                    close: t("dealsForYou.close"),
+                    priceDrop: t("dealsForYou.priceDrop"),
+                }}
+                shownRecent={zone.some((entry) => entry.type === "bazaar.recently_viewed") ? RECENT_RAIL_ITEMS : 0}
+            />
+        );
+    }
     return (
         <DealsRail
             title={own(settings, "title", context) ?? t("deals")}
@@ -137,11 +167,14 @@ function CategoryTilesSection({ data, settings, section, context }: SectionArgs<
 }
 
 function BestSellersSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+    const t = useTranslations("bazaar.home");
     if (data.bestSellers.length < 3) return <Empty context={context} section={section} reason="few_products" />;
+    /** An honest default title (W15): "Best sellers" only once the shop's rank is based on real sales. */
+    const honest = data.bestSellersRankedBy === "sales" ? t("bestSellers") : t("mostViewed");
     return (
         <BestSellers
             products={data.bestSellers}
-            title={own(settings, "title", context)}
+            title={own(settings, "title", context) ?? honest}
             titleAttrs={mark(context, section, "title")}
             count={settingCount(settings.count, 9, 3, 9)}
         />

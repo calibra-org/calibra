@@ -21,6 +21,7 @@ import {
 } from "#/actions/cart";
 import { cartItemCount, clampToLimit, type LineStateLike } from "#/lib/cart";
 import type { Cart } from "#/lib/data";
+import { noteCartAdd } from "#/lib/recs/measure";
 import { useActionRunner } from "#/lib/use-action";
 
 import { bffUrl, fetchBff } from "./bff";
@@ -115,7 +116,10 @@ export function useAddToCart(): { run: (input: Parameters<typeof addToCart>[0]) 
     const add = useCallback(
         async (input: Parameters<typeof addToCart>[0]) => {
             await openCartIfNone(client, locale);
-            return addToCart(input);
+            const result = await addToCart(input);
+            /** The visit's adds to cart: the recommendation experiment's outcome (`lib/recs/measure.ts`). */
+            if (result.ok) noteCartAdd(input.productId);
+            return result;
         },
         [client, locale],
     );
