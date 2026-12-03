@@ -6,8 +6,8 @@ The route core every frontend declares its pages with. Framework-free (no React,
 
 | App | Table | Checked by |
 | --- | --- | --- |
-| admin | `apps/admin/src/lib/routes.ts` (`routes`, `shopRoutes`) | `apps/admin/src/lib/routes.test.ts` |
-| platform | `apps/platform/src/lib/routes.ts` (`routes`, `shopRoutes`) | `apps/platform/src/lib/routes.test.ts` |
+| admin | `apps/admin/src/lib/routes.ts` (`routes`; `shopRoutes` in `shop-routes.ts`, kept out of the shell) | `apps/admin/src/lib/routes.test.ts` |
+| platform | `apps/platform/src/lib/routes.ts` (`routes`) | `apps/platform/src/lib/routes.test.ts` |
 | web | `apps/web/src/lib/routes.ts` (`routes`, `encodedHref`) | `apps/web/src/lib/routes.test.ts` |
 
 Each test walks the app's `src/app/[locale]` tree (route groups dropped) and fails on a declared page with no `page.tsx`, or a `page.tsx` the table does not declare.

@@ -1,4 +1,4 @@
-import { serializeSheetStack, type SheetStackEntry } from "./sheets";
+import type { SheetStackEntry } from "./sheets";
 import { serializeTableViewQuery } from "./table-view/serialize";
 import { EMPTY_TABLE_VIEW_QUERY, type TableViewFilter, type TableViewSort } from "./table-view/types";
 
@@ -99,15 +99,31 @@ function parse(template: string): Segment[] {
         );
 }
 
+function checkTemplate(template: string, segments: readonly Segment[]): void {
+    const names = segments.filter((segment) => segment.param).map((segment) => segment.value);
+    let problem: string | null = null;
+    if (!template.startsWith("/")) problem = 'starts with "/"';
+    else if (template.length > 1 && template.endsWith("/")) problem = 'has no trailing "/"';
+    else if (/[?#]/.test(template)) problem = "carries no query or hash";
+    else if (names.some((name) => name === "")) problem = "names every parameter";
+    else if (new Set(names).size !== names.length) problem = "names each parameter once";
+    if (problem !== null) throw new Error(`A route template ${problem}: ${template}`);
+}
+
 function splitPath(pathname: string): string[] {
     const path = pathname.split(/[?#]/, 1)[0] ?? "";
     if (path === "/" || path === "") return [];
     return path.replace(/\/+$/, "").slice(1).split("/");
 }
 
-/** The readable form of a `sheets` value: the codec's own separators stay raw in the address bar. */
+/**
+ * The readable form of a `sheets` value (`serializeSheetStack`'s grammar, inlined so a link does not
+ * pull in the stack codec): the codec's own separators stay raw in the address bar.
+ */
 function encodeSheets(stack: readonly SheetStackEntry[]): string {
-    return encodeURIComponent(serializeSheetStack(stack)).replace(/%3A/gi, ":").replace(/%2C/gi, ",");
+    return encodeURIComponent(stack.map((entry) => `${entry.sheet}~${entry.entity}`).join(","))
+        .replace(/%3A/gi, ":")
+        .replace(/%2C/gi, ",");
 }
 
 function queryValue(value: QueryValue): string | null {
@@ -186,13 +202,9 @@ export class Route<T extends string, K extends SearchKind = "query"> {
     constructor(template: T, searchKind: K, options: RouteOptions = {}) {
         this.template = template;
         this.searchKind = searchKind;
-        if (!template.startsWith("/")) throw new Error(`A route template starts with "/": ${template}`);
-        if (template.length > 1 && template.endsWith("/")) throw new Error(`A route template has no trailing "/": ${template}`);
-        if (/[?#]/.test(template)) throw new Error(`A route template carries no query or hash: ${template}`);
         this.#segments = parse(template);
-        const names = this.#segments.filter((segment) => segment.param).map((segment) => segment.value);
-        if (names.some((name) => name === "")) throw new Error(`A route parameter has a name: ${template}`);
-        if (new Set(names).size !== names.length) throw new Error(`A route parameter appears once: ${template}`);
+        /** Template checks run in development and tests only: the types and the route-tree tests already hold them. */
+        if (process.env.NODE_ENV !== "production") checkTemplate(template, this.#segments);
         this.#encode = options.encode ?? encodeURIComponent;
     }
 
@@ -217,10 +229,9 @@ export class Route<T extends string, K extends SearchKind = "query"> {
                     throw new Error(`Route ${this.template} is missing its "${segment.value}"`);
                 }
                 const value = String(raw);
-                if (value === "." || value === "..")
-                    throw new Error(`Route ${this.template} refuses "${value}" as its "${segment.value}"`);
                 const encoded = this.#encode(value);
-                if (/[/?#]/.test(encoded)) {
+                /** One segment, always: no `.` / `..` and nothing an encoder let through that would split it. */
+                if (value === "." || value === ".." || /[/?#]/.test(encoded)) {
                     throw new Error(`Route ${this.template}: "${segment.value}" must encode into one segment`);
                 }
                 return encoded;

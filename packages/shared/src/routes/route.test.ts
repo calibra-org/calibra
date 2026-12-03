@@ -66,8 +66,8 @@ describe("generate", () => {
         expect(() => defineRoute("coupons")).toThrow(/starts with/);
         expect(() => defineRoute("/coupons/")).toThrow(/trailing/);
         expect(() => defineRoute("/coupons?x=1")).toThrow(/query/);
-        expect(() => defineRoute("/a/:id/b/:id")).toThrow(/once/);
-        expect(() => defineRoute("/a/:")).toThrow(/name/);
+        expect(() => defineRoute("/a/:id/b/:id")).toThrow(/each parameter once/);
+        expect(() => defineRoute("/a/:")).toThrow(/names every/);
     });
 });
 
