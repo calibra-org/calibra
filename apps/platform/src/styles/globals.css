@@ -1,5 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/**
+ * `rtl:` from the document direction alone (the root layout always sets `<html dir>`): Tailwind's
+ * default `:lang(…)` list repeated ~220 bytes on every `rtl:` rule. Same as the admin.
+ */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
 /** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
 @import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
 @import "../../../../packages/panel-kit/src/table-head.css";
