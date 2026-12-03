@@ -273,4 +273,12 @@ describe("no hand-rolled header cells", () => {
             .filter((rel) => /(^|[^`])<th[\s>]/m.test(readFileSync(join(SRC, rel), "utf8")));
         expect(offenders).toEqual([]);
     });
+
+    it("never gives a column header its own fill: the band comes from TABLE_HEAD_CLASS", () => {
+        const FILL = /headerClassName:\s*["'`][^"'`]*\bbg-(?!inherit\b)[a-z]/;
+        const offenders = walk(SRC, [])
+            .map((path) => path.slice(SRC.length))
+            .filter((rel) => FILL.test(readFileSync(join(SRC, rel), "utf8")));
+        expect(offenders).toEqual([]);
+    });
 });
