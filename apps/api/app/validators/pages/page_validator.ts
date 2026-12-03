@@ -69,6 +69,13 @@ export const pageBulkValidator = vine.compile(
     }),
 );
 
+/** `POST /admin/pages/recommended` (`AdminPageRecommended`): the preset keys to create; all recommended when omitted. */
+export const pageRecommendedValidator = vine.compile(
+    vine.object({
+        presets: vine.array(vine.string().trim().minLength(1).maxLength(64)).minLength(1).maxLength(50).distinct().optional(),
+    }),
+);
+
 /** `GET /admin/pages/slug-check`. */
 export const slugCheckValidator = vine.compile(
     vine.object({

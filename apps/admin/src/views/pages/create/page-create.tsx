@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentType, type SVGProps, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { launchComposer, pageTarget, reserveComposerTab } from "#/components/composer/launch-composer";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
@@ -17,7 +17,7 @@ import { Input } from "#/components/ui/input";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
-import { FileText, Info, Lock, MessageSquare, Palette, Phone, ReceiptText, Sparkles, Store, Truck, Undo2 } from "#/icons";
+import { FileText, Info, Palette } from "#/icons";
 import { useRouter } from "#/lib/i18n/navigation";
 import {
     autoSlug,
@@ -29,21 +29,10 @@ import {
 } from "#/lib/pages/page-helpers";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminPagePreset, type PagePresetKey, useCreatePage, usePagePresets } from "#/lib/queries/pages";
+import { PRESET_ICONS } from "#/views/pages/shared/preset-icons";
 import { settledSlug, SlugField } from "#/views/pages/shared/slug-field";
 
 /** One icon per starter page, so the gallery scans by shape as well as by name. */
-const PRESET_ICONS: Record<PagePresetKey, ComponentType<SVGProps<SVGSVGElement>>> = {
-    blank: FileText,
-    about: Store,
-    contact: Phone,
-    faq: MessageSquare,
-    terms: ReceiptText,
-    privacy: Lock,
-    returns: Undo2,
-    shipping: Truck,
-    landing: Sparkles,
-};
-
 /** The title a preset suggests: its own name for the named pages, nothing for Blank and Landing. */
 function suggestedTitle(preset: AdminPagePreset | undefined): string {
     return preset !== undefined && preset.slug !== "" ? preset.title.fa : "";

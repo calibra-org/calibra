@@ -6509,7 +6509,7 @@ export interface paths {
         put?: never;
         /**
          * Create the recommended pages (admin)
-         * @description About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts. Idempotent: a preset whose slug is in use is skipped.
+         * @description About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts, or only the presets named in `presets`. Idempotent: a preset whose slug is in use is skipped.
          */
         post: operations["adminPagesRecommended"];
         delete?: never;
@@ -11114,6 +11114,11 @@ export interface components {
             available: boolean;
             /** @enum {string|null} */
             reason: "invalid" | "reserved" | "taken" | "history" | null;
+        };
+        /** AdminPageRecommended */
+        AdminPageRecommended: {
+            /** @description The recommended preset keys to create (from `GET /admin/pages/presets`). Omitted: every recommended preset. A key that is not a recommended preset of the template is returned in `skipped`. */
+            presets?: string[];
         };
         /** AdminPageRecommendedResult */
         AdminPageRecommendedResult: {
@@ -21378,7 +21383,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdminPageRecommended"];
+            };
+        };
         responses: {
             /** @description Created / skipped. */
             200: {

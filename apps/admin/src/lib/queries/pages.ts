@@ -287,13 +287,18 @@ export function useBulkPages() {
     });
 }
 
-/** Creates the recommended bundle (About, Contact, Terms, Privacy, Returns, Shipping) as drafts. */
+/** Creates the recommended pages the owner ticked (About, Contact, Terms, …) as drafts. */
 export function useCreateRecommended() {
     const locale = useLocale() as Locale;
     const qc = useQueryClient();
-    return useMutation<AdminPageRecommendedResult, Error, void>({
-        mutationFn: async () =>
-            (await apiMutate<{ data: AdminPageRecommendedResult }>("POST", "pages/recommended", { locale })).data,
+    return useMutation<AdminPageRecommendedResult, Error, readonly string[]>({
+        mutationFn: async (presets) =>
+            (
+                await apiMutate<{ data: AdminPageRecommendedResult }>("POST", "pages/recommended", {
+                    locale,
+                    body: { presets },
+                })
+            ).data,
         onSuccess: () => void invalidatePages(qc),
     });
 }

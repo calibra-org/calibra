@@ -34,6 +34,7 @@ import {
     adminPagesListValidator,
     createPageValidator,
     pageBulkValidator,
+    pageRecommendedValidator,
     slugCheckValidator,
     updatePageValidator,
     visibilityValidator,
@@ -160,11 +161,12 @@ export default class AdminPagesController {
         return { data: await this.detail(page) };
     }
 
-    /** `POST /api/v1/admin/pages/recommended` — About, Contact, Terms, Privacy, Returns, Shipping (idempotent). */
+    /** `POST /api/v1/admin/pages/recommended` — the chosen (or all) of About, Contact, Terms, Privacy, Returns, Shipping (idempotent). */
     async recommended(ctx: HttpContext) {
+        const { presets } = await ctx.request.validateUsing(pageRecommendedValidator);
         const { template, manifest } = await composableTemplate(ctx);
         const actor = actorOf(ctx);
-        const { created, skipped } = await createRecommendedPages(ctx, template, manifest, actor);
+        const { created, skipped } = await createRecommendedPages(ctx, template, manifest, actor, presets);
         if (created.length > 0) {
             await auditPage(ctx, "pages.create_recommended", null, { created: created.map((page) => page.slug), skipped }, actor);
         }

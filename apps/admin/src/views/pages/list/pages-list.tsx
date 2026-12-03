@@ -23,6 +23,7 @@ import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { pageTitle, readablePagePath, recommendedToCreate } from "#/lib/pages/page-helpers";
 import {
+    type AdminPagePreset,
     type AdminPageSummary,
     PAGE_TABS,
     type PageTab,
@@ -38,6 +39,7 @@ import { usePageActions } from "#/views/pages/shared/use-page-actions";
 
 import { PageBulkActions } from "./bulk-actions";
 import { buildPageColumns } from "./columns";
+import { RecommendedPagesDialog } from "./recommended-pages-dialog";
 import { PageStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.pages.list";
@@ -106,19 +108,30 @@ export function PagesList() {
     const [trashRow, setTrashRow] = useState<AdminPageSummary | null>(null);
     const [deleteRow, setDeleteRow] = useState<AdminPageSummary | null>(null);
 
-    const createRecommended = useCallback(async () => {
-        const result = await runWithToast(() => recommended.mutateAsync(), { error: t("feedback.recommendedFailed") });
-        if (result === undefined) return;
-        toast.add({
-            title:
-                result.created.length > 0
-                    ? t("feedback.recommendedCreated", { count: result.created.length })
-                    : t("feedback.recommendedNone"),
-            timeout: 3000,
-            data: { tone: result.created.length > 0 ? "success" : "info" },
-        });
-        if (tv.status !== "all" && tv.status !== "draft") changeTab("draft");
-    }, [recommended, t, tv.status, changeTab]);
+    /** The recommended presets, frozen while the preview dialog is open (`null` = closed). */
+    const [recommendedPreview, setRecommendedPreview] = useState<readonly AdminPagePreset[] | null>(null);
+    const openRecommended = useCallback(
+        () => setRecommendedPreview((presets.data ?? []).filter((preset) => preset.recommended)),
+        [presets.data],
+    );
+
+    const createRecommended = useCallback(
+        async (keys: readonly string[]) => {
+            const result = await runWithToast(() => recommended.mutateAsync(keys), { error: t("feedback.recommendedFailed") });
+            if (result === undefined) return false;
+            toast.add({
+                title:
+                    result.created.length > 0
+                        ? t("feedback.recommendedCreated", { count: result.created.length })
+                        : t("feedback.recommendedNone"),
+                timeout: 3000,
+                data: { tone: result.created.length > 0 ? "success" : "info" },
+            });
+            if (tv.status !== "all" && tv.status !== "draft") changeTab("draft");
+            return true;
+        },
+        [recommended, t, tv.status, changeTab],
+    );
 
     const columns = useMemo(
         () =>
@@ -177,13 +190,7 @@ export function PagesList() {
                 subtitle={t("subtitle")}
                 actions={
                     composable && missingRecommended.length > 0 ? (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            isLoading={recommended.isPending}
-                            onClick={() => void createRecommended()}
-                            data-testid="pages-create-recommended"
-                        >
+                        <Button variant="outline" size="sm" onClick={openRecommended} data-testid="pages-create-recommended">
                             <Sparkles aria-hidden="true" />
                             {t("createRecommended")}
                         </Button>
@@ -274,7 +281,7 @@ export function PagesList() {
                 }
                 emptySecondaryAction={
                     composable && !inTrash && !hasActiveFilters && missingRecommended.length > 0
-                        ? { label: t("createRecommended"), onClick: () => void createRecommended() }
+                        ? { label: t("createRecommended"), onClick: openRecommended }
                         : undefined
                 }
                 toolbar={
@@ -349,6 +356,16 @@ export function PagesList() {
                         open={open}
                         onOpenChange={(next) => !next && setDeleteRow(null)}
                         onDelete={() => actions.deletePage(row.id)}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={recommendedPreview}>
+                {(list, { open }) => (
+                    <RecommendedPagesDialog
+                        presets={list}
+                        open={open}
+                        onOpenChange={(next) => !next && setRecommendedPreview(null)}
+                        onCreate={createRecommended}
                     />
                 )}
             </OverlayTarget>

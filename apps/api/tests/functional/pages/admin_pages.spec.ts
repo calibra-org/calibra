@@ -580,6 +580,28 @@ test.group("Admin pages", (group) => {
         assert.equal(await pageAuditCount("pages.create_recommended"), 1);
     });
 
+    test("the recommended bundle creates only the presets the owner picked", async ({ client, assert }) => {
+        const owner = await createOwner();
+        const picked = await adminPost(client, owner, "/api/v1/admin/pages/recommended", {
+            presets: ["terms", "contact", "landing"],
+        });
+        picked.assertStatus(200);
+        picked.assertAgainstApiSpec();
+        assert.deepEqual(
+            picked.body().data.created.map((page: AdminPageBody) => page.slug),
+            ["contact", "terms"],
+        );
+        assert.deepEqual(picked.body().data.skipped, ["landing"]);
+        const again = await adminPost(client, owner, "/api/v1/admin/pages/recommended", { presets: ["contact", "about"] });
+        assert.deepEqual(
+            again.body().data.created.map((page: AdminPageBody) => page.slug),
+            ["about"],
+        );
+        assert.deepEqual(again.body().data.skipped, ["contact"]);
+        const empty = await adminPost(client, owner, "/api/v1/admin/pages/recommended", { presets: [] });
+        empty.assertStatus(422);
+    });
+
     test("a template that cannot design pages: create is 409, reading and meta edits still work", async ({ client, assert }) => {
         const owner = await createOwner();
         const page = await createPageApi(client, owner, { preset: "blank", title: { fa: "صفحه" } });

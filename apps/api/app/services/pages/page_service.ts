@@ -727,19 +727,24 @@ export async function slugInUse(slug: string): Promise<boolean> {
 /**
  * Creates the recommended pages (About, Contact, Terms, Privacy, Returns, Shipping) as Persian
  * drafts. Idempotent: a preset whose slug is already used anywhere is skipped, and creation stops
- * at the page limit (the rest are skipped).
+ * at the page limit (the rest are skipped). `only` narrows the bundle to the presets the owner
+ * ticked; a key that is not a recommended preset of the template is reported as skipped.
  */
 export async function createRecommendedPages(
     ctx: HttpContext | null,
     template: string,
     manifest: TemplateManifest,
     actorId: number | null,
+    only?: readonly string[],
 ): Promise<{ created: ShopPage[]; skipped: string[] }> {
     const created: ShopPage[] = [];
-    const skipped: string[] = [];
+    const recommended = manifest.contentPage?.presets.filter((entry) => entry.recommended) ?? [];
+    const wanted = only === undefined ? null : new Set(only);
+    const skipped: string[] = wanted === null ? [] : [...wanted].filter((key) => !recommended.some((entry) => entry.key === key));
     await lockPageCreation();
     let count = await pageCount();
-    for (const preset of manifest.contentPage?.presets.filter((entry) => entry.recommended) ?? []) {
+    for (const preset of recommended) {
+        if (wanted !== null && !wanted.has(preset.key)) continue;
         if (count >= MAX_SHOP_PAGES || (preset.slug && (await slugInUse(preset.slug)))) {
             skipped.push(preset.key);
             continue;

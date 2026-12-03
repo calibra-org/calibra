@@ -7601,6 +7601,18 @@
         "subtitle": "Your shop's own pages: About, Contact, FAQ, policies and landing pages. Design each one in the Composer.",
         "newPage": "New page",
         "createRecommended": "Create recommended pages",
+        "recommendedDialog": {
+            "title": "Create recommended pages",
+            "description": "Choose the pages you want. Each one starts with suggested sections and copy you can change in the Composer.",
+            "selected": "{selected} of {total} pages selected",
+            "selectAll": "Select all",
+            "selectNone": "Clear selection",
+            "exists": "Already added",
+            "draftNote": "Pages are created as hidden drafts; shoppers won't see them until you publish.",
+            "cancel": "Cancel",
+            "create": "{count, plural, one {Create # page} other {Create # pages}}",
+            "createNone": "No page selected"
+        },
         "search": "Search by title or address…",
         "refresh": "Refresh view",
         "tabsLabel": "Page status",

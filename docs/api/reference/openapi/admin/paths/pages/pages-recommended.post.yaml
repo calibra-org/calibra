@@ -1,12 +1,18 @@
 operationId: adminPagesRecommended
 summary: Create the recommended pages (admin)
 description: >
-    About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts. Idempotent: a preset whose
-    slug is in use is skipped.
+    About, Contact, Terms, Privacy, Returns and Shipping as Persian drafts, or only the presets named in
+    `presets`. Idempotent: a preset whose slug is in use is skipped.
 tags: [Admin / Pages]
 
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminPageRecommended.yaml" }
 
 responses:
     "200":
