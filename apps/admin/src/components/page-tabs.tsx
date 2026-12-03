@@ -4,11 +4,13 @@ import { cn } from "#/lib/utils";
 
 /**
  * The rule under a page's tabs (list status tabs, the analytics report tabs): a solid `border` hairline
- * that runs edge to edge, out through `<main>`'s padding (`px-4`, `md:px-6`), while the tabs and
- * everything below them (toolbar, table) stay in the content width. The tabs switch what the whole
- * page shows, so their rule spans the page; the toolbar belongs to the tab's content and doesn't.
+ * that runs edge to edge of `<main>` (out through its gutter and, on a screen wider than the content
+ * column, across the canvas beside the column) while the tabs and everything below them (toolbar,
+ * table) stay in the column. The tabs switch what the whole page shows, so their rule spans the page;
+ * the toolbar belongs to the tab's content and doesn't. Panel-kit's `bleed-rule` paints it: a
+ * `border-image` outset that `<main>` clips, so it never adds scroll width.
  */
-export const PAGE_TABS_RULE = "-mx-4 border-border border-b px-4 md:-mx-6 md:px-6";
+export const PAGE_TABS_RULE = "bleed-rule";
 
 /**
  * A page-level tab row: the tabs (a `CountTabs` with `placement="page"` renders this itself) and an

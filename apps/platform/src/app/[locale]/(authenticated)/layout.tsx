@@ -1,3 +1,4 @@
+import { contentShellProps } from "@raayti/panel-kit/content-width";
 import { fillHostClass } from "@raayti/panel-kit/fill-page";
 import { PrimaryActionAudit } from "@raayti/panel-kit/primary-action-audit";
 import { setRequestLocale } from "next-intl/server";
@@ -37,13 +38,19 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                          * shell to one viewport instead (`fill-host:` matches through `:has([data-fill-page])`),
                          * makes `<main>` the scroll container and hands the page exactly the height left under
                          * the top bar, so its table scrolls inside its panel and the pager stays in view.
+                         *
+                         * `<main>` is the content column (`contentShellProps`): `px-4` below `md`; from `md` the
+                         * column's rule sets the inline padding (it beats any `md:px-*`): the 24px gutter until a
+                         * very wide screen, where it grows to centre the page under `--content-max`
+                         * (112rem for a fill page).
                          */}
                         <div className="flex min-h-dvh fill-host:h-dvh fill-host:overflow-hidden">
                             <Sidebar />
                             <div className="flex min-w-0 flex-1 flex-col fill-host:min-h-0">
                                 <Topbar name={session.name} email={session.email} />
                                 <main
-                                    className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 md:px-6 fill-host:min-h-0 fill-host:overflow-y-auto ${fillHostClass}`}
+                                    {...contentShellProps}
+                                    className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 fill-host:min-h-0 fill-host:overflow-y-auto ${fillHostClass}`}
                                 >
                                     {children}
                                 </main>

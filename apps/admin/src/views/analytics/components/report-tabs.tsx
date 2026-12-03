@@ -48,7 +48,7 @@ export function AnalyticsReportTabs() {
     return (
         <nav
             aria-label={navT("reports")}
-            /** Page-level navigation: its rule runs edge to edge (into `<main>`'s padding); the tab's content and its toolbar sit inside. */
+            /** Page-level navigation: its rule runs edge to edge of `<main>`; the tab's content and its toolbar sit in the column. */
             className={PAGE_TABS_RULE}
         >
             <div

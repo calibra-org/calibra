@@ -13,7 +13,9 @@ const FooterSlotContext = createContext<HTMLElement | null>(null);
  * own height — the last row of a step always scrolls clear of it — and it lives inside `<main>`, so it
  * spans the content column and never slides under the sidebar. The negative margins cancel `<main>`'s
  * `p-6` so the bar meets the column's inline and bottom edges; `-bottom-6` does the same for the
- * sticky inset, which Chrome measures from the padding edge.
+ * sticky inset, which Chrome measures from the padding edge. On a screen wider than the content
+ * column, `bleed-band` paints its surface and top rule on across the canvas to `<main>`'s edges, so
+ * it still reads as one strip while its buttons stay in the column.
  *
  * It stays mounted for the whole wizard (hidden on the steps without actions), so moving from
  * mapping to review swaps only its contents; the strip itself never moves.
@@ -35,7 +37,7 @@ export function WizardFooterHost({
                 data-wizard-bar
                 aria-label={ariaLabel}
                 hidden={!open}
-                className="sticky -bottom-6 z-(--z-sticky) -mx-6 -mb-6 mt-auto border-border border-t bg-card/95 backdrop-blur dark:bg-background/90"
+                className="bleed-band sticky -bottom-6 z-(--z-sticky) -mx-6 -mb-6 mt-auto border-t backdrop-blur [--bleed-band-rule:var(--color-border)] [--bleed-band:color-mix(in_oklab,var(--color-card)_95%,transparent)] dark:[--bleed-band:color-mix(in_oklab,var(--color-background)_90%,transparent)]"
             >
                 <div ref={setSlot} className="flex min-h-15 items-center px-6 py-3" />
             </section>
