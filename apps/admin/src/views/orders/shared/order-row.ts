@@ -20,11 +20,10 @@ const PAYMENT_PILL_TONE: Readonly<Record<OrderPaymentStatus, StatusTone>> = {
 };
 
 /**
- * A risk flag is the row's attention signal and outranks the payment pill (CELLS.md restraint rules 1
- * and 6: at most two coloured accents and one attention signal per row). With a flag beside the
- * status pill, the payment pill drops to neutral in that row only; its label still says the state.
+ * The payment pill's tone, from the payment state alone. A risk flag on the row no longer greys it:
+ * a grey «پرداخت‌شده» read as "not really paid" (owner, 2026-12-03). The payment state is a fact and
+ * keeps its colour; the risk flag keeps its own icon beside the status.
  */
-export function orderPaymentPillTone(status: OrderPaymentStatus, options: { hasRiskFlags?: boolean } = {}): StatusTone {
-    if (options.hasRiskFlags === true) return "neutral";
+export function orderPaymentPillTone(status: OrderPaymentStatus): StatusTone {
     return PAYMENT_PILL_TONE[status];
 }

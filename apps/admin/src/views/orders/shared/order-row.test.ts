@@ -23,9 +23,8 @@ describe("orderPaymentPillTone", () => {
         expect(green).toEqual(["paid"]);
     });
 
-    it("drops to neutral when a risk flag already carries the row's attention", () => {
-        expect(orderPaymentPillTone("failed", { hasRiskFlags: true })).toBe("neutral");
-        expect(orderPaymentPillTone("paid", { hasRiskFlags: true })).toBe("neutral");
-        expect(orderPaymentPillTone("failed", { hasRiskFlags: false })).toBe("danger");
+    it("keeps the payment state's colour whatever else the row flags", () => {
+        expect(orderPaymentPillTone("paid")).toBe("success");
+        expect(orderPaymentPillTone("failed")).toBe("danger");
     });
 });
