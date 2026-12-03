@@ -1,0 +1,15 @@
+operationId: adminMediaFolderDelete
+summary: Delete a media folder
+description: >
+    Deletes the folder and its subfolders. Their files are never deleted: they become unfiled.
+tags: [Admin / Media]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

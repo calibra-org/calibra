@@ -1,0 +1,37 @@
+operationId: adminMediaMove
+summary: File media items in a folder
+description: >
+    Puts the items in one folder (`folder_id: null` takes them out of every folder). A file is in
+    at most one folder. Unknown folder → 404.
+tags: [Admin / Media]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [ids, folder_id]
+                properties:
+                    ids:
+                        type: array
+                        minItems: 1
+                        maxItems: 500
+                        items: { type: integer, minimum: 1 }
+                    folder_id: { type: [integer, "null"], minimum: 1 }
+                additionalProperties: false
+
+responses:
+    "200":
+        description: Moved.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMediaMoveResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

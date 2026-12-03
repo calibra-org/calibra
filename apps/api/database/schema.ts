@@ -1417,7 +1417,7 @@ export class InvoiceSchema extends BaseModel {
 }
 
 export class MediaSchema extends BaseModel {
-  static $columns = ['alt', 'attributes', 'caption', 'createdAt', 'description', 'filename', 'height', 'id', 'kind', 'mime', 'sizeBytes', 'tenantId', 'title', 'updatedAt', 'uploadedByUserId', 'url', 'width'] as const
+  static $columns = ['alt', 'attributes', 'caption', 'createdAt', 'description', 'filename', 'folderId', 'height', 'id', 'kind', 'mime', 'sizeBytes', 'tenantId', 'title', 'updatedAt', 'uploadedByUserId', 'url', 'width'] as const
   $columns = MediaSchema.$columns
   @column()
   declare alt: string | null
@@ -1431,6 +1431,8 @@ export class MediaSchema extends BaseModel {
   declare description: string | null
   @column()
   declare filename: string | null
+  @column()
+  declare folderId: bigint | number | null
   @column()
   declare height: number | null
   @column({ isPrimary: true })
@@ -1453,6 +1455,25 @@ export class MediaSchema extends BaseModel {
   declare url: string
   @column()
   declare width: number | null
+}
+
+export class MediaFolderSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'parentId', 'position', 'tenantId', 'updatedAt'] as const
+  $columns = MediaFolderSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare name: string
+  @column()
+  declare parentId: bigint | number | null
+  @column()
+  declare position: number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class MessageDeliverySchema extends BaseModel {

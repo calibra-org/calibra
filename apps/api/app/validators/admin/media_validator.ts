@@ -15,3 +15,35 @@ export const updateMediaValidator = vine.compile(
         filename: vine.string().trim().maxLength(512).optional(),
     }),
 );
+
+/** `POST /api/v1/admin/media/folders`: a folder name and, for a subfolder, its parent. */
+export const createMediaFolderValidator = vine.compile(
+    vine.object({
+        name: vine.string().trim().minLength(1).maxLength(80),
+        parent_id: vine.number().positive().withoutDecimals().nullable().optional(),
+    }),
+);
+
+/** `PATCH /api/v1/admin/media/folders/{id}`: rename and / or move under another folder (`null` = top level). */
+export const updateMediaFolderValidator = vine.compile(
+    vine.object({
+        name: vine.string().trim().minLength(1).maxLength(80).optional(),
+        parent_id: vine.number().positive().withoutDecimals().nullable().optional(),
+    }),
+);
+
+/** `POST /api/v1/admin/media/folders/reorder`: every folder of one level, in its new order. */
+export const reorderMediaFoldersValidator = vine.compile(
+    vine.object({
+        parent_id: vine.number().positive().withoutDecimals().nullable().optional(),
+        ids: vine.array(vine.number().positive().withoutDecimals()).minLength(1).maxLength(200).distinct(),
+    }),
+);
+
+/** `POST /api/v1/admin/media/move`: file items into a folder, or out of every folder (`null`). */
+export const moveMediaValidator = vine.compile(
+    vine.object({
+        ids: vine.array(vine.number().positive().withoutDecimals()).minLength(1).maxLength(500).distinct(),
+        folder_id: vine.number().positive().withoutDecimals().nullable(),
+    }),
+);

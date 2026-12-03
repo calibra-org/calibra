@@ -144,6 +144,14 @@ The merchant's content pages (spec [`apps/web/docs/pages.md`](../web/docs/pages.
 - **Saving** is one discrete PATCH of the changed fields; the "Visible on store" switch is the only settle-then-persist control. Trash and hide warn with the page's references; "Delete permanently" stays blocked while anything links to the page (and shows the references a 409 `E_PAGE_REFERENCED` returns).
 - **Templates that cannot be composed** (`default`): the presets list is empty and `AdminPage.composable` is false, so creating is off with a notice; existing pages stay manageable.
 
+## Media library (`/media`)
+
+- **Grid first.** The tile grid is the default view; a folder rail sits at its inline start (collapsible, a select on phones). Pure rules live in `views/media/library-model.ts` (scopes, folder tree, sorts, Jalali date presets, drag payloads, grid keyboard steps) and `views/media/references.ts`, both unit-tested.
+- **Folders vs smart groups.** A file sits in at most one owner folder (`media.folder_id`, two levels, drag to reorder via `POST media/folders/reorder`, drop tiles on a folder to file them, `POST media/move`). Smart groups (products, banners, shop design, pages, categories and brands, unused) are filters over where files are used (`group=`), never moves. The rail's selection is `?folder=` / `?group=`.
+- **Counts come from `GET media/overview`**, never from the loaded page of the grid.
+- **Dates** go through the TableView `filter[]=created_at:…` grammar from the Jalali date menu (presets, recent months, years, a custom range through the shared `DatePickerDialog`).
+- **Where used.** `GET media/:id/references` feeds the sheet's «کاربردها», the delete warnings and the tile's «استفاده‌نشده» badge (`usage_count` on list rows).
+
 ## Deployment
 
 ```sh

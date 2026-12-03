@@ -1,0 +1,35 @@
+operationId: adminMediaFolderUpdate
+summary: Rename or move a media folder
+description: >
+    Rename, and / or move under another top-level folder (`parent_id: null` = top level). A folder
+    with subfolders stays top level. Same rules as create.
+tags: [Admin / Media]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    name: { type: string, minLength: 1, maxLength: 80 }
+                    parent_id: { type: [integer, "null"], minimum: 1 }
+                additionalProperties: false
+
+responses:
+    "200":
+        description: Updated.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMediaFolder.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

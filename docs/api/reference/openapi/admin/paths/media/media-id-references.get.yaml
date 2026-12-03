@@ -1,0 +1,31 @@
+operationId: adminMediaReferences
+summary: Where a media item is used
+description: >
+    Every place in the shop that uses the media item: products (featured or gallery image, a
+    variation's image, a downloadable file, an image inside the description), categories, brands,
+    collections, banners (desktop or mobile artwork), content pages (social image, or the body's
+    draft / live / scheduled version), the storefront design (draft or published, any section or
+    the theme identity), the branding logo or favicon, and order documents. Names are in the
+    request locale, falling back to Persian. The media list's `usage_count` counts the same entries.
+tags: [Admin / Media]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: References, grouped by kind then name.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminMediaReference.yaml" }
+                        meta: { $ref: "../../components/schemas/AdminMediaReferencesMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

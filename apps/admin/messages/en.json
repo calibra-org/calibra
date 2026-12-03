@@ -3191,7 +3191,7 @@
     "Media": {
         "title": "Media library",
         "subtitle": "Single source for the images, documents and files attached anywhere in the catalog.",
-        "subtitleStats": "{total} items · {images} images · {files} other files",
+        "subtitleStats": "{total} files · {images} images · {files} other files",
         "addButton": "Add media",
         "viewToggle": {
             "label": "View mode",
@@ -3201,7 +3201,7 @@
         "bulkToggle": "Bulk select",
         "bulkToggleExit": "Exit bulk select",
         "toolbar": {
-            "searchPlaceholder": "Search by filename or title",
+            "searchPlaceholder": "Search name, title or alt text",
             "clearSearch": "Clear search"
         },
         "bulk": {
@@ -3231,7 +3231,8 @@
         "tile": {
             "selectAria": "Select {name}",
             "openAria": "Open details for {name}",
-            "fallbackName": "Untitled"
+            "fallbackName": "Untitled",
+            "unused": "Unused"
         },
         "emptyList": {
             "empty": {
@@ -3242,6 +3243,15 @@
             "noResults": {
                 "title": "Nothing matched",
                 "description": "Try a shorter term or change the filters."
+            },
+            "folder": {
+                "title": "This folder is empty",
+                "description": "Drag files onto it from “All media” or use “Move to folder”; new uploads land straight in this folder.",
+                "cta": "Upload to this folder"
+            },
+            "unused": {
+                "title": "Every file is in use",
+                "description": "No file in the library is unused, so there is nothing to clean up."
             }
         },
         "modal": {
@@ -3265,7 +3275,7 @@
             },
             "fields": {
                 "alt": "Alternative text",
-                "altHelper": "Describe the image in one short sentence for screen readers.",
+                "altHelper": "Describe the image in one short sentence for screen readers and search engines.",
                 "title": "Title",
                 "caption": "Caption",
                 "description": "Description",
@@ -3287,26 +3297,41 @@
                 "description": "It may have been deleted. Refresh the library."
             },
             "previewMissingAlt": "Preview unavailable",
-            "openFile": "Open file",
-            "previousHint": "Previous item (K)",
-            "nextHint": "Next item (J)",
+            "openFile": "Open",
+            "previousHint": "Previous item",
+            "nextHint": "Next item",
             "uploadedBySystem": "System (import)",
-            "copyUrl": "Copy file address",
-            "cancel": "Cancel"
+            "copyUrl": "Copy address",
+            "cancel": "Cancel",
+            "position": "{index} of {total}",
+            "zoom": "Zoom",
+            "useProductName": "Use the product name: {name}",
+            "more": "More details",
+            "moreEmpty": "Title, caption and file address",
+            "titleHint": "Shown in the library and in search.",
+            "unsaved": "Unsaved changes",
+            "convertedFrom": "(from {ext})",
+            "convertedHint": "The {ext} file was converted to {format} on upload to keep it light.",
+            "uploaded": "Uploaded"
         },
         "deleteDialog": {
             "title": "Delete this file?",
-            "description": "This cannot be undone. If the file is attached to a product, category or brand, that link is removed.",
+            "description": "This can't be undone.",
             "cancel": "Cancel",
             "confirm": "Delete",
-            "pending": "Deleting…"
+            "pending": "Deleting…",
+            "unused": "This file isn't used anywhere. Deleting it can't be undone.",
+            "used": "This file is used in {count} places. After deleting it, these are left without it:",
+            "loading": "Checking where it's used…",
+            "more": "and {count} more"
         },
         "bulkDeleteDialog": {
             "title": "Delete {count} files?",
             "description": "This cannot be undone. Any attachments to products will be cleared.",
             "cancel": "Cancel",
             "confirm": "Delete permanently",
-            "pending": "Deleting…"
+            "pending": "Deleting…",
+            "inUse": "{used} of these {count} files are in use; after deleting, those products, banners or pages are left without them. This can't be undone."
         },
         "loadMore": "Load more",
         "loadMoreLoading": "Loading…",
@@ -3322,7 +3347,7 @@
             "document": "Documents",
             "spreadsheet": "Spreadsheets",
             "archive": "Archives",
-            "unattached": "Unattached",
+            "unattached": "Unused",
             "mine": "Mine"
         },
         "dateFilter": {
@@ -3355,6 +3380,127 @@
             "failed": "Upload failed",
             "doneClose": "Done",
             "filesCounter": "{done} of {total}"
+        },
+        "usage": {
+            "title": "Where it's used",
+            "empty": "This file isn't used anywhere",
+            "emptyHint": "No product, banner, page or design depends on it, so deleting it breaks nothing.",
+            "error": "Couldn't load where this file is used.",
+            "retry": "Try again",
+            "trashed": "In trash",
+            "orderNumber": "Order #{number}",
+            "kind": {
+                "product": "Product",
+                "category": "Category",
+                "brand": "Brand",
+                "collection": "Collection",
+                "banner": "Banner",
+                "page": "Page",
+                "design": "Shop design",
+                "branding": "Branding",
+                "order": "Order document"
+            },
+            "fallback": {
+                "product": "Untitled product",
+                "category": "Untitled category",
+                "brand": "Untitled brand",
+                "collection": "Untitled collection",
+                "banner": "Untitled banner",
+                "page": "Untitled page",
+                "design": "Shop design",
+                "branding": "Logo and favicon",
+                "order": "Order"
+            },
+            "role": {
+                "featured": "Main image",
+                "gallery": "Gallery",
+                "variation": "Variation",
+                "download": "Download",
+                "description": "In description",
+                "image": "Image",
+                "desktop": "Desktop",
+                "mobile": "Mobile",
+                "og_image": "Share image",
+                "content_draft": "Draft",
+                "content_published": "Published",
+                "content_scheduled": "Scheduled",
+                "design_draft": "Draft",
+                "design_published": "Published",
+                "logo": "Logo",
+                "favicon": "Favicon",
+                "document": "Invoice"
+            },
+            "placement": {
+                "home_hero": "Home slider",
+                "home_promo": "Home promo tiles"
+            }
+        },
+        "library": {
+            "railLabel": "Folders and groups",
+            "all": "All media",
+            "unfiled": "Unfiled",
+            "folders": "Folders",
+            "newFolder": "New folder",
+            "newSubfolder": "New subfolder",
+            "folderName": "Folder name",
+            "folderMenu": "Options for {name}",
+            "rename": "Rename",
+            "deleteFolder": "Delete folder",
+            "noFolders": "No folders yet. Create one with “+” and drag files onto it.",
+            "groups": "Smart groups",
+            "groupsHint": "Automatic, by where a file is used",
+            "group": {
+                "products": "Products",
+                "banners": "Banners",
+                "design": "Shop design",
+                "pages": "Pages",
+                "taxonomy": "Categories and brands",
+                "unused": "Unused"
+            },
+            "hideRail": "Hide folders",
+            "showRail": "Show folders",
+            "moved": "{count} files moved to “{name}”",
+            "unfiledMoved": "{count} files taken out of their folder",
+            "moveFailed": "Couldn't move the files",
+            "saveFailed": "Couldn't save",
+            "deleted": "Folder deleted",
+            "deleteTitle": "Delete the folder “{name}”?",
+            "deleteDescription": "Its {count} files (and its subfolders') become unfiled. No file is deleted.",
+            "deleteConfirm": "Delete folder",
+            "cancel": "Cancel",
+            "keysMove": "move",
+            "keysOpen": "open",
+            "date": {
+                "label": "Upload date",
+                "all": "All dates",
+                "months": "Months",
+                "years": "Years",
+                "custom": "Custom range…",
+                "preset": {
+                    "today": "Today",
+                    "last7": "Last 7 days",
+                    "last30": "Last 30 days",
+                    "thisMonth": "This month",
+                    "lastMonth": "Last month"
+                }
+            },
+            "sort": {
+                "label": "Sort",
+                "newest": "Newest",
+                "oldest": "Oldest",
+                "largest": "Largest",
+                "name": "File name"
+            },
+            "chip": {
+                "folder": "Folder: {name}",
+                "search": "Search: {q}",
+                "remove": "Remove filter {label}",
+                "clearAll": "Clear filters"
+            },
+            "bulk": {
+                "move": "Move to folder",
+                "download": "Download"
+            }
         }
     },
     "MediaPicker": {

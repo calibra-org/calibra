@@ -1,0 +1,7 @@
+title: AdminMediaMoveResult
+description: Outcome of filing files in a folder.
+type: object
+required: [moved, folder_id]
+properties:
+    moved: { type: integer, minimum: 0, description: "How many files changed folder (files already there, or of another shop, are skipped)." }
+    folder_id: { type: [integer, "null"] }

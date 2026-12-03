@@ -27,11 +27,14 @@ export default class MediaTransformer extends BaseTransformer<Media> {
             width: m.width,
             height: m.height,
             variants: extractVariants(m.attributes),
+            folder_id: m.folderId === null || m.folderId === undefined ? null : Number(m.folderId),
             size_bytes: m.sizeBytes !== null && m.sizeBytes !== undefined ? Number(m.sizeBytes) : null,
             uploaded_by_user_id:
                 m.uploadedByUserId !== null && m.uploadedByUserId !== undefined ? Number(m.uploadedByUserId) : null,
             created_at: created !== null && created !== undefined ? created.toISO() : null,
             updated_at: updated !== null && updated !== undefined ? updated.toISO() : null,
+            /** How many places use the file; set by the list and single-row reads only. */
+            ...(typeof m.$extras.usage_count === "number" ? { usage_count: m.$extras.usage_count as number } : {}),
         };
     }
 

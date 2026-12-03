@@ -1,13 +1,14 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { type DragEvent, type KeyboardEvent, useCallback, useRef } from "react";
 
 import { Button } from "#/components/ui/button";
-import { formatNumber } from "#/lib/format";
 import type { AdminMedia } from "#/lib/types";
 
-import { MediaEmpty, type MediaEmptyActions } from "./media-empty";
+import { dragIds, gridStep, MEDIA_DRAG_TYPE } from "./library-model";
+import { MediaEmpty, type MediaEmptyActions, type MediaEmptyKind } from "./media-empty";
 import { MediaTile } from "./media-tile";
 
 interface MediaGridProps extends MediaEmptyActions {
@@ -17,7 +18,8 @@ interface MediaGridProps extends MediaEmptyActions {
     bulkMode: boolean;
     locale: Locale;
     isLoading: boolean;
-    isFiltering: boolean;
+    /** Which empty state shows when no row is left (filters, an empty folder, the unused group, first use). */
+    emptyKind: MediaEmptyKind;
     canLoadMore: boolean;
     isLoadingMore: boolean;
     onTileOpen: (row: AdminMedia) => void;
@@ -35,9 +37,8 @@ export function MediaGrid({
     selectedIds,
     activeId,
     bulkMode,
-    locale,
     isLoading,
-    isFiltering,
+    emptyKind,
     canLoadMore,
     isLoadingMore,
     onTileOpen,
@@ -47,17 +48,60 @@ export function MediaGrid({
     onClearFilters,
 }: MediaGridProps) {
     const t = useTranslations("Media");
+    const rtl = useLocale() === "fa";
+    const gridRef = useRef<HTMLDivElement>(null);
+
+    /**
+     * Arrow keys move focus between tiles (←/→ in reading order, ↑/↓ by a row, Home/End); Enter or
+     * Space opens (or, in bulk mode, selects) the focused tile, as a button does.
+     */
+    const onKeyDown = useCallback(
+        (event: KeyboardEvent<HTMLDivElement>) => {
+            const target = event.target as HTMLElement;
+            const index = Number(target.dataset.tileIndex);
+            if (!Number.isInteger(index) || event.altKey || event.ctrlKey || event.metaKey) return;
+            const grid = gridRef.current;
+            if (grid === null) return;
+            const tiles = Array.from(grid.querySelectorAll<HTMLElement>("[data-tile-index]"));
+            const top = tiles[0]?.getBoundingClientRect().top ?? 0;
+            const columns = Math.max(1, tiles.filter((tile) => Math.abs(tile.getBoundingClientRect().top - top) < 2).length);
+            const next = gridStep(event.key, index, columns, tiles.length, rtl);
+            if (next === null) return;
+            event.preventDefault();
+            tiles[next]?.focus();
+            tiles[next]?.scrollIntoView({ block: "nearest" });
+        },
+        [rtl],
+    );
+
+    /** Dragging a tile carries it (or the whole selection it belongs to) to a folder in the rail. */
+    const onTileDragStart = useCallback(
+        (row: AdminMedia, event: DragEvent<HTMLElement>) => {
+            const ids = dragIds(row.id, selectedIds);
+            event.dataTransfer.setData(MEDIA_DRAG_TYPE, ids.join(","));
+            event.dataTransfer.setData("text/plain", row.url);
+            event.dataTransfer.effectAllowed = "move";
+        },
+        [selectedIds],
+    );
 
     if (rows.length === 0 && !isLoading) {
-        return <MediaEmpty isFiltering={isFiltering} onUpload={onUpload} onClearFilters={onClearFilters} />;
+        return <MediaEmpty kind={emptyKind} onUpload={onUpload} onClearFilters={onClearFilters} />;
     }
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {rows.map((row) => (
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- keyboard roving between the tile buttons inside */}
+            <div
+                ref={gridRef}
+                onKeyDown={onKeyDown}
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+            >
+                {rows.map((row, index) => (
                     <MediaTile
                         key={row.id}
+                        index={index}
+                        onDragStart={onTileDragStart}
                         row={row}
                         selected={selectedIds.has(row.id)}
                         isActive={activeId === row.id}
@@ -81,13 +125,6 @@ export function MediaGrid({
                         {isLoadingMore ? t("loadMoreLoading") : t("loadMore")}
                     </Button>
                 </div>
-            )}
-
-            {isLoading && rows.length === 0 && (
-                <p className="text-muted-foreground text-meta">
-                    {/** placeholder to keep tabular layout stable while the first page loads */}
-                    {t("loadMoreLoading")} · {formatNumber(0, locale)}
-                </p>
             )}
         </div>
     );

@@ -1,0 +1,14 @@
+title: AdminMediaGroupCounts
+description: >
+    How many library files each smart group holds. Groups are filters over where a file is used
+    (the same sources as `GET media/{id}/references`), not folders: a file used by a product and a
+    banner counts in both. `unused` counts files used nowhere.
+type: object
+required: [products, banners, design, pages, taxonomy, unused]
+properties:
+    products: { type: integer, minimum: 0, description: "Product images, variation images, downloads and description images." }
+    banners: { type: integer, minimum: 0 }
+    design: { type: integer, minimum: 0, description: "The storefront design (draft or published) and the branding logo / favicon." }
+    pages: { type: integer, minimum: 0, description: "Content pages: the social image or the body." }
+    taxonomy: { type: integer, minimum: 0, description: "Category, brand and collection images." }
+    unused: { type: integer, minimum: 0 }

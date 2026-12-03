@@ -34,7 +34,7 @@ import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { MediaEmpty, type MediaEmptyActions } from "./media-empty";
+import { MediaEmpty, type MediaEmptyActions, type MediaEmptyKind } from "./media-empty";
 import { classifyMediaType, formatFileSize, type MediaCategory } from "./types";
 
 interface MediaListProps extends MediaEmptyActions {
@@ -44,7 +44,8 @@ interface MediaListProps extends MediaEmptyActions {
     bulkMode: boolean;
     locale: Locale;
     isLoading: boolean;
-    isFiltering: boolean;
+    /** Which empty state shows when no row is left (see `mediaEmptyKind`). */
+    emptyKind: MediaEmptyKind;
     canLoadMore: boolean;
     isLoadingMore: boolean;
     onRowOpen: (row: AdminMedia) => void;
@@ -71,7 +72,7 @@ export function MediaList({
     bulkMode,
     locale,
     isLoading,
-    isFiltering,
+    emptyKind,
     canLoadMore,
     isLoadingMore,
     onRowOpen,
@@ -91,7 +92,7 @@ export function MediaList({
     const tRow = useTranslations("Media.row");
 
     if (rows.length === 0 && !isLoading) {
-        return <MediaEmpty isFiltering={isFiltering} onUpload={onUpload} onClearFilters={onClearFilters} />;
+        return <MediaEmpty kind={emptyKind} onUpload={onUpload} onClearFilters={onClearFilters} />;
     }
 
     const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));

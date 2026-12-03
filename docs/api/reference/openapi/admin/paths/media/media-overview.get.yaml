@@ -1,0 +1,16 @@
+operationId: adminMediaOverview
+summary: Media library overview (counts, folders, smart groups)
+tags: [Admin / Media]
+
+responses:
+    "200":
+        description: Overview.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMediaOverview.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

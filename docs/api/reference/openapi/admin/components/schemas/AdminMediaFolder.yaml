@@ -1,0 +1,13 @@
+title: AdminMediaFolder
+description: >
+    A media library folder. Folders nest two levels at most (`parent_id` is a top-level folder or
+    `null`); `position` is the drag-and-drop rank among siblings; `media_count` counts the files filed
+    directly in it.
+type: object
+required: [id, parent_id, name, position, media_count]
+properties:
+    id: { type: integer }
+    parent_id: { type: [integer, "null"] }
+    name: { type: string, minLength: 1, maxLength: 80 }
+    position: { type: integer, minimum: 0 }
+    media_count: { type: integer, minimum: 0 }

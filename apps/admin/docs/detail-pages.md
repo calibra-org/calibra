@@ -26,7 +26,7 @@ This spec covers every single-record page in the shop admin (`apps/admin`): each
 | Kind | When | Examples |
 |---|---|---|
 | **Record page** (`RecordPage`) | The record has its own route, more than one section, or its own activity. | product, order, coupon, customer, return, collection, content page, payment gateway, new order |
-| **Record sheet** (`Sheet`, 480–640px, sticky footer) | A medium record edited from its list, with one to four short sections. | deal, shipping method, media item, review, taxonomy term from the product list, product quick edit (the products list's «ویرایش سریع», 560px; a bottom sheet on phones) |
+| **Record sheet** (`Sheet`, 480–640px, sticky footer) | A medium record edited from its list, with one to four short sections. | deal, shipping method, media item (720), review, taxonomy term from the product list, product quick edit (the products list's «ویرایش سریع», 560px; a bottom sheet on phones) |
 | **Record dialog** (`Dialog` `md`/`lg`) | A small record with at most six fields. | tax class, tax rate, shipping zone, attribute settings |
 
 **Every list row opens its record when clicked.** Records that open in a sheet or dialog get the same behaviour: a hover-only pencil is never the only way in. Overlay records follow design-system §6.9 (header `h-12`, body `p-4`, sticky footer with ghost Cancel and one primary).
@@ -693,20 +693,20 @@ The work splits into two halves of roughly equal effort. Each half runs in its o
 - The footer primary depends on status: pending gives «تأیید», approved gives «پاسخ».
 - Everything else stays; this sheet is the pattern the other sheets copy.
 
-#### Media item (`/media/[id]`): record sheet (560) over the media list
+#### Media item (`/media/[id]`): wide record sheet (720) over the media list
+
+A sheet, not a record page: the owner browses the library and opens item after item, so the grid stays beside it and prev / next never leaves the list. It is 45rem wide (wider than the 480–640 record sheets) because the preview is the point of the record.
 
 - The route keeps deep links: `/media/[id]` renders the list with the sheet open. `loading.tsx` renders `ListPageSkeleton`.
-- The preview is at most 360px tall, `object-contain` on `bg-inset`, with no dead space.
-- `KeyValueList`:
-  - «نوع»;
-  - «ابعاد»;
-  - «حجم» (`formatFileSize` fixed to «۷٫۹ KB» inside `<bdi>`, with the Persian decimal);
-  - «بارگذاری توسط» (the user's name, §5.2);
-  - «تاریخ»;
-  - «نشانی» (`CopyField`).
-- Fields: «متن جایگزین» fa/en, «عنوان», «توضیح».
-- Footer: ghost danger «حذف» at the inline-start, then ghost «انصراف» and the primary «ذخیره» at the inline-end.
-- J/K moves between items.
+- **Header:** the title (else the file name), «۳ از ۶۰» position, prev / next (`ChevronStart` / `ChevronEnd`), close. Opening focuses the title, so the keys work at once.
+- **Preview:** a fixed-height stage (`min(22rem, 42vh)`, so stepping never resizes the sheet) on `bg-inset` with a faint checkerboard; the whole file at its own aspect ratio (`object-contain`, never cropped or upscaled, `shrink-0` so the scrolling form cannot squash it). Click or «بزرگ‌نمایی» opens the original in a lightbox. Small ghost actions under it: zoom, open, download, copy the address.
+- **Facts strip** (one bordered row, 2×2 on phones): dimensions, size, format (with «(از JPG)» when a raster upload was converted to WebP), uploaded by + date.
+- **«متن جایگزین»** is the one field up front, with «استفاده از نام محصول: …» when a product features the file and the alt differs.
+- **«کاربردها»** (`GET media/:id/references`): one row per record that uses the file (kind icon, name, kind · detail, role chips such as «تصویر اصلی», «گالری», «در توضیحات», «دسکتاپ», «پیش‌نویس»), each linking to where the record is edited. Empty: «این فایل جایی استفاده نشده» with a calm safe-to-delete hint.
+- **«جزئیات بیشتر»** (`Disclosure`): «عنوان», «توضیح مختصر», «توضیح», and the full address (`CopyField`).
+- **Footer:** ghost danger «حذف» at the inline-start; «تغییرات ذخیره نشده» while dirty, ghost «انصراف», primary «ذخیره» with its ⌘S `Kbd`. One PATCH, nothing on blur; the sheet stays open after saving.
+- **Delete** confirms with the usage list («این پرونده در N جا استفاده شده است…», the first five records, «و N مورد دیگر»); gallery images and downloads that use the file are detached by the API, every other reference is cleared.
+- **Keys:** J / K, ↑ / ↓ and ← / → (reading direction) step; ⌘S / Ctrl+S saves; Esc closes.
 
 #### Content page (`/pages/[id]`: archetype A; `/pages/new`: archetype B)
 

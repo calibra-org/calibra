@@ -1,0 +1,38 @@
+operationId: adminMediaFolderReorder
+summary: Reorder one level of media folders
+description: >
+    Every folder of one level (`parent_id`, `null` = top level) in its new drag-and-drop order;
+    positions become `0..n-1`. Anything but exactly that sibling set is `rule: reorder.mismatch`.
+tags: [Admin / Media]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [ids]
+                properties:
+                    parent_id: { type: [integer, "null"], minimum: 1 }
+                    ids:
+                        type: array
+                        minItems: 1
+                        maxItems: 200
+                        items: { type: integer, minimum: 1 }
+                additionalProperties: false
+
+responses:
+    "200":
+        description: The level's folders in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminMediaFolder.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

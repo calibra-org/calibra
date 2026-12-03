@@ -3,6 +3,7 @@ import router from "@adonisjs/core/services/router";
 import { middleware } from "#start/kernel";
 
 const AdminMediaController = () => import("#controllers/admin/media_controller");
+const AdminMediaFoldersController = () => import("#controllers/admin/media_folders_controller");
 
 /**
  * Media library admin endpoints. Locked behind `auth` + `admin`; matches the convention used by
@@ -16,8 +17,15 @@ router
     .group(() => {
         router.get("/", [AdminMediaController, "index"]).as("admin.media.index");
         router.get("/months", [AdminMediaController, "months"]).as("admin.media.months");
+        router.get("/overview", [AdminMediaFoldersController, "overview"]).as("admin.media.overview");
+        router.post("/move", [AdminMediaFoldersController, "move"]).as("admin.media.move");
+        router.post("/folders", [AdminMediaFoldersController, "store"]).as("admin.media.folders.store");
+        router.post("/folders/reorder", [AdminMediaFoldersController, "reorder"]).as("admin.media.folders.reorder");
+        router.patch("/folders/:id", [AdminMediaFoldersController, "update"]).as("admin.media.folders.update");
+        router.delete("/folders/:id", [AdminMediaFoldersController, "destroy"]).as("admin.media.folders.destroy");
         router.post("/", [AdminMediaController, "store"]).as("admin.media.store");
         router.get("/:id", [AdminMediaController, "show"]).as("admin.media.show");
+        router.get("/:id/references", [AdminMediaController, "references"]).as("admin.media.references");
         router.patch("/:id", [AdminMediaController, "update"]).as("admin.media.update");
         router.delete("/:id", [AdminMediaController, "destroy"]).as("admin.media.destroy");
     })

@@ -39,6 +39,9 @@ properties:
             thumbnail: { $ref: "./AdminMediaVariant.yaml" }
             medium: { $ref: "./AdminMediaVariant.yaml" }
             large: { $ref: "./AdminMediaVariant.yaml" }
+    folder_id:
+        type: [integer, "null"]
+        description: The folder the file is filed in; `null` for unfiled.
     size_bytes:
         type: [integer, "null"]
         description: File size in bytes. May be `null` for legacy / externally-sourced rows.
@@ -54,5 +57,11 @@ properties:
         properties:
             id: { type: integer }
             name: { type: [string, "null"] }
+    usage_count:
+        type: integer
+        minimum: 0
+        description: >
+            List and single-row reads only. How many places use the file (the entries
+            `GET media/{id}/references` returns); `0` marks an unused file.
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }

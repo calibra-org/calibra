@@ -2,7 +2,7 @@
 
 import { Check, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { memo, useState } from "react";
+import { type DragEvent, memo, useState } from "react";
 
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
@@ -15,6 +15,8 @@ const TILE_IMAGE_PX = 300;
 
 interface MediaTileProps {
     row: AdminMedia;
+    /** Position in the grid, for arrow-key navigation (`data-tile-index`). */
+    index: number;
     selected: boolean;
     isActive: boolean;
     bulkMode: boolean;
@@ -22,6 +24,8 @@ interface MediaTileProps {
     onOpen: (row: AdminMedia) => void;
     /** Bulk-mode click and the corner checkbox: flip this row's selection. */
     onToggle: (id: number) => void;
+    /** Drag start: the grid puts the ids being moved on the drag (a folder in the rail takes them). */
+    onDragStart: (row: AdminMedia, event: DragEvent<HTMLElement>) => void;
 }
 
 /**
@@ -31,7 +35,16 @@ interface MediaTileProps {
  * mode it appears on hover/focus. Memoised behind row-keyed callbacks, so selecting or opening one
  * tile re-renders only the tiles whose `selected` / `isActive` flag flipped.
  */
-export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulkMode, onOpen, onToggle }: MediaTileProps) {
+export const MediaTile = memo(function MediaTile({
+    row,
+    index,
+    selected,
+    isActive,
+    bulkMode,
+    onOpen,
+    onToggle,
+    onDragStart,
+}: MediaTileProps) {
     const tTile = useTranslations("Media.tile");
     const display = row.title ?? row.filename;
     const category = classifyMediaType(row.mime);
@@ -43,9 +56,15 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
     const [loaded, setLoaded] = useState(false);
     const isImage = category === "image";
     return (
-        <div className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}>
+        <div
+            draggable
+            onDragStart={(event) => onDragStart(row, event)}
+            className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}
+        >
             <button
                 type="button"
+                data-tile-index={index}
+                draggable={false}
                 onClick={() => (bulkMode ? onToggle(row.id) : onOpen(row))}
                 aria-label={ariaLabel}
                 aria-pressed={bulkMode ? selected : undefined}
@@ -66,6 +85,7 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
                         alt={row.alt ?? display}
                         loading="lazy"
                         decoding="async"
+                        draggable={false}
                         width={TILE_IMAGE_PX}
                         height={TILE_IMAGE_PX}
                         onLoad={() => setLoaded(true)}
@@ -104,6 +124,13 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
             >
                 <Check className="size-4" aria-hidden="true" />
             </button>
+
+            {row.usageCount === 0 ? (
+                /** «استفاده‌نشده»: nothing in the shop uses the file (the list's usage count), so it is safe to clear out. */
+                <span className="pointer-events-none absolute start-2 top-2 rounded-full border border-border bg-card px-2 py-0.5 text-micro text-muted-foreground">
+                    {tTile("unused")}
+                </span>
+            ) : null}
 
             {isImage && (
                 <div
