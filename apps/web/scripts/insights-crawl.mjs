@@ -43,6 +43,8 @@
  * - `--server-log <file>`: the dev server's output, for source locations.
  * - `--json <file>`: write every finding as JSON.
  * - `--settle <ms>`: wait after each visit for late console replays (default 2000).
+ * - `--ignore-https-errors`: accept the shop's TLS certificate unchecked (the spin's Caddy edge
+ *   serves `https://<shop>.web.<spin>.raayti.localhost` with a local CA the browser does not trust).
  *
  * Exit code: 0 when no insight was found, 1 when at least one was, 2 on a usage or setup error.
  */
@@ -71,6 +73,7 @@ const { values: args } = parseArgs({
         json: { type: "string" },
         settle: { type: "string", default: "2000" },
         headed: { type: "boolean", default: false },
+        "ignore-https-errors": { type: "boolean", default: false },
     },
 });
 if (!args.base) {
@@ -517,7 +520,7 @@ async function main() {
             .map((pattern) => ({ pattern, url: concreteUrl(pattern, values) }))
             .filter((r) => r.url && selected(r.url));
         for (const identity of IDENTITIES) {
-            const context = await browser.newContext({ locale: "fa-IR" });
+            const context = await browser.newContext({ locale: "fa-IR", ignoreHTTPSErrors: args["ignore-https-errors"] });
             const cookies = [{ name: "raayti_template_preview", value: template, domain: HOST, path: "/" }];
             if (identity === "shopper")
                 cookies.push({ name: "raayti_session", value: token, domain: HOST, path: "/", httpOnly: true });
@@ -533,7 +536,7 @@ async function main() {
         }
     }
     if (args["admin-email"] && args["admin-password"] && selected("/__editor")) {
-        const context = await browser.newContext({ locale: "fa-IR" });
+        const context = await browser.newContext({ locale: "fa-IR", ignoreHTTPSErrors: args["ignore-https-errors"] });
         try {
             await openEditor(context);
             await visit(context, { template: "editor", identity: "admin", mode: "load", pattern: "/__editor", url: "/__editor" });

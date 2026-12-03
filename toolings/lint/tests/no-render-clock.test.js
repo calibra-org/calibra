@@ -11,10 +11,22 @@ ruleTester.run("no-render-clock", rule, {
         '"use cache";\nexport async function f() { return new Date(); }',
         /** A date built from a value reads no clock. */
         "export function f(at) { return new Date(at).toISOString(); }",
+        /** A lazy import in a client module (an overlay loaded on interaction) or inside a cache scope. */
+        '"use client";\nconst load = () => import("./sheet");',
+        'async function catalogue() { "use cache"; return (await import("./nodes")).NODES; }',
         /** Unrelated members. */
         "export function f(clock) { return clock.now() + Other.random(); }",
     ],
     invalid: [
+        {
+            /** A message catalog loaded lazily by the request config: compiled mid-render under `next dev`. */
+            code: "export async function messages(locale) { return (await import(`./messages/${locale}.json`)).default; }",
+            errors: [{ messageId: "dynamicImport" }],
+        },
+        {
+            code: 'export const load = () => import("./nodes").then((m) => m.NODES);',
+            errors: [{ messageId: "dynamicImport" }],
+        },
         {
             code: "export default async function Page() { const now = Date.now(); return now; }",
             errors: [{ messageId: "forbidden", data: { name: "Date.now()" } }],

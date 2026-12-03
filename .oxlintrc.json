@@ -139,7 +139,8 @@
                 "apps/web/src/app/bazaar/**",
                 "apps/web/src/templates/bazaar/**",
                 "apps/web/src/composer/runtime/**",
-                "apps/web/src/lib/page-models/**"
+                "apps/web/src/lib/page-models/**",
+                "apps/web/src/lib/i18n/**"
             ],
             "rules": {
                 "raayti/no-render-clock": "error"
