@@ -246,12 +246,15 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
 
     /**
-     * The Composer's canvas (an editor-scoped render) always shows the shop's own template, the one
-     * being designed: a template preview left in the cookie (from «پیش‌نمایش» in the admin's template
-     * picker) would otherwise swap the canvas to a template that can't be edited and leave it loading.
+     * The Composer's canvas always shows the shop's own template, the one being designed: a template
+     * preview left in the cookie (from «پیش‌نمایش» in the admin's template picker) would otherwise swap
+     * the canvas to a template that can't be edited and leave it loading. Only the canvas render itself
+     * (`?_cmp=frame` with an editor session) is exempt: the editor cookie outlives the Composer, so
+     * keying this on the cookie alone made every page in that browser ignore template previews.
      */
-    const previewChange = PREVIEW_ENABLED && !editor ? previewRequest(request.nextUrl.searchParams) : null;
-    const previewCookie = PREVIEW_ENABLED && !editor ? (request.cookies.get(TEMPLATE_PREVIEW_COOKIE)?.value ?? null) : null;
+    const canvas = editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame";
+    const previewChange = PREVIEW_ENABLED && !canvas ? previewRequest(request.nextUrl.searchParams) : null;
+    const previewCookie = PREVIEW_ENABLED && !canvas ? (request.cookies.get(TEMPLATE_PREVIEW_COOKIE)?.value ?? null) : null;
     const template = selectTemplate({
         tenantKey: outcome.tenant.template_key,
         previewKey: previewChange ?? previewCookie,
@@ -294,7 +297,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         return withPreviewCookie(response, previewChange);
     }
 
-    const frame = editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame";
+    const frame = canvas;
     const page = await pageDecision(request, frame, ref, outcome.tenant.slug);
     if (page.kind === "redirect") {
         /**
