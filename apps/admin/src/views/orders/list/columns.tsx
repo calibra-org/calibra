@@ -24,6 +24,7 @@ import {
 import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatNumber } from "#/lib/format";
+import { listHref } from "#/lib/table-view";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
 import { formatSlotDay, formatSlotWindow } from "../shared/delivery-slot";
@@ -347,7 +348,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     items={row.original.couponCodes.map((code) => ({
                         key: code,
                         label: code,
-                        href: `/coupons?q=${encodeURIComponent(code)}`,
+                        href: listHref("/coupons", { extras: { q: code } }),
                     }))}
                     locale={ctx.locale}
                     title={ctx.t("columns.coupon")}
