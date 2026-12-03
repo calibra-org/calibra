@@ -810,8 +810,8 @@ export function DataTable<TData extends RowData>({
         emptySecondaryAction,
     });
     /**
-     * A settled list with zero rows stops filling the page: the card shrinks to the header and the
-     * bounded empty state instead of holding a viewport-tall void, and the "0 of 0" pager goes.
+     * A settled list with zero rows keeps the full card (the empty state centres in it), drops the
+     * "0 of 0" pager, and never scrolls sideways.
      */
     const settledEmpty = !isLoading && !isError && visibleRows.length === 0 && !(isRefetching && meta.total > 0);
 
@@ -922,7 +922,6 @@ export function DataTable<TData extends RowData>({
                 className={cn(
                     "relative overflow-hidden rounded-lg border border-border bg-card",
                     fillGrowClass,
-                    settledEmpty && "fill-page:flex-none",
                 )}
                 onKeyDown={onTableKeyDown}
             >
@@ -954,6 +953,8 @@ export function DataTable<TData extends RowData>({
                                 "fill-page:h-full",
                                 /** Room under the last row for the bulk bar docked over the card's foot. */
                                 bulkBarDocked && "fill-page:pb-16",
+                                /** Nothing to scroll to sideways when there are no rows: only the empty state shows. */
+                                settledEmpty && "overflow-x-hidden",
                             )}
                             style={SCROLL_VIEWPORT_STYLE}
                         >
