@@ -82,7 +82,14 @@ export function WorkbenchListHeader<K extends string>({
     return (
         <div className={cn("flex flex-col gap-2 border-border border-b px-3 pb-2", hasTabs ? "pt-1" : "pt-2")}>
             {hasTabs && (
-                <CountTabs tabs={tabs} value={filter} onChange={onFilterChange} locale={locale} aria-label={filtersLabel} />
+                <CountTabs
+                    placement="card"
+                    tabs={tabs}
+                    value={filter}
+                    onChange={onFilterChange}
+                    locale={locale}
+                    aria-label={filtersLabel}
+                />
             )}
             <div className="flex items-center justify-between gap-2">
                 <WorkbenchSearchField

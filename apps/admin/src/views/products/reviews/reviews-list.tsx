@@ -39,8 +39,6 @@ import {
 } from "#/lib/table-view";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 
-import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
-
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
@@ -469,21 +467,17 @@ export function ReviewsList() {
                 }
             />
 
-            <div className={tabStripClass}>
-                <CountTabs
-                    aria-label={t("title")}
-                    value={status}
-                    onChange={onTabChange}
-                    locale={locale}
-                    scrollable={false}
-                    listClassName={tabStripListClass}
-                    tabs={STATUS_TABS.map((value) => ({
-                        key: value,
-                        label: value === "any" ? statusT("any") : statusT(value as ReviewStatus),
-                        count: statusCounts?.[value],
-                    }))}
-                />
-            </div>
+            <CountTabs
+                aria-label={t("title")}
+                value={status}
+                onChange={onTabChange}
+                locale={locale}
+                tabs={STATUS_TABS.map((value) => ({
+                    key: value,
+                    label: value === "any" ? statusT("any") : statusT(value as ReviewStatus),
+                    count: statusCounts?.[value],
+                }))}
+            />
 
             <DataTable<AdminReview>
                 caption={t("title")}

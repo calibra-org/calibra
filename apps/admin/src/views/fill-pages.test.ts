@@ -27,6 +27,7 @@ const LIST_VIEWS = [
     "products/reviews/reviews-list.tsx",
     "products/tags/tags-view.tsx",
     "returns/returns-list.tsx",
+    "analytics/stock/stock-view.tsx",
 ];
 
 /** View folders that are documents: a `<FillPage>` there would clip a form or a report. */
@@ -48,6 +49,8 @@ describe("fill-height list pages", () => {
 
     it("documents never fill the viewport", () => {
         const offenders = DOCUMENT_FOLDERS.flatMap((folder) => filesUnder(join(VIEWS, folder)))
+            /** The stock report is a list (a data grid of current stock, no chart), so it fills like one. */
+            .filter((path) => !LIST_VIEWS.includes(relative(VIEWS, path)))
             .filter((path) => /<FillPage[\s>]/.test(readFileSync(path, "utf8")))
             .map((path) => relative(VIEWS, path));
         expect(offenders).toEqual([]);

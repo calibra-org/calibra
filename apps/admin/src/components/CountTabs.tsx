@@ -1,7 +1,9 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import type { ReactNode } from "react";
 
+import { PageTabsBar } from "#/components/page-tabs";
 import { TabCount, useStableCounts } from "#/components/ui/tab-count";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { formatNumber } from "#/lib/format";
@@ -25,6 +27,13 @@ interface CountTabsProps<K extends string> {
     listClassName?: string;
     /** Use the list's own sideways scroll + edge fades (off when a parent wrapper scrolls). */
     scrollable?: boolean;
+    /**
+     * `page` (default): the page's own status tabs, on the edge-to-edge {@link PageTabsBar} rule.
+     * `card`: tabs at the top of a card or panel (the taxonomy workbenches), on the card's own rule.
+     */
+    placement?: "page" | "card";
+    /** A control on the same rule after the tabs (page placement only), e.g. a "more statuses" menu. */
+    trailing?: ReactNode;
 }
 
 /**
@@ -49,16 +58,23 @@ export function CountTabs<K extends string>({
     "aria-label": ariaLabel,
     listClassName,
     scrollable = true,
+    placement = "page",
+    trailing,
 }: CountTabsProps<K>) {
     const hydrated = useHydrated();
     const counts = useStableCounts<K>(
         Object.fromEntries(tabs.map((tab) => [tab.key, hydrated ? tab.count : undefined])) as Partial<Record<K, number>>,
     );
-    return (
+    const strip = (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
-            <TabsList scrollable={scrollable} className={cn("gap-4 px-0", listClassName)}>
+            {/** The line variant as-is (36px tabs, `px-2.5`, the dark underline): the same tabs as the analytics reports. */}
+            <TabsList
+                scrollable={scrollable}
+                withBorder={placement === "card"}
+                className={cn("w-full justify-start", listClassName)}
+            >
                 {tabs.map((tab) => (
-                    <TabsTrigger key={tab.key} value={tab.key} className="px-0">
+                    <TabsTrigger key={tab.key} value={tab.key}>
                         <span>{tab.label}</span>
                         <TabCount
                             count={counts[tab.key]}
@@ -71,4 +87,6 @@ export function CountTabs<K extends string>({
             </TabsList>
         </Tabs>
     );
+    if (placement === "card") return strip;
+    return <PageTabsBar trailing={trailing}>{strip}</PageTabsBar>;
 }

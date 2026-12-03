@@ -185,6 +185,8 @@ jobs:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
+            # The API imports workspace packages from their built `dist` (@raayti/links, @raayti/composer…).
+            - run: pnpm --filter "@raayti/api^..." run build
             - run: pnpm --filter @raayti/api-docs run build:json
             - name: Diff registered routes against the OpenAPI spec
               working-directory: apps/api

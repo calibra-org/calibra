@@ -88,6 +88,7 @@ export function TagsList({
         <div className={cn(workbenchListClass, "gap-0 p-0")}>
             <div className="flex flex-col gap-2 border-border border-b px-3 pt-1 pb-2">
                 <CountTabs
+                    placement="card"
                     tabs={filters}
                     value={filter}
                     onChange={onFilterChange}

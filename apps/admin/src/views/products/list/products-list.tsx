@@ -42,7 +42,6 @@ import {
 } from "#/lib/table-view";
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
-import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-definition";
 import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
@@ -558,24 +557,20 @@ export function ProductsList() {
             />
 
             {/** Line-variant status tabs (spec §6.2): one underline style everywhere, faint counts with no parentheses. */}
-            <div className={tabStripClass}>
-                <CountTabs
-                    aria-label={t("title")}
-                    value={activeTab}
-                    onChange={onTabChange}
-                    locale={locale}
-                    scrollable={false}
-                    listClassName={tabStripListClass}
-                    tabs={[
-                        ...STATUS_TABS.map((value) => ({
-                            key: value,
-                            label: value === "any" ? t("status.any") : statusT(value as ProductStatus),
-                            count: statusCounts?.[value],
-                        })),
-                        { key: TRASH_TAB, label: t("status.trash"), count: statusCounts?.trash },
-                    ]}
-                />
-            </div>
+            <CountTabs
+                aria-label={t("title")}
+                value={activeTab}
+                onChange={onTabChange}
+                locale={locale}
+                tabs={[
+                    ...STATUS_TABS.map((value) => ({
+                        key: value,
+                        label: value === "any" ? t("status.any") : statusT(value as ProductStatus),
+                        count: statusCounts?.[value],
+                    })),
+                    { key: TRASH_TAB, label: t("status.trash"), count: statusCounts?.trash },
+                ]}
+            />
 
             <DataTable<AdminProduct>
                 caption={t("title")}

@@ -45,45 +45,45 @@ export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps)
     const statusT = useTranslations("OrderStatus");
     const visible = MORE_TABS.includes(value) ? [...MAIN_TABS, value] : MAIN_TABS;
     return (
-        <div className="flex min-w-0 items-center gap-3 border-border border-b">
-            {/** The strip's own divider is dropped here: this row draws one hairline under the tabs and the menu together. */}
-            <div className="min-w-0 flex-1 [&_[data-slot=tabs]>div]:border-b-0">
-                <CountTabs
-                    aria-label={t("title")}
-                    value={value}
-                    onChange={onChange}
-                    locale={locale}
-                    tabs={visible.map((key) => ({ key, label: statusTabLabel(key, t, statusT), count: countFor(counts, key) }))}
-                />
-            </div>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={(props) => (
-                        <Button {...props} variant="ghost" size="sm" className="shrink-0 text-muted-foreground">
-                            {t("tabs.more")}
-                            <ChevronDown aria-hidden="true" />
-                        </Button>
-                    )}
-                />
-                <DropdownMenuContent align="end">
-                    <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as StatusTabKey)}>
-                        {MORE_TABS.map((key) => {
-                            const count = countFor(counts, key);
-                            return (
-                                <DropdownMenuRadioItem key={key} value={key}>
-                                    <span className="flex-1">{statusTabLabel(key, t, statusT)}</span>
-                                    <span
-                                        className={cn("text-faint text-micro tabular-nums", count === undefined && "invisible")}
-                                    >
-                                        {formatNumber(count ?? 0, locale)}
-                                    </span>
-                                </DropdownMenuRadioItem>
-                            );
-                        })}
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
+        <CountTabs
+            aria-label={t("title")}
+            value={value}
+            onChange={onChange}
+            locale={locale}
+            tabs={visible.map((key) => ({ key, label: statusTabLabel(key, t, statusT), count: countFor(counts, key) }))}
+            trailing={
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={(props) => (
+                            <Button {...props} variant="ghost" size="sm" className="shrink-0 text-muted-foreground">
+                                {t("tabs.more")}
+                                <ChevronDown aria-hidden="true" />
+                            </Button>
+                        )}
+                    />
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as StatusTabKey)}>
+                            {MORE_TABS.map((key) => {
+                                const count = countFor(counts, key);
+                                return (
+                                    <DropdownMenuRadioItem key={key} value={key}>
+                                        <span className="flex-1">{statusTabLabel(key, t, statusT)}</span>
+                                        <span
+                                            className={cn(
+                                                "text-faint text-micro tabular-nums",
+                                                count === undefined && "invisible",
+                                            )}
+                                        >
+                                            {formatNumber(count ?? 0, locale)}
+                                        </span>
+                                    </DropdownMenuRadioItem>
+                                );
+                            })}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            }
+        />
     );
 }
 
