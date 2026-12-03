@@ -19,6 +19,10 @@ export default class PaymentAttemptTransformer extends BaseTransformer<PaymentAt
         return {
             id: Number(attempt.id),
             order_id: Number(attempt.orderId),
+            /** The order's human number when the caller preloaded `order` (the admin list does). */
+            order_number: attempt.$preloaded.order
+                ? Number((attempt.$preloaded.order as unknown as { orderNumber: number | bigint }).orderNumber)
+                : null,
             gateway_id: Number(attempt.gatewayId),
             gateway_code: attempt.gatewayCodeSnapshot,
             status: attempt.status,

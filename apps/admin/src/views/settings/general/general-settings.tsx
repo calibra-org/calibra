@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -74,19 +75,19 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     <CardDescription>{t("storeAddress.subtitle")}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-2 sm:grid-cols-2">
-                    <Field label={t("storeAddress.address1")} className="sm:col-span-2">
-                        <Input {...register("storeAddress1")} />
+                    <Field label={t("storeAddress.address1")} htmlFor="general-store-address-1" className="sm:col-span-2">
+                        <Input id="general-store-address-1" {...register("storeAddress1")} />
                     </Field>
-                    <Field label={t("storeAddress.address2")} className="sm:col-span-2">
-                        <Input {...register("storeAddress2")} />
+                    <Field label={t("storeAddress.address2")} htmlFor="general-store-address-2" className="sm:col-span-2">
+                        <Input id="general-store-address-2" {...register("storeAddress2")} />
                     </Field>
-                    <Field label={t("storeAddress.country")}>
+                    <Field label={t("storeAddress.country")} htmlFor="general-country">
                         <Controller
                             control={control}
                             name="country"
                             render={({ field }) => (
                                 <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger>
+                                    <SelectTrigger id="general-country">
                                         <SelectValue>
                                             {(value) => countries.find((c) => c.code === value)?.name[locale] ?? ""}
                                         </SelectValue>
@@ -103,7 +104,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             )}
                         />
                     </Field>
-                    <Field label={t("storeAddress.state")}>
+                    <Field label={t("storeAddress.state")} htmlFor="general-state">
                         <Controller
                             control={control}
                             name="storeState"
@@ -112,7 +113,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                     value={field.value === "" ? "__none__" : field.value}
                                     onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="general-state">
                                         <SelectValue>
                                             {(value) =>
                                                 !value || value === "__none__"
@@ -133,11 +134,11 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             )}
                         />
                     </Field>
-                    <Field label={t("storeAddress.city")}>
-                        <Input {...register("storeCity")} />
+                    <Field label={t("storeAddress.city")} htmlFor="general-city">
+                        <Input id="general-city" {...register("storeCity")} />
                     </Field>
-                    <Field label={t("storeAddress.postcode")}>
-                        <Input {...register("storePostcode")} dir="ltr" />
+                    <Field label={t("storeAddress.postcode")} htmlFor="general-postcode">
+                        <Input id="general-postcode" {...register("storePostcode")} dir="ltr" />
                     </Field>
                 </CardContent>
             </Card>
@@ -188,26 +189,40 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                 <CardHeader className="pb-2">
                     <CardTitle>{t("taxes.title")}</CardTitle>
                 </CardHeader>
-                <CardContent className="flex flex-col divide-y pt-2">
-                    <ToggleRow label={t("taxes.enable")} description={t("taxes.enableHelp")}>
+                <CardContent className="flex flex-col divide-y divide-border-subtle pt-2">
+                    <ToggleRow id="general-taxesEnabled" label={t("taxes.enable")} description={t("taxes.enableHelp")}>
                         <Controller
                             control={control}
                             name="taxesEnabled"
-                            render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
+                            render={({ field }) => (
+                                <Switch id="general-taxesEnabled" checked={field.value} onCheckedChange={field.onChange} />
+                            )}
                         />
                     </ToggleRow>
-                    <ToggleRow label={t("taxes.coupons")} description={t("taxes.couponsHelp")}>
+                    <ToggleRow id="general-couponsEnabled" label={t("taxes.coupons")} description={t("taxes.couponsHelp")}>
                         <Controller
                             control={control}
                             name="couponsEnabled"
-                            render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
+                            render={({ field }) => (
+                                <Switch id="general-couponsEnabled" checked={field.value} onCheckedChange={field.onChange} />
+                            )}
                         />
                     </ToggleRow>
-                    <ToggleRow label={t("taxes.sequential")} description={t("taxes.sequentialHelp")}>
+                    <ToggleRow
+                        id="general-calcDiscountsSequentially"
+                        label={t("taxes.sequential")}
+                        description={t("taxes.sequentialHelp")}
+                    >
                         <Controller
                             control={control}
                             name="calcDiscountsSequentially"
-                            render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
+                            render={({ field }) => (
+                                <Switch
+                                    id="general-calcDiscountsSequentially"
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                />
+                            )}
                         />
                     </ToggleRow>
                 </CardContent>
@@ -221,13 +236,13 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5 pt-2">
                     <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-                        <Field label={t("currency.currency")}>
+                        <Field label={t("currency.currency")} htmlFor="general-currency">
                             <Controller
                                 control={control}
                                 name="currencyDisplay"
                                 render={({ field }) => (
                                     <Select value={field.value} onValueChange={field.onChange}>
-                                        <SelectTrigger>
+                                        <SelectTrigger id="general-currency">
                                             <SelectValue>
                                                 {(value) => {
                                                     const c = currencies.find((x) => x.code === value);
@@ -260,8 +275,9 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     </div>
                     <div className="@container">
                         <div className="grid grid-cols-2 items-start gap-x-6 gap-y-5 @2xl:grid-cols-4">
-                            <Field label={t("currency.thousandSep")}>
+                            <Field label={t("currency.thousandSep")} htmlFor="general-thousand-sep">
                                 <Input
+                                    id="general-thousand-sep"
                                     {...register("thousandSep")}
                                     dir="ltr"
                                     className={locale === "fa" ? "text-end" : undefined}
@@ -269,8 +285,13 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             </Field>
                             <SeparatorsGuard control={control}>
                                 {(sepEqual) => (
-                                    <Field label={t("currency.decimalSep")} error={sepEqual ? t("currency.sepEqual") : undefined}>
+                                    <Field
+                                        label={t("currency.decimalSep")}
+                                        htmlFor="general-decimal-sep"
+                                        error={sepEqual ? t("currency.sepEqual") : undefined}
+                                    >
                                         <Input
+                                            id="general-decimal-sep"
                                             {...register("decimalSep")}
                                             dir="ltr"
                                             className={locale === "fa" ? "text-end" : undefined}
@@ -279,12 +300,13 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                     </Field>
                                 )}
                             </SeparatorsGuard>
-                            <Field label={t("currency.numDecimals")}>
+                            <Field label={t("currency.numDecimals")} htmlFor="general-num-decimals">
                                 <Controller
                                     control={control}
                                     name="numDecimals"
                                     render={({ field }) => (
                                         <NumberField
+                                            id="general-num-decimals"
                                             value={field.value}
                                             onValueChange={(next) => field.onChange(next ?? 0)}
                                             min={0}
@@ -294,8 +316,11 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                 />
                             </Field>
                             <div className="flex flex-col gap-1.5">
-                                <Label className="text-ui">{t("currency.preview")}</Label>
+                                <span id="general-preview-label" className="font-medium text-ui">
+                                    {t("currency.preview")}
+                                </span>
                                 <div
+                                    aria-labelledby="general-preview-label"
                                     className="flex h-9 items-center rounded-md border border-dashed bg-inset px-3 font-medium text-ui tabular-nums"
                                     dir={locale === "fa" ? "rtl" : "ltr"}
                                 >
@@ -370,36 +395,42 @@ function GeneralSaveState({
 
 function Field({
     label,
+    htmlFor,
     error,
     className,
     children,
 }: {
     label: string;
+    /** The control's `id`: every control has a programmatic label (`docs/detail-pages.md` §1.6). */
+    htmlFor: string;
     error?: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div className={cn("flex flex-col gap-1.5", className)}>
-            <Label className="text-ui">{label}</Label>
+            <Label htmlFor={htmlFor} className="text-ui">
+                {label}
+            </Label>
             {children}
             {error !== undefined ? <p className="text-danger text-meta">{error}</p> : null}
         </div>
     );
 }
 
-function ToggleRow({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
-    return (
-        <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-            <div className="flex flex-col gap-0.5">
-                <Label className="text-ui">{label}</Label>
-                {description !== undefined ? (
-                    <p className="text-muted-foreground text-meta leading-relaxed">{description}</p>
-                ) : null}
-            </div>
-            <div className="shrink-0 pt-0.5">{children}</div>
-        </div>
-    );
+/** A switch beside its label (`SettingRow`, §1.6): the control at the inline start, never 780px away. */
+function ToggleRow({
+    id,
+    label,
+    description,
+    children,
+}: {
+    id: string;
+    label: string;
+    description?: string;
+    children: ReactNode;
+}) {
+    return <SettingRow htmlFor={id} label={label} hint={description} control={children} className="py-3 first:pt-0 last:pb-0" />;
 }
 
 interface SelectFieldProps {
@@ -411,7 +442,7 @@ interface SelectFieldProps {
 
 function SelectField({ control, name, label, options }: SelectFieldProps) {
     return (
-        <Field label={label}>
+        <Field label={label} htmlFor={`general-${name}`}>
             <Controller
                 control={control}
                 name={name}
@@ -420,7 +451,7 @@ function SelectField({ control, name, label, options }: SelectFieldProps) {
                         value={field.value === "" ? "__empty__" : String(field.value)}
                         onValueChange={(v) => field.onChange(v === "__empty__" ? "" : v)}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger id={`general-${name}`}>
                             <SelectValue>
                                 {(value) => {
                                     const real = value === "__empty__" ? "" : value;

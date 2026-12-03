@@ -100,11 +100,17 @@ export function PageHeader({
                 )}
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <h1 className="min-w-0 font-semibold text-foreground-heading text-page">{title}</h1>
+                        <h1 data-slot="page-header-title" className="min-w-0 font-semibold text-foreground-heading text-page">
+                            {title}
+                        </h1>
                         {help}
                         {badges}
                     </div>
-                    {subtitle !== undefined && <p className="text-muted-foreground text-ui">{subtitle}</p>}
+                    {subtitle !== undefined && (
+                        <p data-slot="page-header-subtitle" className="text-muted-foreground text-ui">
+                            {subtitle}
+                        </p>
+                    )}
                 </div>
             </div>
             {hasActions && (

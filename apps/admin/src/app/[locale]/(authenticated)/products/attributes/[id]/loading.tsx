@@ -1,6 +1,6 @@
-import { DetailPageSkeleton } from "#/components/page-skeletons";
+import { ListPageSkeleton } from "#/components/page-skeletons";
 
-/** Shown on the click while the record streams in; also the boundary the router prefetches up to. */
+/** The list this record opens over (a sheet or a workbench), so nothing jumps when it lands. */
 export default function Loading() {
-    return <DetailPageSkeleton />;
+    return <ListPageSkeleton />;
 }

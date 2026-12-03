@@ -1,11 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
-import { CustomizeShopForm } from "#/components/composer/customize-shop";
+import { launchComposer } from "#/components/composer/launch-composer";
+import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
-import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
 import { Info, Palette } from "#/icons";
 import { runWithToast } from "#/lib/mutation-toast";
@@ -30,6 +30,7 @@ export function VisibilitySection({
 }) {
     const t = useTranslations("Pages.visibility");
     const id = useId();
+    const locale = useLocale();
     const visibility = usePageVisibility(page.id);
     const neverPublished = page.published_at === null;
     const trashed = page.deleted_at !== null;
@@ -42,21 +43,21 @@ export function VisibilitySection({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-4">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <Label htmlFor={id}>{t("label")}</Label>
-                    <span className="text-muted-foreground text-meta">
-                        {visibilityHint({ trashed, neverPublished, shown: pending }, t)}
-                    </span>
-                </div>
-                <Switch
-                    id={id}
-                    checked={pending && !trashed}
-                    disabled={neverPublished || trashed}
-                    onCheckedChange={(next) => setPending(next)}
-                    data-testid="page-visible-switch"
-                />
-            </div>
+            <SettingRow
+                htmlFor={id}
+                label={t("label")}
+                hint={visibilityHint({ trashed, neverPublished, shown: pending }, t)}
+                control={
+                    <Switch
+                        id={id}
+                        checked={pending && !trashed}
+                        disabled={neverPublished || trashed}
+                        onCheckedChange={(next) => setPending(next)}
+                        aria-describedby={`${id}-hint`}
+                        data-testid="page-visible-switch"
+                    />
+                }
+            />
             {pending && places > 0 && !trashed ? (
                 <p className="flex items-start gap-2 text-muted-foreground text-meta">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -66,12 +67,17 @@ export function VisibilitySection({
             {showFooterTip ? (
                 <div className="flex flex-col gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2.5 text-ui">
                     <span>{t("footerTip")}</span>
-                    <CustomizeShopForm page="home">
-                        <Button type="submit" variant="outline" size="sm" className="gap-2">
-                            <Palette className="size-4" aria-hidden="true" />
-                            {t("openFooter")}
-                        </Button>
-                    </CustomizeShopForm>
+                    {/** A button, not `CustomizeShopForm`: this card sits inside the record page's `<form>`, and forms never nest. */}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-fit gap-2"
+                        onClick={() => launchComposer("home", locale)}
+                    >
+                        <Palette className="size-4" aria-hidden="true" />
+                        {t("openFooter")}
+                    </Button>
                 </div>
             ) : null}
         </div>

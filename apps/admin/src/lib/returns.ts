@@ -38,3 +38,32 @@ export function returnActionsFor(status: string): Array<"approve" | "reject" | "
 export function returnRefundTotal(items: ReadonlyArray<{ refund_estimate: number }>): number {
     return items.reduce((sum, item) => sum + item.refund_estimate, 0);
 }
+
+/** The record page's next step for a return (`docs/detail-pages.md` §4.B): the callout and the header primary. */
+export interface ReturnNextStep {
+    /** Message key under `Returns.stepCallout` for the callout sentence. */
+    key: "requested" | "approved" | "received" | "refunded" | "rejected" | "cancelled";
+    tone: "info" | "success" | "warning" | "danger" | "neutral";
+    /** The header primary, or `null` on a final state. */
+    primary: "approve" | "receive" | "refund" | null;
+    /** The outline beside it (a request can also be rejected). */
+    secondary: "reject" | null;
+}
+
+/** One row per state of `RETURN_TRANSITIONS`; terminal states have no primary. */
+export function returnNextStep(status: string): ReturnNextStep {
+    switch (status) {
+        case "requested":
+            return { key: "requested", tone: "warning", primary: "approve", secondary: "reject" };
+        case "approved":
+            return { key: "approved", tone: "info", primary: "receive", secondary: null };
+        case "received":
+            return { key: "received", tone: "info", primary: "refund", secondary: null };
+        case "refunded":
+            return { key: "refunded", tone: "success", primary: null, secondary: null };
+        case "rejected":
+            return { key: "rejected", tone: "danger", primary: null, secondary: null };
+        default:
+            return { key: "cancelled", tone: "neutral", primary: null, secondary: null };
+    }
+}

@@ -2,6 +2,7 @@ import emitter from "@adonisjs/core/services/emitter";
 import mail from "@adonisjs/mail/services/main";
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
 
 import { UserFactory } from "#factories/user_factory";
 import { NotificationMail } from "#mails/notification_mail";
@@ -65,6 +66,12 @@ async function fixture(opts: { locale?: string; phone?: string } = {}): Promise<
 }
 
 async function transition(client: ApiClient, f: Fixture, to: string) {
+    /** The status endpoint moves only paid orders to processing: stamp the payment as a PSP verify would. */
+    if (to === "processing") {
+        await f.order.refresh();
+        f.order.datePaidAt = DateTime.utc();
+        await f.order.save();
+    }
     const res = await client.post(`/api/v1/admin/orders/${f.order.id}/status`).loginAs(f.admin).json({ to_status: to });
     res.assertStatus(200);
 }
@@ -112,7 +119,10 @@ test.group("Messaging / order notifications", (group) => {
         const f = await fixture();
         await transition(client, f, "pending");
         await transition(client, f, "processing");
-        await transition(client, f, "cancelled");
+        /** A paid order is refunded, never cancelled: the cancellation is a second, unpaid order. */
+        const unpaid = await fixture({ phone: f.phone });
+        await transition(client, unpaid, "pending");
+        await transition(client, unpaid, "cancelled");
         assert.lengthOf(await deliveries({ type: "order_paid" }), 2);
         assert.lengthOf(await deliveries({ type: "order_cancelled" }), 2);
         const texts = mockSmsGateway.list({ phone: f.phone }).map((m) => m.text);

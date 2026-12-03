@@ -17,6 +17,7 @@ import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
 import { deliverySlotClock } from "#services/delivery_slots/delivery_slot_service";
 import { getDiscounter } from "#services/discounter";
 import { preloadDeals } from "#services/merchandising/deal_rules";
+import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
 import { carrierDisplayName, type DeliveryMode, defaultMethodTitle, isDeliveryMode } from "#services/shipping/carriers";
@@ -144,6 +145,11 @@ export class OrderFactory {
         order.deliverySlotSurcharge = slot ? slot.surcharge : 0;
         await order.save();
 
+        const variantTerms = await resolveVariantTerms(
+            snapshots.flatMap((snap) => (snap.variationId === null ? [] : [snap.variationId])),
+            locale,
+            trx,
+        );
         for (const snap of snapshots) {
             const line = new OrderLineItem();
             line.useTransaction(trx);
@@ -160,7 +166,10 @@ export class OrderFactory {
             line.total = lineGross;
             line.totalTax = 0;
             line.taxClassIdSnapshot = snap.taxClassId;
-            line.attributesSnapshot = snap.attributesSnapshot;
+            line.attributesSnapshot = withVariantTerms(
+                snap.attributesSnapshot,
+                snap.variationId === null ? undefined : variantTerms.get(Number(snap.variationId)),
+            );
             await line.save();
         }
 

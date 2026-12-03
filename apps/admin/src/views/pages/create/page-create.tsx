@@ -2,15 +2,18 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentType, type SVGProps, useCallback, useId, useMemo, useState } from "react";
+import { type ComponentType, type SVGProps, useCallback, useMemo, useState } from "react";
 
 import { launchComposer, pageTarget, reserveComposerTab } from "#/components/composer/launch-composer";
-import { PageHeader } from "#/components/PageHeader";
+import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
+import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
+import { RecordBanner } from "#/components/record/next-step";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordOverflowMenu } from "#/components/record/record-header";
+import { RecordPage } from "#/components/record/record-page";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
@@ -51,6 +54,9 @@ function suggestedTitle(preset: AdminPagePreset | undefined): string {
  * English optional) and check its address, then create it as a hidden draft. "Create and design"
  * also opens the new page in the Composer, in a tab reserved on the click so the browser does not
  * treat it as a popup.
+ *
+ * Archetype B (`docs/detail-pages.md` §4.A): one centred 48rem column. The leave guard asks before
+ * a typed title or address is thrown away.
  */
 export function PageCreate() {
     const t = useTranslations("Pages.create");
@@ -59,7 +65,6 @@ export function PageCreate() {
     const router = useRouter();
     const presets = usePagePresets();
     const create = useCreatePage();
-    const ids = { fa: useId(), en: useId() };
 
     const [presetKey, setPresetKey] = useState<PagePresetKey>("blank");
     const [titleFa, setTitleFa] = useState("");
@@ -87,6 +92,8 @@ export function PageCreate() {
     const blocked = titleMissing || slugBlocksSave(slugCheck) || slugCheck.kind === "checking";
     const composable = presets.data === undefined || presets.data.length > 0;
 
+    const guard = useLeaveGuardController((titleFa.trim() !== "" && titleTouched) || titleEn.trim() !== "" || slugTouched);
+
     const submit = useCallback(
         async (design: boolean) => {
             setSubmitted(true);
@@ -107,7 +114,7 @@ export function PageCreate() {
                         launchComposer(pageTarget(page.id), locale, tab.name);
                     }
                 }
-                router.push(`/pages/${page.id}` as never);
+                await guard.leave(() => router.push(`/pages/${page.id}` as never));
             } catch (error) {
                 tab?.close();
                 const fields = pageFieldErrors(error);
@@ -131,163 +138,185 @@ export function PageCreate() {
                 setPendingAction(null);
             }
         },
-        [blocked, pendingAction, create, presetKey, titleFa, titleEn, shownSlug, t, locale, router],
+        [blocked, pendingAction, create, presetKey, titleFa, titleEn, shownSlug, t, locale, router, guard],
     );
 
+    const titleError = errors.titleFa ?? (submitted && titleMissing ? t("titleRequired") : undefined);
+    const titleEnHint = titleEn.trim() !== "" ? t("titleEnLiveHint") : t("titleEnHint");
+
     return (
-        <section className="flex w-full max-w-4xl flex-col gap-5">
-            <PageHeader
-                back={{ href: "/pages", label: t("back") }}
-                title={t("title")}
-                subtitle={t("subtitle")}
-                actions={
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!composable || (submitted && blocked)}
-                        isLoading={pendingAction === "create"}
-                        onClick={() => void submit(false)}
-                        data-testid="page-create"
-                    >
-                        {t("create")}
-                    </Button>
+        <LeaveGuardBoundary guard={guard}>
+            <RecordPage
+                archetype="single"
+                header={{
+                    title: t("title"),
+                    back: { href: "/pages", label: t("back") },
+                    actions: (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={!composable || (submitted && blocked)}
+                            isLoading={pendingAction === "create"}
+                            onClick={() => void submit(false)}
+                            data-testid="page-create"
+                        >
+                            {t("create")}
+                        </Button>
+                    ),
+                    /** The outline «ساختن» hides below `md`; on a phone it lives in this menu, which is all it holds. */
+                    overflow: (
+                        <span className="md:hidden">
+                            <RecordOverflowMenu
+                                items={[]}
+                                folded={[
+                                    {
+                                        id: "create",
+                                        label: t("create"),
+                                        disabled: !composable || (submitted && blocked),
+                                        onSelect: () => void submit(false),
+                                    },
+                                ]}
+                            />
+                        </span>
+                    ),
+                    primaryAction: (
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={!composable || (submitted && blocked)}
+                            isLoading={pendingAction === "design"}
+                            onClick={() => void submit(true)}
+                            data-testid="page-create-design"
+                        >
+                            <Palette aria-hidden="true" />
+                            {t("createAndDesign")}
+                        </Button>
+                    ),
+                }}
+                banner={
+                    composable ? undefined : (
+                        <RecordBanner tone="info">
+                            <span className="font-medium">{tp("notComposable.title")}</span>{" "}
+                            <span className="text-muted-foreground">{tp("notComposable.body")}</span>
+                        </RecordBanner>
+                    )
                 }
-                primaryAction={
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={!composable || (submitted && blocked)}
-                        isLoading={pendingAction === "design"}
-                        onClick={() => void submit(true)}
-                        data-testid="page-create-design"
-                    >
-                        <Palette aria-hidden="true" />
-                        {t("createAndDesign")}
-                    </Button>
+                main={
+                    <>
+                        <RecordCard title={t("presetTitle")} description={t("presetHint")}>
+                            {presets.isPending ? (
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                                    {Array.from({ length: 9 }, (_, index) => (
+                                        <Skeleton key={index} className="h-20 rounded-lg" />
+                                    ))}
+                                </div>
+                            ) : (
+                                <RadioGroup
+                                    value={presetKey}
+                                    onValueChange={(next) => choosePreset(next as PagePresetKey)}
+                                    aria-label={t("presetTitle")}
+                                    disabled={!composable}
+                                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
+                                >
+                                    {(presets.data ?? []).map((item) => {
+                                        const Icon = PRESET_ICONS[item.key] ?? FileText;
+                                        return (
+                                            <RadioCard
+                                                key={item.key}
+                                                value={item.key}
+                                                className="items-start"
+                                                data-testid={`page-preset-${item.key}`}
+                                            >
+                                                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                                                    <span className="flex items-center gap-2">
+                                                        <Icon
+                                                            className="size-4 shrink-0 text-muted-foreground"
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span className="truncate font-medium text-ui">
+                                                            {tp(`presetNames.${item.key}`)}
+                                                        </span>
+                                                    </span>
+                                                    <span className="line-clamp-2 text-muted-foreground text-meta">
+                                                        {t(`presets.${item.key}`)}
+                                                    </span>
+                                                    {item.legal || item.exists ? (
+                                                        <span className="flex flex-wrap gap-1 pt-0.5">
+                                                            {item.legal ? (
+                                                                <Badge variant="outline">{t("legalBadge")}</Badge>
+                                                            ) : null}
+                                                            {item.exists ? (
+                                                                <Badge variant="secondary">{t("existsBadge")}</Badge>
+                                                            ) : null}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                            </RadioCard>
+                                        );
+                                    })}
+                                </RadioGroup>
+                            )}
+                            {preset?.legal ? (
+                                <p className="flex items-start gap-2 text-muted-foreground text-meta">
+                                    <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                    {t("legalHint")}
+                                </p>
+                            ) : null}
+                        </RecordCard>
+
+                        <RecordCard title={t("detailsTitle")}>
+                            <FieldGrid>
+                                <Field label={t("titleFa")} htmlFor="page-new-title-fa" required error={titleError}>
+                                    <Input
+                                        id="page-new-title-fa"
+                                        dir="rtl"
+                                        lang="fa"
+                                        value={titleFa}
+                                        maxLength={120}
+                                        disabled={!composable}
+                                        aria-invalid={titleError !== undefined || undefined}
+                                        aria-describedby={fieldDescribedBy("page-new-title-fa", { error: titleError })}
+                                        onChange={(event) => {
+                                            setTitleTouched(true);
+                                            setTitleFa(event.target.value);
+                                        }}
+                                        data-testid="page-title-fa"
+                                    />
+                                </Field>
+                                <Field label={t("titleEn")} htmlFor="page-new-title-en" error={errors.titleEn} hint={titleEnHint}>
+                                    <Input
+                                        id="page-new-title-en"
+                                        dir="ltr"
+                                        lang="en"
+                                        value={titleEn}
+                                        maxLength={120}
+                                        disabled={!composable}
+                                        aria-invalid={errors.titleEn !== undefined || undefined}
+                                        aria-describedby={fieldDescribedBy("page-new-title-en", {
+                                            error: errors.titleEn,
+                                            hint: titleEnHint,
+                                        })}
+                                        onChange={(event) => setTitleEn(event.target.value)}
+                                        data-testid="page-title-en"
+                                    />
+                                </Field>
+                                <div className="col-span-full">
+                                    <SlugField
+                                        value={shownSlug}
+                                        onChange={(next) => {
+                                            setSlugTouched(true);
+                                            setSlug(next);
+                                        }}
+                                        onStateChange={setSlugCheck}
+                                        serverError={errors.slug}
+                                        disabled={!composable}
+                                    />
+                                </div>
+                            </FieldGrid>
+                        </RecordCard>
+                    </>
                 }
             />
-
-            {!composable ? (
-                <div role="note" className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-ui">
-                    <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">{tp("notComposable.title")}</span>
-                        <span className="text-muted-foreground">{tp("notComposable.body")}</span>
-                    </div>
-                </div>
-            ) : null}
-
-            <Card title={t("presetTitle")} description={t("presetHint")}>
-                {presets.isPending ? (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {Array.from({ length: 9 }, (_, index) => (
-                            <Skeleton key={index} className="h-20 rounded-lg" />
-                        ))}
-                    </div>
-                ) : (
-                    <RadioGroup
-                        value={presetKey}
-                        onValueChange={(next) => choosePreset(next as PagePresetKey)}
-                        aria-label={t("presetTitle")}
-                        disabled={!composable}
-                        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-                    >
-                        {(presets.data ?? []).map((item) => {
-                            const Icon = PRESET_ICONS[item.key] ?? FileText;
-                            return (
-                                <RadioCard
-                                    key={item.key}
-                                    value={item.key}
-                                    className="items-start"
-                                    data-testid={`page-preset-${item.key}`}
-                                >
-                                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                                        <span className="flex items-center gap-2">
-                                            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                            <span className="truncate font-medium text-ui">{tp(`presetNames.${item.key}`)}</span>
-                                        </span>
-                                        <span className="line-clamp-2 text-muted-foreground text-meta">
-                                            {t(`presets.${item.key}`)}
-                                        </span>
-                                        {item.legal || item.exists ? (
-                                            <span className="flex flex-wrap gap-1 pt-0.5">
-                                                {item.legal ? <Badge variant="outline">{t("legalBadge")}</Badge> : null}
-                                                {item.exists ? <Badge variant="secondary">{t("existsBadge")}</Badge> : null}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                </RadioCard>
-                            );
-                        })}
-                    </RadioGroup>
-                )}
-                {preset?.legal ? (
-                    <p className="mt-3 flex items-start gap-2 text-muted-foreground text-meta">
-                        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                        {t("legalHint")}
-                    </p>
-                ) : null}
-            </Card>
-
-            <Card title={t("detailsTitle")}>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="grid content-start gap-2">
-                        <Label htmlFor={ids.fa}>{t("titleFa")}</Label>
-                        <Input
-                            id={ids.fa}
-                            dir="rtl"
-                            lang="fa"
-                            value={titleFa}
-                            maxLength={120}
-                            disabled={!composable}
-                            aria-invalid={(submitted && titleMissing) || errors.titleFa !== undefined || undefined}
-                            onChange={(event) => {
-                                setTitleTouched(true);
-                                setTitleFa(event.target.value);
-                            }}
-                            data-testid="page-title-fa"
-                        />
-                        {errors.titleFa !== undefined || (submitted && titleMissing) ? (
-                            <span role="alert" className="text-danger text-meta">
-                                {errors.titleFa ?? t("titleRequired")}
-                            </span>
-                        ) : null}
-                    </div>
-                    <div className="grid content-start gap-2">
-                        <Label htmlFor={ids.en}>
-                            {t("titleEn")} <span className="font-normal text-muted-foreground">{t("optional")}</span>
-                        </Label>
-                        <Input
-                            id={ids.en}
-                            dir="ltr"
-                            lang="en"
-                            value={titleEn}
-                            maxLength={120}
-                            disabled={!composable}
-                            aria-invalid={errors.titleEn !== undefined || undefined}
-                            onChange={(event) => setTitleEn(event.target.value)}
-                            data-testid="page-title-en"
-                        />
-                        <span
-                            className={errors.titleEn !== undefined ? "text-danger text-meta" : "text-muted-foreground text-meta"}
-                        >
-                            {errors.titleEn ?? (titleEn.trim() !== "" ? t("titleEnLiveHint") : t("titleEnHint"))}
-                        </span>
-                    </div>
-                    <div className="md:col-span-2">
-                        <SlugField
-                            value={shownSlug}
-                            onChange={(next) => {
-                                setSlugTouched(true);
-                                setSlug(next);
-                            }}
-                            onStateChange={setSlugCheck}
-                            serverError={errors.slug}
-                            disabled={!composable}
-                        />
-                    </div>
-                </div>
-            </Card>
-        </section>
+        </LeaveGuardBoundary>
     );
 }

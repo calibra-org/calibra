@@ -324,6 +324,27 @@ test.group("Admin / returns — lifecycle", (group) => {
         assert.equal(counts.body().data.returned, 1);
     });
 
+    test("the admin detail names the reviewer (never by email) and carries the order's total and status", async ({
+        client,
+        assert,
+    }) => {
+        const { admin, order, row } = await requested(1);
+        await client.post(`/api/v1/admin/returns/${row.id}/approve`).loginAs(admin).json({});
+
+        const show = await client.get(`/api/v1/admin/returns/${row.id}`).loginAs(admin);
+        show.assertStatus(200);
+        show.assertAgainstApiSpec();
+        const data = show.body().data;
+        await order.refresh();
+        assert.equal(data.order_total_minor, Number(order.grandTotal));
+        assert.equal(data.order_status, order.status);
+        assert.isNull(data.items[0].variant_label);
+        assert.equal(data.decided_by.id, Number(admin.id));
+        if (admin.displayName) assert.equal(data.decided_by.name, admin.displayName);
+        else assert.isNull(data.decided_by.name);
+        assert.notInclude(String(data.decided_by.name ?? ""), "@");
+    });
+
     test("refunding every unit moves the order to refunded", async ({ client, assert }) => {
         mail.fake();
         const { admin, order, row } = await requested(2);

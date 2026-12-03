@@ -1,350 +1,616 @@
 "use client";
 
+import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, type SVGProps, useEffect, useRef, useState } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
-import { PageHeader } from "#/components/PageHeader";
-import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
-import { DraggableSectionGrid, resetSectionGridStorage, type SectionSpec } from "#/components/sections/draggable-section-grid";
-import { Button, IconButton } from "#/components/ui/button";
+import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
+import { calloutClass, NextStepCallout, RecordBanner } from "#/components/record/next-step";
+import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/record-header";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { StatusBadge } from "#/components/StatusBadge";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Button } from "#/components/ui/button";
+import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuSeparator,
+    DropdownMenuShortcut,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Skeleton } from "#/components/ui/skeleton";
-import { toast } from "#/components/ui/toast";
-import { FileText, Keyboard, Mail, MoreHorizontal, Printer, RotateCcw, Trash2, Truck } from "#/icons";
-import { formatDateTime, formatOrderNumber } from "#/lib/format";
+import {
+    AlertTriangle,
+    Check,
+    ChevronDown,
+    Clock,
+    Copy,
+    FileText,
+    HandCoins,
+    Keyboard,
+    Landmark,
+    Lock,
+    Mail,
+    Pencil,
+    Printer,
+    Quote,
+    RotateCcw,
+    ShieldAlert,
+    Trash2,
+    Truck,
+    Undo2,
+    Unlock,
+    XCircle,
+} from "#/icons";
+import { formatDate, formatDateTime, formatMoney, formatNumber, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
+import { runWithToast } from "#/lib/mutation-toast";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
+import { useDeleteOrder, useOrder, useResendConfirmation } from "#/lib/queries/orders";
+import { useShippingCarriers } from "#/lib/queries/shipping";
+import type { AdminOrder } from "#/lib/types";
 
-import { MarkPaidButton } from "../shared/mark-paid-button";
-import { StatusFlyout } from "../shared/status-flyout";
+import {
+    type HeaderPaymentPill,
+    headerPaymentPill,
+    type OrderActionId,
+    orderActions,
+    orderNextStep,
+} from "../shared/order-actions";
+import { paymentMethodName } from "../shared/order-labels";
 
-import { ActionsCard } from "./actions-card";
-import { AddressesCard } from "./addresses-card";
+import { ActivityCard } from "./activity-card";
+import { AddressCard } from "./address-card";
 import { CustomerCard } from "./customer-card";
-import { CustomerHistoryCard } from "./customer-history-card";
 import { DetailKeyboardHelp } from "./detail-keyboard-help";
+import { DetailsCard, MetaFieldsCard, useChannelLabel } from "./details-card";
 import { ItemsCard } from "./items-card";
-import { LockedBanner } from "./locked-banner";
-import { MetaFieldsCard } from "./meta-fields-card";
-import { PaymentsCard } from "./payments-card";
-import { RefundsCard } from "./refunds-card";
+import {
+    CancelOrderDialog,
+    carrierLabel,
+    MarkPaidDialog,
+    ShipOrderDialog,
+    type StatusMove,
+    StatusMoveDialog,
+    UnlockOrderDialog,
+} from "./order-dialogs";
+import { PaymentCard } from "./payment-card";
+import { RefundDialog } from "./refund-dialog";
 import { ShippingCard } from "./shipping-card";
-import { SourceCard } from "./source-card";
-import { SummaryCard } from "./summary-card";
-import { TimelineCard } from "./timeline-card";
+import { useItemsEditor } from "./use-items-editor";
 
 interface OrdersDetailProps {
     id: number;
 }
 
-const MAIN_GRID_KEY = "orders.detail.sections.main";
-const SIDEBAR_GRID_KEY = "orders.detail.sections.sidebar";
-
 /**
- * The detail page, Phase 2. Two columns on desktop (8/4), single column stacked on mobile.
- * Every card lives inside a {@link DraggableSectionGrid} so each admin can shape the page how
- * they like; the order + collapsed state of both columns persists in localStorage. A
- * "Reset to default order" affordance in the page-level "More" menu wipes both grids when an
- * operator wants to start over. The {@link LockedBanner} above the grid handles terminal orders
- * past the auto-lock window.
+ * The order record page (`docs/detail-pages.md` §3), archetype A. This shell only resolves which
+ * order to show: the route skeleton while it loads, a not-found or load-error page, else
+ * {@link OrderRecord}.
  */
 export function OrdersDetail({ id }: OrdersDetailProps) {
-    const locale = useLocale() as Locale;
-    const t = useTranslations("Orders.detail");
-    const tCommon = useTranslations("Common");
-    const tStatus = useTranslations("OrderStatus");
-    const tList = useTranslations("Orders.list");
-    const tActions = useTranslations("Orders.detail.headerActions");
-    const tGrid = useTranslations("Orders.detail.sections");
-    const router = useRouter();
-    const resend = useResendConfirmation();
-    const markShipped = useMarkShipped();
-    const deleteOrder = useDeleteOrder();
+    const t = useTranslations("Orders.record");
+    const { data: order, isPending, error, refetch, isRefetching } = useOrder(id);
+    const validId = Number.isInteger(id) && id > 0;
 
-    const { data: order, isPending, isError, refetch } = useOrder(id);
+    if (validId && isPending) return <RecordPageSkeleton archetype="split" mainCards={4} asideCards={3} />;
+    if (order !== undefined) return <OrderRecord key={order.id} order={order} />;
 
-    const [helpOpen, setHelpOpen] = useState(false);
-    useEffect(() => {
-        const handler = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement | null;
-            if (target?.matches('input, textarea, [contenteditable="true"]')) return;
-            if (event.metaKey || event.ctrlKey) {
-                if (event.key === "p" && order !== undefined) {
-                    event.preventDefault();
-                    const url = event.shiftKey
-                        ? `/orders/${order.id}/packing-slip?print=1`
-                        : `/orders/${order.id}/invoice?print=1`;
-                    window.open(url, "_blank");
-                }
-                return;
-            }
-            if (order === undefined) return;
-            switch (event.key) {
-                case "a": {
-                    event.preventDefault();
-                    document.querySelector<HTMLInputElement>('[data-detail-action="add-item"]')?.focus();
-                    break;
-                }
-                case "r": {
-                    event.preventDefault();
-                    document.querySelector<HTMLButtonElement>('[data-detail-action="open-refund"]')?.click();
-                    break;
-                }
-                case "n": {
-                    event.preventDefault();
-                    document.querySelector<HTMLTextAreaElement>('[data-detail-action="note-body"]')?.focus();
-                    break;
-                }
-                case "s": {
-                    event.preventDefault();
-                    document.querySelector<HTMLButtonElement>('[data-detail-action="save-all"]')?.click();
-                    break;
-                }
-                case "?": {
-                    event.preventDefault();
-                    setHelpOpen(true);
-                    break;
-                }
-            }
-        };
-        window.addEventListener("keydown", handler);
-        return () => window.removeEventListener("keydown", handler);
-    }, [order]);
-
-    const mainSections = useMemo<SectionSpec[]>(() => {
-        if (order === undefined) return [];
-        return [
-            { id: "summary", title: tGrid("summary"), body: <SummaryCard order={order} locale={locale} /> },
-            { id: "items", title: tGrid("items"), body: <ItemsCard order={order} locale={locale} /> },
-            { id: "shipping", title: tGrid("shipping"), body: <ShippingCard order={order} locale={locale} /> },
-            { id: "payments", title: tGrid("payments"), body: <PaymentsCard order={order} locale={locale} /> },
-            { id: "refunds", title: tGrid("refunds"), body: <RefundsCard order={order} locale={locale} /> },
-            { id: "meta", title: tGrid("meta"), body: <MetaFieldsCard order={order} /> },
-            { id: "timeline", title: tGrid("timeline"), body: <TimelineCard order={order} locale={locale} /> },
-        ];
-    }, [order, locale, tGrid]);
-
-    const sidebarSections = useMemo<SectionSpec[]>(() => {
-        if (order === undefined) return [];
-        return [
-            { id: "actions", title: tGrid("actions"), body: <ActionsCard order={order} /> },
-            { id: "customer", title: tGrid("customer"), body: <CustomerCard order={order} locale={locale} /> },
-            { id: "addresses", title: tGrid("addresses"), body: <AddressesCard order={order} locale={locale} /> },
-            {
-                id: "customer-history",
-                title: tGrid("customerHistory"),
-                body: <CustomerHistoryCard orderId={order.id} customerId={order.customerId} locale={locale} />,
-            },
-            { id: "source", title: tGrid("source"), body: <SourceCard order={order} locale={locale} /> },
-        ];
-    }, [order, locale, tGrid]);
-
-    if (isPending) return <OrderDetailSkeleton />;
-    if (isError || order === undefined) {
-        return (
-            <section className="flex flex-col gap-3 p-6 text-center">
-                <p className="text-muted-foreground text-ui">{t("notFound")}</p>
-                <Button variant="outline" size="sm" onClick={() => refetch()} className="self-center">
-                    {tCommon("retry")}
-                </Button>
-            </section>
-        );
-    }
-
-    const onResend = async () => {
-        try {
-            await resend.mutateAsync({ id: order.id });
-            toast.add({ title: tList("confirmationResent"), timeout: 2500, data: { tone: "success" } });
-        } catch {
-            toast.add({ title: tList("confirmationResendFailed"), timeout: 3500, data: { tone: "error" } });
-        }
-    };
-
-    const onMarkShipped = async () => {
-        try {
-            await markShipped.mutateAsync({ id: order.id });
-            toast.add({ title: tList("markedShipped"), timeout: 2500, data: { tone: "success" } });
-        } catch {
-            toast.add({ title: tList("markShippedFailed"), timeout: 3500, data: { tone: "error" } });
-        }
-    };
-
-    const onDelete = async () => {
-        try {
-            await deleteOrder.mutateAsync({ id: order.id });
-            toast.add({ title: tList("trashed"), timeout: 2500, data: { tone: "success" } });
-            router.push("/orders" as never);
-        } catch {
-            toast.add({ title: tList("trashFailed"), timeout: 3500, data: { tone: "error" } });
-        }
-    };
-
-    const onResetLayout = () => {
-        resetSectionGridStorage(MAIN_GRID_KEY);
-        resetSectionGridStorage(SIDEBAR_GRID_KEY);
-        toast.add({ title: tGrid("resetDone"), timeout: 2500, data: { tone: "success" } });
-        window.location.reload();
-    };
-
+    const notFound = !validId || proxyErrorStatus(error) === 404;
     return (
-        <section className="flex max-w-[72rem] flex-col gap-4">
-            <PageHeader
-                title={t("titleEditable", { number: formatOrderNumber(order.orderNumber, locale) })}
-                badges={
-                    <>
-                        <OrderStatusBadge status={order.status} />
-                        <span data-testid="payment-status" className="inline-flex">
-                            <PaymentStatusBadge status={order.paymentStatus} />
-                        </span>
-                    </>
-                }
-                back={{ href: "/orders", label: tActions("backToOrders") }}
-                subtitle={t("subtitle", { date: formatDateTime(order.createdAt, locale) })}
-                overflow={
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={(props) => (
-                                <IconButton {...props} size="sm" aria-label={tActions("more")}>
-                                    <MoreHorizontal aria-hidden="true" />
-                                </IconButton>
-                            )}
-                        />
-                        <DropdownMenuContent align="end">
-                            {order.status === "processing" && (
-                                <DropdownMenuItem onClick={onMarkShipped}>
-                                    <Truck aria-hidden="true" />
-                                    {tActions("markShipped")}
-                                </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem onClick={onResend}>
-                                <Mail aria-hidden="true" />
-                                {tActions("resend")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/invoice?print=1`, "_blank")}>
-                                <Printer aria-hidden="true" />
-                                {tActions("printInvoice")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/packing-slip?print=1`, "_blank")}>
-                                <FileText aria-hidden="true" />
-                                {tActions("printPacking")}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => setHelpOpen(true)}>
-                                <Keyboard aria-hidden="true" />
-                                {tGrid("shortcuts")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={onResetLayout}>
-                                <RotateCcw aria-hidden="true" />
-                                {tGrid("resetOrder")}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger-subtle hover:text-danger">
-                                <Trash2 aria-hidden="true" />
-                                {tList("actions.trash")}
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                }
-                actions={
-                    <>
-                        <StatusFlyout
-                            orderId={order.id}
-                            current={order.status}
-                            placeholder={t("changeStatus")}
-                            successMessage={t("statusUpdated")}
-                            errorMessage={t("statusUpdateFailed")}
-                            labelFor={(status) => tStatus(status)}
-                        />
-                        <MarkPaidButton order={order} size="sm" />
-                    </>
-                }
-            />
-
-            <LockedBanner order={order} />
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
-                <DraggableSectionGrid
-                    storageKey={MAIN_GRID_KEY}
-                    sections={mainSections}
-                    labels={{ grabHandle: tGrid("grab"), collapse: tGrid("collapse"), expand: tGrid("expand") }}
-                />
-                <DraggableSectionGrid
-                    storageKey={SIDEBAR_GRID_KEY}
-                    sections={sidebarSections}
-                    labels={{ grabHandle: tGrid("grab"), collapse: tGrid("collapse"), expand: tGrid("expand") }}
-                />
-            </div>
-
-            <DetailKeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} />
-        </section>
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/orders", label: t("backToList") }, sticky: false }}
+            main={
+                notFound ? (
+                    <RecordNotFound resource={t("resource")} backHref="/orders" backLabel={t("backToList")} />
+                ) : (
+                    <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
+                )
+            }
+        />
     );
 }
 
-function OrderDetailSkeleton() {
+type DialogKind =
+    | "ship"
+    | "tracking"
+    | "markPaid"
+    | "cancel"
+    | "refund"
+    | "cancelAndRefund"
+    | "trash"
+    | "unlock"
+    | "shortcuts"
+    | StatusMove;
+
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+
+const ACTION_ICON: Record<OrderActionId, Icon> = {
+    submitDraft: Check,
+    cancelDraft: XCircle,
+    ship: Truck,
+    markPaid: HandCoins,
+    confirmTransfer: Landmark,
+    editTracking: Pencil,
+    hold: Clock,
+    cancel: XCircle,
+    markFailed: AlertTriangle,
+    refund: Undo2,
+    cancelAndRefund: XCircle,
+    complete: Check,
+    reopen: RotateCcw,
+};
+
+/** The header payment pill's tone: money still to collect is amber, a failure red, a partial refund blue. */
+const PILL_TONE = {
+    awaiting_collection: "warning",
+    awaiting_transfer: "warning",
+    partially_refunded: "info",
+    failed: "danger",
+} as const satisfies Record<HeaderPaymentPill, "warning" | "info" | "danger">;
+
+const DANGER_ACTIONS: ReadonlySet<OrderActionId> = new Set(["cancel", "cancelDraft", "cancelAndRefund", "markFailed"]);
+
+/** The dialog each named action opens. */
+function dialogFor(action: OrderActionId): DialogKind {
+    switch (action) {
+        case "ship":
+            return "ship";
+        case "markPaid":
+        case "confirmTransfer":
+            return "markPaid";
+        case "editTracking":
+            return "tracking";
+        case "cancel":
+            return "cancel";
+        case "refund":
+            return "refund";
+        case "cancelAndRefund":
+            return "cancelAndRefund";
+        default:
+            return action;
+    }
+}
+
+/** Typing in a field must never trigger a page shortcut. */
+function isTyping(target: EventTarget | null): boolean {
     return (
-        <section className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-7 w-48" />
-                    <Skeleton className="h-4 w-32" />
-                </div>
-                <div className="flex items-center gap-2">
-                    <Skeleton className="h-8 w-44" />
-                    <Skeleton className="h-8 w-28" />
-                </div>
+        target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+    );
+}
+
+function printUrl(locale: Locale, orderId: number, kind: "invoice" | "packing-slip"): string {
+    return `${locale === "fa" ? "" : `/${locale}`}/orders/${orderId}/${kind}?print=1`;
+}
+
+/**
+ * One order, to act on rather than to edit (§3): the header names the order and offers the next step
+ * for its state as the one primary (from {@link orderActions}, never a free status picker), the main
+ * column says what is next, what the customer wrote, what was sold and for how much, the shipment,
+ * the payment and the activity; the aside holds the customer, the address and the facts.
+ */
+function OrderRecord({ order }: { order: AdminOrder }) {
+    const t = useTranslations("Orders.record");
+    const tRisk = useTranslations("Orders.list.riskFlags");
+    const locale = useLocale() as Locale;
+    const router = useRouter();
+    const copy = useCopyToClipboard();
+    const resend = useResendConfirmation();
+    const deleteOrder = useDeleteOrder();
+    const channel = useChannelLabel();
+    const { data: carriers = [] } = useShippingCarriers();
+
+    const plan = orderActions(order);
+    const step = orderNextStep(order);
+    const editor = useItemsEditor(order);
+    const guard = useLeaveGuardController(editor.editing && editor.changes > 0);
+    const [dialog, setDialog] = useState<DialogKind | null>(null);
+    const number = formatOrderNumber(order.orderNumber, locale);
+    const open = (kind: DialogKind) => setDialog(kind);
+    const close = () => setDialog(null);
+    const run = (action: OrderActionId) => open(dialogFor(action));
+
+    const editorRef = useRef(editor);
+    useEffect(() => {
+        editorRef.current = editor;
+    });
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            const mod = event.metaKey || event.ctrlKey;
+            if (mod && event.key.toLowerCase() === "p") {
+                event.preventDefault();
+                window.open(printUrl(locale, order.id, event.shiftKey ? "packing-slip" : "invoice"), "_blank");
+                return;
+            }
+            if (mod && event.key.toLowerCase() === "s") {
+                if (!editorRef.current.editing) return;
+                event.preventDefault();
+                void editorRef.current.save();
+                return;
+            }
+            if (mod || event.altKey || isTyping(event.target)) return;
+            if (document.querySelector("[role=dialog],[role=alertdialog]") !== null) return;
+            if (event.key === "?") {
+                event.preventDefault();
+                setDialog("shortcuts");
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [locale, order.id]);
+
+    const actionLabel = (action: OrderActionId) => t(`actions.${action}`);
+    const menuItem = (action: OrderActionId, separatorBefore = false): RecordMenuItem => {
+        const IconComponent = ACTION_ICON[action];
+        return {
+            id: action,
+            label: actionLabel(action),
+            icon: <IconComponent aria-hidden="true" />,
+            onSelect: () => run(action),
+            tone: DANGER_ACTIONS.has(action) ? "danger" : undefined,
+            separatorBefore,
+        };
+    };
+
+    const overflow: RecordMenuItem[] = [
+        {
+            id: "resend",
+            label: t("actions.resend"),
+            icon: <Mail aria-hidden="true" />,
+            onSelect: () =>
+                void runWithToast(() => resend.mutateAsync({ id: order.id }), {
+                    success: t("feedback.resent"),
+                    error: t("feedback.resendFailed"),
+                }),
+            disabled: order.status === "draft",
+        },
+        ...plan.overflow.map((action, index) => menuItem(action, index === 0)),
+        {
+            id: "copy-number",
+            label: t("actions.copyNumber"),
+            icon: <Copy aria-hidden="true" />,
+            onSelect: () => copy(String(order.orderNumber)),
+            separatorBefore: true,
+        },
+        {
+            id: "shortcuts",
+            label: t("actions.shortcuts"),
+            icon: <Keyboard aria-hidden="true" />,
+            onSelect: () => open("shortcuts"),
+            shortcut: "?",
+        },
+        ...(order.isLocked
+            ? [{ id: "unlock", label: t("actions.unlock"), icon: <Unlock aria-hidden="true" />, onSelect: () => open("unlock") }]
+            : []),
+        {
+            id: "trash",
+            label: t("actions.trash"),
+            icon: <Trash2 aria-hidden="true" />,
+            onSelect: () => open("trash"),
+            tone: "danger" as const,
+            separatorBefore: true,
+        },
+    ];
+
+    const printItems: RecordMenuItem[] = [
+        {
+            id: "invoice",
+            label: t("actions.invoice"),
+            icon: <Printer aria-hidden="true" />,
+            href: printUrl(locale, order.id, "invoice"),
+            external: true,
+        },
+        {
+            id: "packing-slip",
+            label: t("actions.packingSlip"),
+            icon: <FileText aria-hidden="true" />,
+            href: printUrl(locale, order.id, "packing-slip"),
+            external: true,
+        },
+    ];
+
+    const pill = headerPaymentPill(order);
+    const line = order.shippingLines[0];
+    const meta = [
+        <span key="date" title={formatDateTime(order.createdAt, locale)}>
+            {formatDateTime(order.createdAt, locale)}
+        </span>,
+        channel(order),
+        paymentMethodName(order, locale) || null,
+        line === undefined ? null : line.methodTitle[locale] || line.methodTitle.fa,
+        t("meta.items", { count: order.itemCount, label: formatNumber(order.itemCount, locale) }),
+    ]
+        .filter((part) => part !== null && part !== "")
+        .flatMap((part, index) => (index === 0 ? [part] : [" · ", part]));
+
+    const primaryAction = editor.editing ? (
+        <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => void editor.save()}
+            disabled={editor.changes === 0}
+            isLoading={editor.isSaving}
+            data-testid="save-items"
+        >
+            {t("actions.saveItems")}
+        </Button>
+    ) : plan.primary !== null ? (
+        <PrimaryAction
+            action={plan.primary}
+            label={actionLabel(plan.primary)}
+            onClick={() => run(plan.primary as OrderActionId)}
+        />
+    ) : undefined;
+
+    const banners: ReactNode[] = [];
+    if (order.isLocked) {
+        banners.push(
+            <RecordBanner key="locked" tone="neutral" icon={Lock}>
+                {t("lockedBanner")}
+            </RecordBanner>,
+        );
+    }
+    if (order.riskFlags.length > 0) {
+        const labels = order.riskFlags.map((flag) =>
+            tRisk.has(`${flag}.label` as never) ? tRisk(`${flag}.label` as never) : flag,
+        );
+        banners.push(
+            <RecordBanner key="risk" tone="warning" icon={ShieldAlert}>
+                {t("riskBanner", { flags: labels.join(" · ") })}
+            </RecordBanner>,
+        );
+    }
+
+    return (
+        <LeaveGuardBoundary guard={guard}>
+            <RecordPage
+                archetype="split"
+                header={{
+                    title: t("title", { number }),
+                    back: { href: "/orders", label: t("backToList") },
+                    badges: (
+                        <>
+                            <OrderStatusBadge status={order.status} />
+                            {pill !== null && (
+                                <span data-testid="header-payment-pill" className="inline-flex">
+                                    <StatusBadge tone={PILL_TONE[pill]} dot={false}>
+                                        {t(`paymentPill.${pill}`)}
+                                    </StatusBadge>
+                                </span>
+                            )}
+                        </>
+                    ),
+                    subtitle: <span data-testid="order-meta">{meta}</span>,
+                    overflow: <RecordOverflowMenu items={overflow} folded={printItems} />,
+                    actions: <PrintMenu items={printItems} label={t("actions.print")} />,
+                    primaryAction,
+                }}
+                banner={banners.length > 0 ? <div className="flex flex-col gap-2">{banners}</div> : undefined}
+                lead={<CustomerCard order={order} />}
+                main={
+                    <>
+                        {!editor.editing && (
+                            <NextStep
+                                order={order}
+                                tone={step.tone}
+                                stepKey={step.key}
+                                amount={step.amount}
+                                secondary={plan.secondary}
+                                onAction={run}
+                                carrier={carrierLabel(order.shippingInfo?.carrier ?? null, carriers, locale)}
+                            />
+                        )}
+                        {order.customerNote !== null && <CustomerNote text={order.customerNote} />}
+                        <ItemsCard order={order} plan={plan} editor={editor} />
+                        <ShippingCard
+                            order={order}
+                            onEditTracking={order.isLocked || order.status === "refunded" ? undefined : () => open("tracking")}
+                        />
+                        <PaymentCard order={order} onRefund={plan.canRefund ? () => open("refund") : undefined} />
+                    </>
+                }
+                activity={<ActivityCard order={order} />}
+                aside={
+                    <>
+                        <AddressCard order={order} />
+                        <DetailsCard order={order} />
+                        <MetaFieldsCard order={order} />
+                    </>
+                }
+            >
+                <ShipOrderDialog order={order} mode="ship" open={dialog === "ship"} onOpenChange={(next) => !next && close()} />
+                <ShipOrderDialog
+                    order={order}
+                    mode="tracking"
+                    open={dialog === "tracking"}
+                    onOpenChange={(next) => !next && close()}
+                />
+                <MarkPaidDialog order={order} open={dialog === "markPaid"} onOpenChange={(next) => !next && close()} />
+                <CancelOrderDialog order={order} open={dialog === "cancel"} onOpenChange={(next) => !next && close()} />
+                <OverlayTarget target={dialog === "refund" || dialog === "cancelAndRefund" ? dialog : null}>
+                    {(kind, { open: refundOpen }) => (
+                        <RefundDialog
+                            order={order}
+                            refundable={plan.refundable}
+                            full={kind === "cancelAndRefund"}
+                            open={refundOpen}
+                            onOpenChange={(next) => !next && close()}
+                        />
+                    )}
+                </OverlayTarget>
+                {(["submitDraft", "cancelDraft", "hold", "markFailed", "complete", "reopen"] as const).map((move) => (
+                    <StatusMoveDialog
+                        key={move}
+                        order={order}
+                        move={move}
+                        open={dialog === move}
+                        onOpenChange={(next) => !next && close()}
+                    />
+                ))}
+                <UnlockOrderDialog order={order} open={dialog === "unlock"} onOpenChange={(next) => !next && close()} />
+                <ConfirmDialog
+                    open={dialog === "trash"}
+                    onOpenChange={(next) => !next && close()}
+                    title={t("trash.title", { number })}
+                    description={t("trash.body")}
+                    confirmLabel={t("trash.confirm")}
+                    cancelLabel={t("trash.cancel")}
+                    tone="danger"
+                    onConfirm={() =>
+                        runWithToast(
+                            () => deleteOrder.mutateAsync({ id: order.id }),
+                            { success: t("trash.done"), error: t("trash.failed") },
+                            { rethrow: true },
+                        ).then(() => guard.leave(() => router.push("/orders" as never)))
+                    }
+                />
+                <DetailKeyboardHelp open={dialog === "shortcuts"} onOpenChange={(next) => (next ? open("shortcuts") : close())} />
+            </RecordPage>
+        </LeaveGuardBoundary>
+    );
+}
+
+function PrimaryAction({ action, label, onClick }: { action: OrderActionId; label: string; onClick: () => void }) {
+    const IconComponent = ACTION_ICON[action];
+    return (
+        // oxlint-disable-next-line raayti/single-primary-action -- the header renders this or «ذخیرهٔ اقلام», never both (the edit mode swaps them)
+        <Button type="button" variant="primary" size="sm" onClick={onClick} data-testid="order-primary" data-action={action}>
+            <IconComponent aria-hidden="true" />
+            {label}
+        </Button>
+    );
+}
+
+/** «چاپ» as an outline menu: the invoice (⌘P) and the packing slip (⌘⇧P), each in a new tab. */
+function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={(props) => (
+                    <Button {...props} type="button" variant="outline" size="sm">
+                        <Printer aria-hidden="true" />
+                        {label}
+                        <ChevronDown aria-hidden="true" className="text-muted-foreground" />
+                    </Button>
+                )}
+            />
+            <DropdownMenuContent align="end" className="w-52">
+                {items.map((item, index) => (
+                    <DropdownMenuItem
+                        key={item.id}
+                        render={(props) => (
+                            <a {...props} href={item.href} target="_blank" rel="noreferrer">
+                                {props.children}
+                            </a>
+                        )}
+                    >
+                        {item.icon}
+                        <span className="min-w-0 flex-1">{item.label}</span>
+                        <DropdownMenuShortcut>{index === 0 ? "⌘P" : "⌘⇧P"}</DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+interface NextStepProps {
+    order: AdminOrder;
+    tone: Parameters<typeof NextStepCallout>[0]["tone"];
+    stepKey: string;
+    amount: number;
+    secondary: OrderActionId | null;
+    onAction: (action: OrderActionId) => void;
+    carrier: string | null;
+}
+
+/** The §3.1 sentence for the order's state, the amount in bold, and at most one secondary button. */
+function NextStep({ order, tone, stepKey, amount, secondary, onAction, carrier }: NextStepProps) {
+    const t = useTranslations("Orders.record");
+    const tReason = useTranslations("Orders.record.nextStepBody");
+    const locale = useLocale() as Locale;
+    const bold = (chunks: ReactNode) => <strong className="font-semibold tabular-nums">{chunks}</strong>;
+    const rich = t.rich as unknown as (key: string, values: Record<string, unknown>) => ReactNode;
+    const title = rich(`nextStep.${stepKey}`, { amount: formatMoney(amount, locale), b: bold });
+
+    let body: ReactNode;
+    if (stepKey === "completedShipped") {
+        const code = order.shippingInfo?.trackingNumber;
+        body = [
+            carrier === null ? null : tReason("carrier", { carrier }),
+            code ? (
+                <span key="code">
+                    {tReason("tracking")} <bdi dir="ltr">{code}</bdi>
+                </span>
+            ) : null,
+        ]
+            .filter((part) => part !== null)
+            .flatMap((part, index) => (index === 0 ? [part] : [" · ", part]));
+    } else if (stepKey === "cancelled" || stepKey === "refunded" || stepKey === "failed") {
+        const row = [...order.history].reverse().find((entry) => entry.toStatus === order.status);
+        if (row !== undefined) {
+            const who = actorPhrase(row.actor, tReason);
+            const typed = typedReason(row);
+            body = [
+                who,
+                formatDate(row.occurredAt, locale, { day: "numeric", month: "long", year: "numeric" }),
+                typed ? tReason("reason", { reason: typed }) : null,
+            ]
+                .filter((part) => part !== null && part !== "")
+                .join(" · ");
+        }
+    } else if (stepKey === "codShipped" && order.shippingInfo?.shippedAt) {
+        body = tReason("shippedAgo", { when: formatRelativeTime(order.shippingInfo.shippedAt, locale) });
+    }
+
+    const action =
+        secondary === null ? undefined : (
+            <Button type="button" size="sm" onClick={() => onAction(secondary)} data-testid="next-step-action">
+                {t(`actions.${secondary}`)}
+            </Button>
+        );
+    return (
+        <NextStepCallout tone={tone} title={title} body={body === undefined || body === "" ? undefined : body} action={action} />
+    );
+}
+
+/** «توسط مریم» / «سیستم» / «مشتری» for the row that ended the order. */
+function actorPhrase(
+    actor: AdminOrder["history"][number]["actor"],
+    t: (key: string, values?: Record<string, string>) => string,
+): string | null {
+    if (actor.kind === "system") return t("bySystem");
+    if (actor.kind === "customer") return t("byCustomer");
+    if (actor.name) return t("by", { name: actor.name });
+    return null;
+}
+
+/** A reason a person typed when cancelling (never a system code or a refund reference). */
+function typedReason(row: AdminOrder["history"][number]): string {
+    if (row.reason === null || row.actor.kind === "system") return "";
+    if (/^[a-z0-9_.]+$/.test(row.reason) || row.reason.startsWith("Refund #")) return "";
+    return row.reason.replace(/^Cancelled by customer:?\s*/, "");
+}
+
+/** What the customer wrote at checkout, as a quote under the next step (§3.3 (2)). */
+function CustomerNote({ text }: { text: string }) {
+    const t = useTranslations("Orders.record.customerNote");
+    return (
+        <figure className={`${calloutClass("neutral")} flex items-start gap-2.5`} data-testid="customer-note">
+            <Quote aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <div className="flex min-w-0 flex-col gap-1">
+                <figcaption className="flex flex-wrap items-baseline gap-x-2 font-medium text-foreground text-ui">
+                    {t("title")}
+                    <span className="font-normal text-meta text-muted-foreground">{t("when")}</span>
+                </figcaption>
+                <blockquote className="whitespace-pre-wrap break-words text-body text-foreground">{text}</blockquote>
             </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
-                        <Skeleton className="h-5 w-32" />
-                        {["a", "b", "c"].map((k) => (
-                            <div key={k} className="flex items-center gap-3">
-                                <Skeleton className="size-12 rounded-md" />
-                                <div className="flex flex-1 flex-col gap-2">
-                                    <Skeleton className="h-4 w-2/3" />
-                                    <Skeleton className="h-3 w-1/3" />
-                                </div>
-                                <Skeleton className="h-4 w-16" />
-                            </div>
-                        ))}
-                    </div>
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-                        <Skeleton className="h-5 w-24" />
-                        {["a", "b", "c", "d"].map((k) => (
-                            <div key={k} className="flex items-center justify-between">
-                                <Skeleton className="h-3.5 w-24" />
-                                <Skeleton className="h-3.5 w-16" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-                        <Skeleton className="h-5 w-20" />
-                        <Skeleton className="h-9 w-full" />
-                    </div>
-                    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-                        <Skeleton className="h-5 w-24" />
-                        <div className="flex items-center gap-3">
-                            <Skeleton className="size-10 rounded-full" />
-                            <div className="flex flex-1 flex-col gap-2">
-                                <Skeleton className="h-4 w-2/3" />
-                                <Skeleton className="h-3 w-1/2" />
-                            </div>
-                        </div>
-                        <Skeleton className="h-3.5 w-full" />
-                        <Skeleton className="h-3.5 w-4/5" />
-                    </div>
-                </div>
-            </div>
-        </section>
+        </figure>
     );
 }

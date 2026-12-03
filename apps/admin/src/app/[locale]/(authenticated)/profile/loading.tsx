@@ -1,6 +1,6 @@
-import { DocumentPageSkeleton } from "#/components/page-skeletons";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 
-/** Shown on the click while the page streams in; also the boundary the router prefetches up to. */
+/** Shown on the click while the profile streams in; the same geometry as the page. */
 export default function Loading() {
-    return <DocumentPageSkeleton />;
+    return <RecordPageSkeleton archetype="single" mainCards={3} />;
 }

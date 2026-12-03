@@ -2,6 +2,8 @@ import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import { DateTime } from "luxon";
 
+import { OrderStatus } from "#enums/order_status";
+import { OrderRuleException } from "#exceptions/domain_exceptions";
 import Coupon from "#models/coupon";
 import Customer from "#models/customer";
 import Order from "#models/order";
@@ -15,6 +17,7 @@ import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { loadAdminOrder } from "#services/admin_order_loader";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import OrderTransformer from "#transformers/order_transformer";
 import {
@@ -84,6 +87,7 @@ export default class AdminOrderEditController {
 
     async createLineItem(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const payload = await ctx.request.validateUsing(adminOrderLineItemCreateValidator);
 
         await withTenantTransaction(async (trx) => {
@@ -114,7 +118,13 @@ export default class AdminOrderEditController {
             lineItem.total = gross;
             lineItem.totalTax = 0;
             lineItem.taxClassIdSnapshot = product.taxClassId ?? null;
-            lineItem.attributesSnapshot = {};
+            lineItem.attributesSnapshot =
+                variation === null
+                    ? {}
+                    : withVariantTerms(
+                          {},
+                          (await resolveVariantTerms([variation.id], ctx.i18n?.locale ?? "fa", trx)).get(Number(variation.id)),
+                      );
             await lineItem.save();
         });
 
@@ -125,6 +135,7 @@ export default class AdminOrderEditController {
 
     async updateLineItem(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const lineId = Number(ctx.params.lineId);
         if (!Number.isFinite(lineId)) {
             throw new Exception("Line not found", { status: 404, code: "E_NOT_FOUND" });
@@ -151,6 +162,7 @@ export default class AdminOrderEditController {
 
     async deleteLineItem(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const lineId = Number(ctx.params.lineId);
         if (!Number.isFinite(lineId)) {
             throw new Exception("Line not found", { status: 404, code: "E_NOT_FOUND" });
@@ -177,6 +189,7 @@ export default class AdminOrderEditController {
 
     async createFee(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const payload = await ctx.request.validateUsing(adminOrderFeeCreateValidator);
         const fee = new OrderFeeLine();
         fee.orderId = order.id;
@@ -193,6 +206,7 @@ export default class AdminOrderEditController {
 
     async deleteFee(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const feeId = Number(ctx.params.feeId);
         const fee = await OrderFeeLine.query().where("order_id", Number(order.id)).where("id", feeId).first();
         if (!fee) {
@@ -205,6 +219,7 @@ export default class AdminOrderEditController {
 
     async createShippingLine(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const payload = await ctx.request.validateUsing(adminOrderShippingLineCreateValidator);
         const line = new OrderShippingLine();
         line.orderId = order.id;
@@ -221,6 +236,7 @@ export default class AdminOrderEditController {
 
     async updateShippingLine(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const lineId = Number(ctx.params.lineId);
         const payload = await ctx.request.validateUsing(adminOrderShippingLineUpdateValidator);
         const line = await OrderShippingLine.query().where("order_id", Number(order.id)).where("id", lineId).first();
@@ -237,6 +253,7 @@ export default class AdminOrderEditController {
 
     async deleteShippingLine(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const lineId = Number(ctx.params.lineId);
         const line = await OrderShippingLine.query().where("order_id", Number(order.id)).where("id", lineId).first();
         if (!line) {
@@ -249,6 +266,7 @@ export default class AdminOrderEditController {
 
     async applyCoupon(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const payload = await ctx.request.validateUsing(adminOrderCouponApplyValidator);
         const code = payload.code.trim().toLowerCase();
         const coupon = await Coupon.query().whereRaw("LOWER(code) = ?", [code]).first();
@@ -277,6 +295,7 @@ export default class AdminOrderEditController {
 
     async removeCoupon(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
+        assertItemsEditable(ctx, order);
         const code = String(ctx.params.code ?? "").toLowerCase();
         const line = await OrderCouponLine.query()
             .where("order_id", Number(order.id))
@@ -362,34 +381,59 @@ export default class AdminOrderEditController {
         return this.respondWithOrder(order);
     }
 
+    /**
+     * The order page's customer card («۳ سفارش · ۱۲٫۵ میلیون تومان · مشتری از مهر ۱۴۰۴»). `orders_count`
+     * counts every placed order (not drafts, not cancelled), `paid_total_minor` sums the orders whose
+     * money was received (`date_paid_at`, or processing / completed / refunded), and `first_order_at`
+     * is the first placed order. The `lifetime_*` fields keep their old paid-only meaning for older clients.
+     */
     async customerStats(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
         ctx.response.header("cache-control", "private, max-age=60");
         if (order.customerId === null || order.customerId === undefined) {
             return {
                 data: {
+                    orders_count: 0,
+                    paid_total_minor: 0,
+                    first_order_at: null,
                     lifetime_order_count: 0,
                     lifetime_revenue_minor: 0,
                     average_order_value_minor: 0,
                 },
             };
         }
-        const row = (await currentTrx()
-            .from("orders")
-            .whereNull("deleted_at")
-            .where("customer_id", Number(order.customerId))
-            .whereIn("status", ["completed", "processing", "refunded"])
-            .count("* as count")
-            .sum("grand_total as revenue")
-            .first()) as { count: string | number; revenue: string | number | null } | undefined;
-        const count = Number(row?.count ?? 0);
-        const revenue = Number(row?.revenue ?? 0);
-        const aov = count === 0 ? 0 : Math.floor(revenue / count);
+        const result = await currentTrx().rawQuery<{
+            rows: {
+                orders_count: string | number;
+                paid_total: string | number | null;
+                lifetime_count: string | number;
+                lifetime_revenue: string | number | null;
+                first_order_at: Date | string | null;
+            }[];
+        }>(
+            `SELECT
+                COUNT(*) FILTER (WHERE status::text NOT IN ('draft', 'cancelled')) AS orders_count,
+                COALESCE(SUM(grand_total) FILTER (WHERE status::text IN ('processing', 'completed', 'refunded') OR date_paid_at IS NOT NULL), 0) AS paid_total,
+                COUNT(*) FILTER (WHERE status::text IN ('processing', 'completed', 'refunded')) AS lifetime_count,
+                COALESCE(SUM(grand_total) FILTER (WHERE status::text IN ('processing', 'completed', 'refunded')), 0) AS lifetime_revenue,
+                MIN(created_at) FILTER (WHERE status::text NOT IN ('draft', 'cancelled')) AS first_order_at
+             FROM orders
+             WHERE deleted_at IS NULL AND customer_id = ?`,
+            [Number(order.customerId)],
+        );
+        const row = result.rows[0];
+        const paidTotal = Number(row?.paid_total ?? 0);
+        const lifetimeCount = Number(row?.lifetime_count ?? 0);
+        const lifetimeRevenue = Number(row?.lifetime_revenue ?? 0);
+        const first = row?.first_order_at ?? null;
         return {
             data: {
-                lifetime_order_count: count,
-                lifetime_revenue_minor: revenue,
-                average_order_value_minor: aov,
+                orders_count: Number(row?.orders_count ?? 0),
+                paid_total_minor: paidTotal,
+                first_order_at: first === null ? null : new Date(first).toISOString(),
+                lifetime_order_count: lifetimeCount,
+                lifetime_revenue_minor: lifetimeRevenue,
+                average_order_value_minor: lifetimeCount === 0 ? 0 : Math.floor(lifetimeRevenue / lifetimeCount),
             },
         };
     }
@@ -514,4 +558,22 @@ export default class AdminOrderEditController {
         }
         return 0;
     }
+}
+
+/** Statuses whose lines, fees, shipping and coupons may still change: nothing has been paid or shipped. */
+const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set([OrderStatus.Draft, OrderStatus.Pending, OrderStatus.OnHold]);
+
+/**
+ * Line-item, fee, shipping-line and coupon writes are refused once an order left draft / pending /
+ * on-hold (`E_ORDER_NOT_EDITABLE`, `docs/detail-pages.md` §3.6 (3)): a paid order changes through a
+ * refund, never by rewriting what was sold.
+ */
+function assertItemsEditable(ctx: HttpContext, order: Order): void {
+    if (ITEM_EDITABLE_STATUSES.has(order.status)) return;
+    throw new OrderRuleException(
+        "E_ORDER_NOT_EDITABLE",
+        ctx.i18n.t("messages.errors.orders.not_editable", {}, "This order's items can no longer be edited"),
+        422,
+        { status: order.status },
+    );
 }

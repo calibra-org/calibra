@@ -16,8 +16,8 @@ import { runCouponTest } from "#services/coupon_test_runner";
 import { currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { adminCouponsView } from "#table_views/admin/coupons";
 import { collection, paginated, resource } from "#transformers/api_envelope";
-import CouponRedemptionTransformer from "#transformers/coupon_redemption_transformer";
-import CouponTransformer, { type CouponListStats } from "#transformers/coupon_transformer";
+import CouponRedemptionTransformer, { type CouponRedemptionDetail } from "#transformers/coupon_redemption_transformer";
+import CouponTransformer, { type CouponListStats, type CouponPerformance } from "#transformers/coupon_transformer";
 import { adminCouponTestValidator } from "#validators/coupons/coupon_test_validator";
 import { batchCouponValidator, createCouponValidator, updateCouponValidator } from "#validators/coupons/coupon_validator";
 
@@ -284,6 +284,7 @@ export default class AdminCouponsController {
     async show(ctx: HttpContext) {
         const coupon = await this.loadWithRelations(Number(ctx.params.id));
         if (!coupon) throw notFound();
+        coupon.$extras.performance = await fetchCouponPerformance(Number(coupon.id));
         return resource(CouponTransformer.transform(coupon).useVariant("forAdmin"));
     }
 
@@ -365,7 +366,7 @@ export default class AdminCouponsController {
         const page = Math.max(1, Number(ctx.request.input("page", 1)) || 1);
         const perPage = Math.min(
             PAGE_SIZE_MAX,
-            Math.max(1, Number(ctx.request.input("perPage", PAGE_SIZE_DEFAULT)) || PAGE_SIZE_DEFAULT),
+            Math.max(1, Number(ctx.request.input("limit", ctx.request.input("perPage", PAGE_SIZE_DEFAULT))) || PAGE_SIZE_DEFAULT),
         );
         const couponId = Number(ctx.params.id);
         const coupon = await Coupon.query().where("id", couponId).first();
@@ -374,7 +375,13 @@ export default class AdminCouponsController {
             .where("coupon_id", couponId)
             .orderBy("redeemed_at", "desc")
             .paginate(page, perPage);
-        return paginated(CouponRedemptionTransformer.transform(paginator.all()), paginator);
+        const rows = paginator.all();
+        const details = await fetchRedemptionDetails(
+            couponId,
+            rows.map((row) => Number(row.orderId)),
+        );
+        for (const row of rows) row.$extras.detail = details.get(Number(row.orderId)) ?? null;
+        return paginated(CouponRedemptionTransformer.transform(rows), paginator);
     }
 
     /**
@@ -586,6 +593,89 @@ async function fetchCouponListStats(ids: number[]): Promise<Map<number, CouponLi
             recentRedemptions7d: Number(row.recent_redemptions_7d ?? 0),
             descriptionFa: row.description_fa,
             descriptionEn: row.description_en,
+        });
+    }
+    return out;
+}
+
+/** Order statuses whose totals never count as revenue (nothing was sold, or it was given back). */
+const NON_REVENUE_STATUSES = ["draft", "cancelled", "failed", "refunded"];
+
+/**
+ * The coupon detail page's stats strip: redemptions (all time and the last 7 days), the last one,
+ * the discount given (the `order_coupon_lines` snapshots for this coupon) and the orders' revenue
+ * (grand totals of orders that were not drafts, cancelled, failed or refunded). Minor units.
+ */
+async function fetchCouponPerformance(couponId: number): Promise<CouponPerformance> {
+    const result = await currentTrx().rawQuery<{
+        rows: {
+            redemptions_count: string | number;
+            recent_redemptions_7d: string | number;
+            last_redeemed_at: Date | string | null;
+            discount_total: string | number | null;
+            revenue: string | number | null;
+        }[];
+    }>(
+        `SELECT
+            COUNT(*) AS redemptions_count,
+            COUNT(*) FILTER (WHERE r.redeemed_at >= now() - interval '7 days') AS recent_redemptions_7d,
+            MAX(r.redeemed_at) AS last_redeemed_at,
+            COALESCE(SUM(lines.discount), 0) AS discount_total,
+            COALESCE(SUM(o.grand_total) FILTER (WHERE o.status::text <> ALL (?::text[])), 0) AS revenue
+         FROM coupon_redemptions r
+         LEFT JOIN orders o ON o.id = r.order_id
+         LEFT JOIN LATERAL (
+            SELECT SUM(l.discount) AS discount
+              FROM order_coupon_lines l
+             WHERE l.order_id = r.order_id AND l.coupon_id = r.coupon_id
+         ) lines ON true
+         WHERE r.coupon_id = ?`,
+        [NON_REVENUE_STATUSES, couponId],
+    );
+    const row = result.rows[0];
+    const last = row?.last_redeemed_at ?? null;
+    return {
+        redemptionsCount: Number(row?.redemptions_count ?? 0),
+        recentRedemptions7d: Number(row?.recent_redemptions_7d ?? 0),
+        lastRedeemedAt: last === null ? null : new Date(last).toISOString(),
+        discountTotalMinor: Number(row?.discount_total ?? 0),
+        revenueMinor: Number(row?.revenue ?? 0),
+    };
+}
+
+/** Per-order facts for a page of redemption rows: the order number and total, this coupon's discount, the customer's name. */
+async function fetchRedemptionDetails(couponId: number, orderIds: number[]): Promise<Map<number, CouponRedemptionDetail>> {
+    const out = new Map<number, CouponRedemptionDetail>();
+    if (orderIds.length === 0) return out;
+    const result = await currentTrx().rawQuery<{
+        rows: {
+            order_id: string | number;
+            order_number: string | number | null;
+            grand_total: string | number | null;
+            discount: string | number | null;
+            first_name: string | null;
+            last_name: string | null;
+        }[];
+    }>(
+        `SELECT
+            o.id AS order_id,
+            o.order_number,
+            o.grand_total,
+            (SELECT SUM(l.discount) FROM order_coupon_lines l WHERE l.order_id = o.id AND l.coupon_id = ?) AS discount,
+            c.first_name,
+            c.last_name
+         FROM orders o
+         LEFT JOIN customers c ON c.id = o.customer_id
+         WHERE o.id = ANY (?::bigint[])`,
+        [couponId, orderIds],
+    );
+    for (const row of result.rows) {
+        const name = [row.first_name, row.last_name].filter((part) => part !== null && part.trim() !== "").join(" ");
+        out.set(Number(row.order_id), {
+            orderNumber: row.order_number === null ? null : Number(row.order_number),
+            orderTotalMinor: Number(row.grand_total ?? 0),
+            discountMinor: Number(row.discount ?? 0),
+            customerName: name === "" ? null : name,
         });
     }
     return out;

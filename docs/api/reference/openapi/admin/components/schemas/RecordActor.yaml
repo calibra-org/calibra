@@ -1,0 +1,11 @@
+title: RecordActor
+description: >
+    Who did something on a record: a shop owner (`user`, with their display name), the shopper
+    acting from their own account (`customer`), or the system (`system`: checkout, a payment
+    callback, a scheduled job; `id` and `name` are null). A deleted owner keeps their name.
+type: object
+required: [kind, id, name]
+properties:
+    kind: { type: string, enum: [user, customer, system] }
+    id: { type: [integer, "null"] }
+    name: { type: [string, "null"] }

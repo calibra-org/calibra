@@ -47,6 +47,11 @@ interface MultiComboboxProps {
     hideChips?: boolean;
     /** Render the chip strip below the trigger instead of above (default). */
     chipsBelow?: boolean;
+    /**
+     * Stretch the trigger to the full row, for a search that is the card's main control (the new
+     * order's customer and product search) rather than an "add another" affordance under a list.
+     */
+    fullWidth?: boolean;
 }
 
 /**
@@ -72,6 +77,7 @@ export function MultiCombobox({
     renderChip,
     hideChips = false,
     chipsBelow = false,
+    fullWidth = false,
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -100,7 +106,9 @@ export function MultiCombobox({
         if (missing.length === 0) return;
         for (const sid of missing) attempted.current.add(sid);
         let cancelled = false;
+        let settled = false;
         onResolve(missing).then((opts) => {
+            settled = true;
             if (cancelled || opts.length === 0) return;
             setResolved((prev) => {
                 let next: Map<number | string, ComboboxOption> | null = null;
@@ -114,6 +122,8 @@ export function MultiCombobox({
         });
         return () => {
             cancelled = true;
+            /** A lookup cut short (the selection array was re-created, e.g. a form reset) must be asked again. */
+            if (!settled) for (const sid of missing) attempted.current.delete(sid);
         };
     }, [onResolve, selectedIds, resolved]);
 
@@ -173,7 +183,7 @@ export function MultiCombobox({
                 </div>
             )}
             {!disabled && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={cn("flex flex-wrap items-center gap-2", fullWidth && "[&>*]:flex-1")}>
                     <BaseCombobox.Root
                         open={open}
                         onOpenChange={setOpen}
@@ -190,7 +200,10 @@ export function MultiCombobox({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="w-fit justify-start gap-2 border-input text-muted-foreground hover:border-input-hover"
+                                    className={cn(
+                                        "justify-start gap-2 border-input text-muted-foreground hover:border-input-hover",
+                                        fullWidth ? "h-9 w-full" : "w-fit",
+                                    )}
                                 >
                                     <Search className="size-3.5" aria-hidden="true" />
                                     <span>{labels.placeholder}</span>
@@ -246,6 +259,11 @@ export function MultiCombobox({
                                                                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
                                                                 isSelected && "bg-accent",
                                                             )}
+                                                            style={
+                                                                opt.depth !== undefined && opt.depth > 0
+                                                                    ? { paddingInlineStart: `${0.75 + opt.depth}rem` }
+                                                                    : undefined
+                                                            }
                                                             onPointerDown={(event) => {
                                                                 event.preventDefault();
                                                                 toggle(opt.id);

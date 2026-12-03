@@ -15,18 +15,22 @@ export interface InventoryEdit {
     stock_quantity?: number;
     stock_status?: "instock" | "outofstock" | "onbackorder";
     manage_stock?: boolean;
+    backorders?: "no" | "notify" | "yes";
+    /** `null` follows the shop-wide default. */
+    low_stock_threshold?: number | null;
 }
 
 const inventoryKey = (productId: number, locale: string) => ["admin", "products", productId, "inventory", { locale }] as const;
 const alertsKey = (productId: number, locale: string) => ["admin", "products", productId, "alerts", { locale }] as const;
 
-/** A product's inventory rows (product-level + per variation). Live — never cached across mounts. */
-export function useProductInventory(productId: number) {
+/** A product's inventory rows (product-level + per variation). Live — never cached across mounts. Off for `null` (`/new`). */
+export function useProductInventory(productId: number | null) {
     const locale = useLocale();
     return useQuery({
-        queryKey: inventoryKey(productId, locale),
+        queryKey: inventoryKey(productId ?? 0, locale),
         queryFn: ({ signal }) => apiGet<{ data: AdminInventoryItem[] }>(`products/${productId}/inventory`, { locale, signal }),
         select: (res) => res.data,
+        enabled: productId !== null && productId > 0,
         staleTime: 0,
     });
 }
@@ -62,5 +66,26 @@ export function useUpdateProductInventory(productId: number) {
             void qc.invalidateQueries({ queryKey: alertsKey(productId, locale) });
             void qc.invalidateQueries({ queryKey: ["admin", "products", "list"] });
         },
+    });
+}
+
+/** A product's recent sales (`GET products/:id/performance`): the product page's «فروش ۳۰ روز» stat. */
+export interface ProductPerformance {
+    days: number;
+    units: number;
+    /** Line totals, BASE-minor. */
+    revenue_minor: number;
+    orders: number;
+}
+
+/** Sales over the last `days` days (variations rolled up); disabled on `/new`. */
+export function useProductPerformance(productId: number | null, days = 30) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: ["admin", "products", productId, "performance", { locale, days }] as const,
+        queryFn: ({ signal }) =>
+            apiGet<{ data: ProductPerformance }>(`products/${productId}/performance`, { locale, signal, query: { days } }),
+        select: (res) => res.data,
+        enabled: productId !== null && productId > 0,
     });
 }

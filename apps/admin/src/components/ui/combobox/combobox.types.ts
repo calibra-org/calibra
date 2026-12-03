@@ -12,6 +12,8 @@ export interface ComboboxOption {
     imageUrl?: string | null;
     /** Disabled rows can't be selected (e.g. items the operator already used elsewhere). */
     disabled?: boolean;
+    /** Tree depth for hierarchical options (categories): each level indents the row by 16px. */
+    depth?: number;
 }
 
 export interface ComboboxLabels {

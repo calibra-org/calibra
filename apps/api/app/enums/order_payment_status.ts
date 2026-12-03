@@ -90,6 +90,8 @@ export function resolveOrderPaymentStatus(input: OrderPaymentStatusInput): Order
     if (isPaymentReceived(input)) return OrderPaymentStatus.Paid;
     if (input.status === OrderStatus.Failed) return OrderPaymentStatus.Failed;
     if (input.status === OrderStatus.Cancelled) return OrderPaymentStatus.Cancelled;
+    /** A draft is not placed yet: nobody is collecting or transferring anything for it. */
+    if (input.status === OrderStatus.Draft) return OrderPaymentStatus.AwaitingPayment;
     const code = input.paymentMethodCode;
     if (typeof code === "string" && Object.hasOwn(OFFLINE_PAYMENT_METHODS, code)) return OFFLINE_PAYMENT_METHODS[code];
     return OrderPaymentStatus.AwaitingPayment;

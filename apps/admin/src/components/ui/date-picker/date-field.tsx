@@ -11,6 +11,8 @@ import { formatValueOnly } from "./format";
 import type { Calendar, DateFilterValue } from "./types";
 
 interface DateFieldProps {
+    /** The trigger button's id, for an outside `<label htmlFor>`. */
+    id?: string;
     label?: string;
     /** Single calendar-native day string (YYYY-MM-DD). The field is operator-less by design. */
     value: string | null;
@@ -36,6 +38,7 @@ interface DateFieldProps {
  * commit to `before <date>` and stores the bare day string.
  */
 export function DateField({
+    id,
     label,
     value,
     onChange,
@@ -62,6 +65,7 @@ export function DateField({
                 </span>
             )}
             <button
+                id={id}
                 type="button"
                 disabled={disabled}
                 aria-labelledby={label !== undefined ? `${labelId} ${valueId}` : undefined}

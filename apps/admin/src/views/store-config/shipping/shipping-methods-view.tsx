@@ -234,6 +234,7 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                     stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
+                    onRowOpen={(row) => setEditing(row)}
                     emptyState={t("empty")}
                 />
             )}

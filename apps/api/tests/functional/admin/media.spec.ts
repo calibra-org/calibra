@@ -230,6 +230,42 @@ test.group("/api/v1/admin/media", (group) => {
         assert.equal(body.data.filename, "one.jpg");
     });
 
+    test("show names the uploader, and null for a seeded row", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        admin.displayName = "مریم";
+        await admin.save();
+        const uploaded = await seedRow({ filename: "mine.jpg" });
+        uploaded.uploadedByUserId = admin.id;
+        await uploaded.save();
+        const seeded = await seedRow({ filename: "seed.jpg" });
+
+        const mine = await client.get(`/api/v1/admin/media/${uploaded.id}`).withGuard("api").loginAs(admin);
+        mine.assertStatus(200);
+        mine.assertAgainstApiSpec();
+        assert.deepEqual((mine.body() as { data: { uploaded_by: unknown } }).data.uploaded_by, {
+            id: Number(admin.id),
+            name: "مریم",
+        });
+
+        const system = await client.get(`/api/v1/admin/media/${seeded.id}`).withGuard("api").loginAs(admin);
+        system.assertStatus(200);
+        assert.isNull((system.body() as { data: { uploaded_by: unknown } }).data.uploaded_by);
+    });
+
+    test("show falls back to the uploader's email without a display name", async ({ client, assert }) => {
+        const admin = await createAdmin("uploader@media.test");
+        const row = await seedRow({ filename: "email.jpg" });
+        row.uploadedByUserId = admin.id;
+        await row.save();
+
+        const response = await client.get(`/api/v1/admin/media/${row.id}`).withGuard("api").loginAs(admin);
+        response.assertStatus(200);
+        assert.equal(
+            (response.body() as { data: { uploaded_by: { name: string } } }).data.uploaded_by.name,
+            "uploader@media.test",
+        );
+    });
+
     test("show 404s for unknown id", async ({ client }) => {
         const admin = await createAdmin();
         const response = await client.get("/api/v1/admin/media/999999").withGuard("api").loginAs(admin);

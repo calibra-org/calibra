@@ -6,6 +6,11 @@ description: >
     side effects (`reserve_stock`, `restore_stock`, `set_paid_at`, `set_completed_at`,
     `grant_downloads`), and appends an audit row to `order_status_history`. The actor user is
     pulled from the bearer token; `reason` is written verbatim to the audit row.
+
+
+    The named actions own three edges: an unpaid order reaches `processing` only through mark-paid
+    (`E_ORDER_USE_MARK_PAID`), `refunded` only through a refund (`E_ORDER_USE_REFUND`), and a paid
+    order cannot be cancelled before it is refunded (`E_ORDER_REFUND_FIRST`). All three answer 422.
 tags: [Admin / Orders]
 
 parameters:

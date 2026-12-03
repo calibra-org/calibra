@@ -86,5 +86,12 @@ export function toAdminCoupon(c: SdkAdminCoupon): AdminCoupon {
             (c as unknown as { email_restrictions_count?: number }).email_restrictions_count ?? c.email_restrictions?.length ?? 0,
         ),
         deletedAt: c.deleted_at ?? null,
+        createdAt: c.created_at ?? null,
+        lastRedeemedAt: c.last_redeemed_at ?? null,
+        discountTotalMinor:
+            c.discount_total_minor === null || c.discount_total_minor === undefined
+                ? null
+                : (Number(c.discount_total_minor) as MoneyMinor),
+        revenueMinor: c.revenue_minor === null || c.revenue_minor === undefined ? null : (Number(c.revenue_minor) as MoneyMinor),
     };
 }

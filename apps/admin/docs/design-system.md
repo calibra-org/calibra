@@ -386,7 +386,7 @@ The values are in §2.4.7. In dark, a shadow never separates anything: the light
 | Bell | ghost `icon-sm` with a 6px `bg-primary` unread dot. The number goes in the popover header, not as a "+۹۰" badge. |
 | Avatar | `size-6` |
 | Main | `px-6 py-5` (md and up), `px-4 py-4` (mobile), on `bg-background`. |
-| Page width | Lists and workbenches are full width. Detail, settings and form pages are capped at `max-w-[72rem]` and start-aligned, not centred. The one exception is the profile page, which joins the settings layout. |
+| Page width | Lists and workbenches are full width. Settings and form pages are capped at `max-w-[72rem]` and start-aligned, not centred. The one exception is the profile page, which joins the settings layout. Detail (record) pages follow [`detail-pages.md`](detail-pages.md) §1.2 instead: split pages are `max-w-[80rem]`, single-column pages are `max-w-[48rem]`, and both are centred. |
 
 ### 4.5 Page header (one component: `PageHeader`)
 
@@ -849,6 +849,22 @@ See §4.4. It is all ghost and 44px tall, on the canvas, closed by the `border-s
 - **Controls.** The submit is `primary` `lg`, full width; it is the page's only primary. Inputs are `md`.
 - **Removed:** the marketing feature chips under the form.
 - **Pre-filled email.** Pre-fill it only when `NODE_ENV !== "production"`, and check that this is already true.
+
+### 6.14 Detail pages
+
+Every single-record page (`[id]` and `/new` routes) and the sheets and dialogs that stand in for one follow [`detail-pages.md`](detail-pages.md). It is more specific than this file in five places, and in those places it wins:
+
+- **Layout archetypes** (§1.2):
+  - A is the split layout: main plus a 320px aside that is sticky from `xl`, `max-w-[80rem]` and centred.
+  - B is a single column, `max-w-[48rem]` and centred.
+  - Below `xl`, a fixed stacking order applies.
+- **`RecordHeader`** (§1.3): `PageHeader` made sticky. It carries at most one status pill and one secondary pill, and a `·` meta line. While the form is dirty it doubles as the unsaved-changes bar: «N تغییر ذخیره‌نشده», ghost «انصراف», and the one primary «ذخیره».
+  - That bar is the only save placement. §6.8 still holds: there is no bottom bar and no card saves.
+- **The save model** (§1.4): everything a page edits is form state, saved by the header primary or ⌘S, with a leave guard on links, browser back and tab close. Independent commits (notes, ship, refund, settle-then-persist switches) stay outside the form.
+- **`RecordCard`** (§1.5): no drag grip, no collapse chevron and no per-user order. `Disclosure` rows replace collapsible cards.
+- **Shared rows** (§1.6): `SettingRow` puts the switch at the inline-start beside its label; `KeyValueList` uses a fixed label column.
+
+It also holds the product, order and per-page plans, the shared `components/record/*` set, and the test plan. `components/sections/DETAIL_PAGE.md` is superseded by it.
 
 ---
 

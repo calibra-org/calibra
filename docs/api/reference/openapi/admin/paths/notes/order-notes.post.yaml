@@ -40,6 +40,10 @@ responses:
                         data:
                             type: object
                             additionalProperties: true
+                            required: [actor]
+                            properties:
+                                actor: { $ref: "../../components/schemas/RecordActor.yaml" }
+                                source: { type: [string, "null"] }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "403":

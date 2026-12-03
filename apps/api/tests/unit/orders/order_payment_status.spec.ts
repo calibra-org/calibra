@@ -31,6 +31,16 @@ test.group("resolveOrderPaymentStatus", () => {
                 expected: OrderPaymentStatus.AwaitingTransfer,
             },
             {
+                label: "cod draft → awaiting_payment (a draft is not placed, nobody collects)",
+                input: { status: OrderStatus.Draft, paymentMethodCode: "cod" },
+                expected: OrderPaymentStatus.AwaitingPayment,
+            },
+            {
+                label: "bank_transfer draft → awaiting_payment",
+                input: { status: OrderStatus.Draft, paymentMethodCode: "bank_transfer" },
+                expected: OrderPaymentStatus.AwaitingPayment,
+            },
+            {
                 label: "mock pending → awaiting_payment",
                 input: { status: OrderStatus.Pending, paymentMethodCode: "mock" },
                 expected: OrderPaymentStatus.AwaitingPayment,

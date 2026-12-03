@@ -15,6 +15,19 @@ properties:
     gateway_refund_id:
         type: [string, "null"]
         description: Null for bank-transfer / non-PSP refunds, and for PSP calls that failed.
+    refunded_by: { $ref: "./RecordActor.yaml" }
+    gateway_refund:
+        description: >
+            What the payment gateway answered: `ok` (the refund went back through the PSP) or the
+            error code when it refused or has no refund API (cash on delivery, bank transfer: the
+            shop returns the money by hand). Null on rows from before the gateway hook recorded it.
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [ok, error_code]
+              properties:
+                  ok: { type: boolean }
+                  error_code: { type: [string, "null"] }
     processed_at: { type: string, format: date-time }
     line_items:
         type: array

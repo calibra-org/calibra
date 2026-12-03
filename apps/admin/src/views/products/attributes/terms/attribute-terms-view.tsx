@@ -1,11 +1,12 @@
 "use client";
 
-import { OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
+import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { RecordOverflowMenu } from "#/components/record/record-header";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -15,7 +16,7 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
-import { Plus, Trash2 } from "#/icons";
+import { Plus, Settings2, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useAttribute } from "#/lib/queries/attributes";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
@@ -25,6 +26,7 @@ import { notifyMutationError } from "../../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass } from "../../_shared/workbench-layout";
 
+import { AttributeSettingsDialog } from "./attribute-settings-dialog";
 import {
     useAttributeTermsList,
     useBulkDeleteAttributeTerms,
@@ -99,6 +101,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const [draft, setDraft] = useState<AdminAttributeTermDraft | null>(null);
     const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
     const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState<AdminAttribute | null>(null);
 
     const createMutation = useCreateAttributeTerm();
     const updateMutation = useUpdateAttributeTerm();
@@ -278,29 +281,60 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
         );
     }, [attribute.id, bulkDeleteMutation, selectedId, selectedIds, tCommon]);
 
-    const handleSort = useCallback((key: TermSortKey) => {
-        setSortKey((currentKey) => {
-            if (currentKey === key) {
-                setSortDir((currentDir) => (currentDir === "asc" ? "desc" : "asc"));
-                return key;
+    /**
+     * A header click cycles ascending → descending; in the custom order a third click goes back to
+     * the stored drag order (the header no longer carries its own grip button).
+     */
+    const handleSort = useCallback(
+        (key: TermSortKey) => {
+            if (sortKey === key && sortDir === "desc" && isManual) {
+                setSortKey("manual");
+                setSortDir("asc");
+                return;
             }
+            if (sortKey === key) {
+                setSortDir(sortDir === "asc" ? "desc" : "asc");
+                return;
+            }
+            setSortKey(key);
             setSortDir("asc");
-            return key;
-        });
-    }, []);
+        },
+        [isManual, sortDir, sortKey],
+    );
 
     const handleCloseInspector = useCallback(() => {
         setSelectedId(null);
         setDraft(null);
     }, []);
     const attributeName = attribute.name[locale] || attribute.code;
+    const tOrderBy = useTranslations("Attributes.orderBy");
 
     return (
-        <section className="flex flex-col gap-3">
+        <FillPage className="gap-3">
             <PageHeader
-                title={t("titleFor", { name: attributeName })}
-                subtitle={t("subtitleStats", { total: formatNumber(rows.length, locale) })}
+                title={attributeName}
+                subtitle={
+                    <>
+                        {t("meta.code")} <bdi dir="ltr">{attribute.code}</bdi>
+                        {" · "}
+                        {t("meta.terms", { count: rows.length, formatted: formatNumber(rows.length, locale) })}
+                        {" · "}
+                        {t("meta.order", { order: tOrderBy(attribute.orderBy) })}
+                    </>
+                }
                 back={{ href: "/products/attributes", label: t("backToAttributes") }}
+                overflow={
+                    <RecordOverflowMenu
+                        items={[
+                            {
+                                id: "settings",
+                                label: t("settings.title"),
+                                icon: <Settings2 aria-hidden="true" />,
+                                onSelect: () => setSettingsOpen(attribute),
+                            },
+                        ]}
+                    />
+                }
                 primaryAction={
                     /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
                     <Button variant={draft === null ? "primary" : "outline"} size="sm" type="button" onClick={startNew}>
@@ -376,7 +410,12 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 onCancel={() => setPendingBulkDelete(false)}
                 onConfirm={confirmBulkDelete}
             />
-        </section>
+            <OverlayTarget target={settingsOpen} identity={(row) => row.id}>
+                {(row, { open }) => (
+                    <AttributeSettingsDialog open={open} attribute={row} locale={locale} onClose={() => setSettingsOpen(null)} />
+                )}
+            </OverlayTarget>
+        </FillPage>
     );
 }
 

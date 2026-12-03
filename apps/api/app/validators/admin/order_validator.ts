@@ -58,6 +58,17 @@ export const adminOrderMarkShippedValidator = vine.compile(
     }),
 );
 
+/** `POST orders/:id/mark-paid`: an optional bank / receipt reference and when the money arrived. */
+export const adminOrderMarkPaidValidator = vine.compile(
+    vine.object({
+        reference: vine.string().trim().maxLength(120).optional().nullable(),
+        paid_at: vine
+            .date({ formats: { utc: true } })
+            .optional()
+            .nullable(),
+    }),
+);
+
 export const adminOrderCreateValidator = vine.compile(
     vine.object({
         customer_id: vine.number().positive().optional().nullable(),

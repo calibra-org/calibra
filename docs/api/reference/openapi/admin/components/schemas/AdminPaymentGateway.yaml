@@ -11,6 +11,10 @@ properties:
         type: string
         description: Stable adapter code (e.g. `bank_transfer`, `zarinpal`).
     enabled: { type: boolean }
+    callback_url:
+        type: string
+        format: uri
+        description: The address the PSP calls back for this gateway (tenant-scoped); the owner pastes it into the provider's panel.
     ordering: { type: integer }
     supports:
         type: object
