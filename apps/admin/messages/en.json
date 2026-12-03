@@ -3660,10 +3660,6 @@
     "MediaPicker": {
         "titleSingle": "Choose media",
         "titleMultiple": "Choose media",
-        "tabs": {
-            "library": "Library",
-            "upload": "Upload"
-        },
         "footer": {
             "selectedSingle": "1 selected",
             "selectedMultiple": "{count} selected",
@@ -3678,6 +3674,33 @@
             "change": "Change",
             "remove": "Remove",
             "previewAlt": "Selected image preview"
+        },
+        "upload": "Upload",
+        "dropHere": "Drop to upload",
+        "dropHereFolder": "Drop to upload into “{name}”",
+        "uploading": "Uploading {done} of {total}",
+        "uploadProgress": "Upload progress of {name}",
+        "uploadFailed": "Upload failed",
+        "dismissUpload": "Dismiss {name}",
+        "rejected": "{count} files left out: only “{kind}” can be used here.",
+        "selectedView": "Selected ({count})",
+        "back": "Back to the library",
+        "clearSelection": "Clear selection",
+        "selectAll": "Select all",
+        "deselectAll": "Deselect all",
+        "preview": "Preview {name}",
+        "closePreview": "Close preview",
+        "previewSelect": "Add to selection",
+        "previewDeselect": "Remove from selection",
+        "previewPick": "Choose this",
+        "remove": "Remove {name} from the selection",
+        "more": "+{count}",
+        "trayLabel": "Selected, in order",
+        "keysPick": "choose",
+        "keysPreview": "preview",
+        "reviewEmpty": {
+            "title": "Nothing selected yet",
+            "description": "Choose media from the library; it shows here in the order you pick it."
         }
     },
     "Orders": {

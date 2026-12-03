@@ -445,6 +445,7 @@ export function RichTextEditor({
                     <MediaPicker
                         open={open}
                         mode="single"
+                        accept="image"
                         value={null}
                         onOpenChange={(next) => {
                             if (!next) setPicker(null);

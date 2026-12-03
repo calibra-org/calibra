@@ -4,9 +4,9 @@ import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 
+import { useUploadMedia } from "#/components/media-library/queries";
 import { toast } from "#/components/ui/toast";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
-import { useUploadMedia } from "#/views/media/queries";
 
 import { failUpload, imageFilesOf, insertUploadingImage, resolveUpload } from "./image-node";
 

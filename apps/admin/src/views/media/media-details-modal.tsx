@@ -4,6 +4,15 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useMedia, useMediaReferences } from "#/components/media-library/queries";
+import {
+    groupReferences,
+    type MediaReferenceKind,
+    type MediaUsage,
+    mediaFormat,
+    suggestedAlt,
+} from "#/components/media-library/references";
+import { classifyMediaType, formatFileSize, type MediaCategory } from "#/components/media-library/types";
 import { MediaViewer } from "#/components/media-viewer/media-viewer";
 import { CopyField } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
@@ -43,10 +52,7 @@ import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { useMedia, useMediaReferences } from "./queries";
-import { groupReferences, type MediaReferenceKind, type MediaUsage, mediaFormat, suggestedAlt } from "./references";
 import { type MediaField, type MediaPatch, mediaPatch, stepForKey } from "./sheet-model";
-import { classifyMediaType, formatFileSize, type MediaCategory } from "./types";
 
 interface MediaDetailsModalProps {
     open: boolean;

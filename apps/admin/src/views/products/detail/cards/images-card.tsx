@@ -7,6 +7,7 @@ import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useWatch } from "react-hook-form";
 
 import { EmptyState } from "#/components/empty-state";
+import { useMediaByIds } from "#/components/media-library/queries";
 import { MediaPicker } from "#/components/media-picker";
 import { MediaViewer, type ViewerItem } from "#/components/media-viewer/media-viewer";
 import { RecordCard } from "#/components/record/record-card";
@@ -18,7 +19,6 @@ import { formatNumber } from "#/lib/format";
 import { variantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { useMediaByIds } from "#/views/media/queries";
 
 import { useMediaUrlMap } from "../sections/media-url-map";
 
@@ -68,6 +68,9 @@ interface ViewerTarget {
  * - **Removing** only takes the image off the product (the library keeps it), so there is no
  *   confirm: a toast offers «بازگردانی».
  */
+/** The gallery's picker opens on the library's «محصولات» group (only images are offered). */
+const PRODUCT_IMAGES_SCOPE = { kind: "group", group: "products" } as const;
+
 export function ImagesCard() {
     const t = useTranslations("Products.record.images");
     const locale = useLocale() as Locale;
@@ -396,12 +399,22 @@ export function ImagesCard() {
                 }}
             />
 
-            <MediaPicker open={pickerOpen} mode="multiple" value={ids} onOpenChange={setPickerOpen} onSelect={onPicked} />
+            <MediaPicker
+                open={pickerOpen}
+                mode="multiple"
+                accept="image"
+                initialScope={PRODUCT_IMAGES_SCOPE}
+                value={ids}
+                onOpenChange={setPickerOpen}
+                onSelect={onPicked}
+            />
             <OverlayTarget target={replacing}>
                 {(target, { open }) => (
                     <MediaPicker
                         open={open}
                         mode="single"
+                        accept="image"
+                        initialScope={PRODUCT_IMAGES_SCOPE}
                         value={null}
                         onOpenChange={(next) => (next ? undefined : setReplacing(null))}
                         onSelect={(selection) => onReplaced(target.id, selection)}

@@ -176,13 +176,21 @@ The merchant's content pages (spec [`apps/web/docs/pages.md`](../web/docs/pages.
 
 ## Media library (`/media`)
 
-- **Grid first.** The tile grid is the default view; a folder rail sits at its inline start (collapsible, a select on phones). Pure rules live in `views/media/library-model.ts` (scopes, folder tree, sorts, Jalali date presets, drag payloads, grid keyboard steps) and `views/media/references.ts`, both unit-tested.
+- **Grid first.** The tile grid is the default view; a folder rail sits at its inline start (collapsible, a select on phones). Pure rules live in `components/media-library/library-model.ts` (scopes, folder tree, sorts, Jalali date presets, drag payloads, grid keyboard steps) and `components/media-library/references.ts`, both unit-tested.
+- **One library, two hosts.** The building blocks live in `components/media-library/` (rail, toolbar, date menu, filter chips, grid + tiles with keyboard roving, skeleton, empty states, lightbox, upload queue + dropzone, queries); `/media` (`views/media`) and the media picker both render them. Extend a block with a prop (`editable={false}` on the rail, `pick` / `columnsClassName` on the grid, `typeOptions` / `end` on the toolbar) instead of copying it.
 - **Folders vs smart groups.** A file sits in at most one owner folder (`media.folder_id`, two levels, drag to reorder via `POST media/folders/reorder`, drop tiles on a folder to file them, `POST media/move`). Smart groups (products, banners, shop design, pages, categories and brands, unused) are filters over where files are used (`group=`), never moves. The rail's selection is `?folder=` / `?group=`.
 - **Counts come from `GET media/overview`**, never from the loaded page of the grid.
 - **Dates** go through the TableView `filter[]=created_at:…` grammar from the Jalali date menu (presets, recent months, years, a custom range through the shared `DatePickerDialog`).
 - **Where used.** `GET media/:id/references` feeds the sheet's «کاربردها», the delete warnings and the tile's «استفاده‌نشده» badge (`usage_count` on list rows).
 - **One image viewer.** Every lightbox is `MediaViewer` (`#/components/media-viewer`): zoom by wheel / pinch / double-click / ± keys, pan when zoomed, RTL-aware steps, filmstrip, an optional details column. Its maths is `zoom-model.ts` (unit-tested). The library sheet's «بزرگ‌نمایی» and the product gallery both open it; never build a second one.
 - **Product gallery** (`views/products/detail/cards/images-card.tsx`): cover 2 × 2 + an even grid through `SortableList layout="grid"` (tiles hold still, the hovered tile shows an insertion bar), uploads through `useUploadMedia` with in-place progress tiles, metadata from `useMediaByIds` (`filter[]=id:in:…`). Order rules and soft checks live in `images-model.ts`.
+
+## Picking media
+
+Every place that attaches files uses `MediaPicker` (`#/components/media-picker`): the library in "choose" mode, never a picker of its own. Image fields go through `MediaFieldPreview`. Only the dialog shell is in a form's first load; the body (`media-picker-body.tsx`) downloads once the form mounts.
+
+- **Props.** `open`, `mode` (`single` | `multiple`), `value` (preselected ids), `onOpenChange`, `onSelect` (one row, or the rows in selection order), plus `accept` (`any` by default; `image` locks the type filter, the file chooser and drops to images), `initialScope` (a folder or smart group to open on; otherwise the last one of this tab, from session storage) and `title`.
+- **Behaviour.** The selection is an ordered id list that survives folder, filter and search changes (numbered tiles, the footer tray and «انتخاب‌شده‌ها (N)»); preselected rows off the loaded page are fetched by id (`filter[]=id:in:…`). Enter or a double click picks at once in single mode, Space or the eye previews in the library's lightbox, Ctrl / ⌘ A selects the loaded tiles. Uploads (header button or a drop on the grid) go into the folder on screen and are selected as they land. Pure rules: `selection-model.ts` and `scope-memory.ts`; keyboard and selection: `media-picker.test.tsx`.
 
 ## Deployment
 

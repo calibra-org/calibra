@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useUploadMedia } from "#/components/media-library/queries";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import type { AdminMedia } from "#/lib/types";
-import { useUploadMedia } from "#/views/media/queries";
 
 export interface PendingUpload {
     key: string;

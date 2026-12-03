@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type DragEvent, memo, useState } from "react";
 
+import { Check, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo } from "#/icons";
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -11,7 +11,7 @@ import { cn } from "#/lib/utils";
 import { classifyMediaType, type MediaCategory } from "./types";
 
 /** Intrinsic size hint for the `medium` (~300px) rendition; CSS still sizes the tile. */
-const TILE_IMAGE_PX = 300;
+export const TILE_IMAGE_PX = 300;
 
 interface MediaTileProps {
     row: AdminMedia;
@@ -154,7 +154,7 @@ interface FilePlaceholderProps {
     filename: string;
 }
 
-function FilePlaceholder({ category, filename }: FilePlaceholderProps) {
+export function FilePlaceholder({ category, filename }: FilePlaceholderProps) {
     const Icon = pickIcon(category);
     return (
         <div className="flex size-full flex-col items-center justify-center gap-2 bg-inset px-2 text-center">

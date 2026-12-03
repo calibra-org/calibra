@@ -3660,10 +3660,6 @@
     "MediaPicker": {
         "titleSingle": "انتخاب رسانه",
         "titleMultiple": "انتخاب رسانه‌ها",
-        "tabs": {
-            "library": "کتابخانه",
-            "upload": "بارگذاری"
-        },
         "footer": {
             "selectedSingle": "۱ مورد انتخاب شده",
             "selectedMultiple": "{count} مورد انتخاب شده",
@@ -3678,6 +3674,33 @@
             "change": "تغییر",
             "remove": "حذف",
             "previewAlt": "پیش‌نمایش تصویر انتخاب‌شده"
+        },
+        "upload": "بارگذاری",
+        "dropHere": "رها کنید تا بارگذاری شود",
+        "dropHereFolder": "رها کنید تا در «{name}» بارگذاری شود",
+        "uploading": "بارگذاری {done} از {total}",
+        "uploadProgress": "پیشرفت بارگذاری {name}",
+        "uploadFailed": "بارگذاری نشد",
+        "dismissUpload": "کنار گذاشتن {name}",
+        "rejected": "{count} پرونده کنار گذاشته شد؛ اینجا فقط «{kind}» پذیرفته می‌شود.",
+        "selectedView": "انتخاب‌شده‌ها ({count})",
+        "back": "بازگشت به کتابخانه",
+        "clearSelection": "پاک کردن انتخاب",
+        "selectAll": "انتخاب همه",
+        "deselectAll": "لغو انتخاب همه",
+        "preview": "پیش‌نمایش {name}",
+        "closePreview": "بستن پیش‌نمایش",
+        "previewSelect": "افزودن به انتخاب",
+        "previewDeselect": "حذف از انتخاب",
+        "previewPick": "انتخاب همین",
+        "remove": "حذف {name} از انتخاب",
+        "more": "+{count}",
+        "trayLabel": "انتخاب‌شده‌ها به ترتیب",
+        "keysPick": "انتخاب",
+        "keysPreview": "پیش‌نمایش",
+        "reviewEmpty": {
+            "title": "هنوز چیزی انتخاب نشده",
+            "description": "از کتابخانه رسانه‌ها را انتخاب کنید؛ به همان ترتیبی که انتخاب می‌کنید اینجا می‌آیند."
         }
     },
     "Orders": {

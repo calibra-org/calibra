@@ -14,6 +14,18 @@ export type MediaTypeFilter =
     | "unattached"
     | "mine";
 
+/** The toolbar's type options. «استفاده‌نشده» moved to the rail's smart groups. */
+export const MEDIA_TYPE_OPTIONS: readonly MediaTypeFilter[] = [
+    "all",
+    "image",
+    "audio",
+    "video",
+    "document",
+    "spreadsheet",
+    "archive",
+    "mine",
+];
+
 /** UI view variant — toggled by the operator in the toolbar, persisted in the URL as `?view=`. */
 export type MediaViewMode = "grid" | "list";
 

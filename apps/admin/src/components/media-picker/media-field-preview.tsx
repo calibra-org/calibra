@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import type { MediaScope } from "#/components/media-library/library-model";
 import { Button } from "#/components/ui/button";
 import { Label } from "#/components/ui/label";
 import { ImagePlus, Pencil, X } from "#/icons";
@@ -36,6 +37,8 @@ interface MediaFieldPreviewProps {
     fit?: "contain" | "cover";
     /** Keep the label for screen readers only, when a card title above already names the image. */
     hideLabel?: boolean;
+    /** Where the picker opens (a folder or smart group); left out, where the operator looked last. */
+    initialScope?: MediaScope;
 }
 
 /**
@@ -54,6 +57,7 @@ export function MediaFieldPreview({
     previewSize = "thumbnail",
     fit = "contain",
     hideLabel = false,
+    initialScope,
 }: MediaFieldPreviewProps) {
     const t = useTranslations("MediaPicker.field");
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -125,6 +129,8 @@ export function MediaFieldPreview({
             <MediaPicker
                 open={pickerOpen}
                 mode="single"
+                accept="image"
+                initialScope={initialScope}
                 value={value?.id ?? null}
                 onOpenChange={setPickerOpen}
                 onSelect={handleSelect}

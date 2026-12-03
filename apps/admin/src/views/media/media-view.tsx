@@ -7,6 +7,35 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import {
+    ALL_SCOPE,
+    buildFolderTree,
+    type MediaDateSelection,
+    type MediaFolder,
+    type MediaScope,
+    type MediaSort,
+    scopeFromSearch,
+    writeScope,
+} from "#/components/media-library/library-model";
+import { mediaEmptyKind } from "#/components/media-library/media-empty";
+import { MediaFilterChips } from "#/components/media-library/media-filter-chips";
+import { MediaFolderRail } from "#/components/media-library/media-folder-rail";
+import { MediaGrid } from "#/components/media-library/media-grid";
+import { MediaGridSkeleton } from "#/components/media-library/media-grid-skeleton";
+import { MediaToolbar } from "#/components/media-library/media-toolbar";
+import {
+    useBulkDeleteMedia,
+    useDeleteMedia,
+    useMedia,
+    useMediaInfiniteList,
+    useMediaOverview,
+    useMediaReferences,
+    useMoveMedia,
+    useUpdateMedia,
+} from "#/components/media-library/queries";
+import { groupReferences, type MediaUsage } from "#/components/media-library/references";
+import type { MediaTypeFilter, MediaViewMode } from "#/components/media-library/types";
+import { UploadDropzone } from "#/components/media-library/upload-dropzone";
 import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
@@ -27,44 +56,16 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Kbd } from "#/components/ui/kbd";
-import { Skeleton } from "#/components/ui/skeleton";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { toast } from "#/components/ui/toast";
-import { Download, Folder, FolderInput, Inbox, Trash2, Upload } from "#/icons";
+import { CheckSquare, Download, Folder, FolderInput, Inbox, LayoutGrid, List, Trash2, Upload, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import {
-    ALL_SCOPE,
-    buildFolderTree,
-    type MediaDateSelection,
-    type MediaFolder,
-    type MediaScope,
-    type MediaSort,
-    scopeFromSearch,
-    writeScope,
-} from "./library-model";
-import { mediaEmptyKind } from "./media-empty";
-import { MediaFilterChips } from "./media-filter-chips";
-import { MediaFolderRail } from "./media-folder-rail";
-import { MediaGrid } from "./media-grid";
 import { MediaList } from "./media-list";
-import { MediaToolbar } from "./media-toolbar";
-import {
-    useBulkDeleteMedia,
-    useDeleteMedia,
-    useMedia,
-    useMediaInfiniteList,
-    useMediaOverview,
-    useMediaReferences,
-    useMoveMedia,
-    useUpdateMedia,
-} from "./queries";
-import { groupReferences, type MediaUsage } from "./references";
-import type { MediaTypeFilter, MediaViewMode } from "./types";
-import { UploadDropzone } from "./upload-dropzone";
 
 interface MediaViewProps {
     /**
@@ -511,10 +512,14 @@ export function MediaView({ openId }: MediaViewProps) {
                         overview={overview}
                         railOpen={railOpen}
                         onRailToggle={handleRailToggle}
-                        view={view}
-                        onViewChange={handleViewChange}
-                        bulkMode={bulkMode}
-                        onBulkModeChange={handleBulkModeChange}
+                        end={
+                            <LibraryViewControls
+                                view={view}
+                                onViewChange={handleViewChange}
+                                bulkMode={bulkMode}
+                                onBulkModeChange={handleBulkModeChange}
+                            />
+                        }
                         locale={locale}
                     />
 
@@ -873,29 +878,43 @@ function triggerDownload(url: string, filename: string) {
     document.body.removeChild(anchor);
 }
 
-/**
- * First-paint placeholder for the workbench grid/list. Mirrors the tile grid (or the list rows)
- * so the layout doesn't reflow when the live data lands. Shown only on the very first load, before
- * any rows are cached; refetches (filter change, load-more) keep the prior rows visible instead.
- */
-function MediaGridSkeleton({ view }: { view: MediaViewMode }) {
-    if (view === "list") {
-        return (
-            <div className="flex flex-col gap-2">
-                {Array.from({ length: 8 }, (_, i) => (
-                    // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
-                    <Skeleton key={i} className="h-14 rounded-lg" />
-                ))}
-            </div>
-        );
-    }
+interface LibraryViewControlsProps {
+    view: MediaViewMode;
+    onViewChange: (value: MediaViewMode) => void;
+    bulkMode: boolean;
+    onBulkModeChange: (value: boolean) => void;
+}
+
+/** The library's own end of the shared toolbar: bulk select and the grid / list switch. */
+function LibraryViewControls({ view, onViewChange, bulkMode, onBulkModeChange }: LibraryViewControlsProps) {
+    const t = useTranslations("Media");
+    const tViewToggle = useTranslations("Media.viewToggle");
     return (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {Array.from({ length: 18 }, (_, i) => (
-                // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
-                <Skeleton key={i} className="aspect-square rounded-lg" />
-            ))}
-        </div>
+        <>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(bulkMode && "bg-selected hover:bg-selected")}
+                onClick={() => onBulkModeChange(!bulkMode)}
+                aria-pressed={bulkMode}
+                aria-label={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
+                title={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
+            >
+                {bulkMode ? <X aria-hidden="true" /> : <CheckSquare aria-hidden="true" />}
+                {/** Icon-only until there is room, so the toolbar stays one row beside the rail. */}
+                <span className="hidden 2xl:inline">{bulkMode ? t("bulkToggleExit") : t("bulkToggle")}</span>
+            </Button>
+
+            <SegmentedControl size="sm" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
+                <SegmentedControlItem value="grid" aria-label={tViewToggle("grid")} className="aspect-square px-0">
+                    <LayoutGrid aria-hidden="true" />
+                </SegmentedControlItem>
+                <SegmentedControlItem value="list" aria-label={tViewToggle("list")} className="aspect-square px-0">
+                    <List aria-hidden="true" />
+                </SegmentedControlItem>
+            </SegmentedControl>
+        </>
     );
 }
 

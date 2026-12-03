@@ -4,6 +4,9 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useUpdateMedia } from "#/components/media-library/queries";
+import { mediaFormat } from "#/components/media-library/references";
+import { formatFileSize } from "#/components/media-library/types";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -13,9 +16,6 @@ import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { useUpdateMedia } from "#/views/media/queries";
-import { mediaFormat } from "#/views/media/references";
-import { formatFileSize } from "#/views/media/types";
 
 import { type ImageIssue, imageIssues, LOW_RES_EDGE } from "./images-model";
 
