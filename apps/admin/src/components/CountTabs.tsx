@@ -29,12 +29,16 @@ interface CountTabsProps<K extends string> {
     scrollable?: boolean;
     /**
      * `page` (default): the page's own status tabs, on the edge-to-edge {@link PageTabsBar} rule.
-     * `card`: tabs at the top of a card or panel (the taxonomy workbenches), on the card's own rule.
+     * `card`: tabs at the top of a card or panel (the taxonomy workbenches), on a rule that runs out
+     * through the panel's `px-3` padding to both card edges ({@link CARD_TABS_RULE}).
      */
     placement?: "page" | "card";
     /** A control on the same rule after the tabs (page placement only), e.g. a "more statuses" menu. */
     trailing?: ReactNode;
 }
+
+/** The rule under card tabs: edge to edge across a `px-3` panel, like {@link PageTabsBar} across the page. */
+export const CARD_TABS_RULE = "-mx-3 border-border border-b px-3";
 
 /**
  * The admin's one status-tab strip with counts (orders, coupons, customers, products, reviews,
@@ -68,11 +72,7 @@ export function CountTabs<K extends string>({
     const strip = (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
             {/** The line variant as-is (36px tabs, `px-2.5`, the dark underline): the same tabs as the analytics reports. */}
-            <TabsList
-                scrollable={scrollable}
-                withBorder={placement === "card"}
-                className={cn("w-full justify-start", listClassName)}
-            >
+            <TabsList scrollable={scrollable} className={cn("w-full justify-start", listClassName)}>
                 {tabs.map((tab) => (
                     <TabsTrigger key={tab.key} value={tab.key}>
                         <span>{tab.label}</span>
@@ -87,6 +87,6 @@ export function CountTabs<K extends string>({
             </TabsList>
         </Tabs>
     );
-    if (placement === "card") return strip;
+    if (placement === "card") return <div className={CARD_TABS_RULE}>{strip}</div>;
     return <PageTabsBar trailing={trailing}>{strip}</PageTabsBar>;
 }
