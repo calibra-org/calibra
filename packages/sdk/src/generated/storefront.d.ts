@@ -4901,6 +4901,8 @@ export interface components {
                 id: number;
                 name: string | null;
             } | null;
+            /** @description List and single-row reads only. How many places use the file (the entries `GET media/{id}/references` returns); `0` marks an unused file. */
+            usage_count?: number;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
