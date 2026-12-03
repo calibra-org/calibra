@@ -456,7 +456,7 @@ export function CommandPaletteHint({ keys, label }: { keys: readonly string[]; l
     return (
         <span className="flex items-center gap-1.5">
             {/** Each entry is one key cap, platform-aware (`Mod` → ⌘ / Ctrl, `↵` → ↵ / Enter); always left to right. */}
-            <Kbd keys={keys.join("+")} size="sm" className="gap-0.5" />
+            <Kbd keys={keys.join("+")} size="sm" />
             {label}
         </span>
     );

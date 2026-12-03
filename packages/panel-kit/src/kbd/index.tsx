@@ -253,30 +253,36 @@ export function Kbd({ keys, size = "md", className, ...props }: KbdProps) {
     return (
         <kbd
             data-slot="kbd"
-            dir="ltr"
             aria-label={spoken}
-            className={cn("inline-flex shrink-0 items-center gap-[0.4em] align-middle", SIZE[size], className)}
+            className={cn("inline-flex shrink-0 align-middle", SIZE[size], className)}
             {...props}
         >
-            {steps.map((chord, stepIndex) => (
-                <Fragment key={stepIndex}>
-                    {stepIndex > 0 && (
-                        <span aria-hidden="true" className="text-faint">
-                            ›
+            {/**
+             * Keys always read left to right, but only this inner row is LTR: the root keeps the page's
+             * direction, so logical spacing a caller puts on it (`ms-auto ps-4` in a menu) lands on the
+             * side it means in RTL too.
+             */}
+            <span dir="ltr" className="inline-flex items-center gap-[0.4em]">
+                {steps.map((chord, stepIndex) => (
+                    <Fragment key={stepIndex}>
+                        {stepIndex > 0 && (
+                            <span aria-hidden="true" className="text-faint">
+                                ›
+                            </span>
+                        )}
+                        <span aria-hidden="true" className="inline-flex items-center gap-[0.15em]">
+                            {chord.map((token, keyIndex) => {
+                                const face = keyFace(token, apple);
+                                return (
+                                    <KbdKey key={keyIndex}>
+                                        {"glyph" in face.show ? <Glyph name={face.show.glyph} /> : face.show.text}
+                                    </KbdKey>
+                                );
+                            })}
                         </span>
-                    )}
-                    <span aria-hidden="true" className="inline-flex items-center gap-[0.15em]">
-                        {chord.map((token, keyIndex) => {
-                            const face = keyFace(token, apple);
-                            return (
-                                <KbdKey key={keyIndex}>
-                                    {"glyph" in face.show ? <Glyph name={face.show.glyph} /> : face.show.text}
-                                </KbdKey>
-                            );
-                        })}
-                    </span>
-                </Fragment>
-            ))}
+                    </Fragment>
+                ))}
+            </span>
         </kbd>
     );
 }
