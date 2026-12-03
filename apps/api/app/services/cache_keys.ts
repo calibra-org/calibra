@@ -231,10 +231,6 @@ export const CacheKeys = {
         pageSitemap: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:pages:sitemap`,
     },
     admin: {
-        topProducts: (tenantId: TenantId, days: number, limit: number, locale: string): string =>
-            `${tenantSegment(tenantId)}:admin:reports:top-products:${days}:${limit}:${locale}`,
-        topCategories: (tenantId: TenantId, days: number, limit: number, locale: string): string =>
-            `${tenantSegment(tenantId)}:admin:reports:top-categories:${days}:${limit}:${locale}`,
         /**
          * Analytics report cache key. `scope` is the report id (`performance`, `revenue-stats`,
          * `orders-table`, …); `params` is the full window/sort/page object hashed into one slot so

@@ -11,17 +11,21 @@ parameters:
     - name: date_from
       in: query
       required: true
-      description: Inclusive window start (ISO date or datetime, Gregorian).
+      description: First shop day of the window, inclusive (`YYYY-MM-DD`, Gregorian, read in Asia/Tehran; a timestamp is read by its date part).
       schema: { type: string, maxLength: 40 }
     - name: date_to
       in: query
       required: true
-      description: Inclusive window end (ISO date or datetime, Gregorian).
+      description: Last shop day of the window, inclusive (`YYYY-MM-DD`). `date_from == date_to` is that one whole Tehran day.
       schema: { type: string, maxLength: 40 }
     - name: interval
       in: query
       description: Bucket granularity. Auto-picked from the window length when omitted.
       schema: { type: string, enum: [day, week, month] }
+    - name: calendar
+      in: query
+      description: Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar).
+      schema: { type: string, enum: [jalali, gregorian] }
     - name: compare_from
       in: query
       description: Comparison window start. Both compare bounds must be sent together.

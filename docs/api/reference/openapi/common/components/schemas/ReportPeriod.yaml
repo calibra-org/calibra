@@ -1,0 +1,27 @@
+title: ReportPeriod
+description: >
+    The window a windowed report was computed over, echoed back normalized. `from` / `to` are
+    inclusive shop days (`YYYY-MM-DD`, Gregorian) read in `timezone` (Asia/Tehran): `from == to` is
+    that one whole day. `interval` is the bucket unit actually used (auto-picked when the request
+    sent none); weeks run Saturday to Friday and months follow `calendar` (Jalali months by default).
+    `compare_from` / `compare_to` echo the comparison window, `null` when none was requested.
+type: object
+required: [from, to, days, interval, calendar, timezone, compare_from, compare_to]
+properties:
+    from: { type: string, format: date }
+    to: { type: string, format: date }
+    days: { type: integer, minimum: 1, description: "Days in the window, both ends counted." }
+    interval: { type: string, enum: [day, week, month] }
+    calendar: { type: string, enum: [jalali, gregorian] }
+    timezone: { type: string, examples: [Asia/Tehran] }
+    compare_from: { type: ["string", "null"], format: date }
+    compare_to: { type: ["string", "null"], format: date }
+examples:
+    - from: "2026-10-23"
+      to: "2026-11-21"
+      days: 30
+      interval: day
+      calendar: jalali
+      timezone: Asia/Tehran
+      compare_from: "2026-09-23"
+      compare_to: "2026-10-22"

@@ -1,22 +1,21 @@
 title: ReportRange
 description: >
-    Time window a report was computed over. `start_date` / `end_date` are inclusive calendar dates
-    in ISO-8601 (`YYYY-MM-DD`) at UTC; `days` is the convenience integer the request asked for
-    (echoed back so clients can re-issue the same query without re-deriving it).
+    Time window a leaderboard was computed over. `start_date` / `end_date` are inclusive shop days
+    (`YYYY-MM-DD`, read in Asia/Tehran); `days` is the window's length in days, both ends counted.
 type: object
 required: [start_date, end_date, days]
 properties:
     start_date:
         type: string
         format: date
-        description: Inclusive start of the window (UTC calendar date).
+        description: Inclusive first shop day of the window.
     end_date:
         type: string
         format: date
-        description: Inclusive end of the window (UTC calendar date).
+        description: Inclusive last shop day of the window.
     days:
         type: integer
         minimum: 1
-        description: Trailing-window length in days that was requested.
+        description: Days in the window, both ends counted.
 examples:
     - { start_date: "2026-04-19", end_date: "2026-05-19", days: 30 }

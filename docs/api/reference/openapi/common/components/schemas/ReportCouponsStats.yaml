@@ -4,7 +4,7 @@ description: >
     zero-filled interval series and an optional comparison window. Backs the Coupons report tiles +
     chart.
 type: object
-required: [totals, intervals, comparison, generated_at]
+required: [totals, intervals, comparison, period, generated_at]
 properties:
     totals: { $ref: "./ReportCouponsTotals.yaml" }
     intervals:
@@ -20,4 +20,5 @@ properties:
                   intervals:
                       type: array
                       items: { $ref: "./ReportCouponsIntervalPoint.yaml" }
+    period: { $ref: "./ReportPeriod.yaml" }
     generated_at: { type: string, format: date-time }
