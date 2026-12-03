@@ -18,6 +18,7 @@ router
         router.get("/months", [AdminMediaController, "months"]).as("admin.media.months");
         router.post("/", [AdminMediaController, "store"]).as("admin.media.store");
         router.get("/:id", [AdminMediaController, "show"]).as("admin.media.show");
+        router.get("/:id/references", [AdminMediaController, "references"]).as("admin.media.references");
         router.patch("/:id", [AdminMediaController, "update"]).as("admin.media.update");
         router.delete("/:id", [AdminMediaController, "destroy"]).as("admin.media.destroy");
     })

@@ -1,0 +1,45 @@
+title: AdminMediaReference
+description: >
+    One place a media library item is used. `kind` is the record type the admin opens, `role` how
+    the record uses the file. `id` is the record to open (the product for a variation, download or
+    description image; the order for an order document) and `null` for the design and branding.
+type: object
+required: [kind, role, id, label, detail, trashed]
+properties:
+    kind:
+        type: string
+        enum: [product, category, brand, collection, banner, page, design, branding, order]
+    role:
+        type: string
+        enum:
+            - featured
+            - gallery
+            - variation
+            - download
+            - description
+            - image
+            - desktop
+            - mobile
+            - og_image
+            - content_draft
+            - content_published
+            - content_scheduled
+            - design_draft
+            - design_published
+            - logo
+            - favicon
+            - document
+        description: >
+            `featured` / `gallery` / `variation` / `download` / `description` for products; `image` for
+            categories, brands and collections; `desktop` / `mobile` for banners; `og_image` or
+            `content_*` for pages; `design_draft` / `design_published`; `logo` / `favicon`; `document`.
+    id: { type: [integer, "null"] }
+    label:
+        type: [string, "null"]
+        description: The record's name (the order number for orders); `null` when it has none.
+    detail:
+        type: [string, "null"]
+        description: The product's or variation's SKU, the download's label, the banner placement or the page slug.
+    trashed:
+        type: boolean
+        description: The record (a product or page) is in the trash.

@@ -54,5 +54,11 @@ properties:
         properties:
             id: { type: integer }
             name: { type: [string, "null"] }
+    usage_count:
+        type: integer
+        minimum: 0
+        description: >
+            List and single-row reads only. How many places use the file (the entries
+            `GET media/{id}/references` returns); `0` marks an unused file.
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }

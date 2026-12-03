@@ -42,8 +42,9 @@ parameters:
           enum: [all, image, audio, video, document, spreadsheet, archive, unattached, mine]
       description: >
           MIME group (`image` / `audio` / `video` / `document` / `spreadsheet` / `archive`),
-          `unattached` for rows not linked to any product image, or `mine` for rows uploaded by
-          the calling user.
+          `unattached` for rows used nowhere in the shop (no product, taxonomy, banner, page,
+          design, branding or order document reference: the same sources as
+          `GET media/{id}/references`), or `mine` for rows uploaded by the calling user.
     - name: month
       in: query
       schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }

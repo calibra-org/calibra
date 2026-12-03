@@ -1,0 +1,9 @@
+title: AdminMediaReferencesMeta
+description: Totals for a media item's references list.
+type: object
+required: [total]
+properties:
+    total:
+        type: integer
+        minimum: 0
+        description: How many references the list holds (equals the item's `usage_count`).

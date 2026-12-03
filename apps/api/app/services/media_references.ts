@@ -1,0 +1,493 @@
+import { currentTenantId, currentTrx } from "#services/tenant_context";
+
+/**
+ * Where a media library item is used, inside the current shop.
+ *
+ * Every place that stores a media id (or, for product descriptions, the file's URL) is one branch of
+ * a single `UNION ALL` query that yields `(media_id, kind, role, record_id, sub_id)` rows:
+ *
+ * - foreign keys: product gallery images (the first by position is the featured image), variation
+ *   images, downloadable files, category / brand / collection images, banner desktop / mobile
+ *   artwork, a content page's social (OG) image, and the PDF of an order document;
+ * - settings: the branding logo and favicon (`settings.branding.{logo,favicon}_media_id`);
+ * - documents: `{ media_id }` objects anywhere in the storefront design (draft and published) and in
+ *   content pages (draft, live version and pending scheduled publish), found with one
+ *   `jsonb_path_query` per document;
+ * - HTML: an `<img src>` in a product's description or short description that is the file's URL or
+ *   one of its variants' URLs.
+ *
+ * The same rows back the item's references list (`GET media/:id/references`), the per-row usage
+ * count on the library list and its «استفاده‌نشده» filter, so the three never disagree. Every
+ * branch filters on `tenant_id` explicitly (RLS also applies under the runtime role) and, when
+ * asked about specific items, on the media id, so the planner can use the FK indexes.
+ */
+
+export type MediaReferenceKind =
+    | "product"
+    | "category"
+    | "brand"
+    | "collection"
+    | "banner"
+    | "page"
+    | "design"
+    | "branding"
+    | "order";
+
+export type MediaReferenceRole =
+    | "featured"
+    | "gallery"
+    | "variation"
+    | "download"
+    | "description"
+    | "image"
+    | "desktop"
+    | "mobile"
+    | "og_image"
+    | "content_draft"
+    | "content_published"
+    | "content_scheduled"
+    | "design_draft"
+    | "design_published"
+    | "logo"
+    | "favicon"
+    | "document";
+
+/** One place a media item is used, as `GET media/:id/references` returns it. */
+export interface MediaReference {
+    kind: MediaReferenceKind;
+    role: MediaReferenceRole;
+    /** The record to open (product, category, banner, page, order…); `null` for the design and branding. */
+    id: number | null;
+    /** The record's name in the request locale (falling back to Persian); `null` when it has none. */
+    label: string | null;
+    /** A second fact: the variation's SKU, the download's label, the banner's placement, the order number. */
+    detail: string | null;
+    /** The record is in the trash (products, pages). */
+    trashed: boolean;
+}
+
+interface UsageRow {
+    media_id: string | number;
+    kind: MediaReferenceKind;
+    role: MediaReferenceRole;
+    record_id: string | number | null;
+    sub_id: string | number | null;
+}
+
+/** `{ media_id }` values anywhere in a Composer document (sections, slides, theme identity). */
+const MEDIA_ID_PATH = '$.**.media_id ? (@.type() == "number")';
+/** The `src` of each `<img>` in product HTML (bound, because knex reads a bare `?` as a placeholder). */
+const IMG_SRC_PATTERN = '<img[^>]*[[:space:]]src="([^"?#]+)';
+
+/** Display order of the kinds in the references list. */
+const KIND_ORDER: MediaReferenceKind[] = [
+    "product",
+    "category",
+    "brand",
+    "collection",
+    "banner",
+    "page",
+    "design",
+    "branding",
+    "order",
+];
+
+interface Branch {
+    sql: string;
+    bindings: unknown[];
+}
+
+/**
+ * The usage rows as one SQL statement. `mediaIds` narrows every branch to those items (the
+ * references list and the per-page counts); `null` covers the whole library (the unused filter).
+ */
+export function usageSql(mediaIds: readonly number[] | null): Branch {
+    const tenant = String(currentTenantId());
+    const ids = mediaIds === null ? null : mediaIds.map((id) => String(id));
+    /** `AND <column> = ANY(?)` when narrowed, else nothing. */
+    const only = (column: string): Branch =>
+        ids === null ? { sql: "", bindings: [] } : { sql: ` AND ${column} = ANY(?::bigint[])`, bindings: [ids] };
+
+    const branches: Branch[] = [];
+    const add = (sql: string, ...parts: Array<unknown[] | Branch>) => {
+        const bindings: unknown[] = [];
+        let text = sql;
+        for (const part of parts) {
+            if (Array.isArray(part)) bindings.push(...part);
+            else {
+                text = text.replace("{only}", part.sql);
+                bindings.push(...part.bindings);
+            }
+        }
+        branches.push({ sql: text, bindings });
+    };
+
+    add(
+        `SELECT pi.media_id, 'product' AS kind,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM product_images f
+                    WHERE f.product_id = pi.product_id AND (f.position < pi.position OR (f.position = pi.position AND f.id < pi.id))
+                ) THEN 'gallery' ELSE 'featured' END AS role,
+                pi.product_id AS record_id, NULL::bigint AS sub_id
+         FROM product_images pi WHERE pi.tenant_id = ?{only}`,
+        [tenant],
+        only("pi.media_id"),
+    );
+    add(
+        `SELECT v.image_media_id, 'product', 'variation', v.product_id, v.id
+         FROM product_variations v WHERE v.tenant_id = ? AND v.image_media_id IS NOT NULL AND v.deleted_at IS NULL{only}`,
+        [tenant],
+        only("v.image_media_id"),
+    );
+    add(
+        `SELECT d.media_id, 'product', 'download', d.product_id, d.id FROM product_downloads d WHERE d.tenant_id = ?{only}`,
+        [tenant],
+        only("d.media_id"),
+    );
+    /** Product HTML: an `<img src>` equal to the file's URL or one of its variants' URLs. */
+    const mediaOnly = ids === null ? "" : " AND m.id = ANY(?::bigint[])";
+    const mediaBindings = ids === null ? [tenant] : [tenant, ids];
+    branches.push({
+        sql: `SELECT DISTINCT u.media_id, 'product', 'description', s.product_id, NULL::bigint
+         FROM (
+             SELECT pt.product_id,
+                    (regexp_matches(coalesce(pt.description, '') || ' ' || coalesce(pt.short_description, ''), ?, 'g'))[1] AS src
+             FROM product_translations pt
+             WHERE pt.tenant_id = ? AND (pt.description LIKE '%<img%' OR pt.short_description LIKE '%<img%')
+         ) s
+         JOIN (
+             SELECT m.id AS media_id, m.url FROM media m WHERE m.tenant_id = ?${mediaOnly}
+             UNION ALL
+             SELECT m.id, variant.value ->> 'url'
+             FROM media m
+             CROSS JOIN LATERAL jsonb_each(
+                 CASE WHEN jsonb_typeof(m.attributes -> 'variants') = 'object' THEN m.attributes -> 'variants' ELSE '{}'::jsonb END
+             ) AS variant
+             WHERE m.tenant_id = ?${mediaOnly}
+         ) u ON u.url = s.src`,
+        bindings: [IMG_SRC_PATTERN, tenant, ...mediaBindings, ...mediaBindings],
+    });
+    /** Tenants' own tables with one nullable image column. */
+    for (const [table, column, kind, role] of [
+        ["product_categories", "image_media_id", "category", "image"],
+        ["product_brands", "image_media_id", "brand", "image"],
+        ["collections", "image_media_id", "collection", "image"],
+        ["banners", "desktop_media_id", "banner", "desktop"],
+        ["banners", "mobile_media_id", "banner", "mobile"],
+        ["shop_pages", "og_image_id", "page", "og_image"],
+    ] as const) {
+        add(
+            `SELECT t.${column}, '${kind}', '${role}', t.id, NULL::bigint FROM ${table} t
+             WHERE t.tenant_id = ? AND t.${column} IS NOT NULL{only}`,
+            [tenant],
+            only(`t.${column}`),
+        );
+    }
+    add(
+        `SELECT od.pdf_media_id, 'order', 'document', od.order_id, od.id FROM order_documents od
+         WHERE od.tenant_id = ? AND od.pdf_media_id IS NOT NULL{only}`,
+        [tenant],
+        only("od.pdf_media_id"),
+    );
+    add(
+        `SELECT b.media_id, 'branding', b.role, NULL::bigint, NULL::bigint
+         FROM (
+             SELECT CASE
+                        WHEN jsonb_typeof(s.value) = 'number' THEN (s.value #>> '{}')::bigint
+                        WHEN jsonb_typeof(s.value) = 'string' AND (s.value #>> '{}') ~ '^[0-9]{1,18}$' THEN (s.value #>> '{}')::bigint
+                    END AS media_id,
+                    CASE s.key WHEN 'logo_media_id' THEN 'logo' ELSE 'favicon' END AS role
+             FROM settings s
+             WHERE s.tenant_id = ? AND s.group_key = 'branding' AND s.key IN ('logo_media_id', 'favicon_media_id')
+         ) b
+         WHERE b.media_id IS NOT NULL{only}`,
+        [tenant],
+        only("b.media_id"),
+    );
+    /** Composer documents: one `jsonb_path_query` per document yields every `media_id` in it. */
+    const documentBranch = (select: string, from: string, role: string, record: string) =>
+        add(
+            `SELECT DISTINCT j.media_id, '${select}', '${role}', ${record}, NULL::bigint
+             FROM ${from}
+             CROSS JOIN LATERAL (SELECT (hit #>> '{}')::bigint AS media_id FROM jsonb_path_query(doc, ?::jsonpath) AS hit) j
+             WHERE TRUE{only}`,
+            [MEDIA_ID_PATH],
+            only("j.media_id"),
+        );
+    documentBranch(
+        "design",
+        `(SELECT d.draft AS doc FROM storefront_designs d WHERE d.tenant_id = ${placeholder(tenant)}) docs`,
+        "design_draft",
+        "NULL::bigint",
+    );
+    documentBranch(
+        "design",
+        `(SELECT v.document AS doc FROM storefront_designs d JOIN storefront_design_versions v ON v.id = d.published_version_id
+          WHERE d.tenant_id = ${placeholder(tenant)}) docs`,
+        "design_published",
+        "NULL::bigint",
+    );
+    documentBranch(
+        "page",
+        `(SELECT p.id, p.draft AS doc FROM shop_pages p WHERE p.tenant_id = ${placeholder(tenant)}) docs`,
+        "content_draft",
+        "docs.id",
+    );
+    documentBranch(
+        "page",
+        `(SELECT p.id, v.document AS doc FROM shop_pages p JOIN shop_page_versions v ON v.id = p.published_version_id
+          WHERE p.tenant_id = ${placeholder(tenant)}) docs`,
+        "content_published",
+        "docs.id",
+    );
+    documentBranch(
+        "page",
+        `(SELECT p.id, p.scheduled_document AS doc FROM shop_pages p
+          WHERE p.tenant_id = ${placeholder(tenant)} AND p.scheduled_document IS NOT NULL) docs`,
+        "content_scheduled",
+        "docs.id",
+    );
+
+    return {
+        sql: branches.map((branch) => `(${branch.sql})`).join("\nUNION ALL\n"),
+        bindings: branches.flatMap((branch) => branch.bindings),
+    };
+}
+
+/**
+ * The tenant id inlined as a numeric literal. Only ever a bigint from the tenant context (never
+ * request input), so inlining is safe, and it keeps the document branches' binding order simple.
+ */
+function placeholder(tenant: string): string {
+    if (!/^[0-9]+$/.test(tenant)) throw new Error("tenant id must be numeric");
+    return tenant;
+}
+
+/** A row's identity in the count (the references list returns one entry per identity). */
+const IDENTITY_SQL = `u.kind || ':' || u.role || ':' || coalesce(u.record_id, 0) || ':' || coalesce(u.sub_id, 0)`;
+
+/** How many places use each of `mediaIds` (missing ids are unused, `0`). */
+export async function mediaUsageCounts(mediaIds: readonly number[]): Promise<Map<number, number>> {
+    const counts = new Map<number, number>();
+    if (mediaIds.length === 0) return counts;
+    const usage = usageSql(mediaIds);
+    const result = await currentTrx().rawQuery(
+        `SELECT u.media_id, count(DISTINCT ${IDENTITY_SQL})::int AS uses FROM (${usage.sql}) u GROUP BY u.media_id`,
+        usage.bindings as never[],
+    );
+    for (const row of (result.rows ?? []) as Array<{ media_id: string | number; uses: number }>) {
+        counts.set(Number(row.media_id), Number(row.uses));
+    }
+    return counts;
+}
+
+/** A `WHERE` fragment (and its bindings) keeping only library items used nowhere. */
+export function unusedMediaClause(): Branch {
+    const usage = usageSql(null);
+    return {
+        sql: `media.id NOT IN (SELECT u.media_id FROM (${usage.sql}) u WHERE u.media_id IS NOT NULL)`,
+        bindings: usage.bindings,
+    };
+}
+
+/**
+ * Every place `mediaId` is used, named in `locale` (falling back to Persian), in a stable order:
+ * by kind, then by name.
+ */
+export async function mediaReferences(mediaId: number, locale: string): Promise<MediaReference[]> {
+    const usage = usageSql([mediaId]);
+    const result = await currentTrx().rawQuery(
+        `SELECT DISTINCT u.kind, u.role, u.record_id, u.sub_id FROM (${usage.sql}) u`,
+        usage.bindings as never[],
+    );
+    const rows = (result.rows ?? []) as UsageRow[];
+    if (rows.length === 0) return [];
+
+    const idsOf = (kind: MediaReferenceKind) => [
+        ...new Set(rows.filter((row) => row.kind === kind && row.record_id !== null).map((row) => Number(row.record_id))),
+    ];
+    const subIdsOf = (role: MediaReferenceRole) => [
+        ...new Set(rows.filter((row) => row.role === role && row.sub_id !== null).map((row) => Number(row.sub_id))),
+    ];
+    const names = await loadNames(
+        {
+            product: idsOf("product"),
+            category: idsOf("category"),
+            brand: idsOf("brand"),
+            collection: idsOf("collection"),
+            banner: idsOf("banner"),
+            page: idsOf("page"),
+            order: idsOf("order"),
+            variation: subIdsOf("variation"),
+            download: subIdsOf("download"),
+        },
+        locale,
+    );
+
+    const references = rows.map((row): MediaReference => {
+        const id = row.record_id === null ? null : Number(row.record_id);
+        const record = id === null ? undefined : names.records.get(`${row.kind}:${id}`);
+        let detail: string | null = record?.detail ?? null;
+        if (row.role === "variation" && row.sub_id !== null) detail = names.subs.get(`variation:${Number(row.sub_id)}`) ?? null;
+        if (row.role === "download" && row.sub_id !== null) detail = names.subs.get(`download:${Number(row.sub_id)}`) ?? null;
+        return {
+            kind: row.kind,
+            role: row.role,
+            id,
+            label: record?.label ?? null,
+            detail,
+            trashed: record?.trashed ?? false,
+        };
+    });
+    return references.sort(
+        (a, b) =>
+            KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+            (a.label ?? "").localeCompare(b.label ?? "", locale) ||
+            (a.id ?? 0) - (b.id ?? 0) ||
+            a.role.localeCompare(b.role),
+    );
+}
+
+interface RecordName {
+    label: string | null;
+    detail: string | null;
+    trashed: boolean;
+}
+
+/** One translated name per record: the request locale's, else Persian's, else any. */
+function pickName(
+    rows: Array<{ id: string | number; locale: string; name: string | null }>,
+    locale: string,
+): Map<number, string | null> {
+    const out = new Map<number, string | null>();
+    const rank = (value: string) => (value === locale ? 0 : value === "fa" ? 1 : 2);
+    const best = new Map<number, { rank: number; name: string | null }>();
+    for (const row of rows) {
+        const id = Number(row.id);
+        const name = row.name !== null && row.name.trim().length > 0 ? row.name : null;
+        if (name === null) continue;
+        const current = best.get(id);
+        const r = rank(row.locale);
+        if (current === undefined || r < current.rank) best.set(id, { rank: r, name });
+    }
+    for (const [id, value] of best) out.set(id, value.name);
+    return out;
+}
+
+/** Names and secondary facts for the referenced records, one query per kind that has any. */
+async function loadNames(
+    ids: Record<
+        "product" | "category" | "brand" | "collection" | "banner" | "page" | "order" | "variation" | "download",
+        number[]
+    >,
+    locale: string,
+): Promise<{ records: Map<string, RecordName>; subs: Map<string, string | null> }> {
+    const trx = currentTrx();
+    const tenant = String(currentTenantId());
+    const records = new Map<string, RecordName>();
+    const subs = new Map<string, string | null>();
+    const set = (kind: string, id: number, value: RecordName) => records.set(`${kind}:${id}`, value);
+
+    if (ids.product.length > 0) {
+        const products = await trx
+            .from("products")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.product)
+            .select("id", "sku", "deleted_at");
+        const translations = await trx
+            .from("product_translations")
+            .where("tenant_id", tenant)
+            .whereIn("product_id", ids.product)
+            .select("product_id as id", "locale", "name");
+        const named = pickName(translations, locale);
+        for (const row of products as Array<{ id: string | number; sku: string | null; deleted_at: unknown }>) {
+            set("product", Number(row.id), {
+                label: named.get(Number(row.id)) ?? null,
+                detail: row.sku,
+                trashed: row.deleted_at !== null,
+            });
+        }
+    }
+    for (const [kind, table, key] of [
+        ["category", "product_category_translations", "category_id"],
+        ["brand", "product_brand_translations", "brand_id"],
+    ] as const) {
+        if (ids[kind].length === 0) continue;
+        const rows = await trx
+            .from(table)
+            .where("tenant_id", tenant)
+            .whereIn(key, ids[kind])
+            .select(`${key} as id`, "locale", "name");
+        const named = pickName(rows, locale);
+        for (const id of ids[kind]) set(kind, id, { label: named.get(id) ?? null, detail: null, trashed: false });
+    }
+    if (ids.collection.length > 0) {
+        const rows = await trx
+            .from("collection_translations")
+            .where("tenant_id", tenant)
+            .whereIn("collection_id", ids.collection)
+            .select("collection_id as id", "locale", "title as name");
+        const named = pickName(rows, locale);
+        for (const id of ids.collection) set("collection", id, { label: named.get(id) ?? null, detail: null, trashed: false });
+    }
+    if (ids.banner.length > 0) {
+        const banners = await trx.from("banners").where("tenant_id", tenant).whereIn("id", ids.banner).select("id", "placement");
+        const translations = await trx
+            .from("banner_translations")
+            .where("tenant_id", tenant)
+            .whereIn("banner_id", ids.banner)
+            .select("banner_id as id", "locale", trx.raw("coalesce(nullif(title, ''), alt) as name"));
+        const named = pickName(translations, locale);
+        for (const row of banners as Array<{ id: string | number; placement: string }>) {
+            set("banner", Number(row.id), { label: named.get(Number(row.id)) ?? null, detail: row.placement, trashed: false });
+        }
+    }
+    if (ids.page.length > 0) {
+        const pages = await trx
+            .from("shop_pages")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.page)
+            .select("id", "slug", "deleted_at");
+        const translations = await trx
+            .from("shop_page_translations")
+            .where("tenant_id", tenant)
+            .whereIn("page_id", ids.page)
+            .select("page_id as id", "locale", "title as name");
+        const named = pickName(translations, locale);
+        for (const row of pages as Array<{ id: string | number; slug: string; deleted_at: unknown }>) {
+            set("page", Number(row.id), {
+                label: named.get(Number(row.id)) ?? null,
+                detail: row.slug,
+                trashed: row.deleted_at !== null,
+            });
+        }
+    }
+    if (ids.order.length > 0) {
+        const rows = (await trx
+            .from("orders")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.order)
+            .select("id", "order_number")) as Array<{ id: string | number; order_number: string | number | null }>;
+        for (const row of rows) {
+            const number = row.order_number === null ? null : String(row.order_number);
+            set("order", Number(row.id), { label: number, detail: null, trashed: false });
+        }
+    }
+    if (ids.variation.length > 0) {
+        const rows = (await trx
+            .from("product_variations")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.variation)
+            .select("id", "sku")) as Array<{ id: string | number; sku: string | null }>;
+        for (const row of rows) subs.set(`variation:${Number(row.id)}`, row.sku);
+    }
+    if (ids.download.length > 0) {
+        const rows = (await trx
+            .from("product_downloads")
+            .where("tenant_id", tenant)
+            .whereIn("id", ids.download)
+            .select("id", "file_label")) as Array<{ id: string | number; file_label: string | null }>;
+        for (const row of rows) subs.set(`download:${Number(row.id)}`, row.file_label);
+    }
+    return { records, subs };
+}

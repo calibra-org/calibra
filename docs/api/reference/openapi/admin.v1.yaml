@@ -1018,6 +1018,11 @@ paths:
             $ref: "./admin/paths/media/media-id.patch.yaml"
         delete:
             $ref: "./admin/paths/media/media-id.delete.yaml"
+    /api/v1/admin/media/{id}/references:
+        get:
+            $ref: "./admin/paths/media/media-id-references.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/admin/profile:
         get:
