@@ -1,5 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
+import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
 import { middleware } from "#start/kernel";
 import { smsTestLimiter } from "#start/limiter";
 
@@ -9,6 +10,9 @@ const AdminSettingsMediaController = () => import("#controllers/admin/settings_m
 const AdminSettingsBrandingController = () => import("#controllers/admin/settings_branding_controller");
 const AdminSettingsGroupsController = () => import("#controllers/admin/settings_groups_controller");
 const AdminSettingsSmsController = () => import("#controllers/admin/settings_sms_controller");
+
+/** Every registry group, so a group added to `SETTINGS_GROUPS` is routable without touching this file. */
+const SETTINGS_GROUP_MATCHER = new RegExp(`^(${SETTINGS_GROUP_KEYS.join("|")})$`);
 
 router
     .group(() => {
@@ -27,11 +31,11 @@ router
         /** Registry-driven groups (`#services/settings_groups`); the matcher keeps them off the bespoke routes above. */
         router
             .get("/:group", [AdminSettingsGroupsController, "show"])
-            .where("group", /^(products|tax|advanced|notifications|checkout|merchandising)$/)
+            .where("group", SETTINGS_GROUP_MATCHER)
             .as("admin.settings.groups.show");
         router
             .patch("/:group", [AdminSettingsGroupsController, "update"])
-            .where("group", /^(products|tax|advanced|notifications|checkout|merchandising)$/)
+            .where("group", SETTINGS_GROUP_MATCHER)
             .as("admin.settings.groups.update");
     })
     .prefix("/api/v1/admin/settings")

@@ -3,6 +3,7 @@ import { test } from "@japa/runner";
 import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
 import User from "#models/user";
+import { SETTINGS_GROUP_KEYS } from "#services/settings_groups";
 import SettingsService from "#services/settings_service";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
@@ -137,5 +138,22 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         again.assertAgainstApiSpec();
         const afterSecond = await AdminAuditLog.query().where("action", "settings.tax.patch");
         assert.lengthOf(afterSecond, 1);
+    });
+
+    test("every registry group is routable, returns included", async ({ client, assert }) => {
+        const admin = await createUser("admin");
+        for (const key of SETTINGS_GROUP_KEYS) {
+            const response = await client.get(`/api/v1/admin/settings/${key}`).withGuard("api").loginAs(admin);
+            response.assertStatus(200);
+            response.assertAgainstApiSpec();
+        }
+        const patched = await client
+            .patch("/api/v1/admin/settings/returns")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { window_days: 14 } });
+        patched.assertStatus(200);
+        patched.assertAgainstApiSpec();
+        assert.equal(patched.body().data.values.window_days, 14);
     });
 });
