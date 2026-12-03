@@ -16,6 +16,7 @@ import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { BooleanMark, DataGridCellCount, DataGridCellEntity } from "#/components/ui/data-grid/cells";
+import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { Dialog } from "#/components/ui/dialog";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
@@ -27,7 +28,7 @@ import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Trash2 } from "#/icons";
-import { formatNumber, formatPercent } from "#/lib/format";
+import { formatPercent } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
 import {
@@ -198,7 +199,9 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                         {
                             id: "postcodes",
                             header: cols.postcodes,
-                            cell: (row) => <ListSummary values={[...(row.postcodes ?? []), ...(row.cities ?? [])]} />,
+                            cell: (row) => (
+                                <ListSummary values={[...(row.postcodes ?? []), ...(row.cities ?? [])]} title={cols.postcodes} />
+                            ),
                         },
                         {
                             id: "rate",
@@ -320,19 +323,17 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
     );
 }
 
-/** Compact "first two + N more" rendering for postcode / city restrictions. */
-function ListSummary({ values }: { values: string[] }) {
+/** Postcode / city restrictions as the shared list cell; no restriction reads «همه‌جا». */
+function ListSummary({ values, title }: { values: string[]; title: string }) {
     const t = useTranslations("Tax.rates");
     const locale = useLocale() as Locale;
-    if (values.length === 0) return <span className="text-muted-foreground">{t("anywhere")}</span>;
-    const head = values.slice(0, 2).join("، ");
-    const rest = values.length - 2;
-    /** Postcodes are machine strings: muted, LTR, tabular; the rest sit one hover away. */
     return (
-        <span className="block truncate text-muted-foreground tabular-nums" title={values.join("، ")}>
-            <bdi dir="ltr">{head}</bdi>
-            {rest > 0 ? ` ${t("more", { count: formatNumber(rest, locale) })}` : null}
-        </span>
+        <DataGridCellList
+            items={values.map((value, index) => ({ key: `${index}:${value}`, label: value }))}
+            locale={locale}
+            title={title}
+            empty={<span className="text-muted-foreground">{t("anywhere")}</span>}
+        />
     );
 }
 

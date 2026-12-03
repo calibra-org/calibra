@@ -349,6 +349,11 @@ export function ProductsList() {
         (kind: TaxonomyKind, term: TaxonomyRef) => openTaxonomyRoot(taxonomyTargetToEntity({ kind, id: term.id })),
         [openTaxonomyRoot],
     );
+    /** A term picked in a list cell's hover card narrows the grid to it (the toolbar facet shows it). */
+    const onFilterTaxonomy = useCallback(
+        (kind: TaxonomyKind, term: TaxonomyRef) => setFacetValues(kind, [String(term.id)]),
+        [setFacetValues],
+    );
 
     const onHideColumn = useCallback(
         (id: string) => ui.setColumnVisibility({ ...ui.columnVisibility, [id]: false }),
@@ -366,12 +371,25 @@ export function ProductsList() {
                 onOpenDetail,
                 onRequestRemove: setRemoving,
                 onOpenTaxonomy,
+                onFilterTaxonomy,
                 t,
                 statusT,
                 stockT,
                 sortLabels: { asc: t("sortAsc"), desc: t("sortDesc"), hide: t("hideColumn") },
             }),
-        [locale, onHideColumn, onOpenDetail, onOpenTaxonomy, onToggleQuickEdit, statusT, stockT, t, sort, setSort],
+        [
+            locale,
+            onHideColumn,
+            onOpenDetail,
+            onOpenTaxonomy,
+            onFilterTaxonomy,
+            onToggleQuickEdit,
+            statusT,
+            stockT,
+            t,
+            sort,
+            setSort,
+        ],
     );
 
     const onQuickEditCard = useCallback((product: AdminProduct) => onToggleQuickEdit(String(product.id)), [onToggleQuickEdit]);

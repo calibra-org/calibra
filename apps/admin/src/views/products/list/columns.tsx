@@ -19,7 +19,7 @@ import {
     SECONDARY_LINE_CLASS,
     useCopyToClipboard,
 } from "#/components/ui/data-grid/cells";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
+import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { Eye, EyeOff } from "#/icons";
 import { formatDate, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -55,6 +55,8 @@ interface ColumnContext {
     onRequestRemove: (target: RemoveProductTarget) => void;
     /** Opens the editable taxonomy detail sheet for a clicked category/tag/brand chip. */
     onOpenTaxonomy: (kind: TaxonomyKind, term: TaxonomyRef) => void;
+    /** Narrows the grid to products with this category/tag/brand (its toolbar facet). */
+    onFilterTaxonomy: (kind: TaxonomyKind, term: TaxonomyRef) => void;
     t: TFunction;
     statusT: TFunction;
     stockT: TFunction;
@@ -235,11 +237,9 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     labels={ctx.sortLabels}
                 />
             ),
-            cell: ({ row }) => (
-                <TaxonomyChips terms={row.original.categories} kind="category" onOpen={ctx.onOpenTaxonomy} t={ctx.t} />
-            ),
+            cell: ({ row }) => <TaxonomyChips terms={row.original.categories} kind="category" ctx={ctx} />,
             enableSorting: false,
-            size: 180,
+            size: 210,
         },
         {
             id: "tags",
@@ -253,9 +253,9 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     labels={ctx.sortLabels}
                 />
             ),
-            cell: ({ row }) => <TaxonomyChips terms={row.original.tags} kind="tag" onOpen={ctx.onOpenTaxonomy} t={ctx.t} />,
+            cell: ({ row }) => <TaxonomyChips terms={row.original.tags} kind="tag" ctx={ctx} />,
             enableSorting: false,
-            size: 200,
+            size: 220,
         },
         {
             id: "brand",
@@ -269,7 +269,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     labels={ctx.sortLabels}
                 />
             ),
-            cell: ({ row }) => <TaxonomyChips terms={row.original.brands} kind="brand" onOpen={ctx.onOpenTaxonomy} t={ctx.t} />,
+            cell: ({ row }) => <TaxonomyChips terms={row.original.brands} kind="brand" ctx={ctx} />,
             enableSorting: false,
             size: 130,
         },
@@ -523,75 +523,27 @@ function SalePeriodCell({ from, to, locale }: SalePeriodCellProps) {
 interface TaxonomyChipsProps {
     terms: TaxonomyRef[];
     kind: TaxonomyKind;
-    onOpen: (kind: TaxonomyKind, term: TaxonomyRef) => void;
-    t: TFunction;
+    ctx: ColumnContext;
 }
-
-/** The §6.7 tag chip (CELLS.md kind 10): neutral fill, muted text, no outline, no colour. */
-const TAG_CHIP_CLASS =
-    "inline-flex h-5 max-w-28 items-center truncate rounded-md bg-muted px-2 text-meta text-muted-foreground transition-colors hover:bg-secondary-hover hover:text-foreground";
 
 /**
- * Renders a product's taxonomy terms as clickable tag chips (CELLS.md kind 10): the first two inline,
- * the remainder collapsed into a `+N` count chip that pops the full set on hover. Each chip opens the
- * editable taxonomy detail sheet for that term. Falls back to `#<id>` when a term has no name in the
- * active locale (untranslated term). Empty is blank: a product without tags is the norm.
+ * A product's taxonomy terms as the shared list cell (CELLS.md kind 10): whole chips that fit, then
+ * «+N». The hover card lists every term; a term filters the grid by it, and its small open button
+ * opens the editable taxonomy detail sheet. A term without a name in the active locale shows `#<id>`.
  */
-function TaxonomyChips({ terms, kind, onOpen, t }: TaxonomyChipsProps) {
-    if (terms.length === 0) return null;
-    const head = terms.slice(0, 2);
-    const tail = terms.slice(2);
+function TaxonomyChips({ terms, kind, ctx }: TaxonomyChipsProps) {
     return (
-        <div className="flex min-w-0 items-center gap-1 overflow-hidden">
-            {head.map((term) => (
-                <TaxonomyChip key={term.id} term={term} kind={kind} onOpen={onOpen} />
-            ))}
-            {tail.length > 0 && (
-                <HoverCard>
-                    <HoverCardTrigger
-                        render={
-                            <button
-                                type="button"
-                                className="inline-flex h-5 shrink-0 items-center rounded-md bg-muted px-1.5 text-micro text-muted-foreground tabular-nums"
-                            >
-                                +{tail.length}
-                            </button>
-                        }
-                    />
-                    <HoverCardContent>
-                        <p className="mb-1 font-medium text-meta">{t(`taxonomyAll.${kind}` as never)}</p>
-                        <div className="flex flex-wrap gap-1">
-                            {terms.map((term) => (
-                                <TaxonomyChip key={term.id} term={term} kind={kind} onOpen={onOpen} />
-                            ))}
-                        </div>
-                    </HoverCardContent>
-                </HoverCard>
-            )}
-        </div>
-    );
-}
-
-interface TaxonomyChipProps {
-    term: TaxonomyRef;
-    kind: TaxonomyKind;
-    onOpen: (kind: TaxonomyKind, term: TaxonomyRef) => void;
-}
-
-/** One clickable taxonomy chip. Stops row-open propagation so the click only opens the sheet. */
-function TaxonomyChip({ term, kind, onOpen }: TaxonomyChipProps) {
-    const label = term.name || `#${term.id}`;
-    return (
-        <button
-            type="button"
-            title={label}
-            onClick={(event) => {
-                event.stopPropagation();
-                onOpen(kind, term);
-            }}
-            className={cn(TAG_CHIP_CLASS, "shrink-0")}
-        >
-            <span className="truncate">{label}</span>
-        </button>
+        <DataGridCellList
+            items={terms.map((term) => ({
+                key: String(term.id),
+                label: term.name || `#${term.id}`,
+                onSelect: () => ctx.onFilterTaxonomy(kind, term),
+                onOpen: () => ctx.onOpenTaxonomy(kind, term),
+            }))}
+            locale={ctx.locale}
+            title={ctx.t(`taxonomyAll.${kind}` as never)}
+            hint={ctx.t("taxonomyFilterHint")}
+            selectLabel={(name) => ctx.t("taxonomyFilterBy", { name })}
+        />
     );
 }

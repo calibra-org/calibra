@@ -66,7 +66,8 @@
             "uncapped": "No cap",
             "outOf": "of {max}",
             "rating": "{value} of {max}",
-            "moreTags": "{n} more: {list}"
+            "listSummary": "{n} items: {list}",
+            "listOpen": "Open {name}"
         }
     },
     "Site": {
@@ -1170,6 +1171,8 @@
             "trashDescription": "Are you sure you want to move \"{name}\" to the trash?",
             "cancel": "Cancel",
             "allCategories": "All categories",
+            "taxonomyFilterHint": "Click a value to filter the list by it.",
+            "taxonomyFilterBy": "Filter the list by {name}",
             "taxonomyAll": {
                 "category": "All categories",
                 "tag": "All tags",

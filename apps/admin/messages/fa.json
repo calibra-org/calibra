@@ -66,7 +66,8 @@
             "uncapped": "بدون سقف",
             "outOf": "از {max}",
             "rating": "{value} از {max}",
-            "moreTags": "{n} مورد دیگر: {list}"
+            "listSummary": "{n} مورد: {list}",
+            "listOpen": "باز کردن {name}"
         }
     },
     "Site": {
@@ -1170,6 +1171,8 @@
             "trashDescription": "آیا مطمئن هستید که می‌خواهید «{name}» را به زباله‌دان منتقل کنید؟",
             "cancel": "انصراف",
             "allCategories": "همه دسته‌بندی‌ها",
+            "taxonomyFilterHint": "روی هر مورد بزنید تا فهرست با آن فیلتر شود.",
+            "taxonomyFilterBy": "فیلتر فهرست با {name}",
             "taxonomyAll": {
                 "category": "همه دسته‌بندی‌ها",
                 "tag": "همه برچسب‌ها",

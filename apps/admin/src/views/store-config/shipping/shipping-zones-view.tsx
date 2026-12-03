@@ -11,7 +11,8 @@ import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SHIPPING_TABS, SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
-import { DataGridCellCount, DataGridCellEntity, DataGridCellTags } from "#/components/ui/data-grid/cells";
+import { DataGridCellCount, DataGridCellEntity } from "#/components/ui/data-grid/cells";
+import { DataGridCellTags } from "#/components/ui/data-grid/cells/list";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Trash2, Truck } from "#/icons";
@@ -109,8 +110,14 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                                         </span>
                                     );
                                 }
-                                /** Two place chips, then «+N» whose title lists the rest. */
-                                return <DataGridCellTags items={row.locations.map(locationLabel)} locale={locale} />;
+                                /** Whole place chips that fit, then «+N»; the hover card lists every place. */
+                                return (
+                                    <DataGridCellTags
+                                        items={row.locations.map(locationLabel)}
+                                        locale={locale}
+                                        title={cols.locations}
+                                    />
+                                );
                             },
                         },
                         {

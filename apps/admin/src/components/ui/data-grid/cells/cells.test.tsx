@@ -19,9 +19,9 @@ import {
     DataGridCellMeter,
     DataGridCellMoney,
     DataGridCellRating,
-    DataGridCellTags,
     DataGridCellType,
 } from "./index";
+import { DataGridCellTags } from "./list";
 
 /**
  * The cell vocabulary's rendered contract (CELLS.md): Persian digits, the anchor weights, muted
@@ -306,17 +306,16 @@ describe("BooleanMark", () => {
 });
 
 describe("DataGridCellTags", () => {
-    it("shows two chips and a «+N» chip that lists the rest", () => {
+    it("renders every value through the list cell, readable in full by a screen reader, with no title", () => {
         render(<DataGridCellTags items={["تهران", "البرز", "قم", "اصفهان"]} locale="fa" />);
-        const chips = container.querySelectorAll("[title]");
-        expect(chips).toHaveLength(3);
-        expect(chips[2]?.getAttribute("title")).toBe("قم، اصفهان");
-        expect(chips[2]?.textContent).toContain("+۲");
+        expect($('[data-slot="chip-list"]')).not.toBeNull();
+        expect($(".sr-only")?.textContent).toBe("۴ مورد: تهران، البرز، قم، اصفهان");
+        expect(container.querySelectorAll("[title]")).toHaveLength(0);
     });
 
-    it("is blank with no tags", () => {
+    it("shows the muted dash with no tags", () => {
         render(<DataGridCellTags items={[]} locale="fa" />);
-        expect(container.textContent).toBe("");
+        expect(container.textContent).toBe("—");
     });
 });
 
