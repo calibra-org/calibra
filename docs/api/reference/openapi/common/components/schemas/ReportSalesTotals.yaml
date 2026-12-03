@@ -12,6 +12,7 @@ required:
     - taxes
     - order_tax
     - shipping_tax
+    - returns_tax
     - shipping
     - orders
     - items_sold
@@ -28,6 +29,9 @@ properties:
     taxes: { $ref: "./Money.yaml" }
     order_tax: { $ref: "./Money.yaml" }
     shipping_tax: { $ref: "./Money.yaml" }
+    returns_tax:
+        description: Tax handed back on refunds processed in the window; `taxes` is already net of it, the taxes table (per rate) is not.
+        allOf: [{ $ref: "./Money.yaml" }]
     shipping: { $ref: "./Money.yaml" }
     orders: { type: integer, minimum: 0 }
     items_sold: { type: integer, minimum: 0 }

@@ -6813,6 +6813,11 @@
                 "last": "آخر",
                 "pageOf": "صفحه {page} از {lastPage}"
             }
+        },
+        "taxesReconcile": {
+            "charged": "مالیات دریافت‌شده: {value}",
+            "refunded": "برگشتی با بازپرداخت‌ها: −{value}",
+            "net": "خالص: {value}"
         }
     },
     "PanelKit": {

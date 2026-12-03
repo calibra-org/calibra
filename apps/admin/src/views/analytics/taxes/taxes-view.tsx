@@ -13,7 +13,7 @@ import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { moneyHeader, ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { moneyHeader, ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -125,6 +125,23 @@ export function TaxesView() {
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("taxes", { date_from: window.from, date_to: window.to })}
+                footer={
+                    /**
+                     * The rows are tax charged per rate, before refunds; the «مجموع مالیات» tile is net of
+                     * the tax handed back on refunds in the window. This line reconciles the two.
+                     */
+                    totals !== undefined && Number(totals.returns_tax) > 0 ? (
+                        <TableTotalsFooter>
+                            <span>
+                                {t("taxesReconcile.charged", { value: money(Number(totals.taxes) + Number(totals.returns_tax)) })}
+                            </span>
+                            <span>{t("taxesReconcile.refunded", { value: money(Number(totals.returns_tax)) })}</span>
+                            <span className="font-medium text-foreground">
+                                {t("taxesReconcile.net", { value: money(Number(totals.taxes)) })}
+                            </span>
+                        </TableTotalsFooter>
+                    ) : undefined
+                }
             />
         </div>
     );

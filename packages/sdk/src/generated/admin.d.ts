@@ -9104,6 +9104,8 @@ export interface components {
             taxes: components["schemas"]["Money"];
             order_tax: components["schemas"]["Money"];
             shipping_tax: components["schemas"]["Money"];
+            /** @description Tax handed back on refunds processed in the window; `taxes` is already net of it, the taxes table (per rate) is not. */
+            returns_tax: components["schemas"]["Money"];
             shipping: components["schemas"]["Money"];
             orders: number;
             items_sold: number;

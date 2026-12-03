@@ -6813,6 +6813,11 @@
                 "last": "Last",
                 "pageOf": "Page {page} of {lastPage}"
             }
+        },
+        "taxesReconcile": {
+            "charged": "Tax charged: {value}",
+            "refunded": "Returned with refunds: −{value}",
+            "net": "Net: {value}"
         }
     },
     "PanelKit": {

@@ -57,6 +57,8 @@ export interface SalesTotals {
     taxes: number;
     order_tax: number;
     shipping_tax: number;
+    /** Tax handed back on refunds processed in the window; `taxes` is already net of it. */
+    returns_tax: number;
     shipping: number;
     orders: number;
     items_sold: number;
@@ -123,6 +125,7 @@ function deriveTotals(row: RawSalesRow): SalesTotals {
         taxes,
         order_tax: taxes - shippingTax,
         shipping_tax: shippingTax,
+        returns_tax: returnsTax,
         shipping,
         orders,
         items_sold: itemsSold,
