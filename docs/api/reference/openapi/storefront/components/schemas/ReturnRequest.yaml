@@ -40,6 +40,9 @@ allOf:
                       order_line_item_id: { type: integer }
                       name: { type: [string, "null"] }
                       sku: { type: [string, "null"] }
+                      variant_label:
+                          type: [string, "null"]
+                          description: The variation's terms from the order line's snapshot; null for simple products and older lines.
                       quantity: { type: integer }
                       image_url: { type: [string, "null"] }
                       refund_estimate: { type: integer }

@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { PageHeader } from "#/components/PageHeader";
+import { RecordHeader } from "#/components/record/record-header";
 import { CheckoutSettings } from "#/views/settings/checkout/checkout-settings";
 import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
 import { MediaSettings } from "#/views/settings/media/media-settings";
 import { NotificationsSettings } from "#/views/settings/notifications/notifications-settings";
-import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
+import { SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { GenericSettingsView } from "#/views/store-config/settings/generic-settings-view";
 
 interface PageProps {
@@ -61,14 +61,15 @@ export default async function SettingsGroupPage({ params }: PageProps) {
     const t = await getTranslations("Settings");
     /**
      * Each group titles itself, as the tax / shipping / payments sections do. Form groups save from
-     * the header's one primary (spec §6.8); switch-only groups (checkout, notifications) autosave.
+     * the sticky header's one primary (spec §6.8), which also shows the unsaved-changes note and
+     * Discard; switch-only groups (checkout, notifications) autosave.
      */
     const autosaves = group === "checkout" || group === "notifications";
     const header = (
-        <PageHeader
+        <RecordHeader
             title={t(`groups.${group}`)}
             subtitle={t(`groupSubtitles.${group}`)}
-            actions={autosaves ? undefined : <SettingsDiscardButton />}
+            sticky={!autosaves}
             primaryAction={autosaves ? undefined : <SettingsSaveButton />}
         />
     );

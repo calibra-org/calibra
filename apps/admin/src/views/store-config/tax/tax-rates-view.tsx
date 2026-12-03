@@ -258,6 +258,7 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                     stackOnMobile
                     rows={order.ordered}
                     getRowKey={(row) => row.id}
+                    onRowOpen={(row) => setEditing(row)}
                     sortable={
                         classId === null
                             ? undefined
@@ -429,7 +430,7 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
             title={rate === null ? t("addTitle") : t("editTitle")}
             footer={
                 <>
-                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                    <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
                     <Button variant="primary" type="submit" form="tax-rate-form" isLoading={pending}>

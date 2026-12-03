@@ -1,4 +1,5 @@
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
 
 import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
@@ -89,6 +90,10 @@ test.group("POST /api/v1/admin/orders/:id/mark-shipped", (group) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
         await client.post(`/api/v1/admin/orders/${order.id}/status`).loginAs(admin).json({ to_status: "pending" });
+        /** Paid as a PSP verify would stamp it: the status endpoint moves only paid orders to processing. */
+        await order.refresh();
+        order.datePaidAt = DateTime.utc();
+        await order.save();
         await client.post(`/api/v1/admin/orders/${order.id}/status`).loginAs(admin).json({ to_status: "processing" });
 
         const res = await client

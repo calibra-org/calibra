@@ -10,7 +10,7 @@ This package replaces the legacy `scripts/spin/*.mjs` + `scripts/spin-agent.mjs`
 
 ```sh
 pnpm spin <slug>                 # worktree spin: fresh worktree + branch + dedicated stack
-pnpm spin <slug> --with-web      # also start the storefront (admin always starts)
+pnpm spin <slug> --no-web        # skip the storefront (it starts by default)
 pnpm spin <slug> --full          # start with observability + error tracking too
 pnpm spin upgrade <slug>         # add observability to a running lite spin (keeps data + ports)
 pnpm spin downgrade <slug>       # remove it again, back to lite

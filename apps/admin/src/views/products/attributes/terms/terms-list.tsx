@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
-import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { SortableHandle, type SortableHandleProps, SortableList, useSortableItem } from "#/components/ui/sortable-list";
 import { GripVertical } from "#/icons";
@@ -24,6 +23,7 @@ import {
     workbenchHeadRowClass,
     workbenchNameButtonClass,
     workbenchRowClass,
+    workbenchRowOpen,
 } from "../../_taxonomy-shared/workbench-list-parts";
 
 import type { TermSortKey } from "./attribute-terms-view";
@@ -108,8 +108,9 @@ export function TermsList({
                         type="button"
                         onClick={() => onSelectRow(row.id)}
                         title={labelOf(row)}
-                        className={workbenchNameButtonClass}
+                        className={cn(workbenchNameButtonClass, row.colorHex ? "inline-flex items-center gap-2" : undefined)}
                     >
+                        {row.colorHex ? <Swatch color={row.colorHex} /> : null}
                         {labelOf(row)}
                     </button>
                 </td>
@@ -167,16 +168,7 @@ export function TermsList({
                             <tr className={workbenchHeadRowClass}>
                                 {manualOrder === undefined ? null : (
                                     <th className="w-8 ps-3 pe-0">
-                                        <IconButton
-                                            type="button"
-                                            size="xs"
-                                            aria-label={tSortable("column")}
-                                            aria-pressed={manualOrder.active}
-                                            onClick={manualOrder.onActivate}
-                                            className={cn(manualOrder.active && "text-foreground")}
-                                        >
-                                            <GripVertical aria-hidden="true" />
-                                        </IconButton>
+                                        <span className="sr-only">{tSortable("column")}</span>
                                     </th>
                                 )}
                                 <th className={cn("w-10 pe-2", manualOrder === undefined ? "ps-4" : "ps-2")}>
@@ -204,9 +196,10 @@ export function TermsList({
                             </tr>
                         </thead>
                         {sortable === undefined ? (
-                            <tbody>
+                            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users
+                            <tbody onClick={workbenchRowOpen(onSelectRow)}>
                                 {visibleRows.map((row) => (
-                                    <tr key={row.id} className={rowClass(row)}>
+                                    <tr key={row.id} data-row-id={row.id} className={rowClass(row)}>
                                         {renderCells(row, null)}
                                     </tr>
                                 ))}
@@ -230,7 +223,8 @@ export function TermsList({
                                     </div>
                                 )}
                             >
-                                <tbody>
+                                {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
+                                <tbody onClick={workbenchRowOpen(onSelectRow)}>
                                     {visibleRows.map((row) => (
                                         <SortableTermRow key={row.id} id={row.id} className={rowClass(row)}>
                                             {(handle) => renderCells(row, handle)}
@@ -267,7 +261,13 @@ function SortableTermRow({
 }) {
     const { setNodeRef, style, isDragging, handle, dataAttributes } = useSortableItem(id);
     return (
-        <tr ref={setNodeRef} style={style} {...dataAttributes} className={cn(className, isDragging && "opacity-35")}>
+        <tr
+            ref={setNodeRef}
+            style={style}
+            {...dataAttributes}
+            data-row-id={id}
+            className={cn(className, isDragging && "opacity-35")}
+        >
             {children(handle)}
         </tr>
     );
@@ -289,6 +289,17 @@ function EmptyList({ hasSearch, totalTerms, onClear }: EmptyListProps) {
             onClear={onClear}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
+        />
+    );
+}
+
+/** A colour term's 16px swatch beside its name (the hairline keeps white and near-white visible). */
+function Swatch({ color }: { color: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="inline-block size-4 shrink-0 rounded-sm border border-border"
+            style={{ backgroundColor: color }}
         />
     );
 }

@@ -1,6 +1,6 @@
-import { DetailPageSkeleton } from "#/components/page-skeletons";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 
-/** Shown on the click while the record streams in; also the boundary the router prefetches up to. */
+/** The new-page geometry (archetype B: starter pages, then titles and address). */
 export default function Loading() {
-    return <DetailPageSkeleton />;
+    return <RecordPageSkeleton archetype="single" mainCards={2} />;
 }

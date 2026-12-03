@@ -4896,6 +4896,11 @@ export interface components {
             size_bytes?: number | null;
             /** @description User id of the operator who uploaded the file. `null` for seeded / system-imported rows. */
             uploaded_by_user_id?: number | null;
+            /** @description Single-row reads only (`GET media/{id}`). The operator who uploaded the file, by display name (else email); `null` for seeded / system-imported rows or an unknown user. */
+            uploaded_by?: {
+                id: number;
+                name: string | null;
+            } | null;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
@@ -5890,9 +5895,12 @@ export interface components {
                 total: number;
                 total_tax?: number;
                 tax_class_id?: number | null;
+                /** @description Line snapshot. `variant_terms` (`[{ attribute, term }]`) holds the variation's term names at the time of sale. */
                 attributes_snapshot: {
                     [key: string]: unknown;
                 };
+                /** @description The variation's term names joined with " / " («مشکی / ۱۲۸GB»), from `variant_terms`; the admin endpoints fall back to the variation's current terms for older orders. Null for simple products. */
+                variant_label?: string | null;
                 /** @description Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null. */
                 image_url?: string | null;
             }[];
@@ -6269,6 +6277,8 @@ export interface components {
                 order_line_item_id: number;
                 name: string | null;
                 sku: string | null;
+                /** @description The variation's terms from the order line's snapshot; null for simple products and older lines. */
+                variant_label?: string | null;
                 quantity: number;
                 image_url: string | null;
                 refund_estimate: number;

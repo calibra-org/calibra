@@ -124,5 +124,7 @@ export function formatFileSize(bytes: number | null, locale: Locale): string {
         unit += 1;
     }
     const rounded = unit === 0 ? value.toString() : value.toFixed(value >= 100 ? 0 : 1);
-    return `${localizeDigits(rounded, locale)} ${units[unit]}`;
+    /** Persian writes the decimal separator as «٫», never a Latin dot between Persian digits. */
+    const localized = locale === "fa" ? localizeDigits(rounded, locale).replace(".", "٫") : rounded;
+    return `${localized} ${units[unit]}`;
 }

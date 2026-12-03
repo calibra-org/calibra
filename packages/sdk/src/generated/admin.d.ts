@@ -180,6 +180,8 @@ export interface paths {
         /**
          * Transition an order's status
          * @description Runs the {@link OrderStateMachine} transition `from → to`. The state machine validates the edge (illegal transitions return 422 with `E_ILLEGAL_ORDER_TRANSITION`), executes per-edge side effects (`reserve_stock`, `restore_stock`, `set_paid_at`, `set_completed_at`, `grant_downloads`), and appends an audit row to `order_status_history`. The actor user is pulled from the bearer token; `reason` is written verbatim to the audit row.
+         *
+         *     The named actions own three edges: an unpaid order reaches `processing` only through mark-paid (`E_ORDER_USE_MARK_PAID`), `refunded` only through a refund (`E_ORDER_USE_REFUND`), and a paid order cannot be cancelled before it is refunded (`E_ORDER_REFUND_FIRST`). All three answer 422.
          */
         post: operations["adminOrderTransitionStatus"];
         delete?: never;
@@ -199,7 +201,9 @@ export interface paths {
         put?: never;
         /**
          * Confirm payment received for an offline order (admin)
-         * @description Records that the shop received the money for a cash-on-delivery or bank-transfer order: moves the order from `on_hold` (or `pending`) to `processing` through the state machine — stamping `date_paid_at`, writing a status-history row with the acting admin, and sending the shopper's "paid" notification — and writes an `order.payment_received` audit row. Afterwards the order's `payment_status` is `paid`.
+         * @description Records that the shop received the money for a cash-on-delivery or bank-transfer order: moves the order from `on_hold` (or `pending`) to `processing` through the state machine — stamping `date_paid_at`, writing a status-history row with the acting admin, and sending the shopper's "paid" notification — and writes an `order.payment_received` audit row. Afterwards the order's `payment_status` is `paid`. An optional `reference` (the bank or receipt number) and `paid_at` are kept on the order (`attributes.manual_payment`) and in the audit row.
+         *
+         *     A cash-on-delivery order that was already shipped (`attributes.shipping.shipped_at`, recorded by mark-shipped before payment) moves on to `completed` in the same transaction, one history row per step.
          *
          *     Same-state no-op: an order that is already paid answers 200 with the current order and writes nothing. Online-gateway orders (`offline_payment_method_required`) and orders that can no longer be paid, e.g. cancelled or failed (`order_not_awaiting_payment`), answer 422.
          */
@@ -222,6 +226,8 @@ export interface paths {
         /**
          * Mark an order as shipped (admin)
          * @description Stamps tracking metadata on the order's `attributes.shipping` blob and transitions a `processing` order to `completed`. Idempotent — a tracking update against an already-shipped order overwrites metadata without re-triggering the transition or the email. Sends a customer notification unless `notify_customer` is `false`.
+         *
+         *     Cash on delivery ships before it is paid: on a `pending` / `on_hold` COD order it records the shipment and notifies the customer with no status change; mark-paid later takes the order through `processing` to `completed`.
          */
         post: operations["adminOrderMarkShipped"];
         delete?: never;
@@ -527,7 +533,7 @@ export interface paths {
         };
         /**
          * Customer lifetime stats for this order's customer (admin)
-         * @description Returns lifetime order count, lifetime revenue, and AOV for the order's customer. When the order has no customer (guest checkout), every field is `0`. Cached 60s.
+         * @description The order page's customer card. `orders_count` counts every placed order (not drafts, not cancelled), `paid_total_minor` sums the orders whose money was received, and `first_order_at` is the first placed order. The `lifetime_*` fields keep their paid-status meaning (processing, completed, refunded). A guest order (no customer) answers zeros and `null`. Cached 60s.
          */
         get: operations["adminOrderCustomerStats"];
         put?: never;
@@ -867,9 +873,12 @@ export interface paths {
         put?: never;
         /**
          * Issue a refund against an order
-         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding. 4. Allocate `refund_number` from the shop's own refund counter. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
+         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor`, `line_items[]` or both (> 0, ≤ outstanding). With
+         *        both, `amount_minor` is the refund's total (lines plus any shipping or extra amount) and
+         *        `line_items` record which lines went back and what is restocked.
+         *     4. Allocate `refund_number` from the shop's own refund counter. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
          *        `attributes.gateway_refund` but do not block the booking.
-         *     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`. 9. Append an internal audit note. 10. Emit `order:refunded`.
+         *     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`. 9. Emit `order:refunded`. No note is written: the refund is its own record in the order's activity.
          *     Pass `Idempotency-Key` to make retries safe; the second call with the same key returns the original refund row.
          */
         post: operations["adminOrderRefundCreate"];
@@ -1180,7 +1189,7 @@ export interface paths {
         };
         /**
          * List a coupon's redemption ledger
-         * @description Paginated list of every `coupon_redemptions` row for the coupon. Each row carries the order id, the customer (or null + email snapshot for guest redemptions), and the redemption timestamp. Sorted newest first.
+         * @description Paginated list of every `coupon_redemptions` row for the coupon. Each row carries the order id, the customer (or null + email snapshot for guest redemptions), and the redemption timestamp, plus the order's number and total and this coupon's discount on it. Sorted newest first. `limit` (or the older `perPage`) sets the page size.
          */
         get: operations["adminCouponRedemptions"];
         put?: never;
@@ -3914,6 +3923,44 @@ export interface paths {
         delete: operations["adminProductUnfavorite"];
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A product's recent sales (admin)
+         * @description Units, revenue (line totals, minor units) and distinct orders for the product over the last `days` days (default 30), with its variations rolled up. Counts orders that are processing, completed or refunded, like the products report. Feeds the product page's stats strip.
+         */
+        get: operations["adminProductPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -6712,9 +6759,12 @@ export interface components {
                 total: number;
                 total_tax?: number;
                 tax_class_id?: number | null;
+                /** @description Line snapshot. `variant_terms` (`[{ attribute, term }]`) holds the variation's term names at the time of sale. */
                 attributes_snapshot: {
                     [key: string]: unknown;
                 };
+                /** @description The variation's term names joined with " / " («مشکی / ۱۲۸GB»), from `variant_terms`; the admin endpoints fall back to the variation's current terms for older orders. Null for simple products. */
+                variant_label?: string | null;
                 /** @description Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null. */
                 image_url?: string | null;
             }[];
@@ -6767,8 +6817,18 @@ export interface components {
             };
         };
         /**
+         * RecordActor
+         * @description Who did something on a record: a shop owner (`user`, with their display name), the shopper acting from their own account (`customer`), or the system (`system`: checkout, a payment callback, a scheduled job; `id` and `name` are null). A deleted owner keeps their name.
+         */
+        RecordActor: {
+            /** @enum {string} */
+            kind: "user" | "customer" | "system";
+            id: number | null;
+            name: string | null;
+        };
+        /**
          * AdminOrderDetail
-         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, the split `meta` bags, `is_guest`, and the linked `customer` summary. Money is integer Rial minor units.
+         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, the split `meta` bags, `is_guest`, the linked `customer` summary, each history row's `actor` and the hand-confirmed `manual_payment`. Money is integer Rial minor units.
          */
         AdminOrderDetail: components["schemas"]["OrderDetail"] & {
             /** @description True only for a guest checkout (`customer_id` is null). */
@@ -6793,6 +6853,18 @@ export interface components {
             };
             meta_hidden?: {
                 [key: string]: string;
+            };
+            /** @description The status history, each row with who made the change. */
+            status_history?: {
+                actor: components["schemas"]["RecordActor"];
+            }[];
+            /** @description The offline payment the shop confirmed by hand (`POST mark-paid` with a `reference` or `paid_at`): the bank reference, when the money arrived, and when it was recorded. Null when none was recorded. */
+            manual_payment?: null | {
+                reference: string | null;
+                /** Format: date-time */
+                paid_at: string | null;
+                /** Format: date-time */
+                recorded_at: string | null;
             };
         };
         /**
@@ -6904,11 +6976,17 @@ export interface components {
                 order_line_item_id: number;
                 name: string | null;
                 sku: string | null;
+                /** @description The variation's terms («مشکی / ۱۲۸GB») from the order line's snapshot; null for simple products and older lines. */
+                variant_label?: string | null;
                 quantity: number;
                 image_url: string | null;
                 refund_estimate: number;
             }[];
             refund_id: number | null;
+            /** @description The linked order's grand total (minor units). */
+            order_total_minor?: number | null;
+            /** @description The linked order's status. */
+            order_status?: string | null;
             customer: {
                 id: number;
                 name: string;
@@ -6916,6 +6994,7 @@ export interface components {
             } | null;
             decided_by: {
                 id: number;
+                /** @description The admin's display name; never their email (null when they have no name). */
                 name: string | null;
             } | null;
             /** Format: date-time */
@@ -6952,6 +7031,12 @@ export interface components {
             restock_requested?: boolean;
             /** @description Null for bank-transfer / non-PSP refunds, and for PSP calls that failed. */
             gateway_refund_id?: string | null;
+            refunded_by?: components["schemas"]["RecordActor"];
+            /** @description What the payment gateway answered: `ok` (the refund went back through the PSP) or the error code when it refused or has no refund API (cash on delivery, bank transfer: the shop returns the money by hand). Null on rows from before the gateway hook recorded it. */
+            gateway_refund?: null | {
+                ok: boolean;
+                error_code: string | null;
+            };
             /** Format: date-time */
             processed_at: string;
             line_items?: {
@@ -7023,10 +7108,19 @@ export interface components {
             brand_constraints_count?: number;
             /** @description Sidecar count, list view only. */
             email_restrictions_count?: number;
-            /** @description Sidecar count, list view only. */
+            /** @description Sidecar count, list view and the detail (`show`) view. */
             redemptions_count?: number;
-            /** @description Sidecar count, list view only. */
+            /** @description Sidecar count, list view and the detail (`show`) view. */
             recent_redemptions_7d?: number;
+            /**
+             * Format: date-time
+             * @description Detail view only: the newest redemption.
+             */
+            last_redeemed_at?: string | null;
+            /** @description Detail view only: discount given across every redemption (order coupon-line snapshots), minor units. */
+            discount_total_minor?: number;
+            /** @description Detail view only: grand total of the redeeming orders that are not draft, cancelled, failed or refunded, minor units. */
+            revenue_minor?: number;
             /** @description Locale-fa description for list rendering. */
             description_fa?: string | null;
             /** @description Locale-en description for list rendering. */
@@ -8021,6 +8115,58 @@ export interface components {
             deleted_at?: string | null;
         };
         /**
+         * CustomerAddress
+         * @description Customer-owned postal address as returned by `GET/POST/PATCH /account/addresses`. Country is stored as ISO-3166-1 alpha-2 (uppercase). Phone is normalised server-side per `country`. The `attributes` map is a free-form key-value bag for country-scoped extras (e.g. Iranian extras live separately on the customer profile and are not echoed here).
+         */
+        CustomerAddress: {
+            /** @description BIGINT id serialised as a string (Lucid default for safety above 2^53). */
+            id: string;
+            /** @enum {string} */
+            kind: "billing" | "shipping" | "both";
+            /**
+             * @description The card's label chip; `label` holds the free-text name for `other`.
+             * @enum {string|null}
+             */
+            label_kind?: "home" | "work" | "other" | null;
+            label?: string | null;
+            first_name: string;
+            last_name: string;
+            company?: string | null;
+            address_line_1: string;
+            address_line_2?: string | null;
+            city: string;
+            /** @description City region (child of `region_id`) from `GET /storefront/regions/{id}/cities`. */
+            city_id?: number | null;
+            region_id?: number | null;
+            region_text?: string | null;
+            postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
+            /** @description ISO-3166-1 alpha-2 country code (uppercase). */
+            country: string;
+            /** @description Recipient phone (E.164). */
+            phone?: string | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            latitude?: number | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            longitude?: number | null;
+            is_default: boolean;
+            /**
+             * Format: date-time
+             * @description When checkout last shipped to this address.
+             */
+            last_used_at?: string | null;
+            attributes?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
          * AdminCustomer
          * @description Admin customer envelope — matches the controller's `CustomerTransformer.toObject()` spread with `user: UserTransformer.forAdmin()` (or `user: null` when the customer is guest-only). The detail variant additionally folds in `profile_extensions` for IR fiscal identifiers; the list variant omits `profile_extensions`. Refer to `CustomerBase` for the base customer columns and `UserAdmin` for the user audit shape.
          */
@@ -8028,6 +8174,13 @@ export interface components {
             user?: null | components["schemas"]["UserAdmin"];
             /** @description Free-text tag names attached via `customer_tag_pivot`. Empty array when no tags assigned. */
             tags?: string[];
+            /** @description The attached tags with their ids (detail endpoint only), so a client can detach one. */
+            tag_items?: {
+                id: number;
+                name: string;
+            }[];
+            /** @description Every saved address, the default first (detail endpoint only). */
+            addresses?: components["schemas"]["CustomerAddress"][];
             addresses_count?: number | null;
             notes_count?: number | null;
             /** @description Count of orders in counted statuses (pending/on_hold/processing/completed/refunded). Drafts and cancelled/failed do not contribute. */
@@ -8259,6 +8412,11 @@ export interface components {
             /** @description Stable adapter code (e.g. `bank_transfer`, `zarinpal`). */
             code: string;
             enabled: boolean;
+            /**
+             * Format: uri
+             * @description The address the PSP calls back for this gateway (tenant-scoped); the owner pastes it into the provider's panel.
+             */
+            callback_url?: string;
             ordering: number;
             /** @description Adapter-reported capability flags (`refunds`, `partial_refunds`, …). */
             supports: {
@@ -8367,6 +8525,8 @@ export interface components {
         AdminPaymentAttempt: {
             id: number;
             order_id: number;
+            /** @description The order's human number on the list endpoint; null on the detail endpoint. */
+            order_number?: number | null;
             gateway_id: number;
             gateway_code?: string | null;
             /** @enum {string} */
@@ -10078,6 +10238,11 @@ export interface components {
             size_bytes?: number | null;
             /** @description User id of the operator who uploaded the file. `null` for seeded / system-imported rows. */
             uploaded_by_user_id?: number | null;
+            /** @description Single-row reads only (`GET media/{id}`). The operator who uploaded the file, by display name (else email); `null` for seeded / system-imported rows or an unknown user. */
+            uploaded_by?: {
+                id: number;
+                name: string | null;
+            } | null;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
@@ -11005,7 +11170,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Bank / receipt reference. */
+                    reference?: string | null;
+                    /**
+                     * Format: date-time
+                     * @description When the money arrived.
+                     */
+                    paid_at?: string | null;
+                };
+            };
+        };
         responses: {
             /** @description The order, now (or already) paid. */
             200: {
@@ -11655,6 +11832,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            orders_count?: number;
+                            paid_total_minor?: number;
+                            /** Format: date-time */
+                            first_order_at?: string | null;
                             lifetime_order_count: number;
                             lifetime_revenue_minor: number;
                             average_order_value_minor: number;
@@ -11744,6 +11925,9 @@ export interface operations {
                             /** @enum {string} */
                             visibility?: "internal" | "customer";
                             author_user_id?: number | null;
+                            actor?: components["schemas"]["RecordActor"];
+                            /** @description What wrote the note when the system did (`refund_service` on refunds booked before the refund became its own record); null for a typed note. */
+                            source?: string | null;
                             /** Format: date-time */
                             created_at?: string;
                             attributes?: {
@@ -11791,6 +11975,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            actor: components["schemas"]["RecordActor"];
+                            source?: string | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -12126,12 +12313,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    amount_minor: number;
-                    reason?: string | null;
-                    /** @default false */
-                    restock_requested?: boolean;
-                } | {
-                    line_items: {
+                    /** @description The refund's total. With `line_items`, it may exceed their sum (shipping, an extra amount). */
+                    amount_minor?: number;
+                    line_items?: {
                         order_line_item_id: number;
                         quantity: number;
                         refund_amount_minor?: number | null;
@@ -12140,7 +12324,7 @@ export interface operations {
                     reason?: string | null;
                     /** @default false */
                     restock_requested?: boolean;
-                };
+                } | unknown | unknown;
             };
         };
         responses: {
@@ -12602,10 +12786,18 @@ export interface operations {
                             id?: number;
                             coupon_id?: number;
                             order_id?: number;
+                            order_number?: number | null;
+                            /** @description The redeeming order's grand total, minor units. */
+                            order_total_minor?: number | null;
+                            /** @description This coupon's discount on the order, minor units. */
+                            discount_minor?: number | null;
                             customer_id?: number | null;
-                            email_snapshot?: string;
+                            customer_name?: string | null;
+                            email_snapshot?: string | null;
                             /** Format: date-time */
-                            redeemed_at?: string;
+                            redeemed_at?: string | null;
+                            /** Format: date-time */
+                            created_at?: string | null;
                         }[];
                         meta: components["schemas"]["PaginationMeta"];
                     };
@@ -16412,6 +16604,41 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminProductPerformance: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product's sales over the window. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            days: number;
+                            units: number;
+                            revenue_minor: number;
+                            orders: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminProductInventoryIndex: {

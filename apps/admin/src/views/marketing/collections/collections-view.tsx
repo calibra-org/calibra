@@ -8,6 +8,7 @@ import { useState } from "react";
 import { DataTable } from "#/components/DataTable";
 import { EmptyState } from "#/components/empty-state";
 import { PageHeader } from "#/components/PageHeader";
+import { SettingRow } from "#/components/record/setting-row";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import {
@@ -20,7 +21,7 @@ import {
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { LayoutGrid, Pencil, Plus, Trash2 } from "#/icons";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type AdminCollection,
@@ -54,6 +55,7 @@ export function CollectionsView() {
     const t = useTranslations("Marketing.collections");
     const commonT = useTranslations("Common");
     const locale = useLocale() as Locale;
+    const router = useRouter();
     const collections = useCollections();
     const reorder = useReorderCollections();
     const remove = useDeleteCollection();
@@ -94,6 +96,7 @@ export function CollectionsView() {
                 stackOnMobile
                 rows={order.ordered}
                 getRowKey={(row) => row.id}
+                onRowOpen={(row) => router.push(`/marketing/collections/${row.id}` as never)}
                 sortable={{
                     id: "collections",
                     getLabel: (row) => row.title,
@@ -235,16 +238,20 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ collections_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
-            <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-ui">{t("fallbackTitle")}</span>
-                <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>
-            </div>
-            <Switch
-                checked={pending}
-                disabled={group.isPending}
-                onCheckedChange={(next) => setPending(next)}
-                aria-label={t("fallbackTitle")}
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+            <SettingRow
+                htmlFor="collections-fallback"
+                label={t("fallbackTitle")}
+                hint={t("fallbackBody")}
+                control={
+                    <Switch
+                        id="collections-fallback"
+                        checked={pending}
+                        disabled={group.isPending}
+                        onCheckedChange={(next) => setPending(next)}
+                        aria-describedby="collections-fallback-hint"
+                    />
+                }
             />
         </div>
     );

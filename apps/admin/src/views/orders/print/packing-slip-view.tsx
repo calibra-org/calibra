@@ -7,11 +7,13 @@ import { useEffect } from "react";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatPhone } from "#/lib/customer-display";
-import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 import { formatSlotDay, formatSlotWindow } from "#/views/orders/shared/delivery-slot";
+import { shippingMethodName } from "#/views/orders/shared/order-labels";
 
+import { code128Bars } from "./barcode";
 import { PrintToolbar, SellerBlock } from "./print-chrome";
 
 interface PackingSlipViewProps {
@@ -63,11 +65,28 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                             {t("issuedAt")}: {formatDateTime(new Date().toISOString(), locale)}
                         </p>
                     </div>
-                    <div className="text-end">
+                    <div className="flex flex-col items-end gap-1 text-end">
                         <p className="font-semibold text-lg">#{formatOrderNumber(order.orderNumber, locale)}</p>
                         <p className="text-black/60 text-sm">{formatDateTime(order.createdAt, locale)}</p>
+                        <OrderBarcode
+                            value={String(order.orderNumber)}
+                            label={t("barcodeLabel", { number: formatOrderNumber(order.orderNumber, locale) })}
+                        />
                     </div>
                 </header>
+
+                <section className="grid grid-cols-2 gap-6 text-sm" data-testid="packing-shipping">
+                    <div className="flex flex-col gap-0.5">
+                        <h3 className="mb-1 font-semibold text-xs">{t("shippingMethod")}</h3>
+                        <p>{shippingMethodName(order, locale) || "—"}</p>
+                    </div>
+                    {order.paymentStatus === "awaiting_collection" && (
+                        <div className="flex flex-col gap-0.5">
+                            <h3 className="mb-1 font-semibold text-xs">{t("paymentMethod")}</h3>
+                            <p className="font-semibold">{t("codDue", { amount: formatMoney(order.grandTotal, locale) })}</p>
+                        </div>
+                    )}
+                </section>
 
                 <section className="text-sm">
                     <h3 className="mb-2 font-semibold text-xs">{t("shipTo")}</h3>
@@ -102,6 +121,13 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                     )}
                 </section>
 
+                {order.customerNote !== null && (
+                    <section className="rounded border border-black/30 px-3 py-2 text-sm" data-testid="packing-customer-note">
+                        <h3 className="mb-1 font-semibold text-xs">{t("customerNote")}</h3>
+                        <p className="whitespace-pre-wrap">{order.customerNote}</p>
+                    </section>
+                )}
+
                 <table className="w-full border-collapse text-sm">
                     <thead>
                         <tr className="border-black/20 border-b text-start">
@@ -116,7 +142,14 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                                     <div className="font-medium">
                                         <UserText value={line.name[locale]} />
                                     </div>
-                                    {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
+                                    {line.variantLabel && (
+                                        <div className="font-medium text-black/80 text-xs">{line.variantLabel}</div>
+                                    )}
+                                    {line.sku && (
+                                        <div className="text-black/60 text-xs">
+                                            <bdi dir="ltr">{line.sku}</bdi>
+                                        </div>
+                                    )}
                                 </td>
                                 <td className="py-2 ps-4 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
                             </tr>
@@ -125,6 +158,30 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                 </table>
             </article>
         </div>
+    );
+}
+
+/** The order number as a Code 128 barcode (inline SVG, 2px per module) for the courier's scanner. */
+function OrderBarcode({ value, label }: { value: string; label: string }) {
+    const { bars, modules } = code128Bars(value);
+    const quiet = 10;
+    const width = modules + quiet * 2;
+    return (
+        <svg
+            role="img"
+            aria-label={label}
+            viewBox={`0 0 ${width} 40`}
+            width={width * 1.5}
+            height={40}
+            className="mt-1"
+            shapeRendering="crispEdges"
+            data-testid="order-barcode"
+        >
+            <rect width={width} height={40} fill="#fff" />
+            {bars.map(([x, w]) => (
+                <rect key={x} x={x + quiet} y={0} width={w} height={40} fill="#000" />
+            ))}
+        </svg>
     );
 }
 

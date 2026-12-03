@@ -7,19 +7,25 @@ import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 
-import { PageHeader } from "#/components/PageHeader";
+import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordHeader } from "#/components/record/record-header";
+import { RECORD_STACK, RECORD_WIDTH } from "#/components/record/record-layout";
+import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
-import { Card } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { refreshSessionIdentityAction } from "#/lib/auth-actions";
 import { formatWithPattern, getActiveDateTimeConfig } from "#/lib/format";
+import { useHydrated } from "#/lib/hooks/use-hydrated";
 import { useRouter } from "#/lib/i18n/navigation";
 import { ProxyError } from "#/lib/queries/api-client";
 import { type AdminProfile, useChangePassword, useProfile, useUpdateProfile } from "#/lib/queries/profile";
-import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope, useSettingsSave } from "#/views/settings/settings-save";
+import { cn } from "#/lib/utils";
+import { SettingsSaveButton, SettingsSaveScope, useSettingsSave } from "#/views/settings/settings-save";
 
 import { AvatarField } from "./avatar-field";
 
@@ -56,29 +62,38 @@ function errorField(error: unknown): string | null {
 export function ProfileView() {
     const t = useTranslations("Profile");
     const profile = useProfile();
+    /** The shell's account menu may fill the profile cache before this page hydrates; match the server HTML first. */
+    const hydrated = useHydrated();
+    const data = hydrated ? profile.data : undefined;
 
     return (
         <SettingsSaveScope>
-            <section className="flex max-w-3xl flex-col gap-5">
-                <PageHeader
+            <section className={cn(RECORD_WIDTH.single, RECORD_STACK)}>
+                <RecordHeader
                     title={t("title")}
                     subtitle={t("subtitle")}
-                    actions={<SettingsDiscardButton />}
                     primaryAction={<SettingsSaveButton label={t("save")} />}
                 />
-                <Card title={t("details.title")} description={t("details.description")} isLoading={profile.isPending}>
-                    {profile.data !== undefined && (
-                        <div className="grid gap-5">
-                            <AvatarField profile={profile.data} />
-                            <DetailsForm profile={profile.data} />
+                <RecordCard title={t("details.title")} description={t("details.description")}>
+                    {data === undefined && !profile.isError && (
+                        <div className="flex flex-col gap-4" aria-busy="true">
+                            <Skeleton className="h-16 w-full" />
+                            <Skeleton className="h-9 w-full" />
+                            <Skeleton className="h-9 w-full" />
                         </div>
                     )}
+                    {data !== undefined && (
+                        <>
+                            <AvatarField profile={data} />
+                            <DetailsForm profile={data} />
+                        </>
+                    )}
                     {profile.isError && <p className="text-danger text-ui">{t("loadFailed")}</p>}
-                </Card>
-                <Card title={t("password.title")} description={t("password.description")}>
+                </RecordCard>
+                <RecordCard title={t("password.title")} description={t("password.description")}>
                     <PasswordForm />
-                </Card>
-                {profile.data !== undefined && <AccountFacts profile={profile.data} />}
+                </RecordCard>
+                {data !== undefined && <AccountFacts profile={data} />}
             </section>
         </SettingsSaveScope>
     );
@@ -265,14 +280,19 @@ function PasswordForm() {
                     )}
                 </div>
             </div>
-            <Label className="flex items-center justify-between gap-4 font-normal">
-                <span className="grid gap-0.5">
-                    <span className="text-ui">{t("revokeOthers")}</span>
-                    <span className="text-muted-foreground text-meta">{t("revokeOthersHint")}</span>
-                </span>
-                <Switch checked={revoke} onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)} />
-            </Label>
-            <div className="flex justify-end">
+            <SettingRow
+                htmlFor="profile-revoke-others"
+                label={t("revokeOthers")}
+                hint={t("revokeOthersHint")}
+                control={
+                    <Switch
+                        id="profile-revoke-others"
+                        checked={revoke}
+                        onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)}
+                    />
+                }
+            />
+            <div className="flex justify-start">
                 <Button variant="secondary" type="submit" disabled={isSubmitting} isLoading={isSubmitting}>
                     {t("submit")}
                 </Button>
@@ -294,15 +314,11 @@ function AccountFacts({ profile }: { profile: AdminProfile }) {
         });
     };
     return (
-        <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-ui sm:grid-cols-2">
-            <div className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-meta">{t("lastLogin")}</dt>
-                <dd>{format(profile.last_login_at)}</dd>
-            </div>
-            <div className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-meta">{t("memberSince")}</dt>
-                <dd>{format(profile.created_at)}</dd>
-            </div>
-        </dl>
+        <RecordCard title={t("title")}>
+            <KeyValueList>
+                <KeyValue label={t("lastLogin")} value={format(profile.last_login_at)} />
+                <KeyValue label={t("memberSince")} value={format(profile.created_at)} />
+            </KeyValueList>
+        </RecordCard>
     );
 }

@@ -2,8 +2,10 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 
+import { Disclosure } from "#/components/record/disclosure";
+import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Switch } from "#/components/ui/switch";
-import { formatRelativeTime } from "#/lib/format";
+import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { useCustomerMarketingHistory, useCustomerMarketingPrefs, useUpdateCustomerMarketingPref } from "#/lib/queries/customers";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 
@@ -54,14 +56,14 @@ function ChannelToggle({
         return pending ? t("channelEnabled") : t("channelDisabled");
     })();
 
+    const id = `customer-${customerId}-marketing-${channel}`;
     return (
-        <li className="flex items-center justify-between gap-3 px-3 py-2.5">
-            <div className="flex flex-col">
-                <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground text-meta">{statusLine}</span>
-            </div>
-            <Switch checked={pending} onCheckedChange={() => setPending(!pending)} aria-label={label} />
-        </li>
+        <SettingRow
+            htmlFor={id}
+            label={label}
+            hint={<span aria-live="polite">{statusLine}</span>}
+            control={<Switch id={id} checked={pending} onCheckedChange={() => setPending(!pending)} />}
+        />
     );
 }
 
@@ -77,10 +79,18 @@ export function MarketingPrefsCard({ customerId, locale, t }: MarketingPrefsCard
           ]
         : [];
 
+    const channelName = (channel: string) =>
+        channel === "email"
+            ? t("channelEmail")
+            : channel === "sms"
+              ? t("channelSms")
+              : channel === "phone"
+                ? t("channelPhone")
+                : channel;
+
     return (
         <div className="flex flex-col gap-3 text-ui">
-            <p className="text-muted-foreground text-meta">{t("marketingHint")}</p>
-            <ul className="flex flex-col divide-y divide-border rounded-md border">
+            <SettingRowGroup>
                 {rows.map((r) => (
                     <ChannelToggle
                         key={r.key}
@@ -93,23 +103,20 @@ export function MarketingPrefsCard({ customerId, locale, t }: MarketingPrefsCard
                         customerId={customerId}
                     />
                 ))}
-            </ul>
+            </SettingRowGroup>
             {history.length > 0 && (
-                <details className="text-meta">
-                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                        {t("consentHistory")} ({history.length})
-                    </summary>
-                    <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">
+                <Disclosure label={t("consentHistory")} summary={formatNumber(history.length, locale)}>
+                    <ul className="flex max-h-60 flex-col divide-y divide-border-subtle overflow-y-auto text-meta">
                         {history.map((h) => (
-                            <li key={h.id} className="flex items-center justify-between rounded bg-inset px-2 py-1">
+                            <li key={h.id} className="flex items-center justify-between gap-2 py-1.5">
                                 <span>
-                                    {h.channel} → {h.optedIn ? t("channelEnabled") : t("channelDisabled")}
+                                    {channelName(h.channel)}: {h.optedIn ? t("channelEnabled") : t("channelDisabled")}
                                 </span>
                                 <span className="text-muted-foreground">{formatRelativeTime(h.occurredAt, locale)}</span>
                             </li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             )}
         </div>
     );

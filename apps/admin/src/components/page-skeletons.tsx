@@ -1,5 +1,6 @@
 import { FillPage, fillGrowClass } from "@raayti/panel-kit/fill-page";
 
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { Skeleton } from "#/components/ui/skeleton";
 import { cn } from "#/lib/utils";
 
@@ -105,23 +106,10 @@ export function DocumentPageSkeleton() {
 }
 
 /**
- * A record page (a product, an order, a customer, a new record): header with its back arrow, the
- * main column of cards and the side column.
+ * A record page (a product, an order, a customer, a new record). Kept as an alias of
+ * `RecordPageSkeleton` (`#/components/record/record-skeleton`) for routes that have not named their
+ * archetype yet: new `loading.tsx` files render `RecordPageSkeleton` with the page's own archetype.
  */
 export function DetailPageSkeleton() {
-    return (
-        <section className="flex flex-col gap-4" aria-busy="true">
-            <HeaderSkeleton back />
-            <div className="grid gap-4 lg:grid-cols-3">
-                <div className="flex flex-col gap-4 lg:col-span-2">
-                    <CardSkeleton className="h-56" />
-                    <CardSkeleton className="h-40" />
-                </div>
-                <div className="flex flex-col gap-4">
-                    <CardSkeleton className="h-32" />
-                    <CardSkeleton className="h-48" />
-                </div>
-            </div>
-        </section>
-    );
+    return <RecordPageSkeleton archetype="split" />;
 }

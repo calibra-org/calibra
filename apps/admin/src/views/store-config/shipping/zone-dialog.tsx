@@ -136,7 +136,7 @@ export function ZoneDialog({
             title={zone === null ? t("addTitle") : t("editTitle")}
             footer={
                 <>
-                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                    <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
                     <Button variant="primary" type="button" onClick={save} isLoading={pending} disabled={!dirty}>

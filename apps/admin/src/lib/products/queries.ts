@@ -219,22 +219,22 @@ export function useProductCountsByStatus() {
  * Fetches a single product's full detail payload, normalised into the view shape. The cache key
  * scopes by id; consumers passing `initialData` from the server-rendered shell skip the
  * first-paint round-trip.
+ *
+ * The cache holds the view shape itself (normalised inside `queryFn`), not the raw envelope plus a
+ * `select`: `initialData` is already a view, and an inline `select` re-ran the adapter over it on
+ * every render, handing out a new `data` object each time. The detail form resets on `data`, so
+ * that fed a render loop ("Maximum update depth exceeded") through the specs card.
  */
 export function useProduct(
     id: number | null,
     options?: { initialData?: AdminProductDetailView },
-): ReturnType<typeof useQuery<DetailEnvelope, Error, AdminProductDetailView>> {
+): ReturnType<typeof useQuery<AdminProductDetailView, Error>> {
     const locale = useLocale() as Locale;
-    return useQuery<DetailEnvelope, Error, AdminProductDetailView>({
+    return useQuery<AdminProductDetailView, Error>({
         queryKey: ["admin", "product", id, locale],
         enabled: id !== null && id !== undefined,
-        queryFn: async () => apiGet<DetailEnvelope>(`products/${id}`, { locale }),
-        select: (envelope) => toAdminProductDetail(envelope.data),
-        initialData: options?.initialData
-            ? ({
-                  data: options.initialData as unknown as AdminSchemas["schemas"]["AdminProductDetail"],
-              } as DetailEnvelope)
-            : undefined,
+        queryFn: async () => toAdminProductDetail((await apiGet<DetailEnvelope>(`products/${id}`, { locale })).data),
+        initialData: options?.initialData,
         staleTime: 5 * 1000,
     });
 }

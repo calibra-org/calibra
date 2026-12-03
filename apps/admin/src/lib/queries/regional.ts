@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { useHydrationSafe } from "#/lib/queries/hydration-safe";
 import { useListQuery } from "#/lib/queries/list-query";
 import type { AdminRegionalCountry, AdminRegionalProvinceDetail } from "#/lib/types";
 
@@ -123,16 +124,18 @@ export interface RegionalFilters {
  */
 export function useRegionalProvinces(filters: RegionalFilters = {}) {
     const locale = useLocale() as Locale;
-    return useListQuery<SdkCountryEnvelope, Error, AdminRegionalCountry>({
-        queryKey: ["dashboard", "regional", "provinces", { locale, ...filters }],
-        queryFn: () =>
-            apiGet<SdkCountryEnvelope>("insights/regional/provinces", {
-                locale,
-                query: { from: filters.from, to: filters.to },
-            }),
-        select: adaptCountry,
-        staleTime: 60_000,
-    });
+    return useHydrationSafe(
+        useListQuery<SdkCountryEnvelope, Error, AdminRegionalCountry>({
+            queryKey: ["dashboard", "regional", "provinces", { locale, ...filters }],
+            queryFn: () =>
+                apiGet<SdkCountryEnvelope>("insights/regional/provinces", {
+                    locale,
+                    query: { from: filters.from, to: filters.to },
+                }),
+            select: adaptCountry,
+            staleTime: 60_000,
+        }),
+    );
 }
 
 export interface RegionalProvinceFilters extends RegionalFilters {
@@ -148,20 +151,22 @@ export interface RegionalProvinceFilters extends RegionalFilters {
  */
 export function useRegionalProvinceDetail(code: string | null, filters: RegionalProvinceFilters = {}) {
     const locale = useLocale() as Locale;
-    return useListQuery<SdkProvinceDetailEnvelope, Error, AdminRegionalProvinceDetail>({
-        queryKey: ["dashboard", "regional", "province", code, { locale, ...filters }],
-        scope: code,
-        queryFn: () =>
-            apiGet<SdkProvinceDetailEnvelope>(`insights/regional/provinces/${code}`, {
-                locale,
-                query: {
-                    from: filters.from,
-                    to: filters.to,
-                    top_products: filters.topProducts,
-                },
-            }),
-        select: adaptProvince,
-        staleTime: 60_000,
-        enabled: code !== null && code.length > 0,
-    });
+    return useHydrationSafe(
+        useListQuery<SdkProvinceDetailEnvelope, Error, AdminRegionalProvinceDetail>({
+            queryKey: ["dashboard", "regional", "province", code, { locale, ...filters }],
+            scope: code,
+            queryFn: () =>
+                apiGet<SdkProvinceDetailEnvelope>(`insights/regional/provinces/${code}`, {
+                    locale,
+                    query: {
+                        from: filters.from,
+                        to: filters.to,
+                        top_products: filters.topProducts,
+                    },
+                }),
+            select: adaptProvince,
+            staleTime: 60_000,
+            enabled: code !== null && code.length > 0,
+        }),
+    );
 }

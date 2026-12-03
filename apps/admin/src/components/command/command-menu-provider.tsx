@@ -4,11 +4,9 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { Kbd } from "#/components/ui/command-palette";
+import { ariaKeyShortcuts, Kbd, useApplePlatform } from "#/components/ui/kbd";
 import { Search } from "#/icons";
 import { cn } from "#/lib/utils";
-
-import { useModKeyLabel } from "./use-mod-key";
 
 interface CommandMenuApi {
     /** Opens the palette at a fresh root page. */
@@ -93,13 +91,13 @@ export function CommandMenuProvider({ userId, children }: { userId: number | str
 export function CommandMenuTrigger({ className }: { className?: string }) {
     const t = useTranslations("Command");
     const { open } = useCommandMenu();
-    const mod = useModKeyLabel();
+    const apple = useApplePlatform();
     return (
         <button
             type="button"
             onClick={open}
             aria-label={t("open")}
-            aria-keyshortcuts={mod === "⌘" ? "Meta+K" : "Control+K"}
+            aria-keyshortcuts={ariaKeyShortcuts("Mod+K", apple)}
             data-testid="topbar-search"
             className={cn(
                 "flex h-7 items-center gap-2 rounded-md text-muted-foreground text-ui outline-none pointer-coarse:h-8",
@@ -115,14 +113,7 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
         >
             <Search className="size-4 shrink-0 text-faint" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
-            <span dir="ltr" className="ms-auto hidden items-center gap-[3px] sm:flex" aria-hidden="true">
-                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
-                    {mod}
-                </Kbd>
-                <Kbd className="h-[18px] min-w-5 rounded-sm border-table-rule bg-card px-1 font-semibold text-[10.5px] text-faint">
-                    K
-                </Kbd>
-            </span>
+            <Kbd keys="Mod+K" size="sm" aria-hidden="true" className="ms-auto hidden sm:inline-flex" />
         </button>
     );
 }

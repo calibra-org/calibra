@@ -136,6 +136,8 @@ export interface AdminAttributeTerm {
     attributeId: number;
     name: LocalizedString;
     slug: string;
+    /** The swatch colour (`#rrggbb`) of a colour attribute's term; `null` / absent otherwise. */
+    colorHex?: string | null;
 }
 
 export type ReviewStatus = "pending" | "approved" | "spam" | "trash";
@@ -223,6 +225,15 @@ export interface AdminOrderLineItem {
     imageUrl: string | null;
     /** Variant attributes snapshotted on the line (`{ color: "red" }`), string values only. */
     attributes: Record<string, string>;
+    /** «مشکی / ۱۲۸GB»: the variation's term names (`variant_label`); `null` for a simple product. */
+    variantLabel: string | null;
+}
+
+/** Who did something on a record: a shop owner, the shopper, or the system (`docs/detail-pages.md` §1.9). */
+export interface RecordActor {
+    kind: "user" | "customer" | "system";
+    id: number | null;
+    name: string | null;
 }
 
 export interface AdminOrderStatusHistoryEntry {
@@ -231,6 +242,9 @@ export interface AdminOrderStatusHistoryEntry {
     toStatus: OrderStatus;
     occurredAt: string;
     changedBy: string | null;
+    /** Who made the change; a system row when the API predates actors. */
+    actor: RecordActor;
+    /** A stable reason code (`payment.cod.received`) or the owner's typed reason. */
     reason: string | null;
 }
 
@@ -244,6 +258,8 @@ export interface AdminOrderNote {
 
 export interface AdminOrderShippingLine {
     id: number;
+    /** The shipping method's code (`tipax`, `post_pishtaz`, …); keys the method catalog and its carrier logo. */
+    methodCode: string | null;
     methodTitle: LocalizedString;
     total: MoneyMinor;
 }
@@ -349,12 +365,18 @@ export interface AdminOrder {
     history: AdminOrderStatusHistoryEntry[];
     notes: AdminOrderNote[];
     shippingInfo: AdminOrderShippingInfo | null;
+    /** What the customer wrote at checkout; `null` when nothing. */
+    customerNote: string | null;
+    /** The offline payment the shop confirmed by hand (reference + when the money arrived). */
+    manualPayment: { reference: string | null; paidAt: string | null; recordedAt: string | null } | null;
 }
 
 export interface AdminCustomerAddress {
     id: number;
     kind: "billing" | "shipping" | "both";
     label: string;
+    /** The address book's label chip (`home` / `work` / `other`), when the shopper picked one. */
+    labelKind: "home" | "work" | "other" | null;
     firstName: string;
     lastName: string;
     company: string | null;
@@ -362,7 +384,11 @@ export interface AdminCustomerAddress {
     addressLine2: string | null;
     city: string;
     provinceCode: string;
+    /** Free-text province name, when the address carries one. */
+    regionText: string | null;
     postcode: string;
+    plaque: string | null;
+    unit: string | null;
     country: string;
     phone: string;
     isDefault: boolean;
@@ -413,6 +439,8 @@ export interface AdminCustomer {
     acquisitionChannel: string | null;
     lastSeenAt: string | null;
     tags: string[];
+    /** The same tags with their ids (detail only; empty on the list), so one can be detached. */
+    tagItems: { id: number; name: string }[];
     /** Lifetime metrics from the stats aggregate query. Zero when no orders. */
     ordersCount: number;
     totalSpent: MoneyMinor;
@@ -555,6 +583,13 @@ export interface AdminCoupon {
     brandConstraintsCount: number;
     emailRestrictionsCount: number;
     deletedAt: string | null;
+    createdAt: string | null;
+    /** Detail view only: the newest redemption. */
+    lastRedeemedAt: string | null;
+    /** Detail view only: discount given across every redemption, BASE-minor. */
+    discountTotalMinor: MoneyMinor | null;
+    /** Detail view only: grand total of the redeeming orders that were not cancelled, BASE-minor. */
+    revenueMinor: MoneyMinor | null;
 }
 
 export interface AdminCouponCounts {
@@ -604,6 +639,10 @@ export interface AdminPaymentGateway {
     /** Provider-declared settings form; empty for gateways that don't declare one. */
     settingsSchema: PaymentSettingField[];
     settings: Record<string, string>;
+    /** The address the PSP calls back for this gateway (pasted into the provider's panel); `null` from an older API. */
+    callbackUrl: string | null;
+    /** Offline methods (COD, bank transfer) never redirect, so they have no callback to configure. */
+    offline: boolean;
 }
 
 export interface SalesReport {
@@ -649,6 +688,8 @@ export interface AdminMedia {
     variants: AdminMediaVariants | null;
     sizeBytes: number | null;
     uploadedByUserId: number | null;
+    /** Who uploaded it, by name: only on the single-row read (`GET media/:id`); `undefined` on list rows. */
+    uploadedBy?: { id: number; name: string | null } | null;
     createdAt: string | null;
     updatedAt: string | null;
 }

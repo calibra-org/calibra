@@ -158,6 +158,7 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                     stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
+                    onRowOpen={(row) => setEditing(row)}
                     emptyState={
                         <EmptyState
                             illustration="location"

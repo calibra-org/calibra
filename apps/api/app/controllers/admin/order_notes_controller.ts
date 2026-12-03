@@ -4,6 +4,7 @@ import logger from "@adonisjs/core/services/logger";
 
 import Order from "#models/order";
 import OrderNote from "#models/order_note";
+import { withDeletedActors } from "#services/deleted_admins";
 import { type AdminOrderNotesViewQuery, adminOrderNotesView } from "#table_views/admin/order_notes";
 import OrderNoteTransformer from "#transformers/order_note_transformer";
 import { adminNoteCreateValidator, adminNoteListValidator } from "#validators/admin/note_validator";
@@ -22,10 +23,11 @@ export default class AdminOrderNotesController {
         };
         const type = payload.type ?? "any";
 
-        const builder = OrderNote.query().where("order_id", Number(order.id));
+        const builder = OrderNote.query().where("order_id", Number(order.id)).preload("author");
         if (type !== "any") builder.where("visibility", type);
 
         const { data, meta } = await adminOrderNotesView.run<OrderNote>(builder, payload);
+        await withDeletedActors(data, "authorUserId", "author");
         return {
             data: data.map((note) => new OrderNoteTransformer(note).forAdmin()),
             meta,
@@ -43,6 +45,7 @@ export default class AdminOrderNotesController {
         note.authorUserId = ctx.auth.user?.id ?? null;
         note.attributes = {};
         await note.save();
+        await note.load("author");
 
         if (payload.send_email && payload.visibility === "customer") {
             /**

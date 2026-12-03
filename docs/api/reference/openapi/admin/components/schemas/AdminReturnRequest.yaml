@@ -60,10 +60,19 @@ properties:
                 order_line_item_id: { type: integer }
                 name: { type: [string, "null"] }
                 sku: { type: [string, "null"] }
+                variant_label:
+                    type: [string, "null"]
+                    description: The variation's terms («مشکی / ۱۲۸GB») from the order line's snapshot; null for simple products and older lines.
                 quantity: { type: integer }
                 image_url: { type: [string, "null"] }
                 refund_estimate: { type: integer }
     refund_id: { type: [integer, "null"] }
+    order_total_minor:
+        type: [integer, "null"]
+        description: The linked order's grand total (minor units).
+    order_status:
+        type: [string, "null"]
+        description: The linked order's status.
     customer:
         type: [object, "null"]
         required: [id, name, phone]
@@ -76,6 +85,8 @@ properties:
         required: [id, name]
         properties:
             id: { type: integer }
-            name: { type: [string, "null"] }
+            name:
+                type: [string, "null"]
+                description: The admin's display name; never their email (null when they have no name).
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }

@@ -11,14 +11,12 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { locale, id } = await params;
     const t = await getTranslations({ locale, namespace: "Coupons.editor" });
-    /** Plain-text title: the `<bdi>` tag becomes a Unicode first-strong isolate around the code. */
-    return { title: t.markup("titleEdit", { code: id, bdi: (chunks) => `\u2068${chunks}\u2069` }) };
+    return { title: t("titleEdit", { code: `#${id}` }) };
 }
 
 /**
- * Server shell for the editable coupon detail page. The full form (with code uniqueness probe,
- * dirty-state bar, and live redemption stats) lives inside the client `CouponEditor` so it can
- * own the form state and the per-section optimistic mutations.
+ * Server shell for the coupon record page (`docs/detail-pages.md` §4.A). The form, its header save
+ * and the live summary live in the client `CouponEditor`.
  */
 export default async function CouponDetailPage({ params }: PageProps) {
     const { locale, id } = await params;

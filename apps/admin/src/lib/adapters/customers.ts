@@ -2,6 +2,7 @@ import type { AdminSchemas } from "@raayti/sdk";
 
 import type {
     AdminCustomer,
+    AdminCustomerAddress,
     AdminCustomerCounts,
     AdminCustomerMarketingHistory,
     AdminCustomerMarketingPrefs,
@@ -17,6 +18,34 @@ import type {
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminCustomer = Schemas["AdminCustomer"];
+type SdkCustomerAddress = NonNullable<SdkAdminCustomer["addresses"]>[number];
+
+const LABEL_KINDS = new Set(["home", "work", "other"]);
+
+/** One saved address from the customer detail (`addresses[]`, default first). */
+export function toAdminCustomerAddress(a: SdkCustomerAddress): AdminCustomerAddress {
+    const labelKind = typeof a.label_kind === "string" && LABEL_KINDS.has(a.label_kind) ? a.label_kind : null;
+    return {
+        id: Number(a.id),
+        kind: a.kind ?? "shipping",
+        label: a.label ?? "",
+        labelKind: labelKind as AdminCustomerAddress["labelKind"],
+        firstName: a.first_name ?? "",
+        lastName: a.last_name ?? "",
+        company: a.company ?? null,
+        addressLine1: a.address_line_1 ?? "",
+        addressLine2: a.address_line_2 ?? null,
+        city: a.city ?? "",
+        provinceCode: a.region_id === null || a.region_id === undefined ? "" : String(a.region_id),
+        regionText: a.region_text ?? null,
+        postcode: a.postcode ?? "",
+        plaque: a.plaque ?? null,
+        unit: a.unit ?? null,
+        country: a.country ?? "IR",
+        phone: a.phone ?? "",
+        isDefault: a.is_default === true,
+    };
+}
 
 /**
  * SDK `AdminCustomer` → admin view `AdminCustomer`. Shared between server-repos (initial paint of
@@ -45,6 +74,7 @@ export function toAdminCustomer(c: SdkAdminCustomer): AdminCustomer {
         acquisitionChannel: (c as { acquisition_channel?: string | null }).acquisition_channel ?? null,
         lastSeenAt: (c as { last_seen_at?: string | null }).last_seen_at ?? null,
         tags: ((c as { tags?: string[] }).tags ?? []).slice(),
+        tagItems: (c.tag_items ?? []).map((tag) => ({ id: Number(tag.id), name: tag.name })),
         ordersCount: Number((c as { lifetime_order_count?: number }).lifetime_order_count ?? 0),
         totalSpent: Number((c as { lifetime_spend_minor?: number }).lifetime_spend_minor ?? 0) as MoneyMinor,
         averageOrderValue: Number((c as { average_order_value_minor?: number }).average_order_value_minor ?? 0) as MoneyMinor,
@@ -54,7 +84,7 @@ export function toAdminCustomer(c: SdkAdminCustomer): AdminCustomer {
         addressesCount: Number((c as { addresses_count?: number | null }).addresses_count ?? 0),
         notesCount: Number((c as { notes_count?: number | null }).notes_count ?? 0),
         createdAt: c.created_at ?? new Date().toISOString(),
-        addresses: [],
+        addresses: (c.addresses ?? []).map(toAdminCustomerAddress),
         downloads: [],
     };
 }

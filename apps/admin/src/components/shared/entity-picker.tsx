@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 
 import { type ComboboxOption, MultiCombobox } from "#/components/ui/combobox";
 
@@ -60,6 +60,15 @@ export function EntityPicker({
      * by remembering the current `selectedIds` closure and re-deriving the toggle inside.
      */
     const wrappedRenderChip = useCallback((opt: ComboboxOption, _remove: () => void) => renderChip?.(opt) ?? null, [renderChip]);
+    /**
+     * Stable across renders: `MultiCombobox` re-runs (and cancels) its chip-label lookup whenever
+     * `onResolve` changes identity, and it never retries an id it already asked for, so a fresh
+     * wrapper per render left a busy parent's chips stuck on `#id`.
+     */
+    const resolveIds = useMemo(
+        () => (onResolve === undefined ? undefined : (ids: (number | string)[]) => onResolve(ids.map((id) => Number(id)))),
+        [onResolve],
+    );
 
     return (
         <MultiCombobox
@@ -68,7 +77,7 @@ export function EntityPicker({
             onAdd={onAdd}
             onRemove={onRemove === undefined ? undefined : (id) => onRemove(Number(id))}
             onSearch={onSearch}
-            onResolve={onResolve === undefined ? undefined : (ids) => onResolve(ids.map((id) => Number(id)))}
+            onResolve={resolveIds}
             labels={{
                 placeholder,
                 search: labels.search,

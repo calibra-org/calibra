@@ -1,42 +1,46 @@
 "use client";
 
+import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
-import { DetailPageShell } from "#/components/sections/detail-page-shell";
-import type { SectionSpec } from "#/components/sections/draggable-section-grid";
+import { EmptyState } from "#/components/empty-state";
+import { CopyButton } from "#/components/record/copy-field";
+import { Disclosure } from "#/components/record/disclosure";
+import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
+import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
+import { RecordBanner } from "#/components/record/next-step";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordSaveButton, useRecordForm } from "#/components/record/record-form";
+import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/record-header";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { RecordStats } from "#/components/record/record-stats";
+import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
-import { Card, CardContent } from "#/components/ui/card";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu";
-import { EmptyState } from "#/components/ui/empty-state";
+import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { MoneyInput } from "#/components/ui/money-input";
-import { Progress } from "#/components/ui/progress";
+import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { Skeleton } from "#/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { AlertTriangle, Copy, MoreHorizontal, RefreshCw, SearchX, Trash2 } from "#/icons";
+import { Copy, CopyPlus, FlaskConical, RefreshCw, Trash2, X } from "#/icons";
 import { isCouponId } from "#/lib/adapters/coupons";
-import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDate, formatMoney, formatNumber, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import {
-    type CouponWritePayload,
+    type CouponRedemptionRow,
     useCoupon,
     useCouponCodeCheck,
     useCouponRedemptions,
@@ -45,13 +49,7 @@ import {
     useUpdateCoupon,
 } from "#/lib/queries/coupons";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
-import {
-    type CouponErrorField,
-    type CouponFieldErrors,
-    type CouponSaveError,
-    hasDetail,
-    parseCouponSaveError,
-} from "#/views/coupons/detail/coupon-save-errors";
+import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
 import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
@@ -59,1125 +57,1129 @@ import { BrandPicker } from "#/views/coupons/shared/brand-picker";
 import { CategoryPicker } from "#/views/coupons/shared/category-picker";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
-import { ltrIsolate } from "#/views/coupons/shared/ltr-isolate";
 import { ProductPicker } from "#/views/coupons/shared/product-picker";
+
+import { couponDateToIso } from "./coupon-dates";
+import {
+    COUPON_FIELD_ORDER,
+    type CouponForm,
+    couponCreatePayload,
+    couponPatchPayload,
+    couponToForm,
+    EMPTY_COUPON_FORM,
+    isRunningLow,
+} from "./coupon-form";
+import { couponDiscountLabel, couponSummary, type CouponSummaryFormat } from "./coupon-summary";
+
+type EditorT = ReturnType<typeof useTranslations<"Coupons.editor">>;
 
 interface CouponEditorProps {
     /** Existing coupon id when editing; `null` for the create flow. */
     id: number | null;
 }
 
-interface FormState {
-    code: string;
-    descriptionFa: string;
-    descriptionEn: string;
-    discountType: CouponDiscountType;
-    amountPercent: string;
-    amountMinor: string;
-    startsAt: string;
-    expiresAt: string;
-    minimumAmount: string;
-    maximumAmount: string;
-    individualUse: boolean;
-    excludeSaleItems: boolean;
-    freeShipping: boolean;
-    usageLimitGlobal: string;
-    usageLimitPerUser: string;
-    limitUsageToXItems: string;
-    status: "active" | "disabled";
-    emailRestrictions: string[];
-    productConstraints: IncludeExcludeValue;
-    categoryConstraints: IncludeExcludeValue;
-    brandConstraints: IncludeExcludeValue;
-}
-
-const EMPTY_FORM: FormState = {
-    code: "",
-    descriptionFa: "",
-    descriptionEn: "",
-    discountType: "percent",
-    amountPercent: "10",
-    amountMinor: "",
-    startsAt: "",
-    expiresAt: "",
-    minimumAmount: "",
-    maximumAmount: "",
-    individualUse: false,
-    excludeSaleItems: false,
-    freeShipping: false,
-    usageLimitGlobal: "",
-    usageLimitPerUser: "",
-    limitUsageToXItems: "",
-    status: "active",
-    emailRestrictions: [],
-    productConstraints: { include: [], exclude: [] },
-    categoryConstraints: { include: [], exclude: [] },
-    brandConstraints: { include: [], exclude: [] },
-};
-
-function hydrate(coupon: AdminCoupon): FormState {
-    return {
-        code: coupon.code,
-        descriptionFa: coupon.description.fa,
-        descriptionEn: coupon.description.en,
-        discountType: coupon.discountType,
-        amountPercent: coupon.amountPercent === null ? "" : String(coupon.amountPercent),
-        amountMinor: coupon.amountMinor === null ? "" : String(coupon.amountMinor),
-        startsAt: coupon.startsAt ? coupon.startsAt.slice(0, 10) : "",
-        expiresAt: coupon.expiresAt ? coupon.expiresAt.slice(0, 10) : "",
-        minimumAmount: coupon.minimumAmount === null ? "" : String(coupon.minimumAmount),
-        maximumAmount: coupon.maximumAmount === null ? "" : String(coupon.maximumAmount),
-        individualUse: coupon.individualUse,
-        excludeSaleItems: coupon.excludeSaleItems,
-        freeShipping: coupon.freeShipping,
-        usageLimitGlobal: coupon.usageLimitGlobal === null ? "" : String(coupon.usageLimitGlobal),
-        usageLimitPerUser: coupon.usageLimitPerUser === null ? "" : String(coupon.usageLimitPerUser),
-        limitUsageToXItems: coupon.limitUsageToXItems === null ? "" : String(coupon.limitUsageToXItems),
-        status: coupon.status,
-        emailRestrictions: coupon.emailRestrictions,
-        productConstraints: coupon.productConstraints,
-        categoryConstraints: coupon.categoryConstraints,
-        brandConstraints: coupon.brandConstraints,
-    };
-}
-
-function serialize(form: FormState): CouponWritePayload {
-    const nullableNumber = (value: string): number | null => {
-        const trimmed = value.trim();
-        if (trimmed === "") return null;
-        const n = Number(trimmed);
-        return Number.isFinite(n) ? n : null;
-    };
-    const nullableDate = (value: string): string | null => {
-        if (value === "") return null;
-        return `${value}T00:00:00.000Z`;
-    };
-    return {
-        code: form.code.trim().toUpperCase(),
-        discount_type: form.discountType,
-        amount_percent: form.discountType === "percent" ? nullableNumber(form.amountPercent) : null,
-        amount_minor:
-            form.discountType === "fixed_cart" || form.discountType === "fixed_product" ? nullableNumber(form.amountMinor) : null,
-        starts_at: nullableDate(form.startsAt),
-        expires_at: nullableDate(form.expiresAt),
-        minimum_amount: nullableNumber(form.minimumAmount),
-        maximum_amount: nullableNumber(form.maximumAmount),
-        individual_use: form.individualUse,
-        exclude_sale_items: form.excludeSaleItems,
-        free_shipping: form.freeShipping,
-        usage_limit_global: nullableNumber(form.usageLimitGlobal),
-        usage_limit_per_user: nullableNumber(form.usageLimitPerUser),
-        limit_usage_to_x_items: nullableNumber(form.limitUsageToXItems),
-        status: form.status,
-        translations: [
-            { locale: "fa", description: form.descriptionFa || null },
-            { locale: "en", description: form.descriptionEn || null },
-        ],
-        email_restrictions: form.emailRestrictions.filter((e) => e.trim().length > 0),
-        product_constraints: [
-            ...form.productConstraints.include.map((id) => ({ product_id: id, mode: "include" as const })),
-            ...form.productConstraints.exclude.map((id) => ({ product_id: id, mode: "exclude" as const })),
-        ],
-        category_constraints: [
-            ...form.categoryConstraints.include.map((id) => ({ category_id: id, mode: "include" as const })),
-            ...form.categoryConstraints.exclude.map((id) => ({ category_id: id, mode: "exclude" as const })),
-        ],
-        brand_constraints: [
-            ...form.brandConstraints.include.map((id) => ({ brand_id: id, mode: "include" as const })),
-            ...form.brandConstraints.exclude.map((id) => ({ brand_id: id, mode: "exclude" as const })),
-        ],
-    };
-}
-
 /**
- * Coupon editor wrapped in `DetailPageShell` so the layout matches the orders detail page —
- * 2-column grid on desktop, sections drag + collapse to taste, header actions instead of a
- * sticky bottom bar. Save is the header's one primary (disabled, so secondary, while the form is
- * pristine) with Cancel beside it once something changed; Delete lives in the overflow menu.
+ * The coupon record page (`docs/detail-pages.md` §4.A), archetype A. It is the reference
+ * implementation of the record kit (`components/record`): one react-hook-form form saved from the
+ * header primary (or ⌘S), «N تغییر ذخیره‌نشده» + «انصراف» in the sticky header, the leave guard, the
+ * live summary lead, the stats strip and the redemptions card.
+ *
+ * This shell only resolves which record to show: the route skeleton while it loads, a not-found or
+ * load-error page, else {@link CouponRecord} keyed by the coupon so a new id re-seeds the form.
  */
 export function CouponEditor({ id }: CouponEditorProps) {
-    const locale = useLocale() as Locale;
     const t = useTranslations("Coupons.editor");
-    const tList = useTranslations("Coupons");
-    const router = useRouter();
-    const searchParams = useSearchParams();
     const isNew = id === null;
-
     const validId = isCouponId(id);
-    const { data: coupon, isPending, error: loadError, refetch, isRefetching } = useCoupon(id);
-    const createMutation = useCreateCoupon();
-    const updateMutation = useUpdateCoupon(id ?? 0);
-    const deleteMutation = useDeleteCoupon();
-    const { data: redemptions } = useCouponRedemptions(id ?? 0, 1, 10);
+    const { data: coupon, isPending, error, refetch, isRefetching } = useCoupon(id);
 
-    const [form, setForm] = useState<FormState>(EMPTY_FORM);
-    const [committed, setCommitted] = useState<FormState>(EMPTY_FORM);
-    const [fieldErrors, setFieldErrors] = useState<CouponFieldErrors>({});
-    const [saveError, setSaveError] = useState<CouponSaveError | null>(null);
-
-    const [duplicateOpen, setDuplicateOpen] = useState(false);
-    const [expiryOpen, setExpiryOpen] = useState(false);
-    const [quickTestOpen, setQuickTestOpen] = useState(false);
-    const [deleteOpen, setDeleteOpen] = useState(false);
-
-    useEffect(() => {
-        if (coupon === undefined || isNew) return;
-        const next = hydrate(coupon);
-        setForm(next);
-        setCommitted(next);
-    }, [coupon, isNew]);
-
-    useEffect(() => {
-        if (coupon === undefined) return;
-        if (searchParams.get("quickTest") === "1") setQuickTestOpen(true);
-        if (searchParams.get("duplicate") === "1") setDuplicateOpen(true);
-        if (searchParams.get("extendExpiry") === "1") setExpiryOpen(true);
-    }, [coupon, searchParams]);
-
-    const codeCheck = useCouponCodeCheck(form.code, isNew || form.code !== committed.code);
-
-    const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(committed), [form, committed]);
-    const dirtyCount = useMemo(() => {
-        let n = 0;
-        for (const key of Object.keys(form) as (keyof FormState)[]) {
-            if (JSON.stringify(form[key]) !== JSON.stringify(committed[key])) n += 1;
-        }
-        return n;
-    }, [form, committed]);
-
-    const update = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
-        setForm((prev) => ({ ...prev, [key]: value }));
-        /** Editing a field the server rejected clears its message — the old error no longer describes the value. */
-        setFieldErrors((prev) => {
-            if (!(key in prev)) return prev;
-            const next = { ...prev };
-            delete next[key as CouponErrorField];
-            return next;
-        });
-    }, []);
-
-    const generateCode = () => {
-        const pool = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-        let out = "";
-        for (let i = 0; i < 8; i += 1) out += pool[Math.floor(Math.random() * pool.length)];
-        update("code", out);
-    };
-
-    const copyCode = async () => {
-        try {
-            await navigator.clipboard.writeText(form.code);
-        } catch {
-            /** Older browsers / non-secure contexts can fall back to a manual copy by selecting the cell. */
-        }
-    };
-
-    /** Toast copy for a failed write: the server's own message when it sent a readable one, else ours. */
-    const failureDescription = (parsed: CouponSaveError): string => {
-        if (parsed.status === undefined) return t("errors.network");
-        if (parsed.status === 404) return t("errors.goneWhileEditing");
-        return parsed.otherMessages[0] ?? Object.values(parsed.fieldErrors)[0] ?? t("errors.generic");
-    };
-
-    const onSave = async () => {
-        const payload = serialize(form);
-        setSaveError(null);
-        setFieldErrors({});
-        try {
-            if (isNew) {
-                const result = await createMutation.mutateAsync(payload);
-                router.push(`/coupons/${result.data.id}`);
-                return;
-            }
-            await updateMutation.mutateAsync(payload);
-            setCommitted(form);
-            toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
-        } catch (error) {
-            const parsed = parseCouponSaveError(error);
-            setFieldErrors(parsed.fieldErrors);
-            setSaveError(parsed);
-            toast.add({
-                title: t("errors.saveFailed"),
-                description: failureDescription(parsed),
-                timeout: 5000,
-                data: { tone: "error" },
-            });
-        }
-    };
-
-    const onCancel = () => {
-        setForm(committed);
-        setFieldErrors({});
-        setSaveError(null);
-    };
-
-    const onDelete = () => setDeleteOpen(true);
-
-    /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
-    const confirmDelete = async () => {
-        if (id === null) return;
-        await runWithToast(
-            () => deleteMutation.mutateAsync(id),
-            { success: tList("feedback.deleted"), error: tList("feedback.deleteFailed") },
-            { rethrow: true },
-        );
-        router.push("/coupons");
-    };
-
-    const onExtendExpiry = async (nextDate: string | null) => {
-        if (id === null) return;
-        await runWithToast(
-            () => updateMutation.mutateAsync({ expires_at: nextDate }),
-            { success: tList("feedback.expiryUpdated"), error: tList("feedback.expiryFailed") },
-            { rethrow: true },
-        );
-        setForm((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
-        setCommitted((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
-        return true;
-    };
+    if (isNew) return <CouponRecord coupon={null} />;
+    if (validId && isPending) return <RecordPageSkeleton archetype="split" stats mainCards={4} asideCards={1} />;
+    if (coupon !== undefined) return <CouponRecord key={coupon.id} coupon={coupon} />;
 
     /**
-     * An existing-coupon URL whose coupon can't be shown — malformed id, 404 (deleted / never
-     * existed / other tenant) or a failed load. Never fall through to the form: it would render
-     * `EMPTY_FORM` as if editable, and Save would PATCH the id with blank data. A failed
-     * background refetch keeps the cached coupon, so it stays on the form rather than flipping here.
+     * An existing-coupon URL whose coupon can't be shown: a malformed id, a 404 (deleted, never
+     * existed, another shop) or a failed load. Never fall through to the form: Save would PATCH the
+     * id with blank data. A failed background refetch keeps the cached coupon, so it stays on the form.
      */
-    if (!isNew && (!validId || (!isPending && coupon === undefined))) {
-        const notFound = !validId || proxyErrorStatus(loadError) === 404;
-        return (
-            <EmptyState
-                icon={notFound ? SearchX : AlertTriangle}
-                title={notFound ? t("notFound.title") : t("loadError.title")}
-                description={notFound ? t("notFound.description") : t("loadError.description")}
-                action={
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                        {!notFound && (
-                            <Button type="button" size="sm" onClick={() => refetch()} isLoading={isRefetching}>
-                                <RefreshCw className="me-2 size-4" aria-hidden="true" />
-                                {t("loadError.retry")}
-                            </Button>
-                        )}
-                        <Button asChild variant="outline" size="sm">
-                            <Link href="/coupons">{t("backToList")}</Link>
-                        </Button>
-                    </div>
-                }
-            />
-        );
-    }
-
-    if (isPending && !isNew) {
-        return (
-            <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
-                    <Skeleton className="h-5 w-32" />
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {["a", "b", "c", "d"].map((k) => (
-                            <div key={k} className="flex flex-col gap-2">
-                                <Skeleton className="h-3.5 w-24" />
-                                <Skeleton className="h-9 w-full" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
-                    <Skeleton className="h-5 w-28" />
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {["e", "f"].map((k) => (
-                            <div key={k} className="flex flex-col gap-2">
-                                <Skeleton className="h-3.5 w-24" />
-                                <Skeleton className="h-9 w-full" />
-                            </div>
-                        ))}
-                    </div>
-                    <Skeleton className="h-20 w-full" />
-                </div>
-            </div>
-        );
-    }
-
-    /** Only claim "available" for a code that was actually checked — never for the coupon's own saved code. */
-    const codeAvailable = (isNew || form.code !== committed.code) && codeCheck.data?.available === true;
-    const codeBlocking =
-        codeCheck.data !== undefined && codeCheck.data.available === false && (isNew || form.code !== committed.code);
-
-    const isTrashed = coupon?.deletedAt !== null && coupon?.deletedAt !== undefined;
-    const saving = isNew ? createMutation.isPending : updateMutation.isPending;
-    /** The API refuses writes to a trashed coupon (404), so Save is off rather than failing on click. */
-    const saveBlocked = codeBlocking || isTrashed;
-
-    const mainSections: SectionSpec[] = [
-        {
-            id: "general",
-            title: t("sections.general"),
-            isCollapsible: true,
-            body: (
-                <GeneralSection
-                    {...{
-                        form,
-                        update,
-                        t,
-                        errors: fieldErrors,
-                        codeAvailable,
-                        codeBlocking,
-                        codeSuggestion: codeCheck.data?.suggestion ?? null,
-                        generateCode,
-                        copyCode,
-                    }}
-                />
-            ),
-        },
-        {
-            id: "discount",
-            title: t("sections.discount"),
-            isCollapsible: true,
-            body: <DiscountSection form={form} update={update} t={t} errors={fieldErrors} tList={(key) => tList(key)} />,
-        },
-        {
-            id: "time",
-            title: t("sections.time"),
-            isCollapsible: true,
-            body: <TimeSection form={form} update={update} t={t} errors={fieldErrors} />,
-        },
-        {
-            id: "cart",
-            title: t("sections.cart"),
-            isCollapsible: true,
-            body: <CartSection form={form} update={update} t={t} errors={fieldErrors} />,
-        },
-        {
-            id: "products",
-            title: t("sections.products"),
-            isCollapsible: true,
-            defaultCollapsed: form.productConstraints.include.length === 0 && form.productConstraints.exclude.length === 0,
-            body: (
-                <IncludeExcludePicker
-                    value={form.productConstraints}
-                    onChange={(next) => update("productConstraints", next)}
-                    labels={{
-                        includeTab: t("pickers.includeTab"),
-                        excludeTab: t("pickers.excludeTab"),
-                        hint: t("pickers.productHint"),
-                    }}
-                    renderPicker={(ids, setIds) => (
-                        <ProductPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addProduct")} />
-                    )}
-                />
-            ),
-        },
-        {
-            id: "categories",
-            title: t("sections.categories"),
-            isCollapsible: true,
-            defaultCollapsed: form.categoryConstraints.include.length === 0 && form.categoryConstraints.exclude.length === 0,
-            body: (
-                <IncludeExcludePicker
-                    value={form.categoryConstraints}
-                    onChange={(next) => update("categoryConstraints", next)}
-                    labels={{
-                        includeTab: t("pickers.includeTab"),
-                        excludeTab: t("pickers.excludeTab"),
-                        hint: t("pickers.categoryHint"),
-                    }}
-                    renderPicker={(ids, setIds) => (
-                        <CategoryPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addCategory")} />
-                    )}
-                />
-            ),
-        },
-        {
-            id: "brands",
-            title: t("sections.brands"),
-            isCollapsible: true,
-            defaultCollapsed: form.brandConstraints.include.length === 0 && form.brandConstraints.exclude.length === 0,
-            body: (
-                <IncludeExcludePicker
-                    value={form.brandConstraints}
-                    onChange={(next) => update("brandConstraints", next)}
-                    labels={{
-                        includeTab: t("pickers.includeTab"),
-                        excludeTab: t("pickers.excludeTab"),
-                        hint: t("pickers.brandHint"),
-                    }}
-                    renderPicker={(ids, setIds) => (
-                        <BrandPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addBrand")} />
-                    )}
-                />
-            ),
-        },
-        {
-            id: "emails",
-            title: t("sections.emails"),
-            isCollapsible: true,
-            defaultCollapsed: form.emailRestrictions.length === 0,
-            body: <EmailsSection form={form} update={update} t={t} errors={fieldErrors} />,
-        },
-        {
-            id: "usageLimits",
-            title: t("sections.usageLimits"),
-            isCollapsible: true,
-            body: <UsageLimitsSection form={form} update={update} t={t} errors={fieldErrors} />,
-        },
-    ];
-
-    /** Save lives in the page header (spec §6.8: one placement); the sidebar keeps read-mostly cards. */
-    const sidebarSections: SectionSpec[] = [];
-
-    if (!isNew && coupon !== undefined) {
-        sidebarSections.push(
-            {
-                id: "liveStats",
-                title: t("sections.liveStats"),
-                isCollapsible: true,
-                body: <LiveStatsSection coupon={coupon} locale={locale} t={t} />,
-            },
-            {
-                id: "redemptions",
-                title: t("sections.redemptions"),
-                isCollapsible: true,
-                body: <RedemptionsSection redemptions={redemptions?.data ?? []} locale={locale} t={t} />,
-            },
-        );
-    }
-
+    const notFound = !validId || proxyErrorStatus(error) === 404;
     return (
-        <>
-            <DetailPageShell
-                title={
-                    /** One inline box: bare rich-text nodes would each become a flex item, splitting the guillemets off the code. */
-                    <span>{isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}</span>
-                }
-                badges={
-                    !isNew && coupon !== undefined ? (
-                        <StatusChip coupon={coupon} t={(key) => tList(`statusBadge.${key}`)} />
-                    ) : undefined
-                }
-                back={{ href: "/coupons", label: t("backToList") }}
-                subtitle={dirty ? t("dirtyBar.dirty", { count: dirtyCount }) : undefined}
-                overflow={
-                    isNew ? undefined : (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={(props) => (
-                                    <IconButton {...props} type="button" size="sm" aria-label={t("moreActions")}>
-                                        <MoreHorizontal aria-hidden="true" />
-                                    </IconButton>
-                                )}
-                            />
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuItem onClick={() => setQuickTestOpen(true)}>
-                                    {t("actions.quickTest")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setDuplicateOpen(true)}>
-                                    {t("actions.duplicate")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setExpiryOpen(true)}>
-                                    {t("actions.extendExpiry")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    onClick={onDelete}
-                                    className="text-danger hover:bg-danger-subtle hover:text-danger"
-                                >
-                                    <Trash2 aria-hidden="true" />
-                                    {t("actions.delete")}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )
-                }
-                headerActions={
-                    <>
-                        <label className="flex h-7 items-center gap-2 px-1 text-muted-foreground text-ui">
-                            <Switch
-                                checked={form.status === "active"}
-                                onCheckedChange={(checked) => update("status", checked ? "active" : "disabled")}
-                                aria-label={t("toggleStatus")}
-                            />
-                            {form.status === "active" ? t("statusActive") : t("statusDisabled")}
-                        </label>
-                        {dirty && (
-                            <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
-                                {t("dirtyBar.cancel")}
-                            </Button>
-                        )}
-                    </>
-                }
-                primaryAction={
-                    /** Disabled while nothing changed, so it reads as secondary until there is something to save (spec §5.1 (9)). */
-                    <Button
-                        variant="primary"
-                        type="button"
-                        size="sm"
-                        onClick={onSave}
-                        disabled={saving || saveBlocked || (!dirty && !isNew)}
-                    >
-                        {isNew ? t("dirtyBar.create") : t("dirtyBar.save")}
-                    </Button>
-                }
-                banner={
-                    isTrashed || saveError !== null ? (
-                        <div className="flex flex-col gap-3">
-                            {isTrashed && (
-                                <Card className="border-danger-border">
-                                    <CardContent className="flex items-center justify-between gap-3 py-4 text-ui">
-                                        <span className="text-danger">{t("trashedBanner")}</span>
-                                        <Badge variant="outline">{tList("statusBadge.trashed")}</Badge>
-                                    </CardContent>
-                                </Card>
-                            )}
-                            {saveError !== null && <SaveErrorBanner error={saveError} t={t} />}
-                        </div>
-                    ) : null
-                }
-                mainSections={mainSections}
-                sidebarSections={sidebarSections}
-                storageKeyPrefix={`admin.coupons.editor.${isNew ? "new" : "edit"}`}
-                labels={{
-                    grabHandle: t("dnd.grabHandle"),
-                    collapse: t("dnd.collapse"),
-                    expand: t("dnd.expand"),
-                }}
-            />
-
-            {!isNew && coupon !== undefined && (
-                <>
-                    <DuplicateCouponDialog
-                        open={duplicateOpen}
-                        onOpenChange={setDuplicateOpen}
-                        sourceCoupon={coupon}
-                        sourcePayload={serialize(committed)}
-                    />
-                    <ExpirySheet
-                        open={expiryOpen}
-                        onOpenChange={setExpiryOpen}
-                        currentExpiresAt={committed.expiresAt}
-                        onApply={onExtendExpiry}
-                    />
-                    <QuickTestSheet open={quickTestOpen} onOpenChange={setQuickTestOpen} couponId={Number(coupon.id)} />
-                    <ConfirmDialog
-                        open={deleteOpen}
-                        onOpenChange={setDeleteOpen}
-                        title={tList("rowActions.deleteConfirm")}
-                        description={<bdi dir="ltr">{coupon.code}</bdi>}
-                        confirmLabel={tList("rowActions.delete")}
-                        cancelLabel={tList("bulk.cancel")}
-                        tone="danger"
-                        onConfirm={confirmDelete}
-                    />
-                </>
-            )}
-        </>
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/coupons", label: t("backToList") }, sticky: false }}
+            main={
+                notFound ? (
+                    <RecordNotFound resource={t("resource")} backHref="/coupons" backLabel={t("backToList")} />
+                ) : (
+                    <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
+                )
+            }
+        />
     );
 }
 
-/** The coupon's state as the shared status pill (spec §6.7), the same tones as the coupons list. */
-function StatusChip({ coupon, t }: { coupon: AdminCoupon; t: (key: string) => string }) {
+/** Eight characters from an alphabet with no look-alikes (no 0/O, 1/I/L). */
+function randomCode(): string {
+    const pool = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 8; i += 1) out += pool[Math.floor(Math.random() * pool.length)];
+    return out;
+}
+
+/** The coupon's state as the shared status pill, the same tones as the coupons list. */
+function StatusChip({ coupon, now, t }: { coupon: AdminCoupon; now: number; t: (key: string) => string }) {
     if (coupon.deletedAt !== null) return <StatusBadge tone="neutral">{t("trashed")}</StatusBadge>;
-    if (coupon.expiresAt !== null && new Date(coupon.expiresAt).getTime() < Date.now()) {
+    if (coupon.expiresAt !== null && new Date(coupon.expiresAt).getTime() < now) {
         return <StatusBadge tone="danger">{t("expired")}</StatusBadge>;
     }
     if (coupon.status === "disabled") return <StatusBadge tone="neutral">{t("disabled")}</StatusBadge>;
-    if (coupon.startsAt !== null && new Date(coupon.startsAt).getTime() > Date.now()) {
+    if (coupon.startsAt !== null && new Date(coupon.startsAt).getTime() > now) {
         return <StatusBadge tone="info">{t("scheduled")}</StatusBadge>;
     }
     return <StatusBadge tone="success">{t("active")}</StatusBadge>;
 }
 
-interface GeneralSectionProps {
-    form: FormState;
-    update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-    t: (key: string, values?: Record<string, string | number>) => string;
-    errors: CouponFieldErrors;
-    codeAvailable: boolean;
-    codeBlocking: boolean;
-    codeSuggestion: string | null;
-    generateCode: () => void;
-    copyCode: () => void;
-}
-
-function GeneralSection({
-    form,
-    update,
-    t,
-    errors,
-    codeAvailable,
-    codeBlocking,
-    codeSuggestion,
-    generateCode,
-    copyCode,
-}: GeneralSectionProps) {
-    return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5 md:col-span-2">
-                <Label htmlFor="code">{t("fields.code")}</Label>
-                <div className="flex items-center gap-2">
-                    <Input
-                        id="code"
-                        aria-invalid={errors.code !== undefined || undefined}
-                        aria-describedby={errors.code !== undefined ? "code-error" : undefined}
-                        value={form.code}
-                        onChange={(e) => update("code", e.target.value.toUpperCase())}
-                        dir="ltr"
-                        className="text-start font-mono"
-                    />
-                    <IconButton type="button" variant="outline" onClick={generateCode} aria-label={t("fields.generate")}>
-                        <RefreshCw className="size-4" aria-hidden="true" />
-                    </IconButton>
-                    <IconButton type="button" variant="outline" onClick={copyCode} aria-label={t("fields.copy")}>
-                        <Copy className="size-4" aria-hidden="true" />
-                    </IconButton>
-                </div>
-                <FieldError id="code-error" message={errors.code} />
-                {form.code.length >= 2 && (
-                    <p
-                        className={
-                            codeBlocking
-                                ? "text-danger text-meta"
-                                : codeAvailable
-                                  ? "text-success text-meta"
-                                  : "text-muted-foreground text-meta"
-                        }
-                    >
-                        {codeBlocking
-                            ? codeSuggestion !== null
-                                ? t("codeTakenWithSuggestion", { suggestion: codeSuggestion })
-                                : t("codeTaken")
-                            : codeAvailable
-                              ? t("codeAvailable")
-                              : ""}
-                    </p>
-                )}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="description-fa">{t("fields.descriptionFa")}</Label>
-                <Textarea
-                    id="description-fa"
-                    aria-invalid={errors.descriptionFa !== undefined || undefined}
-                    aria-describedby={errors.descriptionFa !== undefined ? "description-fa-error" : undefined}
-                    value={form.descriptionFa}
-                    onChange={(e) => update("descriptionFa", e.target.value)}
-                    rows={3}
-                    dir="rtl"
-                />
-                <FieldError id="description-fa-error" message={errors.descriptionFa} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="description-en">{t("fields.descriptionEn")}</Label>
-                <Textarea
-                    id="description-en"
-                    aria-invalid={errors.descriptionEn !== undefined || undefined}
-                    aria-describedby={errors.descriptionEn !== undefined ? "description-en-error" : undefined}
-                    value={form.descriptionEn}
-                    onChange={(e) => update("descriptionEn", e.target.value)}
-                    rows={3}
-                    dir="ltr"
-                />
-                <FieldError id="description-en-error" message={errors.descriptionEn} />
-            </div>
-        </div>
-    );
-}
-
-interface SectionShellProps {
-    form: FormState;
-    update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-    t: (key: string, values?: Record<string, string | number>) => string;
-    /** Server-side validation messages from the last rejected save, keyed by form field. */
-    errors: CouponFieldErrors;
-}
-
-function DiscountSection({ form, update, t, errors, tList }: SectionShellProps & { tList: (key: string) => string }) {
-    return (
-        <div className="flex flex-col gap-4">
-            {/** A pick-one choice is a segmented control (spec §5.1 (7)): the selection never looks like the page action. */}
-            <SegmentedControl
-                size="md"
-                aria-label={t("fields.discountType")}
-                value={form.discountType}
-                onValueChange={(type) => update("discountType", type)}
-                className="w-fit max-w-full overflow-x-auto"
-            >
-                {(["percent", "fixed_cart", "fixed_product", "free_shipping"] as CouponDiscountType[]).map((type) => (
-                    <SegmentedControlItem key={type} value={type}>
-                        {tList(`discountType.${type}`)}
-                    </SegmentedControlItem>
-                ))}
-            </SegmentedControl>
-            <FieldError id="discount-type-error" message={errors.discountType} />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {form.discountType === "percent" && (
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="amount-percent">{t("fields.amountPercent")}</Label>
-                        <Input
-                            id="amount-percent"
-                            aria-invalid={errors.amountPercent !== undefined || undefined}
-                            aria-describedby={errors.amountPercent !== undefined ? "amount-percent-error" : undefined}
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            max="100"
-                            value={form.amountPercent}
-                            onChange={(e) => update("amountPercent", e.target.value)}
-                            dir="ltr"
-                            className="text-start"
-                        />
-                        <FieldError id="amount-percent-error" message={errors.amountPercent} />
-                    </div>
-                )}
-                {(form.discountType === "fixed_cart" || form.discountType === "fixed_product") && (
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="amount-minor">{t("fields.amountMinor")}</Label>
-                        <MoneyInput
-                            id="amount-minor"
-                            aria-invalid={errors.amountMinor !== undefined || undefined}
-                            aria-describedby={errors.amountMinor !== undefined ? "amount-minor-error" : undefined}
-                            valueMinor={minorOrNull(form.amountMinor)}
-                            onChangeMinor={(next) => update("amountMinor", next === null ? "" : String(next))}
-                            nullable
-                        />
-                        <FieldError id="amount-minor-error" message={errors.amountMinor} />
-                    </div>
-                )}
-                {form.discountType === "free_shipping" && (
-                    <p className="text-muted-foreground text-ui md:col-span-2">{t("fields.freeShippingOnly")}</p>
-                )}
-                {/** The free-shipping type already grants it; the extra toggle only makes sense on the other types. */}
-                {form.discountType !== "free_shipping" && (
-                    <div className="flex items-center justify-between gap-3 rounded-md bg-inset px-3 py-2 md:col-span-2">
-                        <div className="flex flex-col">
-                            <span className="font-medium text-ui">{t("fields.freeShipping")}</span>
-                            <span className="text-muted-foreground text-meta">{t("fields.freeShippingHint")}</span>
-                        </div>
-                        <Switch checked={form.freeShipping} onCheckedChange={(checked) => update("freeShipping", checked)} />
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
-
-function TimeSection({ form, update, t, errors }: SectionShellProps) {
-    const setExpiryRelative = (days: number) => {
-        const next = new Date();
-        next.setDate(next.getDate() + days);
-        update("expiresAt", next.toISOString().slice(0, 10));
+/** Locale-bound formatters for `couponSummary`. */
+function useSummaryFormat(t: EditorT, locale: Locale): CouponSummaryFormat {
+    return {
+        t: (key, values) => t(`summary.${key}` as never, values as never),
+        number: (value) => formatNumber(value, locale),
+        money: (minor) => formatMoney(minor, locale),
+        day: (day) => formatDate(couponDateToIso(day, "start") ?? day, locale),
     };
+}
+
+/** Whether the code check blocks the save, and the hint under the code field. */
+function useCodeCheck(code: string, savedCode: string, isNew: boolean, t: EditorT) {
+    const changed = isNew || code.trim().toUpperCase() !== savedCode.trim().toUpperCase();
+    const check = useCouponCodeCheck(code, changed);
+    if (!changed || code.trim().length < 2) return { blocking: false, hint: undefined, tone: "muted" as const };
+    if (check.isFetching && check.data === undefined) return { blocking: false, hint: t("codeChecking"), tone: "muted" as const };
+    if (check.data?.available === false) {
+        const suggestion = check.data.suggestion;
+        return {
+            blocking: true,
+            hint: suggestion === null ? t("codeTaken") : t("codeTakenWithSuggestion", { suggestion }),
+            tone: "danger" as const,
+        };
+    }
+    if (check.data?.available === true) return { blocking: false, hint: t("codeAvailable"), tone: "success" as const };
+    return { blocking: false, hint: undefined, tone: "muted" as const };
+}
+
+/** The toast line for a failed save: the API's own reason when it gave one, else ours. */
+function failureDescription(parsed: CouponSaveError, t: EditorT): string {
+    if (parsed.status === undefined) return t("errors.network");
+    if (parsed.status === 404) return t("errors.goneWhileEditing");
+    return parsed.otherMessages[0] ?? Object.values(parsed.fieldErrors)[0] ?? t("errors.generic");
+}
+
+function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
+    const t = useTranslations("Coupons.editor");
+    const tList = useTranslations("Coupons");
+    const locale = useLocale() as Locale;
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const copy = useCopyToClipboard();
+    const isNew = coupon === null;
+    const couponId = coupon?.id ?? 0;
+
+    const createMutation = useCreateCoupon();
+    const updateMutation = useUpdateCoupon(couponId);
+    const deleteMutation = useDeleteCoupon();
+    /** «Now» for the status pill, fixed per mount so a render never flips it mid-way. */
+    const [now] = useState(Date.now);
+
+    /**
+     * The server's copy as form values: the PATCH diff's baseline. A save invalidates the coupon
+     * query, so the baseline follows the server once the refetch lands.
+     */
+    const saved = useMemo(() => (coupon === null ? EMPTY_COUPON_FORM : couponToForm(coupon)), [coupon]);
+    const form = useForm<CouponForm>({ defaultValues: saved, mode: "onSubmit" });
+    const code = useWatch({ control: form.control, name: "code" });
+    const codeCheck = useCodeCheck(code, saved.code, isNew, t);
+    const isTrashed = coupon?.deletedAt !== null && coupon?.deletedAt !== undefined;
+
+    /** A refetch (after a save, another tab, the expiry sheet) re-seeds the form while it is pristine. */
+    useEffect(() => {
+        if (!form.formState.isDirty) form.reset(saved);
+    }, [saved, form]);
+
+    const record = useRecordForm({
+        form,
+        fieldOrder: COUPON_FIELD_ORDER,
+        disabledReason: codeCheck.blocking ? codeCheck.hint : undefined,
+        canSave: !isTrashed,
+        onSubmit: async (values, { leave, applyServerErrors }) => {
+            try {
+                if (coupon === null) {
+                    const created = await createMutation.mutateAsync(couponCreatePayload(values));
+                    form.reset(values);
+                    toast.add({ title: t("created"), timeout: 2500, data: { tone: "success" } });
+                    await leave(() => router.replace(`/coupons/${created.data.id}`));
+                    return;
+                }
+                const body = couponPatchPayload(values, saved, coupon);
+                if (Object.keys(body).length > 0) await updateMutation.mutateAsync(body);
+                form.reset(values);
+                toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
+            } catch (error) {
+                const parsed = parseCouponSaveError(error);
+                applyServerErrors(parsed.fieldErrors);
+                toast.add({
+                    title: t("errors.saveFailed"),
+                    description: failureDescription(parsed, t),
+                    timeout: 6000,
+                    data: { tone: "error" },
+                });
+            }
+        },
+    });
+
+    /** The list's row menu deep-links into these (`?quickTest=1`, `?duplicate=1`, `?extendExpiry=1`). */
+    const [duplicateOpen, setDuplicateOpen] = useState(() => coupon !== null && searchParams.get("duplicate") === "1");
+    const [expiryOpen, setExpiryOpen] = useState(() => coupon !== null && searchParams.get("extendExpiry") === "1");
+    const [quickTestOpen, setQuickTestOpen] = useState(() => coupon !== null && searchParams.get("quickTest") === "1");
+    const [deleting, setDeleting] = useState<AdminCoupon | null>(null);
+
+    const summaryFormat = useSummaryFormat(t, locale);
+
+    const onExtendExpiry = async (next: string | null) => {
+        if (coupon === null) return false;
+        const day = next === null ? "" : next.slice(0, 10);
+        await runWithToast(
+            () => updateMutation.mutateAsync({ expires_at: couponDateToIso(day, "end") }),
+            { success: tList("feedback.expiryUpdated"), error: tList("feedback.expiryFailed") },
+            { rethrow: true },
+        );
+        form.resetField("expiresAt", { defaultValue: day });
+        return true;
+    };
+
+    const overflow: RecordMenuItem[] =
+        coupon === null
+            ? []
+            : [
+                  {
+                      id: "duplicate",
+                      label: t("actions.duplicate"),
+                      icon: <CopyPlus aria-hidden="true" />,
+                      onSelect: () => setDuplicateOpen(true),
+                  },
+                  {
+                      id: "test",
+                      label: t("actions.quickTest"),
+                      icon: <FlaskConical aria-hidden="true" />,
+                      onSelect: () => setQuickTestOpen(true),
+                  },
+                  { id: "expiry", label: t("actions.extendExpiry"), onSelect: () => setExpiryOpen(true), disabled: isTrashed },
+                  {
+                      id: "copy",
+                      label: t("actions.copyCode"),
+                      icon: <Copy aria-hidden="true" />,
+                      onSelect: () => copy(coupon.code),
+                  },
+                  {
+                      id: "delete",
+                      label: t("actions.delete"),
+                      icon: <Trash2 aria-hidden="true" />,
+                      tone: "danger",
+                      separatorBefore: true,
+                      disabled: isTrashed,
+                      onSelect: () => setDeleting(coupon),
+                  },
+              ];
+
+    const meta =
+        coupon === null
+            ? undefined
+            : [
+                  couponDiscountLabel(couponToForm(coupon), summaryFormat),
+                  t("meta.uses", { count: coupon.usageCount }),
+                  coupon.createdAt === null ? null : t("meta.created", { date: formatDate(coupon.createdAt, locale) }),
+              ]
+                  .filter((part) => part !== null)
+                  .join(" · ");
+
     return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-                <IsoDateField
-                    label={t("fields.startsAt")}
-                    value={form.startsAt}
-                    onChange={(next) => update("startsAt", next)}
-                    aria-invalid={errors.startsAt !== undefined || undefined}
-                    aria-describedby={errors.startsAt !== undefined ? "starts-at-error" : undefined}
+        <RecordPage
+            archetype="split"
+            form={record}
+            header={{
+                title:
+                    coupon === null ? (
+                        t("titleNew")
+                    ) : (
+                        <bdi dir="ltr" className="font-medium font-mono">
+                            {coupon.code}
+                        </bdi>
+                    ),
+                back: { href: "/coupons", label: t("backToList") },
+                badges:
+                    coupon === null ? undefined : (
+                        <>
+                            <StatusChip coupon={coupon} now={now} t={(key) => tList(`statusBadge.${key}`)} />
+                            {isRunningLow(coupon.usageCount, coupon.usageLimitGlobal) && (
+                                <StatusBadge tone="warning" dot={false}>
+                                    {t("attention.runningLow")}
+                                </StatusBadge>
+                            )}
+                        </>
+                    ),
+                subtitle: meta,
+                overflow: overflow.length > 0 ? <RecordOverflowMenu items={overflow} /> : undefined,
+                primaryAction: <RecordSaveButton label={coupon === null ? t("create") : t("save")} />,
+            }}
+            banner={isTrashed ? <RecordBanner tone="danger">{t("trashedBanner")}</RecordBanner> : undefined}
+            lead={
+                <fieldset disabled={isTrashed} className="contents">
+                    <SummaryCard form={form} coupon={coupon} codeCheck={codeCheck} summaryFormat={summaryFormat} />
+                </fieldset>
+            }
+            main={
+                <fieldset disabled={isTrashed} className="contents">
+                    {coupon !== null && <CouponStats coupon={coupon} />}
+                    <DiscountCard form={form} />
+                    <ConditionsCard form={form} />
+                    <LimitsCard form={form} />
+                    <ScheduleCard form={form} />
+                    <NoteCard form={form} />
+                    {coupon !== null && <RedemptionsCard coupon={coupon} />}
+                </fieldset>
+            }
+        >
+            {coupon !== null && (
+                <>
+                    <DuplicateCouponDialog
+                        open={duplicateOpen}
+                        onOpenChange={setDuplicateOpen}
+                        sourceCoupon={coupon}
+                        sourcePayload={couponCreatePayload(saved)}
+                    />
+                    <ExpirySheet
+                        open={expiryOpen}
+                        onOpenChange={setExpiryOpen}
+                        currentExpiresAt={saved.expiresAt}
+                        onApply={onExtendExpiry}
+                    />
+                    <QuickTestSheet open={quickTestOpen} onOpenChange={setQuickTestOpen} couponId={Number(coupon.id)} />
+                </>
+            )}
+            <OverlayTarget target={deleting} identity={(row) => row.id}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDeleting(null);
+                        }}
+                        title={tList("rowActions.deleteConfirm")}
+                        description={<bdi dir="ltr">{row.code}</bdi>}
+                        confirmLabel={tList("rowActions.delete")}
+                        cancelLabel={tList("bulk.cancel")}
+                        tone="danger"
+                        onConfirm={async () => {
+                            await runWithToast(
+                                () => deleteMutation.mutateAsync(row.id),
+                                { success: tList("feedback.deleted"), error: t("errors.deleteFailed") },
+                                { rethrow: true },
+                            );
+                            await record.guard.leave(() => router.push("/coupons"));
+                        }}
+                    />
+                )}
+            </OverlayTarget>
+        </RecordPage>
+    );
+}
+
+interface CardProps {
+    form: UseFormReturn<CouponForm>;
+}
+
+/** The first server or validation message for a field. */
+function errorOf(form: UseFormReturn<CouponForm>, name: FieldPath<CouponForm>): string | undefined {
+    const error = form.getFieldState(name, form.formState).error;
+    return typeof error?.message === "string" && error.message !== "" ? error.message : undefined;
+}
+
+/** Inputs bound through `Controller` share these: id, invalid state and the description link. */
+function controlA11y(id: string, error: string | undefined, hint?: ReactNode) {
+    return {
+        id,
+        "aria-invalid": error !== undefined || undefined,
+        "aria-describedby": fieldDescribedBy(id, { error, hint }),
+    };
+}
+
+function SummaryCard({
+    form,
+    coupon,
+    codeCheck,
+    summaryFormat,
+}: CardProps & {
+    coupon: AdminCoupon | null;
+    codeCheck: { blocking: boolean; hint: string | undefined; tone: "muted" | "danger" | "success" };
+    summaryFormat: CouponSummaryFormat;
+}) {
+    const t = useTranslations("Coupons.editor");
+    const locale = useLocale() as Locale;
+    const [now] = useState(Date.now);
+    const values = useWatch({ control: form.control });
+    const codeError = errorOf(form, "code") ?? (codeCheck.blocking ? codeCheck.hint : undefined);
+    const hint = codeCheck.blocking ? undefined : codeCheck.hint;
+    const sentence = couponSummary({ ...EMPTY_COUPON_FORM, ...values } as CouponForm, summaryFormat);
+
+    return (
+        <RecordCard title={t("cards.summary")}>
+            <Field
+                label={t("fields.code")}
+                htmlFor="coupon-code"
+                name="code"
+                required
+                error={codeError}
+                hint={
+                    hint === undefined ? undefined : (
+                        <span className={codeCheck.tone === "success" ? "text-success" : undefined}>{hint}</span>
+                    )
+                }
+            >
+                <div className="flex items-center gap-1">
+                    <Controller
+                        control={form.control}
+                        name="code"
+                        rules={{ validate: (value) => (value.trim() === "" ? t("codeRequired") : true) }}
+                        render={({ field }) => (
+                            <Input
+                                {...controlA11y("coupon-code", codeError, hint)}
+                                // oxlint-disable-next-line jsx-a11y/no-autofocus -- a new coupon's code is the one field nothing can default, so /coupons/new starts there
+                                autoFocus={coupon === null}
+                                name={field.name}
+                                ref={field.ref}
+                                value={field.value}
+                                onBlur={field.onBlur}
+                                onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+                                dir="ltr"
+                                autoComplete="off"
+                                spellCheck={false}
+                                className="min-w-0 flex-1 text-start font-mono"
+                            />
+                        )}
+                    />
+                    {coupon === null ? (
+                        <IconButton
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={t("fields.generate")}
+                            onClick={() => form.setValue("code", randomCode(), { shouldDirty: true })}
+                        >
+                            <RefreshCw aria-hidden="true" />
+                        </IconButton>
+                    ) : (
+                        <CopyButton value={coupon.code} label={t("actions.copyCode")} className="size-7" />
+                    )}
+                </div>
+            </Field>
+            <p aria-live="polite" className="rounded-md bg-inset px-3 py-2.5 text-body text-foreground">
+                {sentence}
+            </p>
+            <Field label={t("lead.status")} htmlFor="coupon-status" name="status">
+                <Controller
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                        <Select value={field.value} onValueChange={(next) => field.onChange(next as CouponForm["status"])}>
+                            <SelectTrigger id="coupon-status">
+                                <SelectValue>
+                                    {(value) => (value === "active" ? t("lead.statusActive") : t("lead.statusDisabled"))}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="active">{t("lead.statusActive")}</SelectItem>
+                                <SelectItem value="disabled">{t("lead.statusDisabled")}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    )}
                 />
-                <FieldError id="starts-at-error" message={errors.startsAt} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-                <IsoDateField
-                    label={t("fields.expiresAt")}
-                    value={form.expiresAt}
-                    onChange={(next) => update("expiresAt", next)}
-                    aria-invalid={errors.expiresAt !== undefined || undefined}
-                    aria-describedby={errors.expiresAt !== undefined ? "expires-at-error" : undefined}
+            </Field>
+            {coupon !== null && (
+                <KeyValueList>
+                    <KeyValue
+                        label={t("lead.timeLeft")}
+                        value={timeLeft(coupon, now, locale, t)}
+                        title={coupon.expiresAt === null ? undefined : formatDate(coupon.expiresAt, locale)}
+                    />
+                    <KeyValue
+                        label={t("lead.usage")}
+                        value={
+                            <span className="tabular-nums">
+                                {coupon.usageLimitGlobal === null
+                                    ? t("lead.usageUnlimited", { used: formatNumber(coupon.usageCount, locale) })
+                                    : t("lead.usageOf", {
+                                          used: formatNumber(coupon.usageCount, locale),
+                                          limit: formatNumber(coupon.usageLimitGlobal, locale),
+                                      })}
+                            </span>
+                        }
+                    />
+                    {coupon.createdAt !== null && (
+                        <KeyValue label={t("lead.created")} value={formatDate(coupon.createdAt, locale)} />
+                    )}
+                </KeyValueList>
+            )}
+        </RecordCard>
+    );
+}
+
+/** «۳ روز دیگر», «به پایان رسیده», «بدون تاریخ پایان», or «شروع ۲ روز دیگر» for a scheduled coupon. */
+function timeLeft(coupon: AdminCoupon, now: number, locale: Locale, t: EditorT): string {
+    if (coupon.startsAt !== null && new Date(coupon.startsAt).getTime() > now) {
+        return t("lead.startsIn", { when: formatRelativeTime(coupon.startsAt, locale) });
+    }
+    if (coupon.expiresAt === null) return t("lead.noEnd");
+    if (new Date(coupon.expiresAt).getTime() < now) return t("lead.ended");
+    return formatRelativeTime(coupon.expiresAt, locale);
+}
+
+function CouponStats({ coupon }: { coupon: AdminCoupon }) {
+    const t = useTranslations("Coupons.editor.stats");
+    const locale = useLocale() as Locale;
+    const last = coupon.lastRedeemedAt;
+    return (
+        <RecordStats
+            items={[
+                {
+                    label: t("uses"),
+                    value: formatNumber(coupon.usageCount, locale),
+                    context: t("usesContext", { count: formatNumber(coupon.recentRedemptions7d, locale) }),
+                },
+                {
+                    label: t("discountGiven"),
+                    value: formatMoney(coupon.discountTotalMinor ?? 0, locale),
+                    context: t("discountContext"),
+                },
+                {
+                    label: t("revenue"),
+                    value: formatMoney(coupon.revenueMinor ?? 0, locale),
+                    context: t("revenueContext"),
+                },
+                {
+                    label: t("lastUsed"),
+                    value: last === null ? t("neverUsed") : formatRelativeTime(last, locale),
+                    context: last === null ? t("neverUsedContext") : formatDate(last, locale),
+                },
+            ]}
+        />
+    );
+}
+
+type DiscountKind = "percent" | "fixed" | "free_shipping";
+
+function kindOf(type: CouponDiscountType): DiscountKind {
+    if (type === "fixed_cart" || type === "fixed_product") return "fixed";
+    return type;
+}
+
+function DiscountCard({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
+    const type = useWatch({ control: form.control, name: "discountType" });
+    const kind = kindOf(type);
+    const percentError = errorOf(form, "amountPercent");
+    const amountError = errorOf(form, "amountMinor");
+
+    return (
+        <RecordCard title={t("cards.discount")}>
+            <Controller
+                control={form.control}
+                name="discountType"
+                render={({ field }) => (
+                    <SegmentedControl
+                        size="md"
+                        aria-label={t("fields.discountType")}
+                        value={kindOf(field.value)}
+                        onValueChange={(next: DiscountKind) => {
+                            if (next === kind) return;
+                            field.onChange(next === "fixed" ? "fixed_cart" : next);
+                        }}
+                        className="grid w-full grid-cols-3 [&>[data-slot=segmented-control-item]]:justify-center"
+                    >
+                        <SegmentedControlItem value="percent">{t("fields.typePercent")}</SegmentedControlItem>
+                        <SegmentedControlItem value="fixed">{t("fields.typeFixed")}</SegmentedControlItem>
+                        <SegmentedControlItem value="free_shipping">{t("fields.typeFreeShipping")}</SegmentedControlItem>
+                    </SegmentedControl>
+                )}
+            />
+            {kind === "percent" && (
+                <FieldGrid>
+                    <Field
+                        label={t("fields.amountPercent")}
+                        htmlFor="coupon-percent"
+                        name="amountPercent"
+                        required
+                        error={percentError}
+                    >
+                        <Controller
+                            control={form.control}
+                            name="amountPercent"
+                            rules={{
+                                validate: (value) => {
+                                    const n = Number(value);
+                                    if (value.trim() === "" || !Number.isFinite(n) || n <= 0 || n > 100)
+                                        return t("fields.amountPercent");
+                                    return true;
+                                },
+                            }}
+                            render={({ field }) => (
+                                <NumberField
+                                    {...controlA11y("coupon-percent", percentError)}
+                                    value={field.value === "" ? null : Number(field.value)}
+                                    onValueChange={(next) => field.onChange(next === null ? "" : String(next))}
+                                    nullable
+                                    min={0}
+                                    max={100}
+                                    step={0.5}
+                                    suffix="٪"
+                                />
+                            )}
+                        />
+                    </Field>
+                </FieldGrid>
+            )}
+            {kind === "fixed" && (
+                <FieldGrid>
+                    <Field
+                        label={t("fields.amountMinor")}
+                        htmlFor="coupon-amount"
+                        name="amountMinor"
+                        required
+                        error={amountError}
+                    >
+                        <Controller
+                            control={form.control}
+                            name="amountMinor"
+                            rules={{
+                                validate: (value) => (value.trim() === "" || Number(value) <= 0 ? t("fields.amountMinor") : true),
+                            }}
+                            render={({ field }) => (
+                                <MoneyInput
+                                    {...controlA11y("coupon-amount", amountError)}
+                                    valueMinor={field.value === "" ? null : Number(field.value)}
+                                    onChangeMinor={(next) => field.onChange(next === null ? "" : String(next))}
+                                    nullable
+                                />
+                            )}
+                        />
+                    </Field>
+                    <Field label={t("fields.appliesTo")} htmlFor="coupon-applies" name="discountType">
+                        <Controller
+                            control={form.control}
+                            name="discountType"
+                            render={({ field }) => (
+                                <Select value={field.value} onValueChange={(next) => field.onChange(next as CouponDiscountType)}>
+                                    <SelectTrigger id="coupon-applies">
+                                        <SelectValue>
+                                            {(value) =>
+                                                value === "fixed_product" ? t("fields.appliesProduct") : t("fields.appliesCart")
+                                            }
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="fixed_cart">{t("fields.appliesCart")}</SelectItem>
+                                        <SelectItem value="fixed_product">{t("fields.appliesProduct")}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                    </Field>
+                </FieldGrid>
+            )}
+            {kind === "free_shipping" ? (
+                <p className="text-muted-foreground text-ui">{t("fields.freeShippingOnly")}</p>
+            ) : (
+                <SwitchRow
+                    form={form}
+                    name="freeShipping"
+                    id="coupon-free-shipping"
+                    label={t("fields.freeShipping")}
+                    hint={t("fields.freeShippingHint")}
                 />
-                <FieldError id="expires-at-error" message={errors.expiresAt} />
-            </div>
-            <div className="flex flex-wrap gap-1.5 md:col-span-2">
-                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(1)}>
-                    {t("fields.preset24h")}
-                </Button>
-                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(7)}>
-                    {t("fields.preset7d")}
-                </Button>
-                <Button type="button" variant="outline" size="xs" onClick={() => setExpiryRelative(30)}>
-                    {t("fields.preset30d")}
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => {
-                        const end = new Date();
-                        end.setMonth(end.getMonth() + 1, 0);
-                        update("expiresAt", end.toISOString().slice(0, 10));
-                    }}
-                >
-                    {t("fields.presetEndOfMonth")}
-                </Button>
-            </div>
+            )}
+        </RecordCard>
+    );
+}
+
+/** A boolean form field as a `SettingRow` (the switch beside its label). */
+function SwitchRow({
+    form,
+    name,
+    id,
+    label,
+    hint,
+}: CardProps & { name: "freeShipping" | "excludeSaleItems" | "individualUse"; id: string; label: string; hint: string }) {
+    return (
+        <Controller
+            control={form.control}
+            name={name}
+            render={({ field }) => (
+                <SettingRow
+                    htmlFor={id}
+                    label={label}
+                    hint={hint}
+                    control={
+                        <Switch id={id} checked={field.value} onCheckedChange={field.onChange} aria-describedby={`${id}-hint`} />
+                    }
+                />
+            )}
+        />
+    );
+}
+
+/** A nullable whole-number field («نامحدود» when empty) bound to a string form value. */
+function CountField({
+    form,
+    name,
+    id,
+    label,
+    placeholder,
+    hint,
+}: CardProps & {
+    name: "usageLimitGlobal" | "usageLimitPerUser" | "limitUsageToXItems";
+    id: string;
+    label: string;
+    placeholder: string;
+    hint?: string;
+}) {
+    const error = errorOf(form, name);
+    return (
+        <Field label={label} htmlFor={id} name={name} error={error} hint={hint}>
+            <Controller
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                    <NumberField
+                        {...controlA11y(id, error, hint)}
+                        value={field.value === "" ? null : Number(field.value)}
+                        onValueChange={(next) => field.onChange(next === null ? "" : String(Math.max(0, Math.trunc(next))))}
+                        nullable
+                        min={0}
+                        step={1}
+                        placeholder={placeholder}
+                    />
+                )}
+            />
+        </Field>
+    );
+}
+
+/** A nullable money field bound to a BASE-minor string form value. */
+function AmountField({
+    form,
+    name,
+    id,
+    label,
+}: CardProps & { name: "minimumAmount" | "maximumAmount"; id: string; label: string }) {
+    const t = useTranslations("Coupons.editor.fields");
+    const error = errorOf(form, name);
+    return (
+        <Field label={label} htmlFor={id} name={name} error={error}>
+            <Controller
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                    <MoneyInput
+                        {...controlA11y(id, error)}
+                        valueMinor={field.value === "" ? null : Number(field.value)}
+                        onChangeMinor={(next) => field.onChange(next === null ? "" : String(next))}
+                        nullable
+                        placeholder={t("noLimit")}
+                    />
+                )}
+            />
+        </Field>
+    );
+}
+
+/** «همه», «۳ مورد», «همه به‌جز ۲ مورد» or «۳ مورد · ۱ مستثنی» for an include / exclude set. */
+function scopeSummary(value: IncludeExcludeValue, t: EditorT): string {
+    const include = value.include.length;
+    const exclude = value.exclude.length;
+    if (include === 0 && exclude === 0) return t("fields.scopeAll");
+    if (include === 0) return t("fields.scopeExcludeOnly", { count: exclude });
+    if (exclude === 0) return t("fields.scopeInclude", { count: include });
+    return t("fields.scopeIncludeExclude", { include, exclude });
+}
+
+function ScopeDisclosure({
+    form,
+    name,
+    label,
+    hint,
+    renderPicker,
+}: CardProps & {
+    name: "productConstraints" | "categoryConstraints" | "brandConstraints";
+    label: string;
+    hint: string;
+    renderPicker: (ids: number[], setIds: (next: number[]) => void) => ReactNode;
+}) {
+    const t = useTranslations("Coupons.editor");
+    const value = useWatch({ control: form.control, name });
+    return (
+        <div data-field={name}>
+            <Disclosure label={label} summary={scopeSummary(value, t)}>
+                <Controller
+                    control={form.control}
+                    name={name}
+                    render={({ field }) => (
+                        <IncludeExcludePicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            labels={{ includeTab: t("pickers.includeTab"), excludeTab: t("pickers.excludeTab"), hint }}
+                            renderPicker={(ids, setIds) => renderPicker(ids, setIds)}
+                        />
+                    )}
+                />
+            </Disclosure>
         </div>
     );
 }
 
-/** Form money fields hold BASE-minor amounts as strings; `""` is "no value". */
-function minorOrNull(value: string): number | null {
-    if (value.trim() === "") return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-}
-
-function CartSection({ form, update, t, errors }: SectionShellProps) {
-    return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="min-amount">{t("fields.minimumAmount")}</Label>
-                <MoneyInput
-                    id="min-amount"
-                    aria-invalid={errors.minimumAmount !== undefined || undefined}
-                    aria-describedby={errors.minimumAmount !== undefined ? "min-amount-error" : undefined}
-                    valueMinor={minorOrNull(form.minimumAmount)}
-                    onChangeMinor={(next) => update("minimumAmount", next === null ? "" : String(next))}
-                    nullable
-                />
-                <FieldError id="min-amount-error" message={errors.minimumAmount} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="max-amount">{t("fields.maximumAmount")}</Label>
-                <MoneyInput
-                    id="max-amount"
-                    aria-invalid={errors.maximumAmount !== undefined || undefined}
-                    aria-describedby={errors.maximumAmount !== undefined ? "max-amount-error" : undefined}
-                    valueMinor={minorOrNull(form.maximumAmount)}
-                    onChangeMinor={(next) => update("maximumAmount", next === null ? "" : String(next))}
-                    nullable
-                />
-                <FieldError id="max-amount-error" message={errors.maximumAmount} />
-            </div>
-            <div className="flex flex-col gap-1.5 md:col-span-2">
-                <Label htmlFor="limit-x">{t("fields.limitUsageToXItems")}</Label>
-                <Input
-                    id="limit-x"
-                    aria-invalid={errors.limitUsageToXItems !== undefined || undefined}
-                    aria-describedby={errors.limitUsageToXItems !== undefined ? "limit-x-error" : undefined}
-                    type="number"
-                    min="0"
-                    value={form.limitUsageToXItems}
-                    onChange={(e) => update("limitUsageToXItems", e.target.value)}
-                    placeholder={t("fields.allItems")}
-                />
-                <FieldError id="limit-x-error" message={errors.limitUsageToXItems} />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2 md:col-span-2">
-                <div className="flex flex-col">
-                    <span className="font-medium text-ui">{t("fields.individualUse")}</span>
-                    <span className="text-muted-foreground text-meta">{t("fields.individualUseHint")}</span>
-                </div>
-                <Switch checked={form.individualUse} onCheckedChange={(checked) => update("individualUse", checked)} />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2 md:col-span-2">
-                <div className="flex flex-col">
-                    <span className="font-medium text-ui">{t("fields.excludeSaleItems")}</span>
-                    <span className="text-muted-foreground text-meta">{t("fields.excludeSaleItemsHint")}</span>
-                </div>
-                <Switch checked={form.excludeSaleItems} onCheckedChange={(checked) => update("excludeSaleItems", checked)} />
-            </div>
-        </div>
-    );
-}
-
-function EmailsSection({ form, update, t, errors }: SectionShellProps) {
+function EmailsDisclosure({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
+    const emails = useWatch({ control: form.control, name: "emailRestrictions" });
     const [draft, setDraft] = useState("");
-    const addOne = () => {
-        const trimmed = draft.trim();
-        if (trimmed.length === 0 || form.emailRestrictions.includes(trimmed)) return;
-        update("emailRestrictions", [...form.emailRestrictions, trimmed]);
+    const error = errorOf(form, "emailRestrictions");
+    const add = () => {
+        const next = draft.trim();
+        if (next === "" || emails.includes(next)) return;
+        form.setValue("emailRestrictions", [...emails, next], { shouldDirty: true });
         setDraft("");
     };
     return (
-        <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-ui">{t("fields.emailsHint")}</p>
-            <div className="flex flex-wrap gap-1.5">
-                {form.emailRestrictions.map((email) => (
-                    <Badge key={email} variant="secondary" className="gap-1">
-                        <span dir="ltr">{email}</span>
-                        <button
-                            type="button"
-                            aria-label={t("fields.emailsRemove")}
-                            onClick={() =>
-                                update(
-                                    "emailRestrictions",
-                                    form.emailRestrictions.filter((e) => e !== email),
-                                )
+        <div data-field="emailRestrictions">
+            <Disclosure
+                label={t("fields.emails")}
+                summary={emails.length === 0 ? t("fields.emailsAny") : t("fields.emailsCount", { count: emails.length })}
+            >
+                <p className="text-meta text-muted-foreground">
+                    {t.rich("fields.emailsHint", { bdi: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
+                </p>
+                {emails.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5">
+                        {emails.map((email) => (
+                            <li
+                                key={email}
+                                className="inline-flex h-6 items-center gap-1 rounded-md bg-muted ps-2 pe-0.5 text-meta"
+                            >
+                                <bdi dir="ltr" className="text-foreground">
+                                    {email}
+                                </bdi>
+                                <button
+                                    type="button"
+                                    aria-label={t("fields.emailsRemove", { email })}
+                                    onClick={() =>
+                                        form.setValue(
+                                            "emailRestrictions",
+                                            emails.filter((existing) => existing !== email),
+                                            { shouldDirty: true },
+                                        )
+                                    }
+                                    className="grid size-5 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                    <X className="size-3" aria-hidden="true" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <div className="flex max-w-md items-center gap-2">
+                    <label htmlFor="coupon-email-draft" className="sr-only">
+                        {t("fields.emailsInput")}
+                    </label>
+                    <Input
+                        id="coupon-email-draft"
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                add();
                             }
-                            className="ms-1 text-muted-foreground hover:text-foreground"
-                        >
-                            ×
-                        </button>
-                    </Badge>
-                ))}
-            </div>
-            <div className="flex items-center gap-2">
-                <Input
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                            e.preventDefault();
-                            addOne();
-                        }
-                    }}
-                    placeholder="user@example.com"
-                    dir="ltr"
-                    aria-label={t("fields.emailsAdd")}
-                    aria-invalid={errors.emailRestrictions !== undefined || undefined}
-                    aria-describedby={errors.emailRestrictions !== undefined ? "emails-error" : undefined}
-                />
-                <Button type="button" variant="outline" onClick={addOne} disabled={draft.trim().length === 0}>
-                    {t("fields.emailsAdd")}
-                </Button>
-            </div>
-            <FieldError id="emails-error" message={errors.emailRestrictions} />
+                        }}
+                        placeholder="name@example.com"
+                        dir="ltr"
+                        type="email"
+                        aria-invalid={error !== undefined || undefined}
+                    />
+                    <Button type="button" onClick={add} disabled={draft.trim() === ""}>
+                        {t("fields.emailsAdd")}
+                    </Button>
+                </div>
+                {error !== undefined && <p className="text-danger text-meta">{error}</p>}
+            </Disclosure>
         </div>
     );
 }
 
-function UsageLimitsSection({ form, update, t, errors }: SectionShellProps) {
+function ConditionsCard({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
     return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="usage-global">{t("fields.usageLimitGlobal")}</Label>
-                <Input
-                    id="usage-global"
-                    aria-invalid={errors.usageLimitGlobal !== undefined || undefined}
-                    aria-describedby={errors.usageLimitGlobal !== undefined ? "usage-global-error" : undefined}
-                    type="number"
-                    min="0"
-                    value={form.usageLimitGlobal}
-                    onChange={(e) => update("usageLimitGlobal", e.target.value)}
-                    placeholder={t("fields.unlimited")}
+        <RecordCard title={t("cards.conditions")}>
+            <FieldGrid>
+                <AmountField form={form} name="minimumAmount" id="coupon-min" label={t("fields.minimumAmount")} />
+                <AmountField form={form} name="maximumAmount" id="coupon-max" label={t("fields.maximumAmount")} />
+                <CountField
+                    form={form}
+                    name="limitUsageToXItems"
+                    id="coupon-x-items"
+                    label={t("fields.limitUsageToXItems")}
+                    placeholder={t("fields.allItems")}
+                    hint={t("fields.limitUsageToXItemsHint")}
                 />
-                <FieldError id="usage-global-error" message={errors.usageLimitGlobal} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="usage-per-user">{t("fields.usageLimitPerUser")}</Label>
-                <Input
-                    id="usage-per-user"
-                    aria-invalid={errors.usageLimitPerUser !== undefined || undefined}
-                    aria-describedby={errors.usageLimitPerUser !== undefined ? "usage-per-user-error" : undefined}
-                    type="number"
-                    min="0"
-                    value={form.usageLimitPerUser}
-                    onChange={(e) => update("usageLimitPerUser", e.target.value)}
-                    placeholder={t("fields.unlimited")}
-                />
-                <FieldError id="usage-per-user-error" message={errors.usageLimitPerUser} />
-            </div>
-        </div>
-    );
-}
-
-/** Inline server validation message under a field; renders nothing when the field is clean. */
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-    if (message === undefined) return null;
-    return (
-        <p id={id} className="text-danger text-meta">
-            {message}
-        </p>
-    );
-}
-
-/**
- * Summary of the last rejected save, above the sections: field errors are already inline, so this
- * says how many fields need attention and lists anything that has no input to sit under
- * (constraint pickers, domain errors). Falls back to network / generic copy when the server said
- * nothing readable (5xx bodies are never shown).
- */
-function SaveErrorBanner({
-    error,
-    t,
-}: {
-    error: CouponSaveError;
-    t: (key: string, values?: Record<string, string | number>) => string;
-}) {
-    const fieldCount = Object.keys(error.fieldErrors).length;
-    let fallback: string | null = null;
-    if (error.status === undefined) fallback = t("errors.network");
-    else if (error.status === 404) fallback = t("errors.goneWhileEditing");
-    else if (!hasDetail(error)) fallback = t("errors.generic");
-    return (
-        <Card role="alert" className="border-danger-border">
-            <CardContent className="flex items-start gap-3 py-4 text-ui">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
-                <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-medium text-danger">{t("errors.saveFailed")}</span>
-                    {fieldCount > 0 && <span>{t("errors.fieldsNeedAttention", { count: fieldCount })}</span>}
-                    {fallback !== null && <span>{fallback}</span>}
-                    {fallback === null && error.otherMessages.length > 0 && (
-                        <ul className="list-disc ps-5">
-                            {error.otherMessages.map((message) => (
-                                <li key={message}>{message}</li>
-                            ))}
-                        </ul>
+            </FieldGrid>
+            <div className="flex flex-col divide-y divide-border-subtle border-border-subtle border-y [&>*]:py-1.5">
+                <ScopeDisclosure
+                    form={form}
+                    name="productConstraints"
+                    label={t("fields.products")}
+                    hint={t("pickers.productHint")}
+                    renderPicker={(ids, setIds) => (
+                        <ProductPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addProduct")} />
                     )}
-                </div>
-            </CardContent>
-        </Card>
+                />
+                <ScopeDisclosure
+                    form={form}
+                    name="categoryConstraints"
+                    label={t("fields.categories")}
+                    hint={t("pickers.categoryHint")}
+                    renderPicker={(ids, setIds) => (
+                        <CategoryPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addCategory")} />
+                    )}
+                />
+                <ScopeDisclosure
+                    form={form}
+                    name="brandConstraints"
+                    label={t("fields.brands")}
+                    hint={t("pickers.brandHint")}
+                    renderPicker={(ids, setIds) => (
+                        <BrandPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addBrand")} />
+                    )}
+                />
+                <EmailsDisclosure form={form} />
+            </div>
+            <SettingRowGroup>
+                <SwitchRow
+                    form={form}
+                    name="excludeSaleItems"
+                    id="coupon-exclude-sale"
+                    label={t("fields.excludeSaleItems")}
+                    hint={t("fields.excludeSaleItemsHint")}
+                />
+                <SwitchRow
+                    form={form}
+                    name="individualUse"
+                    id="coupon-individual"
+                    label={t("fields.individualUse")}
+                    hint={t("fields.individualUseHint")}
+                />
+            </SettingRowGroup>
+        </RecordCard>
     );
 }
 
-function LiveStatsSection({
-    coupon,
-    locale,
-    t,
-}: {
-    coupon: AdminCoupon;
-    locale: Locale;
-    t: (key: string, values?: Record<string, string | number>) => string;
-}) {
+function LimitsCard({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
     return (
-        <div className="flex flex-col gap-3">
-            <StatRow label={t("stats.usageCount")} value={formatNumber(coupon.usageCount, locale)} />
-            <StatRow label={t("stats.recent7d")} value={formatNumber(coupon.recentRedemptions7d, locale)} />
-            <StatRow
-                label={t("stats.limit")}
-                value={coupon.usageLimitGlobal === null ? "∞" : formatNumber(coupon.usageLimitGlobal, locale)}
-            />
-            <StatRow
-                label={t("stats.perUser")}
-                value={coupon.usageLimitPerUser === null ? "∞" : formatNumber(coupon.usageLimitPerUser, locale)}
-            />
-            {coupon.usageLimitGlobal !== null && coupon.usageLimitGlobal > 0 && (
-                <Progress value={Math.min(100, (coupon.usageCount / coupon.usageLimitGlobal) * 100)} className="h-2" />
+        <RecordCard title={t("cards.limits")}>
+            <FieldGrid>
+                <CountField
+                    form={form}
+                    name="usageLimitGlobal"
+                    id="coupon-limit-total"
+                    label={t("fields.usageLimitGlobal")}
+                    placeholder={t("fields.unlimited")}
+                />
+                <CountField
+                    form={form}
+                    name="usageLimitPerUser"
+                    id="coupon-limit-user"
+                    label={t("fields.usageLimitPerUser")}
+                    placeholder={t("fields.unlimited")}
+                />
+            </FieldGrid>
+        </RecordCard>
+    );
+}
+
+function ScheduleCard({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
+    const startsError = errorOf(form, "startsAt");
+    const expiresError = errorOf(form, "expiresAt");
+    return (
+        <RecordCard title={t("cards.schedule")}>
+            <FieldGrid>
+                <Field
+                    label={t("fields.startsAt")}
+                    htmlFor="coupon-starts"
+                    name="startsAt"
+                    hint={t("fields.startsAtHint")}
+                    error={startsError}
+                >
+                    <Controller
+                        control={form.control}
+                        name="startsAt"
+                        render={({ field }) => (
+                            <IsoDateField
+                                id="coupon-starts"
+                                value={field.value}
+                                onChange={field.onChange}
+                                aria-invalid={startsError !== undefined || undefined}
+                                aria-describedby={fieldDescribedBy("coupon-starts", {
+                                    error: startsError,
+                                    hint: t("fields.startsAtHint"),
+                                })}
+                            />
+                        )}
+                    />
+                </Field>
+                <Field
+                    label={t("fields.expiresAt")}
+                    htmlFor="coupon-expires"
+                    name="expiresAt"
+                    hint={t("fields.expiresAtHint")}
+                    error={expiresError}
+                >
+                    <Controller
+                        control={form.control}
+                        name="expiresAt"
+                        rules={{
+                            validate: (value, all) =>
+                                value === "" || all.startsAt === "" || value >= all.startsAt ? true : t("fields.expiresAt"),
+                        }}
+                        render={({ field }) => (
+                            <IsoDateField
+                                id="coupon-expires"
+                                value={field.value}
+                                onChange={field.onChange}
+                                aria-invalid={expiresError !== undefined || undefined}
+                                aria-describedby={fieldDescribedBy("coupon-expires", {
+                                    error: expiresError,
+                                    hint: t("fields.expiresAtHint"),
+                                })}
+                            />
+                        )}
+                    />
+                </Field>
+            </FieldGrid>
+        </RecordCard>
+    );
+}
+
+function NoteCard({ form }: CardProps) {
+    const t = useTranslations("Coupons.editor");
+    const en = useWatch({ control: form.control, name: "descriptionEn" });
+    const faError = errorOf(form, "descriptionFa");
+    const enError = errorOf(form, "descriptionEn");
+    return (
+        <RecordCard title={t("cards.note")}>
+            <Field
+                label={t("fields.descriptionFa")}
+                htmlFor="coupon-note-fa"
+                name="descriptionFa"
+                hint={t("fields.descriptionFaHint")}
+                error={faError}
+            >
+                <Textarea
+                    {...form.register("descriptionFa")}
+                    {...controlA11y("coupon-note-fa", faError, t("fields.descriptionFaHint"))}
+                    rows={3}
+                    dir="auto"
+                />
+            </Field>
+            <Disclosure
+                label={t("fields.translation")}
+                summary={en.trim() === "" ? t("fields.translationEmpty") : <bdi dir="ltr">{en}</bdi>}
+                open={enError !== undefined ? true : undefined}
+            >
+                <Field label={t("fields.descriptionEn")} htmlFor="coupon-note-en" name="descriptionEn" error={enError}>
+                    <Textarea
+                        {...form.register("descriptionEn")}
+                        {...controlA11y("coupon-note-en", enError)}
+                        rows={3}
+                        dir="ltr"
+                    />
+                </Field>
+            </Disclosure>
+        </RecordCard>
+    );
+}
+
+function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
+    const t = useTranslations("Coupons.editor");
+    const locale = useLocale() as Locale;
+    const { data, isPending } = useCouponRedemptions(coupon.id, 1, 10);
+    const rows: CouponRedemptionRow[] = data?.data ?? [];
+    const total = data?.meta?.total ?? rows.length;
+    return (
+        <RecordCard
+            title={t("cards.redemptions")}
+            action={
+                total > 0 ? (
+                    <Button asChild variant="ghost" size="sm">
+                        <Link href={`/orders?coupon=${encodeURIComponent(coupon.code)}` as never}>{t("redemptions.all")}</Link>
+                    </Button>
+                ) : undefined
+            }
+            bodyClassName={rows.length > 0 ? "py-1" : undefined}
+        >
+            {isPending ? (
+                <p className="text-muted-foreground text-ui">…</p>
+            ) : rows.length === 0 ? (
+                <EmptyState
+                    illustration="coupons"
+                    title={t("redemptions.empty")}
+                    description={t("redemptions.emptyDescription")}
+                />
+            ) : (
+                <ul className="flex flex-col divide-y divide-border-subtle">
+                    {rows.map((row) => (
+                        <RedemptionRow key={row.id} row={row} locale={locale} />
+                    ))}
+                </ul>
             )}
-        </div>
+        </RecordCard>
     );
 }
 
-function StatRow({ label, value }: { label: string; value: string }) {
+function RedemptionRow({ row, locale }: { row: CouponRedemptionRow; locale: Locale }) {
+    const t = useTranslations("Coupons.editor.redemptions");
+    const who = row.customer_name ?? row.email_snapshot ?? t("guest");
     return (
-        <div className="flex items-center justify-between text-ui">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium tabular-nums">{value}</span>
-        </div>
-    );
-}
-
-function RedemptionsSection({
-    redemptions,
-    locale,
-    t,
-}: {
-    redemptions: { id: number; email: string | null; customer_id: number | null; redeemed_at: string; discount_minor: number }[];
-    locale: Locale;
-    t: (key: string, values?: Record<string, string | number>) => string;
-}) {
-    if (redemptions.length === 0) {
-        return <EmptyState illustration="coupons" title={t("redemptionsEmpty")} description={t("redemptionsEmptyDescription")} />;
-    }
-    return (
-        <div className="flex flex-col gap-2 text-ui">
-            {redemptions.map((row) => (
-                <div key={row.id} className="flex items-center justify-between gap-3 border-border border-b pb-2 last:border-b-0">
-                    <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-meta">{row.email ?? `#${row.customer_id ?? "—"}`}</span>
-                        <span className="text-muted-foreground text-meta">{formatRelativeTime(row.redeemed_at, locale)}</span>
-                    </div>
-                    <span className="text-meta tabular-nums">{formatMoney(row.discount_minor, locale)}</span>
-                </div>
-            ))}
-        </div>
+        <li className="flex items-center gap-3 py-2.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <Link
+                    href={`/orders/${row.order_id}` as never}
+                    className="w-fit font-medium text-foreground text-ui hover:underline"
+                >
+                    {t("order", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}
+                </Link>
+                <span className="truncate text-meta text-muted-foreground">
+                    {row.customer_name === null && row.email_snapshot !== null ? <bdi dir="ltr">{who}</bdi> : who}
+                </span>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-0.5 text-end">
+                <span className="text-foreground text-ui tabular-nums">
+                    {row.discount_minor === null ? "—" : t("discount", { amount: formatMoney(row.discount_minor, locale) })}
+                </span>
+                {row.redeemed_at !== null && (
+                    <time
+                        dateTime={row.redeemed_at}
+                        title={formatDate(row.redeemed_at, locale)}
+                        className="text-meta text-muted-foreground"
+                    >
+                        {formatRelativeTime(row.redeemed_at, locale)}
+                    </time>
+                )}
+            </div>
+        </li>
     );
 }

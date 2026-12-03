@@ -17,8 +17,10 @@ const HEIGHT = 232;
 const TOP = 12;
 const BOTTOM = 28;
 const START = 8;
-/** Room for the value labels at the right edge (prototype: `۳۰ م` beside each gridline). */
+/** Starting room for the value labels at the right edge; widened to the longest label once measured. */
 const GUTTER = 56;
+/** Space between the plot's end and a value label. */
+const LABEL_GAP = 10;
 /** About how much width one date label needs, so the ticks never collide. */
 const X_LABEL_SLOT = 72;
 
@@ -55,9 +57,15 @@ export function SalesTrendChart({ series }: { series: SalesPoint[] }) {
     const gradientId = useId();
     const [frameRef, width] = useWidth<HTMLDivElement>();
     const [active, setActive] = useState<number | null>(null);
+    /**
+     * The value labels («۶۰۰ میلیون») are anchored to the frame's edge and the plot ends where the widest
+     * one begins, so no label runs past the card however long the unit word is.
+     */
+    const labelsRef = useRef<SVGGElement>(null);
+    const [gutter, setGutter] = useState(GUTTER);
 
     const geometry = useMemo(() => {
-        const plotRight = Math.max(START + 1, width - GUTTER);
+        const plotRight = Math.max(START + 1, width - gutter);
         const plotBottom = HEIGHT - BOTTOM;
         const peak = Math.max(0, ...series.map((p) => Math.max(p.revenue, p.previous_revenue)));
         const scale = niceScale(peak, 3);
@@ -71,7 +79,15 @@ export function SalesTrendChart({ series }: { series: SalesPoint[] }) {
         const every = Math.max(1, Math.ceil(series.length / Math.max(2, Math.floor((plotRight - START) / X_LABEL_SLOT))));
         const ticks = series.map((p, i) => ({ i, day: p.date })).filter(({ i }) => i % every === 0);
         return { plotRight, plotBottom, x, y, current, previous, gridValues, ticks, stepX };
-    }, [series, width]);
+    }, [series, width, gutter]);
+
+    useLayoutEffect(() => {
+        const labels = labelsRef.current?.querySelectorAll("text");
+        if (labels === undefined || labels.length === 0) return;
+        const widest = Math.max(...Array.from(labels, (label) => label.getBBox().width));
+        const next = Math.ceil(widest) + LABEL_GAP + 2;
+        if (Math.abs(next - gutter) > 1) setGutter(next);
+    }, [geometry.gridValues, width, gutter, locale]);
 
     const onMove = (event: PointerEvent<SVGSVGElement>) => {
         if (series.length === 0 || geometry.stepX === 0) return;
@@ -109,24 +125,29 @@ export function SalesTrendChart({ series }: { series: SalesPoint[] }) {
                         </linearGradient>
                     </defs>
                     {geometry.gridValues.map((value) => (
-                        <g key={value}>
-                            <line
-                                x1={START}
-                                x2={geometry.plotRight}
-                                y1={geometry.y(value)}
-                                y2={geometry.y(value)}
-                                className="stroke-chart-grid"
-                                strokeWidth={1}
-                            />
+                        <line
+                            key={value}
+                            x1={START}
+                            x2={geometry.plotRight}
+                            y1={geometry.y(value)}
+                            y2={geometry.y(value)}
+                            className="stroke-chart-grid"
+                            strokeWidth={1}
+                        />
+                    ))}
+                    <g ref={labelsRef}>
+                        {geometry.gridValues.map((value) => (
                             <text
-                                x={geometry.plotRight + 10}
+                                key={value}
+                                x={width - 2}
                                 y={geometry.y(value) + 4}
+                                textAnchor="end"
                                 className="fill-faint text-micro tabular-nums"
                             >
                                 {formatAxisTick(value, locale, { money: true })}
                             </text>
-                        </g>
-                    ))}
+                        ))}
+                    </g>
                     {geometry.ticks.map(({ i, day }) => (
                         <text
                             key={day}
@@ -179,7 +200,8 @@ export function SalesTrendChart({ series }: { series: SalesPoint[] }) {
                 <div
                     aria-hidden="true"
                     className={cn(
-                        "pointer-events-none absolute top-6 z-10 min-w-44 rounded-md border border-border bg-popover px-3 py-2 text-meta text-popover-foreground shadow-popover",
+                        /** `w-max` + no wrapping: placed by `left` near the frame's edge, the box would otherwise shrink to the space left and break «دورهٔ قبل» and the amounts onto two lines. */
+                        "pointer-events-none absolute top-6 z-10 w-max min-w-44 whitespace-nowrap rounded-md border border-border bg-popover px-3 py-2 text-meta text-popover-foreground shadow-popover",
                     )}
                     style={flip ? { left: cursorX - 14, transform: "translateX(-100%)" } : { left: cursorX + 14 }}
                 >

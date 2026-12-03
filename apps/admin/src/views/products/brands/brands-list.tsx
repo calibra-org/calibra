@@ -21,6 +21,7 @@ import {
     workbenchHeadRowClass,
     workbenchNameButtonClass,
     workbenchRowClass,
+    workbenchRowOpen,
 } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { BrandFilterMode, BrandSortKey, BrandsStats } from "./brands-view";
@@ -159,7 +160,8 @@ export function BrandsList({
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
+                        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
+                        <tbody onClick={workbenchRowOpen(onSelectRow)}>
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
@@ -167,6 +169,7 @@ export function BrandsList({
                                 return (
                                     <tr
                                         key={row.id}
+                                        data-row-id={row.id}
                                         aria-selected={isActive || undefined}
                                         className={workbenchRowClass(isActive || isSelected)}
                                     >

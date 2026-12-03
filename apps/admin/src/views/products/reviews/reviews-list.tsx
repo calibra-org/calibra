@@ -43,7 +43,6 @@ import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
-import { ReplyPanel } from "./reply-panel";
 import { ReviewDetailSheet } from "./review-detail-sheet";
 import { type PendingKind, UndoStrip } from "./undo-strip";
 
@@ -207,17 +206,6 @@ export function ReviewsList() {
     }, [baseRows, pendingUndo]);
 
     /**
-     * Inline expansion drives both Reply and Quick Edit — the same form is reused with a hint of
-     * intent so the textarea focus lands on the right field.
-     */
-    const [expandedRowId, setExpandedRowId] = useState<string | undefined>(undefined);
-    const [intent, setIntent] = useState<"reply" | "edit">("reply");
-    const onToggleQuickEdit = useCallback((rowId: string, nextIntent: "reply" | "edit" = "edit") => {
-        setIntent(nextIntent);
-        setExpandedRowId((current) => (current === rowId ? undefined : rowId));
-    }, []);
-
-    /**
      * The review open in the detail sheet. Rows stay one line; the full text, pros / cons, reviewer,
      * timeline, reply thread and moderation live in the sheet (row click, or Reply from the menu).
      */
@@ -228,6 +216,20 @@ export function ReviewsList() {
         setOpenReview(review);
     }, []);
     const closeDetail = useCallback(() => setOpenReview(null), []);
+    /**
+     * The grid marks the open review's row (`expandedRowId` with no sub-row renderer) and its `e` key
+     * opens or closes the sheet for the focused row, like quick edit on the products list. The old
+     * inline quick edit panel is gone: the API's review PATCH only changes the status, so its rating,
+     * body and reviewer fields never saved; moderation and the reply live in this sheet.
+     */
+    const onOpenRowChange = useCallback(
+        (rowId: string | undefined) => {
+            const review = rowId === undefined ? undefined : rows.find((row) => String(row.id) === rowId);
+            if (review === undefined) closeDetail();
+            else openDetail(review);
+        },
+        [rows, closeDetail, openDetail],
+    );
     const navigateDetail = useCallback((review: AdminReview) => {
         setFocusReply(false);
         setOpenReview(review);
@@ -367,7 +369,6 @@ export function ReviewsList() {
                 sort,
                 onSort: setSort,
                 onHideColumn,
-                onToggleQuickEdit: (rowId) => onToggleQuickEdit(rowId, "edit"),
                 onApprove,
                 onUnapprove,
                 onMarkSpam,
@@ -376,7 +377,6 @@ export function ReviewsList() {
                 onRestore,
                 onDelete,
                 onReply: (review) => openDetail(review, true),
-                onQuickEdit: (review) => onToggleQuickEdit(String(review.id), "edit"),
                 onCopyEmail,
                 onCopyId,
                 onOpenProduct,
@@ -394,7 +394,6 @@ export function ReviewsList() {
             onMarkSpam,
             onOpenProduct,
             onRestore,
-            onToggleQuickEdit,
             openDetail,
             onTrash,
             onUnapprove,
@@ -528,12 +527,9 @@ export function ReviewsList() {
                         onToggleChange: setToggleValue,
                     }),
                 ]}
-                expandedRowId={expandedRowId}
-                onExpandedRowIdChange={setExpandedRowId}
+                expandedRowId={openReview === null ? undefined : String(openReview.id)}
+                onExpandedRowIdChange={onOpenRowChange}
                 onRowOpen={openDetail}
-                renderSubComponent={(row: Row<AdminReview>) => (
-                    <ReplyPanel review={row.original} onClose={() => setExpandedRowId(undefined)} intent={intent} />
-                )}
                 renderRowOverride={(row: Row<AdminReview>) => {
                     const entry = pendingUndo.get(row.original.id);
                     if (entry === undefined) return undefined;

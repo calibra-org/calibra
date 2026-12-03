@@ -40,6 +40,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "PaymentStatus",
     "ProductStatus",
     "Products.list",
+    "RecordPage",
     "ReviewStatus",
     "Site",
     "Sortable",

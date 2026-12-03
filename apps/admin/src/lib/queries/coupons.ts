@@ -249,16 +249,23 @@ export function useTestCoupon(id: number) {
     });
 }
 
+/** One row of a coupon's redemption ledger, with the redeeming order's facts. */
+export interface CouponRedemptionRow {
+    id: number;
+    coupon_id: number;
+    order_id: number;
+    order_number: number | null;
+    order_total_minor: number | null;
+    /** This coupon's discount on the order, BASE-minor. */
+    discount_minor: number | null;
+    customer_id: number | null;
+    customer_name: string | null;
+    email_snapshot: string | null;
+    redeemed_at: string | null;
+}
+
 interface RedemptionsEnvelope {
-    data: {
-        id: number;
-        coupon_id: number;
-        customer_id: number | null;
-        email: string | null;
-        order_id: number | null;
-        discount_minor: number;
-        redeemed_at: string;
-    }[];
+    data: CouponRedemptionRow[];
     meta?: { page: number; limit: number; total: number; lastPage: number };
 }
 

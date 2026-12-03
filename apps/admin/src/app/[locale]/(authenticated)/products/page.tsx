@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { ProductsList } from "#/views/products/list/products-list";
 
 interface PageProps {
@@ -22,5 +23,18 @@ export default async function ProductsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
 
-    return <ProductsList />;
+    /** The quick edit sheet reuses the product page's price, stock, organisation and status fields. */
+    return (
+        <ClientMessages
+            namespaces={[
+                "Products.record.errors",
+                "Products.record.organisation",
+                "Products.record.pricing",
+                "Products.record.statusCard",
+                "Products.record.stock",
+            ]}
+        >
+            <ProductsList />
+        </ClientMessages>
+    );
 }

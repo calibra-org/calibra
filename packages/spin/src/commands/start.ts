@@ -9,7 +9,8 @@ import { assertSlug } from "../core/slug";
 import { log } from "../log";
 
 interface StartOptions {
-    withWeb?: boolean;
+    /** `false` only with `--no-web`; the storefront starts by default. */
+    web?: boolean;
     /** Bring the observability stack up with everything else instead of the default lite set. */
     full?: boolean;
 }
@@ -32,9 +33,9 @@ export async function runStart(slug: string, opts: StartOptions): Promise<void> 
         meta,
         compose: buildComposeOptions(meta),
         worktree: true,
-        withWeb: Boolean(opts.withWeb),
+        withWeb: opts.web !== false,
     });
-    printHandoffCard(meta, { withWeb: Boolean(opts.withWeb) });
+    printHandoffCard(meta, { withWeb: opts.web !== false });
 }
 
 export function registerStart(program: Command): void {
@@ -42,7 +43,8 @@ export function registerStart(program: Command): void {
         .command("start")
         .argument("<slug>", "sandbox slug")
         .description("bring up the raayti stack in a dedicated worktree + branch for <slug>")
-        .option("--with-web", "also start the storefront (web); admin always starts")
+        .option("--no-web", "skip the storefront (web); it starts by default")
+        .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .action(async (slug: string, opts: StartOptions) => {
             await runStart(slug, opts);

@@ -156,6 +156,7 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                     stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
+                    onRowOpen={(row) => setEditing(row)}
                     emptyState={
                         <EmptyState
                             illustration="receipt"
@@ -243,7 +244,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
             title={taxClass === null ? t("addTitle") : t("editTitle")}
             footer={
                 <>
-                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                    <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
                     <Button variant="primary" type="submit" form="tax-class-form" isLoading={pending}>

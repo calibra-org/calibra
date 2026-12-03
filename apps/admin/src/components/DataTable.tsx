@@ -1,5 +1,5 @@
 import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@raayti/panel-kit";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { HEADER_RULE_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import {
@@ -85,6 +85,21 @@ interface DataTableProps<T> {
      * full page's height so the pager below stays put across pages; short lists stay compact.
      */
     page?: { total: number; limit: number } | undefined;
+    /**
+     * Opens the row's record (a dialog, sheet or page) when the row is clicked anywhere but on a
+     * control of its own (a switch, a button, a link, the drag grip). Keep a visible edit action in
+     * the row too, so keyboard users have a way in (`docs/detail-pages.md` §1.1).
+     */
+    onRowOpen?: (row: T) => void;
+}
+
+/** Clicks on these never open the row: they are controls of their own. */
+const ROW_CONTROL =
+    'a, button, input, select, textarea, label, [role="switch"], [role="checkbox"], [role="button"], [role="menuitem"], [data-sortable-handle], [data-no-row-open]';
+
+/** A click that landed on a control inside the row, which must do its own thing instead of opening the row. */
+export function isRowControlClick(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(ROW_CONTROL) !== null;
 }
 
 /** Height of the header band (`h-10`; its rule is painted inside it): the page floor's estimate until a full page is measured. */
@@ -132,6 +147,7 @@ export function DataTable<T>({
     sortable,
     isRefetching = false,
     page,
+    onRowOpen,
 }: DataTableProps<T>) {
     /**
      * Height-stable frame around the table and its empty state (see `useStableHeight`): a view
@@ -176,6 +192,7 @@ export function DataTable<T>({
                     stackOnMobile={stackOnMobile}
                     sortable={sortable}
                     isRefetching={isRefetching}
+                    onRowOpen={onRowOpen}
                 />
             )}
         </div>
@@ -190,7 +207,11 @@ function DataTableRows<T>({
     stackOnMobile,
     sortable,
     isRefetching,
-}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable"> & { stackOnMobile: boolean; isRefetching: boolean }) {
+    onRowOpen,
+}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable" | "onRowOpen"> & {
+    stackOnMobile: boolean;
+    isRefetching: boolean;
+}) {
     const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
     const lines = rowLinesOf(columns);
     const renderCells = (row: T, index: number) =>
@@ -226,7 +247,14 @@ function DataTableRows<T>({
     const rowClassName = cn(
         "group group/row border-border-subtle border-b bg-card transition-colors duration-150 last:border-b-0 hover:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))] hover:duration-0",
         DENSITY_CLASSES.cozy.row[lines],
+        onRowOpen !== undefined && "cursor-pointer",
     );
+    const rowClick =
+        onRowOpen === undefined
+            ? undefined
+            : (row: T) => (event: MouseEvent) => {
+                  if (!isRowControlClick(event.target)) onRowOpen(row);
+              };
 
     let stacked: ReactNode = null;
     if (stackOnMobile && sortable !== undefined) {
@@ -239,7 +267,7 @@ function DataTableRows<T>({
             />
         );
     } else if (stackOnMobile) {
-        stacked = <StackedRows columns={columns} rows={rows} getRowKey={getRowKey} />;
+        stacked = <StackedRows columns={columns} rows={rows} getRowKey={getRowKey} onRowOpen={onRowOpen} />;
     }
 
     return (
@@ -279,7 +307,7 @@ function DataTableRows<T>({
                     {sortable === undefined ? (
                         <tbody>
                             {rows.map((row, index) => (
-                                <tr key={rowKey(row, index)} className={rowClassName}>
+                                <tr key={rowKey(row, index)} className={rowClassName} onClick={rowClick?.(row)}>
                                     {renderCells(row, index)}
                                 </tr>
                             ))}
@@ -291,6 +319,7 @@ function DataTableRows<T>({
                             sortable={sortable}
                             renderCells={renderCells}
                             rowClassName={rowClassName}
+                            onRowClick={rowClick}
                         />
                     )}
                 </table>
@@ -300,13 +329,30 @@ function DataTableRows<T>({
 }
 
 /** Phone layout for `stackOnMobile`: one card per row with the title, label / value pairs, then the actions. */
-function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey">) {
+function StackedRows<T>({
+    columns,
+    rows,
+    getRowKey,
+    onRowOpen,
+}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "onRowOpen">) {
     return (
         <ul className="flex flex-col gap-3 sm:hidden">
             {rows.map((row, index) => (
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a pointer shortcut only: the card's own edit action (always shown on touch) stays the keyboard path in
                 <li
                     key={getRowKey?.(row, index) ?? index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
+                    data-slot="data-table-card"
+                    className={cn(
+                        "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui",
+                        onRowOpen !== undefined && "cursor-pointer",
+                    )}
+                    onClick={
+                        onRowOpen === undefined
+                            ? undefined
+                            : (event) => {
+                                  if (!isRowControlClick(event.target)) onRowOpen(row);
+                              }
+                    }
                 >
                     <CardBody columns={columns} row={row} index={index} />
                 </li>

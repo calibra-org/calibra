@@ -34,6 +34,8 @@ interface MediaFieldPreviewProps {
     previewSize?: MediaDisplaySize;
     /** `contain` (default) pads the image inside the box; `cover` fills it edge to edge. */
     fit?: "contain" | "cover";
+    /** Keep the label for screen readers only, when a card title above already names the image. */
+    hideLabel?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function MediaFieldPreview({
     aspectRatio,
     previewSize = "thumbnail",
     fit = "contain",
+    hideLabel = false,
 }: MediaFieldPreviewProps) {
     const t = useTranslations("MediaPicker.field");
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -68,7 +71,7 @@ export function MediaFieldPreview({
 
     return (
         <div className={cn("grid gap-2", className)}>
-            <Label>{label}</Label>
+            <Label className={hideLabel ? "sr-only" : undefined}>{label}</Label>
             <div
                 className={cn(
                     "relative flex items-center justify-center overflow-hidden rounded-xl border border-input border-dashed bg-inset transition-colors hover:border-input-hover hover:bg-accent",

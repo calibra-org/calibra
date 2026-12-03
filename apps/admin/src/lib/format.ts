@@ -264,6 +264,14 @@ export function formatDate(iso: string, locale: Locale, options?: Intl.DateTimeF
     return formatWithPattern(iso, activeDateTimeConfig.dateFormat, locale);
 }
 
+/**
+ * Render a month and its year the way people say it: «آذر ۱۴۰۵» in fa (ICU's `fa` pattern puts the
+ * year first), "November 2026" in en.
+ */
+export function formatMonthYear(iso: string, locale: Locale): string {
+    return formatWithPattern(iso, "MMMM yyyy", locale);
+}
+
 /** Render an ISO timestamp as date + time using the operator's saved date and time patterns. */
 export function formatDateTime(iso: string, locale: Locale): string {
     return formatWithPattern(iso, `${activeDateTimeConfig.dateFormat} ${activeDateTimeConfig.timeFormat}`, locale);

@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import Order from "#models/order";
 import OrderRefund from "#models/order_refund";
+import { withDeletedActors } from "#services/deleted_admins";
 import { refundService } from "#services/refund_service";
 import { adminRefundsView } from "#table_views/admin/refunds";
 import OrderRefundTransformer from "#transformers/order_refund_transformer";
@@ -10,7 +11,7 @@ import { adminRefundCreateValidator, adminRefundListValidator } from "#validator
 
 /**
  * Admin refund surface. `POST` runs the full {@link refundService} transaction (FOR UPDATE lock →
- * validate → allocate → restock → audit note → optional state transition). `DELETE` returns 405
+ * validate → allocate → restock → gateway refund → optional state transition). `DELETE` returns 405
  * unconditionally — refunds are immutable audit records; voiding is a future `credit_note`
  * document.
  */
@@ -19,8 +20,9 @@ export default class AdminRefundsController {
         const order = await this.findOrderOrFail(ctx.params.order_id);
         const parsed = await ctx.request.validateUsing(adminRefundListValidator);
 
-        const builder = OrderRefund.query().where("order_id", Number(order.id)).preload("lineItems");
+        const builder = OrderRefund.query().where("order_id", Number(order.id)).preload("lineItems").preload("refundedByUser");
         const { data, meta } = await adminRefundsView.run<OrderRefund>(builder, parsed);
+        await withDeletedActors(data, "refundedByUserId", "refundedByUser");
 
         return {
             data: data.map((refund) => new OrderRefundTransformer(refund).toObject()),
@@ -34,6 +36,7 @@ export default class AdminRefundsController {
             .where("id", Number(ctx.params.id))
             .where("order_id", Number(order.id))
             .preload("lineItems")
+            .preload("refundedByUser")
             .first();
         if (!refund) {
             throw new Exception("Refund not found", { status: 404, code: "E_NOT_FOUND" });
@@ -67,6 +70,7 @@ export default class AdminRefundsController {
         );
 
         await refund.load("lineItems");
+        await refund.load("refundedByUser");
         ctx.response.status(201);
         return { data: new OrderRefundTransformer(refund).toObject() };
     }

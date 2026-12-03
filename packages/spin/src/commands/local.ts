@@ -27,7 +27,7 @@ const LEGACY_ENV_MARKERS = [
  * operators who want everything running locally, and for agents on a branch they're already on.
  * The slug is fixed to `local`, so one machine has at most one in-place spin.
  */
-async function localStart(opts: { withWeb?: boolean; full?: boolean }): Promise<void> {
+async function localStart(opts: { web?: boolean; full?: boolean }): Promise<void> {
     const meta = await loadOrInitLocalMeta(opts.full ? { profile: "full" } : {});
 
     /** Guard: refuse to clobber an `apps/api/.env` that spin didn't generate. */
@@ -50,9 +50,9 @@ async function localStart(opts: { withWeb?: boolean; full?: boolean }): Promise<
         meta,
         compose: buildComposeOptions(meta),
         worktree: false,
-        withWeb: Boolean(opts.withWeb),
+        withWeb: opts.web !== false,
     });
-    printHandoffCard(meta, { withWeb: Boolean(opts.withWeb) });
+    printHandoffCard(meta, { withWeb: opts.web !== false });
 }
 
 export function registerLocal(program: Command): void {
@@ -60,12 +60,13 @@ export function registerLocal(program: Command): void {
         .command("local")
         .argument("[action]", "start | stop | status | doctor", "start")
         .description("bring up the stack against the current checkout (in-place, no worktree)")
-        .option("--with-web", "also start the storefront (web)")
+        .option("--no-web", "skip the storefront (web); it starts by default")
+        .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .option("--purge", "on stop: also drop docker volumes")
         .option("--json", "on status/doctor: machine-readable output")
         .allowExcessArguments(true)
-        .action(async (action: string, opts: { withWeb?: boolean; full?: boolean; purge?: boolean; json?: boolean }) => {
+        .action(async (action: string, opts: { web?: boolean; full?: boolean; purge?: boolean; json?: boolean }) => {
             if (action === "start" || action === "up" || action === "bootstrap") {
                 await localStart(opts);
             } else if (action === "stop" || action === "down") {

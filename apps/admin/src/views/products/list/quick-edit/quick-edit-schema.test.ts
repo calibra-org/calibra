@@ -1,67 +1,95 @@
 import { describe, expect, it } from "vitest";
 
-import { formatIdList, parseIdList, quickEditSchema } from "./quick-edit-schema";
+import type { AdminProduct } from "#/lib/types";
 
-describe("parseIdList / formatIdList", () => {
-    it("returns [] for an empty string", () => {
-        expect(parseIdList("")).toEqual([]);
-    });
+import { quickEditDefaults, quickEditPayload, quickEditSchema, quickEditScope } from "./quick-edit-schema";
 
-    it("parses a comma list with stray whitespace", () => {
-        expect(parseIdList(" 1, 2,3 ,4  ")).toEqual([1, 2, 3, 4]);
-    });
+const product = (overrides: Partial<AdminProduct> = {}): AdminProduct =>
+    ({
+        id: 9,
+        sku: "PX9P",
+        gtin: null,
+        type: "simple",
+        status: "publish",
+        catalogVisibility: "visible",
+        name: { fa: "پیکسل ۹", en: "پیکسل ۹" },
+        slug: { fa: "pixel-9", en: "pixel-9" },
+        shortDescription: { fa: "کوتاه", en: "کوتاه" },
+        regularPrice: 1_999_000,
+        salePrice: 1_500_000,
+        saleStartsAt: "2026-12-01T20:30:00.000Z",
+        saleEndsAt: "2026-12-10T20:29:59.999Z",
+        stockStatus: "instock",
+        stockRow: { manageStock: true, stockQuantity: 5, stockStatus: "instock", backorders: "no", lowStockThreshold: null },
+        featured: false,
+        categoryIds: [3],
+        tagIds: [],
+        brandId: null,
+        ...overrides,
+    }) as AdminProduct;
 
-    it("drops non-numeric and zero entries", () => {
-        expect(parseIdList("1,abc,0,5")).toEqual([1, 5]);
-    });
-
-    it("round-trips through formatIdList", () => {
-        expect(parseIdList(formatIdList([10, 20, 30]))).toEqual([10, 20, 30]);
+describe("quickEditScope", () => {
+    it("matches the product page: simple has price and stock, external price only, variable and grouped neither", () => {
+        expect(quickEditScope("simple")).toEqual({ ownPrice: true, ownStock: true });
+        expect(quickEditScope("external")).toEqual({ ownPrice: true, ownStock: false });
+        expect(quickEditScope("variable")).toEqual({ ownPrice: false, ownStock: false });
+        expect(quickEditScope("grouped")).toEqual({ ownPrice: false, ownStock: false });
     });
 });
 
 describe("quickEditSchema", () => {
-    const valid = {
-        name: "Pixel 9 Pro",
-        slug: "pixel-9-pro",
-        shortDescription: "",
-        status: "publish" as const,
-        catalogVisibility: "visible" as const,
-        sku: "PX9P",
-        gtin: "",
-        regularPriceMinor: 1_999_000,
-        salePriceMinor: null,
-        saleStartsAt: null,
-        saleEndsAt: null,
-        manageStock: false,
-        stockQuantity: null,
-        stockStatus: "instock" as const,
-        lowStockThreshold: null,
-        backorders: "no" as const,
-        featured: false,
-        categoryIdsCsv: "",
-        tagIdsCsv: "",
-        brandId: null,
-    };
+    const valid = quickEditDefaults(product(), "fa");
 
-    it("accepts a fully valid payload", () => {
+    it("accepts the defaults of a list row", () => {
         expect(quickEditSchema.safeParse(valid).success).toBe(true);
     });
 
-    it("rejects an empty name with the localized message id", () => {
-        const result = quickEditSchema.safeParse({ ...valid, name: "" });
+    it("words an empty name with the product page's error key", () => {
+        const result = quickEditSchema.safeParse({ ...valid, name: "  " });
         expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.issues.some((issue) => issue.message === "errors.nameRequired")).toBe(true);
-        }
+        expect(result.error?.issues[0]?.message).toBe("name_required");
     });
 
-    it("rejects a negative price", () => {
-        const result = quickEditSchema.safeParse({ ...valid, regularPriceMinor: -1 });
+    it("rejects a sale price at or above the price, on the sale price", () => {
+        const result = quickEditSchema.safeParse({ ...valid, salePriceMinor: 1_999_000 });
         expect(result.success).toBe(false);
+        expect(result.error?.issues[0]).toMatchObject({ path: ["salePriceMinor"], message: "sale_price_must_be_below_regular" });
+    });
+});
+
+describe("quickEditPayload", () => {
+    it("sends no stock edit when the stock is unchanged, and keeps the short description as it was", () => {
+        const row = product();
+        const defaults = quickEditDefaults(row, "fa");
+        const payload = quickEditPayload(row, "fa", defaults, { ...defaults, name: " پیکسل ۹ پرو " });
+        expect(payload).toMatchObject({ name: "پیکسل ۹ پرو", shortDescription: "کوتاه", sku: "PX9P", gtin: null, stock: null });
     });
 
-    it("accepts a sale price of null", () => {
-        expect(quickEditSchema.safeParse({ ...valid, salePriceMinor: null }).success).toBe(true);
+    it("sends a tracked quantity change to the inventory edit", () => {
+        const row = product();
+        const defaults = quickEditDefaults(row, "fa");
+        const payload = quickEditPayload(row, "fa", defaults, { ...defaults, stock: { ...defaults.stock, quantity: 9 } });
+        expect(payload.stock).toEqual({ variation_id: null, stock_quantity: 9 });
+    });
+
+    it("drops the sale window with the sale price", () => {
+        const row = product();
+        const defaults = quickEditDefaults(row, "fa");
+        const payload = quickEditPayload(row, "fa", defaults, { ...defaults, salePriceMinor: null });
+        expect(payload).toMatchObject({ salePrice: null, saleStartsAt: null, saleEndsAt: null });
+    });
+
+    it("sends a variable product's own price and window back untouched and never its stock", () => {
+        const row = product({ type: "variable", stockRow: null });
+        const defaults = quickEditDefaults(row, "fa");
+        const edited = { ...defaults, regularPriceMinor: 1, salePriceMinor: null, stock: { ...defaults.stock, quantity: 99 } };
+        const payload = quickEditPayload(row, "fa", defaults, edited);
+        expect(payload).toMatchObject({
+            regularPrice: 1_999_000,
+            salePrice: 1_500_000,
+            saleStartsAt: row.saleStartsAt,
+            saleEndsAt: row.saleEndsAt,
+            stock: null,
+        });
     });
 });

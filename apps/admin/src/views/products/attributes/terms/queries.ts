@@ -27,12 +27,19 @@ function dup(value: string | null | undefined): LocalizedString {
     return { fa: safe, en: safe };
 }
 
+/** `#rrggbb` from the term payload's `color_hex` (sent for every term, `null` when unset; not in the shared taxonomy schema). */
+function colorHexOf(t: SdkAdminTaxonomy): string | null {
+    const value = (t as { color_hex?: unknown }).color_hex;
+    return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
+}
+
 function toAdminTerm(attributeId: number, t: SdkAdminTaxonomy): AdminAttributeTerm {
     return {
         id: t.id,
         attributeId,
         name: dup(t.name),
         slug: t.slug,
+        colorHex: colorHexOf(t),
     };
 }
 

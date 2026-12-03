@@ -3,12 +3,16 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ReactNode } from "react";
 
+import { KbdAlternatives } from "#/components/ui/kbd";
 import { cn } from "#/lib/utils";
 
 export interface Shortcut {
     /** Display label e.g. "Move to trash". */
     label: string;
-    /** Key combos for this shortcut (rendered as styled `<kbd>` chips, separated by `+`). */
+    /**
+     * Ways to trigger it, each in the `Kbd` grammar (`"Mod+S"`, `"Shift+A"`, `"G D"`); several entries
+     * are alternatives (`["J", "Down"]`). `Mod` resolves to ⌘ or Ctrl for the viewer's platform.
+     */
     keys: string[];
 }
 
@@ -28,7 +32,7 @@ export interface ShortcutsDialogProps {
 
 /**
  * App-wide keyboard shortcut cheatsheet — invoked from any page via `?`. Renders groups of
- * shortcut rows with styled `<kbd>` chips. Keep the cheatsheet self-documenting: every shortcut
+ * shortcut rows with platform-aware key caps (`Kbd`). Keep the cheatsheet self-documenting: every shortcut
  * the page wires in the keydown handler should appear here.
  */
 export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: ShortcutsDialogProps) {
@@ -52,19 +56,10 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
                                     {group.items.map((shortcut) => (
                                         <li
                                             key={shortcut.label}
-                                            className="flex items-center justify-between gap-3 border-border-subtle border-b py-1.5 last:border-b-0"
+                                            className="flex min-h-10 items-center justify-between gap-3 border-border-subtle border-b py-1.5 last:border-b-0"
                                         >
-                                            <span className="text-sm">{shortcut.label}</span>
-                                            <span className="flex items-center gap-1">
-                                                {shortcut.keys.map((key) => (
-                                                    <kbd
-                                                        key={key}
-                                                        className="inline-flex min-w-[1.5rem] items-center justify-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
-                                                    >
-                                                        {key}
-                                                    </kbd>
-                                                ))}
-                                            </span>
+                                            <span className="text-ui">{shortcut.label}</span>
+                                            <KbdAlternatives options={shortcut.keys} />
                                         </li>
                                     ))}
                                 </ul>

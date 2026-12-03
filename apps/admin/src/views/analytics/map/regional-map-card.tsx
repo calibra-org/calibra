@@ -14,7 +14,9 @@ import { dateFilterToApi } from "./date-filter-to-api";
 import type { HeatmapMetric } from "./heatmap-scale";
 import { ProvinceView } from "./province-view";
 import { RegionalMapHeader } from "./regional-map-header";
-import { useTopX } from "./use-top-x";
+
+/** How many best sellers the province view lists. */
+const PROVINCE_TOP_PRODUCTS = 5;
 
 /**
  * Regional insights — full Card hosting the country↔province state machine, the body of the
@@ -27,12 +29,11 @@ export function RegionalMapCard() {
     const [metric, setMetric] = useState<HeatmapMetric>("orders");
     const [dateFilter, setDateFilter] = useState<DateFilterValue | null>(null);
     const [selectedCode, setSelectedCode] = useState<string | null>(null);
-    const [topX, setTopX] = useTopX();
 
     const apiFilters = useMemo(() => dateFilterToApi(dateFilter), [dateFilter]);
 
     const country = useRegionalProvinces(apiFilters);
-    const province = useRegionalProvinceDetail(selectedCode, { ...apiFilters, topProducts: topX });
+    const province = useRegionalProvinceDetail(selectedCode, { ...apiFilters, topProducts: PROVINCE_TOP_PRODUCTS });
 
     return (
         <Card>
@@ -42,8 +43,6 @@ export function RegionalMapCard() {
                     onMetricChange={setMetric}
                     dateFilter={dateFilter}
                     onDateFilterChange={setDateFilter}
-                    topX={topX}
-                    onTopXChange={setTopX}
                     locale={locale}
                 />
             </CardHeader>

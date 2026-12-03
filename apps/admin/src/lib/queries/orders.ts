@@ -270,11 +270,27 @@ export function useMarkShipped() {
  * the order leaves `on_hold` for `processing` and its `payment_status` becomes `paid`. A discrete
  * commit, so it writes immediately; the API answers a repeat with the unchanged order.
  */
+export interface MarkPaidInput {
+    id: number;
+    /** The bank reference of a transfer (or the courier's receipt number for cash on delivery). */
+    reference?: string | null;
+    /** When the money arrived, if not now (ISO). */
+    paid_at?: string | null;
+}
+
 export function useMarkPaid() {
     const locale = useLocale() as Locale;
     const queryClient = useQueryClient();
-    return useMutation<OrderEnvelope, Error, { id: number }>({
-        mutationFn: ({ id }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-paid`, { locale }),
+    return useMutation<OrderEnvelope, Error, MarkPaidInput>({
+        mutationFn: ({ id, reference, paid_at }) => {
+            const body: Record<string, string> = {};
+            if (reference !== undefined && reference !== null && reference.trim() !== "") body.reference = reference.trim();
+            if (paid_at !== undefined && paid_at !== null) body.paid_at = paid_at;
+            return apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-paid`, {
+                locale,
+                body: Object.keys(body).length > 0 ? body : undefined,
+            });
+        },
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
@@ -365,46 +381,114 @@ export function useCreateRefund() {
     });
 }
 
-/** Notes list for the unified timeline. Public-or-internal toggle is left to the caller. */
+/** Who wrote a note, issued a refund or changed a status. */
+export interface OrderActorPayload {
+    kind: "user" | "customer" | "system";
+    id: number | null;
+    name: string | null;
+}
+
+export interface OrderNoteRow {
+    id: number;
+    body: string;
+    visibility: "internal" | "customer";
+    author_user_id: number | null;
+    actor?: OrderActorPayload;
+    /** `refund_service` on refunds booked before the refund became its own record. */
+    source?: string | null;
+    created_at: string;
+}
+
+/** Notes list for the order's activity. Both visibilities; the feed labels each. */
 export function useOrderNotes(orderId: number) {
     const locale = useLocale() as Locale;
-    return useQuery<
-        {
-            data: {
-                id: number;
-                body: string;
-                visibility: "internal" | "customer";
-                author_user_id: number | null;
-                created_at: string;
-            }[];
-        },
-        Error
-    >({
+    return useQuery<{ data: OrderNoteRow[] }, Error>({
         queryKey: ["admin", "orders", "notes", orderId, { locale }],
         queryFn: () => apiGet(`orders/${orderId}/notes?limit=100`, { locale }),
         enabled: orderId > 0,
     });
 }
 
-/** Refunds list for the timeline + refunds card. */
+/** Deletes a note from the order's activity (after the feed's confirm). */
+export function useDeleteOrderNote() {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useMutation<void, Error, { order_id: number; note_id: number }>({
+        mutationFn: ({ order_id, note_id }) => apiMutate("DELETE", `orders/${order_id}/notes/${note_id}`, { locale }),
+        onSettled: (_data, _err, { order_id }) => {
+            queryClient.invalidateQueries({ queryKey: ["admin", "orders", "notes", order_id] });
+        },
+    });
+}
+
+export interface OrderRefundRow {
+    id: number;
+    refund_number: number;
+    amount_minor: number;
+    tax_amount_minor?: number;
+    reason: string | null;
+    processed_at: string | null;
+    refunded_by_user_id: number | null;
+    refunded_by?: OrderActorPayload;
+    restock_requested: boolean;
+    gateway_refund_id?: string | null;
+    /** The PSP's answer: `ok`, or why it could not refund (cash on delivery and transfers have no PSP). */
+    gateway_refund?: { ok: boolean; error_code: string | null } | null;
+    line_items?: { id: number; order_line_item_id: number; quantity: number; refund_amount_minor: number }[];
+}
+
+/** Refunds list for the payment card, the refund dialog's remaining quantities and the activity. */
 export function useOrderRefunds(orderId: number) {
     const locale = useLocale() as Locale;
-    return useQuery<
-        {
-            data: {
-                id: number;
-                refund_number: number;
-                amount_minor: number;
-                reason: string | null;
-                processed_at: string | null;
-                refunded_by_user_id: number | null;
-                restock_requested: boolean;
-            }[];
-        },
-        Error
-    >({
+    return useQuery<{ data: OrderRefundRow[] }, Error>({
         queryKey: ["admin", "orders", "refunds", orderId, { locale }],
         queryFn: () => apiGet(`orders/${orderId}/refunds?limit=100`, { locale }),
+        enabled: orderId > 0,
+    });
+}
+
+/** The SMS / email deliveries the messaging engine sent for one order (the activity's message rows). */
+export interface OrderMessageRow {
+    id: number;
+    channel: "sms" | "email";
+    type: string;
+    status: string;
+    created_at: string | null;
+    sent_at: string | null;
+    delivered_at: string | null;
+    failed_at: string | null;
+}
+
+export function useOrderMessages(orderId: number) {
+    const locale = useLocale() as Locale;
+    return useQuery<{ data: OrderMessageRow[] }, Error>({
+        queryKey: ["admin", "orders", "messages", orderId, { locale }],
+        queryFn: () =>
+            apiGet(`messages`, {
+                locale,
+                query: { "filter[]": ["entity_kind:eq:order", `entity_id:eq:${orderId}`], limit: 50 },
+            }),
+        enabled: orderId > 0,
+    });
+}
+
+/** Returns opened against this order (activity rows linking to each return). */
+export interface OrderReturnRow {
+    id: number;
+    return_number: number;
+    status: string;
+    requested_at: string | null;
+}
+
+export function useOrderReturns(orderId: number) {
+    const locale = useLocale() as Locale;
+    return useQuery<{ data: OrderReturnRow[] }, Error>({
+        queryKey: ["admin", "orders", "returns", orderId, { locale }],
+        queryFn: () =>
+            apiGet(`returns`, {
+                locale,
+                query: { tab: "all", limit: 20, "filter[]": [`order_id:eq:${orderId}`] },
+            }),
         enabled: orderId > 0,
     });
 }
@@ -749,7 +833,14 @@ export function useUpdateOrderHeader() {
     });
 }
 
+/** The order page's customer card (`GET orders/:id/customer-stats`). */
 export interface CustomerStats {
+    /** Every placed order (not drafts, not cancelled). */
+    orders_count: number;
+    /** Orders whose money was received, BASE-minor. */
+    paid_total_minor: number;
+    /** The first placed order («مشتری از مهر ۱۴۰۴»); `null` for a guest. */
+    first_order_at: string | null;
     lifetime_order_count: number;
     lifetime_revenue_minor: number;
     average_order_value_minor: number;
@@ -786,6 +877,88 @@ export function useDeleteOrderMeta() {
             apiMutate<OrderEnvelope>("DELETE", `orders/${id}/meta/${encodeURIComponent(key)}`, { locale }),
         onSettled: (_data, _err, { id }) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
+        },
+    });
+}
+
+/** A product picked for an order line: its price, and its versions when it is a variable product. */
+export interface OrderProductPick {
+    id: number;
+    name: string;
+    sku: string | null;
+    imageUrl: string | null;
+    /** What it sells at today (sale price when on sale), minor units. */
+    price: number;
+    variations: {
+        id: number;
+        label: string | null;
+        sku: string | null;
+        price: number;
+        status: string;
+    }[];
+}
+
+interface PickSummaryRow {
+    id: number;
+    name: string | null;
+    sku: string | null;
+    featured_image_url: string | null;
+    regular_price: number | null;
+    sale_price: number | null;
+}
+
+interface PickVariationRow {
+    id: number;
+    sku: string | null;
+    regular_price: number | null;
+    sale_price: number | null;
+    effective_price?: number | null;
+    status?: string;
+    variant_label?: string | null;
+    label?: string | null;
+}
+
+/**
+ * Everything the items editor needs to add a product: its current price and, for a variable product,
+ * its versions (the owner picks one). The two reads run side by side.
+ */
+export function useOrderProductPick(productId: number | null) {
+    const locale = useLocale() as Locale;
+    return useQuery<OrderProductPick | null, Error>({
+        queryKey: ["admin", "orders", "product-pick", productId, { locale }],
+        enabled: productId !== null && productId > 0,
+        queryFn: async () => {
+            const [summary, variations] = await Promise.all([
+                apiGet<{ data: PickSummaryRow[] }>("products", {
+                    locale,
+                    query: { ids: String(productId), limit: 1, view: "summary" },
+                }),
+                apiGet<{ data: PickVariationRow[] }>(`products/${productId}/variations`, { locale }).catch(() => ({ data: [] })),
+            ]);
+            const row = summary.data?.[0];
+            if (row === undefined) return null;
+            return {
+                id: row.id,
+                name: row.name ?? `#${row.id}`,
+                sku: row.sku,
+                imageUrl: row.featured_image_url,
+                price: Number(row.sale_price ?? row.regular_price ?? 0),
+                variations: (variations.data ?? [])
+                    .filter((variation) => variation.status !== "archived")
+                    .map((variation) => ({
+                        id: Number(variation.id),
+                        label: variation.variant_label ?? variation.label ?? null,
+                        sku: variation.sku,
+                        price: Number(
+                            variation.effective_price ??
+                                variation.sale_price ??
+                                variation.regular_price ??
+                                row.regular_price ??
+                                0,
+                        ),
+                        status: variation.status ?? "active",
+                    })),
+            };
         },
     });
 }

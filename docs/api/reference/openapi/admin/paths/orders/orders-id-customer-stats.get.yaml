@@ -1,8 +1,10 @@
 operationId: adminOrderCustomerStats
 summary: Customer lifetime stats for this order's customer (admin)
 description: >
-    Returns lifetime order count, lifetime revenue, and AOV for the order's customer. When the
-    order has no customer (guest checkout), every field is `0`. Cached 60s.
+    The order page's customer card. `orders_count` counts every placed order (not drafts, not
+    cancelled), `paid_total_minor` sums the orders whose money was received, and `first_order_at` is
+    the first placed order. The `lifetime_*` fields keep their paid-status meaning (processing,
+    completed, refunded). A guest order (no customer) answers zeros and `null`. Cached 60s.
 tags: [Admin / Orders]
 parameters:
     - { name: id, in: path, required: true, schema: { type: integer } }
@@ -19,6 +21,9 @@ responses:
                             type: object
                             required: [lifetime_order_count, lifetime_revenue_minor, average_order_value_minor]
                             properties:
+                                orders_count: { type: integer }
+                                paid_total_minor: { type: integer }
+                                first_order_at: { type: [string, "null"], format: date-time }
                                 lifetime_order_count: { type: integer }
                                 lifetime_revenue_minor: { type: integer }
                                 average_order_value_minor: { type: integer }

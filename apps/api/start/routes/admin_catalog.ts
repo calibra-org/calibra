@@ -4,6 +4,7 @@ import AdminAttributeTermsController from "#controllers/admin/catalog/attribute_
 import AdminAttributesController from "#controllers/admin/catalog/attributes_controller";
 import AdminBrandsController from "#controllers/admin/catalog/brands_controller";
 import AdminCategoriesController from "#controllers/admin/catalog/categories_controller";
+import AdminProductPerformanceController from "#controllers/admin/catalog/product_performance_controller";
 import AdminProductStockController from "#controllers/admin/catalog/product_stock_controller";
 import AdminProductsController from "#controllers/admin/catalog/products_controller";
 import AdminReviewsController from "#controllers/admin/catalog/reviews_controller";
@@ -29,6 +30,7 @@ router
         router.post("/products/:id/restore", [AdminProductsController, "restore"]).as("admin.products.restore");
         router.put("/products/:id/favorite", [AdminProductsController, "favorite"]).as("admin.products.favorite");
         router.delete("/products/:id/favorite", [AdminProductsController, "unfavorite"]).as("admin.products.unfavorite");
+        router.get("/products/:id/performance", [AdminProductPerformanceController, "show"]).as("admin.products.performance");
         router.get("/products/:id/inventory", [AdminProductStockController, "inventory"]).as("admin.products.inventory");
         router
             .patch("/products/:id/inventory", [AdminProductStockController, "updateInventory"])

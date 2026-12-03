@@ -80,7 +80,7 @@ async function spawn(
     log[result.started ? "step" : "skip"](`${service}${result.started ? ` (pid ${result.pid})` : " already running"}`);
 }
 
-/** Start the host processes for a spin. `admin` always starts; `web` is gated on `withWeb`. */
+/** Start the host processes for a spin. `admin` always starts; `web` starts unless the spin was started with `--no-web`. */
 export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean }): Promise<void> {
     const wt = meta.worktreePath;
     const origins = nextDevAllowedOrigins(meta);

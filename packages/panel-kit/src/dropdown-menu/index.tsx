@@ -4,6 +4,7 @@ import { Menu } from "@base-ui/react/menu";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronEnd } from "../icons";
+import { Kbd } from "../kbd";
 import { cn } from "../lib/cn";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
@@ -122,8 +123,14 @@ export function DropdownMenuGroupLabel({ className, ...props }: ComponentProps<t
 }
 DropdownMenuGroupLabel.displayName = "DropdownMenuGroupLabel";
 
-/** Trailing keyboard-shortcut hint inside an item (`⌘K`, `Del`). Pushed to the inline end. */
-export function DropdownMenuShortcut({ className, ...props }: ComponentProps<"kbd">) {
+/**
+ * Trailing keyboard-shortcut hint inside an item, pushed to the inline end. Pass `keys` in the `Kbd`
+ * grammar (`"Mod+P"`) for platform-aware key caps; plain children still render as quiet text.
+ */
+export function DropdownMenuShortcut({ className, keys, ...props }: ComponentProps<"kbd"> & { keys?: string }) {
+    if (keys !== undefined) {
+        return <Kbd keys={keys} size="sm" data-slot="dropdown-menu-shortcut" className={cn("ms-auto ps-4", className)} />;
+    }
     return (
         <kbd
             data-slot="dropdown-menu-shortcut"

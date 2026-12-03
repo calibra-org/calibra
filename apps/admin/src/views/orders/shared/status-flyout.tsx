@@ -5,64 +5,21 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { toast } from "#/components/ui/toast";
+import type { OrderPaymentStatus } from "#/lib/payment-status";
 import { useUpdateOrderStatus } from "#/lib/queries/orders";
 import type { OrderStatus } from "#/lib/types";
 
-import { legalNextStatuses } from "./status-machine";
-
-interface StatusFlyoutProps {
-    orderId: number;
-    current: OrderStatus;
-    successMessage: string;
-    errorMessage: string;
-    placeholder: string;
-    labelFor: (status: OrderStatus) => string;
-}
-
-/**
- * Smart status dropdown — only legal next transitions appear in the menu. The mutation is
- * optimistic; the cache flips immediately and rolls back on error. Used from the detail page header.
- */
-export function StatusFlyout({ orderId, current, successMessage, errorMessage, placeholder, labelFor }: StatusFlyoutProps) {
-    const mutation = useUpdateOrderStatus();
-    const targets = legalNextStatuses(current);
-    if (targets.length === 0) {
-        return <span className="text-muted-foreground text-meta">{labelFor(current)}</span>;
-    }
-    return (
-        <Select
-            value={current}
-            onValueChange={(value) => {
-                if (typeof value !== "string" || value === current) return;
-                mutation.mutate(
-                    { id: orderId, to_status: value as OrderStatus },
-                    {
-                        onSuccess: () => toast.add({ title: successMessage, timeout: 2000, data: { tone: "success" } }),
-                        onError: () => toast.add({ title: errorMessage, timeout: 3500, data: { tone: "error" } }),
-                    },
-                );
-            }}
-        >
-            <SelectTrigger className="h-7 w-40">
-                <SelectValue placeholder={placeholder}>
-                    {(value) => (typeof value === "string" ? labelFor(value as OrderStatus) : placeholder)}
-                </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={current}>{labelFor(current)}</SelectItem>
-                {targets.map((status) => (
-                    <SelectItem key={status} value={status}>
-                        {labelFor(status)}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
+import { adminStatusTargets } from "./status-machine";
 
 interface StatusChangeControlProps {
     orderId: number;
     current: OrderStatus;
+    /**
+     * The order's money state. The status endpoint refuses the edges the named actions own
+     * (`docs/detail-pages.md` §3.6 (2)): an unpaid order reaches processing only through mark-paid,
+     * refunded only through a refund, and a paid order is refunded before it is cancelled.
+     */
+    paymentStatus: OrderPaymentStatus;
     labels: {
         placeholder: string;
         apply: string;
@@ -79,10 +36,10 @@ interface StatusChangeControlProps {
  * picker resets when it lands. A final status (cancelled, refunded) shows a plain note instead of a
  * control that can do nothing.
  */
-export function StatusChangeControl({ orderId, current, labels, labelFor }: StatusChangeControlProps) {
+export function StatusChangeControl({ orderId, current, paymentStatus, labels, labelFor }: StatusChangeControlProps) {
     const mutation = useUpdateOrderStatus();
     const [target, setTarget] = useState<OrderStatus | null>(null);
-    const targets = legalNextStatuses(current);
+    const targets = adminStatusTargets(current, paymentStatus);
     if (targets.length === 0) {
         return <p className="text-muted-foreground text-meta">{labels.final}</p>;
     }

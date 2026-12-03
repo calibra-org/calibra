@@ -15,6 +15,7 @@ import type {
     LocalizedString,
     MoneyMinor,
     OrderStatus,
+    RecordActor,
 } from "#/lib/types";
 
 /**
@@ -205,6 +206,8 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
         history: [],
         notes: [],
         shippingInfo: null,
+        customerNote: null,
+        manualPayment: null,
         source: null,
         ipAddress: null,
         userAgent: null,
@@ -243,9 +246,11 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         total: Number(li.total) as MoneyMinor,
         imageUrl: li.image_url ?? null,
         attributes: stringAttributes(li.attributes_snapshot),
+        variantLabel: li.variant_label ?? null,
     }));
     const shippingLines: AdminOrderShippingLine[] = (o.shipping_lines ?? []).map((s) => ({
         id: s.id,
+        methodCode: s.method_code ?? null,
         methodTitle: dup(s.title),
         total: Number(s.total) as MoneyMinor,
     }));
@@ -261,6 +266,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         toStatus: normaliseStatus(h.to_status),
         occurredAt: h.occurred_at ?? new Date().toISOString(),
         changedBy: h.changed_by_user_id !== null && h.changed_by_user_id !== undefined ? String(h.changed_by_user_id) : null,
+        actor: toRecordActor((h as { actor?: RecordActor | null }).actor, h.changed_by_user_id),
         reason: h.reason ?? null,
     }));
     const payment = o.payment ?? { gateway_id: null, method_code: null, method_title: null, transaction_id: null };
@@ -369,5 +375,25 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         metaVisible: extra.meta_visible ?? {},
         metaHidden: extra.meta_hidden ?? {},
         feesTotal: Number(totals.fees_total ?? 0) as MoneyMinor,
+        customerNote: typeof o.customer_note === "string" && o.customer_note.trim().length > 0 ? o.customer_note : null,
+        manualPayment: toManualPayment((o as { manual_payment?: SdkManualPayment | null }).manual_payment),
     };
+}
+
+interface SdkManualPayment {
+    reference: string | null;
+    paid_at: string | null;
+    recorded_at: string | null;
+}
+
+function toManualPayment(raw: SdkManualPayment | null | undefined): AdminOrder["manualPayment"] {
+    if (raw === null || raw === undefined) return null;
+    return { reference: raw.reference ?? null, paidAt: raw.paid_at ?? null, recordedAt: raw.recorded_at ?? null };
+}
+
+/** The API's actor, or (for a payload that predates actors) a user / system guess from the user id. */
+export function toRecordActor(raw: RecordActor | null | undefined, userId?: number | null): RecordActor {
+    if (raw !== null && raw !== undefined) return { kind: raw.kind, id: raw.id ?? null, name: raw.name ?? null };
+    if (userId === null || userId === undefined) return { kind: "system", id: null, name: null };
+    return { kind: "user", id: Number(userId), name: null };
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PageHeader } from "#/components/PageHeader";
+import { RecordHeader } from "#/components/record/record-header";
 import { ClientMessages } from "#/lib/i18n/client-messages";
-import { SettingsDiscardButton, SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
+import { SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { TaxOptionsView } from "#/views/store-config/tax/tax-options-view";
 
 interface PageProps {
@@ -26,12 +26,7 @@ export default async function TaxOptionsPage({ params }: PageProps) {
         <ClientMessages namespaces={["Tax.tabs"]}>
             <SettingsSaveScope>
                 <section className="flex flex-col gap-3">
-                    <PageHeader
-                        title={t("title")}
-                        subtitle={t("subtitle")}
-                        actions={<SettingsDiscardButton />}
-                        primaryAction={<SettingsSaveButton />}
-                    />
+                    <RecordHeader title={t("title")} subtitle={t("subtitle")} primaryAction={<SettingsSaveButton />} />
                     <TaxOptionsView />
                 </section>
             </SettingsSaveScope>

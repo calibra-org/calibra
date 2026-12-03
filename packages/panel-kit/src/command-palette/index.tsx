@@ -3,7 +3,6 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import {
-    type ComponentProps,
     type KeyboardEvent,
     memo,
     type ReactNode,
@@ -18,6 +17,7 @@ import {
 
 import { MODAL_BACKDROP_CLASS } from "../dialog/dialog.parts";
 import { AlertTriangle, ChevronEnd, CornerDownLeft, Search, X } from "../icons";
+import { Kbd } from "../kbd";
 import { cn } from "../lib/cn";
 import { useContentAfterOpen } from "../lib/motion";
 import { useFrozenChildren } from "../lib/overlay";
@@ -398,11 +398,7 @@ const PaletteRow = memo(function PaletteRow({
             )}
             {item.busy && <Spinner />}
             {item.shortcut && item.shortcut.length > 0 && (
-                <span className="hidden shrink-0 items-center gap-1 sm:flex" aria-hidden="true">
-                    {item.shortcut.map((key) => (
-                        <Kbd key={key}>{key}</Kbd>
-                    ))}
-                </span>
+                <Kbd keys={item.shortcut.join("+")} size="sm" className="hidden sm:inline-flex" />
             )}
             {item.leadsToPage ? (
                 <ChevronEnd aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -457,30 +453,12 @@ export function CommandPaletteHighlight({ text, marks }: { text: string; marks: 
     return <>{parts}</>;
 }
 
-/** A keycap. */
-export function Kbd({ className, ...props }: ComponentProps<"kbd">) {
-    return (
-        <kbd
-            data-slot="kbd"
-            className={cn(
-                "inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-muted px-1 font-mono font-medium text-[10px] text-muted-foreground",
-                className,
-            )}
-            {...props}
-        />
-    );
-}
-
 /** One footer hint: keycaps plus what they do. */
 export function CommandPaletteHint({ keys, label }: { keys: readonly string[]; label: ReactNode }) {
     return (
         <span className="flex items-center gap-1.5">
-            {/** A chord reads left to right in every locale; under RTL the keys would otherwise flip (`K Ctrl`). */}
-            <span dir="ltr" className="flex items-center gap-0.5">
-                {keys.map((key) => (
-                    <Kbd key={key}>{key}</Kbd>
-                ))}
-            </span>
+            {/** Each entry is one key cap, platform-aware (`Mod` → ⌘ / Ctrl, `↵` → ↵ / Enter); always left to right. */}
+            <Kbd keys={keys.join("+")} size="sm" />
             {label}
         </span>
     );

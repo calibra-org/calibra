@@ -39,7 +39,11 @@
             "payment_required": "Payment method is required before submitting.",
             "empty": "Order has no line items.",
             "out_of_stock": "Some items are out of stock.",
-            "price_changed": "Product price changed since the draft was last viewed."
+            "price_changed": "Product price changed since the draft was last viewed.",
+            "use_mark_paid": "Use “Mark as paid” to move this order to processing.",
+            "use_refund": "An order becomes refunded only through a refund.",
+            "refund_first": "This order is paid; refund it before cancelling.",
+            "not_editable": "This order's items can no longer be edited; refund a paid order instead."
         },
         "refunds": {
             "input_invalid": "Refund body must contain either amount_minor or line_items, never both.",

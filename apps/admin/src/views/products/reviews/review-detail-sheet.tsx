@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
@@ -16,7 +16,6 @@ import {
     ChevronUp,
     Copy,
     CornerDownRight,
-    ExternalLink,
     ShieldAlert,
     Star,
     ThumbsDown,
@@ -103,6 +102,8 @@ export function ReviewDetailSheet({
 
     const product = productLabel(review, locale);
     const isTrashed = review.status === "trash";
+    /** Bumped by the footer's «پاسخ» to open and focus the reply composer. */
+    const [replySignal, setReplySignal] = useState(0);
 
     return (
         <SheetRoot
@@ -155,6 +156,17 @@ export function ReviewDetailSheet({
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui">
+                        <Link
+                            prefetch={false}
+                            href={`/products/${review.productId}` as never}
+                            className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
+                        >
+                            <ProductThumb src={review.productImage} />
+                            <bdi className="max-w-[14rem] truncate">{product}</bdi>
+                        </Link>
+                        <span aria-hidden="true" className="text-muted-foreground">
+                            ·
+                        </span>
                         <Stars rating={review.rating} />
                         <span aria-hidden="true" className="text-muted-foreground">
                             ·
@@ -191,17 +203,6 @@ export function ReviewDetailSheet({
                     ) : null}
 
                     <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5 text-ui">
-                        <Fact label={t("columns.product")}>
-                            <Link
-                                prefetch={false}
-                                href={`/products/${review.productId}` as never}
-                                className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
-                            >
-                                <ProductThumb src={review.productImage} />
-                                <bdi className="truncate">{product}</bdi>
-                                <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            </Link>
-                        </Fact>
                         <Fact label={t("columns.reviewer")}>
                             <div className="flex min-w-0 flex-col">
                                 {review.customerId !== null ? (
@@ -272,7 +273,7 @@ export function ReviewDetailSheet({
                         </ol>
                     </section>
 
-                    <ReplyThread key={review.id} review={review} autoFocus={focusReply} />
+                    <ReplyThread key={review.id} review={review} autoFocus={focusReply} focusSignal={replySignal} />
                 </div>
 
                 <footer className="flex shrink-0 flex-wrap items-center gap-2 border-border border-t px-5 py-3">
@@ -288,9 +289,14 @@ export function ReviewDetailSheet({
                     ) : (
                         <>
                             {review.status === "approved" ? (
-                                <ActionButton icon={XCircle} onClick={() => actions.onUnapprove?.(review)}>
-                                    {t("actions.unapprove")}
-                                </ActionButton>
+                                <>
+                                    <ActionButton icon={CornerDownRight} primary onClick={() => setReplySignal((n) => n + 1)}>
+                                        {d("reply")}
+                                    </ActionButton>
+                                    <ActionButton icon={XCircle} onClick={() => actions.onUnapprove?.(review)}>
+                                        {t("actions.unapprove")}
+                                    </ActionButton>
+                                </>
                             ) : (
                                 <ActionButton icon={CheckCircle2} primary onClick={() => actions.onApprove?.(review)}>
                                     {t("actions.approve")}
@@ -390,7 +396,7 @@ function ActionButton({ icon: Icon, onClick, tone, primary = false, children }: 
 }
 
 /** The shop's public reply: shown as a thread entry, editable in place, or a composer when there is none. */
-function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: boolean }) {
+function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; autoFocus: boolean; focusSignal: number }) {
     const t = useTranslations("Reviews.list");
     const d = useTranslations("Reviews.list.detail");
     const locale = useLocale() as Locale;
@@ -398,6 +404,21 @@ function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: bo
     const hasReply = review.reply !== null && review.reply.length > 0;
     const [editing, setEditing] = useState(!hasReply);
     const [draft, setDraft] = useState(review.reply ?? "");
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    /** The footer's «پاسخ»: open the composer (editing an existing reply), then put the caret in it. */
+    const [seenSignal, setSeenSignal] = useState(focusSignal);
+    if (focusSignal !== seenSignal) {
+        setSeenSignal(focusSignal);
+        setEditing(true);
+    }
+    useEffect(() => {
+        if (focusSignal === 0) return;
+        const frame = requestAnimationFrame(() => {
+            textareaRef.current?.scrollIntoView({ block: "center" });
+            textareaRef.current?.focus();
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [focusSignal]);
 
     const save = useCallback(async () => {
         try {
@@ -434,6 +455,7 @@ function ReplyThread({ review, autoFocus }: { review: AdminReview; autoFocus: bo
             ) : (
                 <div className="flex flex-col gap-2">
                     <Textarea
+                        ref={textareaRef}
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         placeholder={t("quickEdit.replyPlaceholder")}

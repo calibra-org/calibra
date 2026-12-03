@@ -549,6 +549,7 @@ export function PreviewFooter({ order }: { order: AdminOrder }) {
                 <StatusChangeControl
                     orderId={order.id}
                     current={order.status}
+                    paymentStatus={order.paymentStatus}
                     labelFor={(status) => tStatus(status)}
                     labels={{
                         placeholder: t("footer.changeStatus"),

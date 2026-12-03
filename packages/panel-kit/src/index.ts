@@ -25,6 +25,7 @@ export * from "./fill-page";
 export * from "./helper-tooltip";
 export * from "./hover-card";
 export * from "./input";
+export * from "./kbd";
 export * from "./label";
 export {
     type DialogTarget,

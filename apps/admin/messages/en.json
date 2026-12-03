@@ -1217,55 +1217,31 @@
             "bulkFavoritedTodo": "Bulk favorites coming soon",
             "quickEdit": {
                 "title": "Quick edit",
-                "identity": "Identity",
-                "identityHint": "What customers see first.",
-                "pricingInventory": "Pricing & inventory",
-                "pricingInventoryHint": "Sale prices and stock state ride together.",
-                "organization": "Organization",
-                "organizationHint": "Where this product lives in the catalog.",
+                "description": "The frequent changes; everything else is in the full editor.",
+                "sections": {
+                    "basics": "Basics",
+                    "price": "Price",
+                    "stock": "Stock",
+                    "priceAndStock": "Price and stock",
+                    "organisation": "Organisation"
+                },
                 "name": "Product name",
                 "slug": "Slug",
-                "sku": "SKU",
-                "gtin": "GTIN/UPC/EAN",
-                "gtinHint": "Global Trade Item Number — improves search visibility on Google Shopping.",
-                "shortDescription": "Short description",
-                "status": "Status",
-                "visibility": "Visibility",
-                "featured": "Featured",
-                "featuredHint": "Highlight on featured sections",
-                "regularPrice": "Regular price",
-                "salePrice": "Sale price",
-                "salePriceHint": "Leave empty for no sale.",
-                "saleSchedule": "Sale window",
-                "saleScheduleHint": "Leave empty for an always-on sale.",
-                "currency": "Toman",
-                "manageStock": "Manage stock",
-                "manageStockHint": "Track stock at the product level",
-                "variableStockHint": "A variable product's stock is set per variation on the product page.",
-                "stockQuantity": "Stock quantity",
-                "stockStatus": "Stock status",
-                "lowStockThreshold": "Low-stock threshold",
-                "lowStockThresholdHint": "Shows a warning badge when quantity drops to this.",
-                "backorders": "Backorders",
-                "backordersOptions": {
-                    "no": "Don't allow",
-                    "notify": "Allow, with note",
-                    "yes": "Allow"
-                },
-                "categories": "Category IDs",
-                "tags": "Tag IDs",
-                "brand": "Brand",
-                "noBrand": "No brand",
-                "idCsvHint": "Comma-separated IDs.",
-                "save": "Save",
-                "saving": "Saving…",
+                "versionsNote": "Each version has its own price and stock.",
+                "fromPrice": "From {price}",
+                "manageVersions": "Manage versions",
+                "groupedNote": "This product's price and stock come from the products in its group.",
+                "openGroup": "Manage grouped products",
+                "openFullEdit": "Full edit",
+                "close": "Close",
                 "cancel": "Cancel",
-                "openFullEdit": "Open full edit",
-                "saved": "Changes saved",
-                "saveFailed": "Save failed",
-                "discardConfirm": "You have unsaved changes. Discard?",
-                "dirty": "Unsaved",
-                "lastEdited": "Last edited {relative}"
+                "save": "Save",
+                "saved": "Saved “{name}”",
+                "saveFailed": "Couldn't save",
+                "network": "Couldn't reach the server. Try again.",
+                "shortcutSave": "Save",
+                "shortcutClose": "Close",
+                "nothingToSave": "No changes yet"
             },
             "rowActions": {
                 "viewOnStore": "View on storefront",
@@ -1897,6 +1873,462 @@
                     "cancelled": "Cancelled"
                 }
             }
+        },
+        "record": {
+            "resource": "product",
+            "titleNew": "New product",
+            "untitled": "Untitled product",
+            "backToList": "Back to products",
+            "save": "Save",
+            "publish": "Publish",
+            "saveDraft": "Save as draft",
+            "viewOnStore": "View on store",
+            "viewOnStoreDisabled": "Available once published",
+            "trashedBanner": "This product is in the trash and hidden from the store.",
+            "restore": "Restore",
+            "attention": {
+                "out": "Out of stock",
+                "low": "Low stock"
+            },
+            "meta": {
+                "type": {
+                    "simple": "Simple",
+                    "variable": "Variable",
+                    "grouped": "Grouped",
+                    "external": "External"
+                },
+                "versions": "Variable ({count, number} versions)",
+                "created": "Created {date}",
+                "edited": "Edited {when}"
+            },
+            "menu": {
+                "duplicate": "Duplicate",
+                "copyLink": "Copy link",
+                "copyId": "Copy ID",
+                "trash": "Move to trash",
+                "deleteForever": "Delete permanently",
+                "shortcuts": "Keyboard shortcuts"
+            },
+            "toasts": {
+                "saved": "Saved",
+                "created": "Product created",
+                "duplicated": "Copy created",
+                "duplicateFailed": "Couldn't duplicate",
+                "restored": "Product restored",
+                "restoreFailed": "Couldn't restore",
+                "idCopied": "ID copied",
+                "linkCopied": "Link copied",
+                "saveFailed": "Couldn't save",
+                "network": "Couldn't reach the server.",
+                "failedAt": {
+                    "product": "The product wasn't saved.",
+                    "versions": "The product was saved, but its versions weren't.",
+                    "inventory": "The product was saved, but its stock wasn't."
+                }
+            },
+            "errors": {
+                "name_required": "Enter the product name",
+                "slug_required": "Enter the product address",
+                "slug_taken": "Another product already uses this address",
+                "sale_price_must_be_below_regular": "The sale price must be below the price",
+                "price_required_to_publish": "Enter a price to publish",
+                "version_price_required": "An active version needs a price",
+                "invalid": "This value isn't valid",
+                "slugChecking": "Checking the address…"
+            },
+            "stats": {
+                "price": "Current price",
+                "priceRange": "{min} to {max}",
+                "priceFrom": "From {price}",
+                "priceTo": "Up to {price} · active versions",
+                "noPrice": "No price",
+                "saleUntil": "On sale until {date}",
+                "saleLive": "On sale",
+                "saleScheduled": "Sale from {date}",
+                "saleEnded": "Sale ended",
+                "noSale": "No sale",
+                "versionPrices": "Active versions' prices",
+                "stock": "Stock",
+                "units": "{count, number} units",
+                "untracked": "Not tracked",
+                "untrackedContext": "Set by hand",
+                "simpleContext": "Alert from {threshold, number}",
+                "versionsContext": "{count, number} versions",
+                "versionsContextLow": "{count, number} versions · {low, number} low",
+                "versionsContextOut": "{count, number} versions · {out, number} out",
+                "rating": "Rating",
+                "noRating": "No rating",
+                "reviews": "{count, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
+                "sales": "Sales, 30 days",
+                "salesUnits": "{count, number} units",
+                "salesContext": "{revenue} · {orders, number} orders",
+                "salesUnavailable": "Unavailable"
+            },
+            "basics": {
+                "title": "Basics",
+                "name": "Product name",
+                "shortDescription": "Short description",
+                "shortDescriptionHint": "Shown beside the product image and in search results.",
+                "description": "Description",
+                "more": "More details",
+                "moreSummaryEmpty": "Key features and warranty",
+                "moreSummary": "{features, plural, =0 {No key features} one {# key feature} other {# key features}} · {warranty}",
+                "noWarranty": "No warranty",
+                "keyFeatures": "Key features",
+                "keyFeaturesHint": "One feature per line.",
+                "warranty": "Warranty"
+            },
+            "images": {
+                "title": "Images",
+                "description": "The first image is the product's cover. Drag images to reorder them.",
+                "cover": "Cover",
+                "add": "Add images",
+                "empty": "No images yet",
+                "emptyHint": "Pick from the media library or upload new files.",
+                "remove": "Remove image",
+                "makeCover": "Make cover",
+                "imageAlt": "Product image {index, number}",
+                "dragHandle": "Move image {index, number}"
+            },
+            "pricing": {
+                "title": "Price and stock",
+                "priceTitle": "Price",
+                "regularPrice": "Price",
+                "salePrice": "Sale price",
+                "schedule": "Schedule",
+                "scheduleTitle": "Sale schedule",
+                "scheduleStart": "Start",
+                "scheduleEnd": "End",
+                "scheduleEndHint": "Valid until the end of that day.",
+                "scheduleClear": "No time limit",
+                "scheduleDone": "Done",
+                "presets": {
+                    "today": "Today only",
+                    "week": "7 days",
+                    "twoWeeks": "14 days",
+                    "month": "30 days"
+                },
+                "sentence": {
+                    "always": "No time limit",
+                    "between": "From {from} to {to}",
+                    "from": "From {from}",
+                    "until": "Until {to}",
+                    "ended": "Ended {to}"
+                },
+                "removeSale": "Remove sale",
+                "identifiers": "Identifiers",
+                "sku": "SKU",
+                "skuTip": "Your own stock-keeping code for this item. Printed on invoices and packing slips.",
+                "gtin": "GTIN/EAN",
+                "gtinTip": "The item's global barcode (8 to 14 digits) printed on its packaging.",
+                "soldIndividually": "Limit to one per order",
+                "soldIndividuallyHint": "Customers can't buy more than one of this item."
+            },
+            "stock": {
+                "manage": "Track stock",
+                "manageHint": "Each order lowers the quantity; at zero the item goes out of stock.",
+                "quantity": "Quantity",
+                "lowThreshold": "Low-stock alert at",
+                "lowThresholdPlaceholder": "Shop default ({count, number})",
+                "backorders": "Backorders",
+                "backordersTip": "Once stock runs out, can customers still order?",
+                "backorderOptions": {
+                    "no": "No",
+                    "notify": "Yes, and tell the customer",
+                    "yes": "Yes"
+                },
+                "status": "Stock status",
+                "statusOptions": {
+                    "instock": "In stock",
+                    "outofstock": "Out of stock",
+                    "onbackorder": "On backorder"
+                },
+                "derived": "Status: {status}"
+            },
+            "versions": {
+                "title": "Versions",
+                "description": "Each combination of the customer's choices is a version with its own price and stock.",
+                "editChoices": "Edit choices",
+                "noChoices": "No customer choices yet",
+                "noChoicesHint": "Add a colour or a storage size to build versions.",
+                "addChoices": "Add a choice",
+                "empty": "No versions yet",
+                "columns": {
+                    "version": "Version",
+                    "price": "Price",
+                    "salePrice": "Sale price",
+                    "stock": "Stock",
+                    "status": "Status"
+                },
+                "new": "New",
+                "untitled": "Untitled version",
+                "loadingName": "…",
+                "any": "Any",
+                "statusOptions": {
+                    "active": "Active",
+                    "inactive": "Inactive",
+                    "draft": "Draft",
+                    "archived": "Archived"
+                },
+                "stockPill": {
+                    "low": "Low",
+                    "out": "Out"
+                },
+                "untracked": "Not tracked",
+                "selectAll": "Select all versions",
+                "selectRow": "Select {name}",
+                "open": "Edit {name}",
+                "priceFor": "Price of {name}",
+                "salePriceFor": "Sale price of {name}",
+                "stockFor": "Stock of {name}",
+                "selected": "{count, number} selected",
+                "bulk": {
+                    "setPrice": "Set price…",
+                    "setStock": "Set stock…",
+                    "activate": "Activate",
+                    "deactivate": "Deactivate",
+                    "remove": "Remove",
+                    "clear": "Clear selection"
+                },
+                "filter": {
+                    "label": "Show",
+                    "all": "All",
+                    "active": "Active",
+                    "attention": "Needs attention",
+                    "archived": "Archived"
+                },
+                "filterEmpty": "No versions match this filter",
+                "archivedCount": "{count, plural, =0 {} one {# archived version} other {# archived versions}}",
+                "removeConfirm": {
+                    "title": "{count, plural, one {Remove this version?} other {Remove # versions?}}",
+                    "body": "They're removed when you save. Past orders of these versions stay intact.",
+                    "confirm": "Remove",
+                    "cancel": "Cancel"
+                },
+                "priceDialog": {
+                    "title": "Set the price of {count, number} versions",
+                    "mode": "Mode",
+                    "set": "Fixed price",
+                    "percent": "Percent change",
+                    "amount": "New price",
+                    "percentValue": "Change (%)",
+                    "percentHint": "Use a negative number to lower prices, e.g. -10.",
+                    "target": "Apply to",
+                    "targetRegular": "Price",
+                    "targetSale": "Sale price",
+                    "apply": "Apply",
+                    "cancel": "Cancel"
+                },
+                "stockDialog": {
+                    "title": "Set the stock of {count, number} versions",
+                    "quantity": "Quantity",
+                    "hint": "Stock tracking turns on for these versions.",
+                    "apply": "Apply",
+                    "cancel": "Cancel"
+                },
+                "pendingNote": "{count, plural, one {# new version is created when you save.} other {# new versions are created when you save.}}"
+            },
+            "versionSheet": {
+                "title": "Version",
+                "image": "Image",
+                "noImage": "No image",
+                "imageHint": "Pick one of this product's images.",
+                "price": "Price",
+                "stock": "Stock",
+                "identifiers": "Identifier",
+                "shipping": "Weight and size",
+                "status": "Status",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "remove": "Remove version"
+            },
+            "choices": {
+                "sheetTitle": "Customer choices",
+                "sheetDescription": "The values customers pick between. Drag to reorder.",
+                "addAttribute": "Add an attribute",
+                "addAttributePlaceholder": "Pick an attribute…",
+                "removeAttribute": "Remove {name}",
+                "search": "Search {name}",
+                "selected": "{count, number} selected",
+                "noSelection": "No values picked yet",
+                "noMatches": "No values found",
+                "createTerm": "Create “{name}”",
+                "createFailed": "Couldn't create the value",
+                "dragValue": "Move {name}",
+                "removeValue": "Remove {name}",
+                "combinations": "{count, plural, =0 {No versions} one {# version} other {# versions}}",
+                "willAdd": "{count, plural, =0 {} one {# new version is added} other {# new versions are added}}",
+                "willArchive": "{count, plural, =0 {} one {# version no longer matches and is archived} other {# versions no longer match and are archived}}",
+                "tooMany": "No more than {max, number} versions can be built. Pick fewer values.",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "summaryMore": "+{count, number}"
+            },
+            "specs": {
+                "title": "Specifications",
+                "edit": "Edit",
+                "done": "Done editing",
+                "empty": "No specifications yet",
+                "add": "Add",
+                "group": "{name}"
+            },
+            "seo": {
+                "title": "SEO and address",
+                "description": "Search result preview",
+                "address": "Address",
+                "editAddress": "Edit address",
+                "slug": "Address (slug)",
+                "slugTip": "The last part of the product page's address on the store. Persian and Latin letters are allowed.",
+                "slugHint": "Once published, changing the address breaks links to the old one.",
+                "slugAvailable": "This address is free",
+                "noDescription": "Write a short description or a description to show here.",
+                "overridesDeferred": "The SEO title and description come from the name and the short description."
+            },
+            "downloads": {
+                "title": "Downloadable files",
+                "description": "Customers download these files after paying.",
+                "empty": "No files yet",
+                "add": "Add file",
+                "name": "File name",
+                "file": "File",
+                "limit": "Download limit",
+                "expiry": "Valid for (days)",
+                "unlimited": "Unlimited",
+                "remove": "Remove {name}",
+                "pick": "Pick a file"
+            },
+            "grouped": {
+                "title": "Products in this group",
+                "description": "These products are sold together on one page.",
+                "placeholder": "Add a product…"
+            },
+            "external": {
+                "title": "Buy link",
+                "description": "The buy button takes customers to this address.",
+                "url": "Buy URL",
+                "buttonText": "Button text",
+                "buttonTextPlaceholder": "Buy"
+            },
+            "shipping": {
+                "title": "Shipping",
+                "digital": "Digital product (no shipping)",
+                "digitalHint": "A file or service with nothing to ship; no shipping cost is charged.",
+                "weight": "Weight",
+                "grams": "g",
+                "mm": "mm",
+                "dimensions": "Package size",
+                "length": "Length",
+                "width": "Width",
+                "height": "Height",
+                "shippingClass": "Shipping class",
+                "none": "No class"
+            },
+            "related": {
+                "title": "Related products",
+                "upsells": "Upsells",
+                "upsellsHint": "Suggested instead of this product on its page.",
+                "crossSells": "Cross-sells",
+                "crossSellsHint": "Suggested beside this product in the cart.",
+                "placeholder": "Add a product…"
+            },
+            "statusCard": {
+                "title": "Status",
+                "status": "Publishing",
+                "visibility": "Shown in",
+                "visibilityOptions": {
+                    "visible": "Store and search",
+                    "catalog": "Store only",
+                    "search": "Search only",
+                    "hidden": "Hidden"
+                },
+                "featured": "Featured product",
+                "featuredHint": "Shown in the store's “featured” sections.",
+                "created": "Created",
+                "updated": "Last edited",
+                "type": "Product type",
+                "change": "Change"
+            },
+            "typeDialog": {
+                "title": "Product type",
+                "description": "The change applies when you save.",
+                "options": {
+                    "simple": {
+                        "title": "One version",
+                        "body": "One price and one stock, like a book."
+                    },
+                    "variable": {
+                        "title": "Several versions",
+                        "body": "Customers pick a colour, size or storage, and each version has its own price and stock."
+                    },
+                    "grouped": {
+                        "title": "Grouped",
+                        "body": "Separate products sold together on one page."
+                    },
+                    "external": {
+                        "title": "External",
+                        "body": "Sold on another site; the buy button goes there."
+                    }
+                },
+                "toSimple": "{count, plural, =0 {} one {# version is archived when you save. Past orders stay intact.} other {# versions are archived when you save. Past orders stay intact.}}",
+                "toVariable": "Set each version's price and stock after adding choices.",
+                "apply": "Apply",
+                "cancel": "Cancel"
+            },
+            "newMode": {
+                "title": "How is this product sold?",
+                "simple": {
+                    "title": "One version",
+                    "body": "One price and one stock"
+                },
+                "variable": {
+                    "title": "Several versions",
+                    "body": "Different colours, sizes or storage"
+                },
+                "other": {
+                    "title": "Other",
+                    "body": "Grouped, or sold on another site"
+                },
+                "otherType": "Type"
+            },
+            "organisation": {
+                "title": "Organisation",
+                "categories": "Categories",
+                "addCategory": "Add a category",
+                "brand": "Brand",
+                "addBrand": "Pick a brand",
+                "tags": "Tags",
+                "addTag": "Add a tag",
+                "createFailed": "Couldn't create it"
+            },
+            "tax": {
+                "title": "Tax",
+                "status": "Tax status",
+                "class": "Tax class",
+                "statusOptions": {
+                    "taxable": "Taxable",
+                    "shipping": "Shipping only",
+                    "none": "Exempt"
+                },
+                "standard": "No class (no tax)"
+            },
+            "waitlist": {
+                "title": "Waiting shoppers",
+                "stock": "Waiting for stock",
+                "price": "Waiting for a price drop",
+                "latest": "Latest requests",
+                "typeStock": "Back in stock",
+                "typePrice": "Price drop",
+                "hint": "Saving stock tells the waiting shoppers."
+            },
+            "more": {
+                "title": "More settings",
+                "reviews": "Reviews on",
+                "reviewsOff": "Reviews off",
+                "pos": "In-store sales (POS)",
+                "posOff": "In-store sales off",
+                "purchaseNote": "Purchase note",
+                "purchaseNoteHint": "Sent to the customer in the order confirmation after purchase."
+            }
         }
     },
     "ProductStatus": {
@@ -2044,7 +2476,7 @@
                 "depth": "Depth"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create category",
                 "cancel": "Cancel"
             },
@@ -2166,7 +2598,7 @@
                 "id": "Tag ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create tag",
                 "cancel": "Cancel"
             },
@@ -2283,7 +2715,7 @@
                 "id": "Brand ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create brand",
                 "cancel": "Cancel"
             },
@@ -2406,7 +2838,7 @@
                 "id": "Attribute ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create attribute",
                 "cancel": "Cancel"
             },
@@ -2513,7 +2945,7 @@
                 "id": "Term ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create term",
                 "cancel": "Cancel"
             },
@@ -2545,6 +2977,22 @@
             "cancel": "Cancel",
             "confirm": "Delete selected",
             "pending": "Deleting…"
+        },
+        "meta": {
+            "code": "Code:",
+            "terms": "{formatted} {count, plural, one {term} other {terms}}",
+            "order": "Order: {order}"
+        },
+        "settings": {
+            "title": "Attribute settings",
+            "saved": "Attribute settings saved",
+            "saveFailed": "Couldn't save the attribute settings",
+            "cancel": "Cancel",
+            "save": "Save",
+            "nameRequired": "Enter the attribute's name.",
+            "codeFixed": "The code can't change after the attribute is created.",
+            "orderBy": "Term order",
+            "orderByManualHint": "Drag terms in the list to order them; the store shows the same order."
         }
     },
     "Reviews": {
@@ -2714,7 +3162,8 @@
                 "keyboardHint": "↑ ↓ or J K to move between reviews",
                 "editReply": "Edit reply",
                 "sendReply": "Post reply",
-                "hasReply": "Shop has replied"
+                "hasReply": "Shop has replied",
+                "reply": "Reply"
             },
             "emptyQueue": {
                 "pending": {
@@ -2801,7 +3250,7 @@
             "nextAria": "Next item",
             "closeAria": "Close",
             "savedToast": "Saved",
-            "saveButton": "Save changes",
+            "saveButton": "Save",
             "savingButton": "Saving…",
             "copyToast": "URL copied",
             "saveFailedToast": "Could not save changes",
@@ -2831,13 +3280,19 @@
                 "view": "View media file page",
                 "edit": "Edit more details",
                 "download": "Download file",
-                "delete": "Permanently delete"
+                "delete": "Delete"
             },
             "missing": {
                 "title": "That file could not be found",
                 "description": "It may have been deleted. Refresh the library."
             },
-            "previewMissingAlt": "Preview unavailable"
+            "previewMissingAlt": "Preview unavailable",
+            "openFile": "Open file",
+            "previousHint": "Previous item (K)",
+            "nextHint": "Next item (J)",
+            "uploadedBySystem": "System (import)",
+            "copyUrl": "Copy file address",
+            "cancel": "Cancel"
         },
         "deleteDialog": {
             "title": "Delete this file?",
@@ -3013,6 +3468,7 @@
                 "shipTo": "Ship to",
                 "total": "Total",
                 "payment": "Payment",
+                "paymentMethod": "Payment method",
                 "source": "Source",
                 "items": "Items",
                 "coupon": "Coupon",
@@ -3442,11 +3898,15 @@
         },
         "new": {
             "title": "New order",
-            "subtitle": "Manually capture an order on a customer's behalf.",
+            "subtitle": "Place an order on a customer's behalf",
             "customer": {
                 "title": "Customer",
-                "search": "Search customer by email…",
-                "guest": "Guest checkout"
+                "search": "Search name, phone or email",
+                "guest": "Guest customer",
+                "pick": "Customer",
+                "empty": "No customers found",
+                "guestHint": "For someone without an account; enter their name and phone.",
+                "change": "Change"
             },
             "billing": "Billing address",
             "shipping": "Shipping address",
@@ -3473,7 +3933,39 @@
                 "email": "Email"
             },
             "noItems": "No products yet. Search for a product to add it.",
-            "backToOrders": "Back to orders"
+            "backToOrders": "Back to orders",
+            "shippingCard": "Shipping",
+            "notesCard": "Notes",
+            "noProducts": "No products found",
+            "version": "Version",
+            "pickVersion": "Choose a version",
+            "shippingMethod": "Shipping method",
+            "noShipping": "No shipping",
+            "shippingCost": "Shipping cost",
+            "shippingCostHint": "What the customer pays for this shipment.",
+            "billingDiffers": "Billing address is different",
+            "customerNote": "Note for the customer",
+            "customerNoteHint": "The customer sees this note on their order.",
+            "internalNote": "Internal note",
+            "internalNoteHint": "Only the shop's admins see it, in the order's activity.",
+            "summary": "Summary",
+            "subtotal": "Items",
+            "shippingLine": "Shipping",
+            "discount": "Discount",
+            "discountOnPlace": "Calculated when placed",
+            "total": "Total",
+            "estimateNote": "Estimate; tax and discounts are settled when the order is placed.",
+            "coupon": "Coupon code",
+            "placed": "Order placed",
+            "draftSaved": "Draft saved",
+            "followUpFailed": "The order was created but not every step finished; check the order",
+            "blocked": {
+                "noItems": "Add at least one item",
+                "pickVersion": "Choose a version for each variable product",
+                "noCustomer": "Pick a customer or enter the guest's name and phone",
+                "noAddress": "Enter the recipient, address and city",
+                "noPayment": "Choose a payment method"
+            }
         },
         "print": {
             "invoice": "Invoice",
@@ -3494,7 +3986,12 @@
             "thankYou": "Thank you for your order.",
             "print": "Print",
             "backToOrder": "Back to order",
-            "deliverySlot": "Delivery"
+            "deliverySlot": "Delivery",
+            "paymentMethod": "Payment",
+            "shippingMethod": "Shipping method",
+            "codDue": "Cash on delivery; collect {amount} on delivery",
+            "customerNote": "Customer note",
+            "barcodeLabel": "Barcode for order {number}"
         },
         "markPaid": {
             "action": "Mark payment received",
@@ -3513,6 +4010,438 @@
         "address": {
             "plaque": "No. {value}",
             "unit": "Unit {value}"
+        },
+        "record": {
+            "metaTitle": "Order",
+            "resource": "order",
+            "title": "Order #{number}",
+            "backToList": "Back to orders",
+            "paymentPill": {
+                "awaiting_collection": "Cash on delivery",
+                "awaiting_transfer": "Awaiting transfer",
+                "partially_refunded": "Partly refunded",
+                "failed": "Payment failed"
+            },
+            "meta": {
+                "items": "{count, plural, one {{label} item} other {{label} items}}"
+            },
+            "channels": {
+                "web": "Online store",
+                "checkout": "Online store",
+                "checkout-block": "Online store",
+                "admin": "Admin",
+                "api": "API",
+                "import": "Import",
+                "unknown": "Unknown"
+            },
+            "nextStep": {
+                "draft": "Draft; not placed for the customer yet",
+                "awaitingOnline": "Waiting for the customer to pay",
+                "onHoldOnline": "On hold; the online payment has not been made",
+                "codToShip": "Ship the parcel; collect <b>{amount}</b> on delivery",
+                "codShipped": "Shipped; waiting to collect <b>{amount}</b> on delivery",
+                "awaitingTransfer": "Check your bank statement for the <b>{amount}</b> transfer",
+                "toShip": "Paid; ready to ship",
+                "shippedUnconfirmed": "Shipment recorded; complete the order",
+                "completed": "Completed",
+                "completedShipped": "Shipped",
+                "failed": "The payment failed",
+                "cancelled": "Cancelled",
+                "refunded": "<b>{amount}</b> refunded"
+            },
+            "nextStepBody": {
+                "carrier": "with {carrier}",
+                "tracking": "Tracking",
+                "bySystem": "Automatic",
+                "byCustomer": "by the customer",
+                "by": "by {name}",
+                "reason": "Reason: {reason}",
+                "shippedAgo": "Shipped {when}"
+            },
+            "actions": {
+                "submitDraft": "Place order",
+                "cancelDraft": "Cancel draft",
+                "ship": "Mark as shipped",
+                "markPaid": "Confirm payment received",
+                "confirmTransfer": "Confirm transfer",
+                "editTracking": "Edit tracking",
+                "hold": "Put on hold",
+                "cancel": "Cancel order",
+                "markFailed": "Mark as failed",
+                "refund": "Refund…",
+                "cancelAndRefund": "Cancel and refund…",
+                "complete": "Complete without shipping",
+                "reopen": "Back to awaiting payment",
+                "resend": "Resend order confirmation",
+                "copyNumber": "Copy order number",
+                "shortcuts": "Keyboard shortcuts",
+                "unlock": "Unlock",
+                "trash": "Move to trash",
+                "print": "Print",
+                "invoice": "Invoice",
+                "packingSlip": "Packing slip",
+                "saveItems": "Save items"
+            },
+            "feedback": {
+                "resent": "Order confirmation sent again",
+                "resendFailed": "Could not resend the confirmation"
+            },
+            "lockedBanner": "This order is locked and opens read-only; unlock it from the More menu to change it.",
+            "riskBanner": "Review: {flags}",
+            "trash": {
+                "title": "Move order #{number} to the trash?",
+                "body": "It leaves the orders list and can be restored from the trash.",
+                "confirm": "Move to trash",
+                "cancel": "Cancel",
+                "done": "Order moved to the trash",
+                "failed": "Could not move the order to the trash"
+            },
+            "customerNote": {
+                "title": "Customer note",
+                "when": "At checkout"
+            },
+            "items": {
+                "title": "Items",
+                "edit": "Edit items",
+                "paidHint": "Use a refund to change a paid order",
+                "empty": "This order has no items.",
+                "refundedQty": "{count} refunded"
+            },
+            "itemsEdit": {
+                "newTotal": "New total: <b>{total}</b> ({delta})",
+                "estimate": "Estimate; a new coupon is applied on save",
+                "cancel": "Cancel",
+                "new": "New",
+                "removed": "Will be removed",
+                "quantity": "Quantity",
+                "price": "Unit price",
+                "increase": "Increase quantity",
+                "decrease": "Decrease quantity",
+                "undo": "Undo",
+                "remove": "Remove from order",
+                "addProduct": "Add product",
+                "searchProduct": "Search products by name or SKU…",
+                "chooseVersion": "Which version of “{name}”?",
+                "versionPlaceholder": "Choose a version",
+                "addVersion": "Add",
+                "cancelPick": "Cancel adding",
+                "versionNumber": "Version {id}",
+                "shippingMethod": "Shipping method",
+                "noShipping": "No shipping",
+                "shippingCost": "Shipping cost",
+                "coupon": "Coupon",
+                "applyCoupon": "Apply",
+                "removeCoupon": "Remove {code}",
+                "removeFee": "Remove “{title}”",
+                "feeTitle": "Fee title",
+                "feeAmount": "Amount",
+                "addFee": "Add fee",
+                "saved": "Items saved",
+                "saveFailed": "Saving stopped at “{part}”; the earlier parts were saved",
+                "parts": {
+                    "removeCoupon": "removing a coupon",
+                    "removeLine": "removing an item",
+                    "updateLine": "changing a quantity or price",
+                    "addLine": "adding a product",
+                    "removeFee": "removing a fee",
+                    "addFee": "adding a fee",
+                    "removeShipping": "removing shipping",
+                    "updateShipping": "changing the shipping method",
+                    "addShipping": "adding shipping",
+                    "applyCoupon": "applying a coupon"
+                }
+            },
+            "totals": {
+                "subtotal": "Subtotal",
+                "shipping": "Shipping",
+                "discount": "Discount",
+                "tax": "Tax",
+                "total": "Total",
+                "paid": "Paid",
+                "paidOn": "Paid · {date}",
+                "refunded": "Refunded",
+                "net": "Net received",
+                "dueCod": "To collect on delivery",
+                "dueTransfer": "Awaiting transfer",
+                "dueOnline": "Awaiting payment"
+            },
+            "shipping": {
+                "title": "Shipping",
+                "editTracking": "Edit tracking",
+                "method": "Method",
+                "noMethod": "No shipping method",
+                "slot": "Delivery slot",
+                "surcharge": "Includes {amount} for the slot",
+                "state": "Status",
+                "notShipped": "Not shipped yet",
+                "carrier": "Carrier",
+                "ownCourier": "Shop courier",
+                "tracking": "Tracking",
+                "noTracking": "No tracking code",
+                "copyTracking": "Copy tracking code",
+                "shippedAt": "Shipped",
+                "track": "Track parcel",
+                "noShipment": "No shipment recorded"
+            },
+            "payment": {
+                "title": "Payment",
+                "refund": "Refund",
+                "method": "Method",
+                "status": "Status",
+                "manualReference": "Bank reference",
+                "manualPaidAt": "Confirmed",
+                "attempts": "Payment attempts",
+                "noAttempts": "No payment attempts yet",
+                "refunds": "Refunds",
+                "reference": "Reference",
+                "card": "Card",
+                "settledAt": "Recorded at checkout",
+                "paidAt": "Paid",
+                "startedAt": "Started",
+                "refundNumber": "Refund #{number}",
+                "refundLines": "{count} item(s)",
+                "restocked": "Restocked",
+                "by": "by {name}",
+                "refundManual": "Manual; return the money to the customer",
+                "refundPspOk": "Refunded through {gateway}",
+                "refundPspFailed": "{gateway} did not refund it; return the money by hand"
+            },
+            "shipDialog": {
+                "title": "Ship order #{number}",
+                "editTitle": "Edit tracking",
+                "codHint": "Cash on delivery: the order keeps its status until you confirm the cash.",
+                "carrier": "Carrier",
+                "noCarrier": "Shop courier (no carrier)",
+                "carrierOther": "Other",
+                "carrierName": "Carrier name",
+                "tracking": "Tracking code",
+                "trackingUrl": "Tracking URL",
+                "optional": "Optional",
+                "notify": "Notify the customer (SMS / email)",
+                "checklist": "Packing list",
+                "cancel": "Cancel",
+                "submit": "Mark as shipped",
+                "save": "Save",
+                "done": "Shipment recorded",
+                "trackingSaved": "Tracking saved",
+                "failed": "Could not record the shipment"
+            },
+            "markPaid": {
+                "codTitle": "Confirm payment for order #{number}",
+                "transferTitle": "Confirm transfer for order #{number}",
+                "codBody": "Confirm that {amount} was collected on delivery? The order moves to processing and the customer is notified.",
+                "codShippedBody": "Confirm that {amount} was collected on delivery? The parcel already went out, so the order is completed.",
+                "transferBody": "Confirm that the {amount} transfer reached the shop's account? The order moves to processing and the customer is notified.",
+                "reference": "Bank reference",
+                "referenceHint": "Optional; shown under Payment",
+                "cancel": "Cancel",
+                "confirmCod": "Yes, it was collected",
+                "confirmTransfer": "Confirm transfer",
+                "done": "Payment confirmed",
+                "failed": "Could not confirm the payment"
+            },
+            "cancelDialog": {
+                "title": "Cancel order #{number}",
+                "body": "The items' stock is released and the order can no longer be paid.",
+                "reason": "Reason",
+                "reasonHint": "Optional; kept in the order's activity",
+                "keep": "Keep order",
+                "confirm": "Cancel order",
+                "done": "Order cancelled",
+                "failed": "Could not cancel the order"
+            },
+            "moves": {
+                "cancel": "Cancel",
+                "failed": "Could not change the status",
+                "submitDraft": {
+                    "title": "Place order #{number}",
+                    "body": "The draft becomes an order awaiting payment that the customer can pay.",
+                    "confirm": "Place order",
+                    "done": "Order placed"
+                },
+                "cancelDraft": {
+                    "title": "Cancel draft #{number}",
+                    "body": "The draft is cancelled and can no longer be placed.",
+                    "confirm": "Cancel draft",
+                    "done": "Draft cancelled"
+                },
+                "hold": {
+                    "title": "Put order #{number} on hold",
+                    "body": "The order waits for your review.",
+                    "confirm": "Put on hold",
+                    "done": "Order on hold"
+                },
+                "markFailed": {
+                    "title": "Mark order #{number} as failed",
+                    "body": "The order fails and its stock is released. You can move it back to awaiting payment later.",
+                    "confirm": "Mark as failed",
+                    "done": "Order marked as failed"
+                },
+                "complete": {
+                    "title": "Complete order #{number} without shipping",
+                    "body": "For digital goods or in-store pickup. The order completes and downloads are granted.",
+                    "confirm": "Complete order",
+                    "done": "Order completed"
+                },
+                "reopen": {
+                    "title": "Reopen order #{number}",
+                    "body": "The order goes back to awaiting payment so the customer can pay.",
+                    "confirm": "Reopen",
+                    "done": "Order back to awaiting payment"
+                }
+            },
+            "unlock": {
+                "title": "Unlock order",
+                "body": "Finished orders lock after 30 days so they are not changed by accident. Type {word} to continue.",
+                "label": "Type {word}",
+                "cancel": "Cancel",
+                "confirm": "Unlock",
+                "done": "Order unlocked",
+                "failed": "Could not unlock the order"
+            },
+            "refundDialog": {
+                "title": "Refund order #{number}",
+                "fullTitle": "Cancel and refund order #{number}",
+                "fullHint": "Every item is picked and restocked; a full refund moves the order to refunded.",
+                "refundable": "Refundable: {amount}",
+                "lines": "Items going back",
+                "unitPrice": "{amount} each",
+                "of": "of {count}",
+                "extra": "Extra amount",
+                "extraHint": "Shipping or goodwill, on top of the items",
+                "restock": "Restock",
+                "restockHint": "The picked quantities go back into stock",
+                "restockNeedsLines": "Pick items to restock them",
+                "reason": "Reason",
+                "total": "Refund amount",
+                "overCap": "More than the refundable amount ({amount})",
+                "destinationManual": "Manual; return it in cash or by card transfer",
+                "destinationCard": "To card ****{card} via {gateway}",
+                "destinationGateway": "Via {gateway}",
+                "cancel": "Cancel",
+                "nothing": "Nothing picked",
+                "submit": "Refund {amount}",
+                "done": "Refund recorded",
+                "failed": "Could not refund"
+            },
+            "customer": {
+                "title": "Customer",
+                "guest": "Guest",
+                "ordersCount": "{count, plural, one {{label} order} other {{label} orders}}",
+                "since": "Customer since {date}",
+                "copyPhone": "Copy phone",
+                "sms": "Send SMS",
+                "copyEmail": "Copy email",
+                "otherOrders": "Other orders"
+            },
+            "address": {
+                "title": "Shipping address",
+                "copy": "Copy address",
+                "edit": "Edit shipping address",
+                "editBilling": "Edit billing address",
+                "billing": "Billing address",
+                "billingSame": "Billing address: same as shipping",
+                "empty": "No address",
+                "saved": "Address saved",
+                "saveFailed": "Could not save the address"
+            },
+            "details": {
+                "title": "Order details",
+                "channel": "Channel",
+                "placed": "Placed",
+                "paid": "Paid",
+                "completed": "Completed",
+                "ip": "IP",
+                "browser": "Browser",
+                "referrer": "Referrer"
+            },
+            "fields": {
+                "title": "Custom fields",
+                "summary": "{count, plural, one {{label} field} other {{label} fields}}",
+                "addField": "Add field",
+                "key": "Field name",
+                "value": "Value",
+                "add": "Add",
+                "cancel": "Cancel",
+                "save": "Save value",
+                "remove": "Remove field",
+                "showHidden": "Show hidden fields",
+                "saved": "Field saved",
+                "saveFailed": "Could not save the field",
+                "removed": "Field removed",
+                "removeFailed": "Could not remove the field",
+                "duplicate": "A field with this name exists"
+            },
+            "activity": {
+                "title": "Activity",
+                "placed": "Order placed as “{status}”",
+                "status": "Status: {status}",
+                "systemEvent": "System event",
+                "noteInternal": "Internal note",
+                "noteCustomer": "Message to customer",
+                "channelSms": "SMS",
+                "channelEmail": "Email",
+                "messages": {
+                    "order_placed": "Order confirmation {channel}",
+                    "order_paid": "Payment confirmation {channel}",
+                    "order_shipped": "Shipping {channel}",
+                    "order_cancelled": "Cancellation {channel}",
+                    "order_refunded": "Refund {channel}",
+                    "owner_new_order": "New-order {channel} to the shop",
+                    "other": "{channel} to the customer",
+                    "return_requested": "Return request {channel}",
+                    "return_approved": "Return approved {channel}",
+                    "return_rejected": "Return declined {channel}"
+                },
+                "messageStatus": {
+                    "queued": "Queued",
+                    "sent": "Sent",
+                    "delivered": "Delivered",
+                    "failed": "Failed",
+                    "suppressed": "Not sent"
+                },
+                "refund": "Refund #{number} · {amount}",
+                "shipped": "Shipment recorded",
+                "shippedWithCode": "Shipment recorded · tracking {code}",
+                "return": "Return request #{number}",
+                "filters": {
+                    "all": "All",
+                    "notes": "Notes",
+                    "events": "Events"
+                },
+                "empty": "No activity yet",
+                "composerLabel": "Order note",
+                "composerPlaceholder": "Write a note… (N)",
+                "internal": "Internal note",
+                "customer": "Message to customer"
+            },
+            "reasons": {
+                "checkoutSubmit": "The customer placed the order",
+                "payLinkRetry": "The customer tried to pay again",
+                "paymentVerified": "Online payment verified",
+                "paymentNoRedirect": "Placed with {gateway}; no online payment",
+                "paymentReceived": "Payment received ({gateway})",
+                "paymentReceivedAfterShipment": "Paid on delivery; the order is complete",
+                "paymentAmountMismatch": "The amount paid did not match the order",
+                "paymentFailed": "The {gateway} payment failed",
+                "paymentCancelled": "The customer cancelled the payment at {gateway}",
+                "paymentExpired": "The payment window ran out",
+                "paymentReconciled": "Payment status reconciled with {gateway}",
+                "shipped": "Shipment recorded",
+                "shippedWithCode": "Shipment recorded · tracking {code}",
+                "refundNumbered": "With refund #{number}",
+                "returnNumbered": "With return #{number}",
+                "cancelledByCustomer": "The customer cancelled the order"
+            },
+            "keyboard": {
+                "title": "Order page shortcuts",
+                "focusNote": "Write a note",
+                "printInvoice": "Print invoice",
+                "printPacking": "Print packing slip",
+                "saveItems": "Save items (while editing)",
+                "submitNote": "Add the note",
+                "openHelp": "Show this help"
+            }
         }
     },
     "OrderStatus": {
@@ -3679,41 +4608,142 @@
             "pageOf": "Page {page} of {lastPage}"
         },
         "editor": {
-            "backToList": "Back to list",
-            "titleNew": "Add new coupon",
-            "titleEdit": "Edit coupon \"<bdi>{code}</bdi>\"",
-            "toggleStatus": "Toggle status",
-            "moreActions": "More actions",
-            "statusActive": "Active",
-            "statusDisabled": "Disabled",
-            "trashedBanner": "This coupon is in the trash and cannot be edited.",
-            "codeAvailable": "Code is available",
+            "backToList": "Back to coupons",
+            "resource": "coupon",
+            "titleNew": "New coupon",
+            "titleEdit": "Coupon {code}",
+            "create": "Create coupon",
+            "save": "Save",
+            "saved": "Coupon saved",
+            "created": "Coupon created",
+            "trashedBanner": "This coupon is in the trash and can't be edited.",
+            "codeAvailable": "This code is free",
             "codeTaken": "This code is already in use",
-            "codeTakenWithSuggestion": "This code is already in use — try: {suggestion}",
+            "codeTakenWithSuggestion": "This code is already in use; try {suggestion}",
+            "codeChecking": "Checking the code…",
+            "codeRequired": "Enter a code",
+            "meta": {
+                "uses": "{count, plural, one {# use} other {# uses}}",
+                "created": "Created {date}"
+            },
+            "attention": {
+                "runningLow": "Running low"
+            },
             "actions": {
-                "quickTest": "Quick test",
+                "quickTest": "Test the code",
                 "duplicate": "Duplicate",
                 "extendExpiry": "Extend expiry",
-                "delete": "Move to trash"
+                "copyCode": "Copy code",
+                "delete": "Delete"
             },
-            "dnd": {
-                "grabHandle": "Reorder section",
-                "collapse": "Collapse section",
-                "expand": "Expand section"
+            "cards": {
+                "summary": "Summary",
+                "discount": "Discount",
+                "conditions": "Conditions",
+                "limits": "Usage limits",
+                "schedule": "Schedule",
+                "note": "Internal note",
+                "redemptions": "Redemptions"
             },
-            "sections": {
-                "actions": "Actions",
-                "general": "General",
-                "discount": "Discount type and value",
-                "time": "Time window",
-                "cart": "Cart limits",
-                "products": "Included & excluded products",
-                "categories": "Included & excluded categories",
-                "brands": "Included & excluded brands",
-                "emails": "Email allow-list",
-                "usageLimits": "Usage limits",
-                "liveStats": "Usage stats",
-                "redemptions": "Redemption history"
+            "lead": {
+                "status": "Status",
+                "statusActive": "Active",
+                "statusDisabled": "Disabled",
+                "timeLeft": "Ends",
+                "noEnd": "Never",
+                "ended": "Ended",
+                "startsIn": "Starts {when}",
+                "usage": "Used",
+                "usageOf": "{used} of {limit}",
+                "usageUnlimited": "{used} · no limit",
+                "created": "Created"
+            },
+            "summary": {
+                "separator": ", ",
+                "percentCart": "{amount}% off the whole cart",
+                "percentUnset": "Percentage off",
+                "fixedCart": "{amount} off the whole cart",
+                "fixedProduct": "{amount} off each product",
+                "fixedUnset": "Fixed amount off",
+                "freeShipping": "Free shipping",
+                "plusFreeShipping": "plus free shipping",
+                "noMinimum": "no minimum purchase",
+                "minimum": "minimum purchase {amount}",
+                "noEnd": "no end date",
+                "until": "until {day}",
+                "unlimitedUses": "unlimited uses",
+                "maxUses": "at most {count} uses"
+            },
+            "stats": {
+                "uses": "Uses",
+                "usesContext": "{count} in the last 7 days",
+                "discountGiven": "Discount given",
+                "discountContext": "All redemptions",
+                "revenue": "Order sales",
+                "revenueContext": "Cancelled orders excluded",
+                "lastUsed": "Last used",
+                "neverUsed": "Not used yet",
+                "neverUsedContext": "Since it was created"
+            },
+            "fields": {
+                "code": "Code",
+                "generate": "Generate a random code",
+                "discountType": "Discount type",
+                "typePercent": "Percentage",
+                "typeFixed": "Fixed amount",
+                "typeFreeShipping": "Free shipping",
+                "amountPercent": "Percent off",
+                "amountMinor": "Amount off",
+                "appliesTo": "Applies to",
+                "appliesCart": "Whole cart",
+                "appliesProduct": "Each product",
+                "freeShippingOnly": "This code only makes shipping free.",
+                "freeShipping": "Also make shipping free",
+                "freeShippingHint": "On top of the discount, the order's shipping costs nothing.",
+                "minimumAmount": "Minimum purchase",
+                "maximumAmount": "Maximum purchase",
+                "noLimit": "No limit",
+                "limitUsageToXItems": "Items it applies to",
+                "limitUsageToXItemsHint": "The discount applies to this many items in the cart only.",
+                "allItems": "All items",
+                "products": "Products",
+                "categories": "Categories",
+                "brands": "Brands",
+                "emails": "Allowed emails",
+                "scopeAll": "All",
+                "scopeInclude": "{count, plural, one {# item} other {# items}}",
+                "scopeIncludeExclude": "{include, plural, one {# item} other {# items}} · {exclude, plural, one {# excluded} other {# excluded}}",
+                "scopeExcludeOnly": "All except {count, plural, one {# item} other {# items}}",
+                "emailsAny": "Every customer",
+                "emailsCount": "{count, plural, one {# email} other {# emails}}",
+                "emailsHint": "Only these emails can use the code. Patterns like <bdi>*@example.com</bdi> work too.",
+                "emailsAdd": "Add",
+                "emailsInput": "New email",
+                "emailsRemove": "Remove {email}",
+                "excludeSaleItems": "Don't apply to sale items",
+                "excludeSaleItemsHint": "Items that are on sale right now don't get this discount.",
+                "individualUse": "Can't be combined with other codes",
+                "individualUseHint": "When a customer enters this code, other codes leave the cart.",
+                "usageLimitGlobal": "Total uses",
+                "usageLimitPerUser": "Per customer",
+                "unlimited": "Unlimited",
+                "startsAt": "Starts",
+                "startsAtHint": "Active from the start of that day.",
+                "expiresAt": "Ends",
+                "expiresAtHint": "Valid until the end of that day.",
+                "descriptionFa": "Note",
+                "descriptionFaHint": "Only shop owners see it.",
+                "descriptionEn": "English note",
+                "translation": "English translation",
+                "translationEmpty": "None"
+            },
+            "redemptions": {
+                "empty": "No one has used this code yet.",
+                "order": "Order {number}",
+                "guest": "Guest",
+                "all": "All orders with this code",
+                "discount": "{amount} off",
+                "emptyDescription": "Each order that uses this code shows up here."
             },
             "pickers": {
                 "includeTab": "Include",
@@ -3732,73 +4762,17 @@
                 "clearAll": "Clear all",
                 "remove": "Remove"
             },
-            "fields": {
-                "code": "Code",
-                "generate": "Generate code",
-                "copy": "Copy code",
-                "descriptionFa": "Description (Persian)",
-                "descriptionEn": "Description (English)",
-                "amountPercent": "Discount amount (%)",
-                "amountMinor": "Discount amount",
-                "freeShippingOnly": "This coupon only makes shipping free. Leave the discount empty.",
-                "startsAt": "Starts at",
-                "expiresAt": "Expires at",
-                "preset24h": "24 hours",
-                "preset7d": "7 days",
-                "preset30d": "30 days",
-                "presetEndOfMonth": "End of month",
-                "minimumAmount": "Minimum cart amount",
-                "maximumAmount": "Maximum cart amount",
-                "individualUse": "Individual use",
-                "individualUseHint": "When on, this code can't be combined with other coupons.",
-                "excludeSaleItems": "No sale items",
-                "excludeSaleItemsHint": "When on, items already on sale don't benefit from this coupon.",
-                "freeShipping": "Free shipping",
-                "freeShippingHint": "Adds free shipping on top of any monetary discount.",
-                "limitUsageToXItems": "Apply the discount to only the first few cart items",
-                "allItems": "All items",
-                "usageLimitGlobal": "Total usage limit",
-                "usageLimitPerUser": "Per-user limit",
-                "unlimited": "Unlimited",
-                "emailsHint": "This code only works for the emails below. Empty means no restriction.",
-                "emailsAdd": "Add email",
-                "emailsRemove": "Remove email",
-                "discountType": "Discount type"
-            },
-            "stats": {
-                "usageCount": "Total recorded uses",
-                "recent7d": "Last 7 days",
-                "limit": "Global limit",
-                "perUser": "Per-user limit"
-            },
-            "redemptionsEmpty": "Nobody has used this code yet",
-            "dirtyBar": {
-                "save": "Save changes",
-                "create": "Create and save",
-                "cancel": "Cancel",
-                "dirty": "{count} unsaved changes",
-                "clean": "All changes saved",
-                "unsaved": "Not saved yet"
-            },
-            "saved": "Coupon saved",
             "notFound": {
                 "title": "Coupon not found",
                 "description": "This coupon doesn't exist or has been permanently removed. Check the link, or pick a coupon from the list."
             },
-            "loadError": {
-                "title": "Couldn't load this coupon",
-                "description": "Something went wrong while loading the coupon. Try again.",
-                "retry": "Try again"
-            },
             "errors": {
                 "saveFailed": "Couldn't save the coupon",
-                "deleteFailed": "Couldn't delete the coupon",
                 "network": "The server couldn't be reached. Check your connection and try again.",
-                "goneWhileEditing": "This coupon was deleted or moved to the trash while you were editing it.",
+                "goneWhileEditing": "This coupon was deleted while you were editing it.",
                 "generic": "Something went wrong on the server. Try again in a moment.",
-                "fieldsNeedAttention": "{count, plural, one {# field needs attention — see the message under it.} other {# fields need attention — see the messages under them.}}"
-            },
-            "redemptionsEmptyDescription": "Each time a customer uses it, it shows up here."
+                "deleteFailed": "Couldn't delete the coupon"
+            }
         },
         "duplicateDialog": {
             "title": "Duplicate coupon",
@@ -4051,7 +5025,8 @@
             "convertDialog": {
                 "hint": "Provide an email and password to create the linked auth account.",
                 "email": "Email",
-                "password": "Password"
+                "password": "Password",
+                "passwordHint": "Leave empty to email the customer a link to set one."
             },
             "timelineSection": {
                 "title": "Activity timeline",
@@ -4077,9 +5052,7 @@
                 },
                 "impersonation": {
                     "summary": "Admin logged in as this customer"
-                },
-                "empty": "No activity yet",
-                "emptyFiltered": "Nothing of this kind yet"
+                }
             },
             "marketing": "Marketing preferences",
             "marketingHint": "Toggling these records a new consent timestamp.",
@@ -4112,8 +5085,100 @@
             "lastOrder": "Last order",
             "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
             "backToCustomers": "Back to customers",
-            "noNotes": "No notes yet",
-            "noNotesDescription": "Notes are only visible to you."
+            "resource": "customer",
+            "newOrder": "New order",
+            "guest": "Guest",
+            "memberSince": "Customer since {date}",
+            "meta": {
+                "channel": "via {channel}"
+            },
+            "channels": {
+                "checkout": "checkout",
+                "web": "store sign-up",
+                "otp": "SMS code sign-in",
+                "admin": "created by the shop",
+                "import": "import"
+            },
+            "editProfile": "Edit details",
+            "profileSaved": "Details saved",
+            "profileSaveFailed": "Couldn't save the details",
+            "emailFromAccount": "The email comes from the customer's account and can't be changed here.",
+            "suspend": "Suspend account",
+            "activate": "Reactivate",
+            "suspendTitle": "Suspend this customer's account?",
+            "suspendBody": "They can't sign in or place orders until the account is reactivated.",
+            "suspendReason": "Reason (optional)",
+            "deleteTitle": "Delete this customer?",
+            "deleteBody": "The customer moves to the trash; their orders stay as they are.",
+            "deleted": "Customer deleted",
+            "deleteFailed": "Couldn't delete the customer",
+            "mergeHint": "This customer stays. The duplicate's orders, addresses and tags move here, and the duplicate is removed.",
+            "mergeDuplicate": "Duplicate customer",
+            "mergeSearch": "Search name, phone or email",
+            "mergeEmpty": "No customers found",
+            "mergeConfirm": "Merge",
+            "merged": "Customers merged",
+            "mergeFailed": "Couldn't merge",
+            "tagFailed": "Couldn't change the tag",
+            "detailsCard": "Details",
+            "facts": {
+                "id": "ID",
+                "lastSeen": "Last seen"
+            },
+            "stats": {
+                "orders": "Orders",
+                "noOrdersYet": "No orders yet",
+                "since": "Since {date}",
+                "spent": "Total spent",
+                "paidOnly": "Paid orders only",
+                "average": "Average order",
+                "perOrder": "Per order",
+                "lastOrder": "Last order"
+            },
+            "contact": {
+                "title": "Contact",
+                "none": "No phone or email on file",
+                "sms": "Send SMS",
+                "copyPhone": "Copy phone",
+                "copyEmail": "Copy email"
+            },
+            "ordersCard": {
+                "title": "Orders",
+                "all": "All orders ({count})",
+                "empty": "No orders yet",
+                "number": "#{number}"
+            },
+            "addressesCard": {
+                "title": "Addresses",
+                "empty": "No saved addresses",
+                "label": {
+                    "home": "Home",
+                    "work": "Work",
+                    "other": "Other"
+                },
+                "untitled": "Address",
+                "default": "Default",
+                "copy": "Copy address"
+            },
+            "activity": {
+                "title": "Activity",
+                "order": "Order #{number} placed for {total}",
+                "orderStatus": "Status: {status}",
+                "note": "Internal note",
+                "status": "Account {status}",
+                "reason": "Reason: {reason}",
+                "marketingOn": "{channel} turned on",
+                "marketingOff": "{channel} turned off",
+                "impersonation": "The shop signed in as this customer",
+                "composerLabel": "Internal note",
+                "composerPlaceholder": "Write a note; only the shop's admins see it…",
+                "filters": {
+                    "all": "All",
+                    "notes": "Notes",
+                    "events": "Events"
+                },
+                "empty": "No activity yet"
+            }
         },
         "feedback": {
             "suspended": "Customer suspended",
@@ -4476,8 +5541,8 @@
             "title": "{title}",
             "subtitle": "Gateway configuration and customer-facing copy.",
             "configuration": "Configuration",
-            "save": "Save settings",
-            "configurationHelp": "Settings this gateway uses when a customer pays.",
+            "save": "Save",
+            "configurationHelp": "Copy these values from the provider's panel.",
             "customerInstructionsHelp": "Shown to the customer after they place the order.",
             "refunds": "Refunds",
             "secretUnchanged": "Saved — type a new value to replace it",
@@ -4509,7 +5574,27 @@
             "notFoundBody": "This payment method doesn't exist or is no longer available in your store.",
             "backToList": "Back to payment methods",
             "unsaved": "You have unsaved changes",
-            "subtitleBasic": "Settings for this gateway."
+            "subtitleBasic": "Settings for this gateway.",
+            "resource": "payment method",
+            "meta": {
+                "code": "Code:",
+                "lastTransaction": "last transaction {time}"
+            },
+            "copyCallback": "Copy callback URL",
+            "sandboxBadge": "Test mode",
+            "statusCard": "Status",
+            "enabledLabel": "Enabled",
+            "enabledHint": "Customers see this method at checkout.",
+            "refundsAuto": "Automatic through the gateway",
+            "refundsManual": "Manual; return the money yourself",
+            "connectionCard": "Connection",
+            "accountCard": "Account details",
+            "callbackUrl": "Callback URL",
+            "callbackHint": "If the gateway's panel asks for a callback URL, paste this one there.",
+            "recentCard": "Recent transactions",
+            "recentEmpty": "No transactions through this method yet",
+            "order": "Order #{number}",
+            "secretKept": "The saved value isn't shown; leave it empty to keep it."
         },
         "devOnly": {
             "badge": "Test gateway",
@@ -4519,7 +5604,7 @@
     },
     "Settings": {
         "title": "Settings",
-        "save": "Save changes",
+        "save": "Save",
         "groupsNav": "Settings group",
         "groups": {
             "general": "General",
@@ -5562,7 +6647,7 @@
         "title": "Profile",
         "subtitle": "Your name, contact details and password for the admin panel.",
         "loadFailed": "Couldn't load your profile.",
-        "save": "Save changes",
+        "save": "Save",
         "saveFailed": "Couldn't save your profile.",
         "details": {
             "title": "Details",
@@ -5628,7 +6713,8 @@
         "facts": {
             "lastLogin": "Last sign-in",
             "memberSince": "Account created",
-            "dateTime": "{date} at {time}"
+            "dateTime": "{date} at {time}",
+            "title": "Account"
         }
     },
     "Notifications": {
@@ -5804,7 +6890,7 @@
             "refund": "Refund",
             "requested": "Requested"
         },
-        "number": "Return {number}",
+        "number": "Return #{number}",
         "forOrder": "Order #{number}",
         "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
         "itemUnit": "items",
@@ -5844,7 +6930,7 @@
         },
         "actionFailed": "That didn't work. Try again.",
         "customer": "Customer",
-        "timeline": "Timeline",
+        "timeline": "Activity",
         "decidedBy": "Reviewed by",
         "dates": {
             "requested": "Requested",
@@ -5852,6 +6938,82 @@
             "received": "Received",
             "refunded": "Refunded",
             "cancelled": "Withdrawn"
+        },
+        "resource": "return request",
+        "meta": {
+            "requested": "Requested {date}"
+        },
+        "stepCallout": {
+            "requested": {
+                "title": "This request is waiting for your review",
+                "body": "Check the items and the reason; approving texts the customer to send them back. If you decline, reject it with a reason."
+            },
+            "approved": {
+                "title": "Waiting for the items to arrive",
+                "body": "Once the parcel arrives and you've checked it, mark it received."
+            },
+            "received": {
+                "title": "Items received; {amount} is ready to refund",
+                "body": "The refund goes through the order's refund flow and the customer is notified."
+            },
+            "refunded": {
+                "title": "{amount} refunded to the customer",
+                "body": "This request is closed."
+            },
+            "rejected": {
+                "title": "This request was rejected",
+                "body": "The reason was sent to the customer."
+            },
+            "cancelled": {
+                "title": "The customer withdrew this request",
+                "body": "Nothing to do."
+            }
+        },
+        "itemsCount": "{count} items",
+        "quantity": "× {count}",
+        "photos": "Photos from the customer",
+        "refundCard": {
+            "title": "Refund",
+            "result": "Result",
+            "done": "Done · {date}",
+            "notYet": "Not yet"
+        },
+        "noCustomer": "Guest customer",
+        "unnamed": "Unnamed customer",
+        "copyPhone": "Copy phone",
+        "orderCard": "Order",
+        "orderTotal": "Order total",
+        "detailsCard": "Details",
+        "shopAdmin": "Shop admin",
+        "cancel": "Cancel",
+        "restockHint": "These items go back into stock.",
+        "confirm": {
+            "approve": {
+                "title": "Approve this request?",
+                "body": "The customer is texted and emailed to send the items back."
+            },
+            "reject": {
+                "title": "Reject this request?",
+                "body": "Write the reason; the customer sees it."
+            },
+            "receive": {
+                "title": "Mark the items received?",
+                "body": "The request is then ready to refund."
+            },
+            "refund": {
+                "title": "Issue the refund?",
+                "body": "{amount} goes back to the customer through the order's refund flow. If the payment gateway can't refund automatically, return the money by hand."
+            }
+        },
+        "activity": {
+            "requested": "The customer requested a return",
+            "approved": "Request approved",
+            "rejected": "Request rejected",
+            "note": "Shop note: {note}",
+            "received": "Items marked received",
+            "refunded": "{amount} refunded",
+            "cancelled": "The customer withdrew the request",
+            "empty": "Nothing has happened yet"
         },
         "emptyState": {
             "none": {
@@ -5936,7 +7098,25 @@
                 "cancel": "Cancel",
                 "save": "Save",
                 "saved": "Deal saved",
-                "saveError": "Couldn't save the deal"
+                "saveError": "Couldn't save the deal",
+                "openProduct": "Product page",
+                "previous": "Previous deal",
+                "next": "Next deal",
+                "previousHint": "Previous deal (K)",
+                "nextHint": "Next deal (J)",
+                "close": "Close",
+                "endedAgo": "This deal ended {formatted} {count, plural, one {day} other {days}} ago.",
+                "extend": "Extend",
+                "discountTitle": "Discount",
+                "discountMode": "How the discount is set",
+                "modePrice": "Deal price",
+                "modePercent": "Percent off",
+                "percent": "Percent off",
+                "windowTitle": "Window",
+                "stockTitle": "Deal stock",
+                "soldOfCap": "{sold} of {cap} sold",
+                "soldUncapped": "{sold} sold; no cap",
+                "soldBar": "Sold share of the cap"
             },
             "bulk": {
                 "title": "Add deals",
@@ -6005,12 +7185,12 @@
                 "descriptionEn": "Description (English)",
                 "slug": "Address",
                 "slugHint": "Lowercase latin letters, digits and dashes only.",
-                "content": "Content",
+                "content": "Products",
                 "manual": "Hand-picked",
                 "rule": "Rule",
                 "public": "Public",
                 "publicHint": "The collection page is open on the storefront.",
-                "home": "On the home page",
+                "home": "Home page rail",
                 "homeHint": "Shown as a product rail on the home page.",
                 "image": "Image",
                 "addProducts": "Add products…",
@@ -6047,8 +7227,41 @@
                 "matches": "{formatted} products in the collection ({matched} match)",
                 "matching": "Counting…",
                 "back": "Back to collections",
-                "statusPublic": "Public",
-                "statusHidden": "Hidden"
+                "statusPublic": "Shown on store",
+                "statusHidden": "Hidden",
+                "resource": "collection",
+                "create": "Create collection",
+                "created": "Collection created",
+                "visibility": "Visibility",
+                "visibilityField": "Collection page on the store",
+                "basics": "Basics",
+                "contentHint": "Pick and order products by hand, or fill the collection with a rule.",
+                "addProductsLabel": "Add products",
+                "dragHint": "{formatted} {count, plural, one {product} other {products}}; drag rows to reorder.",
+                "limitHint": "The most products the collection page shows.",
+                "preview": "Preview",
+                "previewEmpty": "No product matches this rule.",
+                "errors": {
+                    "titleRequired": "Enter the Persian title.",
+                    "slugRequired": "Enter an address.",
+                    "slugInvalid": "Use lowercase latin letters, digits and dashes only."
+                },
+                "actions": {
+                    "viewOnStore": "View on store",
+                    "copyLink": "Copy link"
+                },
+                "meta": {
+                    "items": "{formatted} {count, plural, one {product} other {products}}",
+                    "updated": "edited {when}"
+                },
+                "details": {
+                    "title": "Details",
+                    "type": "Type",
+                    "items": "Products",
+                    "created": "Created",
+                    "updated": "Last edited",
+                    "id": "ID"
+                }
             },
             "emptyDescription": "Group products for an occasion or a taste, like a holiday gift guide."
         }
@@ -6338,7 +7551,8 @@
                 "social": "Social sharing image",
                 "visibility": "Visibility",
                 "linkedFrom": "Linked from",
-                "details": "Details"
+                "details": "Details",
+                "seoHint": "The title and description search engines show."
             },
             "titleFa": "Persian title",
             "titleEn": "English title",
@@ -6369,7 +7583,13 @@
             "fixErrors": "Check the highlighted fields.",
             "more": "More actions",
             "resetLayout": "Reset card layout",
-            "trashedBanner": "This page is in the trash. Shoppers can't open it. Restore it to edit it again."
+            "trashedBanner": "This page is in the trash. Shoppers can't open it. Restore it to edit it again.",
+            "resource": "page",
+            "slugChecking": "Checking the address…",
+            "slugBlocked": "Fix the address first.",
+            "meta": {
+                "updated": "edited {when}"
+            }
         },
         "seo": {
             "language": "SEO language",
@@ -6433,6 +7653,82 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "zoomReset": "Reset zoom to 100%"
+    },
+    "RecordPage": {
+        "save": "Save",
+        "discard": "Discard",
+        "saved": "Saved",
+        "saveFailed": "Couldn't save",
+        "unsaved": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+        "invalid": "{count, plural, one {# field needs fixing} other {# fields need fixing}}",
+        "moreActions": "More actions",
+        "copy": "Copy",
+        "copyNamed": "Copy {label}",
+        "unlimited": "Unlimited",
+        "leave": {
+            "title": "Unsaved changes",
+            "description": "If you leave this page, your unsaved changes will be lost.",
+            "stay": "Stay",
+            "discard": "Discard changes"
+        },
+        "notFound": {
+            "title": "This {resource} wasn't found",
+            "description": "It may have been deleted, or the link is wrong."
+        },
+        "loadError": {
+            "title": "Couldn't load",
+            "description": "The server couldn't be reached. Try again.",
+            "retry": "Try again"
+        },
+        "conflict": {
+            "title": "This was changed at the same time",
+            "message": "Another version was saved since you opened this page. Load the new version, or write your changes over it.",
+            "updatedAt": "Last saved: {at}",
+            "reload": "Load the new version",
+            "overwrite": "Overwrite"
+        },
+        "chips": {
+            "create": "Create “{query}”",
+            "search": "Search…",
+            "empty": "No matches",
+            "remove": "Remove",
+            "removeNamed": "Remove {label}",
+            "clearAll": "Clear all"
+        },
+        "activity": {
+            "title": "Activity",
+            "empty": "No activity yet",
+            "showAll": "Show all ({count, number})",
+            "composerLabel": "Note",
+            "composerPlaceholder": "Write a note…",
+            "segmentLabel": "Note type",
+            "filterLabel": "Show",
+            "submit": "Add",
+            "submitFailed": "Couldn't add the note",
+            "deleteNote": "Delete note",
+            "deleteConfirm": "Delete this note?",
+            "delete": "Delete",
+            "cancel": "Cancel",
+            "systemEvent": "System event",
+            "actor": {
+                "user": "by {name}",
+                "userUnknown": "by the shop owner",
+                "system": "System",
+                "customer": "Customer",
+                "customerNamed": "Customer ({name})"
+            },
+            "emptyFiltered": "Nothing of this kind yet"
+        },
+        "errors": {
+            "required": "Enter this",
+            "invalidNumber": "Enter a valid number",
+            "mustBePositive": "Must be more than zero",
+            "invalidEmail": "Enter a valid email",
+            "invalidUrl": "Enter a valid URL",
+            "invalidDate": "Pick a valid date",
+            "endBeforeStart": "The end must be after the start",
+            "tooLong": "This is too long"
+        }
     },
     "EmptyState": {
         "activeFilters": "Active filters",

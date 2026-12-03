@@ -34,7 +34,7 @@ test.group("refund_service.create — full refund", (group) => {
         assert.equal(last.toStatus, OrderStatus.Refunded);
     });
 
-    test("audit note is written with refund number + amount", async ({ assert }) => {
+    test("no note is written beside the refund (the refund is its own activity record)", async ({ assert }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const order = await makeDraftOrder({
             customerId: null,
@@ -46,13 +46,9 @@ test.group("refund_service.create — full refund", (group) => {
 
         const refund = await refundService.create(order.id, { amountMinor: 500_000, reason: "smoke" });
 
+        assert.equal(refund.reason, "smoke");
         const notes = await OrderNote.query().where("order_id", Number(order.id));
-        const audit = notes.find((n) => n.attributes && (n.attributes as Record<string, unknown>).source === "refund_service");
-        assert.exists(audit);
-        assert.equal(audit?.visibility, "internal");
-        assert.include(audit?.body ?? "", `Refund #${Number(refund.refundNumber)}`);
-        assert.include(audit?.body ?? "", "500000");
-        assert.include(audit?.body ?? "", "smoke");
+        assert.isUndefined(notes.find((n) => (n.attributes as Record<string, unknown> | null)?.source === "refund_service"));
     });
 
     test("two partials summing to grand_total transition order", async ({ assert }) => {

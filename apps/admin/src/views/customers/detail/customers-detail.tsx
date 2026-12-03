@@ -3,172 +3,113 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
-import { DraggableSectionGrid, type SectionSpec } from "#/components/sections/draggable-section-grid";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
 import { Button } from "#/components/ui/button";
-import { Skeleton } from "#/components/ui/skeleton";
+import { Plus } from "#/icons";
+import { Link } from "#/lib/i18n/navigation";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useCustomer } from "#/lib/queries/customers";
+import type { AdminCustomer } from "#/lib/types";
 
-import { ActionsCard } from "./actions-card";
-import { DetailHeader } from "./header";
-import { LifetimeStatsCard } from "./lifetime-stats-card";
+import { CustomerActivityCard } from "./activity-card";
+import { CustomerAddressesCard } from "./addresses-card";
+import { ContactCard } from "./contact-card";
+import { CustomerActions, useCustomerHeader } from "./customer-actions";
+import { CustomerDetailsCard } from "./details-card";
+import { CustomerStats } from "./lifetime-stats-card";
 import { MarketingPrefsCard } from "./marketing-prefs-card";
-import { NotesCard } from "./notes-card";
-import { SummaryCard } from "./summary-card";
+import { CustomerOrdersCard } from "./orders-card";
 import { TagsCard } from "./tags-card";
-import { TimelineCard } from "./timeline-card";
 
 interface CustomersDetailProps {
     initialCustomerId: number;
     locale: Locale;
 }
 
-const MAIN_GRID_KEY = "customers.detail.sections.main";
-const SIDEBAR_GRID_KEY = "customers.detail.sections.sidebar";
-
+/**
+ * `/customers/[id]` (`docs/detail-pages.md` §4.B): archetype A, a read record. Resolves which record
+ * to show (the route skeleton while it loads, not-found, load error), then {@link CustomerRecord}.
+ */
 export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDetailProps) {
-    const t = useTranslations("Customers");
-    const detailT = useTranslations("Customers.detail");
-    const statusT = useTranslations("Customers.statusBadge");
-    const { data: customer, isPending, isError, refetch } = useCustomer(initialCustomerId);
+    const t = useTranslations("Customers.detail");
+    const validId = Number.isInteger(initialCustomerId) && initialCustomerId > 0;
+    const { data: customer, isPending, error, refetch, isRefetching } = useCustomer(validId ? initialCustomerId : null);
 
-    if (isPending) {
-        return <CustomerDetailSkeleton />;
-    }
+    if (validId && isPending) return <RecordPageSkeleton archetype="split" stats mainCards={3} asideCards={3} />;
+    if (customer !== undefined && customer !== null) return <CustomerRecord customer={customer} locale={locale} />;
 
-    if (isError || customer === null) {
-        return (
-            <section className="flex flex-col gap-3 p-6 text-center">
-                <p className="text-muted-foreground text-ui">{isError ? detailT("loadError") : detailT("notFound")}</p>
-                <Button variant="outline" size="sm" onClick={() => refetch()} className="self-center">
-                    {detailT("retry")}
-                </Button>
-            </section>
-        );
-    }
-
-    const dragLabels = {
-        grabHandle: detailT("section.grabHandle"),
-        collapse: detailT("section.collapse"),
-        expand: detailT("section.expand"),
-    };
-
-    const mainSections: SectionSpec[] = [
-        {
-            id: "summary",
-            title: detailT("profile"),
-            body: <SummaryCard customer={customer} locale={locale} t={(key) => detailT(key as never)} />,
-        },
-        {
-            id: "lifetime-stats",
-            title: detailT("lifetimeStats"),
-            body: (
-                <LifetimeStatsCard
-                    customer={customer}
-                    locale={locale}
-                    t={(key, values) => detailT(key as never, values as never)}
-                />
-            ),
-        },
-        {
-            id: "timeline",
-            title: detailT("timelineSection.title"),
-            body: <TimelineCard customerId={customer.id} locale={locale} />,
-        },
-        {
-            id: "notes",
-            title: detailT("notes"),
-            body: <NotesCard customerId={customer.id} locale={locale} t={(key) => detailT(key as never)} />,
-        },
-    ];
-
-    const sidebarSections: SectionSpec[] = [
-        {
-            id: "actions",
-            title: detailT("actions"),
-            body: (
-                <ActionsCard
-                    customer={customer}
-                    locale={locale}
-                    t={(key) => {
-                        if (key.startsWith("detail.")) return detailT(key.slice("detail.".length) as never);
-                        if (key === "cancel") return detailT("cancel");
-                        return t(key);
-                    }}
-                />
-            ),
-        },
-        {
-            id: "tags",
-            title: detailT("tags"),
-            body: <TagsCard customer={customer} t={(key) => detailT(key as never)} />,
-        },
-        {
-            id: "marketing",
-            title: detailT("marketing"),
-            body: <MarketingPrefsCard customerId={customer.id} locale={locale} t={(key) => detailT(key as never)} />,
-        },
-    ];
-
+    const notFound = !validId || customer === null || proxyErrorStatus(error) === 404;
     return (
-        <section className="flex max-w-[72rem] flex-col gap-4">
-            <DetailHeader
-                customer={customer}
-                locale={locale}
-                t={(key, values) => t(key, values)}
-                statusT={(key) => statusT(key as never)}
-            />
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
-                <DraggableSectionGrid storageKey={MAIN_GRID_KEY} sections={mainSections} labels={dragLabels} />
-                <DraggableSectionGrid storageKey={SIDEBAR_GRID_KEY} sections={sidebarSections} labels={dragLabels} />
-            </div>
-        </section>
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/customers", label: t("backToCustomers") }, sticky: false }}
+            main={
+                notFound ? (
+                    <RecordNotFound resource={t("resource")} backHref="/customers" backLabel={t("backToCustomers")} />
+                ) : (
+                    <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
+                )
+            }
+        />
     );
 }
 
 /**
- * First-paint placeholder for the customer detail screen while {@link useCustomer} resolves.
- * Mirrors the real layout — header row plus the 1fr/320px two-column section grid — so the
- * page doesn't reflow when the data lands.
+ * One customer, read-first (§4.B): the header carries who they are and the one next task
+ * («سفارش جدید»); rare and destructive account actions live in the overflow. The main column reads
+ * top-down as "how valuable · what they bought · where they live · what happened"; the aside holds
+ * how to reach them, tags, marketing consent and the record's facts.
  */
-function CustomerDetailSkeleton() {
-    return (
-        <section className="flex flex-col gap-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <Skeleton className="size-12 rounded-full" />
-                    <div className="flex flex-col gap-2">
-                        <Skeleton className="h-6 w-48" />
-                        <Skeleton className="h-4 w-32" />
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Skeleton className="h-9 w-28" />
-                    <Skeleton className="h-9 w-24" />
-                </div>
-            </header>
+function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale: Locale }) {
+    const t = useTranslations("Customers.detail");
+    const header = useCustomerHeader(customer, locale);
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="flex flex-col gap-4">
-                    {[0, 1, 2].map((key) => (
-                        <div key={key} className="flex flex-col gap-3 rounded-lg border p-4">
-                            <Skeleton className="h-5 w-32" />
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-4/5" />
-                            <Skeleton className="h-4 w-2/3" />
-                        </div>
-                    ))}
-                </div>
-                <div className="flex flex-col gap-4">
-                    {[0, 1].map((key) => (
-                        <div key={key} className="flex flex-col gap-3 rounded-lg border p-4">
-                            <Skeleton className="h-5 w-24" />
-                            <Skeleton className="h-9 w-full" />
-                            <Skeleton className="h-9 w-full" />
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </section>
+    return (
+        <CustomerActions customer={customer}>
+            {(actions) => (
+                <RecordPage
+                    archetype="split"
+                    header={{
+                        ...header,
+                        back: { href: "/customers", label: t("backToCustomers") },
+                        overflow: actions.overflow,
+                        actions: actions.outline,
+                        primaryAction: (
+                            <Button asChild variant="primary" size="sm">
+                                <Link href={`/orders/new?customer=${customer.id}` as never}>
+                                    <Plus aria-hidden="true" />
+                                    {t("newOrder")}
+                                </Link>
+                            </Button>
+                        ),
+                    }}
+                    lead={<ContactCard customer={customer} locale={locale} />}
+                    main={
+                        <>
+                            <CustomerStats customer={customer} locale={locale} />
+                            <CustomerOrdersCard customer={customer} locale={locale} />
+                            <CustomerAddressesCard customer={customer} locale={locale} />
+                        </>
+                    }
+                    aside={
+                        <>
+                            <RecordCard title={t("tags")}>
+                                <TagsCard customer={customer} />
+                            </RecordCard>
+                            <RecordCard title={t("marketing")} description={t("marketingHint")}>
+                                <MarketingPrefsCard customerId={customer.id} locale={locale} t={(key) => t(key as never)} />
+                            </RecordCard>
+                            <CustomerDetailsCard customer={customer} locale={locale} />
+                        </>
+                    }
+                    activity={<CustomerActivityCard customer={customer} locale={locale} />}
+                >
+                    {actions.dialogs}
+                </RecordPage>
+            )}
+        </CustomerActions>
     );
 }

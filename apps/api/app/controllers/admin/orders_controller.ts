@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 
 import { isOfflinePaymentMethod, isPaymentReceived } from "#enums/order_payment_status";
 import { isOrderStatus, ORDER_STATUS_VALUES, OrderStatus } from "#enums/order_status";
-import { BusinessRuleException } from "#exceptions/domain_exceptions";
+import { BusinessRuleException, OrderRuleException } from "#exceptions/domain_exceptions";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import OrderLineItem from "#models/order_line_item";
@@ -18,6 +18,7 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { withRefundedTotal } from "#services/order_refunded_total";
 import { orderStateMachine } from "#services/order_state_machine";
+import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { nextNumber } from "#services/tenant_numbering_service";
 import { type AdminOrdersViewQuery, adminOrdersView } from "#table_views/admin/orders";
@@ -26,6 +27,7 @@ import {
     adminOrderBatchValidator,
     adminOrderCreateValidator,
     adminOrderListValidator,
+    adminOrderMarkPaidValidator,
     adminOrderMarkShippedValidator,
     adminOrderStatusValidator,
     adminOrderUpdateValidator,
@@ -188,7 +190,15 @@ export default class AdminOrdersController {
                 lineItem.total = gross;
                 lineItem.totalTax = 0;
                 lineItem.taxClassIdSnapshot = product.taxClassId ?? null;
-                lineItem.attributesSnapshot = {};
+                lineItem.attributesSnapshot =
+                    variation === null
+                        ? {}
+                        : withVariantTerms(
+                              {},
+                              (await resolveVariantTerms([variation.id], ctx.i18n?.locale ?? "fa", trx)).get(
+                                  Number(variation.id),
+                              ),
+                          );
                 await lineItem.save();
                 itemsTotal += gross;
             }
@@ -235,19 +245,44 @@ export default class AdminOrdersController {
     async markShipped(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
         const payload = await ctx.request.validateUsing(adminOrderMarkShippedValidator);
-        const alreadyShipped = order.status === OrderStatus.Completed;
+        const recordedShipment = ((order.attributes as Record<string, unknown> | null)?.shipping ?? null) as Record<
+            string,
+            unknown
+        > | null;
+        /** Completed, or a COD order whose shipment is already recorded: a re-run only updates the tracking. */
+        const alreadyShipped =
+            order.status === OrderStatus.Completed ||
+            (recordedShipment !== null && typeof recordedShipment.shipped_at === "string");
 
         const shippingAttr = {
             tracking_number: payload.tracking_number ?? null,
             tracking_url: payload.tracking_url ?? null,
             carrier: payload.carrier ?? null,
-            shipped_at: alreadyShipped
-                ? (((order.attributes as Record<string, unknown>)?.shipping as Record<string, unknown> | undefined)?.shipped_at ??
-                  DateTime.utc().toISO())
-                : DateTime.utc().toISO(),
+            shipped_at: alreadyShipped ? (recordedShipment?.shipped_at ?? DateTime.utc().toISO()) : DateTime.utc().toISO(),
         };
         order.attributes = { ...(order.attributes as Record<string, unknown>), shipping: shippingAttr };
         await order.save();
+
+        /**
+         * Cash on delivery ships before it is paid (`docs/detail-pages.md` §3.6 (1)): a pending /
+         * on-hold COD order records the shipment and tells the customer, with no status change. The
+         * later mark-paid takes it through processing to completed in one go.
+         */
+        const shipsBeforePaid =
+            !alreadyShipped &&
+            (order.status === OrderStatus.Pending || order.status === OrderStatus.OnHold) &&
+            order.paymentMethodCodeSnapshot === "cod" &&
+            !isPaymentReceived(order);
+        if (shipsBeforePaid && payload.notify_customer !== false) {
+            await emitter.emit("order:shipped", {
+                order,
+                shipment: {
+                    trackingNumber: payload.tracking_number ?? null,
+                    trackingUrl: payload.tracking_url ?? null,
+                    carrier: payload.carrier ?? null,
+                },
+            });
+        }
 
         if (!alreadyShipped && order.status === OrderStatus.Processing) {
             await orderStateMachine.transition(order, OrderStatus.Completed, {
@@ -301,6 +336,9 @@ export default class AdminOrdersController {
         if (!Number.isFinite(numericId)) {
             throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
         }
+        const payload = await ctx.request.validateUsing(adminOrderMarkPaidValidator);
+        const reference = payload.reference ?? null;
+        const paidAt = payload.paid_at ? DateTime.fromJSDate(payload.paid_at).toUTC().toISO() : null;
         const changed = await withTenantTransaction(async (trx) => {
             const order = await Order.query({ client: trx }).where("id", numericId).whereNull("deleted_at").forUpdate().first();
             if (!order) throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
@@ -318,17 +356,41 @@ export default class AdminOrdersController {
                     { status: order.status },
                 );
             }
+            const shipped = ((order.attributes as Record<string, unknown> | null)?.shipping ?? null) as Record<
+                string,
+                unknown
+            > | null;
+            if (reference !== null || paidAt !== null) {
+                order.attributes = {
+                    ...(order.attributes as Record<string, unknown>),
+                    manual_payment: { reference, paid_at: paidAt, recorded_at: DateTime.utc().toISO() },
+                };
+                await order.save();
+            }
             await orderStateMachine.transition(order, OrderStatus.Processing, {
                 actor: ctx.auth.user,
                 reason: `payment.${order.paymentMethodCodeSnapshot}.received`,
                 trx,
             });
+            /** A COD order that already went out with the courier is done once its cash is in. */
+            if (shipped !== null && typeof shipped.shipped_at === "string") {
+                await orderStateMachine.transition(order, OrderStatus.Completed, {
+                    actor: ctx.auth.user,
+                    reason: `payment.${order.paymentMethodCodeSnapshot}.received_after_shipment`,
+                    trx,
+                });
+            }
             await recordAudit({
                 ctx,
                 action: "order.payment_received",
                 entityKind: "order",
                 entityId: Number(order.id),
-                payload: { method: order.paymentMethodCodeSnapshot, amount: Number(order.grandTotal) },
+                payload: {
+                    method: order.paymentMethodCodeSnapshot,
+                    amount: Number(order.grandTotal),
+                    reference,
+                    paid_at: paidAt,
+                },
                 trx,
             });
             return true;
@@ -347,6 +409,7 @@ export default class AdminOrdersController {
         if (!isOrderStatus(payload.to_status)) {
             throw new Exception("Unknown status value", { status: 422, code: "E_VALIDATION_ERROR" });
         }
+        await assertAdminTransitionAllowed(ctx, order, payload.to_status);
         await orderStateMachine.transition(order, payload.to_status, {
             actor: ctx.auth.user,
             reason: payload.reason ?? null,
@@ -447,5 +510,38 @@ export default class AdminOrdersController {
 
     private async loadForResponse(order: Order): Promise<void> {
         await loadAdminOrder(order);
+    }
+}
+
+/**
+ * The free status endpoint never stands in for the named order actions (`docs/detail-pages.md`
+ * §3.6 (2)): an unpaid order reaches processing only through mark-paid, refunded only through a
+ * refund, and a paid order is refunded before it is cancelled. The state machine itself stays as it
+ * is, so the PSP callbacks and the refund service keep driving it.
+ */
+async function assertAdminTransitionAllowed(ctx: HttpContext, order: Order, to: OrderStatus): Promise<void> {
+    if (to === OrderStatus.Processing && !isPaymentReceived(order)) {
+        throw new OrderRuleException(
+            "E_ORDER_USE_MARK_PAID",
+            ctx.i18n.t("messages.errors.orders.use_mark_paid", {}, "Use mark-paid"),
+            422,
+        );
+    }
+    if (to === OrderStatus.Refunded) {
+        const refund = await currentTrx().from("order_refunds").where("order_id", Number(order.id)).first();
+        if (!refund) {
+            throw new OrderRuleException(
+                "E_ORDER_USE_REFUND",
+                ctx.i18n.t("messages.errors.orders.use_refund", {}, "Use a refund"),
+                422,
+            );
+        }
+    }
+    if (to === OrderStatus.Cancelled && isPaymentReceived(order)) {
+        throw new OrderRuleException(
+            "E_ORDER_REFUND_FIRST",
+            ctx.i18n.t("messages.errors.orders.refund_first", {}, "Refund first"),
+            422,
+        );
     }
 }

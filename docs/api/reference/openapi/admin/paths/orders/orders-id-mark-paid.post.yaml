@@ -5,7 +5,13 @@ description: >
     the order from `on_hold` (or `pending`) to `processing` through the state machine — stamping
     `date_paid_at`, writing a status-history row with the acting admin, and sending the shopper's
     "paid" notification — and writes an `order.payment_received` audit row. Afterwards the order's
-    `payment_status` is `paid`.
+    `payment_status` is `paid`. An optional `reference` (the bank or receipt number) and `paid_at`
+    are kept on the order (`attributes.manual_payment`) and in the audit row.
+
+
+    A cash-on-delivery order that was already shipped (`attributes.shipping.shipped_at`, recorded by
+    mark-shipped before payment) moves on to `completed` in the same transaction, one history row
+    per step.
 
 
     Same-state no-op: an order that is already paid answers 200 with the current order and writes
@@ -19,6 +25,16 @@ parameters:
       required: true
       schema: { type: integer }
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    reference: { type: [string, "null"], maxLength: 120, description: "Bank / receipt reference." }
+                    paid_at: { type: [string, "null"], format: date-time, description: "When the money arrived." }
 
 responses:
     "200":

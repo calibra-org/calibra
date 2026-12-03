@@ -34,6 +34,15 @@ export default class MediaTransformer extends BaseTransformer<Media> {
             updated_at: updated !== null && updated !== undefined ? updated.toISO() : null,
         };
     }
+
+    /**
+     * The single-row view (`GET media/:id`): the list shape plus who uploaded the file, resolved by
+     * the controller into `$extras.uploaded_by` (`null` for seeded / system rows and unknown users).
+     */
+    forDetail() {
+        const uploadedBy = this.resource.$extras.uploaded_by as { id: number; name: string | null } | null | undefined;
+        return { ...this.toObject(), uploaded_by: uploadedBy ?? null };
+    }
 }
 
 interface MediaVariant {

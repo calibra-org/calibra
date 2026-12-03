@@ -25,9 +25,26 @@ export const workbenchHeadRowClass = HEAD_ROW_CLASS;
 /** A workbench body row: 44px, hairline separators, hover tint, `bg-selected` when active or checked; checkboxes and buttons centre on the row (no baseline drop). */
 export function workbenchRowClass(highlighted: boolean): string {
     return cn(
-        "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
+        "group/row h-11 cursor-pointer border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
         highlighted ? "bg-selected" : "hover:bg-accent",
     );
+}
+
+/** Clicks on these never open the row: they are controls of their own. */
+const ROW_CONTROL = 'a, button, input, select, textarea, label, [role="switch"], [role="checkbox"], [role="menuitem"]';
+
+/**
+ * A `<tbody>` click handler that opens the clicked row in the inspector (`docs/detail-pages.md`
+ * §1.1: a row opens its record wherever it is clicked, not only on its name). Each row carries
+ * `data-row-id`; clicks on a control inside it (checkbox, actions, drag grip) are left alone.
+ */
+export function workbenchRowOpen(onOpen: (id: number) => void) {
+    return (event: { target: EventTarget | null }) => {
+        if (!(event.target instanceof Element) || event.target.closest(ROW_CONTROL) !== null) return;
+        const row = event.target.closest("tr[data-row-id]");
+        const id = row === null ? Number.NaN : Number(row.getAttribute("data-row-id"));
+        if (Number.isFinite(id)) onOpen(id);
+    };
 }
 
 /** The row's primary-column name button: foreground 500 with a hover underline, never violet (spec §4.6). */

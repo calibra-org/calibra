@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { OrderStatus } from "#enums/order_status";
 import { PaymentAttemptStatus } from "#enums/payment_attempt_status";
 import Customer from "#models/customer";
+import Order from "#models/order";
 import PaymentAttempt from "#models/payment_attempt";
 import PaymentGateway from "#models/payment_gateway";
 import User from "#models/user";
@@ -80,6 +81,28 @@ test.group("/api/v1/admin/payment-attempts", (group) => {
             (filtered.body().data as Array<{ gateway_code: string }>).map((r) => r.gateway_code),
             ["zarinpal", "zarinpal"],
         );
+    });
+
+    test("each listed attempt carries its order's number, so a gateway page can link «سفارش #N»", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const attempt = await seedAttempt({
+            gatewayCode: "zarinpal",
+            status: PaymentAttemptStatus.Verified,
+            productId: Number(product.id),
+        });
+        const order = await Order.findOrFail(attempt.orderId);
+
+        const response = await client
+            .get("/api/v1/admin/payment-attempts")
+            .qs({ "filter[]": "gateway_code_snapshot:eq:zarinpal", limit: 10 })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const row = (response.body().data as Array<{ order_id: number; order_number: number | null }>)[0];
+        assert.equal(row.order_id, Number(order.id));
+        assert.equal(row.order_number, Number(order.orderNumber));
     });
 
     test("single attempt includes full gateway_payload", async ({ client, assert }) => {

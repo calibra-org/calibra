@@ -1217,55 +1217,31 @@
             "bulkFavoritedTodo": "افزودن گروهی به علاقه‌مندی‌ها به‌زودی",
             "quickEdit": {
                 "title": "ویرایش سریع",
-                "identity": "شناسنامه",
-                "identityHint": "اولین چیزی که مشتری می‌بیند.",
-                "pricingInventory": "قیمت و موجودی",
-                "pricingInventoryHint": "قیمت ویژه و وضعیت موجودی با هم.",
-                "organization": "سازماندهی",
-                "organizationHint": "این محصول کجای کاتالوگ قرار می‌گیرد.",
+                "description": "تغییرهای پرتکرار؛ بقیه در ویرایش کامل.",
+                "sections": {
+                    "basics": "اطلاعات پایه",
+                    "price": "قیمت",
+                    "stock": "موجودی",
+                    "priceAndStock": "قیمت و موجودی",
+                    "organisation": "سازمان‌دهی"
+                },
                 "name": "نام محصول",
                 "slug": "نامک",
-                "sku": "SKU",
-                "gtin": "GTIN/UPC/EAN",
-                "gtinHint": "شناسهٔ جهانی محصول؛ برای جست‌وجوی گوگل شاپینگ مفید است.",
-                "shortDescription": "توضیح کوتاه",
-                "status": "وضعیت",
-                "visibility": "قابلیت دیدن",
-                "featured": "محصول ویژه",
-                "featuredHint": "در صفحه‌های ویژه نمایش داده شود",
-                "regularPrice": "قیمت اصلی",
-                "salePrice": "قیمت ویژه",
-                "salePriceHint": "برای حذف قیمت ویژه، خالی بگذارید.",
-                "saleSchedule": "بازهٔ قیمت ویژه",
-                "saleScheduleHint": "خالی = همیشه فعال. در غیر این صورت فقط بین این دو تاریخ.",
-                "currency": "تومان",
-                "manageStock": "مدیریت موجودی",
-                "manageStockHint": "موجودی را در سطح این محصول مدیریت کن",
-                "variableStockHint": "موجودی کالای چندنسخه‌ای برای هر نسخه جداگانه در صفحهٔ کالا تنظیم می‌شود.",
-                "stockQuantity": "تعداد موجودی",
-                "stockStatus": "وضعیت موجودی",
-                "lowStockThreshold": "آستانه کم‌موجود",
-                "lowStockThresholdHint": "زیر این عدد، هشدار کم‌موجودی نشان داده می‌شود.",
-                "backorders": "پیش‌سفارش",
-                "backordersOptions": {
-                    "no": "اجازه نده",
-                    "notify": "اجازه بده — اطلاع‌رسانی",
-                    "yes": "اجازه بده"
-                },
-                "categories": "شناسهٔ دسته‌بندی‌ها",
-                "tags": "شناسهٔ برچسب‌ها",
-                "brand": "برند",
-                "noBrand": "بدون برند",
-                "idCsvHint": "شناسه‌ها را با کاما جدا کنید.",
-                "save": "ذخیره",
-                "saving": "در حال ذخیره…",
-                "cancel": "انصراف",
+                "versionsNote": "قیمت و موجودی هر نسخه جداگانه تعیین می‌شود.",
+                "fromPrice": "از {price}",
+                "manageVersions": "مدیریت نسخه‌ها",
+                "groupedNote": "قیمت و موجودی این محصول از محصولات گروه می‌آید.",
+                "openGroup": "مدیریت محصولات گروه",
                 "openFullEdit": "ویرایش کامل",
-                "saved": "تغییرات ذخیره شد",
-                "saveFailed": "ذخیره با خطا مواجه شد",
-                "discardConfirm": "تغییرات ذخیره‌نشده وجود دارد. واقعاً انصراف می‌دهید؟",
-                "dirty": "ذخیره‌نشده",
-                "lastEdited": "آخرین ویرایش: {relative}"
+                "close": "بستن",
+                "cancel": "انصراف",
+                "save": "ذخیره",
+                "saved": "تغییرات «{name}» ذخیره شد",
+                "saveFailed": "ذخیره انجام نشد",
+                "network": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+                "shortcutSave": "ذخیره",
+                "shortcutClose": "بستن",
+                "nothingToSave": "هنوز تغییری نداده‌اید"
             },
             "rowActions": {
                 "viewOnStore": "نمایش در فروشگاه",
@@ -1897,6 +1873,462 @@
                     "cancelled": "لغو شده"
                 }
             }
+        },
+        "record": {
+            "resource": "محصول",
+            "titleNew": "محصول جدید",
+            "untitled": "محصول بدون نام",
+            "backToList": "بازگشت به محصولات",
+            "save": "ذخیره",
+            "publish": "انتشار",
+            "saveDraft": "ذخیره به‌عنوان پیش‌نویس",
+            "viewOnStore": "مشاهده در فروشگاه",
+            "viewOnStoreDisabled": "پس از انتشار در دسترس است",
+            "trashedBanner": "این محصول در زباله‌دان است و در فروشگاه دیده نمی‌شود.",
+            "restore": "بازیابی",
+            "attention": {
+                "out": "ناموجود",
+                "low": "موجودی کم"
+            },
+            "meta": {
+                "type": {
+                    "simple": "ساده",
+                    "variable": "چند نسخه",
+                    "grouped": "گروهی",
+                    "external": "خارجی"
+                },
+                "versions": "چند نسخه ({count, number} نسخه)",
+                "created": "ایجاد {date}",
+                "edited": "آخرین ویرایش {when}"
+            },
+            "menu": {
+                "duplicate": "تکثیر",
+                "copyLink": "کپی پیوند",
+                "copyId": "کپی شناسه",
+                "trash": "انتقال به زباله‌دان",
+                "deleteForever": "حذف دائمی",
+                "shortcuts": "میان‌برهای صفحه کلید"
+            },
+            "toasts": {
+                "saved": "ذخیره شد",
+                "created": "محصول ساخته شد",
+                "duplicated": "نسخهٔ تکثیرشده ساخته شد",
+                "duplicateFailed": "تکثیر انجام نشد",
+                "restored": "محصول بازیابی شد",
+                "restoreFailed": "بازیابی انجام نشد",
+                "idCopied": "شناسه کپی شد",
+                "linkCopied": "پیوند کپی شد",
+                "saveFailed": "ذخیره انجام نشد",
+                "network": "ارتباط با سرور برقرار نشد.",
+                "failedAt": {
+                    "product": "اطلاعات محصول ذخیره نشد.",
+                    "versions": "اطلاعات محصول ذخیره شد، اما نسخه‌ها ذخیره نشدند.",
+                    "inventory": "محصول ذخیره شد، اما موجودی ذخیره نشد."
+                }
+            },
+            "errors": {
+                "name_required": "نام محصول را وارد کنید",
+                "slug_required": "نشانی محصول را وارد کنید",
+                "slug_taken": "این نشانی برای محصول دیگری استفاده شده است",
+                "sale_price_must_be_below_regular": "قیمت حراج باید کمتر از قیمت اصلی باشد",
+                "price_required_to_publish": "برای انتشار، قیمت را وارد کنید",
+                "version_price_required": "نسخهٔ فعال باید قیمت داشته باشد",
+                "invalid": "این مقدار معتبر نیست",
+                "slugChecking": "در حال بررسی نشانی…"
+            },
+            "stats": {
+                "price": "قیمت فعلی",
+                "priceRange": "{min} تا {max}",
+                "priceFrom": "از {price}",
+                "priceTo": "تا {price} · قیمت نسخه‌های فعال",
+                "noPrice": "بدون قیمت",
+                "saleUntil": "حراج تا {date}",
+                "saleLive": "در حراج",
+                "saleScheduled": "حراج از {date}",
+                "saleEnded": "حراج به پایان رسیده",
+                "noSale": "بدون حراج",
+                "versionPrices": "قیمت نسخه‌های فعال",
+                "stock": "موجودی",
+                "units": "{count, number} عدد",
+                "untracked": "بدون پیگیری",
+                "untrackedContext": "موجودی دستی",
+                "simpleContext": "هشدار از {threshold, number}",
+                "versionsContext": "{count, number} نسخه",
+                "versionsContextLow": "{count, number} نسخه · {low, number} کم",
+                "versionsContextOut": "{count, number} نسخه · {out, number} ناموجود",
+                "rating": "امتیاز",
+                "noRating": "بدون امتیاز",
+                "reviews": "{count, plural, =0 {هنوز نظری ثبت نشده} other {# نظر}}",
+                "sales": "فروش ۳۰ روز",
+                "salesUnits": "{count, number} عدد",
+                "salesContext": "{revenue} · {orders, number} سفارش",
+                "salesUnavailable": "در دسترس نیست"
+            },
+            "basics": {
+                "title": "اطلاعات پایه",
+                "name": "نام محصول",
+                "shortDescription": "توضیح کوتاه",
+                "shortDescriptionHint": "کنار تصویر محصول و در نتایج جست‌وجو نمایش داده می‌شود.",
+                "description": "توضیحات",
+                "more": "جزئیات بیشتر",
+                "moreSummaryEmpty": "ویژگی‌های کلیدی و گارانتی",
+                "moreSummary": "{features, plural, =0 {بدون ویژگی کلیدی} other {# ویژگی کلیدی}} · {warranty}",
+                "noWarranty": "بدون گارانتی",
+                "keyFeatures": "ویژگی‌های کلیدی",
+                "keyFeaturesHint": "هر ویژگی در یک خط.",
+                "warranty": "گارانتی"
+            },
+            "images": {
+                "title": "تصاویر",
+                "description": "اولین تصویر، تصویر شاخص محصول است. برای تغییر ترتیب، تصاویر را بکشید.",
+                "cover": "تصویر شاخص",
+                "add": "افزودن تصویر",
+                "empty": "هنوز تصویری اضافه نشده",
+                "emptyHint": "از کتابخانهٔ رسانه انتخاب کنید یا فایل جدید بارگذاری کنید.",
+                "remove": "حذف تصویر",
+                "makeCover": "تصویر شاخص شود",
+                "imageAlt": "تصویر {index, number} محصول",
+                "dragHandle": "جابه‌جایی تصویر {index, number}"
+            },
+            "pricing": {
+                "title": "قیمت و موجودی",
+                "priceTitle": "قیمت",
+                "regularPrice": "قیمت",
+                "salePrice": "قیمت حراج",
+                "schedule": "زمان‌بندی",
+                "scheduleTitle": "زمان‌بندی حراج",
+                "scheduleStart": "شروع",
+                "scheduleEnd": "پایان",
+                "scheduleEndHint": "تا پایان همان روز معتبر است.",
+                "scheduleClear": "بدون محدودیت زمانی",
+                "scheduleDone": "تأیید",
+                "presets": {
+                    "today": "فقط امروز",
+                    "week": "۷ روز",
+                    "twoWeeks": "۱۴ روز",
+                    "month": "۳۰ روز"
+                },
+                "sentence": {
+                    "always": "بدون محدودیت زمانی",
+                    "between": "از {from} تا {to}",
+                    "from": "از {from}",
+                    "until": "تا {to}",
+                    "ended": "پایان یافته {to}"
+                },
+                "removeSale": "حذف حراج",
+                "identifiers": "شناسه‌ها",
+                "sku": "SKU",
+                "skuTip": "کد داخلی انبار شما برای این کالا. در فاکتور و برگهٔ بسته‌بندی چاپ می‌شود.",
+                "gtin": "GTIN/EAN",
+                "gtinTip": "بارکد جهانی کالا (۸ تا ۱۴ رقم) که روی بسته‌بندی چاپ شده است.",
+                "soldIndividually": "فقط یک عدد در هر سفارش",
+                "soldIndividuallyHint": "مشتری نمی‌تواند بیش از یک عدد از این کالا بخرد."
+            },
+            "stock": {
+                "manage": "پیگیری موجودی",
+                "manageHint": "موجودی با هر سفارش کم می‌شود و در صفر، کالا ناموجود می‌شود.",
+                "quantity": "تعداد موجود",
+                "lowThreshold": "هشدار موجودی کم از",
+                "lowThresholdPlaceholder": "پیش‌فرض فروشگاه ({count, number})",
+                "backorders": "پیش‌فروش",
+                "backordersTip": "وقتی موجودی تمام شد، آیا مشتری باز هم می‌تواند سفارش دهد؟",
+                "backorderOptions": {
+                    "no": "خیر",
+                    "notify": "بله، با اطلاع به مشتری",
+                    "yes": "بله"
+                },
+                "status": "وضعیت موجودی",
+                "statusOptions": {
+                    "instock": "موجود",
+                    "outofstock": "ناموجود",
+                    "onbackorder": "پیش‌فروش"
+                },
+                "derived": "وضعیت: {status}"
+            },
+            "versions": {
+                "title": "نسخه‌ها",
+                "description": "هر ترکیب از انتخاب‌های مشتری یک نسخه با قیمت و موجودی خودش است.",
+                "editChoices": "ویرایش انتخاب‌ها",
+                "noChoices": "هنوز انتخابی برای مشتری تعریف نشده",
+                "noChoicesHint": "مثلاً رنگ یا حافظه را اضافه کنید تا نسخه‌ها ساخته شوند.",
+                "addChoices": "افزودن انتخاب",
+                "empty": "هنوز نسخه‌ای ساخته نشده",
+                "columns": {
+                    "version": "نسخه",
+                    "price": "قیمت",
+                    "salePrice": "قیمت حراج",
+                    "stock": "موجودی",
+                    "status": "وضعیت"
+                },
+                "new": "جدید",
+                "untitled": "نسخهٔ بدون نام",
+                "loadingName": "…",
+                "any": "هر مقدار",
+                "statusOptions": {
+                    "active": "فعال",
+                    "inactive": "غیرفعال",
+                    "draft": "پیش‌نویس",
+                    "archived": "بایگانی"
+                },
+                "stockPill": {
+                    "low": "کم",
+                    "out": "ناموجود"
+                },
+                "untracked": "بدون پیگیری",
+                "selectAll": "انتخاب همهٔ نسخه‌ها",
+                "selectRow": "انتخاب {name}",
+                "open": "ویرایش {name}",
+                "priceFor": "قیمت {name}",
+                "salePriceFor": "قیمت حراج {name}",
+                "stockFor": "موجودی {name}",
+                "selected": "{count, number} نسخه انتخاب شد",
+                "bulk": {
+                    "setPrice": "تنظیم قیمت…",
+                    "setStock": "تنظیم موجودی…",
+                    "activate": "فعال",
+                    "deactivate": "غیرفعال",
+                    "remove": "حذف",
+                    "clear": "لغو انتخاب"
+                },
+                "filter": {
+                    "label": "نمایش",
+                    "all": "همه",
+                    "active": "فعال",
+                    "attention": "نیازمند توجه",
+                    "archived": "بایگانی"
+                },
+                "filterEmpty": "نسخه‌ای با این فیلتر نیست",
+                "archivedCount": "{count, plural, =0 {} other {# نسخهٔ بایگانی}}",
+                "removeConfirm": {
+                    "title": "{count, plural, one {این نسخه حذف شود؟} other {# نسخه حذف شوند؟}}",
+                    "body": "حذف هنگام ذخیره انجام می‌شود. سفارش‌های قبلی این نسخه‌ها دست‌نخورده می‌مانند.",
+                    "confirm": "حذف",
+                    "cancel": "انصراف"
+                },
+                "priceDialog": {
+                    "title": "تنظیم قیمت {count, number} نسخه",
+                    "mode": "روش",
+                    "set": "قیمت ثابت",
+                    "percent": "تغییر درصدی",
+                    "amount": "قیمت جدید",
+                    "percentValue": "درصد تغییر",
+                    "percentHint": "عدد منفی برای کاهش قیمت، مثلاً −۱۰.",
+                    "target": "روی",
+                    "targetRegular": "قیمت",
+                    "targetSale": "قیمت حراج",
+                    "apply": "اعمال",
+                    "cancel": "انصراف"
+                },
+                "stockDialog": {
+                    "title": "تنظیم موجودی {count, number} نسخه",
+                    "quantity": "تعداد موجود",
+                    "hint": "پیگیری موجودی برای این نسخه‌ها روشن می‌شود.",
+                    "apply": "اعمال",
+                    "cancel": "انصراف"
+                },
+                "pendingNote": "{count, plural, one {# نسخهٔ جدید هنگام ذخیره ساخته می‌شود.} other {# نسخهٔ جدید هنگام ذخیره ساخته می‌شوند.}}"
+            },
+            "versionSheet": {
+                "title": "نسخه",
+                "image": "تصویر",
+                "noImage": "بدون تصویر",
+                "imageHint": "از تصاویر همین محصول انتخاب کنید.",
+                "price": "قیمت",
+                "stock": "موجودی",
+                "identifiers": "شناسه",
+                "shipping": "وزن و ابعاد",
+                "status": "وضعیت",
+                "apply": "اعمال",
+                "cancel": "انصراف",
+                "remove": "حذف نسخه"
+            },
+            "choices": {
+                "sheetTitle": "انتخاب‌های مشتری",
+                "sheetDescription": "مقدارهایی که مشتری بین آن‌ها انتخاب می‌کند. ترتیب را با کشیدن تغییر دهید.",
+                "addAttribute": "افزودن ویژگی",
+                "addAttributePlaceholder": "انتخاب ویژگی…",
+                "removeAttribute": "حذف {name}",
+                "search": "جست‌وجو در {name}",
+                "selected": "{count, number} انتخاب‌شده",
+                "noSelection": "هنوز مقداری انتخاب نشده",
+                "noMatches": "مقداری پیدا نشد",
+                "createTerm": "ایجاد «{name}»",
+                "createFailed": "ساخت مقدار انجام نشد",
+                "dragValue": "جابه‌جایی {name}",
+                "removeValue": "حذف {name}",
+                "combinations": "{count, plural, =0 {بدون نسخه} other {# نسخه}}",
+                "willAdd": "{count, plural, =0 {} other {# نسخهٔ جدید اضافه می‌شود}}",
+                "willArchive": "{count, plural, =0 {} other {# نسخه دیگر با انتخاب‌ها جور نیست و بایگانی می‌شود}}",
+                "tooMany": "بیش از {max, number} نسخه ساخته نمی‌شود. مقدارهای کمتری انتخاب کنید.",
+                "apply": "اعمال",
+                "cancel": "انصراف",
+                "summaryMore": "+{count, number}"
+            },
+            "specs": {
+                "title": "مشخصات",
+                "edit": "ویرایش",
+                "done": "پایان ویرایش",
+                "empty": "مشخصاتی ثبت نشده",
+                "add": "افزودن",
+                "group": "{name}"
+            },
+            "seo": {
+                "title": "سئو و نشانی",
+                "description": "پیش‌نمایش نتیجهٔ جست‌وجو",
+                "address": "نشانی",
+                "editAddress": "ویرایش نشانی",
+                "slug": "نشانی (slug)",
+                "slugTip": "بخش پایانی نشانی صفحهٔ محصول در فروشگاه. حروف فارسی و لاتین مجاز است.",
+                "slugHint": "پس از انتشار، تغییر نشانی پیوندهای قبلی را از کار می‌اندازد.",
+                "slugAvailable": "این نشانی آزاد است",
+                "noDescription": "توضیح کوتاه یا توضیحات را بنویسید تا اینجا نمایش داده شود.",
+                "overridesDeferred": "عنوان و توضیح سئو از نام و توضیح کوتاه ساخته می‌شوند."
+            },
+            "downloads": {
+                "title": "فایل‌های دانلودی",
+                "description": "پس از پرداخت، مشتری این فایل‌ها را دانلود می‌کند.",
+                "empty": "هنوز فایلی اضافه نشده",
+                "add": "افزودن فایل",
+                "name": "نام فایل",
+                "file": "فایل",
+                "limit": "حداکثر دفعات دانلود",
+                "expiry": "اعتبار (روز)",
+                "unlimited": "نامحدود",
+                "remove": "حذف {name}",
+                "pick": "انتخاب فایل"
+            },
+            "grouped": {
+                "title": "محصولات این گروه",
+                "description": "این محصولات با هم روی یک صفحه فروخته می‌شوند.",
+                "placeholder": "افزودن محصول…"
+            },
+            "external": {
+                "title": "پیوند خرید",
+                "description": "دکمهٔ خرید مشتری را به این نشانی می‌برد.",
+                "url": "نشانی خرید",
+                "buttonText": "متن دکمه",
+                "buttonTextPlaceholder": "خرید"
+            },
+            "shipping": {
+                "title": "ارسال",
+                "digital": "محصول دیجیتال (بدون ارسال)",
+                "digitalHint": "فایل یا خدمتی که ارسال فیزیکی ندارد؛ هزینهٔ ارسال برای آن محاسبه نمی‌شود.",
+                "weight": "وزن",
+                "grams": "گرم",
+                "mm": "میلی‌متر",
+                "dimensions": "ابعاد بسته",
+                "length": "طول",
+                "width": "عرض",
+                "height": "ارتفاع",
+                "shippingClass": "کلاس ارسال",
+                "none": "بدون کلاس"
+            },
+            "related": {
+                "title": "محصولات مرتبط",
+                "upsells": "پیشنهاد ارتقا",
+                "upsellsHint": "در صفحهٔ محصول، به‌جای این محصول پیشنهاد می‌شوند.",
+                "crossSells": "پیشنهاد هنگام خرید",
+                "crossSellsHint": "در سبد خرید، کنار این محصول پیشنهاد می‌شوند.",
+                "placeholder": "افزودن محصول…"
+            },
+            "statusCard": {
+                "title": "وضعیت",
+                "status": "وضعیت انتشار",
+                "visibility": "نمایش در",
+                "visibilityOptions": {
+                    "visible": "فروشگاه و جست‌وجو",
+                    "catalog": "فقط فروشگاه",
+                    "search": "فقط جست‌وجو",
+                    "hidden": "پنهان"
+                },
+                "featured": "محصول ویژه",
+                "featuredHint": "در بخش‌های «ویژه» فروشگاه نمایش داده می‌شود.",
+                "created": "ایجاد",
+                "updated": "آخرین ویرایش",
+                "type": "نوع محصول",
+                "change": "تغییر"
+            },
+            "typeDialog": {
+                "title": "نوع محصول",
+                "description": "تغییر نوع هنگام ذخیره اعمال می‌شود.",
+                "options": {
+                    "simple": {
+                        "title": "یک نسخه",
+                        "body": "یک قیمت و یک موجودی، مثل یک کتاب."
+                    },
+                    "variable": {
+                        "title": "چند نسخه",
+                        "body": "مشتری رنگ، اندازه یا حافظه را انتخاب می‌کند و هر نسخه قیمت و موجودی خودش را دارد."
+                    },
+                    "grouped": {
+                        "title": "گروهی",
+                        "body": "چند محصول جدا که با هم روی یک صفحه فروخته می‌شوند."
+                    },
+                    "external": {
+                        "title": "خارجی",
+                        "body": "فروش در سایت دیگر؛ دکمهٔ خرید به آن نشانی می‌رود."
+                    }
+                },
+                "toSimple": "{count, plural, =0 {} other {# نسخه هنگام ذخیره بایگانی می‌شوند. سفارش‌های قبلی دست‌نخورده می‌مانند.}}",
+                "toVariable": "قیمت و موجودی را پس از افزودن انتخاب‌ها برای هر نسخه تعیین کنید.",
+                "apply": "اعمال",
+                "cancel": "انصراف"
+            },
+            "newMode": {
+                "title": "این محصول چطور فروخته می‌شود؟",
+                "simple": {
+                    "title": "یک نسخه",
+                    "body": "یک قیمت و یک موجودی"
+                },
+                "variable": {
+                    "title": "چند نسخه",
+                    "body": "رنگ، اندازه یا حافظهٔ متفاوت"
+                },
+                "other": {
+                    "title": "سایر",
+                    "body": "گروهی یا فروش در سایت دیگر"
+                },
+                "otherType": "نوع"
+            },
+            "organisation": {
+                "title": "سازمان‌دهی",
+                "categories": "دسته‌بندی‌ها",
+                "addCategory": "افزودن دسته‌بندی",
+                "brand": "برند",
+                "addBrand": "انتخاب برند",
+                "tags": "برچسب‌ها",
+                "addTag": "افزودن برچسب",
+                "createFailed": "ساخت انجام نشد"
+            },
+            "tax": {
+                "title": "مالیات",
+                "status": "وضعیت مالیات",
+                "class": "کلاس مالیات",
+                "statusOptions": {
+                    "taxable": "مشمول مالیات",
+                    "shipping": "فقط هزینهٔ ارسال",
+                    "none": "معاف"
+                },
+                "standard": "بدون کلاس (بدون مالیات)"
+            },
+            "waitlist": {
+                "title": "منتظران موجودی",
+                "stock": "منتظر موجود شدن",
+                "price": "منتظر کاهش قیمت",
+                "latest": "آخرین درخواست‌ها",
+                "typeStock": "موجود شدن",
+                "typePrice": "کاهش قیمت",
+                "hint": "با ذخیرهٔ موجودی، به منتظران خبر داده می‌شود."
+            },
+            "more": {
+                "title": "تنظیمات بیشتر",
+                "reviews": "نظرها فعال",
+                "reviewsOff": "نظرها غیرفعال",
+                "pos": "فروش حضوری (POS)",
+                "posOff": "فروش حضوری غیرفعال",
+                "purchaseNote": "یادداشت خرید",
+                "purchaseNoteHint": "پس از خرید، در ایمیل تأیید سفارش برای مشتری ارسال می‌شود."
+            }
         }
     },
     "ProductStatus": {
@@ -2044,7 +2476,7 @@
                 "depth": "عمق"
             },
             "buttons": {
-                "save": "ذخیرهٔ تغییرات",
+                "save": "ذخیره",
                 "create": "ساخت دسته",
                 "cancel": "انصراف"
             },
@@ -2166,7 +2598,7 @@
                 "id": "شناسهٔ برچسب"
             },
             "buttons": {
-                "save": "ذخیرهٔ تغییرات",
+                "save": "ذخیره",
                 "create": "ساخت برچسب",
                 "cancel": "انصراف"
             },
@@ -2283,7 +2715,7 @@
                 "id": "شناسهٔ برند"
             },
             "buttons": {
-                "save": "ذخیرهٔ تغییرات",
+                "save": "ذخیره",
                 "create": "ساخت برند",
                 "cancel": "انصراف"
             },
@@ -2406,7 +2838,7 @@
                 "id": "شناسهٔ ویژگی"
             },
             "buttons": {
-                "save": "ذخیرهٔ تغییرات",
+                "save": "ذخیره",
                 "create": "ساخت ویژگی",
                 "cancel": "انصراف"
             },
@@ -2513,7 +2945,7 @@
                 "id": "شناسهٔ گزینه"
             },
             "buttons": {
-                "save": "ذخیرهٔ تغییرات",
+                "save": "ذخیره",
                 "create": "ساخت گزینه",
                 "cancel": "انصراف"
             },
@@ -2545,6 +2977,22 @@
             "cancel": "انصراف",
             "confirm": "حذف انتخاب‌شده‌ها",
             "pending": "در حال حذف…"
+        },
+        "meta": {
+            "code": "کد:",
+            "terms": "{formatted} گزینه",
+            "order": "ترتیب: {order}"
+        },
+        "settings": {
+            "title": "تنظیمات ویژگی",
+            "saved": "تنظیمات ویژگی ذخیره شد",
+            "saveFailed": "ذخیرهٔ تنظیمات ویژگی انجام نشد",
+            "cancel": "انصراف",
+            "save": "ذخیره",
+            "nameRequired": "نام ویژگی را وارد کنید.",
+            "codeFixed": "کد پس از ساخت ویژگی تغییر نمی‌کند.",
+            "orderBy": "ترتیب گزینه‌ها",
+            "orderByManualHint": "گزینه‌ها را در فهرست با کشیدن مرتب کنید؛ فروشگاه همین ترتیب را نشان می‌دهد."
         }
     },
     "Reviews": {
@@ -2714,7 +3162,8 @@
                 "keyboardHint": "با ↑ ↓ یا J K بین نقدها جابه‌جا شوید",
                 "editReply": "ویرایش پاسخ",
                 "sendReply": "ارسال پاسخ",
-                "hasReply": "فروشگاه پاسخ داده است"
+                "hasReply": "فروشگاه پاسخ داده است",
+                "reply": "پاسخ"
             },
             "emptyQueue": {
                 "pending": {
@@ -2801,7 +3250,7 @@
             "nextAria": "مورد بعدی",
             "closeAria": "بستن",
             "savedToast": "ذخیره شد",
-            "saveButton": "ذخیرهٔ تغییرات",
+            "saveButton": "ذخیره",
             "savingButton": "در حال ذخیره…",
             "copyToast": "نشانی کپی شد",
             "saveFailedToast": "ذخیره ناموفق بود",
@@ -2831,13 +3280,19 @@
                 "view": "نمایش صفحهٔ پروندهٔ رسانه",
                 "edit": "ویرایش جزئیات بیشتر",
                 "download": "دریافت پرونده",
-                "delete": "پاک‌کردن برای همیشه"
+                "delete": "حذف"
             },
             "missing": {
                 "title": "این پرونده پیدا نشد",
                 "description": "ممکن است پاک شده باشد. فهرست رسانه‌ها را تازه کنید."
             },
-            "previewMissingAlt": "پیش‌نمایش در دسترس نیست"
+            "previewMissingAlt": "پیش‌نمایش در دسترس نیست",
+            "openFile": "باز کردن پرونده",
+            "previousHint": "مورد قبلی (K)",
+            "nextHint": "مورد بعدی (J)",
+            "uploadedBySystem": "سیستم (درون‌ریزی)",
+            "copyUrl": "کپی نشانی پرونده",
+            "cancel": "انصراف"
         },
         "deleteDialog": {
             "title": "این پرونده پاک شود؟",
@@ -3013,6 +3468,7 @@
                 "shipTo": "آدرس ارسال",
                 "total": "مبلغ",
                 "payment": "پرداخت",
+                "paymentMethod": "روش پرداخت",
                 "source": "منبع",
                 "items": "تعداد قلم",
                 "coupon": "کد تخفیف",
@@ -3441,17 +3897,21 @@
             }
         },
         "new": {
-            "title": "ثبت سفارش جدید",
-            "subtitle": "ثبت دستی یک سفارش به نمایندگی از مشتری.",
+            "title": "سفارش جدید",
+            "subtitle": "ثبت دستی سفارش به‌جای مشتری",
             "customer": {
                 "title": "مشتری",
-                "search": "جست‌وجوی مشتری بر اساس ایمیل…",
-                "guest": "ثبت برای مهمان"
+                "search": "جست‌وجوی نام، تلفن یا ایمیل",
+                "guest": "مشتری مهمان",
+                "pick": "مشتری",
+                "empty": "مشتری‌ای پیدا نشد",
+                "guestHint": "برای کسی که حساب ندارد؛ نام و تلفن را وارد کنید.",
+                "change": "تغییر"
             },
             "billing": "آدرس صورتحساب",
             "shipping": "آدرس ارسال",
             "sameAsBilling": "آدرس ارسال با صورتحساب یکسان است",
-            "items": "آیتم‌ها",
+            "items": "اقلام",
             "addProduct": "افزودن محصول",
             "quantity": "تعداد",
             "remove": "حذف",
@@ -3473,7 +3933,39 @@
                 "email": "ایمیل"
             },
             "noItems": "هنوز محصولی اضافه نشده است. محصول را جست‌وجو و انتخاب کنید.",
-            "backToOrders": "بازگشت به سفارش‌ها"
+            "backToOrders": "بازگشت به سفارش‌ها",
+            "shippingCard": "ارسال",
+            "notesCard": "یادداشت‌ها",
+            "noProducts": "محصولی پیدا نشد",
+            "version": "نسخه",
+            "pickVersion": "انتخاب نسخه",
+            "shippingMethod": "روش ارسال",
+            "noShipping": "بدون ارسال",
+            "shippingCost": "هزینهٔ ارسال",
+            "shippingCostHint": "هزینه‌ای که مشتری برای این ارسال می‌پردازد.",
+            "billingDiffers": "آدرس صورت‌حساب متفاوت است",
+            "customerNote": "یادداشت برای مشتری",
+            "customerNoteHint": "مشتری این یادداشت را در سفارشش می‌بیند.",
+            "internalNote": "یادداشت داخلی",
+            "internalNoteHint": "فقط مدیران فروشگاه آن را در فعالیت سفارش می‌بینند.",
+            "summary": "خلاصه",
+            "subtotal": "جمع اقلام",
+            "shippingLine": "ارسال",
+            "discount": "تخفیف",
+            "discountOnPlace": "هنگام ثبت محاسبه می‌شود",
+            "total": "مجموع",
+            "estimateNote": "برآورد؛ پس از ثبت با مالیات و تخفیف قطعی می‌شود.",
+            "coupon": "کد تخفیف",
+            "placed": "سفارش ثبت شد",
+            "draftSaved": "پیش‌نویس ذخیره شد",
+            "followUpFailed": "سفارش ساخته شد، اما همهٔ مراحل انجام نشد؛ سفارش را بررسی کنید",
+            "blocked": {
+                "noItems": "حداقل یک کالا اضافه کنید",
+                "pickVersion": "نسخهٔ کالاهای چندنسخه‌ای را انتخاب کنید",
+                "noCustomer": "مشتری را انتخاب کنید یا نام و تلفن مهمان را وارد کنید",
+                "noAddress": "نام گیرنده، نشانی و شهر را برای ارسال وارد کنید",
+                "noPayment": "روش پرداخت را انتخاب کنید"
+            }
         },
         "print": {
             "invoice": "فاکتور",
@@ -3494,7 +3986,12 @@
             "thankYou": "از خرید شما متشکریم.",
             "print": "چاپ",
             "backToOrder": "بازگشت به سفارش",
-            "deliverySlot": "زمان ارسال"
+            "deliverySlot": "زمان ارسال",
+            "paymentMethod": "پرداخت",
+            "shippingMethod": "روش ارسال",
+            "codDue": "پرداخت در محل؛ {amount} هنگام تحویل دریافت می‌شود",
+            "customerNote": "یادداشت مشتری",
+            "barcodeLabel": "بارکد سفارش {number}"
         },
         "markPaid": {
             "action": "تأیید دریافت وجه",
@@ -3513,12 +4010,444 @@
         "address": {
             "plaque": "پلاک {value}",
             "unit": "واحد {value}"
+        },
+        "record": {
+            "metaTitle": "سفارش",
+            "resource": "سفارش",
+            "title": "سفارش #{number}",
+            "backToList": "بازگشت به سفارش‌ها",
+            "paymentPill": {
+                "awaiting_collection": "پرداخت در محل",
+                "awaiting_transfer": "در انتظار واریز",
+                "partially_refunded": "بازگشت جزئی",
+                "failed": "پرداخت ناموفق"
+            },
+            "meta": {
+                "items": "{count, plural, other {{label} کالا}}"
+            },
+            "channels": {
+                "web": "فروشگاه آنلاین",
+                "checkout": "فروشگاه آنلاین",
+                "checkout-block": "فروشگاه آنلاین",
+                "admin": "پنل مدیریت",
+                "api": "API",
+                "import": "درون‌ریزی",
+                "unknown": "نامشخص"
+            },
+            "nextStep": {
+                "draft": "پیش‌نویس؛ هنوز برای مشتری ثبت نشده",
+                "awaitingOnline": "در انتظار پرداخت مشتری",
+                "onHoldOnline": "سفارش نگه داشته شده؛ پرداخت آنلاین هنوز انجام نشده",
+                "codToShip": "بسته را ارسال کنید؛ <b>{amount}</b> هنگام تحویل دریافت شود",
+                "codShipped": "ارسال شد؛ منتظر دریافت <b>{amount}</b> هنگام تحویل",
+                "awaitingTransfer": "واریز <b>{amount}</b> را در صورت‌حساب بانک بررسی کنید",
+                "toShip": "پرداخت شد؛ آمادهٔ ارسال",
+                "shippedUnconfirmed": "ارسال ثبت شده؛ سفارش را تکمیل کنید",
+                "completed": "تکمیل شد",
+                "completedShipped": "ارسال‌شده",
+                "failed": "پرداخت ناموفق بود",
+                "cancelled": "لغو شد",
+                "refunded": "<b>{amount}</b> بازگشت داده شد"
+            },
+            "nextStepBody": {
+                "carrier": "با {carrier}",
+                "tracking": "کد رهگیری",
+                "bySystem": "خودکار",
+                "byCustomer": "توسط مشتری",
+                "by": "توسط {name}",
+                "reason": "دلیل: {reason}",
+                "shippedAgo": "ارسال {when}"
+            },
+            "actions": {
+                "submitDraft": "ثبت سفارش",
+                "cancelDraft": "لغو پیش‌نویس",
+                "ship": "ثبت ارسال",
+                "markPaid": "تأیید دریافت وجه",
+                "confirmTransfer": "تأیید واریز",
+                "editTracking": "ویرایش کد رهگیری",
+                "hold": "نگه‌داشتن سفارش",
+                "cancel": "لغو سفارش",
+                "markFailed": "علامت‌گذاری به‌عنوان ناموفق",
+                "refund": "بازگشت وجه…",
+                "cancelAndRefund": "لغو و بازگشت وجه…",
+                "complete": "تکمیل بدون ارسال",
+                "reopen": "بازگرداندن به در انتظار پرداخت",
+                "resend": "ارسال دوبارهٔ تأییدیهٔ سفارش",
+                "copyNumber": "کپی شمارهٔ سفارش",
+                "shortcuts": "میان‌برهای صفحه‌کلید",
+                "unlock": "باز کردن قفل",
+                "trash": "انتقال به زباله‌دان",
+                "print": "چاپ",
+                "invoice": "فاکتور",
+                "packingSlip": "برگهٔ بسته‌بندی",
+                "saveItems": "ذخیرهٔ اقلام"
+            },
+            "feedback": {
+                "resent": "تأییدیهٔ سفارش دوباره فرستاده شد",
+                "resendFailed": "ارسال دوبارهٔ تأییدیه انجام نشد"
+            },
+            "lockedBanner": "این سفارش قفل است و فقط برای مشاهده باز می‌شود؛ برای تغییر، قفل را از منوی بیشتر باز کنید.",
+            "riskBanner": "بررسی شود: {flags}",
+            "trash": {
+                "title": "سفارش #{number} به زباله‌دان برود؟",
+                "body": "سفارش از فهرست سفارش‌ها برداشته می‌شود و از زباله‌دان قابل بازیابی است.",
+                "confirm": "انتقال به زباله‌دان",
+                "cancel": "انصراف",
+                "done": "سفارش به زباله‌دان رفت",
+                "failed": "انتقال به زباله‌دان انجام نشد"
+            },
+            "customerNote": {
+                "title": "یادداشت مشتری",
+                "when": "هنگام ثبت سفارش"
+            },
+            "items": {
+                "title": "اقلام",
+                "edit": "ویرایش اقلام",
+                "paidHint": "برای تغییر سفارش پرداخت‌شده از بازگشت وجه استفاده کنید",
+                "empty": "این سفارش کالایی ندارد.",
+                "refundedQty": "{count} بازگشت‌داده‌شده"
+            },
+            "itemsEdit": {
+                "newTotal": "مجموع جدید: <b>{total}</b> ({delta})",
+                "estimate": "برآورد؛ کد تخفیف تازه پس از ذخیره حساب می‌شود",
+                "cancel": "انصراف",
+                "new": "جدید",
+                "removed": "حذف می‌شود",
+                "quantity": "تعداد",
+                "price": "قیمت واحد",
+                "increase": "افزایش تعداد",
+                "decrease": "کاهش تعداد",
+                "undo": "بازگرداندن",
+                "remove": "حذف از سفارش",
+                "addProduct": "افزودن محصول",
+                "searchProduct": "جست‌وجوی محصول با نام یا SKU…",
+                "chooseVersion": "کدام نسخهٔ «{name}»؟",
+                "versionPlaceholder": "انتخاب نسخه",
+                "addVersion": "افزودن",
+                "cancelPick": "انصراف از افزودن",
+                "versionNumber": "نسخهٔ {id}",
+                "shippingMethod": "روش ارسال",
+                "noShipping": "بدون ارسال",
+                "shippingCost": "هزینهٔ ارسال",
+                "coupon": "کد تخفیف",
+                "applyCoupon": "اعمال",
+                "removeCoupon": "برداشتن {code}",
+                "removeFee": "حذف «{title}»",
+                "feeTitle": "عنوان هزینه",
+                "feeAmount": "مبلغ",
+                "addFee": "افزودن هزینه",
+                "saved": "اقلام ذخیره شد",
+                "saveFailed": "ذخیرهٔ اقلام در «{part}» متوقف شد؛ بخش‌های قبلی ذخیره شدند",
+                "parts": {
+                    "removeCoupon": "برداشتن کد تخفیف",
+                    "removeLine": "حذف کالا",
+                    "updateLine": "تغییر تعداد یا قیمت",
+                    "addLine": "افزودن محصول",
+                    "removeFee": "حذف هزینه",
+                    "addFee": "افزودن هزینه",
+                    "removeShipping": "حذف ارسال",
+                    "updateShipping": "تغییر روش ارسال",
+                    "addShipping": "افزودن ارسال",
+                    "applyCoupon": "اعمال کد تخفیف"
+                }
+            },
+            "totals": {
+                "subtotal": "جمع اقلام",
+                "shipping": "ارسال",
+                "discount": "تخفیف",
+                "tax": "مالیات",
+                "total": "مجموع",
+                "paid": "پرداخت‌شده",
+                "paidOn": "پرداخت‌شده · {date}",
+                "refunded": "بازگشت‌داده‌شده",
+                "net": "خالص دریافتی",
+                "dueCod": "قابل دریافت هنگام تحویل",
+                "dueTransfer": "در انتظار واریز",
+                "dueOnline": "در انتظار پرداخت"
+            },
+            "shipping": {
+                "title": "ارسال",
+                "editTracking": "ویرایش کد رهگیری",
+                "method": "روش ارسال",
+                "noMethod": "روش ارسالی ثبت نشده",
+                "slot": "زمان تحویل",
+                "surcharge": "شامل {amount} هزینهٔ زمان تحویل",
+                "state": "وضعیت",
+                "notShipped": "هنوز ارسال نشده",
+                "carrier": "شرکت حمل",
+                "ownCourier": "پیک فروشگاه",
+                "tracking": "کد رهگیری",
+                "noTracking": "بدون کد رهگیری",
+                "copyTracking": "کپی کد رهگیری",
+                "shippedAt": "ارسال‌شده در",
+                "track": "پیگیری مرسوله",
+                "noShipment": "ارسالی ثبت نشده"
+            },
+            "payment": {
+                "title": "پرداخت",
+                "refund": "بازگشت وجه",
+                "method": "روش پرداخت",
+                "status": "وضعیت",
+                "manualReference": "شمارهٔ پیگیری بانک",
+                "manualPaidAt": "تأیید دریافت",
+                "attempts": "تلاش‌های پرداخت",
+                "noAttempts": "هنوز تلاشی برای پرداخت ثبت نشده",
+                "refunds": "بازگشت‌ها",
+                "reference": "شمارهٔ پیگیری",
+                "card": "کارت",
+                "settledAt": "ثبت در تسویه",
+                "paidAt": "پرداخت",
+                "startedAt": "شروع",
+                "refundNumber": "بازگشت #{number}",
+                "refundLines": "{count} قلم",
+                "restocked": "به موجودی بازگشت",
+                "by": "توسط {name}",
+                "refundManual": "دستی؛ وجه را به مشتری بازگردانید",
+                "refundPspOk": "بازگشت از طریق {gateway} انجام شد",
+                "refundPspFailed": "بازگشت از طریق {gateway} انجام نشد؛ وجه را دستی بازگردانید"
+            },
+            "shipDialog": {
+                "title": "ثبت ارسال سفارش #{number}",
+                "editTitle": "ویرایش کد رهگیری",
+                "codHint": "پرداخت در محل: وضعیت سفارش تا تأیید دریافت وجه تغییر نمی‌کند.",
+                "carrier": "شرکت حمل",
+                "noCarrier": "پیک فروشگاه (بدون شرکت حمل)",
+                "carrierOther": "سایر",
+                "carrierName": "نام شرکت حمل",
+                "tracking": "کد رهگیری",
+                "trackingUrl": "نشانی پیگیری",
+                "optional": "اختیاری",
+                "notify": "اطلاع‌رسانی به مشتری (پیامک / ایمیل)",
+                "checklist": "اقلام بسته",
+                "cancel": "انصراف",
+                "submit": "ثبت ارسال",
+                "save": "ذخیره",
+                "done": "ارسال ثبت شد",
+                "trackingSaved": "کد رهگیری ذخیره شد",
+                "failed": "ثبت ارسال انجام نشد"
+            },
+            "markPaid": {
+                "codTitle": "تأیید دریافت وجه سفارش #{number}",
+                "transferTitle": "تأیید واریز سفارش #{number}",
+                "codBody": "تأیید می‌کنید مبلغ {amount} هنگام تحویل از مشتری دریافت شده است؟ سفارش به «در حال پردازش» می‌رود و به مشتری اطلاع داده می‌شود.",
+                "codShippedBody": "تأیید می‌کنید مبلغ {amount} هنگام تحویل دریافت شده است؟ بسته پیش‌تر ارسال شده، پس سفارش تکمیل می‌شود.",
+                "transferBody": "تأیید می‌کنید واریز {amount} در حساب فروشگاه نشسته است؟ سفارش به «در حال پردازش» می‌رود و به مشتری اطلاع داده می‌شود.",
+                "reference": "شمارهٔ پیگیری بانک",
+                "referenceHint": "اختیاری؛ در بخش پرداخت نمایش داده می‌شود",
+                "cancel": "انصراف",
+                "confirmCod": "بله، وجه دریافت شد",
+                "confirmTransfer": "تأیید واریز",
+                "done": "دریافت وجه ثبت شد",
+                "failed": "ثبت دریافت وجه انجام نشد"
+            },
+            "cancelDialog": {
+                "title": "لغو سفارش #{number}",
+                "body": "موجودی کالاها آزاد می‌شود و سفارش دیگر قابل پرداخت نیست.",
+                "reason": "دلیل لغو",
+                "reasonHint": "اختیاری؛ در فعالیت سفارش ثبت می‌شود",
+                "keep": "انصراف",
+                "confirm": "لغو سفارش",
+                "done": "سفارش لغو شد",
+                "failed": "لغو سفارش انجام نشد"
+            },
+            "moves": {
+                "cancel": "انصراف",
+                "failed": "تغییر وضعیت انجام نشد",
+                "submitDraft": {
+                    "title": "ثبت سفارش #{number}",
+                    "body": "پیش‌نویس به سفارش «در انتظار پرداخت» تبدیل می‌شود و مشتری می‌تواند آن را پرداخت کند.",
+                    "confirm": "ثبت سفارش",
+                    "done": "سفارش ثبت شد"
+                },
+                "cancelDraft": {
+                    "title": "لغو پیش‌نویس #{number}",
+                    "body": "این پیش‌نویس لغو می‌شود و دیگر قابل ثبت نیست.",
+                    "confirm": "لغو پیش‌نویس",
+                    "done": "پیش‌نویس لغو شد"
+                },
+                "hold": {
+                    "title": "نگه‌داشتن سفارش #{number}",
+                    "body": "سفارش «در انتظار تأیید» می‌ماند تا آن را بررسی کنید.",
+                    "confirm": "نگه‌داشتن",
+                    "done": "سفارش نگه داشته شد"
+                },
+                "markFailed": {
+                    "title": "علامت‌گذاری سفارش #{number} به‌عنوان ناموفق",
+                    "body": "سفارش ناموفق می‌شود و موجودی کالاها آزاد می‌شود. بعداً می‌توانید آن را به «در انتظار پرداخت» برگردانید.",
+                    "confirm": "ناموفق",
+                    "done": "سفارش ناموفق شد"
+                },
+                "complete": {
+                    "title": "تکمیل سفارش #{number} بدون ارسال",
+                    "body": "برای کالاهای دیجیتال یا تحویل حضوری. سفارش تکمیل می‌شود و دانلودها فعال می‌شوند.",
+                    "confirm": "تکمیل سفارش",
+                    "done": "سفارش تکمیل شد"
+                },
+                "reopen": {
+                    "title": "بازگرداندن سفارش #{number}",
+                    "body": "سفارش دوباره «در انتظار پرداخت» می‌شود تا مشتری بتواند پرداخت کند.",
+                    "confirm": "بازگرداندن",
+                    "done": "سفارش به در انتظار پرداخت برگشت"
+                }
+            },
+            "unlock": {
+                "title": "باز کردن قفل سفارش",
+                "body": "سفارش‌های پایان‌یافته پس از ۳۰ روز قفل می‌شوند تا تصادفی تغییر نکنند. برای ادامه {word} را بنویسید.",
+                "label": "عبارت {word}",
+                "cancel": "انصراف",
+                "confirm": "باز کردن قفل",
+                "done": "قفل سفارش باز شد",
+                "failed": "باز کردن قفل انجام نشد"
+            },
+            "refundDialog": {
+                "title": "بازگشت وجه سفارش #{number}",
+                "fullTitle": "لغو و بازگشت وجه سفارش #{number}",
+                "fullHint": "همهٔ کالاها با بازگشت به موجودی انتخاب شده‌اند؛ بازگشت کامل، سفارش را «بازگشت‌داده‌شده» می‌کند.",
+                "refundable": "قابل بازگشت: {amount}",
+                "lines": "کالاهای برگشتی",
+                "unitPrice": "هر عدد {amount}",
+                "of": "از {count}",
+                "extra": "مبلغ اضافه",
+                "extraHint": "هزینهٔ ارسال یا جبران خسارت، جدا از کالاها",
+                "restock": "بازگشت به موجودی",
+                "restockHint": "تعداد انتخاب‌شده به موجودی انبار برمی‌گردد",
+                "restockNeedsLines": "برای بازگشت به موجودی، کالایی انتخاب کنید",
+                "reason": "دلیل",
+                "total": "مبلغ بازگشت",
+                "overCap": "بیش از مبلغ قابل بازگشت ({amount}) است",
+                "destinationManual": "دستی؛ نقدی یا کارت به کارت به مشتری بازگردانید",
+                "destinationCard": "به کارت ****{card} از طریق {gateway}",
+                "destinationGateway": "از طریق {gateway}",
+                "cancel": "انصراف",
+                "nothing": "مبلغی انتخاب نشده",
+                "submit": "بازگشت {amount}",
+                "done": "بازگشت وجه ثبت شد",
+                "failed": "بازگشت وجه انجام نشد"
+            },
+            "customer": {
+                "title": "مشتری",
+                "guest": "مهمان",
+                "ordersCount": "{count, plural, other {{label} سفارش}}",
+                "since": "مشتری از {date}",
+                "copyPhone": "کپی شماره",
+                "sms": "پیامک",
+                "copyEmail": "کپی ایمیل",
+                "otherOrders": "سفارش‌های دیگر"
+            },
+            "address": {
+                "title": "آدرس ارسال",
+                "copy": "کپی آدرس",
+                "edit": "ویرایش آدرس ارسال",
+                "editBilling": "ویرایش آدرس صورت‌حساب",
+                "billing": "آدرس صورت‌حساب",
+                "billingSame": "آدرس صورت‌حساب: مشابه آدرس ارسال",
+                "empty": "آدرسی ثبت نشده",
+                "saved": "آدرس ذخیره شد",
+                "saveFailed": "ذخیرهٔ آدرس انجام نشد"
+            },
+            "details": {
+                "title": "جزئیات سفارش",
+                "channel": "کانال",
+                "placed": "تاریخ ثبت",
+                "paid": "تاریخ پرداخت",
+                "completed": "تاریخ تکمیل",
+                "ip": "IP",
+                "browser": "مرورگر",
+                "referrer": "ارجاع‌دهنده"
+            },
+            "fields": {
+                "title": "فیلدهای سفارشی",
+                "summary": "{count, plural, other {{label} فیلد}}",
+                "addField": "افزودن فیلد",
+                "key": "نام فیلد",
+                "value": "مقدار",
+                "add": "افزودن",
+                "cancel": "انصراف",
+                "save": "ذخیرهٔ مقدار",
+                "remove": "حذف فیلد",
+                "showHidden": "نمایش فیلدهای مخفی",
+                "saved": "فیلد ذخیره شد",
+                "saveFailed": "ذخیرهٔ فیلد انجام نشد",
+                "removed": "فیلد حذف شد",
+                "removeFailed": "حذف فیلد انجام نشد",
+                "duplicate": "فیلدی با این نام هست"
+            },
+            "activity": {
+                "title": "فعالیت",
+                "placed": "سفارش با وضعیت «{status}» ثبت شد",
+                "status": "وضعیت: {status}",
+                "systemEvent": "رویداد سیستمی",
+                "noteInternal": "یادداشت داخلی",
+                "noteCustomer": "پیام به مشتری",
+                "channelSms": "پیامک",
+                "channelEmail": "ایمیل",
+                "messages": {
+                    "order_placed": "{channel} تأیید سفارش",
+                    "order_paid": "{channel} تأیید پرداخت",
+                    "order_shipped": "{channel} ارسال سفارش",
+                    "order_cancelled": "{channel} لغو سفارش",
+                    "order_refunded": "{channel} بازگشت وجه",
+                    "owner_new_order": "{channel} سفارش جدید به فروشگاه",
+                    "other": "{channel} به مشتری",
+                    "return_requested": "{channel} ثبت درخواست مرجوعی",
+                    "return_approved": "{channel} تأیید مرجوعی",
+                    "return_rejected": "{channel} رد مرجوعی"
+                },
+                "messageStatus": {
+                    "queued": "در صف ارسال",
+                    "sent": "فرستاده شد",
+                    "delivered": "تحویل شد",
+                    "failed": "ناموفق",
+                    "suppressed": "فرستاده نشد"
+                },
+                "refund": "بازگشت وجه #{number} · {amount}",
+                "shipped": "ارسال ثبت شد",
+                "shippedWithCode": "ارسال ثبت شد · کد رهگیری {code}",
+                "return": "درخواست مرجوعی #{number}",
+                "filters": {
+                    "all": "همه",
+                    "notes": "یادداشت‌ها",
+                    "events": "رویدادها"
+                },
+                "empty": "هنوز فعالیتی ثبت نشده",
+                "composerLabel": "یادداشت سفارش",
+                "composerPlaceholder": "یادداشتی بنویسید… (N)",
+                "internal": "یادداشت داخلی",
+                "customer": "پیام به مشتری"
+            },
+            "reasons": {
+                "checkoutSubmit": "مشتری سفارش را ثبت کرد",
+                "payLinkRetry": "مشتری دوباره برای پرداخت اقدام کرد",
+                "paymentVerified": "پرداخت آنلاین تأیید شد",
+                "paymentNoRedirect": "ثبت با {gateway}؛ پرداخت آنلاین ندارد",
+                "paymentReceived": "دریافت وجه تأیید شد ({gateway})",
+                "paymentReceivedAfterShipment": "وجه پس از تحویل دریافت شد؛ سفارش کامل شد",
+                "paymentAmountMismatch": "مبلغ پرداخت‌شده با سفارش یکی نبود",
+                "paymentFailed": "پرداخت با {gateway} ناموفق بود",
+                "paymentCancelled": "مشتری پرداخت را در {gateway} لغو کرد",
+                "paymentExpired": "مهلت پرداخت تمام شد",
+                "paymentReconciled": "وضعیت پرداخت با {gateway} تطبیق داده شد",
+                "shipped": "ارسال ثبت شد",
+                "shippedWithCode": "ارسال ثبت شد · کد رهگیری {code}",
+                "refundNumbered": "با بازگشت وجه #{number}",
+                "returnNumbered": "با مرجوعی #{number}",
+                "cancelledByCustomer": "مشتری سفارش را لغو کرد"
+            },
+            "keyboard": {
+                "title": "میان‌برهای صفحهٔ سفارش",
+                "focusNote": "نوشتن یادداشت",
+                "printInvoice": "چاپ فاکتور",
+                "printPacking": "چاپ برگهٔ بسته‌بندی",
+                "saveItems": "ذخیرهٔ اقلام (در حالت ویرایش)",
+                "submitNote": "ثبت یادداشت",
+                "openHelp": "نمایش این راهنما"
+            }
         }
     },
     "OrderStatus": {
         "draft": "پیش‌نویس",
         "pending": "در انتظار پرداخت",
-        "on_hold": "در انتظار",
+        "on_hold": "در انتظار تأیید",
         "processing": "در حال پردازش",
         "completed": "تکمیل‌شده",
         "cancelled": "لغوشده",
@@ -3679,41 +4608,142 @@
             "pageOf": "صفحه {page} از {lastPage}"
         },
         "editor": {
-            "backToList": "بازگشت به فهرست",
-            "titleNew": "افزودن کد تخفیف جدید",
-            "titleEdit": "ویرایش کد تخفیف «<bdi>{code}</bdi>»",
-            "toggleStatus": "تغییر وضعیت",
-            "moreActions": "بیشتر",
-            "statusActive": "فعال",
-            "statusDisabled": "غیرفعال",
-            "trashedBanner": "این کد تخفیف حذف شده است و قابل ویرایش نیست.",
-            "codeAvailable": "این کد در دسترس است",
+            "backToList": "بازگشت به کدهای تخفیف",
+            "resource": "کد تخفیف",
+            "titleNew": "کد تخفیف جدید",
+            "titleEdit": "کد تخفیف {code}",
+            "create": "ساخت کد تخفیف",
+            "save": "ذخیره",
+            "saved": "کد تخفیف ذخیره شد",
+            "created": "کد تخفیف ساخته شد",
+            "trashedBanner": "این کد تخفیف به حذف‌شده‌ها منتقل شده است و قابل ویرایش نیست.",
+            "codeAvailable": "این کد آزاد است",
             "codeTaken": "این کد قبلاً استفاده شده است",
-            "codeTakenWithSuggestion": "این کد قبلاً استفاده شده است — پیشنهاد: {suggestion}",
+            "codeTakenWithSuggestion": "این کد قبلاً استفاده شده است؛ پیشنهاد: {suggestion}",
+            "codeChecking": "در حال بررسی کد…",
+            "codeRequired": "یک کد وارد کنید",
+            "meta": {
+                "uses": "{count, plural, one {# استفاده} other {# استفاده}}",
+                "created": "ایجاد {date}"
+            },
+            "attention": {
+                "runningLow": "رو به اتمام"
+            },
             "actions": {
-                "quickTest": "تست سریع",
-                "duplicate": "تکثیر کد",
+                "quickTest": "آزمایش کد",
+                "duplicate": "تکثیر",
                 "extendExpiry": "تمدید انقضا",
-                "delete": "انتقال به حذف‌شده‌ها"
+                "copyCode": "کپی کد",
+                "delete": "حذف"
             },
-            "dnd": {
-                "grabHandle": "جابه‌جایی بخش",
-                "collapse": "بستن بخش",
-                "expand": "گشودن بخش"
+            "cards": {
+                "summary": "خلاصه",
+                "discount": "تخفیف",
+                "conditions": "شرایط استفاده",
+                "limits": "محدودیت استفاده",
+                "schedule": "زمان‌بندی",
+                "note": "توضیح داخلی",
+                "redemptions": "استفاده‌ها"
             },
-            "sections": {
-                "actions": "عملیات",
-                "general": "اطلاعات کلی",
-                "discount": "نوع و مقدار تخفیف",
-                "time": "محدودیت زمانی",
-                "cart": "محدودیت‌های سبد",
-                "products": "محصولات شامل و مستثنی",
-                "categories": "دسته‌بندی‌های شامل و مستثنی",
-                "brands": "برندهای شامل و مستثنی",
-                "emails": "محدودیت ایمیل",
-                "usageLimits": "محدودیت تعداد استفاده",
-                "liveStats": "آمار استفاده",
-                "redemptions": "تاریخچه استفاده"
+            "lead": {
+                "status": "وضعیت",
+                "statusActive": "فعال",
+                "statusDisabled": "غیرفعال",
+                "timeLeft": "پایان",
+                "noEnd": "ندارد",
+                "ended": "به پایان رسیده",
+                "startsIn": "شروع {when}",
+                "usage": "استفاده",
+                "usageOf": "{used} از {limit}",
+                "usageUnlimited": "{used} بار · بدون سقف",
+                "created": "ایجاد"
+            },
+            "summary": {
+                "separator": "، ",
+                "percentCart": "{amount}٪ تخفیف روی کل سبد",
+                "percentUnset": "تخفیف درصدی",
+                "fixedCart": "{amount} تخفیف روی کل سبد",
+                "fixedProduct": "{amount} تخفیف روی هر محصول",
+                "fixedUnset": "تخفیف با مبلغ ثابت",
+                "freeShipping": "ارسال رایگان",
+                "plusFreeShipping": "همراه با ارسال رایگان",
+                "noMinimum": "بدون حداقل خرید",
+                "minimum": "حداقل خرید {amount}",
+                "noEnd": "بدون تاریخ پایان",
+                "until": "تا {day}",
+                "unlimitedUses": "بدون محدودیت تعداد",
+                "maxUses": "حداکثر {count} بار"
+            },
+            "stats": {
+                "uses": "دفعات استفاده",
+                "usesContext": "{count} بار در ۷ روز اخیر",
+                "discountGiven": "مجموع تخفیف داده‌شده",
+                "discountContext": "همهٔ استفاده‌ها",
+                "revenue": "فروش سفارش‌ها",
+                "revenueContext": "بدون سفارش‌های لغوشده",
+                "lastUsed": "آخرین استفاده",
+                "neverUsed": "هنوز استفاده نشده",
+                "neverUsedContext": "از زمان ساخت"
+            },
+            "fields": {
+                "code": "کد",
+                "generate": "تولید کد تصادفی",
+                "discountType": "نوع تخفیف",
+                "typePercent": "درصدی",
+                "typeFixed": "مبلغ ثابت",
+                "typeFreeShipping": "ارسال رایگان",
+                "amountPercent": "درصد تخفیف",
+                "amountMinor": "مبلغ تخفیف",
+                "appliesTo": "اعمال روی",
+                "appliesCart": "کل سبد",
+                "appliesProduct": "هر محصول",
+                "freeShippingOnly": "این کد فقط هزینهٔ ارسال را رایگان می‌کند.",
+                "freeShipping": "ارسال هم رایگان شود",
+                "freeShippingHint": "علاوه بر تخفیف، هزینهٔ ارسال سفارش صفر می‌شود.",
+                "minimumAmount": "حداقل خرید",
+                "maximumAmount": "حداکثر خرید",
+                "noLimit": "بدون محدودیت",
+                "limitUsageToXItems": "تعداد کالاهای مشمول",
+                "limitUsageToXItemsHint": "تخفیف فقط روی همین تعداد از کالاهای سبد اعمال می‌شود.",
+                "allItems": "همهٔ کالاها",
+                "products": "محصولات",
+                "categories": "دسته‌بندی‌ها",
+                "brands": "برندها",
+                "emails": "ایمیل‌های مجاز",
+                "scopeAll": "همه",
+                "scopeInclude": "{count, plural, one {# مورد} other {# مورد}}",
+                "scopeIncludeExclude": "{include, plural, one {# مورد} other {# مورد}} · {exclude, plural, one {# مستثنی} other {# مستثنی}}",
+                "scopeExcludeOnly": "همه به‌جز {count, plural, one {# مورد} other {# مورد}}",
+                "emailsAny": "همهٔ مشتری‌ها",
+                "emailsCount": "{count, plural, one {# ایمیل} other {# ایمیل}}",
+                "emailsHint": "فقط این ایمیل‌ها می‌توانند از کد استفاده کنند. الگوی <bdi>*@example.com</bdi> هم پذیرفته می‌شود.",
+                "emailsAdd": "افزودن",
+                "emailsInput": "ایمیل جدید",
+                "emailsRemove": "حذف {email}",
+                "excludeSaleItems": "روی کالاهای حراجی اعمال نشود",
+                "excludeSaleItemsHint": "کالاهایی که همین حالا حراج هستند تخفیف این کد را نمی‌گیرند.",
+                "individualUse": "با کدهای دیگر ترکیب نشود",
+                "individualUseHint": "اگر مشتری این کد را وارد کند، کدهای دیگر از سبد برداشته می‌شوند.",
+                "usageLimitGlobal": "کل دفعات",
+                "usageLimitPerUser": "برای هر مشتری",
+                "unlimited": "نامحدود",
+                "startsAt": "شروع",
+                "startsAtHint": "از ابتدای همان روز فعال می‌شود.",
+                "expiresAt": "پایان",
+                "expiresAtHint": "تا پایان همان روز معتبر است.",
+                "descriptionFa": "توضیح",
+                "descriptionFaHint": "فقط مدیران فروشگاه آن را می‌بینند.",
+                "descriptionEn": "توضیح انگلیسی",
+                "translation": "ترجمهٔ انگلیسی",
+                "translationEmpty": "ندارد"
+            },
+            "redemptions": {
+                "empty": "هنوز کسی از این کد استفاده نکرده است.",
+                "order": "سفارش {number}",
+                "guest": "مهمان",
+                "all": "همهٔ سفارش‌ها با این کد",
+                "discount": "تخفیف {amount}",
+                "emptyDescription": "هر بار که مشتری این کد را به کار ببرد، سفارشش اینجا ثبت می‌شود."
             },
             "pickers": {
                 "includeTab": "شامل",
@@ -3732,73 +4762,17 @@
                 "clearAll": "پاک‌سازی همه",
                 "remove": "حذف"
             },
-            "fields": {
-                "code": "کد",
-                "generate": "تولید کد",
-                "copy": "کپی کد",
-                "descriptionFa": "توضیحات (فارسی)",
-                "descriptionEn": "توضیحات (انگلیسی)",
-                "amountPercent": "مقدار تخفیف (٪)",
-                "amountMinor": "مبلغ تخفیف",
-                "freeShippingOnly": "این کد فقط حمل و نقل را رایگان می‌کند. برای آن مقداری وارد نکنید.",
-                "startsAt": "تاریخ شروع",
-                "expiresAt": "تاریخ انقضا",
-                "preset24h": "۲۴ ساعت",
-                "preset7d": "۷ روز",
-                "preset30d": "۳۰ روز",
-                "presetEndOfMonth": "تا پایان ماه",
-                "minimumAmount": "حداقل مبلغ سبد",
-                "maximumAmount": "حداکثر مبلغ سبد",
-                "individualUse": "استفاده انفرادی",
-                "individualUseHint": "اگر فعال باشد، نمی‌توان همزمان با سایر کدهای تخفیف از این کد استفاده کرد.",
-                "excludeSaleItems": "بدون اقلام در حال تخفیف",
-                "excludeSaleItemsHint": "اگر فعال باشد، اقلامی که در حال شرکت در تخفیف ویژه هستند از این کد بهره نمی‌برند.",
-                "freeShipping": "ارسال رایگان",
-                "freeShippingHint": "اگر فعال باشد، علاوه بر تخفیف مبلغ، هزینه ارسال نیز رایگان می‌شود.",
-                "limitUsageToXItems": "اعمال تخفیف فقط روی چند آیتم اول سبد",
-                "allItems": "همه آیتم‌ها",
-                "usageLimitGlobal": "محدودیت کل استفاده",
-                "usageLimitPerUser": "محدودیت برای هر کاربر",
-                "unlimited": "نامحدود",
-                "emailsHint": "این کد فقط برای ایمیل‌های زیر کار می‌کند. خالی گذاشتن یعنی بدون محدودیت.",
-                "emailsAdd": "افزودن ایمیل",
-                "emailsRemove": "حذف ایمیل",
-                "discountType": "نوع تخفیف"
-            },
-            "stats": {
-                "usageCount": "تعداد استفاده‌های ثبت‌شده",
-                "recent7d": "۷ روز اخیر",
-                "limit": "سقف کل",
-                "perUser": "سقف هر کاربر"
-            },
-            "redemptionsEmpty": "هنوز کسی از این کد استفاده نکرده",
-            "dirtyBar": {
-                "save": "ذخیره تغییرات",
-                "create": "ایجاد و ذخیره",
-                "cancel": "انصراف",
-                "dirty": "{count} تغییر ذخیره‌نشده",
-                "clean": "همه تغییرات ذخیره شده‌اند",
-                "unsaved": "هنوز ذخیره نشده"
-            },
-            "saved": "کد تخفیف ذخیره شد",
             "notFound": {
                 "title": "کد تخفیف پیدا نشد",
                 "description": "این کد تخفیف وجود ندارد یا برای همیشه حذف شده است. پیوند را بررسی کنید یا کدی را از فهرست انتخاب کنید."
             },
-            "loadError": {
-                "title": "بارگذاری کد تخفیف ممکن نشد",
-                "description": "هنگام بارگذاری کد تخفیف خطایی رخ داد. دوباره تلاش کنید.",
-                "retry": "تلاش دوباره"
-            },
             "errors": {
-                "saveFailed": "ذخیرهٔ کد تخفیف ممکن نشد",
-                "deleteFailed": "حذف کد تخفیف ممکن نشد",
-                "network": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
-                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف یا به حذف‌شده‌ها منتقل شده است.",
+                "saveFailed": "ذخیرهٔ کد تخفیف انجام نشد",
+                "network": "ارتباط با سرور برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.",
+                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف شده است.",
                 "generic": "در سرور خطایی رخ داد. کمی بعد دوباره تلاش کنید.",
-                "fieldsNeedAttention": "{count, plural, one {# فیلد نیاز به اصلاح دارد — پیام زیر آن را ببینید.} other {# فیلد نیاز به اصلاح دارند — پیام زیر هر کدام را ببینید.}}"
-            },
-            "redemptionsEmptyDescription": "هر بار که مشتری این کد را به کار ببرد، اینجا ثبت می‌شود."
+                "deleteFailed": "حذف کد تخفیف انجام نشد"
+            }
         },
         "duplicateDialog": {
             "title": "تکثیر کد تخفیف",
@@ -4051,7 +5025,8 @@
             "convertDialog": {
                 "hint": "برای ساخت حساب کاربری مرتبط، یک ایمیل و رمز عبور وارد کنید.",
                 "email": "ایمیل",
-                "password": "رمز عبور"
+                "password": "رمز عبور",
+                "passwordHint": "اگر خالی بماند، پیوند ساخت رمز برای مشتری فرستاده می‌شود."
             },
             "timelineSection": {
                 "title": "خط زمانی فعالیت",
@@ -4077,9 +5052,7 @@
                 },
                 "impersonation": {
                     "summary": "ادمین به‌عنوان این مشتری وارد شد"
-                },
-                "empty": "هنوز فعالیتی ثبت نشده",
-                "emptyFiltered": "رویدادی از این نوع نیست"
+                }
             },
             "marketing": "ترجیحات بازاریابی",
             "marketingHint": "تغییر این ترجیحات، تاریخ رضایت جدیدی ثبت می‌کند.",
@@ -4112,8 +5085,100 @@
             "lastOrder": "آخرین سفارش",
             "daysAgo": "{count, plural, other {# روز پیش}}",
             "backToCustomers": "بازگشت به مشتریان",
-            "noNotes": "هنوز یادداشتی نیست",
-            "noNotesDescription": "یادداشت‌ها فقط برای شما دیده می‌شوند."
+            "resource": "مشتری",
+            "newOrder": "سفارش جدید",
+            "guest": "مهمان",
+            "memberSince": "عضو از {date}",
+            "meta": {
+                "channel": "از طریق {channel}"
+            },
+            "channels": {
+                "checkout": "پرداخت سفارش",
+                "web": "ثبت‌نام در فروشگاه",
+                "otp": "ورود با کد پیامکی",
+                "admin": "ساخته‌شده به‌دست مدیر",
+                "import": "درون‌ریزی"
+            },
+            "editProfile": "ویرایش مشخصات",
+            "profileSaved": "مشخصات ذخیره شد",
+            "profileSaveFailed": "ذخیرهٔ مشخصات انجام نشد",
+            "emailFromAccount": "ایمیل از حساب کاربری مشتری می‌آید و این‌جا تغییر نمی‌کند.",
+            "suspend": "تعلیق حساب",
+            "activate": "رفع تعلیق",
+            "suspendTitle": "حساب این مشتری تعلیق شود؟",
+            "suspendBody": "مشتری تا رفع تعلیق نمی‌تواند وارد حسابش شود یا سفارش ثبت کند.",
+            "suspendReason": "دلیل (اختیاری)",
+            "deleteTitle": "این مشتری حذف شود؟",
+            "deleteBody": "مشتری به زباله‌دان می‌رود و سفارش‌هایش دست‌نخورده می‌مانند.",
+            "deleted": "مشتری حذف شد",
+            "deleteFailed": "حذف مشتری انجام نشد",
+            "mergeHint": "این مشتری می‌ماند؛ سفارش‌ها، آدرس‌ها و برچسب‌های مشتری تکراری به این پرونده منتقل می‌شوند و پروندهٔ تکراری حذف می‌شود.",
+            "mergeDuplicate": "مشتری تکراری",
+            "mergeSearch": "جست‌وجوی نام، تلفن یا ایمیل",
+            "mergeEmpty": "مشتری‌ای پیدا نشد",
+            "mergeConfirm": "ادغام",
+            "merged": "دو پرونده ادغام شدند",
+            "mergeFailed": "ادغام انجام نشد",
+            "tagFailed": "تغییر برچسب انجام نشد",
+            "detailsCard": "جزئیات",
+            "facts": {
+                "id": "شناسه",
+                "lastSeen": "آخرین ورود"
+            },
+            "stats": {
+                "orders": "سفارش‌ها",
+                "noOrdersYet": "هنوز سفارشی ندارد",
+                "since": "از {date}",
+                "spent": "مجموع خرید",
+                "paidOnly": "فقط پرداخت‌شده‌ها",
+                "average": "میانگین سفارش",
+                "perOrder": "برای هر سفارش",
+                "lastOrder": "آخرین سفارش"
+            },
+            "contact": {
+                "title": "تماس",
+                "none": "تلفن یا ایمیلی ثبت نشده",
+                "sms": "ارسال پیامک",
+                "copyPhone": "کپی تلفن",
+                "copyEmail": "کپی ایمیل"
+            },
+            "ordersCard": {
+                "title": "سفارش‌ها",
+                "all": "همهٔ سفارش‌ها ({count})",
+                "empty": "هنوز سفارشی ثبت نشده",
+                "number": "#{number}"
+            },
+            "addressesCard": {
+                "title": "آدرس‌ها",
+                "empty": "آدرسی ذخیره نشده",
+                "label": {
+                    "home": "خانه",
+                    "work": "محل کار",
+                    "other": "سایر"
+                },
+                "untitled": "آدرس",
+                "default": "پیش‌فرض",
+                "copy": "کپی آدرس"
+            },
+            "activity": {
+                "title": "فعالیت",
+                "order": "سفارش #{number} به مبلغ {total} ثبت شد",
+                "orderStatus": "وضعیت: {status}",
+                "note": "یادداشت داخلی",
+                "status": "وضعیت حساب: {status}",
+                "reason": "دلیل: {reason}",
+                "marketingOn": "{channel} روشن شد",
+                "marketingOff": "{channel} خاموش شد",
+                "impersonation": "مدیر فروشگاه به‌جای مشتری وارد فروشگاه شد",
+                "composerLabel": "یادداشت داخلی",
+                "composerPlaceholder": "یادداشتی بنویسید؛ فقط مدیران فروشگاه آن را می‌بینند…",
+                "filters": {
+                    "all": "همه",
+                    "notes": "یادداشت‌ها",
+                    "events": "رویدادها"
+                },
+                "empty": "هنوز فعالیتی ثبت نشده"
+            }
         },
         "feedback": {
             "suspended": "مشتری تعلیق شد",
@@ -4476,8 +5541,8 @@
             "title": "{title}",
             "subtitle": "تنظیمات درگاه و دستورالعمل‌های مشتری.",
             "configuration": "پیکربندی",
-            "save": "ذخیره تنظیمات",
-            "configurationHelp": "تنظیماتی که این درگاه هنگام پرداخت مشتری از آن‌ها استفاده می‌کند.",
+            "save": "ذخیره",
+            "configurationHelp": "این مقادیر را از پنل ارائه‌دهنده بردارید.",
             "customerInstructionsHelp": "این متن پس از ثبت سفارش به مشتری نمایش داده می‌شود.",
             "refunds": "بازگشت وجه",
             "secretUnchanged": "ذخیره شده — برای تغییر، مقدار جدید وارد کنید",
@@ -4509,7 +5574,27 @@
             "notFoundBody": "این روش پرداخت وجود ندارد یا دیگر در فروشگاه شما در دسترس نیست.",
             "backToList": "بازگشت به روش‌های پرداخت",
             "unsaved": "تغییرات ذخیره‌نشده دارید",
-            "subtitleBasic": "تنظیمات این درگاه."
+            "subtitleBasic": "تنظیمات این درگاه.",
+            "resource": "روش پرداخت",
+            "meta": {
+                "code": "کد:",
+                "lastTransaction": "آخرین تراکنش {time}"
+            },
+            "copyCallback": "کپی نشانی بازگشت",
+            "sandboxBadge": "حالت آزمایشی",
+            "statusCard": "وضعیت",
+            "enabledLabel": "فعال",
+            "enabledHint": "مشتری‌ها این روش را در صفحهٔ پرداخت می‌بینند.",
+            "refundsAuto": "خودکار از طریق درگاه",
+            "refundsManual": "دستی؛ وجه را خودتان برگردانید",
+            "connectionCard": "اتصال",
+            "accountCard": "اطلاعات حساب",
+            "callbackUrl": "نشانی بازگشت (Callback)",
+            "callbackHint": "اگر پنل درگاه نشانی بازگشت می‌خواهد، این نشانی را آن‌جا وارد کنید.",
+            "recentCard": "تراکنش‌های اخیر",
+            "recentEmpty": "هنوز تراکنشی با این روش انجام نشده",
+            "order": "سفارش #{number}",
+            "secretKept": "مقدار ذخیره‌شده نمایش داده نمی‌شود؛ خالی بماند تا تغییر نکند."
         },
         "devOnly": {
             "badge": "درگاه آزمایشی",
@@ -4519,7 +5604,7 @@
     },
     "Settings": {
         "title": "تنظیمات",
-        "save": "ذخیره تغییرات",
+        "save": "ذخیره",
         "groupsNav": "گروه تنظیمات",
         "groups": {
             "general": "عمومی",
@@ -5562,7 +6647,7 @@
         "title": "پروفایل",
         "subtitle": "نام، اطلاعات تماس و رمز عبور شما در پنل مدیریت.",
         "loadFailed": "بارگذاری پروفایل ناموفق بود.",
-        "save": "ذخیرهٔ تغییرات",
+        "save": "ذخیره",
         "saveFailed": "ذخیرهٔ پروفایل ناموفق بود.",
         "details": {
             "title": "مشخصات",
@@ -5628,7 +6713,8 @@
         "facts": {
             "lastLogin": "آخرین ورود",
             "memberSince": "ایجاد حساب",
-            "dateTime": "{date}، ساعت {time}"
+            "dateTime": "{date}، ساعت {time}",
+            "title": "حساب"
         }
     },
     "Notifications": {
@@ -5804,7 +6890,7 @@
             "refund": "بازپرداخت",
             "requested": "تاریخ درخواست"
         },
-        "number": "مرجوعی {number}",
+        "number": "مرجوعی #{number}",
         "forOrder": "سفارش #{number}",
         "itemCount": "{formatted} قلم",
         "itemUnit": "قلم",
@@ -5827,7 +6913,7 @@
         "actions": {
             "approve": "تأیید درخواست",
             "reject": "رد درخواست",
-            "receive": "کالا دریافت شد",
+            "receive": "ثبت دریافت کالا",
             "refund": "بازپرداخت",
             "refundAmount": "بازپرداخت {amount}"
         },
@@ -5844,7 +6930,7 @@
         },
         "actionFailed": "انجام نشد. دوباره تلاش کنید.",
         "customer": "مشتری",
-        "timeline": "زمان‌بندی",
+        "timeline": "فعالیت",
         "decidedBy": "بررسی‌کننده",
         "dates": {
             "requested": "ثبت درخواست",
@@ -5852,6 +6938,82 @@
             "received": "دریافت کالا",
             "refunded": "بازپرداخت",
             "cancelled": "لغو"
+        },
+        "resource": "درخواست مرجوعی",
+        "meta": {
+            "requested": "ثبت {date}"
+        },
+        "stepCallout": {
+            "requested": {
+                "title": "این درخواست منتظر بررسی شماست",
+                "body": "اقلام و دلیل را ببینید؛ با تأیید، به مشتری پیامک می‌رود که کالا را ارسال کند. اگر نمی‌پذیرید، با نوشتن دلیل رد کنید."
+            },
+            "approved": {
+                "title": "منتظر رسیدن کالا به فروشگاه",
+                "body": "وقتی بسته رسید و آن را بررسی کردید، دریافت را ثبت کنید."
+            },
+            "received": {
+                "title": "کالا رسید؛ {amount} آمادهٔ بازپرداخت است",
+                "body": "بازپرداخت از مسیر بازگشت وجه سفارش انجام می‌شود و به مشتری اطلاع داده می‌شود."
+            },
+            "refunded": {
+                "title": "{amount} به مشتری بازپرداخت شد",
+                "body": "این درخواست بسته شده است."
+            },
+            "rejected": {
+                "title": "این درخواست رد شد",
+                "body": "دلیل رد برای مشتری فرستاده شده است."
+            },
+            "cancelled": {
+                "title": "مشتری این درخواست را لغو کرد",
+                "body": "کاری لازم نیست."
+            }
+        },
+        "itemsCount": "{count} قلم",
+        "quantity": "{count} عدد",
+        "photos": "تصاویر ارسالی مشتری",
+        "refundCard": {
+            "title": "بازپرداخت",
+            "result": "نتیجه",
+            "done": "انجام شد · {date}",
+            "notYet": "هنوز انجام نشده"
+        },
+        "noCustomer": "مشتری مهمان",
+        "unnamed": "مشتری بی‌نام",
+        "copyPhone": "کپی تلفن",
+        "orderCard": "سفارش",
+        "orderTotal": "مبلغ سفارش",
+        "detailsCard": "جزئیات",
+        "shopAdmin": "مدیر فروشگاه",
+        "cancel": "انصراف",
+        "restockHint": "موجودی این اقلام به انبار برمی‌گردد.",
+        "confirm": {
+            "approve": {
+                "title": "درخواست تأیید شود؟",
+                "body": "به مشتری پیامک و ایمیل می‌رود که کالا را برای فروشگاه بفرستد."
+            },
+            "reject": {
+                "title": "درخواست رد شود؟",
+                "body": "دلیل رد را بنویسید؛ مشتری آن را می‌بیند."
+            },
+            "receive": {
+                "title": "دریافت کالا ثبت شود؟",
+                "body": "پس از ثبت، درخواست آمادهٔ بازپرداخت است."
+            },
+            "refund": {
+                "title": "بازپرداخت انجام شود؟",
+                "body": "{amount} از مسیر بازگشت وجه سفارش به مشتری برگردانده می‌شود. اگر درگاه پرداخت بازگشت خودکار را پشتیبانی نکند، وجه را دستی برگردانید."
+            }
+        },
+        "activity": {
+            "requested": "مشتری درخواست مرجوعی ثبت کرد",
+            "approved": "درخواست تأیید شد",
+            "rejected": "درخواست رد شد",
+            "note": "توضیح فروشگاه: {note}",
+            "received": "دریافت کالا ثبت شد",
+            "refunded": "{amount} بازپرداخت شد",
+            "cancelled": "مشتری درخواست را لغو کرد",
+            "empty": "هنوز رویدادی ثبت نشده"
         },
         "emptyState": {
             "none": {
@@ -5936,7 +7098,25 @@
                 "cancel": "انصراف",
                 "save": "ذخیره",
                 "saved": "پیشنهاد ذخیره شد",
-                "saveError": "ذخیرهٔ پیشنهاد انجام نشد"
+                "saveError": "ذخیرهٔ پیشنهاد انجام نشد",
+                "openProduct": "صفحهٔ کالا",
+                "previous": "پیشنهاد قبلی",
+                "next": "پیشنهاد بعدی",
+                "previousHint": "پیشنهاد قبلی (K)",
+                "nextHint": "پیشنهاد بعدی (J)",
+                "close": "بستن",
+                "endedAgo": "این پیشنهاد {formatted} روز پیش تمام شده است.",
+                "extend": "تمدید",
+                "discountTitle": "تخفیف",
+                "discountMode": "نحوهٔ تعیین تخفیف",
+                "modePrice": "قیمت پیشنهاد",
+                "modePercent": "درصد تخفیف",
+                "percent": "درصد تخفیف",
+                "windowTitle": "بازهٔ زمانی",
+                "stockTitle": "موجودی پیشنهاد",
+                "soldOfCap": "{sold} از {cap} عدد فروخته شده",
+                "soldUncapped": "{sold} عدد فروخته شده؛ بدون سقف",
+                "soldBar": "سهم فروخته‌شده از سقف"
             },
             "bulk": {
                 "title": "افزودن پیشنهاد",
@@ -5994,7 +7174,7 @@
             "deleteError": "حذف مجموعه انجام نشد",
             "saveError": "ذخیره انجام نشد",
             "editor": {
-                "newTitle": "مجموعهٔ تازه",
+                "newTitle": "مجموعهٔ جدید",
                 "subtitle": "کالاها را دستی انتخاب و مرتب کنید یا با یک قاعده خودکار پر کنید.",
                 "save": "ذخیره",
                 "saved": "مجموعه ذخیره شد",
@@ -6005,12 +7185,12 @@
                 "descriptionEn": "توضیح (انگلیسی)",
                 "slug": "نشانی",
                 "slugHint": "فقط حروف کوچک لاتین، عدد و خط تیره.",
-                "content": "محتوای مجموعه",
+                "content": "کالاها",
                 "manual": "دست‌چین",
                 "rule": "خودکار با قاعده",
                 "public": "عمومی",
                 "publicHint": "صفحهٔ مجموعه در فروشگاه باز است.",
-                "home": "در صفحهٔ اصلی",
+                "home": "نوار صفحهٔ اصلی",
                 "homeHint": "به‌صورت یک نوار کالا در صفحهٔ اصلی نمایش داده می‌شود.",
                 "image": "تصویر",
                 "addProducts": "افزودن کالا…",
@@ -6047,8 +7227,41 @@
                 "matches": "{formatted} کالا در این مجموعه (از {matched} کالای منطبق)",
                 "matching": "در حال شمارش…",
                 "back": "بازگشت به مجموعه‌ها",
-                "statusPublic": "عمومی",
-                "statusHidden": "پنهان"
+                "statusPublic": "نمایش در فروشگاه",
+                "statusHidden": "پنهان",
+                "resource": "مجموعه",
+                "create": "ساخت مجموعه",
+                "created": "مجموعه ساخته شد",
+                "visibility": "نمایش",
+                "visibilityField": "صفحهٔ مجموعه در فروشگاه",
+                "basics": "اطلاعات پایه",
+                "contentHint": "کالاها را دستی انتخاب و مرتب کنید یا با یک قاعده خودکار پر کنید.",
+                "addProductsLabel": "افزودن کالا",
+                "dragHint": "{formatted} کالا؛ برای تغییر ترتیب، ردیف‌ها را بکشید.",
+                "limitHint": "حداکثر تعداد کالایی که در صفحهٔ مجموعه نمایش داده می‌شود.",
+                "preview": "پیش‌نمایش",
+                "previewEmpty": "هیچ کالایی با این قاعده منطبق نیست.",
+                "errors": {
+                    "titleRequired": "عنوان فارسی را وارد کنید.",
+                    "slugRequired": "نشانی را وارد کنید.",
+                    "slugInvalid": "نشانی فقط می‌تواند حروف کوچک لاتین، عدد و خط تیره داشته باشد."
+                },
+                "actions": {
+                    "viewOnStore": "مشاهده در فروشگاه",
+                    "copyLink": "کپی پیوند"
+                },
+                "meta": {
+                    "items": "{formatted} کالا",
+                    "updated": "آخرین ویرایش {when}"
+                },
+                "details": {
+                    "title": "جزئیات",
+                    "type": "نوع",
+                    "items": "تعداد کالا",
+                    "created": "ایجاد",
+                    "updated": "آخرین ویرایش",
+                    "id": "شناسه"
+                }
             },
             "emptyDescription": "محصول‌ها را برای یک مناسبت یا سلیقه کنار هم بچینید، مثل «هدیهٔ یلدا»."
         }
@@ -6338,7 +7551,8 @@
                 "social": "تصویر اشتراک‌گذاری",
                 "visibility": "نمایش",
                 "linkedFrom": "پیوند داده‌شده از",
-                "details": "جزئیات"
+                "details": "جزئیات",
+                "seoHint": "عنوان و توضیحی که موتورهای جست‌وجو نشان می‌دهند."
             },
             "titleFa": "عنوان فارسی",
             "titleEn": "عنوان انگلیسی",
@@ -6369,7 +7583,13 @@
             "fixErrors": "فیلدهای مشخص‌شده را بررسی کنید.",
             "more": "عملیات بیشتر",
             "resetLayout": "بازنشانی چیدمان کارت‌ها",
-            "trashedBanner": "این صفحه در سطل زباله است و خریداران نمی‌توانند آن را باز کنند. برای ویرایش، آن را بازیابی کنید."
+            "trashedBanner": "این صفحه در سطل زباله است و خریداران نمی‌توانند آن را باز کنند. برای ویرایش، آن را بازیابی کنید.",
+            "resource": "صفحه",
+            "slugChecking": "در حال بررسی نشانی…",
+            "slugBlocked": "نشانی را اصلاح کنید.",
+            "meta": {
+                "updated": "آخرین ویرایش {when}"
+            }
         },
         "seo": {
             "language": "زبان SEO",
@@ -6433,6 +7653,82 @@
         "zoomIn": "بزرگ‌نمایی",
         "zoomOut": "کوچک‌نمایی",
         "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
+    },
+    "RecordPage": {
+        "save": "ذخیره",
+        "discard": "انصراف",
+        "saved": "ذخیره شد",
+        "saveFailed": "ذخیره انجام نشد",
+        "unsaved": "{count, plural, one {# تغییر ذخیره‌نشده} other {# تغییر ذخیره‌نشده}}",
+        "invalid": "{count, plural, one {# مورد نیاز به اصلاح دارد} other {# مورد نیاز به اصلاح دارد}}",
+        "moreActions": "عملیات بیشتر",
+        "copy": "کپی",
+        "copyNamed": "کپی {label}",
+        "unlimited": "نامحدود",
+        "leave": {
+            "title": "تغییرات ذخیره نشده‌اند",
+            "description": "اگر از این صفحه بروید، تغییرات ذخیره‌نشده از دست می‌روند.",
+            "stay": "ماندن",
+            "discard": "رها کردن تغییرات"
+        },
+        "notFound": {
+            "title": "این {resource} پیدا نشد",
+            "description": "ممکن است حذف شده باشد یا پیوند درست نباشد."
+        },
+        "loadError": {
+            "title": "بارگذاری انجام نشد",
+            "description": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+        },
+        "conflict": {
+            "title": "این مورد هم‌زمان تغییر کرده است",
+            "message": "از وقتی این صفحه را باز کردید، نسخهٔ دیگری ذخیره شده است. نسخهٔ جدید را بارگذاری کنید یا تغییرات خودتان را روی آن بنویسید.",
+            "updatedAt": "آخرین ذخیره: {at}",
+            "reload": "بارگذاری نسخهٔ جدید",
+            "overwrite": "بازنویسی"
+        },
+        "chips": {
+            "create": "ایجاد «{query}»",
+            "search": "جست‌وجو…",
+            "empty": "موردی پیدا نشد",
+            "remove": "حذف",
+            "removeNamed": "حذف {label}",
+            "clearAll": "پاک کردن همه"
+        },
+        "activity": {
+            "title": "فعالیت",
+            "empty": "هنوز فعالیتی ثبت نشده",
+            "showAll": "نمایش همه ({count, number})",
+            "composerLabel": "یادداشت",
+            "composerPlaceholder": "یادداشتی بنویسید…",
+            "segmentLabel": "نوع یادداشت",
+            "filterLabel": "نمایش",
+            "submit": "ثبت",
+            "submitFailed": "ثبت یادداشت انجام نشد",
+            "deleteNote": "حذف یادداشت",
+            "deleteConfirm": "این یادداشت حذف شود؟",
+            "delete": "حذف",
+            "cancel": "انصراف",
+            "systemEvent": "رویداد سیستمی",
+            "actor": {
+                "user": "توسط {name}",
+                "userUnknown": "توسط مدیر فروشگاه",
+                "system": "سیستم",
+                "customer": "مشتری",
+                "customerNamed": "مشتری ({name})"
+            },
+            "emptyFiltered": "چیزی از این نوع ثبت نشده"
+        },
+        "errors": {
+            "required": "این مورد را وارد کنید",
+            "invalidNumber": "یک عدد معتبر وارد کنید",
+            "mustBePositive": "مقدار باید بیشتر از صفر باشد",
+            "invalidEmail": "یک ایمیل معتبر وارد کنید",
+            "invalidUrl": "یک نشانی معتبر وارد کنید",
+            "invalidDate": "یک تاریخ معتبر انتخاب کنید",
+            "endBeforeStart": "پایان باید بعد از شروع باشد",
+            "tooLong": "این متن بیش از حد طولانی است"
+        }
     },
     "EmptyState": {
         "activeFilters": "فیلترهای فعال",
