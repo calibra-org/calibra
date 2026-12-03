@@ -13,8 +13,10 @@ import type OrderShippingLine from "#models/order_shipping_line";
 import type OrderStatusHistory from "#models/order_status_history";
 import type OrderTaxLine from "#models/order_tax_line";
 import type ProductImage from "#models/product_image";
+import type User from "#models/user";
 import { pickVariantUrl } from "#services/media_variants";
 import { snapshotVariantTerms, type VariantTerm, variantLabel } from "#services/order_variant_terms";
+import { actorPayload } from "#transformers/actor";
 
 /**
  * Window after which a terminal order (refunded/cancelled/failed/completed) automatically locks
@@ -233,8 +235,18 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             if (key.startsWith("_")) metaHidden[key] = value;
             else metaVisible[key] = value;
         }
+        const detail = this.forDetail();
+        const history = (order as Order & { statusHistory?: OrderStatusHistory[] }).statusHistory ?? [];
+        const historyById = new Map(history.map((row) => [Number(row.id), row]));
         return {
-            ...this.forDetail(),
+            ...detail,
+            /** Each history row with who made the change (`docs/detail-pages.md` §3.6 (5)); admin-only. */
+            status_history: detail.status_history.map((row) => {
+                const source = historyById.get(row.id);
+                const user = (source?.$preloaded as { changedByUser?: User | null } | undefined)?.changedByUser ?? null;
+                return { ...row, actor: actorPayload(source?.changedByUserId ?? null, user) };
+            }),
+            manual_payment: manualPaymentOf(order),
             ...this.customerSummary(),
             ip_address: order.ipAddress,
             user_agent: order.userAgent,
@@ -394,6 +406,22 @@ function nonEmpty(value: string | null | undefined): string | null {
  * loader does); everywhere else the line has no image.
  */
 /** Shipment tracking the admin "mark shipped" action stored on `orders.attributes.shipping`. */
+/**
+ * The offline payment the shop confirmed by hand (`POST mark-paid` with a `reference` / `paid_at`):
+ * the bank reference and when the money arrived. `null` when none was recorded.
+ */
+function manualPaymentOf(order: Order) {
+    const manual = (order.attributes as Record<string, unknown>)?.manual_payment as
+        | { reference?: string | null; paid_at?: string | null; recorded_at?: string | null }
+        | undefined;
+    if (!manual) return null;
+    return {
+        reference: manual.reference ?? null,
+        paid_at: manual.paid_at ?? null,
+        recorded_at: manual.recorded_at ?? null,
+    };
+}
+
 function shippingInfoOf(order: Order) {
     const shipping = (order.attributes as Record<string, unknown>)?.shipping as
         | { tracking_number?: string | null; tracking_url?: string | null; carrier?: string | null; shipped_at?: string | null }

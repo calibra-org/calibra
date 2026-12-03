@@ -3,7 +3,8 @@ description: >
     Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly —
     `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null)
     `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag,
-    the split `meta` bags, `is_guest`, and the linked `customer` summary. Money is integer Rial minor units.
+    the split `meta` bags, `is_guest`, the linked `customer` summary, each history row's `actor`
+    and the hand-confirmed `manual_payment`. Money is integer Rial minor units.
 allOf:
     - $ref: "../../../storefront/components/schemas/OrderDetail.yaml"
     - type: object
@@ -37,3 +38,24 @@ allOf:
           meta_hidden:
               type: object
               additionalProperties: { type: string }
+          status_history:
+              type: array
+              description: The status history, each row with who made the change.
+              items:
+                  type: object
+                  required: [actor]
+                  properties:
+                      actor: { $ref: "./RecordActor.yaml" }
+          manual_payment:
+              description: >
+                  The offline payment the shop confirmed by hand (`POST mark-paid` with a `reference`
+                  or `paid_at`): the bank reference, when the money arrived, and when it was recorded.
+                  Null when none was recorded.
+              oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [reference, paid_at, recorded_at]
+                    properties:
+                        reference: { type: [string, "null"] }
+                        paid_at: { type: [string, "null"], format: date-time }
+                        recorded_at: { type: [string, "null"], format: date-time }

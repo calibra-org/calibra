@@ -4,15 +4,16 @@ description: >
     Runs the {@link RefundService} transaction:
     1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize.
     2. Idempotency-key short-circuit — replays return the original row.
-    3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding.
+    3. Validate the request: `amount_minor`, `line_items[]` or both (> 0, ≤ outstanding). With
+       both, `amount_minor` is the refund's total (lines plus any shipping or extra amount) and
+       `line_items` record which lines went back and what is restocked.
     4. Allocate `refund_number` from the shop's own refund counter.
     5. Write `order_refunds` + optional `order_refund_line_items`.
     6. Restock requested lines via {@link InventoryService.increment}.
     7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
        `attributes.gateway_refund` but do not block the booking.
     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`.
-    9. Append an internal audit note.
-    10. Emit `order:refunded`.
+    9. Emit `order:refunded`. No note is written: the refund is its own record in the order's activity.
 
     Pass `Idempotency-Key` to make retries safe; the second call with the same key returns the
     original refund row.
@@ -30,31 +31,29 @@ requestBody:
     content:
         application/json:
             schema:
-                oneOf:
-                    - title: AmountRefund
-                      type: object
-                      required: [amount_minor]
-                      properties:
-                          amount_minor: { type: integer, minimum: 1 }
-                          reason: { type: [string, "null"], maxLength: 2000 }
-                          restock_requested: { type: boolean, default: false }
-                    - title: LineItemRefund
-                      type: object
-                      required: [line_items]
-                      properties:
-                          line_items:
-                              type: array
-                              minItems: 1
-                              items:
-                                  type: object
-                                  required: [order_line_item_id, quantity]
-                                  properties:
-                                      order_line_item_id: { type: integer }
-                                      quantity: { type: integer, minimum: 1 }
-                                      refund_amount_minor: { type: [integer, "null"], minimum: 0 }
-                                      refund_tax_minor: { type: [integer, "null"], minimum: 0 }
-                          reason: { type: [string, "null"], maxLength: 2000 }
-                          restock_requested: { type: boolean, default: false }
+                type: object
+                description: At least one of `amount_minor` and `line_items`.
+                anyOf:
+                    - required: [amount_minor]
+                    - required: [line_items]
+                properties:
+                    amount_minor:
+                        type: integer
+                        minimum: 1
+                        description: The refund's total. With `line_items`, it may exceed their sum (shipping, an extra amount).
+                    line_items:
+                        type: array
+                        minItems: 1
+                        items:
+                            type: object
+                            required: [order_line_item_id, quantity]
+                            properties:
+                                order_line_item_id: { type: integer }
+                                quantity: { type: integer, minimum: 1 }
+                                refund_amount_minor: { type: [integer, "null"], minimum: 0 }
+                                refund_tax_minor: { type: [integer, "null"], minimum: 0 }
+                    reason: { type: [string, "null"], maxLength: 2000 }
+                    restock_requested: { type: boolean, default: false }
 
 responses:
     "201":
