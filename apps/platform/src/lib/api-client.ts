@@ -29,9 +29,15 @@ async function parse(res: Response): Promise<unknown> {
     }
 }
 
-/** GET a control-plane resource through the same-origin proxy. Returns the raw envelope. */
-export async function platformGet<T>(path: string): Promise<T> {
-    const res = await fetch(`/api/platform/${path}`, { headers: { accept: "application/json" } });
+/**
+ * GET a control-plane resource through the same-origin proxy. Returns the raw envelope. Pass the
+ * console's `locale` for a response with localized copy (the proxy otherwise forwards the browser's
+ * `Accept-Language`).
+ */
+export async function platformGet<T>(path: string, options: { locale?: string } = {}): Promise<T> {
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (options.locale !== undefined) headers["accept-language"] = options.locale;
+    const res = await fetch(`/api/platform/${path}`, { headers });
     const body = await parse(res);
     if (!res.ok) throw new ApiError(res.status, body);
     return body as T;
