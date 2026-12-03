@@ -62,7 +62,7 @@ interface DataTableProps<T> {
     /**
      * What a settled empty table shows: an `<EmptyState size="page">` from `#/components/empty-state`
      * whose intent comes from `pickEmptyIntent` (filters → no results, good news → all clear, else
-     * first use). It sits in the table card, which stops filling the page while it is empty.
+     * first use). It sits in the table card, which keeps filling the page (the message centred in it).
      */
     emptyState: ReactNode;
     /** The first load is still in flight: the card shows a spinner, never the empty state mid-flight. */
@@ -168,13 +168,10 @@ export function DataTable<T>({
     });
 
     return (
-        <div
-            ref={ref}
-            data-slot="data-table-frame"
-            className={cn("flex flex-col", fillFrameClass, rows.length === 0 && !isRefetching && "fill-page:flex-none")}
-        >
+        <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
-                <div className="flex items-center justify-center rounded-lg border border-border bg-card">
+                /** On a fill page the empty card takes the room that is left and centres its message. */
+                <div className="flex items-center justify-center rounded-lg border border-border bg-card fill-page:min-h-0 fill-page:flex-1">
                     {isLoading ? (
                         <div className="grid min-h-80 place-items-center" aria-busy="true">
                             <Spinner className="text-faint" />
