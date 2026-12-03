@@ -58,13 +58,21 @@ interface MenusProps {
     suspended?: boolean;
 }
 
-function useMenuOptions(scrollTarget: HTMLElement | null, placement: "top" | "bottom" = "top") {
+/**
+ * The editor's toolbar sticks to the top of the scroll area (under the record header), so the band
+ * just below the scroll area's top edge is taken. Menus open *below* what they act on, away from
+ * the toolbar, and only flip above when there is no room below; even then they keep clear of that
+ * band, so the selection menu and the toolbar are both usable at once.
+ */
+const TOOLBAR_BAND = 64;
+
+function useMenuOptions(scrollTarget: HTMLElement | null, placement: "top" | "bottom" = "bottom") {
     return useMemo(
         () => ({
             placement,
             offset: 8,
-            flip: { padding: 8 },
-            shift: { padding: 8 },
+            flip: { padding: { top: TOOLBAR_BAND, bottom: 8, left: 8, right: 8 } },
+            shift: { padding: { top: TOOLBAR_BAND, bottom: 8, left: 8, right: 8 } },
             scrollTarget: scrollTarget ?? undefined,
         }),
         [placement, scrollTarget],
