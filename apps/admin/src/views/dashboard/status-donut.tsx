@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "#/lib/utils";
 
@@ -92,23 +93,30 @@ export function StatusDonut({
                     {caption}
                 </text>
             </svg>
-            {tip !== null && pointer !== null ? (
-                <div
-                    role="tooltip"
-                    className="pointer-events-none absolute z-10 flex w-max max-w-48 -translate-x-1/2 -translate-y-[calc(100%+10px)] flex-col gap-0.5 rounded-md border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md"
-                    style={{ left: pointer.x, top: pointer.y }}
-                >
-                    <span className="flex items-center gap-1.5 font-medium text-ui">
-                        <span
-                            aria-hidden="true"
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ background: activeSlice?.color }}
-                        />
-                        {tip.label}
-                    </span>
-                    <span className="text-meta text-muted-foreground tabular-nums">{tip.detail}</span>
-                </div>
-            ) : null}
+            {/** Portalled and `fixed` in viewport coordinates, so the card's overflow never clips it. */}
+            {tip !== null && pointer !== null
+                ? createPortal(
+                      <div
+                          role="tooltip"
+                          className="pointer-events-none fixed z-50 flex w-max max-w-48 -translate-x-1/2 -translate-y-[calc(100%+12px)] flex-col gap-0.5 rounded-md border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md"
+                          style={{
+                              left: Math.min(Math.max(pointer.x, 104), window.innerWidth - 104),
+                              top: Math.max(pointer.y, 64),
+                          }}
+                      >
+                          <span className="flex items-center gap-1.5 font-medium text-ui">
+                              <span
+                                  aria-hidden="true"
+                                  className="size-2 shrink-0 rounded-full"
+                                  style={{ background: activeSlice?.color }}
+                              />
+                              {tip.label}
+                          </span>
+                          <span className="text-meta text-muted-foreground tabular-nums">{tip.detail}</span>
+                      </div>,
+                      document.body,
+                  )
+                : null}
         </div>
     );
 }
