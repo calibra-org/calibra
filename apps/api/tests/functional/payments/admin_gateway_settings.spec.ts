@@ -42,6 +42,24 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
         assert.equal(byCode.get("bank_transfer"), "live");
     });
 
+    test("each gateway carries the callback address the PSP panel needs", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
+        const list = await client.get("/api/v1/admin/payment-gateways").withGuard("api").loginAs(admin);
+        list.assertStatus(200);
+        list.assertAgainstApiSpec();
+        const row = (list.body().data as Array<{ code: string; callback_url: string }>).find((g) => g.code === "zarinpal");
+        assert.match(row?.callback_url ?? "", /\/api\/v1\/payment\/callback\/zarinpal(\?|$)/);
+
+        const show = await client
+            .get(`/api/v1/admin/payment-gateways/${Number(zarinpal.id)}`)
+            .withGuard("api")
+            .loginAs(admin);
+        show.assertStatus(200);
+        show.assertAgainstApiSpec();
+        assert.equal(show.body().data.callback_url, row?.callback_url);
+    });
+
     test("PATCH on a live gateway merges settings; sensitive keys still mask on the response", async ({ client, assert }) => {
         const admin = await createAdmin();
         const bank = await PaymentGateway.findByOrFail("code", "bank_transfer");

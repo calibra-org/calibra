@@ -81,6 +81,46 @@ test.group("/api/v1/admin/customers", (group) => {
         assert.deepEqual(emails, ["alice@raayti.dev"]);
     });
 
+    test("the detail lists every address (default first) and the tags with their ids", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const alice = await createPlainCustomer("alice@raayti.dev");
+        const address = { kind: "shipping" as const, firstName: "C", lastName: "U", addressLine1: "خیابان", country: "IR" };
+        await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "شیراز", isDefault: false });
+        await CustomerAddress.create({ ...address, customerId: alice.customer.id, city: "تهران", isDefault: true });
+        await client
+            .post(`/api/v1/admin/customers/${alice.customer.id}/tags`)
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ tag: "VIP" });
+
+        const show = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).withGuard("api").loginAs(admin);
+        show.assertStatus(200);
+        show.assertAgainstApiSpec();
+        const data = show.body().data as {
+            addresses: Array<{ city: string; is_default: boolean }>;
+            tag_items: Array<{ id: number; name: string }>;
+            tags: string[];
+        };
+        assert.deepEqual(
+            data.addresses.map((row) => [row.city, row.is_default]),
+            [
+                ["تهران", true],
+                ["شیراز", false],
+            ],
+        );
+        assert.lengthOf(data.tag_items, 1);
+        assert.equal(data.tag_items[0].name, data.tags[0]);
+        assert.isNumber(data.tag_items[0].id);
+
+        const detach = await client
+            .delete(`/api/v1/admin/customers/${alice.customer.id}/tags/${data.tag_items[0].id}`)
+            .withGuard("api")
+            .loginAs(admin);
+        detach.assertStatus(204);
+        const after = await client.get(`/api/v1/admin/customers/${alice.customer.id}`).withGuard("api").loginAs(admin);
+        assert.deepEqual(after.body().data.tag_items, []);
+    });
+
     test("admin can create a customer with admin role", async ({ client, assert }) => {
         const admin = await createAdmin();
         const response = await client.post("/api/v1/admin/customers").withGuard("api").loginAs(admin).json({

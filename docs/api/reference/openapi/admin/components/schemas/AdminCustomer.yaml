@@ -17,6 +17,19 @@ allOf:
               type: array
               description: Free-text tag names attached via `customer_tag_pivot`. Empty array when no tags assigned.
               items: { type: string }
+          tag_items:
+              type: array
+              description: The attached tags with their ids (detail endpoint only), so a client can detach one.
+              items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                      id: { type: integer }
+                      name: { type: string }
+          addresses:
+              type: array
+              description: Every saved address, the default first (detail endpoint only).
+              items: { $ref: "../../../storefront/components/schemas/CustomerAddress.yaml" }
           addresses_count: { type: [integer, "null"] }
           notes_count: { type: [integer, "null"] }
           lifetime_order_count:

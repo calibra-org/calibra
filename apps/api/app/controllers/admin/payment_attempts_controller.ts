@@ -14,7 +14,10 @@ import { adminPaymentAttemptListValidator } from "#validators/admin/payment_gate
 export default class AdminPaymentAttemptsController {
     async index(ctx: HttpContext) {
         const parsed = await ctx.request.validateUsing(adminPaymentAttemptListValidator);
-        const { data, meta } = await adminPaymentAttemptsView.run<PaymentAttempt>(PaymentAttempt.query(), parsed);
+        const { data, meta } = await adminPaymentAttemptsView.run<PaymentAttempt>(
+            PaymentAttempt.query().preload("order", (order) => order.select("id", "order_number")),
+            parsed,
+        );
         return {
             data: data.map((row) => new PaymentAttemptTransformer(row).forList()),
             meta,

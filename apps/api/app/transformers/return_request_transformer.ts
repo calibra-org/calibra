@@ -3,6 +3,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type ReturnRequest from "#models/return_request";
 import type ReturnRequestItem from "#models/return_request_item";
 import { publicUrlForKey } from "#services/media_storage";
+import { snapshotVariantTerms, variantLabel } from "#services/order_variant_terms";
 import { lineRefundAmounts } from "#services/return_service";
 import { lineImageUrl } from "#transformers/order_transformer";
 
@@ -57,6 +58,8 @@ export default class ReturnRequestTransformer extends BaseTransformer<ReturnRequ
                     order_line_item_id: Number(item.orderLineItemId),
                     name: line?.nameSnapshot ?? null,
                     sku: line?.skuSnapshot ?? null,
+                    /** «مشکی / ۱۲۸GB» from the line's snapshot; `null` for simple products and older lines. */
+                    variant_label: line ? variantLabel(snapshotVariantTerms(line.attributesSnapshot)) : null,
                     quantity: item.quantity,
                     image_url: line ? lineImageUrl(line) : null,
                     refund_estimate: line ? lineRefundAmounts(line, item.quantity).amount : 0,
@@ -75,9 +78,12 @@ export default class ReturnRequestTransformer extends BaseTransformer<ReturnRequ
             | { id: number | bigint; displayName: string | null; email: unknown }
             | null
             | undefined;
+        const order = r.$preloaded.order as unknown as { grandTotal: number | bigint | string; status: string } | undefined;
         return {
             ...this.forShopper(),
             refund_id: r.refundId === null ? null : Number(r.refundId),
+            order_total_minor: order ? Number(order.grandTotal) : null,
+            order_status: order?.status ?? null,
             customer: customer
                 ? {
                       id: Number(customer.id),
@@ -85,9 +91,8 @@ export default class ReturnRequestTransformer extends BaseTransformer<ReturnRequ
                       phone: customer.phone ?? null,
                   }
                 : null,
-            decided_by: decidedBy
-                ? { id: Number(decidedBy.id), name: decidedBy.displayName ?? (decidedBy.email as string | null) ?? null }
-                : null,
+            /** Who approved or rejected it, by name only: an email is never shown as a person's name. */
+            decided_by: decidedBy ? { id: Number(decidedBy.id), name: decidedBy.displayName?.trim() || null } : null,
             created_at: r.createdAt?.toISO() ?? null,
             updated_at: r.updatedAt?.toISO() ?? null,
         };

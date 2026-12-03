@@ -7,6 +7,9 @@ type: object
 properties:
     id: { type: integer }
     order_id: { type: integer }
+    order_number:
+        type: [integer, "null"]
+        description: The order's human number on the list endpoint; null on the detail endpoint.
     gateway_id: { type: integer }
     gateway_code: { type: [string, "null"] }
     status:
