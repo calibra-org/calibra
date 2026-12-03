@@ -1,0 +1,7 @@
+title: ComposerPerson
+type: object
+description: An owner of the shop as the Composer names them (a deleted owner keeps their name).
+required: [id, name]
+properties:
+    id: { type: integer }
+    name: { type: string }

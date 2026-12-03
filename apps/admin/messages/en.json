@@ -7568,25 +7568,79 @@
         },
         "design": {
             "title": "Shop design",
-            "subtitle": "Edit the shop's layout, banners and look on the shop itself",
-            "intro": "The editor opens your shop the way shoppers see it: drag sections around, swap banners right on their section and set colours and logo in the Theme panel. Changes save to a private draft; shoppers see nothing until you press Publish.",
-            "startOn": "Start on",
-            "open": "Edit shop design",
-            "opensInNewTab": "Opens in a new tab",
-            "notComposable": "This shop's current template doesn't support the editor yet.",
-            "liveTitle": "Published version",
-            "neverPublished": "Nothing published yet; the shop shows its default layout.",
+            "subtitle": "How your shop looks, what is live and what is waiting to be published",
+            "opensInNewTab": "opens in a new tab",
+            "viewShop": "View shop",
+            "notComposable": "The “{template}” template has a fixed layout and can't be arranged in the editor. Choose a designable template to design your pages.",
+            "chooseTemplate": "Choose a template",
+            "neverPublished": "The shop shows the template's default layout.",
             "version": "Version {number}",
-            "publishedAt": "Published {when}",
-            "publishedBy": "by {name}",
             "unpublished": "Unpublished changes",
             "upToDate": "The draft matches the published version",
-            "versionsHint": "Earlier versions and one-click rollback live in the editor, under Versions.",
-            "movedTitle": "What lives where",
             "loadFailed": "Couldn't load the design status",
-            "movedShop": "Banners and branding (logo, colour, corners, fonts): on the shop itself, in the editor",
-            "movedAdmin": "Products, deals, collections and automatic fallbacks: here in the admin",
-            "chooseTemplate": "Choose a template"
+            "preview": {
+                "title": "Shop preview",
+                "alt": "Sample home page of the {template} template",
+                "noTagline": "No tagline yet",
+                "brandColor": "Brand colour",
+                "template": "Template",
+                "caption": "This is the {template} template's sample; your shop shows your own name, logo, colour and sections."
+            },
+            "status": {
+                "title": "Publishing",
+                "live": "On the shop",
+                "onShop": "Live",
+                "defaultLayout": "Default layout",
+                "neverPublishedPill": "Not published yet",
+                "draft": "Draft",
+                "pristine": "No changes yet",
+                "lastEdit": "Last edited {stamp}",
+                "editingNow": "Editing now",
+                "editingBy": "{name} has been in the editor since {when}",
+                "editingSomeone": "An owner has been in the editor since {when}",
+                "publishHint": "You publish from the editor itself; shoppers see nothing until you do."
+            },
+            "versions": {
+                "title": "Published versions",
+                "empty": "Nothing published yet. Each time you press Publish in the editor, a version appears here.",
+                "current": "Current",
+                "restore": "Rollback",
+                "olderInEditor": "{count, plural, one {# older version} other {# older versions}} and rollback to any version are under Versions in the editor.",
+                "rollbackInEditor": "One-click rollback to any version is under Versions in the editor."
+            },
+            "tiles": {
+                "title": "Which page do you want to design?",
+                "description": "The editor opens on that page.",
+                "sections": "{count, plural, =0 {No sections} one {# section} other {# sections}}",
+                "content": "Content pages",
+                "pagesCount": "{count, plural, =0 {No pages yet} one {# page} other {# pages}}"
+            },
+            "template": {
+                "title": "Shop template",
+                "change": "Change template",
+                "composable": "Designable",
+                "fixedLayout": "Fixed layout"
+            },
+            "related": {
+                "title": "What shapes your shop's look",
+                "pages": {
+                    "label": "Pages",
+                    "hint": "About, contact, policies and campaign pages"
+                },
+                "deals": {
+                    "label": "Deals",
+                    "hint": "The deals rail on the home page"
+                },
+                "collections": {
+                    "label": "Collections",
+                    "hint": "Collection rails on the home page"
+                },
+                "media": {
+                    "label": "Design images",
+                    "hint": "Banners, logo and images used in the design"
+                },
+                "themeHint": "Logo, brand colour, fonts and corners are set in the editor's Theme panel."
+            }
         },
         "dashboard": {
             "title": "Shop look",

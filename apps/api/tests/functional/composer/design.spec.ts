@@ -274,6 +274,74 @@ test.group("Composer publish, versions, rollback", (group) => {
         assert.equal(await auditCount("composer.publish"), 1);
     });
 
+    test("the admin status reports the draft, who is editing, recent versions and the live look", async ({ client, assert }) => {
+        const { owner, editor } = await editorFor(client);
+        const status = async () => {
+            const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
+            res.assertStatus(200);
+            res.assertAgainstApiSpec();
+            return (res.body() as { data: Record<string, any> }).data;
+        };
+
+        const fresh = await status();
+        assert.isNull(fresh.published);
+        assert.isNull(fresh.editing);
+        assert.equal(fresh.version_count, 0);
+        assert.deepEqual(fresh.recent_versions, []);
+        assert.equal(fresh.page_sections.home, 17);
+        assert.isAbove(fresh.page_sections.product, 0);
+        assert.isAbove(fresh.page_sections.listing, 0);
+        assert.match(fresh.look.brand_color, /^(#|oklch)/);
+
+        const { document } = await readyToWrite(editor);
+        const editing = await status();
+        assert.equal(editing.editing.by.name, "Mina");
+        assert.isString(editing.editing.since);
+
+        homeMain(document)[0]!.hidden = { mobile: true, desktop: true };
+        document.theme.identity.name = "ولتا";
+        (await editor.put("/api/v1/composer/design", { base_revision: 0, document })).assertStatus(200);
+        (await editor.post("/api/v1/composer/publish", { base_revision: 1, note: "Spring" })).assertStatus(201);
+        homeMain(document).reverse();
+        (await editor.put("/api/v1/composer/design", { base_revision: 1, document })).assertStatus(200);
+        (await editor.post("/api/v1/composer/publish", { base_revision: 2 })).assertStatus(201);
+        homeMain(document).reverse();
+        (await editor.put("/api/v1/composer/design", { base_revision: 2, document })).assertStatus(200);
+        (await editor.delete("/api/v1/composer/lock")).assertStatus(204);
+
+        const after = await status();
+        assert.equal(after.published.number, 2);
+        assert.equal(after.published.published_by.name, "Mina");
+        assert.isTrue(after.has_unpublished_changes);
+        assert.equal(after.draft_updated_by.name, "Mina");
+        assert.isNull(after.editing, "a released lock is nobody editing");
+        assert.equal(after.version_count, 2);
+        assert.deepEqual(
+            after.recent_versions.map((v: { number: number; is_current: boolean }) => [v.number, v.is_current]),
+            [
+                [2, true],
+                [1, false],
+            ],
+        );
+        assert.equal(after.recent_versions[1].note, "Spring");
+        assert.equal(after.look.name, "ولتا");
+        assert.equal(after.page_sections.home, 16, "a section hidden on both devices is not counted");
+    });
+
+    test("the admin status of a template the Composer cannot edit is empty", async ({ client, assert }) => {
+        const owner = await createOwner();
+        await useTemplate("default");
+        const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const data = (res.body() as { data: Record<string, unknown> }).data;
+        assert.isFalse(data.composable);
+        assert.deepEqual(data.recent_versions, []);
+        assert.isNull(data.look);
+        assert.isNull(data.page_sections);
+        assert.isNull(data.editing);
+    });
+
     test("restore publishes a copy as a new version and resets the draft", async ({ client, assert }) => {
         const { editor } = await editorFor(client);
         const { document } = await readyToWrite(editor);

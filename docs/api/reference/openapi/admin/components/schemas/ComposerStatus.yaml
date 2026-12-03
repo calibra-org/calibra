@@ -1,6 +1,19 @@
 title: ComposerStatus
 type: object
-required: [template, composable, published, has_unpublished_changes, draft_updated_at]
+required:
+    [
+        template,
+        composable,
+        published,
+        has_unpublished_changes,
+        draft_updated_at,
+        draft_updated_by,
+        editing,
+        version_count,
+        recent_versions,
+        look,
+        page_sections,
+    ]
 properties:
     template: { type: string }
     composable: { type: boolean, description: Whether the shop's template can be customized with the Composer. }
@@ -16,13 +29,57 @@ properties:
                   published_by:
                       anyOf:
                           - type: "null"
-                          - type: object
-                            required: [id, name]
-                            properties:
-                                id: { type: integer }
-                                name: { type: string }
+                          - $ref: "./ComposerPerson.yaml"
     has_unpublished_changes: { type: boolean }
     draft_updated_at:
         type: [string, "null"]
         format: date-time
         description: When the design draft was last edited; `null` before the shop's first edit or when the template is not composable.
+    draft_updated_by:
+        description: Who last edited the draft; `null` before the first edit, for a system write, or when the template is not composable.
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerPerson.yaml"
+    editing:
+        description: The owner holding the editor's edit lock right now (a live heartbeat), else `null`.
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [by, since]
+              properties:
+                  by:
+                      anyOf:
+                          - type: "null"
+                          - $ref: "./ComposerPerson.yaml"
+                  since: { type: string, format: date-time }
+    version_count: { type: integer, minimum: 0, description: How many versions were ever published. }
+    recent_versions:
+        type: array
+        maxItems: 5
+        description: The latest published versions, newest first (the editor's Versions panel lists them all).
+        items: { $ref: "./ComposerVersionSummary.yaml" }
+    look:
+        description: >
+            The shop's live look (the branding settings every publish projects into); `null` when the
+            template is not composable.
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [name, tagline, brand_color, logo_url]
+              properties:
+                  name: { type: string }
+                  tagline: { type: string }
+                  brand_color: { type: string, description: "`oklch(L% C H)` or `#rrggbb`." }
+                  logo_url: { type: [string, "null"] }
+    page_sections:
+        description: >
+            Sections each fixed page shows (visible on at least one device) in the live design, or in
+            the template's default composition before the first publish; `null` when not composable.
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [home, product, listing]
+              properties:
+                  home: { type: integer, minimum: 0 }
+                  product: { type: integer, minimum: 0 }
+                  listing: { type: integer, minimum: 0 }
