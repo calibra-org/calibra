@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatMoney, formatNumber } from "#/lib/format";
 import type { AdminRegionalCounty, AdminRegionalProvinceDetail } from "#/lib/types";
@@ -33,6 +34,9 @@ interface ProvinceViewProps {
     locale: Locale;
 }
 
+/** Which list sits beside the province map. */
+type SidePanel = "counties" | "products";
+
 /**
  * Province-mode panel: a large highlighted silhouette of the selected province (the destination
  * side of the country↔province `layoutId` morph), three KPI tiles, a top-products list, and the
@@ -40,6 +44,7 @@ interface ProvinceViewProps {
  */
 export function ProvinceView({ code, data, isPending, isError, metric, onBack, locale }: ProvinceViewProps) {
     const t = useTranslations("OrdersMap");
+    const [side, setSide] = useState<SidePanel>("counties");
     const tCommon = useTranslations("Common");
     const reduce = useReducedMotion();
 
@@ -173,32 +178,30 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                 <div className="flex h-[560px] flex-col gap-3 border-border border-t p-3 xl:border-t-0 xl:border-s">
                     <MapLegend scale={scale} metric={metric} locale={locale} />
                     <div className="-mx-3 border-border-subtle border-t" aria-hidden="true" />
+                    {/** One list beside the map at a time: where in the province, or what sells there. */}
+                    <SegmentedControl
+                        size="sm"
+                        aria-label={t("sidePanelLabel")}
+                        value={side}
+                        onValueChange={(next) => setSide(next as SidePanel)}
+                        className="self-start"
+                    >
+                        <SegmentedControlItem value="counties">{t("sideCounties")}</SegmentedControlItem>
+                        <SegmentedControlItem value="products">{t("sideTopProducts")}</SegmentedControlItem>
+                    </SegmentedControl>
                     {isPending ? (
                         <Skeleton className="flex min-h-0 flex-1 rounded-lg" />
                     ) : isError ? (
                         <div className="flex min-h-0 flex-1 items-center justify-center">
                             <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
                         </div>
-                    ) : (
+                    ) : side === "counties" ? (
                         <CountyList counties={data?.counties ?? []} metric={metric} locale={locale} />
+                    ) : (
+                        <TopProductsList products={data?.topProducts ?? []} locale={locale} />
                     )}
                 </div>
             </div>
-
-            <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-                <h4 className="font-medium text-ui">{t("topProductsLabel")}</h4>
-                {isPending ? (
-                    <div className="flex flex-col gap-2">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                            <Skeleton key={`tp-skel-${i.toString()}`} className="h-8 w-full" />
-                        ))}
-                    </div>
-                ) : isError ? (
-                    <p className="text-muted-foreground text-meta">{tCommon("errorLoading")}</p>
-                ) : (
-                    <TopProductsList products={data?.topProducts ?? []} locale={locale} />
-                )}
-            </section>
         </motion.div>
     );
 }
