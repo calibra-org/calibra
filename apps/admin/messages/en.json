@@ -6863,7 +6863,6 @@
                 "custom": "Custom range"
             }
         },
-        "stockAsOfNow": "Current stock levels; not tied to a date range",
         "stockGrid": {
             "empty": {
                 "title": "No items to show",
@@ -6892,12 +6891,23 @@
             "refunded": "Returned with refunds: −{value}",
             "net": "Net: {value}"
         },
-        "mapSubtitle": "Orders, sales and customers by province. Click a province for its counties and best sellers.",
         "mapMetric": {
             "label": "Map metric",
             "orders": "Orders",
             "revenue": "Revenue",
             "customers": "Customers"
+        },
+        "descriptions": {
+            "overview": "Sales, orders and the best-selling products and categories in this period at a glance.",
+            "revenue": "Gross and net sales, discounts, returns, tax and shipping, day by day.",
+            "orders": "Order count, average order value and items per order, with this period's orders.",
+            "products": "Sales and units sold per product, with its stock and category.",
+            "categories": "Sales and units sold per category, and how many products it holds.",
+            "coupons": "Orders placed with a coupon and how much each code discounted.",
+            "taxes": "Order and shipping tax by tax rate, and the tax returned on refunds.",
+            "stock": "Stock as it stands right now; no date range.",
+            "audience": "Who your visitors are, which devices they use and where they come from.",
+            "map": "Orders, sales and customers per province. Click a province for its counties and best sellers."
         }
     },
     "PanelKit": {

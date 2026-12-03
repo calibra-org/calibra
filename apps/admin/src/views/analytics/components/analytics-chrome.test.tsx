@@ -91,11 +91,18 @@ describe("analytics layout chrome", () => {
         expect(currentTab()).toBe(fa.Nav.analyticsOverview);
     });
 
-    it("drops the toolbar on Stock and keeps its snapshot subtitle", () => {
+    it("drops the toolbar on Stock and keeps its snapshot description", () => {
         render("/analytics/stock", <AnalyticsChrome>{null}</AnalyticsChrome>);
         expect(title()).toBe(fa.Analytics.reports.stock);
         expect(toolbar()).toBeNull();
-        expect(container.textContent).toContain(fa.Analytics.stockAsOfNow);
+        expect(container.textContent).toContain(fa.Analytics.descriptions.stock);
+    });
+
+    it("subtitles every report with what it shows, never its freshness", () => {
+        render("/analytics/categories", <AnalyticsChrome>{null}</AnalyticsChrome>);
+        expect(container.textContent).toContain(fa.Analytics.descriptions.categories);
+        const header = container.querySelector("header, [data-slot='page-header']") ?? container;
+        expect(header.textContent).not.toContain("به‌روزرسانی");
     });
 
     it("gives the map the window alone plus its metric toggle", () => {

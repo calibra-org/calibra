@@ -5,15 +5,16 @@ import { activeReportId } from "#/components/nav/nav-config";
  * skeleton while that report streams in. The layout owns the title row, the report tabs and the
  * toolbar, so switching reports never skeletons them; this table is the only per-report switch.
  *
- * - `subtitle` — a key in the `Analytics` namespace shown ahead of the freshness note.
- * - `freshness` — the report has a cache window, so the subtitle carries «به‌روزرسانی … پیش».
+ * - The subtitle is always the report's own description (`Analytics.descriptions.<id>`): what the
+ *   page shows, never status.
+ * - `freshness` — the report has a cache window, so the toolbar shows «به‌روزرسانی … پیش» beside its
+ *   refresh button (where refreshing is), not under the title.
  * - `toolbar` — `full` (window, comparison, buckets), `window` (the map: window plus its metric
  *   toggle) or `none` (Stock is a current snapshot).
  * - `body` — the skeleton the body shows while the report loads; `tiles` / `charts` size the
  *   windowed one to the report's own KPI row and chart row.
  */
 export interface ReportChrome {
-    subtitle?: "audience.subtitle" | "mapSubtitle" | "stockAsOfNow";
     freshness: boolean;
     toolbar: "full" | "window" | "none";
     body: "report" | "stock" | "map";
@@ -29,9 +30,9 @@ export const REPORT_CHROME: Readonly<Record<string, ReportChrome>> = {
     categories: { freshness: true, toolbar: "full", body: "report", tiles: 3, charts: 1 },
     coupons: { freshness: true, toolbar: "full", body: "report", tiles: 2, charts: 1 },
     taxes: { freshness: true, toolbar: "full", body: "report", tiles: 4, charts: 1 },
-    stock: { subtitle: "stockAsOfNow", freshness: false, toolbar: "none", body: "stock" },
-    audience: { subtitle: "audience.subtitle", freshness: true, toolbar: "full", body: "report", tiles: 5, charts: 2 },
-    map: { subtitle: "mapSubtitle", freshness: false, toolbar: "window", body: "map" },
+    stock: { freshness: false, toolbar: "none", body: "stock" },
+    audience: { freshness: true, toolbar: "full", body: "report", tiles: 5, charts: 2 },
+    map: { freshness: false, toolbar: "window", body: "map" },
 };
 
 /** The report `pathname` shows (Overview for anything the tabs don't list). */

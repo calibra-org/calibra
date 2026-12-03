@@ -1,16 +1,20 @@
 "use client";
 
+import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { startTransition, useCallback, useId, useOptimistic, type ReactNode } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { RefreshCw } from "#/icons";
+import { formatRelativeTime } from "#/lib/format";
 
 import { allowedIntervals, type IntervalUnit } from "../lib/report-range";
 import { type CompareMode, useAnalyticsParams } from "../lib/use-analytics-params";
 
+import { useAnalyticsShell } from "./analytics-shell";
+import { reportChrome } from "./report-chrome";
 import { ReportRangeControl } from "./report-range-control";
 
 interface SegmentOption<T extends string> {
@@ -126,15 +130,35 @@ export function AnalyticsToolbar({ compare: showCompare = true, granularity = tr
                         onChange={onIntervalChange}
                     />
                 ) : null}
-                <IconButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => queryClient.invalidateQueries({ queryKey: ["analytics"] })}
-                    aria-label={t("refresh")}
-                >
-                    <RefreshCw aria-hidden="true" />
-                </IconButton>
+                <span className="flex items-center gap-1">
+                    <Freshness />
+                    <IconButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => queryClient.invalidateQueries({ queryKey: ["analytics"] })}
+                        aria-label={t("refresh")}
+                    >
+                        <RefreshCw aria-hidden="true" />
+                    </IconButton>
+                </span>
             </div>
         </div>
     );
+}
+
+/**
+ * «به‌روزرسانی ۲ دقیقه پیش» beside the refresh button: how old the shown report's cached numbers
+ * are, next to the control that renews them. Only reports with a cache window have it; the slot
+ * keeps its place (blank) until the report hands its `generated_at` up, so nothing shifts.
+ */
+function Freshness() {
+    const locale = useLocale() as Locale;
+    const t = useTranslations("Analytics");
+    const { shownId, freshness } = useAnalyticsShell();
+    if (!reportChrome(shownId).freshness) return null;
+    const label =
+        freshness !== null && freshness.reportId === shownId
+            ? t("updated", { when: formatRelativeTime(freshness.at, locale) })
+            : null;
+    return <span className="min-w-24 text-end text-faint text-meta tabular-nums">{label ?? "\u00A0"}</span>;
 }
