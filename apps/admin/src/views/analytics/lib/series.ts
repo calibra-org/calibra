@@ -6,7 +6,7 @@ type SalesIntervalKey = keyof ReportSalesStats["intervals"][number];
 type CouponsIntervalKey = keyof ReportCouponsStats["intervals"][number];
 
 interface IntervalStats<K extends string> {
-    intervals: ReadonlyArray<Partial<Record<K, unknown>> & { date: string }>;
+    intervals: ReadonlyArray<Partial<Record<K, unknown>> & { date: string; date_end?: string }>;
     comparison?: { intervals: ReadonlyArray<Partial<Record<K, unknown>>> } | null;
 }
 
@@ -34,6 +34,7 @@ function projectSeries<K extends string>(stats: IntervalStats<K> | undefined, me
     const compare = stats.comparison?.intervals ?? [];
     const series = stats.intervals.map((point, index) => ({
         date: point.date,
+        dateEnd: point.date_end,
         value: Number(point[metric] ?? 0),
         compare: compare[index] === undefined ? undefined : Number(compare[index]![metric] ?? 0),
     }));

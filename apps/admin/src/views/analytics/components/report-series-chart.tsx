@@ -8,11 +8,15 @@ import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/ca
 import { Skeleton } from "#/components/ui/skeleton";
 
 import type { ReportErrorProps } from "../lib/report-query-error";
+import { useAnalyticsParams } from "../lib/use-analytics-params";
 
 import { ReportErrorState } from "./report-error";
 
 export interface SeriesPoint {
+    /** The bucket's first shop day. */
     date: string;
+    /** The bucket's last shop day (a week or month bucket holds several). */
+    dateEnd?: string;
     value: number;
     compare?: number;
 }
@@ -58,6 +62,8 @@ export function ReportSeriesChart({
      * commit as the data when both are in (no Suspense, so no fallback-reveal delay).
      */
     const ReportSeriesPlot = useLazyModule(loadPlot);
+    /** Every chart buckets by the toolbar's unit, so the axis reads days or month names to match. */
+    const { interval } = useAnalyticsParams();
 
     /** One state per branch: loading, failed, empty window, plot chunk still arriving, the plot. */
     const body = (): ReactNode => {
@@ -74,6 +80,7 @@ export function ReportSeriesChart({
         return (
             <ReportSeriesPlot
                 data={data}
+                interval={interval}
                 kind={kind}
                 currentLabel={currentLabel}
                 compareLabel={compareLabel}

@@ -46,7 +46,9 @@ export interface AudienceTableParams {
 }
 
 /** The whole Audience report for a window (with the toolbar's comparison window, when on). */
-export function useAudienceReport(win: Pick<ReportWindow, "from" | "to" | "interval" | "compareFrom" | "compareTo">) {
+export function useAudienceReport(
+    win: Pick<ReportWindow, "from" | "to" | "interval" | "calendar" | "compareFrom" | "compareTo">,
+) {
     const locale = useLocale() as Locale;
     return useListQuery({
         queryKey: ["analytics", "audience", { locale, ...win }],
@@ -57,6 +59,7 @@ export function useAudienceReport(win: Pick<ReportWindow, "from" | "to" | "inter
                     date_from: win.from,
                     date_to: win.to,
                     interval: win.interval,
+                    calendar: win.calendar,
                     compare_from: win.compareFrom,
                     compare_to: win.compareTo,
                 },

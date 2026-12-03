@@ -6,7 +6,9 @@ import { useCallback, useId, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { useMountOnlyAnimation } from "#/components/charts/use-mount-only-animation";
-import { formatAxisTick, formatDate, formatMoney, formatNumber } from "#/lib/format";
+import { formatAxisTick, formatMoney, formatNumber } from "#/lib/format";
+
+import { formatBucketLabel, formatBucketTick, type IntervalUnit } from "../lib/report-range";
 
 import type { SeriesPoint } from "./report-series-chart";
 
@@ -23,7 +25,6 @@ const TOOLTIP_CONTENT_STYLE = {
 const LEGEND_WRAPPER_STYLE = { fontSize: 12, color: "hsl(var(--muted-foreground))", paddingTop: 6 };
 const AREA_ACTIVE_DOT = { r: 4, strokeWidth: 0 };
 const LINE_ACTIVE_DOT = { r: 3, strokeWidth: 0 };
-const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
 const SERIES_STROKE = "hsl(var(--chart-1))";
 const COMPARE_STROKE = "hsl(var(--chart-comparison))";
@@ -31,6 +32,8 @@ const GRID_STROKE = "hsl(var(--chart-grid))";
 
 export interface ReportSeriesPlotProps {
     data: SeriesPoint[];
+    /** The bucket unit: ticks read days for daily / weekly buckets and month names for monthly ones. */
+    interval: IntervalUnit;
     kind: "money" | "number";
     currentLabel: string;
     compareLabel?: string;
@@ -50,7 +53,15 @@ const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
  * legend. Loaded on its own (`lazyComponent` / `useLazyModule`) so recharts and its d3 scales stay out of every
  * analytics page's first load.
  */
-export function ReportSeriesPlot({ data, kind, currentLabel, compareLabel, showCompare, height }: ReportSeriesPlotProps) {
+export function ReportSeriesPlot({
+    data,
+    interval,
+    kind,
+    currentLabel,
+    compareLabel,
+    showCompare,
+    height,
+}: ReportSeriesPlotProps) {
     const locale = useLocale() as Locale;
     const gradientId = useId();
     const stroke = SERIES_STROKE;
@@ -63,8 +74,13 @@ export function ReportSeriesPlot({ data, kind, currentLabel, compareLabel, showC
         (value: number) => formatAxisTick(value, locale, { money: kind === "money" }),
         [kind, locale],
     );
-    const formatXTick = useCallback((value: string) => formatDate(value, locale, AXIS_DATE_OPTIONS), [locale]);
-    const formatTooltipLabel = useCallback((value: unknown) => formatDate(String(value), locale), [locale]);
+    const formatXTick = useCallback((value: string) => formatBucketTick(value, interval, locale), [interval, locale]);
+    /** The tooltip names the bucket's days: «۱ – ۷ آذر ۱۴۰۵» for a week, «آذر ۱۴۰۵» for a whole month. */
+    const ends = useMemo(() => new Map(data.map((point) => [point.date, point.dateEnd])), [data]);
+    const formatTooltipLabel = useCallback(
+        (value: unknown) => formatBucketLabel(String(value), ends.get(String(value)), interval, locale),
+        [ends, interval, locale],
+    );
     const formatTooltipValue = useCallback(
         (value: unknown, key: unknown): [string, string] => [
             fmt(Number(value)),

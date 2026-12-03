@@ -6,11 +6,12 @@ import { useLocale } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Card, CardContent, CardHeader } from "#/components/ui/card";
-import type { DateFilterValue } from "#/components/ui/date-picker";
 import { useRegionalProvinceDetail, useRegionalProvinces } from "#/lib/queries/regional";
 
+import { rangeToInstants } from "../lib/report-range";
+import { useAnalyticsParams } from "../lib/use-analytics-params";
+
 import { CountryView } from "./country-view";
-import { dateFilterToApi } from "./date-filter-to-api";
 import type { HeatmapMetric } from "./heatmap-scale";
 import { ProvinceView } from "./province-view";
 import { RegionalMapHeader } from "./regional-map-header";
@@ -19,17 +20,18 @@ import { useTopX } from "./use-top-x";
 /**
  * Regional insights — full Card hosting the country↔province state machine, the body of the
  * Analytics → Orders map report (its title is the page header). Shares one `LayoutGroup` so the
- * country path morphs into the province silhouette and back when the operator toggles modes.
+ * country path morphs into the province silhouette and back when the operator toggles modes. The
+ * window is the shared report window, sent as the half-open instants of its Tehran days.
  */
 export function RegionalMapCard() {
     const locale = useLocale() as Locale;
 
     const [metric, setMetric] = useState<HeatmapMetric>("orders");
-    const [dateFilter, setDateFilter] = useState<DateFilterValue | null>(null);
     const [selectedCode, setSelectedCode] = useState<string | null>(null);
     const [topX, setTopX] = useTopX();
 
-    const apiFilters = useMemo(() => dateFilterToApi(dateFilter), [dateFilter]);
+    const { range } = useAnalyticsParams();
+    const apiFilters = useMemo(() => rangeToInstants({ from: range.from, to: range.to }), [range.from, range.to]);
 
     const country = useRegionalProvinces(apiFilters);
     const province = useRegionalProvinceDetail(selectedCode, { ...apiFilters, topProducts: topX });
@@ -40,8 +42,6 @@ export function RegionalMapCard() {
                 <RegionalMapHeader
                     metric={metric}
                     onMetricChange={setMetric}
-                    dateFilter={dateFilter}
-                    onDateFilterChange={setDateFilter}
                     topX={topX}
                     onTopXChange={setTopX}
                     locale={locale}

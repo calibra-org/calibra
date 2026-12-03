@@ -64,13 +64,14 @@ export function roundedShares(values: number[]): number[] {
 
 /** Interval points → per-period device shares (`0..1`) for the 100% stacked trend. */
 export function deviceShareSeries(
-    points: Array<{ date: string; mobile: number; desktop: number; tablet: number; sessions: number }>,
-): Array<{ date: string; sessions: number; mobile: number; desktop: number; tablet: number }> {
+    points: Array<{ date: string; date_end?: string; mobile: number; desktop: number; tablet: number; sessions: number }>,
+): Array<{ date: string; date_end?: string; sessions: number; mobile: number; desktop: number; tablet: number }> {
     return points.map((point) => {
         const total = point.mobile + point.desktop + point.tablet;
         const share = (value: number) => (total > 0 ? value / total : 0);
         return {
             date: point.date,
+            date_end: point.date_end,
             sessions: total,
             mobile: share(point.mobile),
             desktop: share(point.desktop),
