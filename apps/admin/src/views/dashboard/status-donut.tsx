@@ -1,3 +1,9 @@
+"use client";
+
+import { useState } from "react";
+
+import { cn } from "#/lib/utils";
+
 import type { DonutSlice } from "./dashboard-lib";
 
 const SIZE = 148;
@@ -9,9 +15,27 @@ const GAP = 3;
 /**
  * The status ring (prototype `.donut`): a muted track and one 14px arc per slice, clockwise from
  * twelve o'clock, with the total and its caption in the middle. The legend beside it names every
- * slice, so the ring itself is decorative.
+ * slice for screen readers, so the ring is `aria-hidden`; pointing at a slice (or its legend row,
+ * through `active`) lifts it, fades the others and shows a tooltip naming it with its count and share.
  */
-export function StatusDonut({ slices, total, caption }: { slices: DonutSlice[]; total: string; caption: string }) {
+export function StatusDonut({
+    slices,
+    total,
+    caption,
+    describe,
+    active,
+    onActiveChange,
+}: {
+    slices: DonutSlice[];
+    total: string;
+    caption: string;
+    /** The tooltip for a slice: its name and «۱۳ سفارش · ۵۴٪». */
+    describe: (slice: DonutSlice) => { label: string; detail: string };
+    /** The slice pointed at here or in the legend (`null` when none). */
+    active: DonutSlice["key"] | null;
+    onActiveChange: (key: DonutSlice["key"] | null) => void;
+}) {
+    const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
     const circumference = 2 * Math.PI * RADIUS;
     const centre = SIZE / 2;
     const lengths = slices.map((slice) => slice.share * circumference);
@@ -23,34 +47,68 @@ export function StatusDonut({ slices, total, caption }: { slices: DonutSlice[]; 
         return { key: slice.key, color: slice.color, dash: `${visible.toFixed(2)} ${circumference.toFixed(2)}`, offset };
     });
 
+    const activeSlice = active === null ? undefined : slices.find((slice) => slice.key === active);
+    const tip = activeSlice === undefined ? null : describe(activeSlice);
+
     return (
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden="true" className="shrink-0">
-            <circle cx={centre} cy={centre} r={RADIUS} fill="none" strokeWidth={STROKE} className="stroke-muted" />
-            {arcs.map((arc) => (
-                <circle
-                    key={arc.key}
-                    cx={centre}
-                    cy={centre}
-                    r={RADIUS}
-                    fill="none"
-                    strokeWidth={STROKE}
-                    stroke={arc.color}
-                    strokeDasharray={arc.dash}
-                    strokeDashoffset={(-arc.offset).toFixed(2)}
-                    transform={`rotate(-90 ${centre} ${centre})`}
-                />
-            ))}
-            <text
-                x={centre}
-                y={centre + 2}
-                textAnchor="middle"
-                className="fill-foreground-heading font-bold text-kpi tabular-nums"
-            >
-                {total}
-            </text>
-            <text x={centre} y={centre + 22} textAnchor="middle" className="fill-faint text-meta">
-                {caption}
-            </text>
-        </svg>
+        <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }} onPointerLeave={() => setPointer(null)}>
+            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden="true" className="block">
+                <circle cx={centre} cy={centre} r={RADIUS} fill="none" strokeWidth={STROKE} className="stroke-muted" />
+                {arcs.map((arc) => (
+                    <circle
+                        key={arc.key}
+                        cx={centre}
+                        cy={centre}
+                        r={RADIUS}
+                        fill="none"
+                        strokeWidth={STROKE}
+                        stroke={arc.color}
+                        strokeDasharray={arc.dash}
+                        strokeDashoffset={(-arc.offset).toFixed(2)}
+                        transform={`rotate(-90 ${centre} ${centre})`}
+                        pointerEvents="stroke"
+                        className={cn(
+                            "cursor-default transition-[opacity,stroke-width] duration-(--duration-fast) ease-out motion-reduce:transition-none",
+                            active !== null && active !== arc.key && "opacity-35",
+                        )}
+                        style={active === arc.key ? { strokeWidth: STROKE + 4 } : undefined}
+                        onPointerEnter={() => onActiveChange(arc.key)}
+                        onPointerMove={(event) => {
+                            const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+                            if (box !== undefined) setPointer({ x: event.clientX - box.left, y: event.clientY - box.top });
+                        }}
+                        onPointerLeave={() => onActiveChange(null)}
+                    />
+                ))}
+                <text
+                    x={centre}
+                    y={centre + 2}
+                    textAnchor="middle"
+                    className="fill-foreground-heading font-bold text-kpi tabular-nums"
+                >
+                    {total}
+                </text>
+                <text x={centre} y={centre + 22} textAnchor="middle" className="fill-faint text-meta">
+                    {caption}
+                </text>
+            </svg>
+            {tip !== null && pointer !== null ? (
+                <div
+                    role="tooltip"
+                    className="pointer-events-none absolute z-10 flex w-max max-w-48 -translate-x-1/2 -translate-y-[calc(100%+10px)] flex-col gap-0.5 rounded-md border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md"
+                    style={{ left: pointer.x, top: pointer.y }}
+                >
+                    <span className="flex items-center gap-1.5 font-medium text-ui">
+                        <span
+                            aria-hidden="true"
+                            className="size-2 shrink-0 rounded-full"
+                            style={{ background: activeSlice?.color }}
+                        />
+                        {tip.label}
+                    </span>
+                    <span className="text-meta text-muted-foreground tabular-nums">{tip.detail}</span>
+                </div>
+            ) : null}
+        </div>
     );
 }

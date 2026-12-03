@@ -365,15 +365,18 @@
     --map-zero: var(--gray-5);
     --map-stroke: var(--gray-7);
 
-    /** Order-status donut: the colour follows the status (slice order lives in `OrdersByStatusChart`). */
-    --chart-status-completed: var(--chart-1);
-    --chart-status-processing: var(--chart-2);
-    --chart-status-pending: var(--chart-3);
-    --chart-status-on-hold: var(--chart-4);
-    --chart-status-cancelled: var(--chart-5);
+    /**
+     * Order-status donut: the colour follows the status pill's tone (`OrderStatusBadge`), so a slice
+     * reads like the pill it counts. Two statuses that share a tone take a lighter shade of it.
+     */
+    --chart-status-completed: var(--success-dot);
+    --chart-status-processing: var(--info-dot);
+    --chart-status-pending: var(--warning-dot);
+    --chart-status-on-hold: var(--amber-solid) / 0.5;
+    --chart-status-cancelled: var(--gray-9);
     --chart-status-failed: var(--danger-dot);
-    --chart-status-refunded: var(--chart-6);
-    --chart-status-draft: var(--chart-other);
+    --chart-status-refunded: var(--red-solid) / 0.5;
+    --chart-status-draft: var(--gray-8);
 
     /** Meaning palettes for the audience report, by entity, never by rank. */
     --chart-device-mobile: var(--chart-1);

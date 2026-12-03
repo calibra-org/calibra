@@ -40,7 +40,7 @@ describe("donutSlices", () => {
             ["completed", 70, 0.7],
             ["processing", 30, 0.3],
         ]);
-        expect(slices[0]?.color).toBe("hsl(var(--chart-1))");
+        expect(slices[0]?.color).toBe("hsl(var(--chart-status-completed))");
     });
 
     it("folds everything past the fourth slice into «سایر» when there are more than five", () => {

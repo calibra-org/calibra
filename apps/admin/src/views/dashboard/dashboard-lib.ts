@@ -51,16 +51,16 @@ export function scaleMoney(minor: number, baseRatio: number, locale: Locale): { 
     return { amount: format(major, 0), scale: null };
 }
 
-/** The donut's colour per status (design system §2.6): the colour follows the status. */
+/** The donut's colour per status (design system §2.6): the status pill's tone, via `--chart-status-*`. */
 export const STATUS_COLOR: Record<OrderStatus, string> = {
-    completed: "hsl(var(--chart-1))",
-    processing: "hsl(var(--chart-2))",
-    pending: "hsl(var(--chart-3))",
-    on_hold: "hsl(var(--chart-4))",
-    cancelled: "hsl(var(--chart-5))",
-    failed: "hsl(var(--danger-dot))",
-    refunded: "hsl(var(--chart-6))",
-    draft: "hsl(var(--chart-other))",
+    completed: "hsl(var(--chart-status-completed))",
+    processing: "hsl(var(--chart-status-processing))",
+    pending: "hsl(var(--chart-status-pending))",
+    on_hold: "hsl(var(--chart-status-on-hold))",
+    cancelled: "hsl(var(--chart-status-cancelled))",
+    failed: "hsl(var(--chart-status-failed))",
+    refunded: "hsl(var(--chart-status-refunded))",
+    draft: "hsl(var(--chart-status-draft))",
 };
 export const OTHER_COLOR = "hsl(var(--chart-other))";
 

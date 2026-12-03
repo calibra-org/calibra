@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Skeleton } from "#/components/ui/skeleton";
 import { TrendingDown, TrendingUp } from "#/icons";
@@ -37,6 +37,9 @@ export function StatusCard({
     const statuses = summary?.statuses;
     const slices = statuses ? donutSlices(statuses.rows) : [];
     const operations = summary?.operations;
+    /** The slice pointed at in the ring or the legend; both highlight it. */
+    const [active, setActive] = useState<(typeof slices)[number]["key"] | null>(null);
+    const sliceLabel = (key: (typeof slices)[number]["key"]) => (key === "other" ? t("other") : tStatus(key));
 
     /** Failed, loading (the final shape: a ring and five legend rows), empty, or the donut and legend. */
     const statusBody = () => {
@@ -59,17 +62,38 @@ export function StatusCard({
         return (
             <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[148px_minmax(0,1fr)]">
                 <div className="justify-self-center">
-                    <StatusDonut slices={slices} total={formatNumber(statuses.total, locale)} caption={t("caption")} />
+                    <StatusDonut
+                        slices={slices}
+                        total={formatNumber(statuses.total, locale)}
+                        caption={t("caption")}
+                        active={active}
+                        onActiveChange={setActive}
+                        describe={(slice) => ({
+                            label: sliceLabel(slice.key),
+                            detail: t("sliceDetail", {
+                                count: formatNumber(slice.count, locale),
+                                share: formatShare(slice.share, locale),
+                            }),
+                        })}
+                    />
                 </div>
                 <ul className="flex flex-col gap-2 text-ui">
                     {slices.map((slice) => (
-                        <li key={slice.key} className="flex items-center gap-2 text-muted-foreground">
+                        <li
+                            key={slice.key}
+                            onPointerEnter={() => setActive(slice.key)}
+                            onPointerLeave={() => setActive(null)}
+                            className={cn(
+                                "-mx-1.5 flex items-center gap-2 rounded-sm px-1.5 text-muted-foreground transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
+                                active !== null && active !== slice.key && "opacity-50",
+                            )}
+                        >
                             <span
                                 aria-hidden="true"
                                 className="size-2 shrink-0 rounded-full"
                                 style={{ background: slice.color }}
                             />
-                            <span className="truncate">{slice.key === "other" ? t("other") : tStatus(slice.key)}</span>
+                            <span className="truncate">{sliceLabel(slice.key)}</span>
                             <b className="ms-auto font-semibold text-foreground tabular-nums">
                                 {formatNumber(slice.count, locale)}
                             </b>
