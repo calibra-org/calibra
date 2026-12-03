@@ -7,6 +7,7 @@ import {
     clampOffset,
     cropRect,
     scaleFor,
+    wheelZoom,
     zoomOffset,
 } from "./avatar-crop";
 
@@ -58,5 +59,25 @@ describe("crop geometry", () => {
         const small = scaleFor(LANDSCAPE, VIEWPORT, 1);
         const corner = clampOffset({ x: -10_000, y: -10_000 }, LANDSCAPE, big, VIEWPORT);
         expect(zoomOffset(corner, LANDSCAPE, big, small, VIEWPORT)).toEqual({ x: -250, y: 0 });
+    });
+});
+
+describe("anchored zoom", () => {
+    it("keeps the source point under the cursor fixed", () => {
+        const image = { width: 1000, height: 1000 };
+        const from = 0.256;
+        const to = 0.512;
+        const start = { x: 0, y: 0 };
+        const anchor = { x: 64, y: 200 };
+        const next = zoomOffset(start, image, from, to, 256, anchor);
+        expect((anchor.x - next.x) / to).toBeCloseTo((anchor.x - start.x) / from);
+        expect((anchor.y - next.y) / to).toBeCloseTo((anchor.y - start.y) / from);
+    });
+
+    it("wheel zoom is exponential and bounded", () => {
+        expect(wheelZoom(1, -100, 1, 3)).toBeGreaterThan(1);
+        expect(wheelZoom(1, 100, 1, 3)).toBe(1);
+        expect(wheelZoom(2.9, -10_000, 1, 3)).toBe(3);
+        expect(wheelZoom(2, -100, 1, 3) / 2).toBeCloseTo(wheelZoom(1.5, -100, 1, 3) / 1.5);
     });
 });

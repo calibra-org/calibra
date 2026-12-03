@@ -57,14 +57,26 @@ export function centredOffset(image: ImageSize, scale: number, viewport: number)
 }
 
 /**
- * The offset after changing the scale from `from` to `to`, keeping the source point under the
- * viewport's centre fixed (so zooming does not drift), clamped to cover.
+ * The offset after changing the scale from `from` to `to`, keeping the source point under `anchor`
+ * fixed (the viewport's centre by default; the cursor or the pinch midpoint when given), clamped to
+ * cover — so zooming never drifts away from what the owner is pointing at.
  */
-export function zoomOffset(offset: Point, image: ImageSize, from: number, to: number, viewport: number): Point {
-    const centre = viewport / 2;
-    const sourceX = (centre - offset.x) / from;
-    const sourceY = (centre - offset.y) / from;
-    return clampOffset({ x: centre - sourceX * to, y: centre - sourceY * to }, image, to, viewport);
+export function zoomOffset(
+    offset: Point,
+    image: ImageSize,
+    from: number,
+    to: number,
+    viewport: number,
+    anchor: Point = { x: viewport / 2, y: viewport / 2 },
+): Point {
+    const sourceX = (anchor.x - offset.x) / from;
+    const sourceY = (anchor.y - offset.y) / from;
+    return clampOffset({ x: anchor.x - sourceX * to, y: anchor.y - sourceY * to }, image, to, viewport);
+}
+
+/** The zoom after a wheel / trackpad-pinch step: exponential, so every notch feels the same size. */
+export function wheelZoom(zoom: number, deltaY: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, zoom * Math.exp(-deltaY * 0.002)));
 }
 
 /** The source-pixel square the viewport shows: draw `(sx, sy, size, size)` onto the output canvas. */

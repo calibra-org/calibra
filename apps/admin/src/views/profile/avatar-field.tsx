@@ -2,7 +2,7 @@
 
 import { OverlayTarget } from "@raayti/panel-kit";
 import { useTranslations } from "next-intl";
-import { type DragEvent, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type DragEvent, type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
@@ -27,6 +27,7 @@ import {
     type ImageSize,
     type Point,
     scaleFor,
+    wheelZoom,
     zoomOffset,
 } from "./avatar-crop";
 
@@ -223,40 +224,145 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
     const t = useTranslations("Profile.avatar");
     const upload = useUploadAvatar();
     const image = useRef<HTMLImageElement>(null);
-    const drag = useRef<{ pointer: number; start: Point; origin: Point } | null>(null);
+    const area = useRef<HTMLDivElement>(null);
+    /** Active pointers on the crop square: one drags, two pinch. */
+    const pointers = useRef(new Map<number, Point>());
+    const gesture = useRef<{ start: Point; origin: Point; distance: number; zoom: number } | null>(null);
     const [zoom, setZoom] = useState(AVATAR_MIN_ZOOM);
+    const [dragging, setDragging] = useState(false);
     const scale = scaleFor(photo.size, VIEWPORT, zoom);
     const [offset, setOffset] = useState<Point>(() => centredOffset(photo.size, scale, VIEWPORT));
     const [progress, setProgress] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const saving = upload.isPending;
+    /** The latest zoom / offset for the native wheel listener and the frame-coalesced moves. */
+    const live = useRef({ zoom, offset });
+    useLayoutEffect(() => {
+        live.current = { zoom, offset };
+    }, [zoom, offset]);
+    const frame = useRef<number | null>(null);
+    const queued = useRef<{ zoom: number; offset: Point } | null>(null);
 
-    function applyZoom(next: number) {
+    /** Applies at most one view change per animation frame, so a fast drag never queues renders. */
+    function schedule(next: { zoom: number; offset: Point }) {
+        queued.current = next;
+        if (frame.current !== null) return;
+        frame.current = requestAnimationFrame(() => {
+            frame.current = null;
+            const view = queued.current;
+            queued.current = null;
+            if (view === null) return;
+            setZoom(view.zoom);
+            setOffset(view.offset);
+        });
+    }
+    useEffect(
+        () => () => {
+            if (frame.current !== null) cancelAnimationFrame(frame.current);
+        },
+        [],
+    );
+
+    /** The view after zooming to `next` around `anchor` (viewport px), from the latest view. */
+    function zoomedView(next: number, anchor?: Point, from = queued.current ?? live.current) {
         const bounded = Math.min(AVATAR_MAX_ZOOM, Math.max(AVATAR_MIN_ZOOM, next));
-        setOffset((current) => zoomOffset(current, photo.size, scale, scaleFor(photo.size, VIEWPORT, bounded), VIEWPORT));
-        setZoom(bounded);
+        const fromScale = scaleFor(photo.size, VIEWPORT, from.zoom);
+        const toScale = scaleFor(photo.size, VIEWPORT, bounded);
+        return { zoom: bounded, offset: zoomOffset(from.offset, photo.size, fromScale, toScale, VIEWPORT, anchor) };
+    }
+
+    function applyZoom(next: number, anchor?: Point) {
+        schedule(zoomedView(next, anchor));
     }
 
     function pan(by: Point) {
         setOffset((current) => clampOffset({ x: current.x + by.x, y: current.y + by.y }, photo.size, scale, VIEWPORT));
     }
 
+    /** A point in the crop square's own pixels (it is laid out LTR, like the offset). */
+    function local(point: Point): Point {
+        const rect = area.current?.getBoundingClientRect();
+        return rect === undefined ? point : { x: point.x - rect.left, y: point.y - rect.top };
+    }
+
+    /** Wheel and trackpad pinch zoom around the cursor; a native non-passive listener so the dialog never scrolls. */
+    useEffect(() => {
+        const node = area.current;
+        if (node === null) return;
+        const onWheel = (event: WheelEvent) => {
+            event.preventDefault();
+            const view = queued.current ?? live.current;
+            const next = wheelZoom(view.zoom, event.deltaY * (event.ctrlKey ? 4 : 1), AVATAR_MIN_ZOOM, AVATAR_MAX_ZOOM);
+            const rect = node.getBoundingClientRect();
+            schedule(zoomedView(next, { x: event.clientX - rect.left, y: event.clientY - rect.top }, view));
+        };
+        node.addEventListener("wheel", onWheel, { passive: false });
+        return () => node.removeEventListener("wheel", onWheel);
+    });
+
+    /** Starts (or restarts, when a second finger lands) the gesture from the current view. */
+    function beginGesture() {
+        const points = [...pointers.current.values()];
+        const view = queued.current ?? live.current;
+        const [a, b] = points;
+        if (a === undefined) {
+            gesture.current = null;
+            return;
+        }
+        const start = b === undefined ? a : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const distance = b === undefined ? 0 : Math.hypot(a.x - b.x, a.y - b.y);
+        gesture.current = { start, origin: view.offset, distance, zoom: view.zoom };
+    }
+
     function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+        if (event.button !== 0 && event.pointerType === "mouse") return;
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, origin: offset };
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        setDragging(true);
+        beginGesture();
     }
 
     function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-        const active = drag.current;
-        if (active === null || active.pointer !== event.pointerId) return;
-        setOffset(
-            clampOffset(
-                { x: active.origin.x + event.clientX - active.start.x, y: active.origin.y + event.clientY - active.start.y },
+        if (!pointers.current.has(event.pointerId)) return;
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const active = gesture.current;
+        if (active === null) return;
+        const [a, b] = [...pointers.current.values()];
+        if (a === undefined) return;
+        if (b === undefined) {
+            const scaleNow = scaleFor(photo.size, VIEWPORT, active.zoom);
+            const offsetNow = clampOffset(
+                { x: active.origin.x + a.x - active.start.x, y: active.origin.y + a.y - active.start.y },
                 photo.size,
-                scale,
+                scaleNow,
                 VIEWPORT,
-            ),
+            );
+            schedule({ zoom: active.zoom, offset: offsetNow });
+            return;
+        }
+        /** Pinch: zoom by the finger spread around the midpoint, and follow the midpoint as it moves. */
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const ratio = active.distance > 0 ? Math.hypot(a.x - b.x, a.y - b.y) / active.distance : 1;
+        const zoomed = zoomedView(active.zoom * ratio, local(active.start), { zoom: active.zoom, offset: active.origin });
+        const moved = clampOffset(
+            { x: zoomed.offset.x + mid.x - active.start.x, y: zoomed.offset.y + mid.y - active.start.y },
+            photo.size,
+            scaleFor(photo.size, VIEWPORT, zoomed.zoom),
+            VIEWPORT,
         );
+        schedule({ zoom: zoomed.zoom, offset: moved });
+    }
+
+    function onPointerEnd(event: PointerEvent<HTMLDivElement>) {
+        pointers.current.delete(event.pointerId);
+        if (pointers.current.size === 0) setDragging(false);
+        beginGesture();
+    }
+
+    /** Double-click / double-tap: back to the whole photo, centred. */
+    function reset() {
+        const fitted = scaleFor(photo.size, VIEWPORT, AVATAR_MIN_ZOOM);
+        schedule({ zoom: AVATAR_MIN_ZOOM, offset: centredOffset(photo.size, fitted, VIEWPORT) });
     }
 
     function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -329,16 +435,16 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                     tabIndex={0}
                     aria-label={t("cropArea")}
                     data-testid="avatar-crop-area"
+                    ref={area}
+                    data-dragging={dragging || undefined}
                     onPointerDown={onPointerDown}
                     onPointerMove={onPointerMove}
-                    onPointerUp={() => {
-                        drag.current = null;
-                    }}
-                    onPointerCancel={() => {
-                        drag.current = null;
-                    }}
+                    onPointerUp={onPointerEnd}
+                    onPointerCancel={onPointerEnd}
+                    onLostPointerCapture={onPointerEnd}
+                    onDoubleClick={reset}
                     onKeyDown={onKeyDown}
-                    className="relative cursor-grab touch-none overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring active:cursor-grabbing"
+                    className="relative cursor-grab touch-none select-none overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring data-[dragging]:cursor-grabbing"
                     style={{ width: VIEWPORT, height: VIEWPORT }}
                 >
                     {/* oxlint-disable-next-line nextjs/no-img-element -- a local data URL being cropped on a canvas; next/image cannot load or optimise it */}
@@ -351,7 +457,8 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                         style={{
                             width: photo.size.width * scale,
                             height: photo.size.height * scale,
-                            transform: `translate(${offset.x}px, ${offset.y}px)`,
+                            transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+                            willChange: "transform",
                         }}
                     />
                     <div
