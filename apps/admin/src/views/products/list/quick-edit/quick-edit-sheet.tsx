@@ -13,6 +13,7 @@ import { SettingRow } from "#/components/record/setting-row";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, buttonVariants, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Kbd } from "#/components/ui/kbd";
 import { SheetContent, SheetDescription, SheetRoot, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
@@ -125,7 +126,6 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
     const liveStatus = useWatch({ control: form.control, name: "status" });
     const name = product.name[locale] || `#${product.id}`;
     const meta = [product.sku.length > 0 ? product.sku : null, typeT(product.type)].filter((part) => part !== null);
-    const saveKeys = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘S" : "Ctrl+S";
 
     return (
         <SheetRoot
@@ -210,7 +210,16 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
                                 {record.dirty ? (
                                     recordT("unsaved", { count: Math.max(1, record.dirtyCount) })
                                 ) : (
-                                    <span className="hidden md:inline">{t("shortcuts", { save: saveKeys })}</span>
+                                    <span className="hidden items-center gap-3 text-faint md:inline-flex">
+                                        <span className="inline-flex items-center gap-1.5">
+                                            {t("shortcutSave")}
+                                            <Kbd keys="Mod+S" size="sm" />
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            {t("shortcutClose")}
+                                            <Kbd keys="Esc" size="sm" />
+                                        </span>
+                                    </span>
                                 )}
                             </span>
                             <Button type="button" variant="ghost" onClick={discardAndClose} disabled={record.isSaving}>
