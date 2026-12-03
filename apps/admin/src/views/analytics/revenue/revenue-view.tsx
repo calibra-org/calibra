@@ -8,8 +8,7 @@ import { BadgePercent, HandCoins, Receipt, TrendingUp, Truck, Undo2, Wallet } fr
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
 
-import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { AnalyticsHeader } from "../components/analytics-header";
+import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -114,12 +113,10 @@ export function RevenueView() {
         moneyColumn("total", t("metrics.totalSales"), (r) => r.total_sales),
     ];
 
+    useReportFreshness(stats.data?.generated_at);
+
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("reports.revenue")} generatedAt={stats.data?.generated_at} />
-
-            <AnalyticsToolbarBar />
-
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={7} />
 
             <ReportSeriesChart
