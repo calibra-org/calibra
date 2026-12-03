@@ -12,6 +12,57 @@ export function titleCaseFromCode(code: string): string {
         .join(" ");
 }
 
+/**
+ * Named entities the source marketplaces' text fields carry (counted over the crawl cache), plus the
+ * markup-significant five. A name not listed is left as written rather than guessed at.
+ */
+const NAMED_ENTITIES: Record<string, string> = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    nbsp: " ",
+    zwnj: "‌",
+    zwj: "‍",
+    lrm: "‎",
+    rlm: "‏",
+    shy: "­",
+    laquo: "«",
+    raquo: "»",
+    lsquo: "‘",
+    rsquo: "’",
+    ldquo: "“",
+    rdquo: "”",
+    ndash: "–",
+    mdash: "—",
+    hellip: "…",
+    bull: "•",
+    middot: "·",
+    times: "×",
+    divide: "÷",
+    plusmn: "±",
+    deg: "°",
+    copy: "©",
+    reg: "®",
+    trade: "™",
+};
+
+/**
+ * Decodes HTML entities (named, decimal and hex) in ONE pass, so `&amp;laquo;` becomes the text
+ * `&laquo;` and is never decoded twice. Unknown names and invalid code points stay as written.
+ */
+export function decodeHtmlEntities(text: string): string {
+    return text.replace(/&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi, (whole, body: string) => {
+        if (body.startsWith("#")) {
+            const hex = body[1] === "x" || body[1] === "X";
+            const code = hex ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
+            return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+        }
+        return NAMED_ENTITIES[body] ?? NAMED_ENTITIES[body.toLowerCase()] ?? whole;
+    });
+}
+
 function escapeHtml(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
