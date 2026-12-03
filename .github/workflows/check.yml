@@ -74,11 +74,11 @@ jobs:
 
     test-api:
         runs-on: ubuntu-latest
-        timeout-minutes: 4
+        timeout-minutes: 6
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4, 5, 6]
+                shard: [1, 2, 3, 4, 5, 6, 7, 8]
         services:
             postgres:
                 image: postgres:17-alpine
@@ -120,11 +120,11 @@ jobs:
               id: slice
               working-directory: apps/api
               run: |
-                  paths=$(node scripts/shard-specs.mjs ${{ matrix.shard }} 6)
+                  paths=$(node scripts/shard-specs.mjs ${{ matrix.shard }} 8)
                   count=$(echo "$paths" | wc -w)
                   files=$(echo "$paths" | tr ' ' '\n' | sed 's/^/--files=/' | xargs)
                   echo "files=$files" >> "$GITHUB_OUTPUT"
-                  echo "shard ${{ matrix.shard }}/6 has $count specs"
+                  echo "shard ${{ matrix.shard }}/8 has $count specs"
             - name: Build the api's workspace dependencies
               # The api imports some workspace packages (e.g. @raayti/composer) from their built dist/.
               run: pnpm --filter "@raayti/api^..." run build
