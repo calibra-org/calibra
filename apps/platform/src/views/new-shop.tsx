@@ -21,7 +21,7 @@ import { ArrowStart, CheckCircle2, Store } from "#/icons";
 import { fieldErrors, serverMessage } from "#/lib/errors";
 import { formatMoneyExact, formatMoneyZero } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
-import { type ProvisionInput, usePlans, useProvisionTenant } from "#/lib/queries";
+import { type ProvisionInput, templateOptions, usePlans, useProvisionTenant, useStorefrontTemplates } from "#/lib/queries";
 import type { ProvisionedTenant } from "#/lib/types";
 
 const SHOP_SUFFIX = "raayti.com";
@@ -63,6 +63,7 @@ export function NewShopView() {
     const planPrice = (minor: number) => (minor > 0 ? formatMoneyExact(minor, locale) : tp("free"));
     const router = useRouter();
     const plans = usePlans();
+    const templates = useStorefrontTemplates();
     const provision = useProvisionTenant();
 
     const [form, setForm] = useState<FormState>({
@@ -71,7 +72,8 @@ export function NewShopView() {
         plan_key: "",
         currency_code: "IRR",
         primary_locale: "fa",
-        template_key: "default",
+        /** Empty until the operator picks one: the registry's `is_default` template is preselected. */
+        template_key: "",
         owner_email: "",
         owner_phone: "",
         send_invite: true,
@@ -93,6 +95,7 @@ export function NewShopView() {
     const listPrice = plan ? (form.billing_cycle === "yearly" ? plan.yearly_price : plan.monthly_price) : 0;
     const trialDays = form.trial_days ?? plan?.trial_days ?? 0;
     const setupFee = form.setup_fee ?? plan?.setup_fee ?? 0;
+    const templateKey = form.template_key || templates.data?.find((tpl) => tpl.is_default)?.key || templates.data?.[0]?.key || "";
 
     /** Once the operator types a slug it is theirs; until then it follows the name (Latin names only). */
     const [slugTouched, setSlugTouched] = useState(false);
@@ -126,7 +129,7 @@ export function NewShopView() {
                 plan_key: planKey,
                 currency_code: form.currency_code,
                 primary_locale: form.primary_locale,
-                template_key: form.template_key || undefined,
+                template_key: templateKey || undefined,
                 owner_email: form.owner_email || undefined,
                 owner_phone: form.owner_phone || undefined,
                 send_invite: form.owner_email ? form.send_invite : false,
@@ -276,12 +279,11 @@ export function NewShopView() {
                                 />
                             </Field>
                             <Field id="template" label={t("templateKey")} error={errors.template_key}>
-                                <Input
-                                    id="template"
-                                    dir="ltr"
-                                    value={form.template_key}
-                                    onChange={(e) => set("template_key", e.target.value)}
-                                    placeholder="default"
+                                <ConsoleSelect
+                                    ariaLabel={t("templateKey")}
+                                    value={templateKey}
+                                    onValueChange={(v) => set("template_key", v)}
+                                    options={templateOptions(templates.data)}
                                 />
                             </Field>
                         </div>

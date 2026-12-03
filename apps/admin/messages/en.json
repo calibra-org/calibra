@@ -119,7 +119,8 @@
             "reviewsPending": "{count} reviews awaiting moderation"
         },
         "analyticsMap": "Orders map",
-        "reportMap": "Orders map"
+        "reportMap": "Orders map",
+        "templates": "Shop template"
     },
     "Topbar": {
         "search": "Search…",
@@ -7556,7 +7557,8 @@
             "movedTitle": "What lives where",
             "loadFailed": "Couldn't load the design status",
             "movedShop": "Banners and branding (logo, colour, corners, fonts): on the shop itself, in the editor",
-            "movedAdmin": "Products, deals, collections and automatic fallbacks: here in the admin"
+            "movedAdmin": "Products, deals, collections and automatic fallbacks: here in the admin",
+            "chooseTemplate": "Choose a template"
         },
         "dashboard": {
             "title": "Shop look",
@@ -8004,5 +8006,35 @@
         "clearSearch": "Clear search",
         "showAll": "Show all",
         "searchChip": "“{q}”"
+    },
+    "Templates": {
+        "title": "Shop template",
+        "subtitle": "Change how your shop looks with a ready-made template. Products, orders and customers stay as they are.",
+        "active": "Active",
+        "activate": "Activate",
+        "preview": "Preview",
+        "viewShop": "View shop",
+        "customize": "Shop design",
+        "composable": "Designed in the editor",
+        "fixedLayout": "Fixed layout",
+        "screenshotAlt": "The shop's home page with the {name} template",
+        "previewHint": "A preview opens for you only; shoppers keep seeing the active template.",
+        "previewUnavailable": "Live preview is off on this deployment; each card shows a sample home page with that template.",
+        "loadFailed": "Couldn't load the templates.",
+        "retry": "Try again",
+        "emptyTitle": "No templates to choose from",
+        "emptyBody": "This Raayti deployment has no shop templates yet.",
+        "confirm": {
+            "title": "Activate the {name} template?",
+            "look": "Your shop's look changes to {name} for every visitor.",
+            "untouched": "Products, orders, customers and shop settings are untouched.",
+            "keepsDesign": "Your saved {from} design is kept; switch back and it is there.",
+            "targetComposable": "{name} has its own design; arrange it in Shop design after activating.",
+            "targetFixed": "{name} has a fixed layout and is not designed in the editor.",
+            "action": "Activate {name}",
+            "cancel": "Cancel"
+        },
+        "activated": "{name} is now your shop's template.",
+        "activateFailed": "Couldn't activate the template."
     }
 }

@@ -1,0 +1,10 @@
+title: AdminStorefrontTemplates
+description: The storefront templates the shop can pick from and the one it renders with.
+type: object
+required: [current, preview_allowed, templates]
+properties:
+    current: { type: string, description: The shop's current template key. }
+    preview_allowed: { type: boolean, description: Whether the storefront honours `?template=` previews on this deployment. }
+    templates:
+        type: array
+        items: { $ref: "./AdminStorefrontTemplate.yaml" }

@@ -1,0 +1,5 @@
+title: AdminStorefrontTemplateUpdate
+type: object
+required: [template_key]
+properties:
+    template_key: { type: string, description: A key from `GET /api/v1/admin/storefront/templates`. }

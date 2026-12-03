@@ -9,6 +9,7 @@ export type TenantListItem = S["PlatformTenantListItem"];
 export type TenantDetail = S["PlatformTenantDetail"];
 export type TenantDomain = S["PlatformTenantDomain"];
 export type Plan = S["PlatformPlan"];
+export type StorefrontTemplate = S["StorefrontTemplate"];
 export type TenantMetrics = S["PlatformTenantMetrics"];
 export type OwnerCredentials = S["PlatformOwnerCredentials"];
 export type ProvisionedOwner = S["PlatformProvisionedOwner"];

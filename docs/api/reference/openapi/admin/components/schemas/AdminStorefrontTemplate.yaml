@@ -1,0 +1,14 @@
+title: AdminStorefrontTemplate
+description: A template card in the admin's template picker.
+allOf:
+    - $ref: "../../../common/components/schemas/StorefrontTemplate.yaml"
+    - type: object
+      required: [is_current, preview_url]
+      properties:
+          is_current: { type: boolean, description: Whether the shop renders with this template now. }
+          preview_url:
+              type: [string, "null"]
+              description: >
+                  The shop's storefront with `?template=<key>` (a preview only the visitor sees); for
+                  the current template, `?template=` clears a preview left on. `null` when this
+                  deployment does not allow previews.

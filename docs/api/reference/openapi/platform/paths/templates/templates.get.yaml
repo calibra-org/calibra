@@ -1,0 +1,24 @@
+operationId: platformTemplatesIndex
+summary: List storefront templates
+description: >
+    The storefront templates this deployment serves, in display order, with their copy in the
+    request locale. The console's template select reads it; `is_default` marks the one new shops get.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Every template an operator can give a shop.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/StorefrontTemplate.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"

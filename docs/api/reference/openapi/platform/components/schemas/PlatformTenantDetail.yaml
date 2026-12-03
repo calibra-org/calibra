@@ -16,7 +16,7 @@ properties:
     db_tier: { type: string, enum: [shared, dedicated] }
     currency_code: { type: string }
     primary_locale: { type: string, examples: ["fa"] }
-    template_key: { type: string, examples: ["default"] }
+    template_key: { type: string, examples: ["bazaar"] }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
     plan:

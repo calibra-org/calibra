@@ -20,7 +20,7 @@ requestBody:
                     plan_key: { type: string, examples: ["starter"] }
                     currency_code: { type: string, examples: ["IRR"] }
                     primary_locale: { type: string, examples: ["fa"] }
-                    template_key: { type: string, examples: ["default"] }
+                    template_key: { type: string, examples: ["bazaar"], description: "A key from `GET /api/v1/platform/templates`; defaults to the `is_default` one (bazaar)." }
                     owner_email: { type: string, format: email }
                     owner_phone: { type: string, examples: ["+989121234567"] }
                     send_invite: { type: boolean, description: Email the owner a set-password invite (default true when owner_email is set). }

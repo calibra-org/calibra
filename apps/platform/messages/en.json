@@ -156,7 +156,7 @@
         "sectionOwner": "Owner",
         "ownerHint": "Email or phone is required. The owner logs in with it.",
         "ownerRequired": "Enter an owner email or phone.",
-        "templateKey": "Template key",
+        "templateKey": "Storefront template",
         "currencyIrr": "Rial (IRR)",
         "currencyIrt": "Toman (IRT)",
         "sendInvite": "Email the owner a set-password invite",
@@ -486,7 +486,7 @@
     "EditShop": {
         "title": "Edit shop",
         "name": "Shop name",
-        "templateKey": "Template key",
+        "templateKey": "Storefront template",
         "currency": "Currency",
         "currencyWarning": "Only affects new orders; existing orders keep their currency.",
         "plan": "Plan",

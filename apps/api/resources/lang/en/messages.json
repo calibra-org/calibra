@@ -433,5 +433,25 @@
             "design_draft": "Shop design (draft)",
             "design_published": "Shop design (live)"
         }
+    },
+    "templates": {
+        "bazaar": {
+            "name": "Bazaar",
+            "pitch": "A busy marketplace-style shop with a home page and pages you arrange yourself."
+        },
+        "default": {
+            "name": "Starter",
+            "pitch": "A simple, light shop with a fixed layout: everything shoppers need to buy, without the clutter."
+        },
+        "features": {
+            "composer": "Design the home page and pages in the visual editor",
+            "mega_menu": "Large category menu with subcategories",
+            "deals": "Amazing deals band with a countdown",
+            "content_pages": "Content pages such as About us and Shopping guide",
+            "mobile_first": "Designed for phones first",
+            "essentials": "Catalog, cart, checkout and accounts",
+            "simple_layout": "Fixed, uncluttered layout",
+            "lightweight": "Light, fast pages"
+        }
     }
 }

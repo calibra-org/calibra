@@ -25,6 +25,7 @@ export type NavLabelKey =
     | "onlineStore"
     | "design"
     | "pages"
+    | "templates"
     | "settings"
     | "analyticsOverview"
     | "analyticsRevenue"
@@ -127,6 +128,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         children: [
             { id: "design", href: "/design", labelKey: "design" },
             { id: "pages", href: "/pages", labelKey: "pages" },
+            { id: "templates", href: "/templates", labelKey: "templates" },
         ],
     },
 ];

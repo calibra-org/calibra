@@ -1,0 +1,21 @@
+title: StorefrontTemplate
+description: >
+    A storefront template a shop can render with (`tenants.template_key`), with its copy in the
+    request locale. The storefront app implements each key as its own route tree.
+type: object
+required: [key, name, pitch, features, composable, preview_image, is_default]
+properties:
+    key: { type: string, description: The template key stored on the shop. }
+    name: { type: string, description: Display name in the request locale. }
+    pitch: { type: string, description: One-line description in the request locale. }
+    features:
+        type: array
+        description: Short feature lines in the request locale, in display order.
+        items: { type: string }
+    composable:
+        type: boolean
+        description: Whether the template is customized in the storefront Composer (it keeps its own saved design per shop).
+    preview_image:
+        type: string
+        description: Path of the template's screenshot on the admin panel's own origin (`/template-previews/<key>.webp`).
+    is_default: { type: boolean, description: Whether new shops get this template. }

@@ -1,0 +1,24 @@
+operationId: adminStorefrontTemplates
+summary: Storefront templates
+description: >
+    The templates this deployment serves (localized name, pitch and features, whether each is
+    composable, its screenshot and preview link) and the shop's current template.
+tags: [Admin / Shop]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminStorefrontTemplates.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

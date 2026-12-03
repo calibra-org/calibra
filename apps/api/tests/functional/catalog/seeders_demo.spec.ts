@@ -47,6 +47,13 @@ test.group("Demo seeder (per-tenant catalog)", (group) => {
         }
     });
 
+    test("demo tenants render the bazaar template", async ({ assert }) => {
+        for (const { slug } of EXPECTED_PRODUCTS) {
+            const row = await db.from("tenants").where("slug", slug).select("template_key").firstOrFail();
+            assert.equal(row.template_key, "bazaar", `tenant ${slug} template`);
+        }
+    });
+
     test("every seeded product carries a fa translation", async ({ assert }) => {
         const orphans = (await db.rawQuery(`
             SELECT p.id

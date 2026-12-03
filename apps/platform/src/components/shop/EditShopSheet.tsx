@@ -13,7 +13,7 @@ import { Label } from "#/components/ui/label";
 import { Sheet } from "#/components/ui/sheet";
 import { TriangleAlert } from "#/icons";
 import { fieldErrors } from "#/lib/errors";
-import { usePlans, useUpdateTenant } from "#/lib/queries";
+import { templateOptions, usePlans, useStorefrontTemplates, useUpdateTenant } from "#/lib/queries";
 import type { TenantDetail } from "#/lib/types";
 
 interface EditShopSheetProps {
@@ -23,7 +23,7 @@ interface EditShopSheetProps {
 }
 
 /**
- * "Edit shop…" (C4/C6): name, template key, currency (new orders only), and the plan. A plan change
+ * "Edit shop…" (C4/C6): name, storefront template (a select over the API's registry), currency (new orders only), and the plan. A plan change
  * goes through a confirm because it also moves the shop's DB tier; the subscription editor (M3)
  * will take this over. The parent re-keys it per opening so the form seeds from fresh server state.
  */
@@ -31,6 +31,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
     const t = useTranslations("EditShop");
     const tc = useTranslations("Common");
     const plans = usePlans();
+    const templates = useStorefrontTemplates();
     const currencyOptions = useCurrencyOptions();
     const update = useUpdateTenant(shop.id);
     const [name, setName] = useState(shop.name);
@@ -42,7 +43,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
 
     const patch: Record<string, unknown> = {};
     if (name.trim() !== shop.name) patch.name = name.trim();
-    if (templateKey.trim() !== shop.template_key) patch.template_key = templateKey.trim();
+    if (templateKey !== shop.template_key) patch.template_key = templateKey;
     if (currency !== shop.currency_code) patch.currency_code = currency;
     if (planKey !== shop.plan.key) patch.plan_key = planKey;
     const dirty = Object.keys(patch).length > 0;
@@ -96,12 +97,12 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
                         {errors.name ? <span className="text-danger text-xs">{errors.name}</span> : null}
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="edit-template">{t("templateKey")}</Label>
-                        <Input
-                            id="edit-template"
-                            dir="ltr"
+                        <Label>{t("templateKey")}</Label>
+                        <ConsoleSelect
+                            ariaLabel={t("templateKey")}
                             value={templateKey}
-                            onChange={(e) => setTemplateKey(e.target.value)}
+                            onValueChange={setTemplateKey}
+                            options={templateOptions(templates.data, shop.template_key)}
                         />
                         {errors.template_key ? <span className="text-danger text-xs">{errors.template_key}</span> : null}
                     </div>
