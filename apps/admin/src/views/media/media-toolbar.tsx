@@ -4,10 +4,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
 import { Button, IconButton } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
+import { SearchField } from "#/components/ui/search-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { ArrowUpDown, CheckSquare, Filter, FolderTree, LayoutGrid, List, PanelLeft, Search, X } from "#/icons";
+import { ArrowUpDown, CheckSquare, Filter, FolderTree, LayoutGrid, List, PanelLeft, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
@@ -95,31 +95,14 @@ export function MediaToolbar({
                 <PanelLeft className="rtl:-scale-x-100" aria-hidden="true" />
             </IconButton>
 
-            <div className="relative w-full sm:w-52">
-                <Search
-                    className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={tToolbar("searchPlaceholder")}
-                    aria-label={tToolbar("searchPlaceholder")}
-                    className="h-7 ps-8 pe-8"
-                />
-                {search.length > 0 && (
-                    <IconButton
-                        type="button"
-                        size="xs"
-                        tooltip={false}
-                        aria-label={tToolbar("clearSearch")}
-                        onClick={() => onSearchChange("")}
-                        className="absolute end-0.5 top-1/2 -translate-y-1/2"
-                    >
-                        <X aria-hidden="true" />
-                    </IconButton>
-                )}
-            </div>
+            {/** The shared search box; the view debounces the query itself, so this commits every keystroke. */}
+            <SearchField
+                value={search}
+                onValueChange={onSearchChange}
+                placeholder={tToolbar("searchPlaceholder")}
+                clearLabel={tToolbar("clearSearch")}
+                debounceMs={0}
+            />
 
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                 <MediaScopeSelect
