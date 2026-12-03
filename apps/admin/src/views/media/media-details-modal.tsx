@@ -4,13 +4,13 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { MediaViewer } from "#/components/media-viewer/media-viewer";
 import { CopyField } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field } from "#/components/record/field";
 import { isSaveShortcut } from "#/components/record/record-form";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
 import { SheetClose, SheetContent, SheetFooter, SheetRoot, SheetTitle } from "#/components/ui/sheet";
@@ -68,7 +68,7 @@ interface MediaDetailsModalProps {
 
 /** Keys that never step items: typing, and composite widgets that own the arrows. */
 const KEY_IGNORE =
-    'input, textarea, select, [contenteditable="true"], [role="listbox"], [role="menu"], [role="dialog"] [role="dialog"]';
+    'input, textarea, select, [contenteditable="true"], [role="listbox"], [role="menu"], [role="dialog"] [role="dialog"], [data-media-viewer]';
 
 /**
  * One media item as a record sheet over the library (45rem, `docs/detail-pages.md` §4.A «Media
@@ -77,7 +77,7 @@ const KEY_IGNORE =
  * - **Preview.** A fixed-height stage (so stepping never makes the sheet jump) on the inset
  *   surface with a faint checkerboard for transparent files; the whole image at its own aspect
  *   ratio (`object-contain`, never cropped, never upscaled). Click (or «بزرگ‌نمایی») opens the
- *   original in a lightbox.
+ *   original in the shared `MediaViewer` (wheel / pinch / double-click zoom and pan).
  * - **Facts** in one strip: dimensions, size, format (and the uploaded extension when the file was
  *   converted to WebP), who uploaded it and when. Open, download and copy the address are small
  *   actions under the preview.
@@ -369,21 +369,23 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose }: Body
                 </Button>
             </SheetFooter>
             {category === "image" ? (
-                <Dialog open={zoom} onOpenChange={setZoom}>
-                    <DialogContent size="xl" className="max-w-[min(90vw,80rem)] p-2" closeLabel={t("closeAria")}>
-                        <DialogTitle className="sr-only">{row.title || row.filename}</DialogTitle>
-                        <div className="flex max-h-[85vh] items-center justify-center overflow-auto rounded-md bg-inset">
-                            {/* oxlint-disable-next-line nextjs/no-img-element -- the original object-storage file; next/image has no loader for the media bucket */}
-                            <img
-                                src={row.url}
-                                alt={row.alt ?? ""}
-                                width={row.width ?? undefined}
-                                height={row.height ?? undefined}
-                                className="h-auto max-h-[83vh] w-auto max-w-full object-contain"
-                            />
-                        </div>
-                    </DialogContent>
-                </Dialog>
+                <MediaViewer
+                    open={zoom}
+                    items={[
+                        {
+                            id: row.id,
+                            src: row.url,
+                            preview: mediaVariantUrl(row, "large"),
+                            alt: row.alt,
+                            label: row.title || row.filename,
+                            width: row.width,
+                            height: row.height,
+                        },
+                    ]}
+                    activeId={row.id}
+                    onActiveChange={() => undefined}
+                    onClose={() => setZoom(false)}
+                />
             ) : null}
         </>
     );

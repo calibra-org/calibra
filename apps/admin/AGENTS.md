@@ -175,6 +175,8 @@ The merchant's content pages (spec [`apps/web/docs/pages.md`](../web/docs/pages.
 - **Counts come from `GET media/overview`**, never from the loaded page of the grid.
 - **Dates** go through the TableView `filter[]=created_at:…` grammar from the Jalali date menu (presets, recent months, years, a custom range through the shared `DatePickerDialog`).
 - **Where used.** `GET media/:id/references` feeds the sheet's «کاربردها», the delete warnings and the tile's «استفاده‌نشده» badge (`usage_count` on list rows).
+- **One image viewer.** Every lightbox is `MediaViewer` (`#/components/media-viewer`): zoom by wheel / pinch / double-click / ± keys, pan when zoomed, RTL-aware steps, filmstrip, an optional details column. Its maths is `zoom-model.ts` (unit-tested). The library sheet's «بزرگ‌نمایی» and the product gallery both open it; never build a second one.
+- **Product gallery** (`views/products/detail/cards/images-card.tsx`): cover 2 × 2 + an even grid through `SortableList layout="grid"` (tiles hold still, the hovered tile shows an insertion bar), uploads through `useUploadMedia` with in-place progress tiles, metadata from `useMediaByIds` (`filter[]=id:in:…`). Order rules and soft checks live in `images-model.ts`.
 
 ## Deployment
 
