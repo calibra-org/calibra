@@ -4,6 +4,9 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState } from "#/components/empty-state";
 
+/** Takes the list frame's free height so the message centres in it. */
+const FILL_CLASS = "flex-1";
+
 export interface MediaEmptyActions {
     /** Opens the upload dialog: the first-use action. */
     onUpload?: () => void;
@@ -25,7 +28,11 @@ export function mediaEmptyKind(isFiltering: boolean, scope: "folder" | "unused" 
     return "empty";
 }
 
-/** The library's empty state, shared by the grid and the list views (the shared `EmptyState`). */
+/**
+ * The library's empty state, shared by the grid and the list views (the shared `EmptyState`). It
+ * grows (`flex-1`) to fill the list frame, a flex column, so it centres in the room under the
+ * toolbar instead of sitting at the top of it.
+ */
 export function MediaEmpty({ kind, onUpload, onClearFilters }: MediaEmptyActions & { kind: MediaEmptyKind }) {
     const t = useTranslations("Media.emptyList");
     const tShared = useTranslations("EmptyState");
@@ -33,6 +40,7 @@ export function MediaEmpty({ kind, onUpload, onClearFilters }: MediaEmptyActions
         return (
             <EmptyState
                 size="page"
+                className={FILL_CLASS}
                 intent="no-results"
                 illustration="search"
                 title={t("noResults.title")}
@@ -45,6 +53,7 @@ export function MediaEmpty({ kind, onUpload, onClearFilters }: MediaEmptyActions
         return (
             <EmptyState
                 size="page"
+                className={FILL_CLASS}
                 illustration="files"
                 title={t("folder.title")}
                 description={t("folder.description")}
@@ -56,6 +65,7 @@ export function MediaEmpty({ kind, onUpload, onClearFilters }: MediaEmptyActions
         return (
             <EmptyState
                 size="page"
+                className={FILL_CLASS}
                 intent="all-clear"
                 illustration="media"
                 title={t("unused.title")}
@@ -66,6 +76,7 @@ export function MediaEmpty({ kind, onUpload, onClearFilters }: MediaEmptyActions
     return (
         <EmptyState
             size="page"
+            className={FILL_CLASS}
             illustration="media"
             title={t("empty.title")}
             description={t("empty.description")}

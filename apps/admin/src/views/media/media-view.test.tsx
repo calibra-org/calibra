@@ -123,3 +123,41 @@ describe("MediaView load more", () => {
         client.clear();
     });
 });
+
+describe("MediaView fill layout", () => {
+    /**
+     * Fill mode needs the frame to be a flex column (so the empty state can grow into the card's
+     * rest and centre) and a containing block (so the list's absolutely positioned `sr-only` cells
+     * stay inside its scroll instead of stretching `<main>`). jsdom has no layout, so the classes
+     * that produce both are the contract.
+     */
+    it("centres the empty state in a frame that contains its own overflow", async () => {
+        apiGet.mockImplementation(async (path: string, options: { query?: { page: number; limit: number } }) => {
+            if (path === "media/months") return { data: [] };
+            if (path === "media" && options.query) {
+                return { data: [], meta: { page: 1, limit: options.query.limit, total: 0, lastPage: 1 } };
+            }
+            throw new Error(`unexpected GET ${path}`);
+        });
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        await act(async () => {
+            root.render(
+                <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+                    <QueryClientProvider client={client}>
+                        <MediaView />
+                    </QueryClientProvider>
+                </NextIntlClientProvider>,
+            );
+        });
+        await flush();
+
+        const frame = container.querySelector<HTMLElement>('[data-slot="stable-height"]');
+        expect(frame?.classList).toContain("relative");
+        expect(frame?.classList).toContain("flex");
+        expect(frame?.classList).toContain("flex-col");
+        const empty = frame?.querySelector<HTMLElement>(':scope > [data-slot="empty-state"]');
+        expect(empty?.textContent).toContain(messages.Media.emptyList.empty.title);
+        expect(empty?.classList).toContain("flex-1");
+        client.clear();
+    });
+});
