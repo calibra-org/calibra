@@ -1,0 +1,72 @@
+title: AdminPickerProduct
+description: >
+    A row of the admin product picker (`GET /admin/products/picker`): what a merchant needs to tell
+    products apart while choosing one (name, the other language's name, codes, thumbnail, live
+    price, stock, versions, brand, category) and, for a search, why it matched. Prices are Rial
+    minor units.
+type: object
+properties:
+    id: { type: integer }
+    type: { type: string, enum: [simple, variable, grouped, external] }
+    status: { type: string, description: "`publish`, `draft`, `pending` or `private`." }
+    deleted: { type: boolean, description: "Trashed (only ever true for rows asked for by `ids`)." }
+    name: { type: string, description: "In the request's locale, else Persian, else English, else the SKU." }
+    name_secondary:
+        type: [string, "null"]
+        description: The other language's name when it differs from `name`.
+    sku: { type: [string, "null"] }
+    gtin: { type: [string, "null"] }
+    thumbnail_url: { type: [string, "null"] }
+    regular_price: { type: [integer, "null"] }
+    sale_price: { type: [integer, "null"] }
+    price:
+        type: [integer, "null"]
+        description: >
+            What a shopper pays now (live deal, else live sale, else regular). For a variable
+            product the cheapest version's live price.
+    price_max:
+        type: [integer, "null"]
+        description: The dearest version's live price when the versions differ; `null` otherwise.
+    stock_status: { type: string, enum: [in_stock, out_of_stock, on_backorder] }
+    stock_quantity:
+        type: [integer, "null"]
+        description: Sum of the tracked stock rows; `null` when stock is not tracked.
+    variation_count: { type: integer }
+    brand: { type: [string, "null"] }
+    category: { type: [string, "null"] }
+    match:
+        type: [string, "null"]
+        enum: [code, variation, name, other, null]
+        description: >
+            Why a search returned the row: its own SKU / GTIN, a version's SKU / GTIN, its name, or
+            something else (brand, category, a close spelling). `null` for suggestions and `ids`.
+    matched_variation:
+        description: The version whose SKU / GTIN the query matched.
+        oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                  id: { type: integer }
+                  sku: { type: [string, "null"] }
+              required: [id, sku]
+required:
+    - id
+    - type
+    - status
+    - deleted
+    - name
+    - name_secondary
+    - sku
+    - gtin
+    - thumbnail_url
+    - regular_price
+    - sale_price
+    - price
+    - price_max
+    - stock_status
+    - stock_quantity
+    - variation_count
+    - brand
+    - category
+    - match
+    - matched_variation
