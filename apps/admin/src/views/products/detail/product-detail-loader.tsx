@@ -2,8 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
-import { Button } from "#/components/ui/button";
-import { Skeleton } from "#/components/ui/skeleton";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { useProductVariations } from "#/lib/products/queries";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
+import { useProductInventory } from "#/lib/queries/product-stock";
 import { useProductDetail, useShippingClassOptions, useTaxClassOptions } from "#/lib/queries/products";
 
 import { ProductDetail } from "./product-detail";
@@ -14,115 +18,90 @@ interface ProductDetailLoaderProps {
     isNew?: boolean;
 }
 
+/** The route skeleton's geometry, shared with `loading.tsx` so nothing jumps when the record lands. */
+export const PRODUCT_SKELETON = { archetype: "split", stats: true, mainCards: 4, asideCards: 3 } as const;
+
 /**
- * Client data boundary for the product editor. Owns the React Query subscriptions that used to be
- * server-fetched (`getProductDetail`, `listTaxClassOptions`, `listShippingClassOptions`) and renders
- * a skeleton while they resolve and a retry-able error state on failure. Once the data is in hand it
- * mounts the existing {@link ProductDetail} editor unchanged — only the data source moved from
- * server props to client hooks.
+ * Client data boundary for the product record page. It waits for the product, its versions and its
+ * stock rows (all three are form state, `docs/detail-pages.md` §2.4) plus the tax and shipping
+ * classes, showing the route skeleton meanwhile, a not-found page for a missing product and a
+ * retryable error otherwise. A failed background refetch keeps the page mounted.
  */
 export function ProductDetailLoader({ productId, isNew = false }: ProductDetailLoaderProps) {
-    const tCommon = useTranslations("Common");
+    const t = useTranslations("Products.record");
+    const id = isNew ? null : (productId ?? 0);
+    const validId = id !== null && Number.isInteger(id) && id > 0;
     const taxClasses = useTaxClassOptions();
     const shippingClasses = useShippingClassOptions();
-    const detailId = isNew ? 0 : (productId ?? 0);
-    const detail = useProductDetail(detailId);
+    const detail = useProductDetail(validId ? id : 0);
+    const variations = useProductVariations(validId ? id : null);
+    const inventory = useProductInventory(validId ? id : null);
 
-    /**
-     * `isPending` (not `isLoading`) so a cache still restoring from persistence reads as loading, not
-     * as an error. Failure is "no data after loading", so a failed background refetch keeps the
-     * editor mounted instead of swapping it for the error state.
-     */
-    const optionsLoading = taxClasses.isPending || shippingClasses.isPending;
-    const optionsError = taxClasses.data === undefined || shippingClasses.data === undefined;
+    const optionsPending = taxClasses.isPending || shippingClasses.isPending;
+    const retry = () => {
+        void taxClasses.refetch();
+        void shippingClasses.refetch();
+        if (validId) {
+            void detail.refetch();
+            void variations.refetch();
+            void inventory.refetch();
+        }
+    };
 
     if (isNew) {
-        if (optionsLoading) return <ProductDetailSkeleton />;
-        if (optionsError) {
-            return (
-                <ErrorState
-                    label={tCommon("errorLoading")}
-                    retry={tCommon("retry")}
-                    onRetry={() => {
-                        void taxClasses.refetch();
-                        void shippingClasses.refetch();
-                    }}
-                />
-            );
-        }
-        return <ProductDetail isNew taxClassOptions={taxClasses.data ?? []} shippingClassOptions={shippingClasses.data ?? []} />;
-    }
-
-    /** A non-positive id leaves the detail query disabled (pending forever), so it falls through to the error state. */
-    if ((detail.isPending && detailId > 0) || optionsLoading) return <ProductDetailSkeleton />;
-    if (optionsError || detail.data === undefined) {
+        if (optionsPending) return <RecordPageSkeleton archetype="split" mainCards={4} asideCards={3} />;
+        if (taxClasses.data === undefined || shippingClasses.data === undefined) return <LoadFailure onRetry={retry} />;
         return (
-            <ErrorState
-                label={tCommon("errorLoading")}
-                retry={tCommon("retry")}
-                onRetry={() => {
-                    void detail.refetch();
-                    void taxClasses.refetch();
-                    void shippingClasses.refetch();
-                }}
+            <ProductDetail
+                product={null}
+                variations={[]}
+                inventory={[]}
+                taxClassOptions={taxClasses.data}
+                shippingClassOptions={shippingClasses.data}
             />
         );
     }
 
+    if (validId && (detail.isPending || variations.isPending || inventory.isPending || optionsPending)) {
+        return <RecordPageSkeleton {...PRODUCT_SKELETON} />;
+    }
+    if (!validId || proxyErrorStatus(detail.error) === 404) {
+        return (
+            <RecordPage
+                archetype="single"
+                header={{ title: t("resource"), back: { href: "/products", label: t("backToList") }, sticky: false }}
+                main={<RecordNotFound resource={t("resource")} backHref="/products" backLabel={t("backToList")} />}
+            />
+        );
+    }
+    if (
+        detail.data === undefined ||
+        variations.data === undefined ||
+        inventory.data === undefined ||
+        taxClasses.data === undefined ||
+        shippingClasses.data === undefined
+    ) {
+        return <LoadFailure onRetry={retry} isRetrying={detail.isRefetching} />;
+    }
     return (
         <ProductDetail
-            initialProduct={detail.data}
-            taxClassOptions={taxClasses.data ?? []}
-            shippingClassOptions={shippingClasses.data ?? []}
+            product={detail.data}
+            variations={variations.data}
+            inventory={inventory.data}
+            taxClassOptions={taxClasses.data}
+            shippingClassOptions={shippingClasses.data}
         />
     );
 }
 
-/** Retry-able error panel shared by the create and edit branches. */
-function ErrorState({ label, retry, onRetry }: { label: string; retry: string; onRetry: () => void }) {
+/** The header keeps the reader's bearings (back + title) above the retryable error. */
+function LoadFailure({ onRetry, isRetrying }: { onRetry: () => void; isRetrying?: boolean }) {
+    const t = useTranslations("Products.record");
     return (
-        <section className="flex flex-col gap-3 p-6 text-center">
-            <p className="text-muted-foreground text-ui">{label}</p>
-            <Button variant="outline" size="sm" onClick={onRetry} className="self-center">
-                {retry}
-            </Button>
-        </section>
-    );
-}
-
-/**
- * First-paint skeleton mirroring the {@link ProductDetail} two-column shell: a header row, a wide
- * main column of section cards, and a 320px sidebar of stacked cards.
- */
-function ProductDetailSkeleton() {
-    return (
-        <div className="flex flex-col gap-6 p-6">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-7 w-64" />
-                    <Skeleton className="h-4 w-40" />
-                </div>
-                <Skeleton className="h-9 w-28" />
-            </div>
-            <div className="grid grid-cols-12 gap-6">
-                <div className="col-span-12 flex flex-col gap-4 lg:col-span-8">
-                    {[0, 1, 2].map((row) => (
-                        <div key={row} className="flex flex-col gap-3 rounded-lg border border-border p-4">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-9 w-full" />
-                            <Skeleton className="h-9 w-2/3" />
-                        </div>
-                    ))}
-                </div>
-                <div className="col-span-12 flex flex-col gap-4 lg:col-span-4">
-                    {[0, 1, 2].map((row) => (
-                        <div key={row} className="flex flex-col gap-3 rounded-lg border border-border p-4">
-                            <Skeleton className="h-5 w-28" />
-                            <Skeleton className="h-9 w-full" />
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </div>
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/products", label: t("backToList") }, sticky: false }}
+            main={<RecordLoadError onRetry={onRetry} isRetrying={isRetrying} />}
+        />
     );
 }

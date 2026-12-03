@@ -1896,6 +1896,462 @@
                     "cancelled": "Cancelled"
                 }
             }
+        },
+        "record": {
+            "resource": "product",
+            "titleNew": "New product",
+            "untitled": "Untitled product",
+            "backToList": "Back to products",
+            "save": "Save",
+            "publish": "Publish",
+            "saveDraft": "Save as draft",
+            "viewOnStore": "View on store",
+            "viewOnStoreDisabled": "Available once published",
+            "trashedBanner": "This product is in the trash and hidden from the store.",
+            "restore": "Restore",
+            "attention": {
+                "out": "Out of stock",
+                "low": "Low stock"
+            },
+            "meta": {
+                "type": {
+                    "simple": "Simple",
+                    "variable": "Variable",
+                    "grouped": "Grouped",
+                    "external": "External"
+                },
+                "versions": "Variable ({count, number} versions)",
+                "created": "Created {date}",
+                "edited": "Edited {when}"
+            },
+            "menu": {
+                "duplicate": "Duplicate",
+                "copyLink": "Copy link",
+                "copyId": "Copy ID",
+                "trash": "Move to trash",
+                "deleteForever": "Delete permanently",
+                "shortcuts": "Keyboard shortcuts"
+            },
+            "toasts": {
+                "saved": "Saved",
+                "created": "Product created",
+                "duplicated": "Copy created",
+                "duplicateFailed": "Couldn't duplicate",
+                "restored": "Product restored",
+                "restoreFailed": "Couldn't restore",
+                "idCopied": "ID copied",
+                "linkCopied": "Link copied",
+                "saveFailed": "Couldn't save",
+                "network": "Couldn't reach the server.",
+                "failedAt": {
+                    "product": "The product wasn't saved.",
+                    "versions": "The product was saved, but its versions weren't.",
+                    "inventory": "The product was saved, but its stock wasn't."
+                }
+            },
+            "errors": {
+                "name_required": "Enter the product name",
+                "slug_required": "Enter the product address",
+                "slug_taken": "Another product already uses this address",
+                "sale_price_must_be_below_regular": "The sale price must be below the price",
+                "price_required_to_publish": "Enter a price to publish",
+                "version_price_required": "An active version needs a price",
+                "invalid": "This value isn't valid",
+                "slugChecking": "Checking the address…"
+            },
+            "stats": {
+                "price": "Current price",
+                "priceRange": "{min} to {max}",
+                "priceFrom": "From {price}",
+                "priceTo": "Up to {price} · active versions",
+                "noPrice": "No price",
+                "saleUntil": "On sale until {date}",
+                "saleLive": "On sale",
+                "saleScheduled": "Sale from {date}",
+                "saleEnded": "Sale ended",
+                "noSale": "No sale",
+                "versionPrices": "Active versions' prices",
+                "stock": "Stock",
+                "units": "{count, number} units",
+                "untracked": "Not tracked",
+                "untrackedContext": "Set by hand",
+                "simpleContext": "Alert from {threshold, number}",
+                "versionsContext": "{count, number} versions",
+                "versionsContextLow": "{count, number} versions · {low, number} low",
+                "versionsContextOut": "{count, number} versions · {out, number} out",
+                "rating": "Rating",
+                "noRating": "No rating",
+                "reviews": "{count, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
+                "sales": "Sales, 30 days",
+                "salesUnits": "{count, number} units",
+                "salesContext": "{revenue} · {orders, number} orders",
+                "salesUnavailable": "Unavailable"
+            },
+            "basics": {
+                "title": "Basics",
+                "name": "Product name",
+                "shortDescription": "Short description",
+                "shortDescriptionHint": "Shown beside the product image and in search results.",
+                "description": "Description",
+                "more": "More details",
+                "moreSummaryEmpty": "Key features and warranty",
+                "moreSummary": "{features, plural, =0 {No key features} one {# key feature} other {# key features}} · {warranty}",
+                "noWarranty": "No warranty",
+                "keyFeatures": "Key features",
+                "keyFeaturesHint": "One feature per line.",
+                "warranty": "Warranty"
+            },
+            "images": {
+                "title": "Images",
+                "description": "The first image is the product's cover. Drag images to reorder them.",
+                "cover": "Cover",
+                "add": "Add images",
+                "empty": "No images yet",
+                "emptyHint": "Pick from the media library or upload new files.",
+                "remove": "Remove image",
+                "makeCover": "Make cover",
+                "imageAlt": "Product image {index, number}",
+                "dragHandle": "Move image {index, number}"
+            },
+            "pricing": {
+                "title": "Price and stock",
+                "priceTitle": "Price",
+                "regularPrice": "Price",
+                "salePrice": "Sale price",
+                "schedule": "Schedule",
+                "scheduleTitle": "Sale schedule",
+                "scheduleStart": "Start",
+                "scheduleEnd": "End",
+                "scheduleEndHint": "Valid until the end of that day.",
+                "scheduleClear": "No time limit",
+                "scheduleDone": "Done",
+                "presets": {
+                    "today": "Today only",
+                    "week": "7 days",
+                    "twoWeeks": "14 days",
+                    "month": "30 days"
+                },
+                "sentence": {
+                    "always": "No time limit",
+                    "between": "From {from} to {to}",
+                    "from": "From {from}",
+                    "until": "Until {to}",
+                    "ended": "Ended {to}"
+                },
+                "removeSale": "Remove sale",
+                "identifiers": "Identifiers",
+                "sku": "SKU",
+                "skuTip": "Your own stock-keeping code for this item. Printed on invoices and packing slips.",
+                "gtin": "GTIN/EAN",
+                "gtinTip": "The item's global barcode (8 to 14 digits) printed on its packaging.",
+                "soldIndividually": "Limit to one per order",
+                "soldIndividuallyHint": "Customers can't buy more than one of this item."
+            },
+            "stock": {
+                "manage": "Track stock",
+                "manageHint": "Each order lowers the quantity; at zero the item goes out of stock.",
+                "quantity": "Quantity",
+                "lowThreshold": "Low-stock alert at",
+                "lowThresholdPlaceholder": "Shop default ({count, number})",
+                "backorders": "Backorders",
+                "backordersTip": "Once stock runs out, can customers still order?",
+                "backorderOptions": {
+                    "no": "No",
+                    "notify": "Yes, and tell the customer",
+                    "yes": "Yes"
+                },
+                "status": "Stock status",
+                "statusOptions": {
+                    "instock": "In stock",
+                    "outofstock": "Out of stock",
+                    "onbackorder": "On backorder"
+                },
+                "derived": "Status: {status}"
+            },
+            "versions": {
+                "title": "Versions",
+                "description": "Each combination of the customer's choices is a version with its own price and stock.",
+                "editChoices": "Edit choices",
+                "noChoices": "No customer choices yet",
+                "noChoicesHint": "Add a colour or a storage size to build versions.",
+                "addChoices": "Add a choice",
+                "empty": "No versions yet",
+                "columns": {
+                    "version": "Version",
+                    "price": "Price",
+                    "salePrice": "Sale price",
+                    "stock": "Stock",
+                    "status": "Status"
+                },
+                "new": "New",
+                "untitled": "Untitled version",
+                "loadingName": "…",
+                "any": "Any",
+                "statusOptions": {
+                    "active": "Active",
+                    "inactive": "Inactive",
+                    "draft": "Draft",
+                    "archived": "Archived"
+                },
+                "stockPill": {
+                    "low": "Low",
+                    "out": "Out"
+                },
+                "untracked": "Not tracked",
+                "selectAll": "Select all versions",
+                "selectRow": "Select {name}",
+                "open": "Edit {name}",
+                "priceFor": "Price of {name}",
+                "salePriceFor": "Sale price of {name}",
+                "stockFor": "Stock of {name}",
+                "selected": "{count, number} selected",
+                "bulk": {
+                    "setPrice": "Set price…",
+                    "setStock": "Set stock…",
+                    "activate": "Activate",
+                    "deactivate": "Deactivate",
+                    "remove": "Remove",
+                    "clear": "Clear selection"
+                },
+                "filter": {
+                    "label": "Show",
+                    "all": "All",
+                    "active": "Active",
+                    "attention": "Needs attention",
+                    "archived": "Archived"
+                },
+                "filterEmpty": "No versions match this filter",
+                "archivedCount": "{count, plural, =0 {} one {# archived version} other {# archived versions}}",
+                "removeConfirm": {
+                    "title": "{count, plural, one {Remove this version?} other {Remove # versions?}}",
+                    "body": "They're removed when you save. Past orders of these versions stay intact.",
+                    "confirm": "Remove",
+                    "cancel": "Cancel"
+                },
+                "priceDialog": {
+                    "title": "Set the price of {count, number} versions",
+                    "mode": "Mode",
+                    "set": "Fixed price",
+                    "percent": "Percent change",
+                    "amount": "New price",
+                    "percentValue": "Change (%)",
+                    "percentHint": "Use a negative number to lower prices, e.g. -10.",
+                    "target": "Apply to",
+                    "targetRegular": "Price",
+                    "targetSale": "Sale price",
+                    "apply": "Apply",
+                    "cancel": "Cancel"
+                },
+                "stockDialog": {
+                    "title": "Set the stock of {count, number} versions",
+                    "quantity": "Quantity",
+                    "hint": "Stock tracking turns on for these versions.",
+                    "apply": "Apply",
+                    "cancel": "Cancel"
+                },
+                "pendingNote": "{count, plural, one {# new version is created when you save.} other {# new versions are created when you save.}}"
+            },
+            "versionSheet": {
+                "title": "Version",
+                "image": "Image",
+                "noImage": "No image",
+                "imageHint": "Pick one of this product's images.",
+                "price": "Price",
+                "stock": "Stock",
+                "identifiers": "Identifier",
+                "shipping": "Weight and size",
+                "status": "Status",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "remove": "Remove version"
+            },
+            "choices": {
+                "sheetTitle": "Customer choices",
+                "sheetDescription": "The values customers pick between. Drag to reorder.",
+                "addAttribute": "Add an attribute",
+                "addAttributePlaceholder": "Pick an attribute…",
+                "removeAttribute": "Remove {name}",
+                "search": "Search {name}",
+                "selected": "{count, number} selected",
+                "noSelection": "No values picked yet",
+                "noMatches": "No values found",
+                "createTerm": "Create “{name}”",
+                "createFailed": "Couldn't create the value",
+                "dragValue": "Move {name}",
+                "removeValue": "Remove {name}",
+                "combinations": "{count, plural, =0 {No versions} one {# version} other {# versions}}",
+                "willAdd": "{count, plural, =0 {} one {# new version is added} other {# new versions are added}}",
+                "willArchive": "{count, plural, =0 {} one {# version no longer matches and is archived} other {# versions no longer match and are archived}}",
+                "tooMany": "No more than {max, number} versions can be built. Pick fewer values.",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "summaryMore": "+{count, number}"
+            },
+            "specs": {
+                "title": "Specifications",
+                "edit": "Edit",
+                "done": "Done editing",
+                "empty": "No specifications yet",
+                "add": "Add",
+                "group": "{name}"
+            },
+            "seo": {
+                "title": "SEO and address",
+                "description": "Search result preview",
+                "address": "Address",
+                "editAddress": "Edit address",
+                "slug": "Address (slug)",
+                "slugTip": "The last part of the product page's address on the store. Persian and Latin letters are allowed.",
+                "slugHint": "Once published, changing the address breaks links to the old one.",
+                "slugAvailable": "This address is free",
+                "noDescription": "Write a short description or a description to show here.",
+                "overridesDeferred": "The SEO title and description come from the name and the short description."
+            },
+            "downloads": {
+                "title": "Downloadable files",
+                "description": "Customers download these files after paying.",
+                "empty": "No files yet",
+                "add": "Add file",
+                "name": "File name",
+                "file": "File",
+                "limit": "Download limit",
+                "expiry": "Valid for (days)",
+                "unlimited": "Unlimited",
+                "remove": "Remove {name}",
+                "pick": "Pick a file"
+            },
+            "grouped": {
+                "title": "Products in this group",
+                "description": "These products are sold together on one page.",
+                "placeholder": "Add a product…"
+            },
+            "external": {
+                "title": "Buy link",
+                "description": "The buy button takes customers to this address.",
+                "url": "Buy URL",
+                "buttonText": "Button text",
+                "buttonTextPlaceholder": "Buy"
+            },
+            "shipping": {
+                "title": "Shipping",
+                "digital": "Digital product (no shipping)",
+                "digitalHint": "A file or service with nothing to ship; no shipping cost is charged.",
+                "weight": "Weight",
+                "grams": "g",
+                "mm": "mm",
+                "dimensions": "Package size",
+                "length": "Length",
+                "width": "Width",
+                "height": "Height",
+                "shippingClass": "Shipping class",
+                "none": "No class"
+            },
+            "related": {
+                "title": "Related products",
+                "upsells": "Upsells",
+                "upsellsHint": "Suggested instead of this product on its page.",
+                "crossSells": "Cross-sells",
+                "crossSellsHint": "Suggested beside this product in the cart.",
+                "placeholder": "Add a product…"
+            },
+            "statusCard": {
+                "title": "Status",
+                "status": "Publishing",
+                "visibility": "Shown in",
+                "visibilityOptions": {
+                    "visible": "Store and search",
+                    "catalog": "Store only",
+                    "search": "Search only",
+                    "hidden": "Hidden"
+                },
+                "featured": "Featured product",
+                "featuredHint": "Shown in the store's “featured” sections.",
+                "created": "Created",
+                "updated": "Last edited",
+                "type": "Product type",
+                "change": "Change"
+            },
+            "typeDialog": {
+                "title": "Product type",
+                "description": "The change applies when you save.",
+                "options": {
+                    "simple": {
+                        "title": "One version",
+                        "body": "One price and one stock, like a book."
+                    },
+                    "variable": {
+                        "title": "Several versions",
+                        "body": "Customers pick a colour, size or storage, and each version has its own price and stock."
+                    },
+                    "grouped": {
+                        "title": "Grouped",
+                        "body": "Separate products sold together on one page."
+                    },
+                    "external": {
+                        "title": "External",
+                        "body": "Sold on another site; the buy button goes there."
+                    }
+                },
+                "toSimple": "{count, plural, =0 {} one {# version is archived when you save. Past orders stay intact.} other {# versions are archived when you save. Past orders stay intact.}}",
+                "toVariable": "Set each version's price and stock after adding choices.",
+                "apply": "Apply",
+                "cancel": "Cancel"
+            },
+            "newMode": {
+                "title": "How is this product sold?",
+                "simple": {
+                    "title": "One version",
+                    "body": "One price and one stock"
+                },
+                "variable": {
+                    "title": "Several versions",
+                    "body": "Different colours, sizes or storage"
+                },
+                "other": {
+                    "title": "Other",
+                    "body": "Grouped, or sold on another site"
+                },
+                "otherType": "Type"
+            },
+            "organisation": {
+                "title": "Organisation",
+                "categories": "Categories",
+                "addCategory": "Add a category",
+                "brand": "Brand",
+                "addBrand": "Pick a brand",
+                "tags": "Tags",
+                "addTag": "Add a tag",
+                "createFailed": "Couldn't create it"
+            },
+            "tax": {
+                "title": "Tax",
+                "status": "Tax status",
+                "class": "Tax class",
+                "statusOptions": {
+                    "taxable": "Taxable",
+                    "shipping": "Shipping only",
+                    "none": "Exempt"
+                },
+                "standard": "Standard"
+            },
+            "waitlist": {
+                "title": "Waiting shoppers",
+                "stock": "Waiting for stock",
+                "price": "Waiting for a price drop",
+                "latest": "Latest requests",
+                "typeStock": "Back in stock",
+                "typePrice": "Price drop",
+                "hint": "Saving stock tells the waiting shoppers."
+            },
+            "more": {
+                "title": "More settings",
+                "reviews": "Reviews on",
+                "reviewsOff": "Reviews off",
+                "pos": "In-store sales (POS)",
+                "posOff": "In-store sales off",
+                "purchaseNote": "Purchase note",
+                "purchaseNoteHint": "Sent to the customer in the order confirmation after purchase."
+            }
         }
     },
     "ProductStatus": {

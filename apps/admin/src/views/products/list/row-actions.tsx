@@ -7,6 +7,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "#/components/ui/dropdow
 import { toast } from "#/components/ui/toast";
 import { Copy, ExternalLink, Eye, FilePen, Hash, Pencil, RotateCcw, Trash2 } from "#/icons";
 import { useDuplicateProduct, useRestoreProducts } from "#/lib/products/mutations";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";
 
 import type { RemoveProductMode } from "./remove-product-dialog";
@@ -32,10 +33,12 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
     const t = useTranslations("Products.list");
     const duplicateMutation = useDuplicateProduct();
     const restoreMutation = useRestoreProducts();
+    const shop = useShopInfo();
 
     const isTrashed = product.deletedAt !== null && product.deletedAt !== undefined;
-    const storefrontOrigin = process.env.NEXT_PUBLIC_STOREFRONT_URL ?? "";
-    const storefrontUrl = `${storefrontOrigin}/product/${product.slug.fa}`;
+    /** The shop's live storefront origin (the same source as the product page's «مشاهده در فروشگاه»). */
+    const storefrontOrigin = (shop?.storefrontUrl ?? "").replace(/\/$/, "");
+    const storefrontUrl = storefrontOrigin === "" ? "" : `${storefrontOrigin}/product/${encodeURIComponent(product.slug.fa)}`;
 
     const onCopyId = () => {
         void navigator.clipboard?.writeText(String(product.id));

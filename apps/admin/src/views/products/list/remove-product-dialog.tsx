@@ -29,6 +29,8 @@ interface RemoveProductDialogProps {
     /** The removal being confirmed; mounted through `OverlayTarget`, so it stays filled while the dialog animates out. */
     target: RemoveProductTarget;
     onOpenChange: (open: boolean) => void;
+    /** Called once the removal succeeded, before the dialog closes (the product page re-reads or leaves). */
+    onRemoved?: (mode: RemoveProductMode) => void;
 }
 
 /**
@@ -36,7 +38,7 @@ interface RemoveProductDialogProps {
  * row so the dialog survives the row unmounting once the product leaves the current tab, and its
  * exit animation still plays.
  */
-export function RemoveProductDialog({ open, target, onOpenChange }: RemoveProductDialogProps) {
+export function RemoveProductDialog({ open, target, onOpenChange, onRemoved }: RemoveProductDialogProps) {
     const t = useTranslations("Products.list");
     const trashMutation = useTrashProducts();
     const forceMutation = useForceDeleteProducts();
@@ -50,6 +52,7 @@ export function RemoveProductDialog({ open, target, onOpenChange }: RemoveProduc
             try {
                 await forceMutation.mutateAsync({ ids });
                 toast.add({ title: t("forceDelete.ok"), timeout: 2500, data: { tone: "success" } });
+                onRemoved?.("force");
                 onOpenChange(false);
             } catch {
                 toast.add({ title: t("forceDelete.failed"), timeout: 4000, data: { tone: "error" } });
@@ -59,6 +62,7 @@ export function RemoveProductDialog({ open, target, onOpenChange }: RemoveProduc
         try {
             await trashMutation.mutateAsync({ ids });
             toast.add({ title: t("trashed"), timeout: 2500, data: { tone: "success" } });
+            onRemoved?.("trash");
             onOpenChange(false);
         } catch {
             toast.add({ title: t("trashFailed"), timeout: 4000, data: { tone: "error" } });
