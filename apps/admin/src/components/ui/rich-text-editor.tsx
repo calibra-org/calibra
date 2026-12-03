@@ -435,6 +435,7 @@ export function RichTextEditor({
                     onLink={openLink}
                     onEditImage={openDetails}
                     onReplaceImage={replaceImage}
+                    toolbar={toolbarRef}
                     suspended={picker !== null || details !== null}
                 />
             )}

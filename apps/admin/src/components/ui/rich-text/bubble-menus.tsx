@@ -5,7 +5,7 @@ import { CellSelection } from "@tiptap/pm/tables";
 import type { Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, type RefObject, useMemo } from "react";
 
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import {
@@ -54,29 +54,35 @@ interface MenusProps {
     onLink: () => void;
     onEditImage: (pos: number) => void;
     onReplaceImage: (pos: number) => void;
+    /** The editor's sticky toolbar: menus keep clear of it. */
+    toolbar: RefObject<HTMLElement | null>;
     /** One of the editor's dialogs (media picker, image details) is open: the menus hide under it. */
     suspended?: boolean;
 }
 
 /**
- * The editor's toolbar sticks to the top of the scroll area (under the record header), so the band
- * just below the scroll area's top edge is taken. Menus open *below* what they act on, away from
- * the toolbar, and only flip above when there is no room below; even then they keep clear of that
- * band, so the selection menu and the toolbar are both usable at once.
+ * Menus open above what they act on and drop below only when that would run into the editor's
+ * sticky toolbar. The space the toolbar takes is measured on every positioning pass (Floating UI's
+ * derivable options): the strip from the scroll area's top down to the toolbar's bottom edge counts
+ * as "no room", so flip moves the menu below and shift never slides it under the toolbar. When the
+ * toolbar is off screen (scrolled past the editor) the full height is free again.
  */
-const TOOLBAR_BAND = 64;
-
-function useMenuOptions(scrollTarget: HTMLElement | null, placement: "top" | "bottom" = "bottom") {
-    return useMemo(
-        () => ({
-            placement,
+function useMenuOptions(scrollTarget: HTMLElement | null, toolbar: RefObject<HTMLElement | null>) {
+    return useMemo(() => {
+        const padding = () => {
+            const boundaryTop = scrollTarget?.getBoundingClientRect().top ?? 0;
+            const bar = toolbar.current?.getBoundingClientRect();
+            const covered = bar !== undefined && bar.bottom > boundaryTop ? bar.bottom - boundaryTop : 0;
+            return { top: covered + 8, bottom: 8, left: 8, right: 8 };
+        };
+        return {
+            placement: "top" as const,
             offset: 8,
-            flip: { padding: { top: TOOLBAR_BAND, bottom: 8, left: 8, right: 8 } },
-            shift: { padding: { top: TOOLBAR_BAND, bottom: 8, left: 8, right: 8 } },
+            flip: () => ({ padding: padding() }),
+            shift: () => ({ padding: padding() }),
             scrollTarget: scrollTarget ?? undefined,
-        }),
-        [placement, scrollTarget],
-    );
+        };
+    }, [scrollTarget, toolbar]);
 }
 
 /**
@@ -95,9 +101,9 @@ export function BubbleMenus(props: MenusProps) {
     );
 }
 
-function TextBubble({ editor, state, scrollTarget, onLink, suspended }: MenusProps) {
+function TextBubble({ editor, state, scrollTarget, onLink, toolbar, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
-    const options = useMenuOptions(scrollTarget);
+    const options = useMenuOptions(scrollTarget, toolbar);
     const run = (command: (instance: Editor) => void) => () => command(editor);
     return (
         <BubbleMenu
@@ -166,9 +172,9 @@ function selectedImage(editor: Editor): { pos: number; attrs: ImageAttrs } | nul
     return { pos: selection.from, attrs: selection.node.attrs as ImageAttrs };
 }
 
-function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage, suspended }: MenusProps) {
+function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage, toolbar, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
-    const options = useMenuOptions(scrollTarget);
+    const options = useMenuOptions(scrollTarget, toolbar);
     const faces = alignFaces(dir);
     const image = selectedImage(editor);
     const update = (attrs: Partial<ImageAttrs>) => {
@@ -247,9 +253,9 @@ function tableElement(editor: Editor): HTMLElement | null {
     return null;
 }
 
-function TableBubble({ editor, scrollTarget, suspended }: MenusProps) {
+function TableBubble({ editor, scrollTarget, toolbar, suspended }: MenusProps) {
     const t = useTranslations("RichTextEditor");
-    const options = useMenuOptions(scrollTarget);
+    const options = useMenuOptions(scrollTarget, toolbar);
     const run = (command: (instance: Editor) => boolean) => () => {
         command(editor);
     };
