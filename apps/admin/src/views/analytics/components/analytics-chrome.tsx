@@ -43,15 +43,14 @@ export function AnalyticsChrome({ children }: { children: ReactNode }) {
 
     return (
         /**
-         * Report tables keep their sticky header, but it stops under the sticky toolbar instead of at
-         * the scroller's top (where it slid over the toolbar): the toolbar is 2.75rem tall and pulled up
-         * by `<main>`'s padding (1rem, 1.25rem from `md`), so headers stick 1.75rem / 1.5rem down. Only
-         * on reports that have the toolbar (stock has none). On a fill page (stock's grid) this wrapper
-         * passes the height on, like `<main>` does, so the grid scrolls inside its card.
+         * On a fill page (stock's grid) this wrapper passes the height on, like `<main>` does, so the
+         * grid scrolls inside its card. Report tables scroll inside their own cards too, so their
+         * sticky headers never meet the sticky toolbar; the toolbar's `z-20` keeps it above them
+         * while the page scrolls under it.
          */
         <div
             aria-busy={switching}
-            className="has-[[data-analytics-toolbar]]:[&_thead_th]:top-7 md:has-[[data-analytics-toolbar]]:[&_thead_th]:top-6 fill-host:flex fill-host:min-h-0 fill-host:flex-1 fill-host:flex-col [&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*:not([data-analytics-toolbar])]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
+            className="fill-host:flex fill-host:min-h-0 fill-host:flex-1 fill-host:flex-col [&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*:not([data-analytics-toolbar])]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
         >
             {children}
         </div>
