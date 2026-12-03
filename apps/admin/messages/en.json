@@ -6285,7 +6285,6 @@
             "topCategories": "Top categories",
             "units": "sold"
         },
-        "dateRange": "Date range",
         "refresh": "Refresh",
         "export": "Export",
         "empty": "No data in this date range",
@@ -6549,7 +6548,23 @@
                 "method": "Measured in shoppers' own browsers with the open-source web-vitals library; the good and poor lines are Google's.",
                 "approximate": "This period starts more than 30 days ago, so its 75th percentiles are estimated from the daily figures."
             }
-        }
+        },
+        "range": {
+            "label": "Report period",
+            "customEllipsis": "Custom range…",
+            "presets": {
+                "today": "Today",
+                "yesterday": "Yesterday",
+                "last7": "Last 7 days",
+                "last30": "Last 30 days",
+                "thisMonth": "This month",
+                "lastMonth": "Last month",
+                "thisQuarter": "This quarter",
+                "thisYear": "This year",
+                "custom": "Custom range"
+            }
+        },
+        "stockAsOfNow": "Current stock levels; not tied to a date range"
     },
     "PanelKit": {
         "close": "Close",
@@ -7648,8 +7663,6 @@
         "legendTitle": "Legend",
         "countiesHeading": "Counties",
         "unmatchedCounty": "Unrecognised county",
-        "dateRangeLabel": "Date range",
-        "dateRangeAddLabel": "Add date range",
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "zoomReset": "Reset zoom to 100%"

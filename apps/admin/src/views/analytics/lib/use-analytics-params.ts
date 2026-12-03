@@ -3,134 +3,197 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale } from "next-intl";
 import { parseAsString, parseAsStringEnum, useQueryStates } from "nuqs";
-import { startTransition, useCallback, useMemo } from "react";
+import { startTransition, useCallback, useEffect, useMemo } from "react";
 
-import type { Calendar, DateFilterValue } from "#/components/ui/date-picker";
+import type { Calendar } from "#/components/ui/date-picker";
 import type { ReportWindow } from "#/lib/queries/analytics";
-import { boundsToDateFilterValue, dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
 
-import { monthToDate } from "./default-window";
+import {
+    type CompareMode,
+    comparisonRange,
+    DEFAULT_PRESET,
+    type DayRange,
+    effectiveInterval,
+    type IntervalMode,
+    type IntervalUnit,
+    isRangePreset,
+    parseDay,
+    RANGE_PRESETS,
+    type RangeKey,
+    rangeDays,
+    resolvePreset,
+} from "./report-range";
 
-export type CompareMode = "none" | "previous_period" | "previous_year";
-export type IntervalMode = "auto" | "day" | "week" | "month";
+export type { CompareMode, IntervalMode } from "./report-range";
 
-/** Comparison window for the selected mode — same length immediately before, or the same range a year prior. */
-function comparisonWindow(fromStr: string, toStr: string, mode: CompareMode): { from: string; to: string } | null {
-    if (mode === "none") return null;
-    const from = new Date(fromStr);
-    const to = new Date(toStr);
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
-    if (mode === "previous_period") {
-        const span = to.getTime() - from.getTime();
-        const prevTo = new Date(from.getTime() - 1);
-        const prevFrom = new Date(prevTo.getTime() - span);
-        return { from: prevFrom.toISOString(), to: prevTo.toISOString() };
-    }
-    const prevFrom = new Date(from);
-    prevFrom.setUTCFullYear(prevFrom.getUTCFullYear() - 1);
-    const prevTo = new Date(to);
-    prevTo.setUTCFullYear(prevTo.getUTCFullYear() - 1);
-    return { from: prevFrom.toISOString(), to: prevTo.toISOString() };
-}
+const PARSERS = {
+    range: parseAsString,
+    from: parseAsString,
+    to: parseAsString,
+    compare: parseAsStringEnum<CompareMode>(["none", "previous_period", "previous_year"]).withDefault("none"),
+    interval: parseAsStringEnum<IntervalMode>(["auto", "day", "week", "month"]).withDefault("auto"),
+};
+
+/** The URL keys that carry the report window (the report tabs forward them; the session remembers them). */
+export const RANGE_QUERY_KEYS = ["range", "from", "to", "compare", "interval"] as const;
+
+/** The last window this browser tab used on the reports, so opening «تحلیل و گزارش» again lands on it. */
+const SESSION_KEY = "raayti.analytics.window";
 
 export interface AnalyticsParams {
-    from: string;
-    to: string;
+    /** The active preset, or `custom` for a hand-picked pair of days. */
+    rangeKey: RangeKey;
+    /** The window's days (Gregorian `YYYY-MM-DD`, both inclusive). */
+    range: DayRange;
+    days: number;
     compare: CompareMode;
+    compareRange: DayRange | null;
     intervalMode: IntervalMode;
-    /** Resolved interval (undefined → backend auto-picks). */
-    interval?: "day" | "week" | "month";
+    /** The unit the charts show: the forced one when it suits the window, else the automatic one. */
+    interval: IntervalUnit;
     calendar: Calendar;
-    dateFilterValue: DateFilterValue | null;
-    /** The window passed to report hooks, including the resolved comparison bounds. */
+    /** The window passed to report hooks, including the comparison days. */
     window: ReportWindow;
-    setDateFilter: (value: DateFilterValue | null) => void;
+    /** The window's URL query (`range=…&compare=…`), for links that keep it. */
+    query: string;
+    setPreset: (preset: (typeof RANGE_PRESETS)[number]) => void;
+    setCustomRange: (range: DayRange) => void;
     /** Applied in a transition: the report re-render is interruptible and never blocks the click's paint. */
     setCompare: (mode: CompareMode) => void;
     /** Applied in a transition: the report re-render is interruptible and never blocks the click's paint. */
     setInterval: (mode: IntervalMode) => void;
 }
 
+/** A custom pair of days from the URL, or `null` when either is missing, malformed or inverted. */
+function customRange(from: string | null, to: string | null): DayRange | null {
+    if (from === null || to === null) return null;
+    const start = parseDay(from);
+    const end = parseDay(to);
+    if (start === null || end === null || start > end) return null;
+    return { from, to };
+}
+
 /**
- * Shared analytics toolbar state, persisted in the URL via nuqs so the date range, comparison mode,
- * and chart interval survive navigation between reports and are bookmarkable. The date control is a
- * {@link DateFilterValue} chip; we round-trip it through the TableView date-adapter so the window is
- * always calendar-agnostic Gregorian bounds on the wire.
+ * The report window every analytics tab reads, kept in the URL (shareable, back / forward) through
+ * nuqs: `range` is a preset (`last30`, `thisMonth`, …) that resolves against today in Tehran, or
+ * `from` / `to` are a custom pair of days. With neither, the window is the session's last one, else
+ * «۳۰ روز اخیر». `compare` and `interval` ride alongside. The window is always bounded and never
+ * inverted; a bad URL falls back to the default rather than sending a broken request.
  */
 export function useAnalyticsParams(): AnalyticsParams {
     const locale = useLocale() as Locale;
     const calendar: Calendar = locale === "fa" ? "jalali" : "gregorian";
-    const def = useMemo(() => monthToDate(calendar), [calendar]);
+    const [params, setParams] = useQueryStates(PARSERS);
 
-    const [params, setParams] = useQueryStates({
-        from: parseAsString.withDefault(def.from),
-        to: parseAsString.withDefault(def.to),
-        compare: parseAsStringEnum<CompareMode>(["none", "previous_period", "previous_year"]).withDefault("none"),
-        interval: parseAsStringEnum<IntervalMode>(["auto", "day", "week", "month"]).withDefault("auto"),
-    });
-
-    const dateFilterValue = useMemo(
-        () => boundsToDateFilterValue(params.from, params.to, calendar),
-        [params.from, params.to, calendar],
+    const custom = customRange(params.from, params.to);
+    const rangeKey: RangeKey = isRangePreset(params.range) ? params.range : custom !== null ? "custom" : DEFAULT_PRESET;
+    const presetRange = useMemo(() => (rangeKey === "custom" ? null : resolvePreset(rangeKey, calendar)), [rangeKey, calendar]);
+    const range: DayRange = presetRange ?? custom ?? resolvePreset(DEFAULT_PRESET, calendar);
+    const { from, to } = range;
+    const days = rangeDays(range);
+    const interval = effectiveInterval(params.interval, days);
+    const compareRange = useMemo(
+        () => comparisonRange({ from, to }, params.compare, calendar),
+        [from, to, params.compare, calendar],
     );
 
-    const setDateFilter = useCallback(
-        (value: DateFilterValue | null) => {
-            if (value === null) {
-                void setParams({ from: def.from, to: def.to });
-                return;
-            }
-            const mapped = dateFilterValueToTableViewFilter("created_at", value);
-            if (mapped === null) return;
-            if (mapped.op === "between" && Array.isArray(mapped.value)) {
-                void setParams({ from: String(mapped.value[0]), to: String(mapped.value[1]) });
-            } else if (mapped.op === "gte") {
-                void setParams({ from: String(mapped.value), to: def.to });
-            } else if (mapped.op === "lte") {
-                void setParams({ from: def.from, to: String(mapped.value) });
-            }
-        },
-        [def, setParams],
-    );
-
-    const interval = params.interval === "auto" ? undefined : params.interval;
-    const compareBounds = useMemo(
-        () => comparisonWindow(params.from, params.to, params.compare),
-        [params.from, params.to, params.compare],
-    );
-
-    const window: ReportWindow = useMemo(
+    const reportWindow: ReportWindow = useMemo(
         () => ({
-            from: params.from,
-            to: params.to,
+            from,
+            to,
             interval,
-            compareFrom: compareBounds?.from,
-            compareTo: compareBounds?.to,
+            calendar,
+            compareFrom: compareRange?.from,
+            compareTo: compareRange?.to,
         }),
-        [params.from, params.to, interval, compareBounds],
+        [from, to, interval, calendar, compareRange],
     );
+
+    const query = useMemo(() => {
+        const search = new URLSearchParams();
+        if (rangeKey === "custom") {
+            search.set("from", from);
+            search.set("to", to);
+        } else if (rangeKey !== DEFAULT_PRESET) {
+            search.set("range", rangeKey);
+        }
+        if (params.compare !== "none") search.set("compare", params.compare);
+        if (params.interval !== "auto") search.set("interval", params.interval);
+        return search.toString();
+    }, [rangeKey, from, to, params.compare, params.interval]);
 
     /**
-     * A compare / interval flip re-renders the whole report (stat tiles, charts, leaderboards).
-     * As a discrete-event update that render ran synchronously inside the click (~300ms under a
-     * 4x CPU throttle); in a transition React paints first and renders the report interruptibly.
+     * Session memory: a report opened without any window in the URL picks up the last window of
+     * this browser tab (replacing the history entry, so Back still leaves the reports); every change
+     * is written back. Storage can be unavailable (private mode), which only loses the memory.
      */
-    const setCompare = useCallback((mode: CompareMode) => startTransition(() => void setParams({ compare: mode })), [setParams]);
+    const urlHasWindow =
+        params.range !== null ||
+        params.from !== null ||
+        params.to !== null ||
+        params.compare !== "none" ||
+        params.interval !== "auto";
+    useEffect(() => {
+        if (urlHasWindow) return;
+        let saved: string | null = null;
+        try {
+            saved = window.sessionStorage.getItem(SESSION_KEY);
+        } catch {
+            return;
+        }
+        if (saved === null || saved === "") return;
+        const restored = new URLSearchParams(saved);
+        void setParams(
+            {
+                range: restored.get("range"),
+                from: restored.get("from"),
+                to: restored.get("to"),
+                compare: (restored.get("compare") as CompareMode | null) ?? null,
+                interval: (restored.get("interval") as IntervalMode | null) ?? null,
+            },
+            { history: "replace" },
+        );
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- restore once on arrival; later changes are the operator's
+    }, []);
+    useEffect(() => {
+        try {
+            window.sessionStorage.setItem(SESSION_KEY, query);
+        } catch {
+            /** Storage blocked: the URL still carries the window. */
+        }
+    }, [query]);
+
+    const setPreset = useCallback(
+        (preset: (typeof RANGE_PRESETS)[number]) =>
+            startTransition(() => void setParams({ range: preset === DEFAULT_PRESET ? null : preset, from: null, to: null })),
+        [setParams],
+    );
+    const setCustomRange = useCallback(
+        (next: DayRange) => startTransition(() => void setParams({ range: null, from: next.from, to: next.to })),
+        [setParams],
+    );
+    const setCompare = useCallback(
+        (mode: CompareMode) => startTransition(() => void setParams({ compare: mode === "none" ? null : mode })),
+        [setParams],
+    );
     const setInterval = useCallback(
-        (mode: IntervalMode) => startTransition(() => void setParams({ interval: mode })),
+        (mode: IntervalMode) => startTransition(() => void setParams({ interval: mode === "auto" ? null : mode })),
         [setParams],
     );
 
     return {
-        from: params.from,
-        to: params.to,
+        rangeKey,
+        range,
+        days,
         compare: params.compare,
+        compareRange,
         intervalMode: params.interval,
         interval,
         calendar,
-        dateFilterValue,
-        window,
-        setDateFilter,
+        window: reportWindow,
+        query,
+        setPreset,
+        setCustomRange,
         setCompare,
         setInterval,
     };

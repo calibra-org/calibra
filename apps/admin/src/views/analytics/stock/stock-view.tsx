@@ -76,7 +76,7 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("reports.stock")} freshness={false} />
+            <AnalyticsHeader title={t("reports.stock")} subtitle={t("stockAsOfNow")} freshness={false} />
 
             <ReportTableCard<StockReportRow>
                 toolbar={

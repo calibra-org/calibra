@@ -14,6 +14,7 @@ import {
 } from "#services/audience/report";
 import { computeVitalsReport } from "#services/audience/vitals_report";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { parseComparePeriod } from "#services/reports/report_period";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
     adminAudienceTableValidator,
@@ -37,25 +38,24 @@ export default class AudienceReportController {
         const payload = await ctx.request.validateUsing(adminReportStatsValidator);
         const range = this.range(payload.date_from, payload.date_to);
         const unit = audienceInterval(range, payload.interval ?? null);
-        const compare =
-            payload.compare_from !== undefined && payload.compare_to !== undefined
-                ? toDayRange(payload.compare_from, payload.compare_to)
-                : null;
+        const comparePeriod = parseComparePeriod(payload.compare_from, payload.compare_to);
+        const compare: DayRange | null = comparePeriod ? { from: comparePeriod.from, to: comparePeriod.to } : null;
+        const calendar = payload.calendar ?? "jalali";
         const tenantId = currentTenantId();
 
         return cache.getOrSet({
             key: CacheKeys.admin.report(
                 tenantId,
                 "audience",
-                { from: range.from, to: range.to, unit, cf: compare?.from ?? null, ct: compare?.to ?? null },
+                { from: range.from, to: range.to, unit, calendar, cf: compare?.from ?? null, ct: compare?.to ?? null },
                 "any",
             ),
             ttl: "2m",
             grace: "1h",
             tags: [CacheTags.adminAudience(tenantId)],
             factory: async () => {
-                const current = await computeAudienceWindow(range, unit);
-                const comparison = compare ? await computeAudienceWindow(compare, unit) : null;
+                const current = await computeAudienceWindow(range, unit, calendar);
+                const comparison = compare ? await computeAudienceWindow(compare, unit, calendar) : null;
                 return {
                     ...current,
                     comparison: comparison ? { totals: comparison.totals, intervals: comparison.intervals } : null,

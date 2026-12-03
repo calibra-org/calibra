@@ -9,9 +9,12 @@ import { CardContent, CardDescription, CardHeader, CardRoot, CardTitle } from "#
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { formatDate, formatMoney, formatNumber, formatPercent } from "#/lib/format";
+import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import type { AudienceBreakdownRow, AudienceIntervalPoint, AudienceSegmentRow } from "#/lib/queries/audience";
 import { cn } from "#/lib/utils";
+
+import { formatBucketLabel } from "../lib/report-range";
+import { useAnalyticsParams } from "../lib/use-analytics-params";
 
 import {
     AUDIENCE_COLOR,
@@ -200,6 +203,7 @@ export function DeviceTrendCard({ intervals, isLoading }: { intervals: AudienceI
     const f = useFormatters();
     const [view, setView] = useState<ViewMode>("chart");
     const shares = deviceShareSeries(intervals);
+    const { interval } = useAnalyticsParams();
     const latest = [...shares].reverse().find((point) => point.sessions > 0);
     const hasData = shares.some((point) => point.sessions > 0);
 
@@ -228,7 +232,9 @@ export function DeviceTrendCard({ intervals, isLoading }: { intervals: AudienceI
                         <TableBody>
                             {shares.map((point) => (
                                 <TableRow key={point.date}>
-                                    <TableCell className="whitespace-nowrap">{formatDate(point.date, f.locale)}</TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {formatBucketLabel(point.date, point.date_end, interval, f.locale)}
+                                    </TableCell>
                                     {DEVICE_ORDER.map((device) => (
                                         <TableCell key={device} className="text-end tabular-nums">
                                             {f.share(point[device])}

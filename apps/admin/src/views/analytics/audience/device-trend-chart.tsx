@@ -16,13 +16,15 @@ import {
 } from "recharts";
 
 import { useMountOnlyAnimation } from "#/components/charts/use-mount-only-animation";
-import { formatDate, formatNumber, formatPercent } from "#/lib/format";
+import { formatNumber, formatPercent } from "#/lib/format";
+
+import { formatBucketLabel, formatBucketTick } from "../lib/report-range";
+import { useAnalyticsParams } from "../lib/use-analytics-params";
 
 import { DEVICE_COLOR, DEVICE_ORDER, type DeviceKey, deviceShareSeries } from "./audience-lib";
 
 const CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 };
 const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--faint))" };
-const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 const Y_TICKS = [0, 0.25, 0.5, 0.75, 1];
 /** The plot is drawn left-to-right in every locale (see ReportSeriesChart); only the SVG is pinned. */
 const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
@@ -40,14 +42,15 @@ export function DeviceTrendChart({
     points,
     height = 260,
 }: {
-    points: Array<{ date: string; mobile: number; desktop: number; tablet: number; sessions: number }>;
+    points: Array<{ date: string; date_end?: string; mobile: number; desktop: number; tablet: number; sessions: number }>;
     height?: number;
 }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics.audience");
     const animation = useMountOnlyAnimation();
     const data = useMemo(() => deviceShareSeries(points), [points]);
-    const formatXTick = useCallback((value: string) => formatDate(value, locale, AXIS_DATE_OPTIONS), [locale]);
+    const { interval } = useAnalyticsParams();
+    const formatXTick = useCallback((value: string) => formatBucketTick(value, interval, locale), [interval, locale]);
     const formatYTick = useCallback((value: number) => formatPercent(value * 100, locale, 0), [locale]);
 
     const renderTooltip = useCallback(
@@ -57,7 +60,9 @@ export function DeviceTrendChart({
             if (!point) return null;
             return (
                 <div className="min-w-44 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-meta shadow-popover">
-                    <div className="mb-1.5 text-muted-foreground">{formatDate(String(label), locale)}</div>
+                    <div className="mb-1.5 text-muted-foreground">
+                        {formatBucketLabel(String(label), point.date_end, interval, locale)}
+                    </div>
                     <ul className="flex flex-col gap-1">
                         {DEVICE_ORDER.map((device) => (
                             <li key={device} className="flex items-center justify-between gap-4">
@@ -81,7 +86,7 @@ export function DeviceTrendChart({
                 </div>
             );
         },
-        [locale, t],
+        [interval, locale, t],
     );
 
     return (

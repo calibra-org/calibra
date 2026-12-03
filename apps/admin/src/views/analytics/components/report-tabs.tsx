@@ -7,17 +7,22 @@ import { useOverflowStrip } from "#/components/nav/overflow-fade";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
+import { useAnalyticsParams } from "../lib/use-analytics-params";
+
 /**
  * The ten analytics reports as line tabs (spec §6.11.5), under every report's page header. The
  * sidebar has one «تحلیل و گزارش» link; this strip is how the reports are reached. They are links,
  * not a tablist (each report is its own page), with `aria-current` on the current one. The strip
- * scrolls sideways on narrow screens with an edge fade, and keeps the current report in view.
+ * scrolls sideways on narrow screens with an edge fade, and keeps the current report in view. The links carry the report
+ * window, so switching tabs keeps it.
  */
 export function AnalyticsReportTabs() {
     const navT = useTranslations("Nav");
     const pathname = usePathname();
     const activeId = activeReportId(pathname);
     const { stripRef, activeRef, style } = useOverflowStrip<HTMLDivElement>(activeId);
+    /** Every tab opens on the same report window (and comparison / buckets) as the current one. */
+    const { query } = useAnalyticsParams();
 
     return (
         <nav aria-label={navT("reports")} className="border-border border-b">
@@ -32,7 +37,7 @@ export function AnalyticsReportTabs() {
                         <Link
                             key={report.id}
                             ref={active ? activeRef : undefined}
-                            href={report.href as never}
+                            href={(query === "" ? report.href : `${report.href}?${query}`) as never}
                             aria-current={active ? "page" : undefined}
                             className={cn(
                                 "relative inline-flex h-9 shrink-0 items-center whitespace-nowrap px-2.5 font-medium text-ui outline-none",

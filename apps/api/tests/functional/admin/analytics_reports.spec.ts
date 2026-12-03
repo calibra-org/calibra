@@ -55,6 +55,8 @@ interface OrderSpec {
     customerId?: number | null;
     variationId?: number | null;
     createdAtDaysAgo?: number;
+    /** An exact placement instant (UTC ISO), for the Tehran-day edge tests. */
+    createdAt?: string;
 }
 
 /**
@@ -93,7 +95,11 @@ async function makeCountedOrder(spec: OrderSpec): Promise<Order> {
         taxClassIdSnapshot: null,
         attributesSnapshot: {},
     });
-    if (spec.createdAtDaysAgo !== undefined) {
+    if (spec.createdAt !== undefined) {
+        await Order.query()
+            .where("id", Number(order.id))
+            .update({ created_at: DateTime.fromISO(spec.createdAt, { zone: "utc" }).toSQL({ includeOffset: false }) });
+    } else if (spec.createdAtDaysAgo !== undefined) {
         await Order.query()
             .where("id", Number(order.id))
             .update({ created_at: DateTime.utc().minus({ days: spec.createdAtDaysAgo }).toSQL({ includeOffset: false }) });
@@ -552,5 +558,206 @@ test.group("GET /api/v1/admin/reports/top-categories", (group) => {
         const body = response.body() as { data: { category_id: number; units: number }[] };
         assert.equal(body.data[0]!.category_id, categoryId);
         assert.equal(body.data[0]!.units, 4);
+    });
+});
+
+interface StatsBody {
+    totals: Record<string, number>;
+    intervals: Array<{ date: string; date_end: string; orders: number; net_sales: number }>;
+    comparison: { totals: Record<string, number> } | null;
+    period: { from: string; to: string; days: number; interval: string; calendar: string; compare_from: string | null };
+}
+
+test.group("Report windows are Tehran shop days", (group) => {
+    group.each.setup(async () => {
+        await resetWithPhase07();
+        await cache.clear();
+    });
+
+    async function order(productId: number, createdAt: string, amount = 100_000) {
+        return makeCountedOrder({ productId, lineSubtotal: amount, itemsTotal: amount, grandTotal: amount, createdAt });
+    }
+
+    test("a same-day window returns that whole Tehran day", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        /** 1 Azar 1405 (2026-11-22) runs 2026-11-21T20:30Z → 2026-11-22T20:30Z. */
+        await order(Number(product.id), "2026-11-22T10:00:00Z", 100_000);
+        await order(Number(product.id), "2026-11-22T20:15:00Z", 40_000);
+
+        const response = await client
+            .get("/api/v1/admin/reports/sales-stats")
+            .qs({ date_from: "2026-11-22", date_to: "2026-11-22" })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const body = response.body() as StatsBody;
+        assert.equal(body.totals.orders, 2);
+        assert.equal(body.totals.net_sales, 140_000);
+        assert.deepEqual(body.period, { ...body.period, from: "2026-11-22", to: "2026-11-22", days: 1, interval: "day" });
+        assert.deepEqual(
+            body.intervals.map((p) => [p.date, p.date_end, p.orders]),
+            [["2026-11-22", "2026-11-22", 2]],
+        );
+    });
+
+    test("an order just after Tehran midnight belongs to the new Tehran day", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        /** 00:15 Tehran on 2 Azar: still 2026-11-22 in UTC, already 2026-11-23 (2 Azar) in Tehran. */
+        await order(Number(product.id), "2026-11-22T20:45:00Z");
+
+        const day = async (date: string) => {
+            const response = await client
+                .get("/api/v1/admin/reports/sales-stats")
+                .qs({ date_from: date, date_to: date })
+                .withGuard("api")
+                .loginAs(admin);
+            response.assertStatus(200);
+            return response.body() as StatsBody;
+        };
+        assert.equal((await day("2026-11-22")).totals.orders, 0);
+        assert.equal((await day("2026-11-23")).totals.orders, 1);
+
+        const table = await client
+            .get("/api/v1/admin/reports/orders")
+            .qs({ date_from: "2026-11-23", date_to: "2026-11-23" })
+            .withGuard("api")
+            .loginAs(admin);
+        table.assertStatus(200);
+        table.assertAgainstApiSpec();
+        assert.lengthOf((table.body() as { data: unknown[] }).data, 1);
+    });
+
+    test("the window filters every order outside it", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await order(Number(product.id), "2026-11-01T08:00:00Z", 10_000);
+        await order(Number(product.id), "2026-11-15T08:00:00Z", 20_000);
+        await order(Number(product.id), "2026-11-30T08:00:00Z", 40_000);
+
+        const response = await client
+            .get("/api/v1/admin/reports/sales-stats")
+            .qs({ date_from: "2026-11-10", date_to: "2026-11-30" })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(200);
+        const body = response.body() as StatsBody;
+        assert.equal(body.totals.net_sales, 60_000);
+        assert.lengthOf(body.intervals, 21);
+        assert.equal(
+            body.intervals.reduce((sum, p) => sum + p.net_sales, 0),
+            body.totals.net_sales,
+        );
+    });
+
+    test("the comparison window is computed and echoed", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await order(Number(product.id), "2026-11-25T08:00:00Z", 30_000);
+        await order(Number(product.id), "2026-11-05T08:00:00Z", 10_000);
+
+        const response = await client
+            .get("/api/v1/admin/reports/sales-stats")
+            .qs({ date_from: "2026-11-22", date_to: "2026-11-30", compare_from: "2026-11-01", compare_to: "2026-11-09" })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const body = response.body() as StatsBody;
+        assert.equal(body.totals.net_sales, 30_000);
+        assert.equal(body.comparison!.totals.net_sales, 10_000);
+        assert.equal(body.period.compare_from, "2026-11-01");
+    });
+
+    test("one comparison bound without the other is a 422", async ({ client }) => {
+        const admin = await adminUser();
+        const response = await client
+            .get("/api/v1/admin/reports/sales-stats")
+            .qs({ date_from: "2026-11-22", date_to: "2026-11-30", compare_from: "2026-11-01" })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(422);
+    });
+
+    test("monthly buckets follow Jalali months, clamped to the window", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await order(Number(product.id), "2026-11-21T08:00:00Z", 10_000);
+        await order(Number(product.id), "2026-11-22T08:00:00Z", 20_000);
+
+        const response = await client
+            .get("/api/v1/admin/reports/sales-stats")
+            .qs({ date_from: "2026-11-10", date_to: "2026-12-03", interval: "month", calendar: "jalali" })
+            .withGuard("api")
+            .loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const body = response.body() as StatsBody;
+        assert.deepEqual(
+            body.intervals.map((p) => [p.date, p.date_end, p.net_sales]),
+            [
+                ["2026-11-10", "2026-11-21", 10_000],
+                ["2026-11-22", "2026-12-03", 20_000],
+            ],
+        );
+
+        const revenue = await client
+            .get("/api/v1/admin/reports/revenue")
+            .qs({ date_from: "2026-11-10", date_to: "2026-12-03", interval: "month", calendar: "jalali" })
+            .withGuard("api")
+            .loginAs(admin);
+        revenue.assertStatus(200);
+        revenue.assertAgainstApiSpec();
+        assert.deepEqual(
+            (revenue.body() as { data: Array<{ date: string; date_end: string }> }).data.map((r) => r.date_end),
+            ["2026-11-21", "2026-12-03"],
+        );
+    });
+
+    test("two windows never share a cache slot", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await order(Number(product.id), "2026-11-25T08:00:00Z", 30_000);
+
+        const get = async (from: string, to: string) => {
+            const response = await client
+                .get("/api/v1/admin/reports/sales-stats")
+                .qs({ date_from: from, date_to: to })
+                .withGuard("api")
+                .loginAs(admin);
+            response.assertStatus(200);
+            return (response.body() as StatsBody).totals.net_sales;
+        };
+        assert.equal(await get("2026-11-22", "2026-11-30"), 30_000);
+        assert.equal(await get("2026-11-01", "2026-11-21"), 0);
+        /** A legacy end-of-day spelling of the first window reads its cached slot. */
+        assert.equal(await get("2026-11-22", "2026-11-30T23:59:59.999Z"), 30_000);
+    });
+
+    test("leaderboards follow the report window", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await order(Number(product.id), "2026-11-25T08:00:00Z", 30_000);
+
+        const inside = await client
+            .get("/api/v1/admin/reports/top-products")
+            .qs({ date_from: "2026-11-22", date_to: "2026-11-30" })
+            .withGuard("api")
+            .loginAs(admin);
+        inside.assertStatus(200);
+        inside.assertAgainstApiSpec();
+        const body = inside.body() as { data: unknown[]; range: { start_date: string; end_date: string; days: number } };
+        assert.lengthOf(body.data, 1);
+        assert.deepEqual(body.range, { start_date: "2026-11-22", end_date: "2026-11-30", days: 9 });
+
+        const outside = await client
+            .get("/api/v1/admin/reports/top-products")
+            .qs({ date_from: "2026-11-01", date_to: "2026-11-21" })
+            .withGuard("api")
+            .loginAs(admin);
+        outside.assertStatus(200);
+        assert.lengthOf((outside.body() as { data: unknown[] }).data, 0);
     });
 });

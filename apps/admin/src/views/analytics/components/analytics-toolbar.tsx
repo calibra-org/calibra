@@ -5,15 +5,18 @@ import { useTranslations } from "next-intl";
 import { startTransition, useCallback, useId, useOptimistic } from "react";
 
 import { IconButton } from "#/components/ui/button";
-import { DateFilterChip } from "#/components/ui/date-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { RefreshCw } from "#/icons";
 
-import { type CompareMode, type IntervalMode, useAnalyticsParams } from "../lib/use-analytics-params";
+import { allowedIntervals, type IntervalUnit } from "../lib/report-range";
+import { type CompareMode, useAnalyticsParams } from "../lib/use-analytics-params";
+
+import { ReportRangeControl } from "./report-range-control";
 
 interface SegmentOption<T extends string> {
     value: T;
     label: string;
+    disabled?: boolean;
 }
 
 /** A labelled segmented control: the caption names the group for sighted users and screen readers alike. */
@@ -36,7 +39,7 @@ function LabelledSegments<T extends string>({
             </span>
             <SegmentedControl aria-labelledby={labelId} value={value} onValueChange={onChange}>
                 {options.map((opt) => (
-                    <SegmentedControlItem key={opt.value} value={opt.value}>
+                    <SegmentedControlItem key={opt.value} value={opt.value} disabled={opt.disabled}>
                         {opt.label}
                     </SegmentedControlItem>
                 ))}
@@ -46,21 +49,31 @@ function LabelledSegments<T extends string>({
 }
 
 /**
- * Shared analytics toolbar: the existing date-filter chip on the start edge + grouped comparison +
- * interval segmented controls + an icon-only refresh on the end edge. Wraps cleanly on narrower
- * viewports because the trailing group is one flex child (not 4 individual ones). On the Stock
- * report — a current snapshot — the windowed controls are hidden by `showWindow={false}`.
+ * What a report's time controls offer. Every windowed report takes the window; `compare` adds the
+ * comparison with the previous period / year (reports whose numbers have one); `granularity` adds
+ * daily / weekly / monthly buckets (reports that draw a series over time). The map has neither.
  */
-export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }) {
+export interface AnalyticsToolbarProps {
+    compare?: boolean;
+    granularity?: boolean;
+}
+
+/**
+ * Shared analytics toolbar: the report window on the start edge, then the comparison and the
+ * bucket unit, and an icon-only refresh on the end edge. Wraps cleanly on narrower viewports
+ * because the trailing group is one flex child. The bucket unit shows the unit the charts actually
+ * use and offers only the units that read sensibly for the window (none for a single day).
+ */
+export function AnalyticsToolbar({ compare: showCompare = true, granularity = true }: AnalyticsToolbarProps) {
     const t = useTranslations("Analytics");
     const queryClient = useQueryClient();
-    const { compare, intervalMode, dateFilterValue, calendar, setDateFilter, setCompare, setInterval } = useAnalyticsParams();
+    const { compare, interval, days, setCompare, setInterval } = useAnalyticsParams();
     /**
      * The URL-state setters run in a transition so the report re-renders interruptibly; the
      * optimistic copies keep the segmented controls' own selection instant meanwhile.
      */
     const [shownCompare, setShownCompare] = useOptimistic(compare);
-    const [shownInterval, setShownInterval] = useOptimistic(intervalMode);
+    const [shownInterval, setShownInterval] = useOptimistic<IntervalUnit>(interval);
     const onCompareChange = useCallback(
         (mode: CompareMode) =>
             startTransition(() => {
@@ -70,52 +83,46 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
         [setShownCompare, setCompare],
     );
     const onIntervalChange = useCallback(
-        (mode: IntervalMode) =>
+        (unit: IntervalUnit) =>
             startTransition(() => {
-                setShownInterval(mode);
-                setInterval(mode);
+                setShownInterval(unit);
+                setInterval(unit);
             }),
         [setShownInterval, setInterval],
     );
-
-    if (!showWindow) return null;
 
     const compareOptions: SegmentOption<CompareMode>[] = [
         { value: "none", label: t("compare.none") },
         { value: "previous_period", label: t("compare.previousPeriod") },
         { value: "previous_year", label: t("compare.previousYear") },
     ];
-    const intervalOptions: SegmentOption<IntervalMode>[] = [
-        { value: "auto", label: t("interval.auto") },
-        { value: "day", label: t("interval.day") },
-        { value: "week", label: t("interval.week") },
-        { value: "month", label: t("interval.month") },
-    ];
+    const allowed = allowedIntervals(days);
+    const intervalOptions: SegmentOption<IntervalUnit>[] = (["day", "week", "month"] as const).map((value) => ({
+        value,
+        label: t(`interval.${value}`),
+        disabled: !allowed.includes(value),
+    }));
 
     return (
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-            <DateFilterChip
-                fieldLabel={t("dateRange")}
-                addLabel={t("dateRange")}
-                value={dateFilterValue}
-                onChange={setDateFilter}
-                locale={calendar === "jalali" ? "fa" : "en"}
-                allowedOperators={["within", "in", "before", "after"]}
-                allowedGranularities={["day", "month", "quarter", "half_year", "year"]}
-            />
+            <ReportRangeControl />
             <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-                <LabelledSegments
-                    label={t("compare.label")}
-                    value={shownCompare}
-                    options={compareOptions}
-                    onChange={onCompareChange}
-                />
-                <LabelledSegments
-                    label={t("interval.label")}
-                    value={shownInterval}
-                    options={intervalOptions}
-                    onChange={onIntervalChange}
-                />
+                {showCompare ? (
+                    <LabelledSegments
+                        label={t("compare.label")}
+                        value={shownCompare}
+                        options={compareOptions}
+                        onChange={onCompareChange}
+                    />
+                ) : null}
+                {granularity && allowed.length > 0 ? (
+                    <LabelledSegments
+                        label={t("interval.label")}
+                        value={shownInterval}
+                        options={intervalOptions}
+                        onChange={onIntervalChange}
+                    />
+                ) : null}
                 <IconButton
                     variant="ghost"
                     size="sm"

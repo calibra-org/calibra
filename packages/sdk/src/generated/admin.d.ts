@@ -3041,7 +3041,7 @@ export interface paths {
         };
         /**
          * Top-selling products (admin)
-         * @description Ranks products by gross revenue over a trailing window (default 30 days). Only `processing` and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded so the chart matches what the merchant actually billed. Names are resolved from the locale matching `Accept-Language`, falling back to the order's line-item name snapshot when no translation is available (so deleted-product bestsellers still render correctly).
+         * @description Ranks products by gross revenue over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing` and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded so the chart matches what the merchant actually billed. Names are resolved from the locale matching `Accept-Language`, falling back to the order's line-item name snapshot when no translation is available (so deleted-product bestsellers still render correctly).
          *     Window and result-size are capped (`days` ≤ 365, `limit` ≤ 50) to keep the aggregation bounded; it always scans the `order_line_items` ⋈ `orders` join, so very large windows are intentionally rejected upstream of the SQL.
          */
         get: operations["adminReportsTopProducts"];
@@ -3080,7 +3080,7 @@ export interface paths {
         };
         /**
          * Top-selling categories (admin)
-         * @description Ranks product categories by units sold over a trailing window (default 30 days). Only `processing` / `completed` / `refunded` orders contribute. Names resolve for the request locale.
+         * @description Ranks product categories by units sold over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing` / `completed` / `refunded` orders contribute. Names resolve for the request locale.
          */
         get: operations["adminReportsTopCategories"];
         put?: never;
@@ -8761,7 +8761,7 @@ export interface components {
         };
         /**
          * ReportRange
-         * @description Time window a report was computed over. `start_date` / `end_date` are inclusive calendar dates in ISO-8601 (`YYYY-MM-DD`) at UTC; `days` is the convenience integer the request asked for (echoed back so clients can re-issue the same query without re-deriving it).
+         * @description Time window a leaderboard was computed over. `start_date` / `end_date` are inclusive shop days (`YYYY-MM-DD`, read in Asia/Tehran); `days` is the window's length in days, both ends counted.
          * @example {
          *       "start_date": "2026-04-19",
          *       "end_date": "2026-05-19",
@@ -8771,15 +8771,15 @@ export interface components {
         ReportRange: {
             /**
              * Format: date
-             * @description Inclusive start of the window (UTC calendar date).
+             * @description Inclusive first shop day of the window.
              */
             start_date: string;
             /**
              * Format: date
-             * @description Inclusive end of the window (UTC calendar date).
+             * @description Inclusive last shop day of the window.
              */
             end_date: string;
-            /** @description Trailing-window length in days that was requested. */
+            /** @description Days in the window, both ends counted. */
             days: number;
         };
         /**
@@ -8821,11 +8821,16 @@ export interface components {
         };
         /**
          * ReportSalesIntervalPoint
-         * @description One time-bucket of the sales series. `date` is the bucket's start (UTC calendar date).
+         * @description One time-bucket of the sales series. `date` / `date_end` are the bucket's first and last shop day (Tehran), clamped to the report window, so a partial first or last week or month says exactly which days it holds.
          */
         ReportSalesIntervalPoint: {
             /** Format: date */
             date: string;
+            /**
+             * Format: date
+             * @description The bucket's last shop day (inclusive).
+             */
+            date_end: string;
             orders: number;
             gross_sales: components["schemas"]["Money"];
             net_sales: components["schemas"]["Money"];
@@ -8835,6 +8840,38 @@ export interface components {
             coupons: components["schemas"]["Money"];
             returns: components["schemas"]["Money"];
             items_sold: number;
+        };
+        /**
+         * ReportPeriod
+         * @description The window a windowed report was computed over, echoed back normalized. `from` / `to` are inclusive shop days (`YYYY-MM-DD`, Gregorian) read in `timezone` (Asia/Tehran): `from == to` is that one whole day. `interval` is the bucket unit actually used (auto-picked when the request sent none); weeks run Saturday to Friday and months follow `calendar` (Jalali months by default). `compare_from` / `compare_to` echo the comparison window, `null` when none was requested.
+         * @example {
+         *       "from": "2026-10-23",
+         *       "to": "2026-11-21",
+         *       "days": 30,
+         *       "interval": "day",
+         *       "calendar": "jalali",
+         *       "timezone": "Asia/Tehran",
+         *       "compare_from": "2026-09-23",
+         *       "compare_to": "2026-10-22"
+         *     }
+         */
+        ReportPeriod: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description Days in the window, both ends counted. */
+            days: number;
+            /** @enum {string} */
+            interval: "day" | "week" | "month";
+            /** @enum {string} */
+            calendar: "jalali" | "gregorian";
+            /** @example Asia/Tehran */
+            timezone: string;
+            /** Format: date */
+            compare_from: string | null;
+            /** Format: date */
+            compare_to: string | null;
         };
         /**
          * ReportSalesStats
@@ -8847,6 +8884,7 @@ export interface components {
                 totals: components["schemas"]["ReportSalesTotals"];
                 intervals: components["schemas"]["ReportSalesIntervalPoint"][];
             };
+            period: components["schemas"]["ReportPeriod"];
             /** Format: date-time */
             generated_at: string;
         };
@@ -8860,11 +8898,16 @@ export interface components {
         };
         /**
          * ReportCouponsIntervalPoint
-         * @description One time-bucket of the coupon-usage series. `date` is the bucket's start (UTC calendar date).
+         * @description One time-bucket of the coupon-usage series. `date` / `date_end` are the bucket's first and last shop day (Tehran), clamped to the window.
          */
         ReportCouponsIntervalPoint: {
             /** Format: date */
             date: string;
+            /**
+             * Format: date
+             * @description The bucket's last shop day (inclusive).
+             */
+            date_end: string;
             discounted_orders: number;
             amount: components["schemas"]["Money"];
         };
@@ -8879,16 +8922,22 @@ export interface components {
                 totals: components["schemas"]["ReportCouponsTotals"];
                 intervals: components["schemas"]["ReportCouponsIntervalPoint"][];
             };
+            period: components["schemas"]["ReportPeriod"];
             /** Format: date-time */
             generated_at: string;
         };
         /**
          * RevenueReportRow
-         * @description One interval row of the Revenue report. `date` is the bucket's start (UTC calendar date).
+         * @description One interval row of the Revenue report. `date` / `date_end` are the bucket's first and last shop day (Tehran), clamped to the window.
          */
         RevenueReportRow: {
             /** Format: date */
             date: string;
+            /**
+             * Format: date
+             * @description The bucket's last shop day (inclusive).
+             */
+            date_end: string;
             orders: number;
             gross_sales: components["schemas"]["Money"];
             returns: components["schemas"]["Money"];
@@ -9022,11 +9071,16 @@ export interface components {
         };
         /**
          * AudienceIntervalPoint
-         * @description One time bucket of the Audience series. `date` is the bucket's first Tehran calendar day; `mobile` / `tablet` / `desktop` are visits by entry device (they sum to `sessions`); `visitors` are the distinct visitors whose visits started in the bucket.
+         * @description One time bucket of the Audience series. `date` / `date_end` are the bucket's first and last Tehran calendar day (clamped to the window); `mobile` / `tablet` / `desktop` are visits by entry device (they sum to `sessions`); `visitors` are the distinct visitors whose visits started in the bucket.
          */
         AudienceIntervalPoint: {
             /** Format: date */
             date: string;
+            /**
+             * Format: date
+             * @description The bucket's last shop day (inclusive).
+             */
+            date_end: string;
             visitors: number;
             sessions: number;
             pageviews: number;
@@ -15507,6 +15561,10 @@ export interface operations {
             query?: {
                 /** @description Trailing window in days. Defaults to 30; capped at 365. */
                 days?: number;
+                /** @description First shop day of the window (`YYYY-MM-DD`, inclusive, Asia/Tehran). Send with `date_to`; it overrides `days`. */
+                date_from?: string;
+                /** @description Last shop day of the window (`YYYY-MM-DD`, inclusive). */
+                date_to?: string;
                 /** @description Maximum number of rows to return. Defaults to 5; capped at 50. */
                 limit?: number;
             };
@@ -15537,6 +15595,10 @@ export interface operations {
             query?: {
                 /** @description Trailing window in days. Defaults to 30; capped at 365. */
                 days?: number;
+                /** @description First shop day of the window (`YYYY-MM-DD`, inclusive, Asia/Tehran). Send with `date_to`; it overrides `days`. */
+                date_from?: string;
+                /** @description Last shop day of the window (`YYYY-MM-DD`, inclusive). */
+                date_to?: string;
                 /** @description Maximum number of rows to return. Defaults to 5; capped at 50. */
                 limit?: number;
             };
@@ -15565,12 +15627,14 @@ export interface operations {
     adminReportsSalesStats: {
         parameters: {
             query: {
-                /** @description Inclusive window start (ISO date or datetime, Gregorian). */
+                /** @description First shop day of the window, inclusive (`YYYY-MM-DD`, Gregorian, read in Asia/Tehran; a timestamp is read by its date part). */
                 date_from: string;
-                /** @description Inclusive window end (ISO date or datetime, Gregorian). */
+                /** @description Last shop day of the window, inclusive (`YYYY-MM-DD`). `date_from == date_to` is that one whole Tehran day. */
                 date_to: string;
                 /** @description Bucket granularity. Auto-picked from the window length when omitted. */
                 interval?: "day" | "week" | "month";
+                /** @description Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar). */
+                calendar?: "jalali" | "gregorian";
                 /** @description Comparison window start. Both compare bounds must be sent together. */
                 compare_from?: string;
                 compare_to?: string;
@@ -15600,6 +15664,8 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 interval?: "day" | "week" | "month";
+                /** @description Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar). */
+                calendar?: "jalali" | "gregorian";
                 compare_from?: string;
                 compare_to?: string;
             };
@@ -15628,6 +15694,8 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 interval?: "day" | "week" | "month";
+                /** @description Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar). */
+                calendar?: "jalali" | "gregorian";
                 page?: number;
                 limit?: number;
                 /** @description When `csv`, returns a `text/csv` attachment of the full windowed result. */
@@ -15870,12 +15938,14 @@ export interface operations {
     adminReportsAudience: {
         parameters: {
             query: {
-                /** @description Inclusive window start (ISO date or datetime; the date part is used). */
+                /** @description First Tehran shop day of the window, inclusive (`YYYY-MM-DD`; a timestamp is read by its date part). */
                 date_from: string;
-                /** @description Inclusive window end (ISO date or datetime; the date part is used). */
+                /** @description Last Tehran shop day of the window, inclusive (`YYYY-MM-DD`). */
                 date_to: string;
                 /** @description Bucket granularity. Auto-picked from the window length when omitted. */
                 interval?: "day" | "week" | "month";
+                /** @description Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar). */
+                calendar?: "jalali" | "gregorian";
                 /** @description Comparison window start. Both compare bounds must be sent together. */
                 compare_from?: string;
                 compare_to?: string;

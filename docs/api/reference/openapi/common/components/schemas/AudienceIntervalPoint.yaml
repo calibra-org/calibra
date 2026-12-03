@@ -1,12 +1,13 @@
 title: AudienceIntervalPoint
 description: >
-    One time bucket of the Audience series. `date` is the bucket's first Tehran calendar day;
+    One time bucket of the Audience series. `date` / `date_end` are the bucket's first and last Tehran calendar day (clamped to the window);
     `mobile` / `tablet` / `desktop` are visits by entry device (they sum to `sessions`);
     `visitors` are the distinct visitors whose visits started in the bucket.
 type: object
-required: [date, visitors, sessions, pageviews, mobile, tablet, desktop, orders]
+required: [date, date_end, visitors, sessions, pageviews, mobile, tablet, desktop, orders]
 properties:
     date: { type: string, format: date }
+    date_end: { type: string, format: date, description: The bucket's last shop day (inclusive). }
     visitors: { type: integer, minimum: 0 }
     sessions: { type: integer, minimum: 0 }
     pageviews: { type: integer, minimum: 0 }

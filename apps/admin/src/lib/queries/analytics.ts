@@ -30,10 +30,17 @@ export type TopCategory = S["TopCategory"];
 export type TopProduct = S["TopProduct"];
 export type PaginationMeta = S["PaginationMeta"];
 
+export type ReportPeriod = S["ReportPeriod"];
+
+/**
+ * A report window: inclusive shop days (Gregorian `YYYY-MM-DD`, read by the API in Tehran time),
+ * the chart's bucket unit, the calendar its months follow, and the optional comparison days.
+ */
 export interface ReportWindow {
     from: string;
     to: string;
     interval?: "day" | "week" | "month";
+    calendar?: "jalali" | "gregorian";
     compareFrom?: string;
     compareTo?: string;
 }
@@ -43,6 +50,7 @@ function statsQuery(win: ReportWindow): Record<string, string | undefined> {
         date_from: win.from,
         date_to: win.to,
         interval: win.interval,
+        calendar: win.calendar,
         compare_from: win.compareFrom,
         compare_to: win.compareTo,
     };
@@ -83,7 +91,12 @@ export interface ReportTableEnvelope<T> {
 function useReportTable<T>(report: string, win: ReportWindow, params: TableParams) {
     const locale = useLocale() as Locale;
     return useListQuery({
-        queryKey: ["analytics", report, "table", { locale, from: win.from, to: win.to, interval: win.interval, ...params }],
+        queryKey: [
+            "analytics",
+            report,
+            "table",
+            { locale, from: win.from, to: win.to, interval: win.interval, calendar: win.calendar, ...params },
+        ],
         queryFn: () =>
             apiGet<ReportTableEnvelope<T>>(`reports/${report}`, {
                 locale,
@@ -91,6 +104,7 @@ function useReportTable<T>(report: string, win: ReportWindow, params: TableParam
                     date_from: win.from,
                     date_to: win.to,
                     interval: win.interval,
+                    calendar: win.calendar,
                     page: params.page,
                     limit: params.limit,
                     order_by: params.orderBy,
@@ -148,18 +162,28 @@ interface LeaderboardResponse<T> {
     range: { start_date: string; end_date: string; days: number };
 }
 
-export function useTopProductsLeaderboard(days = 30, limit = 5) {
+/** The Overview's top products over the report window. */
+export function useTopProductsLeaderboard(win: Pick<ReportWindow, "from" | "to">, limit = 5) {
     const locale = useLocale() as Locale;
     return useListQuery({
-        queryKey: ["analytics", "top-products", { locale, days, limit }],
-        queryFn: () => apiGet<LeaderboardResponse<TopProduct>>("reports/top-products", { locale, query: { days, limit } }),
+        queryKey: ["analytics", "top-products", { locale, from: win.from, to: win.to, limit }],
+        queryFn: () =>
+            apiGet<LeaderboardResponse<TopProduct>>("reports/top-products", {
+                locale,
+                query: { date_from: win.from, date_to: win.to, limit },
+            }),
     });
 }
 
-export function useTopCategoriesLeaderboard(days = 30, limit = 5) {
+/** The Overview's top categories over the report window. */
+export function useTopCategoriesLeaderboard(win: Pick<ReportWindow, "from" | "to">, limit = 5) {
     const locale = useLocale() as Locale;
     return useListQuery({
-        queryKey: ["analytics", "top-categories", { locale, days, limit }],
-        queryFn: () => apiGet<LeaderboardResponse<TopCategory>>("reports/top-categories", { locale, query: { days, limit } }),
+        queryKey: ["analytics", "top-categories", { locale, from: win.from, to: win.to, limit }],
+        queryFn: () =>
+            apiGet<LeaderboardResponse<TopCategory>>("reports/top-categories", {
+                locale,
+                query: { date_from: win.from, date_to: win.to, limit },
+            }),
     });
 }

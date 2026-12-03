@@ -23,8 +23,8 @@ export function OverviewView() {
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
     const stats = useSalesStats(window);
-    const topProducts = useTopProductsLeaderboard();
-    const topCategories = useTopCategoriesLeaderboard();
+    const topProducts = useTopProductsLeaderboard(window);
+    const topCategories = useTopCategoriesLeaderboard(window);
 
     const statsError = reportQueryError(stats);
     const totals = stats.data?.totals;

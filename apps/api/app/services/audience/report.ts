@@ -1,7 +1,15 @@
 import { DateTime } from "luxon";
 
 import { AUDIENCE_TZ } from "#services/audience/rollup";
-import type { IntervalUnit } from "#services/reports/analytics_service";
+import {
+    foldIntoBuckets,
+    type IntervalUnit,
+    periodBuckets,
+    type ReportBucket,
+    type ReportCalendar,
+    resolveInterval,
+    toReportPeriod,
+} from "#services/reports/report_period";
 import { currentTrx } from "#services/tenant_context";
 
 /**
@@ -21,24 +29,19 @@ export interface DayRange {
 }
 
 /**
- * The report window's calendar days. The admin toolbar sends calendar dates (`2026-11-01`, or an
- * end-of-day `2026-11-30T23:59:59.999Z`); the date part is the day the operator picked, read in the
- * shop's calendar. Returns `null` for an unparsable or inverted window.
+ * The report window's calendar days. The admin sends shop days (`2026-11-01`; a legacy end-of-day
+ * `2026-11-30T23:59:59.999Z` is read by its date part), read in the shop's timezone. Returns `null`
+ * for an unparsable, inverted or over-long window (the sales reports' rule, `toReportPeriod`).
  */
 export function toDayRange(fromStr: string, toStr: string): DayRange | null {
-    const from = DateTime.fromISO(fromStr.slice(0, 10), { zone: AUDIENCE_TZ });
-    const to = DateTime.fromISO(toStr.slice(0, 10), { zone: AUDIENCE_TZ });
-    if (!from.isValid || !to.isValid || from > to) return null;
-    return { from: from.toISODate()!, to: to.toISODate()! };
+    const period = toReportPeriod(fromStr, toStr);
+    return period === null ? null : { from: period.from, to: period.to };
 }
 
 /** Interval bucket for a day range (same thresholds as the sales reports). */
 export function audienceInterval(range: DayRange, requested?: IntervalUnit | null): IntervalUnit {
-    if (requested === "day" || requested === "week" || requested === "month") return requested;
     const days = DateTime.fromISO(range.to).diff(DateTime.fromISO(range.from), "days").days + 1;
-    if (days <= 31) return "day";
-    if (days <= 180) return "week";
-    return "month";
+    return resolveInterval(days, requested);
 }
 
 export interface AudienceTotals {
@@ -81,6 +84,7 @@ export interface AudienceSegmentRow extends AudienceBreakdownRow {
 
 export interface AudienceIntervalPoint {
     date: string;
+    date_end: string;
     visitors: number;
     sessions: number;
     pageviews: number;
@@ -167,28 +171,28 @@ function sortRows(dimension: string, rows: AudienceBreakdownRow[]): AudienceBrea
     return [...rows].sort((a, b) => b.sessions - a.sessions || a.key.localeCompare(b.key));
 }
 
-/** The window's exact unique visitors (and the per-bucket uniques for the trend). */
-async function uniqueVisitors(range: DayRange, unit: IntervalUnit) {
+/**
+ * The window's exact unique visitors, and the uniques per bucket for the trend (uniques don't add
+ * up across days, so each bucket is counted over its own days in SQL).
+ */
+async function uniqueVisitors(range: DayRange, buckets: ReportBucket[]) {
     const fromTs = DateTime.fromISO(range.from, { zone: AUDIENCE_TZ }).toUTC().toISO()!;
     const toTs = DateTime.fromISO(range.to, { zone: AUDIENCE_TZ }).plus({ days: 1 }).toUTC().toISO()!;
     const total = await currentTrx().rawQuery<{ rows: Array<{ visitors: string | number }> }>(
         "SELECT COUNT(DISTINCT visitor_hash) AS visitors FROM analytics_sessions WHERE started_at >= ? AND started_at < ?",
         [fromTs, toTs],
     );
-    const buckets = await currentTrx().rawQuery<{ rows: Array<{ bucket: string | Date; visitors: string | number }> }>(
-        `SELECT date_trunc(?, (started_at AT TIME ZONE ?)::date)::date AS bucket, COUNT(DISTINCT visitor_hash) AS visitors
-         FROM analytics_sessions WHERE started_at >= ? AND started_at < ? GROUP BY 1`,
-        [unit, AUDIENCE_TZ, fromTs, toTs],
+    const perBucket = await currentTrx().rawQuery<{ rows: Array<{ bucket: string; visitors: string | number }> }>(
+        `WITH b AS (SELECT * FROM jsonb_to_recordset(?::jsonb) AS b(start date, "end" date))
+         SELECT to_char(b.start, 'YYYY-MM-DD') AS bucket, COUNT(DISTINCT s.visitor_hash) AS visitors
+         FROM b
+         INNER JOIN analytics_sessions s ON (s.started_at AT TIME ZONE ?)::date BETWEEN b.start AND b."end"
+         WHERE s.started_at >= ? AND s.started_at < ?
+         GROUP BY 1`,
+        [JSON.stringify(buckets), AUDIENCE_TZ, fromTs, toTs],
     );
-    const byBucket = new Map(buckets.rows.map((row) => [isoDay(row.bucket), n(row.visitors)]));
+    const byBucket = new Map(perBucket.rows.map((row) => [row.bucket, n(row.visitors)]));
     return { total: n(total.rows[0]?.visitors), byBucket };
-}
-
-function isoDay(value: string | Date): string {
-    if (value instanceof Date) {
-        return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
-    }
-    return String(value).slice(0, 10);
 }
 
 /** Aggregate the rollup for a window: one grouped read for every dimension. */
@@ -210,10 +214,21 @@ async function aggregate(range: DayRange): Promise<{ rows: AggRow[]; rolledUpAt:
     return { rows, rolledUpAt: at === null ? null : new Date(at).toISOString() };
 }
 
-async function intervalSeries(range: DayRange, unit: IntervalUnit, visitors: Map<string, number>) {
+type DailyTraffic = Omit<AudienceIntervalPoint, "date" | "date_end" | "visitors">;
+
+function zeroTraffic(): DailyTraffic {
+    return { sessions: 0, pageviews: 0, mobile: 0, tablet: 0, desktop: 0, orders: 0 };
+}
+
+function addTraffic(into: DailyTraffic, day: DailyTraffic): void {
+    for (const key of Object.keys(into) as (keyof DailyTraffic)[]) into[key] += day[key];
+}
+
+/** The rollup's per-day visits / pageviews / orders and visits per device, folded into the window's buckets. */
+async function intervalSeries(range: DayRange, buckets: ReportBucket[], visitors: Map<string, number>) {
     const { rows } = await currentTrx().rawQuery<{
         rows: Array<{
-            bucket: string | Date;
+            day: string;
             dimension: string;
             key: string;
             sessions: string | number;
@@ -221,35 +236,16 @@ async function intervalSeries(range: DayRange, unit: IntervalUnit, visitors: Map
             orders: string | number;
         }>;
     }>(
-        `WITH buckets AS (
-             SELECT date_trunc(?, gs)::date AS bucket
-             FROM generate_series(date_trunc(?, ?::date), ?::date, ?::interval) gs
-         ),
-         agg AS (
-             SELECT date_trunc(?, day)::date AS bucket, dimension, key,
-                    SUM(sessions) AS sessions, SUM(pageviews) AS pageviews, SUM(orders) AS orders
-             FROM analytics_daily
-             WHERE day BETWEEN ? AND ? AND dimension IN ('total', 'device')
-             GROUP BY 1, 2, 3
-         )
-         SELECT b.bucket, a.dimension, a.key, a.sessions, a.pageviews, a.orders
-         FROM buckets b LEFT JOIN agg a ON a.bucket = b.bucket
-         ORDER BY b.bucket`,
-        [unit, unit, range.from, range.to, `1 ${unit}`, unit, range.from, range.to],
+        `SELECT to_char(day, 'YYYY-MM-DD') AS day, dimension, key,
+                SUM(sessions) AS sessions, SUM(pageviews) AS pageviews, SUM(orders) AS orders
+         FROM analytics_daily
+         WHERE day BETWEEN ? AND ? AND dimension IN ('total', 'device')
+         GROUP BY 1, 2, 3`,
+        [range.from, range.to],
     );
-    const points = new Map<string, AudienceIntervalPoint>();
+    const daily = new Map<string, DailyTraffic>();
     for (const row of rows) {
-        const date = isoDay(row.bucket);
-        const point = points.get(date) ?? {
-            date,
-            visitors: visitors.get(date) ?? 0,
-            sessions: 0,
-            pageviews: 0,
-            mobile: 0,
-            tablet: 0,
-            desktop: 0,
-            orders: 0,
-        };
+        const point = daily.get(row.day) ?? zeroTraffic();
         if (row.dimension === "total") {
             point.sessions = n(row.sessions);
             point.pageviews = n(row.pageviews);
@@ -257,9 +253,14 @@ async function intervalSeries(range: DayRange, unit: IntervalUnit, visitors: Map
         } else if (row.dimension === "device" && (row.key === "mobile" || row.key === "tablet" || row.key === "desktop")) {
             point[row.key] = n(row.sessions);
         }
-        points.set(date, point);
+        daily.set(row.day, point);
     }
-    return [...points.values()];
+    return foldIntoBuckets(buckets, daily, zeroTraffic, addTraffic).map(({ bucket, value }): AudienceIntervalPoint => ({
+        date: bucket.start,
+        date_end: bucket.end,
+        visitors: visitors.get(bucket.start) ?? 0,
+        ...value,
+    }));
 }
 
 /**
@@ -267,9 +268,14 @@ async function intervalSeries(range: DayRange, unit: IntervalUnit, visitors: Map
  * visits, pageviews, visits per device, orders), every breakdown and the guest / member × device
  * segments.
  */
-export async function computeAudienceWindow(range: DayRange, unit: IntervalUnit): Promise<AudienceWindow> {
-    const [{ rows, rolledUpAt }, visitors] = await Promise.all([aggregate(range), uniqueVisitors(range, unit)]);
-    const intervals = await intervalSeries(range, unit, visitors.byBucket);
+export async function computeAudienceWindow(
+    range: DayRange,
+    unit: IntervalUnit,
+    calendar: ReportCalendar = "jalali",
+): Promise<AudienceWindow> {
+    const buckets = periodBuckets(range, unit, calendar);
+    const [{ rows, rolledUpAt }, visitors] = await Promise.all([aggregate(range), uniqueVisitors(range, buckets)]);
+    const intervals = await intervalSeries(range, buckets, visitors.byBucket);
 
     const byDim = new Map<string, AggRow[]>();
     for (const row of rows) byDim.set(row.dimension, [...(byDim.get(row.dimension) ?? []), row]);
