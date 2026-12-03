@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -133,10 +134,10 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
     const cart = useCart();
     const count = hydrated ? cart.count : 0;
     const badge = localizedCountLabel(count, locale);
-    if (hideOnCart && pathname === "/cart") return null;
+    if (hideOnCart && routes.cart.matches(pathname)) return null;
     return (
         <ShopLink
-            href="/cart"
+            href={routes.cart.generate()}
             aria-label={count > 0 ? t("cartWithCount", { count }) : t("nav.cart")}
             className={cn(iconButtonClasses({ size: "lg" }), className)}
         >
@@ -166,7 +167,7 @@ export function AccountMenu() {
     if (!session) {
         return (
             <ShopLink
-                href={`/login?next=${encodeURIComponent(pathname)}`}
+                href={routes.login.generate(undefined, { next: pathname })}
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
@@ -187,7 +188,11 @@ export function MobileAccountLink() {
     const t = useTranslations("bazaar.shell");
     const { signedIn } = useSession();
     return (
-        <IconLink href={signedIn ? "/account" : "/login"} label={signedIn ? t("nav.account") : t("signIn")} size="lg">
+        <IconLink
+            href={signedIn ? routes.account.overview.generate() : routes.login.generate()}
+            label={signedIn ? t("nav.account") : t("signIn")}
+            size="lg"
+        >
             <UserRound aria-hidden="true" className="size-6" />
         </IconLink>
     );
@@ -203,7 +208,7 @@ export function BackButton({ className }: { className?: string }) {
             aria-label={t("back")}
             onClick={() => {
                 if (window.history.length > 1) router.back();
-                else router.push("/");
+                else router.push(routes.home.generate());
             }}
             className={cn(iconButtonClasses({ size: "lg" }), className)}
         >
@@ -215,5 +220,5 @@ export function BackButton({ className }: { className?: string }) {
 /** Renders `home` on the home page and `inner` everywhere else (the mobile header's two layouts). */
 export function HomeSwitch({ home, inner }: { home: ReactNode; inner: ReactNode }) {
     const pathname = usePathname();
-    return <>{pathname === "/" ? home : inner}</>;
+    return <>{routes.home.matches(pathname) ? home : inner}</>;
 }

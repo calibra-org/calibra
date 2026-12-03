@@ -36,6 +36,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { amountReceived, attemptDisplayStatus, isPaymentReceived } from "#/lib/payment-status";
 import { useAddOrderNote, useMarkShipped } from "#/lib/queries/orders";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
+import { routes } from "#/lib/routes";
 import type { AdminOrder, AdminOrderAddress, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { AddressLocality, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
@@ -153,7 +154,7 @@ function CustomerSection({ order }: { order: AdminOrder }) {
             action={
                 order.customerId !== null ? (
                     <Link
-                        href={`/customers/${order.customerId}` as never}
+                        href={routes.customers.detail.generate({ id: order.customerId }) as never}
                         className="inline-flex items-center gap-0.5 text-link hover:underline"
                     >
                         {t("viewCustomer")}

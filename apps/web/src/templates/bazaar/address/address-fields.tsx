@@ -15,6 +15,7 @@ import {
 import { useCities } from "#/lib/client/use-cities";
 import type { Region } from "#/lib/data";
 import { localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -340,7 +341,7 @@ export function AddressFields({
                                 </bdi>
                             </p>
                             <ShopLink
-                                href="/account/profile"
+                                href={routes.account.profile.generate()}
                                 className="shrink-0 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink underline-offset-4 hover:underline"
                             >
                                 {t("editPersonalInfo")}

@@ -2,6 +2,7 @@
 
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
+import { absoluteHref } from "@raayti/shared/routes";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -44,6 +45,8 @@ import {
     useDeleteCollection,
     useSaveCollection,
 } from "#/lib/queries/marketing";
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 
 import {
@@ -120,10 +123,18 @@ export function CollectionEditorPage({ id }: { id: number | null }) {
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/marketing/collections", label: t("back") }, sticky: false }}
+            header={{
+                title: t("resource"),
+                back: { href: routes.marketing.collections.generate(), label: t("back") },
+                sticky: false,
+            }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/marketing/collections" backLabel={t("back")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.marketing.collections.generate()}
+                        backLabel={t("back")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void collection.refetch()} isRetrying={collection.isRefetching} />
                 )
@@ -191,7 +202,8 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
                 });
                 form.reset(values);
                 toast.add({ title: collection === null ? t("created") : t("saved"), timeout: 2500, data: { tone: "success" } });
-                if (collection === null) await leave(() => router.replace(`/marketing/collections/${res.data.id}` as never));
+                if (collection === null)
+                    await leave(() => router.replace(routes.marketing.collection.generate({ id: res.data.id }) as never));
             } catch (error) {
                 toast.add({
                     title: t("saveError"),
@@ -206,7 +218,7 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
     const values = useWatch({ control: form.control }) as CollectionFormValues;
     const storeUrl =
         collection !== null && collection.is_public && shop !== null
-            ? `${shop.storefrontUrl.replace(/\/+$/, "")}/collections/${collection.slug}`
+            ? absoluteHref(shop.storefrontUrl, shopRoutes.collection.generate({ slug: collection.slug }))
             : null;
 
     const overflow: RecordMenuItem[] =
@@ -262,7 +274,7 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
             form={record}
             header={{
                 title: collection === null ? t("newTitle") : collectionTitle(collection, mainLocale),
-                back: { href: "/marketing/collections", label: t("back") },
+                back: { href: routes.marketing.collections.generate(), label: t("back") },
                 badges:
                     collection === null ? undefined : (
                         <StatusBadge tone={collection.is_public ? "success" : "neutral"}>
@@ -356,7 +368,7 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
                                 return;
                             }
                             toast.add({ title: tList("deleted"), timeout: 2500, data: { tone: "success" } });
-                            await record.guard.leave(() => router.push("/marketing/collections" as never));
+                            await record.guard.leave(() => router.push(routes.marketing.collections.generate() as never));
                         }}
                     />
                 )}

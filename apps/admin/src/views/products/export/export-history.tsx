@@ -22,6 +22,7 @@ import { Download, Plus, Trash2 } from "#/icons";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 import { PRODUCT_FILE_INDICATOR } from "../import/file-indicator";
 
@@ -70,7 +71,11 @@ export function ExportHistory(): React.JSX.Element {
 
     return (
         <section className="flex flex-col gap-4">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} back={{ href: "/products", label: t("backToProducts") }} />
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                back={{ href: routes.products.list.generate(), label: t("backToProducts") }}
+            />
 
             {loading ? (
                 <div className="flex flex-col gap-3">
@@ -87,7 +92,7 @@ export function ExportHistory(): React.JSX.Element {
                     action={
                         /** The one place an empty state keeps a primary: nothing else on this page is primary (spec §5.1 (3)). */
                         <Button variant="primary" size="sm" asChild>
-                            <Link href={"/products/export" as never}>
+                            <Link href={routes.products.export.generate() as never}>
                                 <Plus aria-hidden />
                                 {t("emptyCta")}
                             </Link>
@@ -119,7 +124,7 @@ export function ExportHistory(): React.JSX.Element {
                                         <DataGridCellEntity
                                             media={<TypeCircle indicator={PRODUCT_FILE_INDICATOR.csv} size="md" />}
                                             name={row.original_filename}
-                                            href={`/products/export?id=${row.id}`}
+                                            href={routes.products.export.generate(undefined, { id: row.id })}
                                             secondary={formatBytes(row.file_size_bytes, fmt)}
                                         />
                                     </td>

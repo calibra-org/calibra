@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { logout } from "#/actions/auth";
 import type { ShopSession } from "#/lib/client/session";
 import { localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Menu } from "../ui/menu";
@@ -30,7 +31,10 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
                 </button>
             }
             header={
-                <ShopLink href="/account" className="flex flex-col rounded-control px-3 py-2.5 hover:bg-muted">
+                <ShopLink
+                    href={routes.account.overview.generate()}
+                    className="flex flex-col rounded-control px-3 py-2.5 hover:bg-muted"
+                >
                     <span className="truncate text-body font-bold">{session.name ?? tn("guestName")}</span>
                     {session.phone ? (
                         <span dir="ltr" className="text-start text-body-sm text-muted-foreground tabular-nums">
@@ -43,17 +47,17 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
                 {
                     label: tn("orders"),
                     icon: <Package aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/orders",
+                    href: routes.account.orders.generate(),
                 },
                 {
                     label: tn("lists"),
                     icon: <Heart aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/lists",
+                    href: routes.account.lists.generate(),
                 },
                 {
                     label: tn("addresses"),
                     icon: <MapPin aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/addresses",
+                    href: routes.account.addresses.generate(),
                 },
                 { kind: "separator" },
                 {

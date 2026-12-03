@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { CatalogView } from "#/components/catalog/catalog-view";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { getCollection } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
@@ -32,7 +33,7 @@ export default async function CollectionPage({
     delete catalog.collection;
     return (
         <CatalogView
-            pathname={`/collections/${encodeURIComponent(collection.slug)}`}
+            pathname={routes.collection.generate({ slug: collection.slug })}
             params={catalog}
             fixedCollection={collection.slug}
             title={collection.title}

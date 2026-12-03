@@ -34,7 +34,7 @@ import {
 } from "#/lib/pages/page-helpers";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminPage, isPageId, usePage, usePageReferences, useUpdatePage } from "#/lib/queries/pages";
-import { listHref } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
 import { DeletePageDialog, TrashPageDialog } from "#/views/pages/shared/page-dialogs";
 import { PageReferenceList } from "#/views/pages/shared/page-references";
 import { PageStatus } from "#/views/pages/shared/page-status";
@@ -67,10 +67,14 @@ export function PageSettings({ id }: { id: number }) {
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/pages", label: t("backToList") }, sticky: false }}
+            header={{ title: t("resource"), back: { href: routes.pages.list.generate(), label: t("backToList") }, sticky: false }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/pages" backLabel={t("backToList")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.pages.list.generate()}
+                        backLabel={t("backToList")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void query.refetch()} isRetrying={query.isRefetching} />
                 )
@@ -145,7 +149,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
 
     const duplicate = async () => {
         const copy = await actions.duplicatePage(page.id);
-        if (copy !== undefined) router.push(`/pages/${copy.id}` as never);
+        if (copy !== undefined) router.push(routes.pages.detail.generate({ id: copy.id }) as never);
     };
 
     const overflow: RecordMenuItem[] = [
@@ -226,7 +230,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                 form={record}
                 header={{
                     title: <bdi>{title}</bdi>,
-                    back: { href: "/pages", label: t("backToList") },
+                    back: { href: routes.pages.list.generate(), label: t("backToList") },
                     badges: <PageStatus status={page.display_status} unpublished={page.has_unpublished_changes} />,
                     subtitle: meta,
                     overflow: <RecordOverflowMenu items={overflow} />,
@@ -343,7 +347,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                             onDelete={async () => {
                                 await actions.deletePage(row.id);
                                 await record.guard.leave(() =>
-                                    router.push(listHref("/pages", { extras: { status: "trash" } }) as never),
+                                    router.push(routes.pages.list.generate(undefined, { extras: { status: "trash" } }) as never),
                                 );
                             }}
                         />

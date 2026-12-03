@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { AccountOrder } from "#/lib/account-data";
 import { ORDER_TABS, type OrderTab, type OrderTabCounts } from "#/lib/account-orders";
 import type { PaginationMeta } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 import { OrderCard } from "../account/orders";
 import { AccountPage } from "../account/parts";
@@ -35,7 +36,7 @@ export function AccountOrdersView({
                 tabs={ORDER_TABS.map((key) => ({
                     value: key,
                     label: t(`tabs.${key}`),
-                    href: `/account/orders?tab=${key}`,
+                    href: routes.account.orders.generate(undefined, { tab: key }),
                     count: counts ? counts[key] : undefined,
                 }))}
             />
@@ -44,7 +45,11 @@ export function AccountOrdersView({
                     <EmptyState
                         icon={Package}
                         title={t(`empty.${tab}`)}
-                        action={tab === "current" ? <ButtonLink href="/products">{ta("startShopping")}</ButtonLink> : undefined}
+                        action={
+                            tab === "current" ? (
+                                <ButtonLink href={routes.products.generate()}>{ta("startShopping")}</ButtonLink>
+                            ) : undefined
+                        }
                     />
                 </div>
             ) : (
@@ -54,7 +59,11 @@ export function AccountOrdersView({
                     ))}
                 </div>
             )}
-            <Pager page={page} lastPage={orders.meta.lastPage} hrefFor={(next) => `/account/orders?tab=${tab}&page=${next}`} />
+            <Pager
+                page={page}
+                lastPage={orders.meta.lastPage}
+                hrefFor={(next) => routes.account.orders.generate(undefined, { tab, page: next })}
+            />
         </AccountPage>
     );
 }

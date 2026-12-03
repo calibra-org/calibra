@@ -1,6 +1,7 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import { sheetsHref } from "@raayti/shared/routes";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -35,7 +36,13 @@ const COLLAPSE_AFTER = 12;
  */
 function SheetLinkedChip({ entity, ...props }: TaxonomyChipProps & { entity: string }) {
     const sheet = taxonomyDetailSheet.useSheet();
-    return <TaxonomyChip {...props} href={`?sheets=taxonomy.detail~${entity}`} onOpen={() => sheet.openRoot(entity)} />;
+    return (
+        <TaxonomyChip
+            {...props}
+            href={sheetsHref([{ sheet: "taxonomy.detail", entity }])}
+            onOpen={() => sheet.openRoot(entity)}
+        />
+    );
 }
 
 /** «افزودن» for many, «انتخاب» for an empty single value, «تغییر» once it holds one. */

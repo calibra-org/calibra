@@ -1,6 +1,8 @@
 import { pageSlugPath } from "@raayti/links";
 import type { StorefrontSchemas } from "@raayti/sdk";
 
+import { routes } from "#/lib/routes";
+
 type Schemas = StorefrontSchemas["schemas"];
 
 /**
@@ -201,7 +203,9 @@ export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"]): string {
 }
 
 /** The shop paths search engines should skip (personal, transactional or editor), in both locales where localized. */
-export const ROBOTS_DISALLOW = ["/cart", "/checkout", "/account", "/login", "/search"] as const;
+export const ROBOTS_DISALLOW = [routes.cart, routes.checkout.start, routes.account.overview, routes.login, routes.search].map(
+    (route) => route.generate(),
+);
 
 /** The shop's `/robots.txt`. */
 export function robotsTxt(baseUrl: string): string {

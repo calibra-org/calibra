@@ -1,5 +1,6 @@
 "use client";
 
+import { absoluteHref } from "@raayti/shared/routes";
 import { useTranslations } from "next-intl";
 
 import { DataTableRowActions } from "#/components/ui/data-grid";
@@ -7,6 +8,9 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "#/components/ui/dropdow
 import { toast } from "#/components/ui/toast";
 import { Copy, ExternalLink, Eye, FilePen, Hash, Pencil, RotateCcw, Trash2 } from "#/icons";
 import { useDuplicateProduct, useRestoreProducts } from "#/lib/products/mutations";
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
+import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";
 
@@ -37,8 +41,11 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
 
     const isTrashed = product.deletedAt !== null && product.deletedAt !== undefined;
     /** The shop's live storefront origin (the same source as the product page's «مشاهده در فروشگاه»). */
-    const storefrontOrigin = (shop?.storefrontUrl ?? "").replace(/\/$/, "");
-    const storefrontUrl = storefrontOrigin === "" ? "" : `${storefrontOrigin}/product/${encodeURIComponent(product.slug.fa)}`;
+    const storefrontOrigin = storefrontHomeUrl(shop?.storefrontUrl);
+    const storefrontUrl =
+        storefrontOrigin === null
+            ? ""
+            : absoluteHref(storefrontOrigin, shopRoutes.product.generate({ slug: product.slug.fa || product.id }));
 
     const onCopyId = () => {
         void navigator.clipboard?.writeText(String(product.id));
@@ -46,7 +53,7 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
     };
 
     const onCopyLink = () => {
-        void navigator.clipboard?.writeText(storefrontUrl || `/products/${product.id}`);
+        void navigator.clipboard?.writeText(storefrontUrl || routes.products.detail.generate({ id: product.id }));
         toast.add({ title: t("linkCopied"), timeout: 2000, data: { tone: "success" } });
     };
 
@@ -84,11 +91,11 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
                         <Copy className="size-3.5" aria-hidden="true" />
                         {t("actions.duplicate")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => window.open(storefrontUrl || `/product/${product.slug.fa}`, "_blank")}>
+                    <DropdownMenuItem disabled={storefrontUrl === ""} onClick={() => window.open(storefrontUrl, "_blank")}>
                         <Eye className="size-3.5" aria-hidden="true" />
                         {t("actions.view")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => window.open(storefrontUrl || `/product/${product.slug.fa}`, "_blank")}>
+                    <DropdownMenuItem disabled={storefrontUrl === ""} onClick={() => window.open(storefrontUrl, "_blank")}>
                         <ExternalLink className="size-3.5" aria-hidden="true" />
                         {t("rowActions.viewOnStore")}
                     </DropdownMenuItem>

@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 export interface Crumb {
     label: string;
@@ -10,7 +11,7 @@ export interface Crumb {
 /** Breadcrumb trail (Home › … › current), with `aria-current` on the last crumb and BreadcrumbList JSON-LD. */
 export async function Breadcrumbs({ items }: { items: Crumb[] }) {
     const [t, locale] = await Promise.all([getTranslations("common"), getLocale()]);
-    const all: Crumb[] = [{ label: t("home"), href: "/" }, ...items];
+    const all: Crumb[] = [{ label: t("home"), href: routes.home.generate() }, ...items];
     const separator = locale === "fa" ? "‹" : "›";
     return (
         <nav aria-label="Breadcrumb" className="mb-5 text-sm">

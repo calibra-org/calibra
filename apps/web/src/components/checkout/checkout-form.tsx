@@ -41,6 +41,7 @@ import type { Cart, CustomerAddress, PaymentMethod, Region } from "#/lib/data";
 import type { SlotDay } from "#/lib/delivery-slots";
 import { formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 type Owner = { firstName: string; lastName: string; phone: string };
 
@@ -220,7 +221,10 @@ export function CheckoutForm({
     const problemActions = (code: string | null, retryable: boolean): ReactNode => {
         if (code === "E_UNAUTHORIZED") {
             return (
-                <Link href="/login?next=/checkout" className={buttonClass("outline", "sm")}>
+                <Link
+                    href={routes.login.generate(undefined, { next: routes.checkout.start.generate() })}
+                    className={buttonClass("outline", "sm")}
+                >
                     {t("signInAgain")}
                 </Link>
             );
@@ -234,7 +238,7 @@ export function CheckoutForm({
             code === "E_PRODUCT_UNAVAILABLE"
         ) {
             return (
-                <Link href="/cart" className={buttonClass("outline", "sm")}>
+                <Link href={routes.cart.generate()} className={buttonClass("outline", "sm")}>
                     {t("reviewCart")}
                 </Link>
             );
@@ -276,7 +280,7 @@ export function CheckoutForm({
                                 {t("confirmNewTotal")}
                             </Button>
                         ) : (
-                            <Link href="/cart" className={buttonClass("outline", "sm")}>
+                            <Link href={routes.cart.generate()} className={buttonClass("outline", "sm")}>
                                 {t("reviewCart")}
                             </Link>
                         )
@@ -296,7 +300,7 @@ export function CheckoutForm({
                     </summary>
                     <div className="mt-4 max-w-md">
                         {/* Outside the checkout <form> on purpose: forms cannot nest. */}
-                        <OtpForm next="/checkout" devInboxUrl={devInboxUrl} compact />
+                        <OtpForm next={routes.checkout.start.generate()} devInboxUrl={devInboxUrl} compact />
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">{t("guestKeepsAddress")}</p>
                 </details>
@@ -580,7 +584,10 @@ export function CheckoutForm({
                         <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-card">
                             <div className="flex items-baseline justify-between">
                                 <h2 className="text-lg font-extrabold text-foreground">{t("yourOrder")}</h2>
-                                <Link href="/cart" className="text-sm font-semibold text-accent-ink hover:underline">
+                                <Link
+                                    href={routes.cart.generate()}
+                                    className="text-sm font-semibold text-accent-ink hover:underline"
+                                >
                                     {tc("edit")}
                                 </Link>
                             </div>

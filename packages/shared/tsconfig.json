@@ -3,6 +3,7 @@
     "compilerOptions": {
         "jsx": "preserve",
         "lib": ["ESNext", "dom", "dom.iterable"],
+        "types": ["node"],
         "outDir": "./dist",
         "rootDir": "./src"
     },

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getRecentlyViewed } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountRecentlyViewedView } from "#/templates/bazaar/views/account-simple";
 
@@ -22,7 +23,7 @@ async function RecentlyViewedPageContent({ params }: { params: Promise<{ locale:
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function RecentlyViewedPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/recently-viewed" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.recentlyViewed.generate()} fallback={<AccountSkeleton />}>
             {() => <RecentlyViewedPageContent {...props} />}
         </ShopperHole>
     );

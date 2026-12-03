@@ -27,6 +27,7 @@ import { formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 import { PRODUCT_FILE_INDICATOR } from "./file-indicator";
@@ -77,7 +78,11 @@ export function ImportHistory(): React.JSX.Element {
 
     return (
         <section className="flex flex-col gap-4">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} back={{ href: "/products", label: t("backToProducts") }} />
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                back={{ href: routes.products.list.generate(), label: t("backToProducts") }}
+            />
 
             {loading ? (
                 <div className="flex flex-col gap-3">
@@ -91,7 +96,7 @@ export function ImportHistory(): React.JSX.Element {
                     illustration="files"
                     title={t("empty")}
                     description={t("emptyDescription")}
-                    action={{ label: t("emptyCta"), href: "/products/import" }}
+                    action={{ label: t("emptyCta"), href: routes.products.import.generate() }}
                     className="rounded-lg border border-border bg-card"
                 />
             ) : (
@@ -103,7 +108,7 @@ export function ImportHistory(): React.JSX.Element {
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex min-w-0 flex-col gap-0.5">
                                         <Link
-                                            href={`/products/import?id=${row.id}` as never}
+                                            href={routes.products.import.generate(undefined, { id: row.id }) as never}
                                             className="truncate font-medium text-ui hover:underline"
                                         >
                                             <bdi>{row.original_filename}</bdi>
@@ -151,7 +156,7 @@ export function ImportHistory(): React.JSX.Element {
                                             <DataGridCellEntity
                                                 media={<TypeCircle indicator={PRODUCT_FILE_INDICATOR.csv} size="md" />}
                                                 name={row.original_filename}
-                                                href={`/products/import?id=${row.id}`}
+                                                href={routes.products.import.generate(undefined, { id: row.id })}
                                             />
                                         </td>
                                         <td className="whitespace-nowrap px-3">
@@ -271,7 +276,7 @@ function RowActions({ row, onRollback }: RowActionsProps) {
     return (
         <div className="flex shrink-0 items-center justify-end gap-0.5">
             <IconButton asChild size="xs" aria-label={t("col.view")}>
-                <Link href={`/products/import?id=${row.id}` as never}>
+                <Link href={routes.products.import.generate(undefined, { id: row.id }) as never}>
                     <Eye aria-hidden />
                 </Link>
             </IconButton>

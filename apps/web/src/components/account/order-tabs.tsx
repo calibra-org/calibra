@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ORDER_TABS, type OrderTab, type OrderTabCounts } from "#/lib/account-orders";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 export const ORDER_TAB_ICONS = { current: Truck, delivered: CircleCheckBig, returned: RotateCcw, cancelled: CircleX } as const;
 
@@ -24,7 +25,7 @@ export async function OrderTabsBar({ active, counts }: { active: OrderTab; count
                     return (
                         <li key={tab}>
                             <Link
-                                href={`/account/orders?tab=${tab}`}
+                                href={routes.account.orders.generate(undefined, { tab: tab })}
                                 aria-current={isActive ? "page" : undefined}
                                 className={cn(
                                     "relative flex items-center gap-2 px-3 pt-2 pb-3 text-sm font-semibold transition",
@@ -72,7 +73,7 @@ export async function OrderCounters({ counts }: { counts: OrderTabCounts | null 
                 return (
                     <li key={tab}>
                         <Link
-                            href={`/account/orders?tab=${tab}`}
+                            href={routes.account.orders.generate(undefined, { tab: tab })}
                             className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5 transition hover:border-border-strong hover:shadow-xs"
                         >
                             <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tones[tab])}>

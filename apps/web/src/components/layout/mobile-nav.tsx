@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { formatNumber } from "#/lib/format";
 import { Link, usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * Bottom tab bar on phones (hidden from `md` up): home, categories, search, cart (with badge),
@@ -16,15 +17,31 @@ export function MobileNav({ cartCount, signedIn }: { cartCount: number; signedIn
     const locale = useLocale();
     const pathname = usePathname();
     const items = [
-        { href: "/", label: t("home"), icon: House, active: pathname === "/" },
-        { href: "/categories", label: t("categories"), icon: LayoutGrid, active: pathname.startsWith("/categor") },
-        { href: "/search", label: t("search"), icon: Search, active: pathname.startsWith("/search") },
-        { href: "/cart", label: t("cart"), icon: ShoppingBag, active: pathname.startsWith("/cart"), badge: cartCount },
+        { href: routes.home.generate(), label: t("home"), icon: House, active: routes.home.matches(pathname) },
         {
-            href: signedIn ? "/account" : "/login",
+            href: routes.categories.generate(),
+            label: t("categories"),
+            icon: LayoutGrid,
+            active: routes.categories.matches(pathname) || routes.category.matches(pathname, "startsWith"),
+        },
+        {
+            href: routes.search.generate(),
+            label: t("search"),
+            icon: Search,
+            active: routes.search.matches(pathname, "startsWith"),
+        },
+        {
+            href: routes.cart.generate(),
+            label: t("cart"),
+            icon: ShoppingBag,
+            active: routes.cart.matches(pathname, "startsWith"),
+            badge: cartCount,
+        },
+        {
+            href: signedIn ? routes.account.overview.generate() : routes.login.generate(),
             label: signedIn ? t("account") : t("login"),
             icon: CircleUserRound,
-            active: pathname.startsWith("/account") || pathname === "/login",
+            active: routes.account.overview.matches(pathname, "startsWith") || routes.login.matches(pathname),
         },
     ];
     return (

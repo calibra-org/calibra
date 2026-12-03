@@ -5,6 +5,7 @@ import type { OrderInvoice } from "#/lib/account-data";
 import { snapshotLabels } from "#/lib/cart";
 import type { Region } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 
 import { AccountPage } from "../account/parts";
 import { PrintButton } from "../account/print-button";
@@ -45,7 +46,7 @@ export function AccountInvoiceView({
     const t = useTranslations("invoice");
     const locale = useLocale();
     const back = (
-        <ButtonLink href={`/account/orders/${orderId}`} variant="ghost" size="sm" iconStart={<ChevronBack />}>
+        <ButtonLink href={routes.account.order.generate({ id: orderId })} variant="ghost" size="sm" iconStart={<ChevronBack />}>
             {t("back")}
         </ButtonLink>
     );

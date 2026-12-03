@@ -10,6 +10,7 @@ import { ArrowEnd, Eye, Palette } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useComposerStatus } from "#/lib/queries/composer";
+import { routes } from "#/lib/routes";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
@@ -88,7 +89,7 @@ export function DesignCard() {
                     </CustomizeShopForm>
                 ) : null}
                 <Link
-                    href="/design"
+                    href={routes.design.generate()}
                     className="inline-flex items-center gap-1 px-1 font-medium text-link text-ui hover:underline"
                     data-testid="dashboard-design-edit"
                 >

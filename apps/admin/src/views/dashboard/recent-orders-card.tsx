@@ -10,6 +10,7 @@ import { ArrowEnd } from "#/icons";
 import { formatDate, formatMoney, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useRecentOrders } from "#/lib/queries/dashboard";
+import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 
 import { DashboardCard, WidgetEmpty, WidgetError } from "./dashboard-card";
@@ -36,7 +37,10 @@ export function RecentOrdersCard({ now }: { now: Date }) {
             ruled
             data-testid="dashboard-recent-orders"
             action={
-                <Link href="/orders" className="inline-flex items-center gap-1 font-medium text-link text-ui hover:underline">
+                <Link
+                    href={routes.orders.list.generate()}
+                    className="inline-flex items-center gap-1 font-medium text-link text-ui hover:underline"
+                >
                     {t("viewAll")}
                     <ArrowEnd className="size-3.5" aria-hidden="true" />
                 </Link>
@@ -86,7 +90,10 @@ function OrderRow({ order, locale, now }: { order: AdminOrder; locale: Locale; n
     return (
         <TableRow>
             <TableCell className="font-medium text-muted-foreground tabular-nums">
-                <Link href={`/orders/${order.id}` as never} className="hover:text-foreground hover:underline">
+                <Link
+                    href={routes.orders.detail.generate({ id: order.id }) as never}
+                    className="hover:text-foreground hover:underline"
+                >
                     #{formatOrderNumber(order.orderNumber, locale)}
                 </Link>
             </TableCell>

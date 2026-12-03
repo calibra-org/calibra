@@ -39,6 +39,7 @@ import {
     useCouponsList,
     useDeleteCoupon,
 } from "#/lib/queries/coupons";
+import { routes } from "#/lib/routes";
 import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminCoupon, CouponTabKey } from "#/lib/types";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
@@ -98,7 +99,10 @@ export function CouponsListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Coupons");
     const router = useRouter();
-    const onOpenDetail = useCallback((row: AdminCoupon) => router.push(`/coupons/${row.id}` as never), [router]);
+    const onOpenDetail = useCallback(
+        (row: AdminCoupon) => router.push(routes.coupons.detail.generate({ id: row.id }) as never),
+        [router],
+    );
 
     const tv = useTableView(TABLE_VIEW_OPTIONS);
 
@@ -351,7 +355,7 @@ export function CouponsListClient() {
                 }
                 primaryAction={
                     <Button variant="primary" size="sm" asChild>
-                        <Link href="/coupons/new">
+                        <Link href={routes.coupons.create.generate()}>
                             <Plus aria-hidden="true" />
                             {t("newCoupon")}
                         </Link>
@@ -398,7 +402,7 @@ export function CouponsListClient() {
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
                 emptyIllustration="coupons"
-                emptyAction={{ label: t("emptyCta"), href: "/coupons/new" }}
+                emptyAction={{ label: t("emptyCta"), href: routes.coupons.create.generate() }}
                 onRowOpen={onOpenDetail}
                 bulkActions={({ selectedIds, clearSelection }) => (
                     <CouponBulkActions
@@ -547,7 +551,7 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
               ? formatPercent(coupon.amountPercent ?? 0, locale)
               : formatMoney(coupon.amountMinor ?? 0, locale);
     return (
-        <Link prefetch={false} href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-2">
+        <Link prefetch={false} href={routes.coupons.detail.generate({ id: coupon.id }) as never} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
                 <CodeChip identity>{coupon.code}</CodeChip>
                 <DataGridCellStatus tone={COUPON_STATUS_TONE[accents.status]}>

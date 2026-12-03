@@ -15,6 +15,7 @@ import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmente
 import { Download } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
+import { routes } from "#/lib/routes";
 import { type TableViewSort, useListSort } from "#/lib/table-view";
 
 import { downloadReportCsv } from "../components/export-csv";
@@ -75,7 +76,7 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
                 cell: ({ row }) => (
                     <DataGridCellEntity
                         name={row.original.name}
-                        href={`/products/${row.original.product_id}`}
+                        href={routes.products.detail.generate({ id: row.original.product_id })}
                         secondary={row.original.sku ? <bdi dir="ltr">{row.original.sku}</bdi> : undefined}
                     />
                 ),

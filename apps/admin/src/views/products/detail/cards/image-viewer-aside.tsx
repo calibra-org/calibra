@@ -14,6 +14,7 @@ import { toast } from "#/components/ui/toast";
 import { AlertTriangle, Download, ExternalLink, Info, RefreshCw, Star, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -112,7 +113,7 @@ export function ImageViewerAside({
                     </a>
                 </Button>
                 <Button variant="ghost" size="sm" className="justify-start" asChild>
-                    <Link href={`/media/${mediaId}` as never} target="_blank" rel="noreferrer">
+                    <Link href={routes.media.detail.generate({ id: mediaId }) as never} target="_blank" rel="noreferrer">
                         <ExternalLink aria-hidden="true" />
                         {t("aside.openInLibrary")}
                     </Link>

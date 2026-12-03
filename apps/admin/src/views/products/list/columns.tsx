@@ -1,7 +1,11 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import { absoluteHref } from "@raayti/shared/routes";
 import type { useTranslations } from "next-intl";
+
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
@@ -24,6 +28,8 @@ import { Eye, EyeOff } from "#/icons";
 import { formatDate, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useBulkUpdateProducts } from "#/lib/products/mutations";
+import { storefrontHomeUrl } from "#/lib/shop/shop-info";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct, ProductStatus, StockStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -343,13 +349,20 @@ function ProductNameCell({ product, ctx }: ProductNameCellProps) {
     const name = product.name[ctx.locale];
     const label = name || `#${product.id}`;
     const actionClass = "shrink-0 text-muted-foreground hover:text-foreground hover:underline";
+    const shop = useShopInfo();
+    const storefrontOrigin = storefrontHomeUrl(shop?.storefrontUrl);
+    /** «مشاهده» opens the product on the live storefront (the shop's origin, never an admin path); hidden without one. */
+    const viewHref =
+        storefrontOrigin === null
+            ? null
+            : absoluteHref(storefrontOrigin, shopRoutes.product.generate({ slug: product.slug[ctx.locale] || product.id }));
     return (
         <span className="flex min-w-0 items-center gap-2.5">
             <DataGridCellImage src={product.imageUrl} size={8} />
             <span className="flex min-w-0 flex-col">
                 <Link
                     prefetch={false}
-                    href={`/products/${product.id}` as never}
+                    href={routes.products.detail.generate({ id: product.id }) as never}
                     title={label}
                     className="truncate text-start font-medium text-foreground text-ui underline-offset-4 hover:underline"
                 >
@@ -371,15 +384,14 @@ function ProductNameCell({ product, ctx }: ProductNameCellProps) {
                         <button type="button" className={actionClass} onClick={() => ctx.onToggleQuickEdit(String(product.id))}>
                             {ctx.t("actions.quickEdit")}
                         </button>
-                        <Separator />
-                        <Link
-                            prefetch={false}
-                            href={`/product/${product.slug[ctx.locale]}` as never}
-                            target="_blank"
-                            className={actionClass}
-                        >
-                            {ctx.t("actions.view")}
-                        </Link>
+                        {viewHref !== null ? (
+                            <>
+                                <Separator />
+                                <a href={viewHref} target="_blank" rel="noopener" className={actionClass}>
+                                    {ctx.t("actions.view")}
+                                </a>
+                            </>
+                        ) : null}
                         {product.sku ? (
                             <>
                                 <Separator />

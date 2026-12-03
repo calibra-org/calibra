@@ -14,6 +14,7 @@ import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components
 import { MoreHorizontal, Undo2 } from "#/icons";
 import { formatCalendarDate, formatMoneyExact } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { Payment } from "#/lib/types";
 
 /** Payments ledger table (billing hub, shop Billing tab). Reversed rows read struck through. */
@@ -63,7 +64,7 @@ export function PaymentsTable({
                                   {showShop ? (
                                       <TableCell>
                                           <Link
-                                              href={`/tenants/${row.tenant.id}?tab=billing`}
+                                              href={routes.tenants.detail.generate({ id: row.tenant.id }, { tab: "billing" })}
                                               className="font-medium hover:underline"
                                           >
                                               {row.tenant.name}
@@ -71,7 +72,10 @@ export function PaymentsTable({
                                       </TableCell>
                                   ) : null}
                                   <TableCell>
-                                      <Link href={`/billing/invoices/${row.invoice.id}`} className="hover:underline">
+                                      <Link
+                                          href={routes.billing.invoice.generate({ id: row.invoice.id })}
+                                          className="hover:underline"
+                                      >
                                           <Ltr>{row.invoice.number ?? "—"}</Ltr>
                                       </Link>
                                   </TableCell>

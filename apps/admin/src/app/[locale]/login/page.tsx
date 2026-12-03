@@ -8,6 +8,7 @@ import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -48,7 +49,7 @@ export default async function LoginPage({ params }: PageProps) {
                             <LoginForm locale={locale} />
                             <div className="mt-4 text-center">
                                 <Link
-                                    href="/forgot-password"
+                                    href={routes.forgotPassword.generate()}
                                     className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
                                 >
                                     {tForgot("link")}

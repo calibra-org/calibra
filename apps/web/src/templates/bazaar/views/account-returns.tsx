@@ -5,6 +5,7 @@ import type { AccountOrderDetail, ReturnRequest } from "#/lib/account-data";
 import { snapshotLabels } from "#/lib/cart";
 import type { PaginationMeta } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -37,7 +38,7 @@ export function AccountReturnsView({
                         title={t("empty")}
                         body={t("emptyBody")}
                         action={
-                            <ButtonLink href="/account/orders?tab=delivered" variant="outline">
+                            <ButtonLink href={routes.account.orders.generate(undefined, { tab: "delivered" })} variant="outline">
                                 {t("toDelivered")}
                             </ButtonLink>
                         }
@@ -48,7 +49,7 @@ export function AccountReturnsView({
                     {returns.data.map((row) => (
                         <li key={row.id}>
                             <ShopLink
-                                href={`/account/returns/${row.id}`}
+                                href={routes.account.return.generate({ id: row.id })}
                                 className={cn(
                                     "block rounded-tile border border-divider bg-surface p-4 transition-shadow hover:shadow-card-hover",
                                     FOCUS_RING,
@@ -84,7 +85,11 @@ export function AccountReturnsView({
                     ))}
                 </ul>
             )}
-            <Pager page={page} lastPage={returns.meta.lastPage} hrefFor={(next) => `/account/returns?page=${next}`} />
+            <Pager
+                page={page}
+                lastPage={returns.meta.lastPage}
+                hrefFor={(next) => routes.account.returns.generate(undefined, { page: next })}
+            />
         </AccountPage>
     );
 }
@@ -106,7 +111,10 @@ export function AccountReturnView({ row }: { row: ReturnRequest }) {
         <AccountPage
             title={title}
             subtitle={
-                <ShopLink href={`/account/orders/${row.order_id}`} className="font-bold text-accent-ink hover:underline">
+                <ShopLink
+                    href={routes.account.order.generate({ id: row.order_id })}
+                    className="font-bold text-accent-ink hover:underline"
+                >
                     {t("forOrder", { number: localDigits(row.order_number ?? row.order_id, locale) })}
                 </ShopLink>
             }
@@ -230,7 +238,7 @@ export function AccountReturnRequestView({ order }: { order: AccountOrderDetail 
                     <Notice
                         tone="info"
                         action={
-                            <ButtonLink href={`/account/orders/${order.id}`} variant="outline" size="sm">
+                            <ButtonLink href={routes.account.order.generate({ id: order.id })} variant="outline" size="sm">
                                 {t("backToOrder")}
                             </ButtonLink>
                         }

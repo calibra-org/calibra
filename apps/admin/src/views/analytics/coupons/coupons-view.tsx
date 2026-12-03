@@ -14,6 +14,7 @@ import {
 import { BadgePercent, HandCoins } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#/lib/queries/analytics";
+import { routes } from "#/lib/routes";
 import type { CouponDiscountType } from "#/lib/types";
 import { COUPON_TYPE_INDICATOR } from "#/views/coupons/shared/coupon-row";
 
@@ -65,7 +66,11 @@ export function CouponsView() {
             id: "code",
             header: t("table.couponCode"),
             cell: (r) => (
-                <DataGridCellCode value={r.code} identity href={r.coupon_id === null ? undefined : `/coupons/${r.coupon_id}`} />
+                <DataGridCellCode
+                    value={r.code}
+                    identity
+                    href={r.coupon_id === null ? undefined : routes.coupons.detail.generate({ id: r.coupon_id })}
+                />
             ),
         },
         {

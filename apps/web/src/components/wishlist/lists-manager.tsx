@@ -11,6 +11,7 @@ import { useToast } from "#/components/ui/toast";
 import type { Wishlist } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
@@ -122,7 +123,7 @@ function ListRow({ list }: { list: Wishlist }) {
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink">
                 <Heart aria-hidden="true" className={list.is_default ? "size-5 fill-current" : "size-5"} />
             </span>
-            <Link href={`/account/lists/${list.id}`} className="group min-w-0 flex-1">
+            <Link href={routes.account.list.generate({ id: list.id })} className="group min-w-0 flex-1">
                 <span className="block truncate font-semibold text-foreground group-hover:text-accent-ink">{list.name}</span>
                 <span className="text-xs text-muted-foreground">
                     {t("itemCount", { count: list.item_count, formatted: formatNumber(list.item_count, locale) })}

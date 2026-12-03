@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getReturn } from "#/lib/account-data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnView } from "#/templates/bazaar/views/account-returns";
 
@@ -26,7 +27,10 @@ async function ReturnPageContent({ params }: { params: Promise<{ locale: string;
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function ReturnPage(props: { params: Promise<{ locale: string; id: string }> }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/returns/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.return.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <ReturnPageContent {...props} />}
         </ShopperHole>
     );

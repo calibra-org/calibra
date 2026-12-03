@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { type AccountWelcome, takeAccountWelcome } from "#/lib/checkout-account";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 
 import { ButtonLink } from "../ui/button";
 
@@ -49,7 +50,7 @@ export function AccountWelcomeNote({ signedIn }: { signedIn: boolean }) {
                     ) : null}
                 </div>
             </div>
-            <ButtonLink href="/account" variant="outline" size="sm" className="self-start">
+            <ButtonLink href={routes.account.overview.generate()} variant="outline" size="sm" className="self-start">
                 {t("goToAccount")}
             </ButtonLink>
         </section>

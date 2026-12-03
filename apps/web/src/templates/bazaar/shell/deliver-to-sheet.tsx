@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { chooseDeliverTo } from "#/actions/location";
 import { useCities } from "#/lib/client/use-cities";
 import { useProvinces } from "#/lib/client/use-provinces";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 import { Button, ButtonLink } from "../ui/button";
@@ -70,7 +71,7 @@ export function DeliverToSheet({
                             description: [address.first_name, address.last_name].filter(Boolean).join(" ") || undefined,
                         }))}
                     />
-                    <ButtonLink href="/account/addresses" variant="outline" block onClick={() => setOpen(false)}>
+                    <ButtonLink href={routes.account.addresses.generate()} variant="outline" block onClick={() => setOpen(false)}>
                         {t("manageAddresses")}
                     </ButtonLink>
                 </div>
@@ -112,7 +113,12 @@ export function DeliverToSheet({
                         {t("confirm")}
                     </Button>
                     {data.signedIn ? (
-                        <ButtonLink href="/account/addresses" variant="outline" block onClick={() => setOpen(false)}>
+                        <ButtonLink
+                            href={routes.account.addresses.generate()}
+                            variant="outline"
+                            block
+                            onClick={() => setOpen(false)}
+                        >
                             {t("addAddress")}
                         </ButtonLink>
                     ) : (

@@ -1,3 +1,5 @@
+import { routes } from "./routes";
+
 /** One step of the top-bar trail. `pending` marks an entity crumb whose name is still loading. */
 export interface Crumb {
     label: string;
@@ -25,15 +27,12 @@ export interface CrumbEntityName {
     pending?: boolean;
 }
 
-function segmentsOf(pathname: string): string[] {
-    return pathname.split("/").filter(Boolean);
-}
-
 /** The shop (`/tenants/:id`) or invoice (`/billing/invoices/:id`) a locale-stripped pathname points at. */
 export function crumbEntity(pathname: string): CrumbEntity {
-    const segments = segmentsOf(pathname);
-    if (segments[0] === "tenants" && segments[1] && segments[1] !== "new") return { kind: "tenant", id: segments[1] };
-    if (segments[0] === "billing" && segments[1] === "invoices" && segments[2]) return { kind: "invoice", id: segments[2] };
+    const tenant = routes.tenants.create.matches(pathname, "startsWith") ? null : routes.tenants.detail.matchPrefix(pathname);
+    if (tenant !== null) return { kind: "tenant", id: tenant.id };
+    const invoice = routes.billing.invoice.matchPrefix(pathname);
+    if (invoice !== null) return { kind: "invoice", id: invoice.id };
     return null;
 }
 
@@ -46,21 +45,26 @@ function entityCrumb(id: string, entity: CrumbEntityName | undefined): Crumb {
 
 /** Breadcrumb trail for a locale-stripped pathname. */
 export function buildCrumbs(pathname: string, labels: CrumbLabels, entity?: CrumbEntityName): Crumb[] {
-    const segments = segmentsOf(pathname);
-    const crumbs: Crumb[] = [{ label: labels.overview, href: "/" }];
-    if (segments[0] === "tenants") {
-        crumbs.push({ label: labels.tenants, href: "/tenants" });
-        if (segments[1] === "new") crumbs.push({ label: labels.newShop });
-        else if (segments[1]) crumbs.push(entityCrumb(segments[1], entity));
-    } else if (segments[0] === "plans") {
-        crumbs.push({ label: labels.plans, href: "/plans" });
-    } else if (segments[0] === "billing") {
-        crumbs.push({ label: labels.billing, href: "/billing" });
-        if (segments[1] === "invoices" && segments[2]) crumbs.push(entityCrumb(segments[2], entity));
-    } else if (segments[0] === "infrastructure") {
-        crumbs.push({ label: labels.infrastructure, href: "/infrastructure" });
-    } else if (segments[0] === "settings") {
-        crumbs.push({ label: labels.settings, href: "/settings" });
+    const crumbs: Crumb[] = [{ label: labels.overview, href: routes.overview.generate() }];
+    const under = (route: { matches(pathname: string, strategy: "startsWith"): boolean }) =>
+        route.matches(pathname, "startsWith");
+    if (under(routes.tenants.list)) {
+        crumbs.push({ label: labels.tenants, href: routes.tenants.list.generate() });
+        if (under(routes.tenants.create)) crumbs.push({ label: labels.newShop });
+        else {
+            const tenant = routes.tenants.detail.matchPrefix(pathname);
+            if (tenant !== null) crumbs.push(entityCrumb(tenant.id, entity));
+        }
+    } else if (under(routes.plans)) {
+        crumbs.push({ label: labels.plans, href: routes.plans.generate() });
+    } else if (under(routes.billing.overview)) {
+        crumbs.push({ label: labels.billing, href: routes.billing.overview.generate() });
+        const invoice = routes.billing.invoice.matchPrefix(pathname);
+        if (invoice !== null) crumbs.push(entityCrumb(invoice.id, entity));
+    } else if (under(routes.infrastructure)) {
+        crumbs.push({ label: labels.infrastructure, href: routes.infrastructure.generate() });
+    } else if (under(routes.settings)) {
+        crumbs.push({ label: labels.settings, href: routes.settings.generate() });
     }
     return crumbs;
 }

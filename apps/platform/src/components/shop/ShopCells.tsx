@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { Wrench } from "#/icons";
 import { billingTodayIso, calendarDaysBetween, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { TenantListItem } from "#/lib/types";
 
 /**
@@ -20,7 +21,7 @@ import type { TenantListItem } from "#/lib/types";
 export function ShopNameCell({ id, name, slug }: { id: number; name: string; slug: string }) {
     return (
         <div className="flex min-w-0 flex-col items-start gap-1">
-            <Link href={`/tenants/${id}`} className="max-w-full truncate font-medium hover:underline">
+            <Link href={routes.tenants.detail.generate({ id: id })} className="max-w-full truncate font-medium hover:underline">
                 {name}
             </Link>
             <Code className="text-[11px]">{slug}</Code>

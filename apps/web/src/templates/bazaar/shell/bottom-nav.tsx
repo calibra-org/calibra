@@ -6,10 +6,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
 import { usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
-import { isUnder, scrollBehavior, tabAriaCurrent, tabTapAction } from "../lib/tab-tap";
+import { scrollBehavior, tabAriaCurrent, tabTapAction } from "../lib/tab-tap";
 import { FOCUS_RING, localizedCountLabel } from "../ui/styles";
 
 interface NavItem {
@@ -41,28 +42,44 @@ export function BottomNav() {
     const { signedIn } = useSession();
 
     const items: NavItem[] = [
-        { key: "home", href: "/", root: "/", icon: House, match: (p) => p === "/" },
+        {
+            key: "home",
+            href: routes.home.generate(),
+            root: routes.home.generate(),
+            icon: House,
+            match: (p) => routes.home.matches(p),
+        },
         {
             key: "categories",
-            href: "/categories",
-            root: "/categories",
+            href: routes.categories.generate(),
+            root: routes.categories.generate(),
             icon: LayoutGrid,
-            match: (p) => isUnder(p, "/categories") || isUnder(p, "/category"),
+            match: (p) => routes.categories.matches(p, "startsWith") || routes.category.matches(p, "startsWith"),
         },
-        { key: "cart", href: "/cart", root: "/cart", icon: ShoppingCart, match: (p) => isUnder(p, "/cart") },
+        {
+            key: "cart",
+            href: routes.cart.generate(),
+            root: routes.cart.generate(),
+            icon: ShoppingCart,
+            match: (p) => routes.cart.matches(p, "startsWith"),
+        },
         {
             key: "lists",
-            href: signedIn ? "/account/lists" : "/login?next=%2Faccount%2Flists",
-            root: "/account/lists",
+            href: signedIn
+                ? routes.account.lists.generate()
+                : routes.login.generate(undefined, { next: routes.account.lists.generate() }),
+            root: routes.account.lists.generate(),
             icon: Heart,
-            match: (p) => isUnder(p, "/account/lists"),
+            match: (p) => routes.account.lists.matches(p, "startsWith"),
         },
         {
             key: "account",
-            href: signedIn ? "/account" : "/login",
-            root: signedIn ? "/account" : "/login",
+            href: signedIn ? routes.account.overview.generate() : routes.login.generate(),
+            root: signedIn ? routes.account.overview.generate() : routes.login.generate(),
             icon: UserRound,
-            match: (p) => (isUnder(p, "/account") && !isUnder(p, "/account/lists")) || isUnder(p, "/login"),
+            match: (p) =>
+                (routes.account.overview.matches(p, "startsWith") && !routes.account.lists.matches(p, "startsWith")) ||
+                routes.login.matches(p, "startsWith"),
         },
     ];
     const badge = localizedCountLabel(count, locale);

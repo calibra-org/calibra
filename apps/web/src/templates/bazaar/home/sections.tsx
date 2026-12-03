@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -54,7 +55,7 @@ export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount:
     if (dealCount === 0) return null;
     return (
         <ShopLink
-            href="/deals"
+            href={routes.deals.generate()}
             className={cn("group flex h-11 items-center gap-3 rounded-pill ps-4 pe-2 lg:h-12", look.bar, FOCUS_RING)}
         >
             <BadgePercent aria-hidden="true" className="size-5 shrink-0" />
@@ -83,14 +84,29 @@ interface Shortcut {
 }
 
 const SHORTCUTS: Shortcut[] = [
-    { key: "deals", href: "/deals", icon: BadgePercent, tone: "bg-danger-soft text-danger-ink" },
-    { key: "bestSellers", href: "/products?sort=popularity", icon: Flame, tone: "bg-warning-soft text-warning-ink" },
-    { key: "newest", href: "/products?sort=newest", icon: Sparkles, tone: "bg-success-soft text-success-ink" },
-    { key: "featured", href: "/products?featured=1", icon: Award, tone: "bg-accent-soft text-accent-ink" },
-    { key: "categories", href: "/categories", icon: LayoutGrid, tone: "bg-info-soft text-info-ink" },
-    { key: "brands", href: "/brands", icon: Tags, tone: "bg-accent-soft text-accent-ink" },
-    { key: "orders", href: "/account/orders", icon: Package, tone: "bg-muted text-foreground" },
-    { key: "lists", href: "/account/lists", icon: Heart, tone: "bg-danger-soft text-danger-ink" },
+    { key: "deals", href: routes.deals.generate(), icon: BadgePercent, tone: "bg-danger-soft text-danger-ink" },
+    {
+        key: "bestSellers",
+        href: routes.products.generate(undefined, { sort: "popularity" }),
+        icon: Flame,
+        tone: "bg-warning-soft text-warning-ink",
+    },
+    {
+        key: "newest",
+        href: routes.products.generate(undefined, { sort: "newest" }),
+        icon: Sparkles,
+        tone: "bg-success-soft text-success-ink",
+    },
+    {
+        key: "featured",
+        href: routes.products.generate(undefined, { featured: "1" }),
+        icon: Award,
+        tone: "bg-accent-soft text-accent-ink",
+    },
+    { key: "categories", href: routes.categories.generate(), icon: LayoutGrid, tone: "bg-info-soft text-info-ink" },
+    { key: "brands", href: routes.brands.generate(), icon: Tags, tone: "bg-accent-soft text-accent-ink" },
+    { key: "orders", href: routes.account.orders.generate(), icon: Package, tone: "bg-muted text-foreground" },
+    { key: "lists", href: routes.account.lists.generate(), icon: Heart, tone: "bg-danger-soft text-danger-ink" },
 ];
 
 /**
@@ -148,7 +164,7 @@ export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
             {grids.map(({ node, products }) => {
                 const onSale = products.some((p) => p.on_sale);
                 const title = t(onSale ? "titleOnSale" : "title", { category: node.name });
-                const href = onSale ? `/products?category=${node.id}&on_sale=1` : node.href;
+                const href = onSale ? routes.products.generate(undefined, { category: node.id, on_sale: "1" }) : node.href;
                 return (
                     <section
                         key={node.id}
@@ -299,7 +315,7 @@ export function CategoryTiles({
                         {title || t("shopByCategory")}
                     </span>
                 }
-                href="/categories"
+                href={routes.categories.generate()}
             />
             <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6 lg:grid-cols-8">
                 {tree.slice(0, count).map((node) => {
@@ -366,7 +382,7 @@ export function BestSellers({
                     </span>
                 }
                 icon={Trophy}
-                href="/products?sort=popularity"
+                href={routes.products.generate(undefined, { sort: "popularity" })}
             />
             <Rail label={heading} itemClassName="w-[17.5rem] lg:w-[calc((100%-2rem)/3)]" className="gap-4" arrows={false}>
                 {columns.map((column, c) => (
@@ -407,7 +423,7 @@ export function BrandRow({
                     </span>
                 }
                 icon={Award}
-                href="/brands"
+                href={routes.brands.generate()}
             />
             <Rail label={heading} itemClassName="w-28 lg:w-36">
                 {brands.map((brand) => (

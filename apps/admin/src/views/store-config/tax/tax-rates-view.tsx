@@ -43,6 +43,7 @@ import {
     useUpdateTaxRate,
 } from "#/lib/queries/tax";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { routes } from "#/lib/routes";
 import { type LegacyParamSpec, legacyId, scopeIdFrom, useLegacyListParams, useTableView } from "#/lib/table-view";
 import { cn } from "#/lib/utils";
 
@@ -173,7 +174,7 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                 <ListScopeBar
                     label={t("scope.kind")}
                     name={classes.data === undefined ? undefined : (classById.get(classId)?.name ?? `#${classId}`)}
-                    href="/tax/classes"
+                    href={routes.tax.classes.generate()}
                     hrefLabel={t("scope.open")}
                     media={<ScopeMedia icon={<Landmark />} />}
                     summary={
@@ -689,7 +690,7 @@ function TaxRatesEmpty({
                 illustration="receipt"
                 title={t("noClasses")}
                 description={t("noClassesDescription")}
-                action={{ label: t("goToClasses"), href: "/tax/classes" }}
+                action={{ label: t("goToClasses"), href: routes.tax.classes.generate() }}
             />
         );
     }

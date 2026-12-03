@@ -42,6 +42,7 @@ import { formatDate, formatNumber } from "#/lib/format";
 import { Link, redirect } from "#/lib/i18n/navigation";
 import { deepestCategory, groupSpecRows } from "#/lib/product-detail";
 import { reviewAnchor } from "#/lib/review-votes";
+import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
             images: image ? [{ url: image }] : undefined,
             type: "website",
         },
-        alternates: { canonical: product.slug ? `/product/${encodeURIComponent(product.slug)}` : undefined },
+        alternates: { canonical: product.slug ? encodedHref(routes.product.generate({ slug: product.slug })) : undefined },
     };
 }
 
@@ -91,7 +92,8 @@ export default async function ProductPage({ params }: { params: Params }) {
     const ref = decodeURIComponent(slug);
     const product = await getProduct(ref);
     if (!product) notFound();
-    if (product.slug && ref !== product.slug) redirect({ href: `/product/${encodeURIComponent(product.slug)}`, locale });
+    if (product.slug && ref !== product.slug)
+        redirect({ href: encodedHref(routes.product.generate({ slug: product.slug })), locale });
 
     const allCategories = await getCategories();
     const firstCategory = deepestCategory(product.categories ?? [], allCategories);
@@ -175,7 +177,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             cursor = parentId ? categories.find((c) => c.id === parentId) : undefined;
         }
         for (const c of chain)
-            trail.push({ label: c.name ?? "", href: `/category/${encodeURIComponent(c.slug ?? String(c.id))}` });
+            trail.push({ label: c.name ?? "", href: routes.category.generate({ slug: c.slug ?? String(c.id) }) });
     }
     trail.push({ label: product.name ?? "" });
 
@@ -208,7 +210,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
     return (
         <article className="space-y-12">
-            <LocaleAlternate path={`/product/${product.id}`} />
+            <LocaleAlternate path={routes.product.generate({ slug: product.id })} />
             <JsonLd data={jsonLd} />
             <div>
                 <Breadcrumbs items={trail} />
@@ -246,7 +248,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                             {product.brands?.map((b) => (
                                 <Link
                                     key={b.id}
-                                    href={`/products?brand=${encodeURIComponent(b.slug ?? String(b.id))}`}
+                                    href={routes.products.generate(undefined, { brand: b.slug ?? String(b.id) })}
                                     className="text-sm font-semibold text-accent-ink hover:underline"
                                 >
                                     {b.name}
@@ -465,7 +467,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 title={t("related")}
                 products={relatedProducts}
                 href={
-                    firstCategory ? `/category/${encodeURIComponent(firstCategory.slug ?? String(firstCategory.id))}` : undefined
+                    firstCategory ? routes.category.generate({ slug: firstCategory.slug ?? String(firstCategory.id) }) : undefined
                 }
             />
             <div className="h-20 md:hidden" aria-hidden="true" />

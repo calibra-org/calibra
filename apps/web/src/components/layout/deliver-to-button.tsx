@@ -15,6 +15,7 @@ import { Sheet } from "#/components/ui/sheet";
 import { emptyAddressDraft } from "#/lib/address";
 import type { CustomerAddress, Region } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /** The deliver-to trigger and its sheet (see `DeliverTo` for what it shows). */
@@ -89,7 +90,11 @@ export function DeliverToButton({
                                 setAdding(Date.now());
                             }}
                         />
-                        <Link href="/account/addresses" className={buttonClass("ghost", "sm")} onClick={() => setOpen(false)}>
+                        <Link
+                            href={routes.account.addresses.generate()}
+                            className={buttonClass("ghost", "sm")}
+                            onClick={() => setOpen(false)}
+                        >
                             {t("manageAddresses")}
                         </Link>
                     </div>

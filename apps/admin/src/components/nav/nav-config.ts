@@ -1,4 +1,5 @@
 import { BadgePercent, BarChart3, LayoutDashboard, type LucideIcon, Package, Settings, ShoppingBag, Store } from "#/icons";
+import { routes } from "#/lib/routes";
 
 import { pathMatches, SETTINGS_TABS } from "./settings-tabs";
 
@@ -78,8 +79,8 @@ export interface NavGroup {
 
 /** The two links above the groups. */
 export const NAV_TOP: readonly NavTopLink[] = [
-    { id: "dashboard", href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-    { id: "analytics", href: "/analytics", labelKey: "analytics", icon: BarChart3 },
+    { id: "dashboard", href: routes.dashboard.generate(), labelKey: "dashboard", icon: LayoutDashboard },
+    { id: "analytics", href: routes.analytics.overview.generate(), labelKey: "analytics", icon: BarChart3 },
 ];
 
 /**
@@ -92,9 +93,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "sales",
         icon: ShoppingBag,
         children: [
-            { id: "orders", href: "/orders", labelKey: "orders", count: "ordersProcessing" },
-            { id: "returns", href: "/returns", labelKey: "returns", count: "returnsRequested" },
-            { id: "customers", href: "/customers", labelKey: "customers" },
+            { id: "orders", href: routes.orders.list.generate(), labelKey: "orders", count: "ordersProcessing" },
+            { id: "returns", href: routes.returns.list.generate(), labelKey: "returns", count: "returnsRequested" },
+            { id: "customers", href: routes.customers.list.generate(), labelKey: "customers" },
         ],
     },
     {
@@ -102,13 +103,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "catalog",
         icon: Package,
         children: [
-            { id: "products", href: "/products", labelKey: "products" },
-            { id: "categories", href: "/products/categories", labelKey: "categories" },
-            { id: "tags", href: "/products/tags", labelKey: "tags" },
-            { id: "brands", href: "/products/brands", labelKey: "brands" },
-            { id: "attributes", href: "/products/attributes", labelKey: "attributes" },
-            { id: "reviews", href: "/products/reviews", labelKey: "reviews", count: "reviewsPending" },
-            { id: "media", href: "/media", labelKey: "media" },
+            { id: "products", href: routes.products.list.generate(), labelKey: "products" },
+            { id: "categories", href: routes.products.categories.generate(), labelKey: "categories" },
+            { id: "tags", href: routes.products.tags.generate(), labelKey: "tags" },
+            { id: "brands", href: routes.products.brands.generate(), labelKey: "brands" },
+            { id: "attributes", href: routes.products.attributes.generate(), labelKey: "attributes" },
+            { id: "reviews", href: routes.products.reviews.generate(), labelKey: "reviews", count: "reviewsPending" },
+            { id: "media", href: routes.media.library.generate(), labelKey: "media" },
         ],
     },
     {
@@ -116,9 +117,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "marketing",
         icon: BadgePercent,
         children: [
-            { id: "coupons", href: "/coupons", labelKey: "coupons" },
-            { id: "deals", href: "/marketing/deals", labelKey: "deals" },
-            { id: "collections", href: "/marketing/collections", labelKey: "collections" },
+            { id: "coupons", href: routes.coupons.list.generate(), labelKey: "coupons" },
+            { id: "deals", href: routes.marketing.deals.generate(), labelKey: "deals" },
+            { id: "collections", href: routes.marketing.collections.generate(), labelKey: "collections" },
         ],
     },
     {
@@ -126,9 +127,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "onlineStore",
         icon: Store,
         children: [
-            { id: "design", href: "/design", labelKey: "design" },
-            { id: "pages", href: "/pages", labelKey: "pages" },
-            { id: "templates", href: "/templates", labelKey: "templates" },
+            { id: "design", href: routes.design.generate(), labelKey: "design" },
+            { id: "pages", href: routes.pages.list.generate(), labelKey: "pages" },
+            { id: "templates", href: routes.templates.generate(), labelKey: "templates" },
         ],
     },
 ];
@@ -137,10 +138,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 export const NAV_FOOTER: readonly NavTopLink[] = [
     {
         id: "settings",
-        href: "/settings/general",
+        href: routes.settings.group.generate({ group: "general" }),
         labelKey: "settings",
         icon: Settings,
-        match: ["/settings", ...SETTINGS_TABS.map((tab) => tab.match)],
+        match: [routes.settings.overview.generate(), ...SETTINGS_TABS.map((tab) => tab.match)],
     },
 ];
 
@@ -155,16 +156,41 @@ export interface AnalyticsReport {
 
 /** The ten reports, rendered as line tabs on every `/analytics` page (spec §6.11.5). */
 export const ANALYTICS_REPORTS: readonly AnalyticsReport[] = [
-    { id: "overview", href: "/analytics", labelKey: "analyticsOverview", paletteLabelKey: "analyticsOverview" },
-    { id: "revenue", href: "/analytics/revenue", labelKey: "analyticsRevenue", paletteLabelKey: "analyticsRevenue" },
-    { id: "orders", href: "/analytics/orders", labelKey: "reportOrders", paletteLabelKey: "analyticsOrders" },
-    { id: "products", href: "/analytics/products", labelKey: "reportProducts", paletteLabelKey: "analyticsProducts" },
-    { id: "categories", href: "/analytics/categories", labelKey: "reportCategories", paletteLabelKey: "analyticsCategories" },
-    { id: "coupons", href: "/analytics/coupons", labelKey: "reportCoupons", paletteLabelKey: "analyticsCoupons" },
-    { id: "taxes", href: "/analytics/taxes", labelKey: "reportTaxes", paletteLabelKey: "analyticsTaxes" },
-    { id: "stock", href: "/analytics/stock", labelKey: "reportStock", paletteLabelKey: "analyticsStock" },
-    { id: "audience", href: "/analytics/audience", labelKey: "analyticsAudience", paletteLabelKey: "analyticsAudience" },
-    { id: "map", href: "/analytics/map", labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
+    {
+        id: "overview",
+        href: routes.analytics.overview.generate(),
+        labelKey: "analyticsOverview",
+        paletteLabelKey: "analyticsOverview",
+    },
+    {
+        id: "revenue",
+        href: routes.analytics.revenue.generate(),
+        labelKey: "analyticsRevenue",
+        paletteLabelKey: "analyticsRevenue",
+    },
+    { id: "orders", href: routes.analytics.orders.generate(), labelKey: "reportOrders", paletteLabelKey: "analyticsOrders" },
+    {
+        id: "products",
+        href: routes.analytics.products.generate(),
+        labelKey: "reportProducts",
+        paletteLabelKey: "analyticsProducts",
+    },
+    {
+        id: "categories",
+        href: routes.analytics.categories.generate(),
+        labelKey: "reportCategories",
+        paletteLabelKey: "analyticsCategories",
+    },
+    { id: "coupons", href: routes.analytics.coupons.generate(), labelKey: "reportCoupons", paletteLabelKey: "analyticsCoupons" },
+    { id: "taxes", href: routes.analytics.taxes.generate(), labelKey: "reportTaxes", paletteLabelKey: "analyticsTaxes" },
+    { id: "stock", href: routes.analytics.stock.generate(), labelKey: "reportStock", paletteLabelKey: "analyticsStock" },
+    {
+        id: "audience",
+        href: routes.analytics.audience.generate(),
+        labelKey: "analyticsAudience",
+        paletteLabelKey: "analyticsAudience",
+    },
+    { id: "map", href: routes.analytics.map.generate(), labelKey: "reportMap", paletteLabelKey: "analyticsMap" },
 ];
 
 /** Every link the nav renders, top links first, then the group children in order, then the footer. */
@@ -198,6 +224,8 @@ export function activeGroupId(pathname: string): NavGroupId | undefined {
 
 /** The report tab lit for `pathname`: the overview only on `/analytics` itself, the rest by prefix. */
 export function activeReportId(pathname: string): string | undefined {
-    if (pathname === "/analytics") return "overview";
-    return ANALYTICS_REPORTS.find((report) => report.href !== "/analytics" && pathMatches(pathname, report.href))?.id;
+    if (pathname === routes.analytics.overview.generate()) return "overview";
+    return ANALYTICS_REPORTS.find(
+        (report) => report.href !== routes.analytics.overview.generate() && pathMatches(pathname, report.href),
+    )?.id;
 }

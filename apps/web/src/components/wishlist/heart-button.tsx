@@ -10,6 +10,7 @@ import { useToast } from "#/components/ui/toast";
 import { useFavorites } from "#/components/wishlist/favorites-provider";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { favoriteIntent } from "#/lib/product-alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /** How long the heart waits for the shopper to stop tapping before it saves the final state. */
@@ -71,7 +72,7 @@ export function HeartButton({
     const onClick = async () => {
         if (!signedIn) {
             await rememberPendingFavorite(productId);
-            router.push(`/login?next=${encodeURIComponent(pathname)}`);
+            router.push(routes.login.generate(undefined, { next: pathname }));
             return;
         }
         const desired = !shown;

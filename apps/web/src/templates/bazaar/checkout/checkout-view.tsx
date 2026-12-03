@@ -11,6 +11,7 @@ import { useCart } from "#/lib/client/use-cart";
 import { type CheckoutStep, useCheckoutController } from "#/lib/client/use-checkout";
 import type { Cart, CustomerAddress, PaymentMethod, Region } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AddressEditor } from "../address/address-editor";
@@ -169,7 +170,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                                 {t("confirmNewTotal")}
                             </Button>
                         ) : (
-                            <ButtonLink href="/cart" size="sm" variant="outline">
+                            <ButtonLink href={routes.cart.generate()} size="sm" variant="outline">
                                 {t("reviewCart")}
                             </ButtonLink>
                         )

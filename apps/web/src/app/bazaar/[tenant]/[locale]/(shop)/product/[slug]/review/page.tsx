@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { redirect } from "#/lib/i18n/navigation";
 import { resolveProduct } from "#/lib/page-models/product";
 import { productImageSrc } from "#/lib/product-image";
+import { encodedHref, routes } from "#/lib/routes";
 import { ProductReviewView } from "#/templates/bazaar/views/product-review";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -18,14 +19,15 @@ export default async function ReviewPage({ params }: { params: Promise<{ locale:
     setRequestLocale(locale);
     const resolved = await resolveProduct(decodeURIComponent(slug));
     if (!resolved) notFound();
-    if (resolved.redirectTo) redirect({ href: `${resolved.redirectTo}/review`, locale });
+    if (resolved.redirectTo && resolved.product.slug)
+        redirect({ href: encodedHref(routes.productReview.generate({ slug: resolved.product.slug })), locale });
     const { product } = resolved;
     return (
         <ProductReviewView
             data={{
                 productId: product.id,
                 name: product.name ?? "",
-                href: `/product/${encodeURIComponent(product.slug ?? String(product.id))}`,
+                href: routes.product.generate({ slug: product.slug ?? String(product.id) }),
                 image: product.images?.[0]?.url ?? productImageSrc(product),
                 allowed: product.reviews_allowed,
             }}

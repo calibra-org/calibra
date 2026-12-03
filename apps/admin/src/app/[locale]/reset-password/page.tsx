@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { TriangleAlert } from "#/icons";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -56,7 +57,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                 </CardContent>
                             </Card>
                             <Button asChild variant="ghost" size="sm" className="self-center">
-                                <Link href="/login">{t("backToLogin")}</Link>
+                                <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
                             </Button>
                         </>
                     ) : (
@@ -68,7 +69,7 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                                 <h1 className="font-semibold text-heading">{t("invalidTitle")}</h1>
                                 <p className="text-balance text-muted-foreground text-ui">{t("invalidLink")}</p>
                                 <Button variant="primary" asChild className="mt-2 w-full">
-                                    <Link href="/login">{t("backToLogin")}</Link>
+                                    <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
                                 </Button>
                             </CardContent>
                         </Card>

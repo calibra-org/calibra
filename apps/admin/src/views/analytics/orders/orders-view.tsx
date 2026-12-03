@@ -16,6 +16,7 @@ import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
+import { routes } from "#/lib/routes";
 
 import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
@@ -94,7 +95,9 @@ export function OrdersView() {
         {
             id: "number",
             header: t("table.orderNumber"),
-            cell: (r) => <DataGridCellId value={r.order_number} locale={locale} href={`/orders/${r.order_id}`} />,
+            cell: (r) => (
+                <DataGridCellId value={r.order_number} locale={locale} href={routes.orders.detail.generate({ id: r.order_id })} />
+            ),
         },
         {
             id: "status",

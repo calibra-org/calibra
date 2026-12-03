@@ -14,7 +14,8 @@ import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-di
 import { formatAxisTick, formatMonthYear, formatNumber, moneyUnit } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrderCustomerStats } from "#/lib/queries/orders";
-import { listHref, scopeFilter } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
+import { scopeFilter } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
 
 /** «۱۲٫۵ میلیون تومان»: a lifetime total, compact. */
@@ -59,7 +60,7 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
                 <span className="flex flex-wrap items-center gap-2">
                     {order.customerId !== null ? (
                         <Link
-                            href={`/customers/${order.customerId}` as never}
+                            href={routes.customers.detail.generate({ id: order.customerId }) as never}
                             className="font-medium text-body text-foreground hover:text-link hover:underline"
                         >
                             <CustomerDisplayName identity={identity} />
@@ -123,7 +124,11 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
 
             {order.customerId !== null && ordersCount > 1 && (
                 <Link
-                    href={listHref("/orders", { filter: [scopeFilter("customer_id", order.customerId)] }) as never}
+                    href={
+                        routes.orders.list.generate(undefined, {
+                            filter: [scopeFilter("customer_id", order.customerId)],
+                        }) as never
+                    }
                     className="self-start text-link text-ui hover:underline"
                 >
                     {t("otherOrders")}

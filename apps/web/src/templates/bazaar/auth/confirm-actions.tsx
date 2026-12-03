@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 
 import { verifyEmail } from "#/actions/account-area";
 import { unsubscribeAlert } from "#/actions/alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 import { Button, ButtonLink } from "../ui/button";
@@ -26,7 +27,7 @@ export function VerifyEmailAction({ token }: { token: string }) {
                 <Notice tone="success" title={t("success")}>
                     <bdi dir="ltr">{result.email}</bdi>
                 </Notice>
-                <ButtonLink href="/account/profile" size="lg" block>
+                <ButtonLink href={routes.account.profile.generate()} size="lg" block>
                     {t("toAccount")}
                 </ButtonLink>
             </div>

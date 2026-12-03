@@ -7,6 +7,7 @@ import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { toCardProduct } from "#/lib/client/card-product";
 import { redirect } from "#/lib/i18n/navigation";
 import { loadProductPage, resolveProduct } from "#/lib/page-models/product";
+import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText } from "#/lib/sanitize-html";
 import { PdpViewerHole } from "#/templates/bazaar/pdp/viewer-hole";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
             images: image ? [{ url: image }] : undefined,
             type: "website",
         },
-        alternates: { canonical: product.slug ? `/product/${encodeURIComponent(product.slug)}` : undefined },
+        alternates: { canonical: product.slug ? encodedHref(routes.product.generate({ slug: product.slug })) : undefined },
     };
 }
 

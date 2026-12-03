@@ -33,6 +33,7 @@ import {
     usePagePresets,
     usePagesList,
 } from "#/lib/queries/pages";
+import { routes } from "#/lib/routes";
 import { useListSort, useTableView } from "#/lib/table-view";
 import { DeletePageDialog, TrashPageDialog } from "#/views/pages/shared/page-dialogs";
 import { PageStatus } from "#/views/pages/shared/page-status";
@@ -183,7 +184,10 @@ export function PagesList() {
         ),
         [locale, mainLocale, actions, composable, t],
     );
-    const openRow = useCallback((row: AdminPageSummary) => router.push(`/pages/${row.id}` as never), [router]);
+    const openRow = useCallback(
+        (row: AdminPageSummary) => router.push(routes.pages.detail.generate({ id: row.id }) as never),
+        [router],
+    );
 
     return (
         <FillPage className="gap-3">
@@ -201,7 +205,7 @@ export function PagesList() {
                 primaryAction={
                     composable ? (
                         <Button variant="primary" size="sm" asChild>
-                            <Link href={"/pages/new" as never}>
+                            <Link href={routes.pages.create.generate() as never}>
                                 <Plus aria-hidden="true" />
                                 {t("newPage")}
                             </Link>
@@ -226,7 +230,10 @@ export function PagesList() {
                     <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{t("notComposable.title")}</span>
                         <span className="text-muted-foreground">{t("notComposable.body")}</span>
-                        <Link href={"/design" as never} className="self-start font-medium text-link hover:underline">
+                        <Link
+                            href={routes.design.generate() as never}
+                            className="self-start font-medium text-link hover:underline"
+                        >
                             {t("notComposable.designLink")}
                         </Link>
                     </div>
@@ -278,7 +285,7 @@ export function PagesList() {
                 renderCard={renderCard}
                 emptyAction={
                     composable && !inTrash && !hasActiveFilters
-                        ? { label: t("newPage"), onClick: () => router.push("/pages/new" as never) }
+                        ? { label: t("newPage"), onClick: () => router.push(routes.pages.create.generate() as never) }
                         : undefined
                 }
                 emptySecondaryAction={
@@ -395,7 +402,7 @@ const PageCard = memo(function PageCard({
     const path = readablePagePath(page.slug);
     return (
         <div className="flex flex-col gap-2">
-            <Link prefetch={false} href={`/pages/${page.id}` as never} className="flex flex-col gap-1">
+            <Link prefetch={false} href={routes.pages.detail.generate({ id: page.id }) as never} className="flex flex-col gap-1">
                 <span className="truncate font-medium">
                     <bdi>{pageTitle(page.title, contentLocale)}</bdi>
                 </span>

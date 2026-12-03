@@ -8,6 +8,7 @@ import { UserText } from "#/components/UserText";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber, localizeDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useInvoice } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import { formatCardNumber } from "#/views/settings";
 
 /**
@@ -74,7 +75,7 @@ export function InvoicePrintView({ id }: { id: string }) {
                 <div className="text-end max-sm:text-start">
                     <p className="font-semibold">{s.legal_name ?? site("name")}</p>
                     {s.legal_name ? null : (
-                        <Link href="/settings" className="text-black/60 text-xs underline print:hidden">
+                        <Link href={routes.settings.generate()} className="text-black/60 text-xs underline print:hidden">
                             {t("sellerMissing")}
                         </Link>
                     )}

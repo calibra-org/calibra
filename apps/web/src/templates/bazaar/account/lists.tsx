@@ -10,6 +10,7 @@ import { keys } from "#/lib/client/keys";
 import type { Wishlist } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -84,7 +85,7 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
                 {lists.map((list) => (
                     <li key={list.id} className="flex items-center gap-1 pe-2" data-testid="list-row">
                         <ShopLink
-                            href={`/account/lists/${list.id}`}
+                            href={routes.account.list.generate({ id: list.id })}
                             className={cn("flex min-h-18 min-w-0 flex-1 items-center gap-3 px-4", FOCUS_RING)}
                         >
                             <span

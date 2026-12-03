@@ -45,6 +45,7 @@ import { serverMessage } from "#/lib/errors";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber, localizeDigits } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useInvoice, useInvoiceAction, useSaveInvoice, useSendReminder } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { Invoice } from "#/lib/types";
 
 /**
@@ -82,7 +83,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
         action.mutateAsync({ id: inv.id, tenantId: inv.tenant.id, request }).then(
             () => {
                 toast.add({ title: success, data: { tone: "success" } });
-                if (request.action === "delete") router.push("/billing");
+                if (request.action === "delete") router.push(routes.billing.overview.generate());
             },
             (err: unknown) => {
                 toast.add({ title: serverMessage(err) ?? tc("error"), data: { tone: "error" } });
@@ -97,7 +98,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     variant="ghost"
                     size="xs"
                     className="-ms-2 w-fit text-muted-foreground"
-                    onClick={() => router.push("/billing")}
+                    onClick={() => router.push(routes.billing.overview.generate())}
                 >
                     <ArrowStart className="size-3.5" aria-hidden="true" />
                     {t("back")}
@@ -113,7 +114,10 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     badges={<InvoiceStatePill state={inv.derived_state} />}
                     description={
                         <span className="flex flex-wrap items-center gap-x-2">
-                            <Link href={`/tenants/${inv.tenant.id}?tab=billing`} className="hover:underline">
+                            <Link
+                                href={routes.tenants.detail.generate({ id: inv.tenant.id }, { tab: "billing" })}
+                                className="hover:underline"
+                            >
                                 {inv.tenant.name}
                             </Link>
                             <span aria-hidden="true">·</span>

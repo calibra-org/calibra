@@ -6,6 +6,7 @@ import { getInvoice, type OrderInvoice } from "#/lib/account-data";
 import { getRegions } from "#/lib/data";
 import { apiError } from "#/lib/errors";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountInvoiceView } from "#/templates/bazaar/views/account-invoice";
 
@@ -36,7 +37,10 @@ async function InvoicePageContent({ params }: { params: Params }) {
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function InvoicePage(props: { params: Params }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/invoice`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.orderInvoice.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <InvoicePageContent {...props} />}
         </ShopperHole>
     );

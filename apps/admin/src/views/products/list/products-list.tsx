@@ -34,6 +34,7 @@ import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
 import { type StockLevel, useProductCountsByStatus, useProductsList } from "#/lib/products/queries";
+import { routes } from "#/lib/routes";
 import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
@@ -95,6 +96,13 @@ const SCOPE_ENDPOINT: Record<"category" | "brand" | "tag", TaxonomyScopeKind> = 
     brand: "brands",
     tag: "tags",
 };
+
+/** The workbench page each term kind is edited on. */
+const SCOPE_WORKBENCH = {
+    category: routes.products.categories,
+    brand: routes.products.brands,
+    tag: routes.products.tags,
+} as const;
 
 /** The term the list is scoped to: the first of category / brand / tag that names exactly one id. */
 function productListScope(extras: { category: string; brand: string; tag: string }): {
@@ -382,7 +390,10 @@ export function ProductsList() {
         (rowId: string | undefined) => (rowId === undefined ? setQuickEdit(null) : onToggleQuickEdit(rowId)),
         [onToggleQuickEdit],
     );
-    const onOpenDetail = useCallback((row: AdminProduct) => router.push(`/products/${row.id}` as never), [router]);
+    const onOpenDetail = useCallback(
+        (row: AdminProduct) => router.push(routes.products.detail.generate({ id: row.id }) as never),
+        [router],
+    );
 
     /** The per-row removal confirmation lives at list level so it outlives the row it was opened from. */
     const [removing, setRemoving] = useState<RemoveProductTarget | null>(null);
@@ -523,7 +534,7 @@ export function ProductsList() {
             const el = document.querySelector<HTMLInputElement>('input[type="search"], input[placeholder]');
             el?.focus();
         },
-        onNew: () => router.push("/products/new" as never),
+        onNew: () => router.push(routes.products.create.generate() as never),
         onRefresh: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
@@ -594,7 +605,11 @@ export function ProductsList() {
     );
     /** The term's own page: its workbench with the term's detail sheet open. */
     const scopeHref =
-        scope === null ? undefined : `/products/${SCOPE_ENDPOINT[scope.kind]}?sheets=taxonomy.detail~${scope.kind}:${scope.id}`;
+        scope === null
+            ? undefined
+            : SCOPE_WORKBENCH[scope.kind].generate(undefined, {
+                  sheets: [{ sheet: "taxonomy.detail", entity: `${scope.kind}:${scope.id}` }],
+              });
     const scopedEmpty = scope !== null && !hasActiveFilters;
     const productsEmptyCopy = () => {
         if (onlyTrashed) return { title: t("trashEmpty"), description: t("trashEmptyDescription") };
@@ -606,13 +621,13 @@ export function ProductsList() {
     const productsEmptyAction = () => {
         if (onlyTrashed) return undefined;
         if (scopedEmpty) return { label: t("scope.showAll"), onClick: clearScope };
-        return { label: t("emptyCta"), href: "/products/new" };
+        return { label: t("emptyCta"), href: routes.products.create.generate() };
     };
     const productsEmptySecondary = () => {
         if (onlyTrashed) return undefined;
         if (scopedEmpty && scope !== null && scopeHref !== undefined)
             return { label: t(`scope.${scope.kind}.back`), href: scopeHref };
-        return { label: t("emptyImport"), href: "/products/import" };
+        return { label: t("emptyImport"), href: routes.products.import.generate() };
     };
 
     return (
@@ -631,11 +646,11 @@ export function ProductsList() {
                             )}
                         />
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => router.push("/products/import" as never)}>
+                            <DropdownMenuItem onClick={() => router.push(routes.products.import.generate() as never)}>
                                 <Upload aria-hidden="true" />
                                 {t("import")}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => router.push("/products/export" as never)}>
+                            <DropdownMenuItem onClick={() => router.push(routes.products.export.generate() as never)}>
                                 <Download aria-hidden="true" />
                                 {t("export")}
                             </DropdownMenuItem>
@@ -643,7 +658,7 @@ export function ProductsList() {
                     </DropdownMenu>
                 }
                 primaryAction={
-                    <Button variant="primary" size="sm" onClick={() => router.push("/products/new" as never)}>
+                    <Button variant="primary" size="sm" onClick={() => router.push(routes.products.create.generate() as never)}>
                         <Plus aria-hidden="true" />
                         {t("addProduct")}
                     </Button>

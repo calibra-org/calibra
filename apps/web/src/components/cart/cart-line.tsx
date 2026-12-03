@@ -16,6 +16,7 @@ import { clampToLimit, type LineIssue, lineIssues, lineLimit, snapshotLabels } f
 import type { Cart, CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /** How long the stepper waits for the shopper to stop tapping before it sends one request. */
@@ -168,7 +169,7 @@ export function CartLine({
     const limit = lineLimit(line);
     const capped = line.max_quantity !== null && line.max_quantity !== undefined;
     const labels = snapshotLabels(line.attributes_snapshot);
-    const href = `/product/${line.product_id}`;
+    const href = routes.product.generate({ slug: line.product_id });
 
     const issueNotice = (issue: LineIssue) => {
         switch (issue.kind) {

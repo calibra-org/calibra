@@ -33,6 +33,7 @@ import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOr
 import { useRouter } from "#/lib/i18n/navigation";
 import { apiGet } from "#/lib/queries/api-client";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
@@ -328,7 +329,10 @@ export function OrdersList() {
     useEffect(() => (hasRows ? scheduleIdle(prefetchPreview) : undefined), [hasRows, prefetchPreview]);
     const openPreview = useCallback((order: AdminOrder) => openPreviewRoot(String(order.id)), [openPreviewRoot]);
 
-    const onOpenDetail = useCallback((order: AdminOrder) => router.push(`/orders/${order.id}` as never), [router]);
+    const onOpenDetail = useCallback(
+        (order: AdminOrder) => router.push(routes.orders.detail.generate({ id: order.id }) as never),
+        [router],
+    );
 
     /** The trash confirmation lives at list level so it outlives the row it was opened from. */
     const [trashing, setTrashing] = useState<AdminOrder | null>(null);
@@ -455,7 +459,7 @@ export function OrdersList() {
                 document.querySelector<HTMLInputElement>(`[data-table-search="${TABLE_ID}"], [type="search"]`)?.focus();
             } else if (event.key === "n") {
                 event.preventDefault();
-                router.push("/orders/new" as never);
+                router.push(routes.orders.create.generate() as never);
             } else if (event.key === "?") {
                 event.preventDefault();
                 setHelpOpen(true);
@@ -477,8 +481,8 @@ export function OrdersList() {
         [tv.q, tv.setQ, facets, facetValues, setFacetValues],
     );
     const scopeSummary = counts?.all === undefined ? undefined : t("totalOrders", { count: formatNumber(counts.all, locale) });
-    const customerHref = customerScopeId === null ? undefined : `/customers/${customerScopeId}`;
-    const couponHref = couponScopeId === null ? undefined : `/coupons/${couponScopeId}`;
+    const customerHref = customerScopeId === null ? undefined : routes.customers.detail.generate({ id: customerScopeId });
+    const couponHref = couponScopeId === null ? undefined : routes.coupons.detail.generate({ id: couponScopeId });
     const scopeTitle = ((): string => {
         if (customerScopeId !== null) return t("scope.customer.title");
         if (couponScopeId !== null) return t("scope.coupon.title");
@@ -500,10 +504,13 @@ export function OrdersList() {
     })();
     const emptyAction = ((): { label: string; href?: string; onClick?: () => void } => {
         if (scopedEmpty && customerScopeId !== null) {
-            return { label: t("scope.customer.newOrder"), href: `/orders/new?customer=${customerScopeId}` };
+            return {
+                label: t("scope.customer.newOrder"),
+                href: routes.orders.create.generate(undefined, { customer: customerScopeId }),
+            };
         }
         if (scopedEmpty) return { label: t("scope.showAll"), onClick: () => clearScope("coupon_id") };
-        return { label: t("emptyCta"), href: "/orders/new" };
+        return { label: t("emptyCta"), href: routes.orders.create.generate() };
     })();
 
     return (
@@ -553,7 +560,7 @@ export function OrdersList() {
                     )
                 }
                 primaryAction={
-                    <Button variant="primary" size="sm" onClick={() => router.push("/orders/new" as never)}>
+                    <Button variant="primary" size="sm" onClick={() => router.push(routes.orders.create.generate() as never)}>
                         <Plus aria-hidden="true" />
                         {t("newOrder")}
                     </Button>

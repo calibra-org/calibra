@@ -7,6 +7,7 @@ import { PageHeader } from "#/components/PageHeader";
 import { useRouter } from "#/lib/i18n/navigation";
 import { getImport, uploadImportFile } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
+import { routes } from "#/lib/routes";
 
 import { resolveInitialMapping } from "./column-mapping";
 import { DEFAULT_REVIEW_CHOICE, previewKeyFor, withPreview } from "./import-mode";
@@ -144,7 +145,7 @@ export function ImportWizard(): React.JSX.Element {
     );
 
     const handleBackToList = useCallback(() => {
-        router.push("/products" as never);
+        router.push(routes.products.list.generate() as never);
     }, [router]);
 
     /**
@@ -243,7 +244,7 @@ export function ImportWizard(): React.JSX.Element {
                 <PageHeader
                     title={t("title")}
                     subtitle={t("subtitle")}
-                    back={{ href: "/products", label: t("backToProducts") }}
+                    back={{ href: routes.products.list.generate(), label: t("backToProducts") }}
                 />
                 <Stepper current={state.step} farthest={farthest} onStepClick={handleStepClick} />
             </div>

@@ -22,6 +22,7 @@ import { getAttributesWithTerms, getBrands, getCategories, getMoneyConfig, listP
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { priceSpan } from "#/lib/page-models/catalog";
+import { routes } from "#/lib/routes";
 
 /** Page numbers to show: first, last, and a window around the current page, with gaps as `null`. */
 export function pageWindow(page: number, last: number): (number | null)[] {
@@ -229,7 +230,10 @@ export async function CatalogView({
                                                     {t("clearFilters")}
                                                 </Link>
                                             ) : null}
-                                            <Link href="/products" className={buttonClass(active ? "outline" : "primary")}>
+                                            <Link
+                                                href={routes.products.generate()}
+                                                className={buttonClass(active ? "outline" : "primary")}
+                                            >
                                                 {t("browseAll")}
                                             </Link>
                                         </>
@@ -242,7 +246,7 @@ export async function CatalogView({
                                                 {roots.map((c) => (
                                                     <li key={c.id}>
                                                         <Link
-                                                            href={`/category/${encodeURIComponent(c.slug ?? String(c.id))}`}
+                                                            href={routes.category.generate({ slug: c.slug ?? String(c.id) })}
                                                             className="block rounded-full border border-border-strong px-3.5 py-1.5 text-sm text-foreground transition hover:border-accent-ink hover:text-accent-ink"
                                                         >
                                                             {c.name}
@@ -259,7 +263,11 @@ export async function CatalogView({
                         </PendingRegion>
                         {empty && popular.length > 0 ? (
                             <div className="pt-6">
-                                <ProductRail title={t("popularNow")} products={popular} href="/products?sort=popularity" />
+                                <ProductRail
+                                    title={t("popularNow")}
+                                    products={popular}
+                                    href={routes.products.generate(undefined, { sort: "popularity" })}
+                                />
                             </div>
                         ) : null}
                         {meta.lastPage > 1 ? (

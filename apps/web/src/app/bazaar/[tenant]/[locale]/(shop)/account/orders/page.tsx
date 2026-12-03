@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
 import { parseOrderTab, parsePage } from "#/lib/account-orders";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountOrdersView } from "#/templates/bazaar/views/account-orders";
 
@@ -34,7 +35,7 @@ export default function OrdersPage(props: {
     searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo="/account/orders" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.orders.generate()} fallback={<AccountSkeleton />}>
             {() => <OrdersPageContent {...props} />}
         </ShopperHole>
     );

@@ -32,7 +32,8 @@ import { ArrowUpRight, MoreHorizontal, ReceiptText, ShieldCheck, ShieldOff, User
 import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-display";
 import { formatCountry, formatMoney } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { listHref, scopeFilter } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
+import { scopeFilter } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
 import { localDigits } from "#/views/orders/shared/address-parts";
 
@@ -57,7 +58,11 @@ interface CustomerCardProps {
 export const CustomerCard = memo(function CustomerCard({ customer: c, locale, guestLabel, ordersLabel }: CustomerCardProps) {
     const identity = customerRecordIdentity(c);
     return (
-        <Link prefetch={false} href={`/customers/${c.id}` as never} className="flex min-w-0 items-center gap-3">
+        <Link
+            prefetch={false}
+            href={routes.customers.detail.generate({ id: c.id }) as never}
+            className="flex min-w-0 items-center gap-3"
+        >
             <DataGridCellAvatar name={customerName(c)} size={7} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
@@ -150,7 +155,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                     <DataGridCellEntity
                         media={<DataGridCellAvatar name={customerName(c)} size={7} />}
                         name={customerName(c)}
-                        href={`/customers/${c.id}`}
+                        href={routes.customers.detail.generate({ id: c.id })}
                         secondary={
                             contact ? (
                                 <bdi dir="ltr" className="tabular-nums [text-align:match-parent]">
@@ -281,7 +286,11 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                             <DropdownMenuContent align="end" className="w-56">
                                 <DropdownMenuItem
                                     render={(props) => (
-                                        <Link prefetch={false} {...props} href={`/customers/${c.id}` as never}>
+                                        <Link
+                                            prefetch={false}
+                                            {...props}
+                                            href={routes.customers.detail.generate({ id: c.id }) as never}
+                                        >
                                             <User className="me-2 size-4" aria-hidden="true" />
                                             {t("rowActions.viewProfile")}
                                         </Link>
@@ -292,7 +301,11 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                         <Link
                                             prefetch={false}
                                             {...props}
-                                            href={listHref("/orders", { filter: [scopeFilter("customer_id", c.id)] }) as never}
+                                            href={
+                                                routes.orders.list.generate(undefined, {
+                                                    filter: [scopeFilter("customer_id", c.id)],
+                                                }) as never
+                                            }
                                         >
                                             <ReceiptText className="me-2 size-4" aria-hidden="true" />
                                             {t("rowActions.viewOrders")}

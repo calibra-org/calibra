@@ -8,6 +8,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Boxes, Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
+import { routes } from "#/lib/routes";
 
 import { useReportFreshness } from "../components/analytics-shell";
 import { ReportErrorState } from "../components/report-error";
@@ -39,7 +40,7 @@ export function OverviewView() {
             delta: buildDelta(totals?.total_sales ?? 0, prior?.total_sales, cmp),
             icon: Wallet,
             tone: "success",
-            href: "/analytics/revenue",
+            href: routes.analytics.revenue.generate(),
         },
         {
             label: t("metrics.netSales"),
@@ -47,7 +48,7 @@ export function OverviewView() {
             delta: buildDelta(totals?.net_sales ?? 0, prior?.net_sales, cmp),
             icon: TrendingUp,
             tone: "success",
-            href: "/analytics/revenue",
+            href: routes.analytics.revenue.generate(),
         },
         {
             label: t("metrics.orders"),
@@ -55,7 +56,7 @@ export function OverviewView() {
             delta: buildDelta(totals?.orders ?? 0, prior?.orders, cmp),
             icon: ReceiptText,
             tone: "default",
-            href: "/analytics/orders",
+            href: routes.analytics.orders.generate(),
         },
         {
             label: t("metrics.productsSold"),
@@ -63,7 +64,7 @@ export function OverviewView() {
             delta: buildDelta(totals?.products_sold ?? 0, prior?.products_sold, cmp),
             icon: Package,
             tone: "info",
-            href: "/analytics/products",
+            href: routes.analytics.products.generate(),
         },
         {
             label: t("metrics.variationsSold"),
@@ -71,7 +72,7 @@ export function OverviewView() {
             delta: buildDelta(totals?.variations_sold ?? 0, prior?.variations_sold, cmp),
             icon: Boxes,
             tone: "info",
-            href: "/analytics/products",
+            href: routes.analytics.products.generate(),
         },
     ];
 

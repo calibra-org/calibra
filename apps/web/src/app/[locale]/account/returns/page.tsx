@@ -12,6 +12,7 @@ import { parsePage } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("returns");
@@ -46,7 +47,10 @@ async function ReturnsPageContent({
                     title={t("empty")}
                     body={t("emptyBody")}
                     action={
-                        <Link href="/account/orders?tab=delivered" className={buttonClass("outline")}>
+                        <Link
+                            href={routes.account.orders.generate(undefined, { tab: "delivered" })}
+                            className={buttonClass("outline")}
+                        >
                             {t("toDelivered")}
                         </Link>
                     }
@@ -56,7 +60,7 @@ async function ReturnsPageContent({
                     {returns.data.map((row) => (
                         <li key={row.id}>
                             <Link
-                                href={`/account/returns/${row.id}`}
+                                href={routes.account.return.generate({ id: row.id })}
                                 className="block rounded-xl border border-border p-4 transition hover:border-border-strong"
                             >
                                 <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +94,10 @@ async function ReturnsPageContent({
             {returns.meta.lastPage > 1 ? (
                 <nav aria-label={tcat("pagination")} className="mt-5 flex items-center justify-center gap-3 text-sm">
                     {page > 1 ? (
-                        <Link href={`/account/returns?page=${page - 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.returns.generate(undefined, { page: page - 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {tcat("previous")}
                         </Link>
                     ) : null}
@@ -101,7 +108,10 @@ async function ReturnsPageContent({
                         })}
                     </span>
                     {page < returns.meta.lastPage ? (
-                        <Link href={`/account/returns?page=${page + 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.returns.generate(undefined, { page: page + 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {tcat("next")}
                         </Link>
                     ) : null}
@@ -114,7 +124,7 @@ async function ReturnsPageContent({
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function ReturnsPage(props: { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string }> }) {
     return (
-        <ShopperHole returnTo="/account/returns" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.returns.generate()} fallback={<AccountSkeleton />}>
             {() => <ReturnsPageContent {...props} />}
         </ShopperHole>
     );

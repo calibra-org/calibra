@@ -9,6 +9,7 @@ import { readCatalogParams } from "#/lib/catalog-query";
 import { redirect } from "#/lib/i18n/navigation";
 import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
+import { routes } from "#/lib/routes";
 import { htmlToText } from "#/lib/sanitize-html";
 import { listingDesign, withDefaultSort } from "#/templates/bazaar/catalog/design-settings";
 import type { ListingContext } from "#/templates/bazaar/composer/listing/context";
@@ -100,7 +101,7 @@ export default async function CategoryPage({
         );
         return (
             <>
-                <LocaleAlternate path={`/category/${category.id}`} />
+                <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
                 <CategoryLandingView
                     data={data}
                     landing={landingModel}
@@ -114,7 +115,7 @@ export default async function CategoryPage({
     const listing = await loadListing(withDefaultSort(catalog, defaultSort), { category: String(category.id) });
     return (
         <>
-            <LocaleAlternate path={`/category/${category.id}`} />
+            <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
             <CategoryListingView
                 data={data}
                 params={catalog}

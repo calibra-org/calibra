@@ -21,6 +21,7 @@ import { CircleSlash, Eye, Mail, MoreHorizontal, Printer, Wallet } from "#/icons
 import { formatCalendarDate, formatDate, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useSendReminder } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { InvoiceListItem } from "#/lib/types";
 
 /**
@@ -76,7 +77,7 @@ export function InvoicesTable({
                               <TableRow
                                   key={row.id}
                                   className="cursor-pointer transition-colors hover:bg-accent"
-                                  onClick={() => router.push(`/billing/invoices/${row.id}`)}
+                                  onClick={() => router.push(routes.billing.invoice.generate({ id: row.id }))}
                               >
                                   <TableCell>
                                       {row.number ? (
@@ -134,7 +135,9 @@ export function InvoicesTable({
                                               }
                                           />
                                           <DropdownMenuContent>
-                                              <DropdownMenuItem onClick={() => router.push(`/billing/invoices/${row.id}`)}>
+                                              <DropdownMenuItem
+                                                  onClick={() => router.push(routes.billing.invoice.generate({ id: row.id }))}
+                                              >
                                                   <Eye className="size-4" aria-hidden="true" />
                                                   {t("view")}
                                               </DropdownMenuItem>

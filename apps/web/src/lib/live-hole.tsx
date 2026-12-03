@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 
 import { getMe } from "#/lib/data";
 import { redirect } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { safeNext } from "#/lib/safe-next";
 
 /** The signed-in shopper a {@link ShopperHole} renders for. */
@@ -82,7 +83,7 @@ async function ShopperGate({
     const shopper = await getMe();
     if (!shopper) {
         const [path, locale] = await Promise.all([returnTo, getLocale()]);
-        return redirect({ href: `/login?next=${encodeURIComponent(path)}`, locale });
+        return redirect({ href: routes.login.generate(undefined, { next: path }), locale });
     }
     return render(shopper);
 }

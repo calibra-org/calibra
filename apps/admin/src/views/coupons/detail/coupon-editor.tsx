@@ -51,7 +51,8 @@ import {
     useDeleteCoupon,
     useUpdateCoupon,
 } from "#/lib/queries/coupons";
-import { listHref, scopeFilter } from "#/lib/table-view";
+import { routes } from "#/lib/routes";
+import { scopeFilter } from "#/lib/table-view";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
@@ -107,10 +108,18 @@ export function CouponEditor({ id }: CouponEditorProps) {
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/coupons", label: t("backToList") }, sticky: false }}
+            header={{
+                title: t("resource"),
+                back: { href: routes.coupons.list.generate(), label: t("backToList") },
+                sticky: false,
+            }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/coupons" backLabel={t("backToList")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.coupons.list.generate()}
+                        backLabel={t("backToList")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
                 )
@@ -218,7 +227,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                     const created = await createMutation.mutateAsync(couponCreatePayload(values, editingLocale));
                     form.reset(values);
                     toast.add({ title: t("created"), timeout: 2500, data: { tone: "success" } });
-                    await leave(() => router.replace(`/coupons/${created.data.id}`));
+                    await leave(() => router.replace(routes.coupons.detail.generate({ id: created.data.id })));
                     return;
                 }
                 const body = couponPatchPayload(values, saved, coupon, editingLocale);
@@ -316,7 +325,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                             {coupon.code}
                         </bdi>
                     ),
-                back: { href: "/coupons", label: t("backToList") },
+                back: { href: routes.coupons.list.generate(), label: t("backToList") },
                 badges:
                     coupon === null ? undefined : (
                         <>
@@ -385,7 +394,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                                 { success: tList("feedback.deleted"), error: t("errors.deleteFailed") },
                                 { rethrow: true },
                             );
-                            await record.guard.leave(() => router.push("/coupons"));
+                            await record.guard.leave(() => router.push(routes.coupons.list.generate()));
                         }}
                     />
                 )}
@@ -1131,7 +1140,11 @@ function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
             action={
                 total > 0 ? (
                     <Button asChild variant="ghost" size="sm">
-                        <Link href={listHref("/orders", { filter: [scopeFilter("coupon_id", coupon.id)] }) as never}>
+                        <Link
+                            href={
+                                routes.orders.list.generate(undefined, { filter: [scopeFilter("coupon_id", coupon.id)] }) as never
+                            }
+                        >
                             {t("redemptions.all")}
                         </Link>
                     </Button>
@@ -1165,7 +1178,7 @@ function RedemptionRow({ row, locale }: { row: CouponRedemptionRow; locale: Loca
         <li className="flex items-center gap-3 py-2.5">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <Link
-                    href={`/orders/${row.order_id}` as never}
+                    href={routes.orders.detail.generate({ id: row.order_id }) as never}
                     className="w-fit font-medium text-foreground text-ui hover:underline"
                 >
                     {t("order", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}

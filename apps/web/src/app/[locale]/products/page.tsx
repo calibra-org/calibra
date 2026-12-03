@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CatalogView } from "#/components/catalog/catalog-view";
 import { readCatalogParams } from "#/lib/catalog-query";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("catalog");
@@ -20,5 +21,5 @@ export default async function ProductsPage({
     const [{ locale }, raw] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
     const t = await getTranslations("catalog");
-    return <CatalogView pathname="/products" params={readCatalogParams(raw)} title={t("title")} />;
+    return <CatalogView pathname={routes.products.generate()} params={readCatalogParams(raw)} title={t("title")} />;
 }

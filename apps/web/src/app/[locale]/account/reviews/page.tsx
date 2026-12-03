@@ -13,6 +13,7 @@ import { parsePage } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 const TABS = ["awaiting", "pending", "approved", "rejected"] as const;
 type Tab = (typeof TABS)[number];
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function productHref(product: AccountReview["product"]): string | null {
     if (!product) return null;
-    return `/product/${product.id}`;
+    return routes.product.generate({ slug: product.id });
 }
 
 /**
@@ -60,7 +61,7 @@ async function ReviewsPageContent({
                     {TABS.map((key) => (
                         <li key={key}>
                             <Link
-                                href={`/account/reviews?tab=${key}`}
+                                href={routes.account.reviews.generate(undefined, { tab: key })}
                                 aria-current={key === tab ? "page" : undefined}
                                 className={cn(
                                     "relative flex items-center gap-2 px-3 pt-2 pb-3 text-sm font-semibold",
@@ -99,7 +100,7 @@ async function ReviewsPageContent({
                                 <ItemThumb src={row.product.image_url} alt={row.product.name} />
                                 <div className="min-w-0 flex-1">
                                     <Link
-                                        href={`/product/${row.product.id}`}
+                                        href={routes.product.generate({ slug: row.product.id })}
                                         className="font-semibold text-foreground hover:text-accent-ink"
                                     >
                                         {row.product.name}
@@ -189,12 +190,18 @@ async function ReviewsPageContent({
             {reviews && reviews.meta.lastPage > 1 ? (
                 <div className="mt-5 flex justify-center gap-3">
                     {page > 1 ? (
-                        <Link href={`/account/reviews?tab=${tab}&page=${page - 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.reviews.generate(undefined, { tab: tab, page: page - 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {tcat("previous")}
                         </Link>
                     ) : null}
                     {page < reviews.meta.lastPage ? (
-                        <Link href={`/account/reviews?tab=${tab}&page=${page + 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.reviews.generate(undefined, { tab: tab, page: page + 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {tcat("next")}
                         </Link>
                     ) : null}
@@ -210,7 +217,7 @@ export default function ReviewsPage(props: {
     searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo="/account/reviews" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.reviews.generate()} fallback={<AccountSkeleton />}>
             {() => <ReviewsPageContent {...props} />}
         </ShopperHole>
     );

@@ -64,6 +64,7 @@ import { formatBytes, formatCount, formatMoneyCompact, formatNumber } from "#/li
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics, useTenantUsage } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 
 /**
@@ -176,7 +177,7 @@ export function ShopDetailView({ id }: { id: string }) {
                     variant="ghost"
                     size="xs"
                     className="-ms-2 w-fit text-muted-foreground"
-                    onClick={() => router.push("/tenants")}
+                    onClick={() => router.push(routes.tenants.list.generate())}
                 >
                     <ArrowStart className="size-3.5" aria-hidden="true" />
                     {t("back")}

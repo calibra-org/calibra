@@ -7,6 +7,7 @@ import { Dialog } from "#/components/ui/dialog";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { useModKeyLabel } from "#/lib/platform";
+import { routes } from "#/lib/routes";
 
 interface KeyboardShortcutsProps {
     onOpenPalette: () => void;
@@ -62,7 +63,13 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
             const chord = pendingChord.current;
             if (chord !== null && chord.key === "g" && now - chord.at < 800) {
                 const target = (
-                    { o: "/", s: "/tenants", b: "/billing", p: "/plans", ",": "/settings" } as Record<string, string>
+                    {
+                        o: routes.overview.generate(),
+                        s: routes.tenants.list.generate(),
+                        b: routes.billing.overview.generate(),
+                        p: routes.plans.generate(),
+                        ",": routes.settings.generate(),
+                    } as Record<string, string>
                 )[event.key];
                 if (target !== undefined) {
                     event.preventDefault();

@@ -20,8 +20,8 @@ import { formatNumber } from "#/lib/format";
 import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
 import { productImageSrc } from "#/lib/product-image";
+import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
-import { pathSegment } from "#/lib/url-segment";
 import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
 
 /** One choosable value of a variant axis. */
@@ -102,7 +102,7 @@ export interface ProductPageModel {
 export async function resolveProduct(ref: string): Promise<{ product: ProductDetail; redirectTo: string | null } | null> {
     const product = await getProduct(ref);
     if (!product) return null;
-    const redirectTo = product.slug && ref !== product.slug ? `/product/${encodeURIComponent(product.slug)}` : null;
+    const redirectTo = product.slug && ref !== product.slug ? encodedHref(routes.product.generate({ slug: product.slug })) : null;
     return { product, redirectTo };
 }
 
@@ -256,7 +256,7 @@ export async function loadProductPage(
             categoryTrail.unshift({
                 id: cursor.id,
                 name: cursor.name ?? "",
-                href: `/category/${pathSegment(cursor.slug ?? String(cursor.id))}`,
+                href: routes.category.generate({ slug: cursor.slug ?? String(cursor.id) }),
             });
             const parentId = cursor.parent_id;
             cursor = parentId ? allCategories.find((c) => c.id === parentId) : undefined;

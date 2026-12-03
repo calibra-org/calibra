@@ -27,6 +27,7 @@ import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type AdminReturnRequest, RETURN_TABS, type ReturnTab, useReturnCounts, useReturnsList } from "#/lib/queries/returns";
 import { returnStatusTone } from "#/lib/returns";
+import { routes } from "#/lib/routes";
 import { defaultSortFor } from "#/lib/table-view";
 
 const PER_PAGE = 25;
@@ -103,11 +104,11 @@ export function ReturnsList() {
                             <DataGridCellId
                                 value={row.return_number}
                                 locale={locale}
-                                href={`/returns/${row.id}`}
+                                href={routes.returns.detail.generate({ id: row.id })}
                                 hash={false}
                                 secondary={
                                     <Link
-                                        href={`/orders/${row.order_id}`}
+                                        href={routes.orders.detail.generate({ id: row.order_id })}
                                         className="tabular-nums underline-offset-4 hover:underline"
                                     >
                                         {t("forOrder", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}

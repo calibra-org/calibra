@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getProductAlerts } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountAlertsView } from "#/templates/bazaar/views/account-simple";
 
@@ -22,7 +23,7 @@ async function AlertsPageContent({ params }: { params: Promise<{ locale: string 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function AlertsPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/alerts" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.alerts.generate()} fallback={<AccountSkeleton />}>
             {() => <AlertsPageContent {...props} />}
         </ShopperHole>
     );

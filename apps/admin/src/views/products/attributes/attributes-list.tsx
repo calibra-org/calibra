@@ -15,6 +15,7 @@ import { ChevronDown, ChevronRight, Settings2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttributeTerms } from "#/lib/queries/attributes";
+import { routes } from "#/lib/routes";
 import type { AdminAttribute } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -234,7 +235,7 @@ export function AttributesList({
                                                         aria-label={tTable("termsAria", { name: rowName })}
                                                     >
                                                         {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
-                                                        <Link href={`/products/attributes/${row.id}` as any}>
+                                                        <Link href={routes.products.attribute.generate({ id: row.id }) as any}>
                                                             <Settings2 aria-hidden="true" />
                                                         </Link>
                                                     </IconButton>
@@ -311,7 +312,10 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
     if (terms.length === 0) {
         return (
             // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
-            <Link href={`/products/attributes/${attributeId}` as any} className="text-link text-meta hover:underline">
+            <Link
+                href={routes.products.attribute.generate({ id: attributeId }) as any}
+                className="text-link text-meta hover:underline"
+            >
                 {t("termsConfigureFor", { name: attributeName })}
             </Link>
         );
@@ -326,7 +330,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
                 </span>
             ))}
             {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
-            <Link href={`/products/attributes/${attributeId}` as any} className="text-link hover:underline">
+            <Link href={routes.products.attribute.generate({ id: attributeId }) as any} className="text-link hover:underline">
                 ({t("termsConfigure")})
             </Link>
         </div>

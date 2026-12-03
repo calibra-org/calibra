@@ -10,6 +10,7 @@ import { Button } from "#/components/ui/button";
 import { exportDownloadUrl } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 import { formatBytes } from "./format-bytes";
@@ -107,7 +108,7 @@ export function StepDone({ exportRow, token, onAnother, onBackToList }: StepDone
                     {t("rerun")}
                 </Button>
                 <Button asChild variant="ghost">
-                    <Link href={"/products/export/history" as never}>
+                    <Link href={routes.products.exportHistory.generate() as never}>
                         <HistoryIcon className="size-4" aria-hidden />
                         {t("history")}
                     </Link>

@@ -21,6 +21,7 @@ import {
     Wallet,
     Wrench,
 } from "#/icons";
+import { routes } from "#/lib/routes";
 
 /** Palette headings, in display order. */
 export const COMMAND_GROUPS = ["recent", "actions", "shops", "shopActions"] as const;
@@ -87,12 +88,18 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
         perform: () => navigate(href),
     });
     return [
-        go("overview", t("goOverview"), LayoutDashboard, "/", ["overview", "dashboard", "home"]),
-        go("shops", t("goShops"), Store, "/tenants", ["shops", "tenants", "stores"]),
-        go("billing", t("goBilling"), Receipt, "/billing", ["billing", "invoices"]),
-        go("overdue", t("goOverdue"), TriangleAlert, "/billing?tab=invoices&itab=overdue", ["overdue invoices", "unpaid"]),
-        go("plans", t("goPlans"), Layers, "/plans", ["plans", "pricing"]),
-        go("infrastructure", t("goInfrastructure"), Server, "/infrastructure", [
+        go("overview", t("goOverview"), LayoutDashboard, routes.overview.generate(), ["overview", "dashboard", "home"]),
+        go("shops", t("goShops"), Store, routes.tenants.list.generate(), ["shops", "tenants", "stores"]),
+        go("billing", t("goBilling"), Receipt, routes.billing.overview.generate(), ["billing", "invoices"]),
+        go(
+            "overdue",
+            t("goOverdue"),
+            TriangleAlert,
+            routes.billing.overview.generate(undefined, { tab: "invoices", itab: "overdue" }),
+            ["overdue invoices", "unpaid"],
+        ),
+        go("plans", t("goPlans"), Layers, routes.plans.generate(), ["plans", "pricing"]),
+        go("infrastructure", t("goInfrastructure"), Server, routes.infrastructure.generate(), [
             "infrastructure",
             "server",
             "containers",
@@ -103,15 +110,15 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
             "backups",
             "disk",
         ]),
-        go("usage", t("goUsage"), Gauge, "/infrastructure?tab=shops", [
+        go("usage", t("goUsage"), Gauge, routes.infrastructure.generate(undefined, { tab: "shops" }), [
             "usage",
             "resource usage",
             "shops by usage",
             "storage per shop",
             "heaviest shop",
         ]),
-        go("settings", t("billingSettings"), Settings2, "/settings", ["settings", "billing", "seller", "bank"]),
-        go("provision", t("provision"), Plus, "/tenants/new", ["provision", "new shop", "create shop"]),
+        go("settings", t("billingSettings"), Settings2, routes.settings.generate(), ["settings", "billing", "seller", "bank"]),
+        go("provision", t("provision"), Plus, routes.tenants.create.generate(), ["provision", "new shop", "create shop"]),
         {
             id: "action:shortcuts",
             title: t("shortcuts"),
@@ -134,7 +141,7 @@ export function shopCommand(tools: CommandTools, shop: { id: number; name: strin
         subtitle: shop.slug,
         own: true,
         remember: { kind: "shop", id: `shop:${shop.id}`, title: shop.name, subtitle: shop.slug },
-        perform: () => tools.navigate(`/tenants/${shop.id}`),
+        perform: () => tools.navigate(routes.tenants.detail.generate({ id: shop.id })),
     };
 }
 
@@ -159,14 +166,16 @@ export function shopActionCommands(tools: CommandTools, shop: ShopTarget): Comma
             tools.requestAction({ action: statusAction, shop }),
         ),
         row("pay", t("recordPayment"), Wallet, ["payment", "pay", "record"], () =>
-            tools.navigate(`/tenants/${shop.id}?tab=billing&do=pay`),
+            tools.navigate(routes.tenants.detail.generate({ id: shop.id }, { tab: "billing", do: "pay" })),
         ),
         row("invoice", t("newInvoice"), FilePlus, ["invoice", "new", "bill"], () =>
-            tools.navigate(`/tenants/${shop.id}?tab=billing&do=invoice`),
+            tools.navigate(routes.tenants.detail.generate({ id: shop.id }, { tab: "billing", do: "invoice" })),
         ),
-        row("health", t("health"), HeartPulse, ["health", "score"], () => tools.navigate(`/tenants/${shop.id}?tab=health`)),
+        row("health", t("health"), HeartPulse, ["health", "score"], () =>
+            tools.navigate(routes.tenants.detail.generate({ id: shop.id }, { tab: "health" })),
+        ),
         row("usage", t("usage"), Gauge, ["usage", "resources", "storage", "requests"], () =>
-            tools.navigate(`/tenants/${shop.id}?tab=usage`),
+            tools.navigate(routes.tenants.detail.generate({ id: shop.id }, { tab: "usage" })),
         ),
         ...(shop.status === "active"
             ? [

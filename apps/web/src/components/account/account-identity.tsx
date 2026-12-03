@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Skeleton } from "#/components/ui/misc";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * The shopper's name + phone at the top of the account menu, with the pencil that opens personal
@@ -45,7 +46,7 @@ export async function AccountIdentity({
 function EditProfileLink({ label }: { label: string }) {
     return (
         <Link
-            href="/account/profile"
+            href={routes.account.profile.generate()}
             aria-label={label}
             title={label}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-accent-ink transition hover:bg-accent-soft"

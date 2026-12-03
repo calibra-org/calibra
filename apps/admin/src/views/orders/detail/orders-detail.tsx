@@ -52,6 +52,7 @@ import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useDeleteOrder, useOrder, useResendConfirmation } from "#/lib/queries/orders";
 import { useShippingCarriers } from "#/lib/queries/shipping";
+import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 
 import {
@@ -104,10 +105,18 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("resource"), back: { href: "/orders", label: t("backToList") }, sticky: false }}
+            header={{
+                title: t("resource"),
+                back: { href: routes.orders.list.generate(), label: t("backToList") },
+                sticky: false,
+            }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/orders" backLabel={t("backToList")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.orders.list.generate()}
+                        backLabel={t("backToList")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void refetch()} isRetrying={isRefetching} />
                 )
@@ -373,7 +382,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                 archetype="split"
                 header={{
                     title: t("title", { number }),
-                    back: { href: "/orders", label: t("backToList") },
+                    back: { href: routes.orders.list.generate(), label: t("backToList") },
                     badges: (
                         <>
                             <OrderStatusBadge status={order.status} />
@@ -467,7 +476,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                             () => deleteOrder.mutateAsync({ id: order.id }),
                             { success: t("trash.done"), error: t("trash.failed") },
                             { rethrow: true },
-                        ).then(() => guard.leave(() => router.push("/orders" as never)))
+                        ).then(() => guard.leave(() => router.push(routes.orders.list.generate() as never)))
                     }
                 />
                 <DetailKeyboardHelp open={dialog === "shortcuts"} onOpenChange={(next) => (next ? open("shortcuts") : close())} />

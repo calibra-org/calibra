@@ -1,5 +1,6 @@
 import type { Brand } from "#/lib/data";
 import { taxonomyImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 
 /** A brand tile's data (home brand row, the brands directory). */
 export interface BrandTileData {
@@ -29,7 +30,7 @@ export function toBrandTiles(brands: readonly Brand[]): BrandTileData[] {
 
 /** The brand's catalog URL (its products listing). */
 export function brandListingHref(brand: Pick<BrandTileData, "id" | "slug">): string {
-    return `/products?brand=${encodeURIComponent(brand.slug ?? String(brand.id))}`;
+    return routes.products.generate(undefined, { brand: brand.slug ?? String(brand.id) });
 }
 
 /** Arabic-script variants folded onto their Persian letter, and آ onto ا, so they share a section. */

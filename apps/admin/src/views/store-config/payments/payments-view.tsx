@@ -14,6 +14,7 @@ import { Info, Pencil } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { usePaymentGateways, useReorderPaymentGateways } from "#/lib/queries/payments";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { routes } from "#/lib/routes";
 import type { AdminPaymentGateway } from "#/lib/types";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
@@ -79,7 +80,7 @@ export function PaymentsView() {
                             <DataGridCellEntity
                                 media={<ProviderLogo code={row.code} size="md" className="size-7" name={row.title[locale]} />}
                                 name={row.title[locale]}
-                                href={`/payments/${row.code}`}
+                                href={routes.payments.gateway.generate({ code: row.code })}
                                 label={row.devOnly ? t("devOnly.badge") : undefined}
                                 secondary={row.description[locale]}
                             />
@@ -123,7 +124,7 @@ export function PaymentsView() {
                         cell: (row) => (
                             <div className="flex justify-end">
                                 <IconButton asChild variant="ghost" size="xs" aria-label={commonT("edit")}>
-                                    <Link href={`/payments/${row.code}` as never}>
+                                    <Link href={routes.payments.gateway.generate({ code: row.code }) as never}>
                                         <Pencil aria-hidden="true" />
                                     </Link>
                                 </IconButton>

@@ -11,6 +11,7 @@ import { Button } from "#/components/ui/button";
 import { Checkbox, Field, Input } from "#/components/ui/field";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { type AlertChannel, type AlertType, type AlertViewer, validateAlertForm } from "#/lib/product-alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 export interface ActiveAlertRef {
@@ -97,7 +98,7 @@ function Subscribed({ text }: { text: string }) {
         <p className="flex flex-wrap items-center gap-2 rounded-lg bg-success-soft px-3.5 py-2.5 text-sm text-success-ink">
             <CircleCheck aria-hidden="true" className="size-4.5 shrink-0" />
             <span className="flex-1">{text}</span>
-            <Link href="/account/alerts" className="text-xs font-semibold underline">
+            <Link href={routes.account.alerts.generate()} className="text-xs font-semibold underline">
                 {t("manage")}
             </Link>
         </p>
@@ -189,7 +190,7 @@ function AlertForm({
                     hint={
                         viewer.signedIn ? undefined : (
                             <Link
-                                href={`/login?next=${encodeURIComponent(pathname)}`}
+                                href={routes.login.generate(undefined, { next: pathname })}
                                 className="font-semibold text-accent-ink underline"
                             >
                                 {t("signInForSms")}

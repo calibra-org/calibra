@@ -10,6 +10,7 @@ import { isSafeRedirect } from "#/lib/checkout-validation";
 import { useCart } from "#/lib/client/use-cart";
 import type { PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -67,7 +68,7 @@ export function OrderActions({
                 tone: "success",
                 title: t("buyAgainDone", { count: res.data.added }),
                 description: skipped.length > 0 ? t("buyAgainSkipped", { names: skipped.join("، ") }) : undefined,
-                action: { label: t("viewCart"), onClick: () => router.push("/cart") },
+                action: { label: t("viewCart"), onClick: () => router.push(routes.cart.generate()) },
             });
         });
 
@@ -86,7 +87,7 @@ export function OrderActions({
         <div className={cn("flex flex-wrap gap-2 print:hidden", className)}>
             {hasInvoice ? (
                 <ButtonLink
-                    href={`/account/orders/${orderId}/invoice`}
+                    href={routes.account.orderInvoice.generate({ id: orderId })}
                     variant="outline"
                     size="sm"
                     iconStart={<FileText aria-hidden="true" className="size-4" />}
@@ -105,7 +106,7 @@ export function OrderActions({
             </Button>
             {canReturn ? (
                 <ButtonLink
-                    href={`/account/orders/${orderId}/return`}
+                    href={routes.account.orderReturn.generate({ id: orderId })}
                     variant="secondary"
                     size="sm"
                     iconStart={<RotateCcw aria-hidden="true" className="size-4" />}
@@ -176,7 +177,10 @@ export function RetryPayment({ orderKey, methods }: { orderKey: string; methods:
             if (result.data.redirectUrl) {
                 if (!isSafeRedirect(result.data.redirectUrl)) return setError(te("redirectFailed"));
                 window.location.assign(result.data.redirectUrl);
-            } else router.replace(`/checkout/success?order_number=${result.data.orderNumber}&order_key=${orderKey}`);
+            } else
+                router.replace(
+                    routes.checkout.success.generate(undefined, { order_number: result.data.orderNumber, order_key: orderKey }),
+                );
         });
     return (
         <div className="flex flex-col gap-3">

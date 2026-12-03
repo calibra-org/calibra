@@ -28,6 +28,7 @@ import {
 import { ArchiveRestore, CalendarDays, Copy, CopyPlus, MoreHorizontal, Pencil, Power, Trash2, TrendingUp } from "#/icons";
 import { formatNumber, formatPercent } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { AdminCoupon } from "#/lib/types";
 import {
     COUPON_STATUS_TONE,
@@ -105,7 +106,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                 <DataGridCellCode
                     value={row.original.code}
                     identity
-                    href={`/coupons/${row.original.id}`}
+                    href={routes.coupons.detail.generate({ id: row.original.id })}
                     copy={{ label: t("rowActions.copyCode") }}
                 />
             ),
@@ -206,7 +207,11 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                         <DropdownMenuContent align="end" className="w-56">
                             <DropdownMenuItem
                                 render={(props) => (
-                                    <Link prefetch={false} {...props} href={`/coupons/${row.original.id}` as never}>
+                                    <Link
+                                        prefetch={false}
+                                        {...props}
+                                        href={routes.coupons.detail.generate({ id: row.original.id }) as never}
+                                    >
                                         <Pencil className="size-3.5" aria-hidden="true" />
                                         {t("rowActions.edit")}
                                     </Link>

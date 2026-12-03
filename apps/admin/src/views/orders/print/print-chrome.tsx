@@ -9,6 +9,7 @@ import { formatCountry } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useBranding } from "#/lib/queries/branding";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
+import { routes } from "#/lib/routes";
 import { LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 /**
@@ -20,7 +21,7 @@ export function PrintToolbar({ orderId }: { orderId: number }) {
     return (
         <div className="no-print flex items-center justify-between gap-2">
             <Button variant="ghost" size="sm" asChild>
-                <Link href={`/orders/${orderId}` as never}>
+                <Link href={routes.orders.detail.generate({ id: orderId }) as never}>
                     <ArrowStart aria-hidden="true" />
                     {t("backToOrder")}
                 </Link>

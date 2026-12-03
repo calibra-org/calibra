@@ -9,6 +9,7 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -51,7 +52,7 @@ export default async function ForgotPasswordPage({ params }: PageProps) {
                         </CardContent>
                     </Card>
                     <Button asChild variant="ghost" size="sm" className="self-center">
-                        <Link href="/login">{t("backToLogin")}</Link>
+                        <Link href={routes.login.generate()}>{t("backToLogin")}</Link>
                     </Button>
                 </div>
             </main>

@@ -10,6 +10,7 @@ import noLiteralColour from "./rules/no-literal-colour.js";
 import noNativeDateInput from "./rules/no-native-date-input.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noPrimaryInChrome from "./rules/no-primary-in-chrome.js";
+import noRawInternalPath from "./rules/no-raw-internal-path.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
@@ -76,6 +77,8 @@ import starColour from "./rules/star-colour.js";
  *   tokens as text, the `-foreground` of a solid on a pale fill and the required `*` each have a role.
  * - `one-language-fields` — admin forms edit shop content one language at a time: no text field pinned
  *   to a literal `lang`, no language-suffixed field name or label (`titleEn`, `t("descriptionFa")`).
+ * - `no-raw-internal-path` — links come from the app's route table (`routes.<page>.generate(…)`), never
+ *   a path string in an `href`, `router.push` / `replace`, `redirect` or `revalidatePath`.
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -104,6 +107,7 @@ const plugin = {
         "star-colour": starColour,
         "no-literal-colour": noLiteralColour,
         "borrowed-colour": borrowedColour,
+        "no-raw-internal-path": noRawInternalPath,
     },
 };
 

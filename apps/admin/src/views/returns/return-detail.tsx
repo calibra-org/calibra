@@ -29,6 +29,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminReturnRequest, type ReturnAction, useReturn, useReturnAction } from "#/lib/queries/returns";
 import { returnNextStep, returnRefundTotal, returnStatusTone } from "#/lib/returns";
+import { routes } from "#/lib/routes";
 import type { MoneyMinor, OrderStatus } from "#/lib/types";
 
 /**
@@ -47,10 +48,18 @@ export function ReturnDetail({ id }: { id: number }) {
     return (
         <RecordPage
             archetype="single"
-            header={{ title: t("detailTitle"), back: { href: "/returns", label: t("backToList") }, sticky: false }}
+            header={{
+                title: t("detailTitle"),
+                back: { href: routes.returns.list.generate(), label: t("backToList") },
+                sticky: false,
+            }}
             main={
                 notFound ? (
-                    <RecordNotFound resource={t("resource")} backHref="/returns" backLabel={t("backToList")} />
+                    <RecordNotFound
+                        resource={t("resource")}
+                        backHref={routes.returns.list.generate()}
+                        backLabel={t("backToList")}
+                    />
                 ) : (
                     <RecordLoadError onRetry={() => void query.refetch()} isRetrying={query.isRefetching} />
                 )
@@ -172,7 +181,7 @@ function ReturnRecord({ row }: { row: AdminReturnRequest }) {
             archetype="split"
             header={{
                 title: t("number", { number: formatOrderNumber(row.return_number, locale) }),
-                back: { href: "/returns", label: t("backToList") },
+                back: { href: routes.returns.list.generate(), label: t("backToList") },
                 badges: <StatusBadge tone={returnStatusTone(row.status)}>{t(`status.${row.status}`)}</StatusBadge>,
                 subtitle: meta,
                 actions:
@@ -354,7 +363,10 @@ function CustomerCard({ row, locale }: { row: AdminReturnRequest; locale: Locale
                 <p className="text-muted-foreground text-ui">{t("noCustomer")}</p>
             ) : (
                 <div className="flex flex-col gap-1.5 text-ui">
-                    <Link href={`/customers/${customer.id}` as never} className="font-medium text-link hover:underline">
+                    <Link
+                        href={routes.customers.detail.generate({ id: customer.id }) as never}
+                        className="font-medium text-link hover:underline"
+                    >
                         {customer.name || t("unnamed")}
                     </Link>
                     {customer.phone ? (
@@ -377,7 +389,10 @@ function OrderCard({ row, locale, orderNumber }: { row: AdminReturnRequest; loca
     return (
         <RecordCard title={t("orderCard")}>
             <div className="flex items-center justify-between gap-2 text-ui">
-                <Link href={`/orders/${row.order_id}` as never} className="font-medium text-link hover:underline">
+                <Link
+                    href={routes.orders.detail.generate({ id: row.order_id }) as never}
+                    className="font-medium text-link hover:underline"
+                >
                     {t("forOrder", { number: orderNumber })}
                 </Link>
                 {row.order_status ? <OrderStatusBadge status={row.order_status as OrderStatus} /> : null}

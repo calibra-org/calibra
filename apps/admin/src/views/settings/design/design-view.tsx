@@ -15,6 +15,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { type ComposerStatus, useComposerStatus } from "#/lib/queries/composer";
 import { usePageCounts } from "#/lib/queries/pages";
 import { type StorefrontTemplate, useStorefrontTemplates } from "#/lib/queries/storefront-templates";
+import { routes } from "#/lib/routes";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import { cn } from "#/lib/utils";
 
@@ -200,7 +201,7 @@ function PreviewCard({
                 >
                     <Info className="size-4 shrink-0 text-info" aria-hidden="true" />
                     <span className="min-w-0 flex-1">{t("notComposable", { template: template?.name ?? "" })}</span>
-                    <Link href="/templates" className="font-medium text-link hover:underline">
+                    <Link href={routes.templates.generate()} className="font-medium text-link hover:underline">
                         {t("chooseTemplate")}
                     </Link>
                 </div>
@@ -424,7 +425,7 @@ function PageTiles({ status, className }: { status: ComposerStatus | undefined; 
                     </li>
                 ))}
                 <li className="flex">
-                    <Link href="/pages" className={TILE_CLASS} data-testid="design-tile-content">
+                    <Link href={routes.pages.list.generate()} className={TILE_CLASS} data-testid="design-tile-content">
                         <TileBody
                             tile={{ kind: "content", title: t("design.tiles.content"), meta: pagesMeta }}
                             brand={brand}
@@ -484,7 +485,7 @@ function TemplateCard({
             title={t("template.title")}
             action={
                 <Link
-                    href="/templates"
+                    href={routes.templates.generate()}
                     className="font-medium text-link text-ui hover:underline"
                     data-testid="design-change-template"
                 >
@@ -513,10 +514,10 @@ function TemplateCard({
 }
 
 const RELATED = [
-    { key: "pages", href: "/pages", icon: FileText },
-    { key: "deals", href: "/marketing/deals", icon: Percent },
-    { key: "collections", href: "/marketing/collections", icon: Layers },
-    { key: "media", href: "/media?group=design", icon: ImageIcon },
+    { key: "pages", href: routes.pages.list.generate(), icon: FileText },
+    { key: "deals", href: routes.marketing.deals.generate(), icon: Percent },
+    { key: "collections", href: routes.marketing.collections.generate(), icon: Layers },
+    { key: "media", href: routes.media.library.generate(undefined, { group: "design" }), icon: ImageIcon },
 ] as const;
 
 /** `wide`: it sits in the main column (beside the template card), so the links take two columns there. */

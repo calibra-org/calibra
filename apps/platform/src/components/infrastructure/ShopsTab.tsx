@@ -14,6 +14,7 @@ import { Activity, Database, HardDrive, TriangleAlert } from "#/icons";
 import { formatBytes, formatCount, formatDateTime, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useFleetVitals, useInfraTenants } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { InfraTenantUsage, InfraThreshold } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { vitalChangePct } from "#/lib/vitals";
@@ -260,7 +261,7 @@ export function ShopsTab() {
                             sortValue: (r) => r.name,
                             cell: (r) => (
                                 <Link
-                                    href={`/tenants/${r.tenant_id}?tab=usage`}
+                                    href={routes.tenants.detail.generate({ id: r.tenant_id }, { tab: "usage" })}
                                     className="flex min-w-0 flex-col outline-none hover:underline focus-visible:underline"
                                 >
                                     <bdi className="font-medium">{r.name}</bdi>

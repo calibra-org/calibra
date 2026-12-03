@@ -1,3 +1,4 @@
+import { routes } from "#/lib/routes";
 /**
  * The storefront's prefetch gate: every `ShopLink` asks it before it turns a full route prefetch on,
  * so a page full of links never floods the network or the server.
@@ -159,7 +160,9 @@ export function isConstrained(hints: NetworkHints): boolean {
 }
 
 /** Paths that are never prefetched: personal or live pages, and the Composer editor. */
-const NEVER_PREFETCH = ["/cart", "/checkout", "/account", "/login", "/__editor"];
+const NEVER_PREFETCH = [routes.cart, routes.checkout.start, routes.account.overview, routes.login, routes.editor].map((route) =>
+    route.generate(),
+);
 
 /** The pathname of a link target (a string href or a `{ pathname }` object), or `null` when it is not internal. */
 export function internalPathname(href: string | { pathname?: string | null }): string | null {

@@ -29,6 +29,7 @@ import {
 import { formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useSaveReviewReply } from "#/lib/reviews/mutations";
+import { routes } from "#/lib/routes";
 import type { AdminReview } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -159,7 +160,7 @@ export function ReviewDetailSheet({
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui">
                         <Link
                             prefetch={false}
-                            href={`/products/${review.productId}` as never}
+                            href={routes.products.detail.generate({ id: review.productId }) as never}
                             className="inline-flex min-w-0 max-w-full items-center gap-2 hover:text-link hover:underline"
                         >
                             <ProductThumb src={review.productImage} />
@@ -209,7 +210,7 @@ export function ReviewDetailSheet({
                                 {review.customerId !== null ? (
                                     <Link
                                         prefetch={false}
-                                        href={`/customers/${review.customerId}` as never}
+                                        href={routes.customers.detail.generate({ id: review.customerId }) as never}
                                         className="w-fit max-w-full truncate hover:text-link hover:underline"
                                     >
                                         <bdi>{review.reviewerName}</bdi>

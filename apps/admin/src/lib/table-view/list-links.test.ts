@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * A link into a list goes through `listHref` (`./list-href.ts`), never a hand-written query string.
+ * A link into a list comes from the route table (`routes.<list>.generate(undefined, { filter })`), never a hand-written query string.
  * A list reads only its own grammar (`filter[]=field:op:value`) and declared extras, so a
  * `/products/reviews?product=12` link silently opened every review in the shop with nothing on
  * screen to say so. This scan keeps such links from coming back.
@@ -43,7 +43,7 @@ function offenders(pattern: RegExp): string[] {
 }
 
 describe("links into lists", () => {
-    it("never hand-write a query string onto a list route (use listHref)", () => {
+    it("never hand-write a query string onto a list route (use routes.<list>.generate)", () => {
         expect(offenders(LIST_LINK)).toEqual([]);
     });
 

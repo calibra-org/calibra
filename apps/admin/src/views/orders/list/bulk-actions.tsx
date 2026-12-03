@@ -18,6 +18,7 @@ import { toast } from "#/components/ui/toast";
 import { Mail, Printer, Trash2, Wand2 } from "#/icons";
 import { runBatched } from "#/lib/bulk/run-batched";
 import { useBulkUpdateOrders, useResendConfirmation } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import type { OrderStatus } from "#/lib/types";
 
 const BULK_STATUS_TARGETS: OrderStatus[] = ["processing", "completed", "on_hold", "cancelled"];
@@ -93,7 +94,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
 
     const printAll = () => {
         for (const id of ids) {
-            window.open(`/orders/${id}/invoice?print=1`, "_blank");
+            window.open(routes.orders.invoice.generate({ id }, { print: 1 }), "_blank");
         }
     };
 

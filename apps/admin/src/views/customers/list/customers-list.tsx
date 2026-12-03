@@ -35,6 +35,7 @@ import {
     useDeleteCustomer,
     useRestoreCustomer,
 } from "#/lib/queries/customers";
+import { routes } from "#/lib/routes";
 import { NEW_ENTITY } from "#/lib/sheets";
 import {
     boundsToDateFilterValue,
@@ -265,7 +266,7 @@ export function CustomersListClient() {
                 },
                 t: (key, values) => t(key, values),
                 statusT: (key) => statusT(key as never),
-                onOpenPreview: (row) => router.push(`/customers/${row.id}` as never),
+                onOpenPreview: (row) => router.push(routes.customers.detail.generate({ id: row.id }) as never),
                 onSuspend: async (row) => {
                     try {
                         await runWithToast(

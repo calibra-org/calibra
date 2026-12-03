@@ -6,6 +6,7 @@ import { snapshotLabels } from "#/lib/cart";
 import type { OrderHistoryEntry, OrderNoteEntry, PaymentMethod, Region } from "#/lib/data";
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -177,7 +178,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                                         <div className="min-w-0 flex-1">
                                             {line.product_id ? (
                                                 <ShopLink
-                                                    href={`/product/${line.product_id}`}
+                                                    href={routes.product.generate({ slug: line.product_id })}
                                                     className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                                                 >
                                                     {name}
@@ -262,7 +263,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                                 {order.returns.map((row) => (
                                     <li key={row.id}>
                                         <ShopLink
-                                            href={`/account/returns/${row.id}`}
+                                            href={routes.account.return.generate({ id: row.id })}
                                             className={cn(
                                                 "flex min-h-13 flex-wrap items-center gap-2 py-2 text-body",
                                                 FOCUS_RING,

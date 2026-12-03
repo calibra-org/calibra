@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /** Locale-level 404 — translated copy, centred so it reads the same under RTL and LTR. */
 export default function NotFound() {
@@ -11,7 +12,10 @@ export default function NotFound() {
                 <p className="font-bold text-5xl text-muted-foreground tracking-tight">{t("code")}</p>
                 <h1 className="font-semibold text-xl">{t("title")}</h1>
                 <p className="text-muted-foreground">{t("description")}</p>
-                <Link href="/dashboard" className="rounded-md border border-border px-4 py-2 text-sm transition hover:bg-accent">
+                <Link
+                    href={routes.dashboard.generate()}
+                    className="rounded-md border border-border px-4 py-2 text-sm transition hover:bg-accent"
+                >
                     {t("back")}
                 </Link>
             </section>

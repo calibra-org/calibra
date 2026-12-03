@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { toCardProduct } from "#/lib/client/card-product";
 import type { PaginationMeta, Wishlist, WishlistItem } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 import { ListItemActions, ListsManager } from "../account/lists";
 import { AccountPage } from "../account/parts";
@@ -45,7 +46,13 @@ export function AccountListView({
         <AccountPage
             title={list.name}
             actions={
-                <ButtonLink href="/account/lists" variant="ghost" size="sm" iconStart={<ChevronBack />} className="max-lg:hidden">
+                <ButtonLink
+                    href={routes.account.lists.generate()}
+                    variant="ghost"
+                    size="sm"
+                    iconStart={<ChevronBack />}
+                    className="max-lg:hidden"
+                >
                     {t("allLists")}
                 </ButtonLink>
             }
@@ -56,7 +63,7 @@ export function AccountListView({
                         icon={Heart}
                         title={t("emptyList")}
                         body={t("emptyListBody")}
-                        action={<ButtonLink href="/products">{t("browse")}</ButtonLink>}
+                        action={<ButtonLink href={routes.products.generate()}>{t("browse")}</ButtonLink>}
                     />
                 </div>
             ) : (
@@ -77,7 +84,11 @@ export function AccountListView({
                     ))}
                 </ul>
             )}
-            <Pager page={page} lastPage={items.meta.lastPage} hrefFor={(next) => `/account/lists/${list.id}?page=${next}`} />
+            <Pager
+                page={page}
+                lastPage={items.meta.lastPage}
+                hrefFor={(next) => routes.account.list.generate({ id: list.id }, { page: next })}
+            />
         </AccountPage>
     );
 }

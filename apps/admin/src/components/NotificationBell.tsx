@@ -21,6 +21,7 @@ import {
     useNotifications,
     useNotificationStream,
 } from "#/lib/queries/notifications";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
 
@@ -65,17 +66,17 @@ function entityHref(item: AdminNotification): string | null {
     const id = item.entity_id;
     switch (item.entity_kind) {
         case "order":
-            return id === null ? "/orders" : `/orders/${id}`;
+            return id === null ? routes.orders.list.generate() : routes.orders.detail.generate({ id });
         case "product":
-            return id === null ? "/products" : `/products/${id}`;
+            return id === null ? routes.products.list.generate() : routes.products.detail.generate({ id });
         case "review":
-            return "/products/reviews";
+            return routes.products.reviews.generate();
         case "return":
-            return id === null ? "/returns" : `/returns/${id}`;
+            return id === null ? routes.returns.list.generate() : routes.returns.detail.generate({ id });
         case "product_import":
-            return "/products/import/history";
+            return routes.products.importHistory.generate();
         case "product_export":
-            return "/products/export/history";
+            return routes.products.exportHistory.generate();
         default:
             return null;
     }
@@ -131,7 +132,7 @@ export function NotificationBell() {
      */
     const downloadOrderExportOrOpenList = async (id: number) => {
         if (await downloadOrderExport(id, locale)) return;
-        router.push("/orders" as never);
+        router.push(routes.orders.list.generate() as never);
     };
 
     const markSeen = (item: AdminNotification) => {

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getDownloads } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountDownloadsView } from "#/templates/bazaar/views/account-simple";
 
@@ -22,7 +23,7 @@ async function DownloadsPageContent({ params }: { params: Promise<{ locale: stri
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function DownloadsPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/downloads" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.downloads.generate()} fallback={<AccountSkeleton />}>
             {() => <DownloadsPageContent {...props} />}
         </ShopperHole>
     );

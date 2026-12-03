@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { routes } from "#/lib/routes";
 import { brandMonogram } from "#/lib/tenant/branding";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -75,7 +76,7 @@ export function BrandLink({
     const t = useTranslations("bazaar.shell");
     return (
         <ShopLink
-            href="/"
+            href={routes.home.generate()}
             prefetch="eager"
             aria-label={t("homeOf", { name: brand.name })}
             className={cn("inline-flex shrink-0 items-center rounded-control", FOCUS_RING, className)}

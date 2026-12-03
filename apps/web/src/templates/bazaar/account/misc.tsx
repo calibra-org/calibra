@@ -11,6 +11,7 @@ import type { ProductAlert } from "#/lib/data";
 import { formatDate } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -49,7 +50,7 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
     return (
         <li className="flex flex-wrap items-center gap-3 p-4" data-testid="alert-row">
             <ShopLink
-                href={`/product/${alert.product_id}`}
+                href={routes.product.generate({ slug: alert.product_id })}
                 className={cn(
                     "relative size-16 shrink-0 overflow-hidden rounded-card border border-divider bg-surface",
                     FOCUS_RING,
@@ -59,7 +60,7 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
             </ShopLink>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <ShopLink
-                    href={`/product/${alert.product_id}`}
+                    href={routes.product.generate({ slug: alert.product_id })}
                     className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                 >
                     {name}

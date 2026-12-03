@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, TriangleAlert, X } from "#/ico
 import { formatDateTime, formatMoney, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrder } from "#/lib/queries/orders";
+import { routes } from "#/lib/routes";
 import { useOpenSheet, useSheetEntity, useSheetLayer, useSheetStack } from "#/lib/sheets";
 import type { AdminOrder } from "#/lib/types";
 
@@ -159,7 +160,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                     </IconButton>
                     <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
                     <IconButton asChild variant="ghost" size="sm" aria-label={labels.openFull}>
-                        <Link href={`/orders/${order.id}` as never}>
+                        <Link href={routes.orders.detail.generate({ id: order.id }) as never}>
                             <ExternalLink className="size-4" aria-hidden="true" />
                         </Link>
                     </IconButton>

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { LiveHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -97,7 +98,7 @@ function VerifyEmailBody({ token }: { token: string }) {
     return (
         <>
             <Notice tone="danger">{tb("badLink")}</Notice>
-            <ButtonLink href="/account/profile" variant="outline" block>
+            <ButtonLink href={routes.account.profile.generate()} variant="outline" block>
                 {t("toAccount")}
             </ButtonLink>
         </>
@@ -116,7 +117,7 @@ export function UnsubscribeView({ token }: { token: Promise<string | null> }) {
             <LiveHole fallback={<LinkActionSkeleton />}>
                 <UnsubscribeTokenHole token={token} />
             </LiveHole>
-            <ShopLink href="/" className="self-center text-body font-bold text-accent-ink hover:underline">
+            <ShopLink href={routes.home.generate()} className="self-center text-body font-bold text-accent-ink hover:underline">
                 {tb("backToShop")}
             </ShopLink>
         </AuthCard>

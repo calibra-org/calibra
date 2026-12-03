@@ -1,3 +1,4 @@
+import { routes } from "#/lib/routes";
 /**
  * The account area's guest gate at the proxy. Account pages are cached shells whose personal
  * content streams in a {@link ShopperHole} (`lib/live-hole.tsx`), which also sends a signed-out
@@ -12,7 +13,7 @@
 export const SESSION_COOKIE = "raayti_session";
 
 /** The signed-in-only area, without the locale prefix. */
-const ACCOUNT_PREFIX = "/account";
+const ACCOUNT_PREFIX = routes.account.overview.generate();
 
 /**
  * Where a request without a session cookie for an account page goes: the sign-in page in the

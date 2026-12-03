@@ -30,6 +30,7 @@ import { useDuplicateProduct, useRestoreProducts } from "#/lib/products/mutation
 import type { VariationView } from "#/lib/products/queries";
 import { apiMutate } from "#/lib/queries/api-client";
 import type { AdminInventoryItem, InventoryEdit } from "#/lib/queries/product-stock";
+import { routes } from "#/lib/routes";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";
 import { RemoveProductDialog, type RemoveProductTarget } from "#/views/products/list/remove-product-dialog";
@@ -203,7 +204,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
             if (result.created) {
                 toast.add({ title: t("toasts.created"), timeout: 2500, data: { tone: "success" } });
-                await leave(() => router.replace(`/products/${result.productId}`));
+                await leave(() => router.replace(routes.products.detail.generate({ id: result.productId })));
                 return;
             }
             await refetchRecord();
@@ -229,7 +230,8 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
             /** A created product whose versions or stock failed still exists: go to it, the form re-seeds there. */
             if (error instanceof ProductSaveError && isNew && error.productId !== null) {
                 form.reset(values);
-                await leave(() => router.replace(`/products/${error.productId}`));
+                const productId = error.productId;
+                await leave(() => router.replace(routes.products.detail.generate({ id: productId })));
                 return;
             }
             if (step !== "product") await refetchRecord();
@@ -282,7 +284,9 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                           try {
                               const result = await duplicate.mutateAsync({ id: product.id });
                               toast.add({ title: t("toasts.duplicated"), timeout: 2500, data: { tone: "success" } });
-                              await record.guard.leave(() => router.push(`/products/${result.data.id}`));
+                              await record.guard.leave(() =>
+                                  router.push(routes.products.detail.generate({ id: result.data.id })),
+                              );
                           } catch {
                               toast.add({ title: t("toasts.duplicateFailed"), data: { tone: "error" } });
                           }
@@ -401,7 +405,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                                     {saved.name || t("untitled")}
                                 </span>
                             ),
-                        back: { href: "/products", label: t("backToList") },
+                        back: { href: routes.products.list.generate(), label: t("backToList") },
                         badges:
                             product === null ? undefined : (
                                 <>
@@ -502,7 +506,8 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                                 target={row}
                                 onOpenChange={(next) => (next ? undefined : setRemoving(null))}
                                 onRemoved={(mode) => {
-                                    if (mode === "force") void record.guard.leave(() => router.push("/products"));
+                                    if (mode === "force")
+                                        void record.guard.leave(() => router.push(routes.products.list.generate()));
                                     else void refetchRecord();
                                 }}
                             />

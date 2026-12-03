@@ -8,6 +8,7 @@ import { buttonClass } from "#/components/ui/button";
 import { type AccountWelcome, takeAccountWelcome } from "#/lib/checkout-account";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * The success page's "your account was created" note for a guest whose order signed them up (or
@@ -39,7 +40,7 @@ export function AccountWelcomeNote({ signedIn }: { signedIn: boolean }) {
                             })}
                         </p>
                     ) : null}
-                    <Link href="/account" className={buttonClass("outline", "sm", "mt-2")}>
+                    <Link href={routes.account.overview.generate()} className={buttonClass("outline", "sm", "mt-2")}>
                         {t("goToAccount")}
                     </Link>
                 </div>

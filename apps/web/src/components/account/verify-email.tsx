@@ -8,6 +8,7 @@ import { verifyEmail } from "#/actions/account-area";
 import { Button, buttonClass } from "#/components/ui/button";
 import { Notice } from "#/components/ui/misc";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
@@ -32,7 +33,7 @@ export function VerifyEmail({ token }: { token: string }) {
                 tone="success"
                 title={t("success")}
                 action={
-                    <Link href="/account/profile" className={buttonClass("primary", "sm")}>
+                    <Link href={routes.account.profile.generate()} className={buttonClass("primary", "sm")}>
                         {t("toAccount")}
                     </Link>
                 }

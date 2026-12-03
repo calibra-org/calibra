@@ -8,6 +8,7 @@ import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { type Category, getCategories } from "#/lib/data";
 import { Link, redirect } from "#/lib/i18n/navigation";
+import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText } from "#/lib/sanitize-html";
 
 /** Find a category by its localized slug or (after a language switch) its id. */
@@ -43,22 +44,22 @@ export default async function CategoryPage({
     if (!resolved) notFound();
     const { category, all } = resolved;
     if (category.slug && decodeURIComponent(slug) !== category.slug) {
-        redirect({ href: `/category/${encodeURIComponent(category.slug)}`, locale });
+        redirect({ href: encodedHref(routes.category.generate({ slug: category.slug })), locale });
     }
 
     const trail: Crumb[] = [];
     let cursor: Category | undefined = category;
     while (cursor) {
-        trail.unshift({ label: cursor.name ?? "", href: `/category/${encodeURIComponent(cursor.slug ?? String(cursor.id))}` });
+        trail.unshift({ label: cursor.name ?? "", href: routes.category.generate({ slug: cursor.slug ?? String(cursor.id) }) });
         const parentId: number | null | undefined = cursor.parent_id;
         cursor = parentId ? all.find((c) => c.id === parentId) : undefined;
     }
     const children = all.filter((c) => c.parent_id === category.id);
-    const pathname = `/category/${encodeURIComponent(category.slug ?? String(category.id))}`;
+    const pathname = routes.category.generate({ slug: category.slug ?? String(category.id) });
 
     return (
         <>
-            <LocaleAlternate path={`/category/${category.id}`} />
+            <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
             <Breadcrumbs items={trail} />
             <CatalogView
                 pathname={pathname}
@@ -71,7 +72,7 @@ export default async function CategoryPage({
                             {children.map((child) => (
                                 <li key={child.id}>
                                     <Link
-                                        href={`/category/${encodeURIComponent(child.slug ?? String(child.id))}`}
+                                        href={routes.category.generate({ slug: child.slug ?? String(child.id) })}
                                         className="block rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent-ink"
                                     >
                                         {child.name}

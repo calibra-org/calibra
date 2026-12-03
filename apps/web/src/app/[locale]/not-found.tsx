@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonClass } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/misc";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /** 404 inside the shop shell (unknown route, product, category, or order). */
 export default async function NotFound() {
@@ -15,7 +16,7 @@ export default async function NotFound() {
                 title={t("notFoundTitle")}
                 body={t("notFoundBody")}
                 action={
-                    <Link href="/" className={buttonClass()}>
+                    <Link href={routes.home.generate()} className={buttonClass()}>
                         {tc("home")}
                     </Link>
                 }

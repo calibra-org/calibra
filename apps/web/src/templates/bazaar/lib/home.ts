@@ -1,6 +1,7 @@
 import { pickCategoryImage } from "#/lib/category-image";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 
 import type { CategoryNode } from "./category-tree";
 import { hasLiveDeal, isSoldOut, saleDiscount } from "./product";
@@ -177,7 +178,13 @@ export function buildPromoBanners(lists: readonly CategoryProducts[], max = 4): 
             if (images.length === 0) return null;
             const category = { id: list.node.id, name: list.node.name, href: list.node.href };
             return percent !== null
-                ? { kind: "discount", category, percent, images, href: `/products?category=${list.node.id}&on_sale=1` }
+                ? {
+                      kind: "discount",
+                      category,
+                      percent,
+                      images,
+                      href: routes.products.generate(undefined, { category: list.node.id, on_sale: "1" }),
+                  }
                 : { kind: "explore", category, percent: null, images, href: list.node.href };
         })
         .filter((banner): banner is PromoBanner => banner !== null);
@@ -349,5 +356,5 @@ export function roundRobin<T extends { id: number }>(lists: readonly (readonly T
 
 /** The listing a category rail's "see all" opens: that category, in the rail's own order. */
 export function categoryRailHref(id: number, sort: CategoryRailSort): string {
-    return `/products?category=${id}&sort=${sort}`;
+    return routes.products.generate(undefined, { category: id, sort });
 }

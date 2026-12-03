@@ -256,6 +256,12 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "apps/web/src/**"],
+            "rules": {
+                "raayti/no-raw-internal-path": "error"
+            }
+        },
+        {
             "files": ["apps/*/src/lib/api.ts", "apps/web/src/lib/data/public/client.ts"],
             "rules": {
                 "raayti/no-direct-sdk-imports": "off"
@@ -296,7 +302,8 @@
                 "raayti/no-token-alpha": "off",
                 "raayti/one-language-fields": "off",
                 "raayti/no-literal-colour": "off",
-                "raayti/borrowed-colour": "off"
+                "raayti/borrowed-colour": "off",
+                "raayti/no-raw-internal-path": "off"
             }
         }
     ]

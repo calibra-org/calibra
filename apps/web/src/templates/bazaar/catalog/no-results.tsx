@@ -2,6 +2,7 @@ import { Flame, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
+import { routes } from "#/lib/routes";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { ProductRail } from "../product/product-rail";
@@ -49,7 +50,7 @@ export function NoResults({
                     action={
                         <>
                             {clearHref ? <ButtonLink href={clearHref}>{t("removeFilters")}</ButtonLink> : null}
-                            <ButtonLink href="/products" variant={clearHref ? "outline" : "primary"}>
+                            <ButtonLink href={routes.products.generate()} variant={clearHref ? "outline" : "primary"}>
                                 {t("browseAll")}
                             </ButtonLink>
                         </>
@@ -79,7 +80,12 @@ export function NoResults({
                     </nav>
                 ) : null}
             </div>
-            <ProductRail title={t("popularNow")} icon={Flame} products={popular} href="/products?sort=popularity" />
+            <ProductRail
+                title={t("popularNow")}
+                icon={Flame}
+                products={popular}
+                href={routes.products.generate(undefined, { sort: "popularity" })}
+            />
         </div>
     );
 }

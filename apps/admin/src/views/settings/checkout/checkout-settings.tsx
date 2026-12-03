@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { Skeleton } from "#/components/ui/skeleton";
 import { Link } from "#/lib/i18n/navigation";
 import { useSettingsGroup } from "#/lib/queries/settings-groups";
+import { routes } from "#/lib/routes";
 
 import { NotificationToggleRow } from "../notifications/notification-toggle-row";
 
@@ -42,7 +43,7 @@ export function CheckoutSettings() {
                 <p className="text-muted-foreground text-meta">
                     {t("accounts.welcomeHint")}{" "}
                     <Link
-                        href="/settings/notifications"
+                        href={routes.settings.group.generate({ group: "notifications" })}
                         className="font-medium text-foreground underline-offset-4 hover:underline"
                     >
                         {t("accounts.welcomeLink")}

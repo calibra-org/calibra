@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import type { useTranslations } from "next-intl";
 
 import { Eye, Receipt } from "#/icons";
+import { routes } from "#/lib/routes";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
@@ -24,7 +25,6 @@ import {
 import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatNumber } from "#/lib/format";
-import { listHref } from "#/lib/table-view";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
 import { formatSlotDay, formatSlotWindow } from "../shared/delivery-slot";
@@ -128,7 +128,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 <DataGridCellId
                     value={row.original.orderNumber}
                     locale={ctx.locale}
-                    href={`/orders/${row.original.id}`}
+                    href={routes.orders.detail.generate({ id: row.original.id })}
                     copy={{ label: ctx.t("actions.copyNumber"), value: String(row.original.orderNumber) }}
                 />
             ),
@@ -348,7 +348,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     items={row.original.couponCodes.map((code) => ({
                         key: code,
                         label: code,
-                        href: listHref("/coupons", { extras: { q: code } }),
+                        href: routes.coupons.list.generate(undefined, { extras: { q: code } }),
                     }))}
                     locale={ctx.locale}
                     title={ctx.t("columns.coupon")}

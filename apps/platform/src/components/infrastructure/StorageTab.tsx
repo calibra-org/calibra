@@ -9,6 +9,7 @@ import { Archive, Boxes, HardDrive, ImageIcon, TriangleAlert } from "#/icons";
 import { formatBytes, formatCount, formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useInfraOverview, useInfraSeries, useInfraStorage } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { InfraLevel } from "#/lib/types";
 
 import { formatDuration, formatPercent } from "./format";
@@ -98,7 +99,10 @@ export function StorageTab() {
                                     header: t("storage.shop"),
                                     sortValue: (r) => r.name ?? r.slug ?? String(r.tenant_id),
                                     cell: (r) => (
-                                        <Link href={`/tenants/${r.tenant_id}`} className="font-medium hover:underline">
+                                        <Link
+                                            href={routes.tenants.detail.generate({ id: r.tenant_id })}
+                                            className="font-medium hover:underline"
+                                        >
                                             <bdi>{r.name ?? r.slug ?? `#${r.tenant_id}`}</bdi>
                                         </Link>
                                     ),
