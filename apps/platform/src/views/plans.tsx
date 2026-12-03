@@ -3,14 +3,14 @@
 import { OverlayTarget } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Code } from "#/components/Code";
 import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
 import { Page } from "#/components/Panel";
-import { PlanEditorSheet } from "#/components/plans/PlanEditorSheet";
+import { planEditorSheet, type PlanEditorTarget } from "#/components/plans/plan-editor-sheet-definition";
 import { StatusPill } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
@@ -48,12 +48,12 @@ const KNOWN = ["max_products", "max_orders_per_month", "max_storage_bytes"];
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_PLANS: Plan[] = [];
 
-/** `?sheet=plan:new` · `plan:12` · `plan:dup:12` — the editor is URL-synced so reload / back work. */
-function parseSheet(raw: string | null): { mode: "new" | "edit" | "dup"; id: number | null } | null {
+/** The old `?sheet=plan:new` · `plan:12` · `plan:dup:12` links, as a `?sheets=plans.editor` target. */
+function legacyTarget(raw: string | null): PlanEditorTarget | null {
     if (!raw?.startsWith("plan:")) return null;
     const rest = raw.slice(5);
-    if (rest === "new") return { mode: "new", id: null };
-    if (rest.startsWith("dup:")) return { mode: "dup", id: Number(rest.slice(4)) || null };
+    if (rest === "new") return { mode: "new" };
+    if (rest.startsWith("dup:")) return Number(rest.slice(4)) ? { mode: "dup", id: Number(rest.slice(4)) } : null;
     return Number(rest) ? { mode: "edit", id: Number(rest) } : null;
 }
 
@@ -81,17 +81,20 @@ export function PlansView() {
     const rows = canReorder ? order.ordered : (plans.data ?? NO_PLANS);
     const [pendingDelete, setPendingDelete] = useState<Plan | null>(null);
 
-    const sheet = parseSheet(url.sheet);
-    const sheetPlan = sheet?.id ? (plans.data?.find((p) => p.id === sheet.id) ?? null) : null;
-    /** Wait for the list before mounting an edit/dup sheet so its draft seeds from real data. */
-    const sheetReady = sheet !== null && (sheet.mode === "new" || sheetPlan !== null);
-    const editorTarget = sheetReady
-        ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup", sheetParam: url.sheet ?? "" }
-        : null;
-
-    function openSheet(value: string | null) {
-        void setUrl({ sheet: value });
+    /** The editor is the `?sheets=plans.editor~…` layer: Back closes it, a reload or link reopens it. */
+    const openEditor = planEditorSheet.useOpen();
+    function openSheet(value: string) {
+        const target = legacyTarget(value);
+        if (target !== null) openEditor(target);
     }
+    /** Translate an old `?sheet=plan:…` link once (replace, so Back doesn't return to it). */
+    const legacy = legacyTarget(url.sheet);
+    useEffect(() => {
+        if (legacy === null) return;
+        void setUrl({ sheet: null }, { history: "replace" });
+        openEditor(legacy, { replace: true });
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs when the legacy param appears; `legacy` is derived from it
+    }, [url.sheet]);
 
     return (
         <Page fill>
@@ -201,19 +204,7 @@ export function PlansView() {
                 )}
             </ListFrame>
 
-            {/** `identity` re-seeds the form when the target swaps while open (plan:1 to plan:2). */}
-            <OverlayTarget target={editorTarget} identity={(target) => target.sheetParam}>
-                {(target, { open }) => (
-                    <PlanEditorSheet
-                        open={open}
-                        onOpenChange={(next) => {
-                            if (!next) openSheet(null);
-                        }}
-                        plan={target.plan}
-                        duplicate={target.duplicate}
-                    />
-                )}
-            </OverlayTarget>
+            <planEditorSheet.Host plans={plans.data} />
 
             <OverlayTarget target={pendingDelete}>
                 {(plan, { open }) => (

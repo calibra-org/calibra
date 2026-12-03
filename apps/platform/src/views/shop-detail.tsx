@@ -16,7 +16,7 @@ import { Panel } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
 import { AccessTab } from "#/components/shop/AccessTab";
 import { DomainsTab } from "#/components/shop/DomainsTab";
-import { EditShopSheet } from "#/components/shop/EditShopSheet";
+import { editShopSheet } from "#/components/shop/edit-shop-sheet-definition";
 import { HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { OwnersPanel } from "#/components/shop/OwnersPanel";
@@ -295,7 +295,8 @@ function Header({
     const tl = useTranslations("Lifecycle");
     const th = useTranslations("Handoff");
     const invite = useSendOwnerInvite(id);
-    const [editOpen, setEditOpen] = useState(false);
+    /** «ویرایش فروشگاه» is the `?sheets=shops.edit~<id>` layer: Back closes it, a reload reopens it. */
+    const openEdit = editShopSheet.useOpen();
     const [resetOpen, setResetOpen] = useState(false);
 
     const primaryDomain = (shop.domains.find((d) => d.is_primary) ?? shop.domains[0])?.domain ?? null;
@@ -365,7 +366,7 @@ function Header({
                                 }
                             />
                             <DropdownMenuContent>
-                                <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                                <DropdownMenuItem onClick={() => openEdit({ id: shop.id })}>
                                     <Pencil className="size-4" aria-hidden="true" />
                                     {t("editShop")}
                                 </DropdownMenuItem>
@@ -422,9 +423,7 @@ function Header({
                 }
             />
             {/** Each opening remounts with fresh state seeded from the shop (no seeding effects). */}
-            <OverlayTarget target={editOpen ? shop : null}>
-                {(shown, { open }) => <EditShopSheet shop={shown} open={open} onOpenChange={setEditOpen} />}
-            </OverlayTarget>
+            <editShopSheet.Host shop={shop} />
             <OverlayTarget target={resetOpen ? shop : null}>
                 {(shown, { open }) => <ResetCredentialsDialog shop={shown} open={open} onOpenChange={setResetOpen} />}
             </OverlayTarget>

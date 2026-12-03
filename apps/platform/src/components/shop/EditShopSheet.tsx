@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { Code } from "#/components/Code";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
@@ -10,24 +10,29 @@ import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { Sheet } from "#/components/ui/sheet";
 import { TriangleAlert } from "#/icons";
 import { fieldErrors } from "#/lib/errors";
 import { templateOptions, usePlans, useStorefrontTemplates, useUpdateTenant } from "#/lib/queries";
+import { SheetFrame, SheetNotFound, useCloseSheet } from "#/lib/sheets";
 import type { TenantDetail } from "#/lib/types";
 
-interface EditShopSheetProps {
-    shop: TenantDetail;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-}
+import { editShopSheet } from "./edit-shop-sheet-definition";
 
 /**
  * "Edit shop…" (C4/C6): name, storefront template (a select over the API's registry), currency (new orders only), and the plan. A plan change
  * goes through a confirm because it also moves the shop's DB tier; the subscription editor (M3)
  * will take this over. The parent re-keys it per opening so the form seeds from fresh server state.
  */
-export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) {
+export function EditShopSheet({ shop }: { shop: TenantDetail }): ReactNode {
+    const target = editShopSheet.useParams();
+    if (target === null || target.id !== shop.id) return <SheetNotFound />;
+    return <EditShopForm shop={shop} />;
+}
+
+/** The form, seeded once per opening from the shop on the page. */
+function EditShopForm({ shop }: { shop: TenantDetail }) {
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
     const t = useTranslations("EditShop");
     const tc = useTranslations("Common");
     const plans = usePlans();
@@ -69,9 +74,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
 
     return (
         <>
-            <Sheet
-                open={open}
-                onOpenChange={onOpenChange}
+            <SheetFrame
                 title={t("title")}
                 description={<Code>{shop.slug}</Code>}
                 footer={
@@ -132,7 +135,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
                         {errors.plan_key ? <span className="text-danger text-xs">{errors.plan_key}</span> : null}
                     </div>
                 </form>
-            </Sheet>
+            </SheetFrame>
             <ConfirmDialog
                 open={confirmPlan}
                 onOpenChange={setConfirmPlan}

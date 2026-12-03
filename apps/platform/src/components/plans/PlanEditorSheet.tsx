@@ -2,7 +2,7 @@
 
 import { OverlayTarget } from "@raayti/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
@@ -12,14 +12,16 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
-import { Sheet } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { Lock, Plus, Trash2 } from "#/icons";
 import { fieldErrors, serverCode, serverErrorWithCode, serverMessage } from "#/lib/errors";
 import { formatMoneyExact } from "#/lib/format";
 import { type PlanInput, useSavePlan } from "#/lib/queries";
+import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet, useSheetGuard } from "#/lib/sheets";
 import type { Plan } from "#/lib/types";
+
+import { planEditorSheet } from "./plan-editor-sheet-definition";
 
 const KNOWN_LIMITS = ["max_products", "max_orders_per_month", "max_storage_bytes"] as const;
 type KnownLimit = (typeof KNOWN_LIMITS)[number];
@@ -103,12 +105,25 @@ function toInput(draft: Draft, creating: boolean): PlanInput {
     };
 }
 
-interface PlanEditorSheetProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+interface PlanEditorProps {
     /** Existing plan to edit (or the source when duplicating); `null` creates a blank plan. */
     plan: Plan | null;
     duplicate?: boolean;
+}
+
+/**
+ * Content of the `?sheets=plans.editor~<new|id|dup:id>` layer. The plans page hands it the loaded
+ * plans; the editor waits for them so an edit / duplicate draft seeds from real data, and a plan that
+ * is not there says so.
+ */
+export function PlanEditorSheet({ plans }: { plans: readonly Plan[] | undefined }): ReactNode {
+    const target = planEditorSheet.useParams();
+    if (target === null) return <SheetNotFound />;
+    if (target.mode === "new") return <PlanEditor plan={null} />;
+    if (plans === undefined) return <SheetLoading />;
+    const plan = plans.find((row) => row.id === target.id);
+    if (plan === undefined) return <SheetNotFound />;
+    return <PlanEditor key={`${target.mode}:${plan.id}`} plan={plan} duplicate={target.mode === "dup"} />;
 }
 
 /**
@@ -118,7 +133,9 @@ interface PlanEditorSheetProps {
  * answers `E_DB_TIER_CONFIRM_REQUIRED`); closing with unsaved edits asks first. The parent re-keys
  * this component per plan so the draft always seeds from fresh data.
  */
-export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }: PlanEditorSheetProps) {
+function PlanEditor({ plan, duplicate = false }: PlanEditorProps) {
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
     const t = useTranslations("Plans");
     const tc = useTranslations("Common");
     const locale = useLocale();
@@ -176,27 +193,45 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
         submit(false).catch(() => undefined);
     }
 
-    function requestClose(next: boolean) {
-        if (!next && dirty && !save.isPending) {
-            setDiscardOpen(true);
-            return;
-        }
-        onOpenChange(next);
-    }
+    /**
+     * The layer asks this guard before it closes (Esc, the scrim, ×, «انصراف»): with unsaved edits the
+     * discard question answers it.
+     */
+    const dirtyRef = useRef(false);
+    useEffect(() => {
+        dirtyRef.current = dirty && !save.isPending;
+    });
+    const answerRef = useRef<((discard: boolean) => void) | null>(null);
+    const guard = useMemo(
+        () => ({
+            confirm: () => {
+                if (!dirtyRef.current) return Promise.resolve(true);
+                setDiscardOpen(true);
+                return new Promise<boolean>((resolve) => {
+                    answerRef.current = resolve;
+                });
+            },
+            leave: async (navigate: () => void) => navigate(),
+        }),
+        [],
+    );
+    useSheetGuard(guard);
+    const answer = (discard: boolean) => {
+        setDiscardOpen(false);
+        answerRef.current?.(discard);
+        answerRef.current = null;
+    };
 
     const monthlyEquivalent = draft.yearly > 0 ? Math.round(draft.yearly / 12) : 0;
     const discount = draft.monthly > 0 && draft.yearly > 0 ? Math.round((1 - draft.yearly / (12 * draft.monthly)) * 100) : null;
 
     return (
         <>
-            <Sheet
-                open={open}
-                onOpenChange={requestClose}
-                size="xl"
+            <SheetFrame
                 title={creating ? t("newPlan") : t("editPlan", { name: plan?.name ?? "" })}
                 footer={
                     <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline" onClick={() => requestClose(false)}>
+                        <Button variant="outline" onClick={() => closeSheet()}>
                             {tc("cancel")}
                         </Button>
                         <Button
@@ -428,7 +463,7 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                         </p>
                     ) : null}
                 </form>
-            </Sheet>
+            </SheetFrame>
 
             <OverlayTarget target={tierConfirm}>
                 {(count, { open: confirmOpen }) => (
@@ -448,16 +483,15 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
             </OverlayTarget>
             <ConfirmDialog
                 open={discardOpen}
-                onOpenChange={setDiscardOpen}
+                onOpenChange={(next) => {
+                    if (!next) answer(false);
+                }}
                 title={t("discardTitle")}
                 description={t("discardBody")}
                 confirmLabel={t("discard")}
                 cancelLabel={t("keepEditing")}
                 tone="danger"
-                onConfirm={() => {
-                    setDiscardOpen(false);
-                    onOpenChange(false);
-                }}
+                onConfirm={() => answer(true)}
             />
         </>
     );
