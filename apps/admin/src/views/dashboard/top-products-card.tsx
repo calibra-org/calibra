@@ -44,7 +44,7 @@ export function TopProductsCard({
         }
         if (products.length === 0) {
             return (
-                <WidgetEmpty className="h-[260px]" icon={<Package className="size-5 text-muted-foreground" aria-hidden="true" />}>
+                <WidgetEmpty className="h-[260px]" illustration="products" intent="no-results">
                     {t("empty")}
                 </WidgetEmpty>
             );

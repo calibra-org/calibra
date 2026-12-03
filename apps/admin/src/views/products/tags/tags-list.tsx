@@ -9,9 +9,8 @@ import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount } from "#/components/ui/data-grid/cells";
-import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
-import { Pencil, Search, Tag as TagIcon, Trash2, X } from "#/icons";
+import { Pencil, Search, Trash2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -19,7 +18,7 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
-import { workbenchHeadRowClass } from "../_taxonomy-shared/workbench-list-parts";
+import { WorkbenchEmptyList, workbenchHeadRowClass } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
@@ -111,7 +110,14 @@ export function TagsList({
             />
 
             {visibleRows.length === 0 ? (
-                <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalTags={rows.length} />
+                <EmptyList
+                    hasSearch={search.length > 0 || filter !== "all"}
+                    totalTags={rows.length}
+                    onClear={() => {
+                        onSearchChange("");
+                        onFilterChange("all");
+                    }}
+                />
             ) : (
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
@@ -287,17 +293,19 @@ function FooterCount({ visible, total, locale, t }: FooterCountProps) {
 interface EmptyListProps {
     hasSearch: boolean;
     totalTags: number;
+    onClear: () => void;
 }
 
-function EmptyList({ hasSearch, totalTags }: EmptyListProps): ReactNode {
+function EmptyList({ hasSearch, totalTags, onClear }: EmptyListProps): ReactNode {
     const t = useTranslations("Tags.emptyList");
     const copy = totalTags === 0 && !hasSearch ? "empty" : "noResults";
     return (
-        <EmptyState
-            icon={copy === "empty" ? TagIcon : Search}
+        <WorkbenchEmptyList
+            illustration="products"
+            noResults={copy === "noResults"}
+            onClear={onClear}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
-            className="flex-1"
         />
     );
 }

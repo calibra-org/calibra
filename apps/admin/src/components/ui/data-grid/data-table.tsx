@@ -39,6 +39,7 @@ import {
     useSyncExternalStore,
 } from "react";
 
+import { type EmptyIllustrationName, type EmptyStateAction } from "#/components/empty-state";
 import { Button } from "#/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { AlertTriangle, type LucideIcon } from "#/icons";
@@ -48,7 +49,7 @@ import { ColumnDragHandleProvider, type ColumnMenuActions, type ColumnMoveTarget
 import { columnSizeVar, columnWidthValue, createFrameThrottle, type FrameThrottle, resolveDragWidth } from "./column-resize";
 import { clampWidth, measureColumnContent, resolveKeyboardResize, type WidthBounds } from "./column-width";
 import { BulkBarOpenContext } from "./data-table-bulk-bar";
-import { DataTableEmpty, type DataTableEmptyProps } from "./data-table-empty";
+import { DataTableEmpty, resolveGridEmpty } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
 import type { FilterChip } from "./empty-filters";
@@ -335,9 +336,18 @@ export interface DataTableProps<TData extends RowData> {
     activeFilterChips?: FilterChip[];
 
     /** Primary call to action of the never-had-data empty state (e.g. "Add product"). */
-    emptyAction?: { label: ReactNode; onClick: () => void };
+    emptyAction?: EmptyStateAction;
     /** Second, quieter call to action of the never-had-data empty state (e.g. "Create recommended pages"). */
-    emptySecondaryAction?: { label: ReactNode; onClick: () => void };
+    emptySecondaryAction?: EmptyStateAction;
+    /** The domain drawing of the empty state (`#/components/empty-state`); `generic` when omitted. */
+    emptyIllustration?: EmptyIllustrationName;
+    /**
+     * Zero rows without filters is good news here (a review queue with nothing waiting): the empty
+     * state reassures instead of inviting a create. Filters still win (see `pickEmptyIntent`).
+     */
+    emptyAllClear?: boolean;
+    /** `card` for a grid that is one section of a detail page; `page` (default) for a list page. */
+    emptySize?: "page" | "card";
 
     /**
      * A new view is loading over the rows already on screen (the query keeps the previous page as
@@ -422,6 +432,9 @@ export function DataTable<TData extends RowData>({
     activeFilterChips,
     emptyAction,
     emptySecondaryAction,
+    emptyIllustration = "generic",
+    emptyAllClear = false,
+    emptySize = "page",
     isError = false,
     onRetry,
     toolbar,
@@ -780,14 +793,22 @@ export function DataTable<TData extends RowData>({
         filtered && onClearFilters !== undefined
             ? { label: labels.clearFiltersLabel ?? t("clearFilters"), onClick: onClearFilters }
             : undefined;
-    const emptyProps: DataTableEmptyProps = {
-        variant: filtered ? "filtered" : "empty",
-        title: filtered ? labels.filtered.title : labels.empty.title,
-        description: filtered ? labels.filtered.description : labels.empty.description,
-        filters: filtered ? activeFilterChips : undefined,
-        primaryAction: filtered ? clearAction : emptyAction,
-        secondaryAction: filtered ? emptyAction : emptySecondaryAction,
-    };
+    const emptyProps = resolveGridEmpty({
+        filtered,
+        allClear: emptyAllClear,
+        illustration: emptyIllustration,
+        emptyCopy: labels.empty,
+        filteredCopy: labels.filtered,
+        filters: activeFilterChips,
+        clearAction,
+        emptyAction,
+        emptySecondaryAction,
+    });
+    /**
+     * A settled list with zero rows stops filling the page: the card shrinks to the header and the
+     * bounded empty state instead of holding a viewport-tall void, and the "0 of 0" pager goes.
+     */
+    const settledEmpty = !isLoading && !isError && visibleRows.length === 0 && !(isRefetching && meta.total > 0);
 
     const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (visibleRows.length === 0) return;
@@ -892,7 +913,12 @@ export function DataTable<TData extends RowData>({
              */}
             <div
                 role="presentation"
-                className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
+                data-empty={settledEmpty ? "" : undefined}
+                className={cn(
+                    "relative overflow-hidden rounded-lg border border-border bg-card",
+                    fillGrowClass,
+                    settledEmpty && "fill-page:flex-none",
+                )}
                 onKeyDown={onTableKeyDown}
             >
                 <div ref={frameRef} data-slot="data-grid-frame" className={fillFrameClass}>
@@ -1064,14 +1090,7 @@ export function DataTable<TData extends RowData>({
                                                              * it. Outside fill mode the table sizes to its content and the
                                                              * empty state keeps its natural height (no measuring loop).
                                                              */}
-                                                            <div
-                                                                className="flex items-center justify-center fill-page:min-h-[calc(var(--dt-viewport-height)-var(--dt-header-height))]"
-                                                                style={
-                                                                    { "--dt-header-height": `${headerHeight}px` } as CSSProperties
-                                                                }
-                                                            >
-                                                                <DataTableEmpty {...emptyProps} />
-                                                            </div>
+                                                            <DataTableEmpty {...emptyProps} size={emptySize} />
                                                         </div>
                                                     </TableCell>
                                                 </TableRow>
@@ -1127,7 +1146,7 @@ export function DataTable<TData extends RowData>({
                     {renderCard !== undefined && isMobile && (
                         <div className="flex flex-col divide-y divide-border-subtle md:hidden">
                             {visibleRows.length === 0 && !isLoading ? (
-                                <DataTableEmpty {...emptyProps} />
+                                <DataTableEmpty {...emptyProps} size={emptySize} />
                             ) : (
                                 visibleRows.map((row) => (
                                     <div key={row.id} className="px-4 py-3">
@@ -1139,7 +1158,7 @@ export function DataTable<TData extends RowData>({
                     )}
                 </div>
 
-                {hidePagination ? null : (
+                {hidePagination || settledEmpty ? null : (
                     <DataTablePagination
                         meta={meta}
                         limitOptions={limitOptions}

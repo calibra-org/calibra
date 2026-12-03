@@ -22,7 +22,7 @@ import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
-import { Download, Eye, History as HistoryIcon, RotateCcw } from "#/icons";
+import { Download, Eye, RotateCcw } from "#/icons";
 import { formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
@@ -86,7 +86,14 @@ export function ImportHistory(): React.JSX.Element {
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : rows === null || rows.length === 0 ? (
-                <EmptyState icon={HistoryIcon} description={t("empty")} className="rounded-lg border border-border bg-card" />
+                <EmptyState
+                    size="page"
+                    illustration="files"
+                    title={t("empty")}
+                    description={t("emptyDescription")}
+                    action={{ label: t("emptyCta"), href: "/products/import" }}
+                    className="rounded-lg border border-border bg-card"
+                />
             ) : (
                 <>
                     {/** Below `sm` the eight-column table cannot fit, so each import collapses into a stacked card. */}

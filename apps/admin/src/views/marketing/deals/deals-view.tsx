@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader } from "#/components/PageHeader";
 import type { StatusTone } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -62,6 +63,7 @@ const STATUS_TONE: Record<AdminDealStatus, StatusTone> = {
 export function DealsView() {
     const t = useTranslations("Marketing.deals");
     const commonT = useTranslations("Common");
+    const tShared = useTranslations("EmptyState");
     const locale = useLocale() as Locale;
     const [filter, setFilter] = useState<DealFilter>("all");
     const deals = useDeals(filter);
@@ -122,7 +124,28 @@ export function DealsView() {
                           }
                         : undefined
                 }
-                emptyState={deals.isPending ? t("loading") : t("empty")}
+                isLoading={deals.isPending}
+                emptyState={
+                    filter === "all" ? (
+                        <EmptyState
+                            size="page"
+                            illustration="coupons"
+                            title={t("empty")}
+                            description={t("emptyDescription")}
+                            action={{ label: t("add"), onClick: () => setAdding(true) }}
+                        />
+                    ) : (
+                        <EmptyState
+                            size="page"
+                            intent="no-results"
+                            illustration="coupons"
+                            title={t("emptyFiltered", { filter: t(`filters.${filter}`) })}
+                            description={t("emptyFilteredDescription")}
+                            filters={[{ key: "tab", label: t(`filters.${filter}`), onRemove: () => setFilter("all") }]}
+                            action={{ label: tShared("showAll"), onClick: () => setFilter("all") }}
+                        />
+                    )
+                }
                 columns={[
                     {
                         id: "product",

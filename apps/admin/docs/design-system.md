@@ -435,7 +435,7 @@ The density change touches the AGENTS.md "All rows in a table share one height" 
 
 1. **Exactly one primary per view, at most.** A view is what is on screen with no overlay open. The primary is the page's main action, and it sits at the far inline-end of the `PageHeader`.
 2. **The top bar never holds a primary.** Customize shop, View shop, the bell and the avatar are all ghost.
-3. **Empty states are not primary when the header already has one.** If the empty-state action duplicates the header action ("Add tag" twice), delete it and let the one-line empty state point at the header. An empty state may carry a primary only when nothing else on screen is primary, and the export-history empty state is the only current case.
+3. **Empty states are never primary when the header already has one.** A first-use empty state repeats the create action as a `secondary` button (owner, 2026-12-03: empty states are actionable), so the violet header button stays the one primary. An empty state may carry a primary only when nothing else on screen is primary, and the export-history empty state is the only current case.
 4. **Workbenches swap their primary, never stack it.** On the taxonomy pages (tags, brands, categories, attributes, terms), the header "Add …" is primary while the inspector is idle.
    - While the inspector is in create or edit mode, the inspector's commit ("Create tag" / "Save") is the primary, and the header action renders `outline`.
    - The view owns the mode, so it is one prop: `variant={mode === "idle" ? "primary" : "outline"}`.
@@ -567,16 +567,23 @@ The owner found the v1 grids "soul-less": every cell had the same weight, every 
   - Colours, gridlines, axis text and fills follow §2.6. There is one brand series (`--chart-1`), and the comparison series is `--chart-comparison`, dashed.
   - Meaning palettes (order status, device, Web Vitals) are drawn as thin bars, small donuts with at most 5 slices (the rest folds into «سایر»), or legend dots. Never as 48px solid blocks.
 
-### 6.6 Empty states (panel-kit `EmptyState`, retuned)
+### 6.6 Empty states (`#/components/empty-state`, 2026-12-03)
 
-- **Layout.** No dashed border unless it is a drop zone. `py-10`, centred, `max-w-80`.
-- **Content.**
-  - A 20px icon in `text-muted-foreground`, with no tinted disc.
-  - An optional title in `text-body` 500.
-  - One line in `text-ui text-muted-foreground`.
-  - At most one action, `secondary` `sm`, following §5.1 (3).
-- **Two kinds of empty.** "Nothing matches your filters" shows a `ghost` "Clear filters". Today it is filled (`data-table.tsx` `clearAction`). "Nothing here yet" shows the create action only when the header lacks it.
-- **Placement.** An empty table keeps the card's full height (the `FillPage` rule) and centres this block inside it. It is never a full-height dashed box (the returns page today).
+One component, `EmptyState`, for every empty surface in the admin: lists, cards, widgets, popovers. The console keeps panel-kit's quieter primitive; the admin's `#/components/ui/empty-state` path re-exports the admin one.
+
+- **Three intents** (`intent`). Pick it with `pickEmptyIntent({ filtered, allClear })`: filters win, then good news, then first use.
+  - `first-use`: nothing was ever created. A one-line title, one sentence on the value, then the create action (`secondary`, it repeats the header primary on purpose, §5.1 (3)) and an optional quieter second (import, a related page). The drawing carries its violet tint.
+  - `no-results`: a search, filter or tab hides everything. Say so, name each filter as a removable chip, and lead with the way out: "Clear filters" / «پاک کردن فیلترها», "Show all" / «نمایش همه», "Clear search". The drawing goes neutral and gets a magnifier badge.
+  - `all-clear`: nothing needs the owner (no returns waiting, no spam, nothing failed). Calm reassurance, no action, a success-tinted check badge.
+  - A failed load is **not** empty: it keeps its error state with a retry. Never use a reload icon for "empty".
+- **Three sizes** (`size`).
+  - `page`: a list page or a card that fills a frame. 160px drawing, `text-heading` title, `text-body` line (`max-w-sm`), actions `mt-5`. Bounded at `min-h-80` and optically centred (more padding below than above).
+  - `card` (default): a section of a detail page or a dashboard widget. 112px drawing, `text-body` title, `text-ui` line.
+  - `inline`: pickers, menus and popovers. No drawing; an optional 20px icon and one line.
+- **Spot illustrations** (`illustrations.tsx`). One original line drawing per domain on a 160×120 canvas: `orders`, `returns`, `products`, `customers`, `coupons`, `media`, `search`, `notifications`, `analytics`, `shipping`, `location`, `pages`, `reviews`, `messages`, `payments`, `receipt`, `activity`, `categories`, `files`, `generic`. Same grammar for all: a backdrop disc, the object on paper, one grey shade, a 1.75px muted line, at most one violet tint. Colours come only from the `--illo-*` tokens in `globals.css` (light and dark), never literals; no text inside; `aria-hidden`; drawings with a direction (`returns`, `shipping`) mirror under RTL. Add a domain by adding its name to `EMPTY_ILLUSTRATION_NAMES` and a drawing; `empty-state.test.tsx` fails until both exist.
+- **Lists get it for free.** The data-grid `DataTable` resolves the state itself (`resolveGridEmpty`): `hasActiveFilters` → no results with `activeFilterChips` and "Clear filters"; `emptyAllClear` → all clear; otherwise first use with `emptyAction` / `emptySecondaryAction` (`{ label, href }` or `{ label, onClick }`). Pass `emptyIllustration` for the domain. A status tab counts as a filter: add it as a chip whose remove switches back to «همه». The simple `DataTable` takes an `<EmptyState size="page">` as `emptyState` and `isLoading` so it never shows empty mid-flight.
+- **Placement.** A list that settles with zero rows stops filling the page: the card shrinks to the bounded empty state (and the "0 of 0" pager goes) instead of holding a viewport-tall void. It is never a dashed box unless it is a drop zone.
+- **Copy (fa first).** Short and specific: say what is missing and why it matters, in the shop's words («کاتالوگ شما هنوز خالی است», «همه‌چیز رسیدگی شده»). No "No data", no blame, no exclamation marks.
 - **Drop zones** (media, import, product images) keep a dashed `border-input` border on `bg-inset`, `rounded-lg`, and a height of at most 160px (`min-h-40`) when empty. Today it is about 290px. While a file is dragged over, the zone turns `border-ring bg-selected`.
 
 ### 6.7 Badges and pills

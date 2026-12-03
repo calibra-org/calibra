@@ -192,6 +192,8 @@ export function MessagesLog() {
         [t, locale],
     );
 
+    /** Nothing failed (on any channel) is good news, not a dead end. */
+    const noFailures = status === "failed" && channel === "all";
     const meta = data?.meta;
     const fmt = (value: number) => formatNumber(value, locale);
     return (
@@ -222,6 +224,22 @@ export function MessagesLog() {
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => void refetch()}
+                hasActiveFilters={filter.length > 0 && !noFailures}
+                onClearFilters={() => {
+                    setStatus("all");
+                    setChannel("all");
+                    setPage(1);
+                }}
+                activeFilterChips={[
+                    ...(status === "all"
+                        ? []
+                        : [{ key: "status", label: t(`status.${status}`), onRemove: () => setStatus("all") }]),
+                    ...(channel === "all"
+                        ? []
+                        : [{ key: "channel", label: t(`channel.${channel}`), onRemove: () => setChannel("all") }]),
+                ]}
+                emptyIllustration="messages"
+                emptyAllClear={noFailures}
                 toolbar={
                     <div className="flex w-full flex-wrap items-center gap-3">
                         <SegmentedControl
@@ -264,8 +282,11 @@ export function MessagesLog() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty") },
-                    filtered: { title: t("emptyFiltered") },
+                    empty: noFailures
+                        ? { title: t("emptyFailed"), description: t("emptyFailedDescription") }
+                        : { title: t("empty"), description: t("emptyDescription") },
+                    filtered: { title: t("emptyFiltered"), description: t("emptyFilteredDescription") },
+                    clearFiltersLabel: t("clearFilters"),
                     errorTitle: t("error"),
                     errorRetry: t("retry"),
                     pagination: {

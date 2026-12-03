@@ -85,7 +85,8 @@ export interface CommandPaletteProps {
     /** Shown above the rows (e.g. what a confirmation step is about to do). */
     banner?: ReactNode;
     /** Shown when there are no rows and nothing is loading. */
-    empty: { title: string; description?: string };
+    /** `art`: an optional decorative drawing above the title (the admin passes its empty-state spot illustration). */
+    empty: { title: string; description?: string; art?: ReactNode };
     /** A failed search, with a retry. */
     error?: { title: string; retry: string; onRetry: () => void } | null;
     /** Bottom strip: key hints (compose with {@link CommandPaletteHint}). */
@@ -307,6 +308,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                             </>
                                         ) : (
                                             <>
+                                                {empty.art}
                                                 <p className="font-medium text-sm">{empty.title}</p>
                                                 {empty.description && (
                                                     <p className="text-muted-foreground text-xs">{empty.description}</p>

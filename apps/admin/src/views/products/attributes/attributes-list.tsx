@@ -9,7 +9,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCode } from "#/components/ui/data-grid/cells";
 import { Skeleton } from "#/components/ui/skeleton";
-import { ChevronDown, ChevronRight, Settings2, Sparkles } from "#/icons";
+import { ChevronDown, ChevronRight, Settings2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttributeTerms } from "#/lib/queries/attributes";
@@ -108,7 +108,13 @@ export function AttributesList({
             />
 
             {visibleRows.length === 0 ? (
-                <EmptyList hasSearch={search.length > 0} totalAttributes={rows.length} />
+                <EmptyList
+                    hasSearch={search.length > 0}
+                    totalAttributes={rows.length}
+                    onClear={() => {
+                        onSearchChange("");
+                    }}
+                />
             ) : (
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
@@ -324,15 +330,17 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
 interface EmptyListProps {
     hasSearch: boolean;
     totalAttributes: number;
+    onClear: () => void;
 }
 
-function EmptyList({ hasSearch, totalAttributes }: EmptyListProps) {
+function EmptyList({ hasSearch, totalAttributes, onClear }: EmptyListProps) {
     const t = useTranslations("Attributes.emptyList");
     const copy = totalAttributes === 0 && !hasSearch ? "empty" : "noResults";
     return (
         <WorkbenchEmptyList
-            icon={Sparkles}
+            illustration="categories"
             noResults={copy === "noResults"}
+            onClear={onClear}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
         />

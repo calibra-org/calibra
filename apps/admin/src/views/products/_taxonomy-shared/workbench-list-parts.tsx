@@ -1,12 +1,13 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
+import { useTranslations } from "next-intl";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { EmptyState, type EmptyIllustrationName } from "#/components/empty-state";
 import { IconButton } from "#/components/ui/button";
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
-import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Pencil, Search, Trash2, X } from "#/icons";
 import { cn } from "#/lib/utils";
@@ -163,16 +164,32 @@ export function WorkbenchFooterCount({ total, children }: { total: number; child
 }
 
 interface WorkbenchEmptyListProps {
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
+    illustration: EmptyIllustrationName;
     title: string;
     description: string;
-    /** Nothing matched a search or filter (a search glyph) rather than nothing exists yet. */
+    /** Nothing matched a search or filter rather than nothing exists yet. */
     noResults: boolean;
+    /** Drops the search and filter: the no-results state's way out. */
+    onClear?: () => void;
 }
 
-/** The one-line empty state inside the list card (spec §6.6): no dashed box, no CTA — the header holds "Add". */
-export function WorkbenchEmptyList({ icon, title, description, noResults }: WorkbenchEmptyListProps) {
-    return <EmptyState icon={noResults ? Search : icon} title={title} description={description} className="flex-1" />;
+/**
+ * The empty state inside a workbench list card (spec §6.6). First use explains the taxonomy and
+ * leaves "Add" to the header and the inspector beside it; no results offers "Clear filters".
+ */
+export function WorkbenchEmptyList({ illustration, title, description, noResults, onClear }: WorkbenchEmptyListProps) {
+    const t = useTranslations("EmptyState");
+    return (
+        <EmptyState
+            size="page"
+            intent={noResults ? "no-results" : "first-use"}
+            illustration={illustration}
+            title={title}
+            description={description}
+            action={noResults && onClear !== undefined ? { label: t("clearFilters"), onClick: onClear } : undefined}
+            className="flex-1"
+        />
+    );
 }
 
 /** Idle inspector: one centred line and a muted icon — no dashed box, no CTA (spec §6.4). */

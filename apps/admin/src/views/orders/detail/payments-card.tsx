@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "#/components/empty-state";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatMoney } from "#/lib/format";
@@ -35,7 +36,7 @@ export function PaymentsCard({ order, locale }: PaymentsCardProps) {
     const { data: attempts, isPending } = useOrderPaymentAttempts(order.id);
 
     if (isPending) return <p className="text-muted-foreground text-ui">…</p>;
-    if (!attempts || attempts.length === 0) return <p className="text-muted-foreground text-ui">{t("empty")}</p>;
+    if (!attempts || attempts.length === 0) return <EmptyState illustration="payments" title={t("empty")} />;
 
     return (
         <ul className="flex flex-col gap-3">

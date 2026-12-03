@@ -207,19 +207,27 @@ export function NotificationBell() {
                 {query.isPending ? (
                     <NotificationSkeleton />
                 ) : groups.length === 0 ? (
-                    <EmptyState
-                        icon={Bell}
-                        title={query.isError ? t("loadFailed") : t("emptyTitle")}
-                        description={query.isError ? undefined : t("emptyBody")}
-                        action={
-                            query.isError ? (
+                    query.isError ? (
+                        <EmptyState
+                            size="inline"
+                            icon={Bell}
+                            title={t("loadFailed")}
+                            action={
                                 <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
                                     {t("retry")}
                                 </Button>
-                            ) : undefined
-                        }
-                        className="gap-2 rounded-none border-0 bg-transparent px-6 py-10 text-ui"
-                    />
+                            }
+                            className="px-6 py-10"
+                        />
+                    ) : (
+                        <EmptyState
+                            intent="all-clear"
+                            illustration="notifications"
+                            title={t("emptyTitle")}
+                            description={t("emptyBody")}
+                            className="px-6"
+                        />
+                    )
                 ) : (
                     <ScrollArea className={cn("min-h-0", LIST_MAX_HEIGHT)}>
                         {groups.map((group) => (

@@ -257,6 +257,17 @@
     --disabled: var(--gray-8);
     --link: var(--violet-11);
 
+    /**
+     * Empty-state spot illustrations (`#/components/empty-state/illustrations`): a soft backdrop
+     * disc, white paper, one grey shade, a muted line, and one violet tint used sparingly.
+     */
+    --illo-backdrop: var(--gray-3);
+    --illo-paper: 0 0% 100%;
+    --illo-shade: var(--gray-5);
+    --illo-line: var(--gray-8);
+    --illo-accent: var(--violet-5);
+    --illo-accent-line: var(--violet-8);
+
     --card-foreground: var(--foreground);
     --popover-foreground: var(--foreground);
     --dialog-foreground: var(--foreground);
@@ -414,6 +425,13 @@
         --ring: var(--violet-8);
         --focus-halo: 253.4 79.5% 71.4% / 0.26;
 
+        --illo-backdrop: var(--gray-4);
+        --illo-paper: var(--gray-5);
+        --illo-shade: var(--gray-7);
+        --illo-line: var(--gray-9);
+        --illo-accent: var(--violet-5);
+        --illo-accent-line: var(--violet-8);
+
         --sidebar-accent: 0 0% 100% / 0.07;
         --sidebar-accent-icon: var(--violet-11);
         --sidebar-chip: var(--gray-5);
@@ -459,6 +477,12 @@
     --color-faint: hsl(var(--faint));
     --color-disabled: hsl(var(--disabled));
     --color-link: hsl(var(--link));
+    --color-illo-backdrop: hsl(var(--illo-backdrop));
+    --color-illo-paper: hsl(var(--illo-paper));
+    --color-illo-shade: hsl(var(--illo-shade));
+    --color-illo-line: hsl(var(--illo-line));
+    --color-illo-accent: hsl(var(--illo-accent));
+    --color-illo-accent-line: hsl(var(--illo-accent-line));
 
     --color-primary: hsl(var(--primary));
     --color-primary-hover: hsl(var(--primary-hover));

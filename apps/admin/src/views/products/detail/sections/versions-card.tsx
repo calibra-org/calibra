@@ -416,6 +416,8 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 hidePagination
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
+                emptyIllustration="products"
+                emptySize="card"
                 stickyColumns={{ start: ["select", "version"], end: ["actions"] }}
                 labels={tableLabels}
                 formatNumber={formatTableNumber}

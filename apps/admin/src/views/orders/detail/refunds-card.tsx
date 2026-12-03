@@ -111,6 +111,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
             {refunds.length === 0 ? (
                 !open && (
                     <EmptyState
+                        illustration="receipt"
                         title={t("refundsEmpty")}
                         action={
                             <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-detail-action="open-refund">

@@ -1165,7 +1165,7 @@ function RedemptionsSection({
     t: (key: string, values?: Record<string, string | number>) => string;
 }) {
     if (redemptions.length === 0) {
-        return <span className="text-muted-foreground text-ui">{t("redemptionsEmpty")}</span>;
+        return <EmptyState illustration="coupons" title={t("redemptionsEmpty")} description={t("redemptionsEmptyDescription")} />;
     }
     return (
         <div className="flex flex-col gap-2 text-ui">

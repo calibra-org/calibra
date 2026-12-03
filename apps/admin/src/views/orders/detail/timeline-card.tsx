@@ -5,6 +5,7 @@ import { Activity, Banknote, MessageSquare, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button } from "#/components/ui/button";
 import { Separator } from "#/components/ui/separator";
@@ -114,7 +115,7 @@ export function TimelineCard({ order, locale }: TimelineCardProps) {
             <Separator />
 
             {entries.length === 0 ? (
-                <p className="text-muted-foreground text-ui">{t("empty")}</p>
+                <EmptyState illustration="activity" title={t("empty")} />
             ) : (
                 <ol className="flex flex-col gap-3">
                     {entries.map((entry) => (

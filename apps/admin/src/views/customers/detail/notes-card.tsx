@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useState } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { Button } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { formatRelativeTime } from "#/lib/format";
@@ -36,6 +37,7 @@ export function NotesCard({ customerId, locale, t }: NotesCardProps) {
                     </Button>
                 </div>
             </div>
+            {notes.length === 0 ? <EmptyState size="inline" title={t("noNotes")} description={t("noNotesDescription")} /> : null}
             <ul className="flex flex-col gap-2">
                 {notes.map((note) => (
                     <li key={note.id} className="flex flex-col gap-1 rounded-md border bg-inset p-3 text-ui">

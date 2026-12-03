@@ -436,6 +436,8 @@ export function CustomersListClient() {
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
+                emptyIllustration="customers"
+                emptyAction={{ label: t("emptyCta"), onClick: () => openNewCustomer(NEW_ENTITY) }}
                 renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
@@ -493,7 +495,7 @@ export function CustomersListClient() {
                     <CustomerBulkActions selectedIds={selectedIds} onClear={clearSelection} t={(key, values) => t(key, values)} />
                 )}
                 labels={{
-                    empty: { title: t("empty") },
+                    empty: { title: t("empty"), description: t("emptyDescription") },
                     filtered: { title: t("emptyFiltered"), description: t("emptyFilteredHint") },
                     clearFiltersLabel: t("toolbar.clearAll"),
                     errorTitle: t("errorTitle"),

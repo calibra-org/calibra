@@ -8,7 +8,7 @@ import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { SortableHandle, type SortableHandleProps, SortableList, useSortableItem } from "#/components/ui/sortable-list";
-import { GripVertical, List } from "#/icons";
+import { GripVertical } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -153,7 +153,13 @@ export function TermsList({
             />
 
             {visibleRows.length === 0 ? (
-                <EmptyList hasSearch={search.length > 0} totalTerms={rows.length} />
+                <EmptyList
+                    hasSearch={search.length > 0}
+                    totalTerms={rows.length}
+                    onClear={() => {
+                        onSearchChange("");
+                    }}
+                />
             ) : (
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
@@ -270,15 +276,17 @@ function SortableTermRow({
 interface EmptyListProps {
     hasSearch: boolean;
     totalTerms: number;
+    onClear: () => void;
 }
 
-function EmptyList({ hasSearch, totalTerms }: EmptyListProps) {
+function EmptyList({ hasSearch, totalTerms, onClear }: EmptyListProps) {
     const t = useTranslations("AttributeTerms.emptyList");
     const copy = totalTerms === 0 && !hasSearch ? "empty" : "noResults";
     return (
         <WorkbenchEmptyList
-            icon={List}
+            illustration="categories"
             noResults={copy === "noResults"}
+            onClear={onClear}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
         />

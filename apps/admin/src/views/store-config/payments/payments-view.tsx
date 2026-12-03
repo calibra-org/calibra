@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { BooleanMark, DataGridCellCode, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
 import { ProviderLogo } from "#/components/ui/provider-logo";
@@ -142,7 +143,7 @@ export function PaymentsView() {
                     onReorder: (ids) => order.reorder(ids as number[]),
                     disabled: order.isSaving,
                 }}
-                emptyState="—"
+                emptyState={<EmptyState illustration="payments" title={t("empty")} />}
             />
         </TooltipProvider>
     );

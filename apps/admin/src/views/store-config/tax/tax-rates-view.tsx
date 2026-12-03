@@ -10,6 +10,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -270,7 +271,14 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                                   disabled: order.isSaving,
                               }
                     }
-                    emptyState={(classes.data ?? []).length === 0 ? t("noClasses") : t("empty")}
+                    emptyState={
+                        <TaxRatesEmpty
+                            noClasses={(classes.data ?? []).length === 0}
+                            filtered={classId !== null}
+                            onShowAll={() => setClassId(null)}
+                            onAdd={() => setEditing("new")}
+                        />
+                    }
                 />
             )}
 
@@ -628,5 +636,50 @@ function ToggleRow({ label, description, children }: { label: string; descriptio
             </div>
             {children}
         </div>
+    );
+}
+
+/** No classes yet (rates need one first), a class filter that hides every rate, or no rates yet. */
+function TaxRatesEmpty({
+    noClasses,
+    filtered,
+    onShowAll,
+    onAdd,
+}: {
+    noClasses: boolean;
+    filtered: boolean;
+    onShowAll: () => void;
+    onAdd: () => void;
+}) {
+    const t = useTranslations("Tax.rates");
+    const tShared = useTranslations("EmptyState");
+    if (noClasses) {
+        return (
+            <EmptyState
+                illustration="receipt"
+                title={t("noClasses")}
+                description={t("noClassesDescription")}
+                action={{ label: t("goToClasses"), href: "/tax/classes" }}
+            />
+        );
+    }
+    if (filtered) {
+        return (
+            <EmptyState
+                intent="no-results"
+                illustration="receipt"
+                title={t("empty")}
+                description={t("emptyFilteredDescription")}
+                action={{ label: tShared("showAll"), onClick: onShowAll }}
+            />
+        );
+    }
+    return (
+        <EmptyState
+            illustration="receipt"
+            title={t("emptyNone")}
+            description={t("emptyDescription")}
+            action={{ label: t("add"), onClick: onAdd }}
+        />
     );
 }

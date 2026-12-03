@@ -18,7 +18,7 @@ import {
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Download, FileDown, Plus, Trash2 } from "#/icons";
+import { Download, Plus, Trash2 } from "#/icons";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
@@ -79,7 +79,8 @@ export function ExportHistory(): React.JSX.Element {
                 </div>
             ) : rows === null || rows.length === 0 ? (
                 <EmptyState
-                    icon={FileDown}
+                    size="page"
+                    illustration="files"
                     title={t("empty")}
                     description={t("emptyDescription")}
                     className="rounded-lg border border-border bg-card"

@@ -13,6 +13,7 @@ import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
 import {
+    buildFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
@@ -57,7 +58,7 @@ import { KeyboardHelpDialog } from "./keyboard-help-dialog";
 import { orderPreviewSheet } from "./order-preview-sheet-definition";
 import { usePublishOrderPreviewRows } from "./preview-rows";
 import { scheduleIdle } from "./schedule-idle";
-import { type StatusTabKey, StatusTabs } from "./status-tabs";
+import { type StatusTabKey, StatusTabs, statusTabLabel } from "./status-tabs";
 import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
@@ -524,6 +525,20 @@ export function OrdersList() {
                 onRetry={() => refetch()}
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
+                activeFilterChips={[
+                    ...(status === "any"
+                        ? []
+                        : [{ key: "status", label: statusTabLabel(status, t, statusT), onRemove: () => onTabChange("any") }]),
+                    ...buildFilterChips({
+                        q: tv.q,
+                        onQChange: tv.setQ,
+                        facets,
+                        facetValues,
+                        onFacetValuesChange: setFacetValues,
+                    }),
+                ]}
+                emptyIllustration="orders"
+                emptyAction={{ label: t("emptyCta"), href: "/orders/new" }}
                 onRowOpen={onOpenDetail}
                 renderCard={renderCard}
                 toolbar={

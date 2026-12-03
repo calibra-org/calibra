@@ -5,6 +5,7 @@ import { Bell, FileText, Mail, ShoppingBag, UserCog } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -103,6 +104,7 @@ interface TimelineCardProps {
 export function TimelineCard({ customerId, locale }: TimelineCardProps) {
     const t = useTranslations("Customers.detail");
     const [filter, setFilter] = useState<AdminCustomerTimelineEntry["kind"] | null>(null);
+    const tShared = useTranslations("EmptyState");
     const types = filter === null ? [] : [filter];
     const { data: rows = [] } = useCustomerTimeline(customerId, types);
 
@@ -125,7 +127,16 @@ export function TimelineCard({ customerId, locale }: TimelineCardProps) {
                 ))}
             </div>
             <ul className="flex flex-col gap-2">
-                {rows.length === 0 ? <li className="text-muted-foreground">—</li> : null}
+                {rows.length === 0 ? (
+                    <li>
+                        <EmptyState
+                            intent={filter === null ? "first-use" : "no-results"}
+                            illustration="activity"
+                            title={t(filter === null ? "timelineSection.empty" : "timelineSection.emptyFiltered")}
+                            action={filter === null ? undefined : { label: tShared("showAll"), onClick: () => setFilter(null) }}
+                        />
+                    </li>
+                ) : null}
                 {rows.map((row) => {
                     const Icon = iconForKind(row.kind);
                     const stableKey = `${row.kind}:${row.occurredAt}:${JSON.stringify(row.payload)}`;

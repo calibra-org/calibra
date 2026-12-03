@@ -1,6 +1,6 @@
 /**
- * Re-export shim → `@raayti/panel-kit`. The primitive moved into the shared operator-panel
- * package (one set of token-driven base primitives for both `apps/admin` and `apps/platform`).
- * Existing `#/components/ui/<name>` imports keep resolving through this file unchanged.
+ * The admin's empty state lives in `#/components/empty-state` (intents, sizes and the spot
+ * illustrations, design-system §6.6). This path keeps older `#/components/ui/empty-state` imports
+ * resolving to it; the console keeps panel-kit's quieter primitive.
  */
-export * from "@raayti/panel-kit/empty-state";
+export * from "#/components/empty-state";
