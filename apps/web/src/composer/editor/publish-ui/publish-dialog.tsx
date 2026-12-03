@@ -87,7 +87,7 @@ function PublishBody({ onDone }: { onDone: () => void }) {
     };
 
     return (
-        <div className="flex flex-col gap-4 p-4" data-testid="composer-publish-dialog">
+        <div className="flex flex-col gap-4" data-testid="composer-publish-dialog">
             <p className="text-body-sm leading-6 text-muted-foreground">{t("description")}</p>
             <section className="flex flex-col gap-2">
                 <h3 className="text-body-sm font-bold text-muted-foreground">{t("summary")}</h3>

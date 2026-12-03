@@ -552,7 +552,7 @@ function DiscardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                 </div>
             }
         >
-            <p className="p-4 text-body leading-7">{t("body")}</p>
+            <p className="text-body leading-7">{t("body")}</p>
         </Dialog>
     );
 }

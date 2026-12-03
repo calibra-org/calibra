@@ -75,11 +75,11 @@ export function Dialog({
                         className,
                     )}
                 >
-                    <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-divider px-4">
+                    <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-divider px-5 py-3">
                         <div className="min-w-0 flex-1">
                             <BaseDialog.Title className="truncate text-title-sm font-bold">{content.title}</BaseDialog.Title>
                             {content.description ? (
-                                <BaseDialog.Description className="text-body-sm text-muted-foreground">
+                                <BaseDialog.Description className="mt-0.5 text-body-sm text-muted-foreground">
                                     {content.description}
                                 </BaseDialog.Description>
                             ) : null}
@@ -88,9 +88,9 @@ export function Dialog({
                             <X aria-hidden="true" className="size-5" />
                         </BaseDialog.Close>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{content.children}</div>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{content.children}</div>
                     {content.footer ? (
-                        <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-4 py-3">{content.footer}</div>
+                        <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-5 py-3">{content.footer}</div>
                     ) : null}
                 </BaseDialog.Popup>
             </BaseDialog.Portal>

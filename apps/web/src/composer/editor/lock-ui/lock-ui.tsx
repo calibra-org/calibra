@@ -99,9 +99,7 @@ function TakeOverDialog({
                 </div>
             }
         >
-            <p className="p-4 text-body leading-7">
-                {mine ? t("lock.editHereBody") : t("lock.takeOverBody", { name: name || "—" })}
-            </p>
+            <p className="text-body leading-7">{mine ? t("lock.editHereBody") : t("lock.takeOverBody", { name: name || "—" })}</p>
         </Dialog>
     );
 }
@@ -153,7 +151,7 @@ export function LockLostDialog() {
                 </div>
             }
         >
-            <p className="p-4 text-body leading-7" data-testid="composer-lock-lost">
+            <p className="text-body leading-7" data-testid="composer-lock-lost">
                 {t("lock.lostBody")}
             </p>
         </Dialog>

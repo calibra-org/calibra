@@ -55,7 +55,7 @@ export function PageGoneDialog() {
                 </div>
             }
         >
-            <p className="p-4 text-body leading-7">{gone === "deleted" ? t("deletedBody") : t("trashedBody")}</p>
+            <p className="text-body leading-7">{gone === "deleted" ? t("deletedBody") : t("trashedBody")}</p>
         </Dialog>
     );
 }

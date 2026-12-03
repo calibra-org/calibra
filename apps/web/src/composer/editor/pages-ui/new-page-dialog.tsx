@@ -8,9 +8,9 @@ import { Button, Dialog, Field, Input, RadioGroup } from "../ui";
 
 /**
  * "New page…" from the editor (docs/pages.md §1 Should 7): pick a starter (Blank, About, Contact,
- * FAQ, the policies, Landing), give it a Persian title (English is optional: without it no English
- * copy is seeded and nothing English blocks publishing), and the page is created as a draft and
- * opened. The slug comes from the preset or the title; the admin's page settings can change it.
+ * FAQ, the policies, Landing), give it a title in the shop's main language (one language at a time:
+ * other languages are translated later through the editor's language switch), and the page is
+ * created as a draft and opened. The slug comes from the preset or the title; the admin's page settings can change it.
  */
 export function NewPageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const t = useTranslations("composer.editor.pages.create");
@@ -45,7 +45,6 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
     const presets = useEditor((s) => s.manifest.contentPage?.presets ?? []);
     const [preset, setPreset] = useState("blank");
     const [fa, setFa] = useState("");
-    const [en, setEn] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const id = useId();
@@ -56,7 +55,6 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
         setPreset(key);
         /** The preset's title fills the field until the merchant typed their own. */
         if (next && (fa.trim() === "" || fa === previous?.title.fa)) setFa(next.key === "blank" ? "" : (next.title.fa ?? ""));
-        if (next && en !== "" && en === previous?.title.en) setEn(next.title.en ?? "");
     };
 
     const submit = async (event: FormEvent) => {
@@ -67,7 +65,7 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
         }
         setBusy(true);
         setError(null);
-        const result = await store.createPage({ preset, title: { fa: fa.trim(), en: en.trim() || null } });
+        const result = await store.createPage({ preset, title: { fa: fa.trim() } });
         setBusy(false);
         if (result.ok) {
             onCreated();
@@ -80,7 +78,7 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
     };
 
     return (
-        <form id={formId} onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4 p-4">
+        <form id={formId} onSubmit={submit} aria-busy={busy} className="flex flex-col gap-5">
             <RadioGroup
                 label={t("preset")}
                 variant="cards"
@@ -93,7 +91,7 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
                     description: t(`presets.${candidate.key}.description`),
                 }))}
             />
-            <Field label={t("titleFa")} htmlFor={`${id}-fa`} error={error ?? undefined}>
+            <Field label={t("titleField")} htmlFor={`${id}-fa`} error={error ?? undefined}>
                 <Input
                     id={`${id}-fa`}
                     dir="rtl"
@@ -105,18 +103,6 @@ function NewPageForm({ formId, onCreated }: { formId: string; onCreated: () => v
                     invalid={error !== null && fa.trim() === ""}
                     onChange={(event) => setFa(event.target.value)}
                     data-testid="composer-page-title-fa"
-                />
-            </Field>
-            <Field label={t("titleEn")} htmlFor={`${id}-en`} hint={t("titleEnHint")} optional={t("optional")}>
-                <Input
-                    id={`${id}-en`}
-                    dir="ltr"
-                    lang="en"
-                    value={en}
-                    maxLength={120}
-                    autoComplete="off"
-                    enterKeyHint="done"
-                    onChange={(event) => setEn(event.target.value)}
                 />
             </Field>
         </form>
