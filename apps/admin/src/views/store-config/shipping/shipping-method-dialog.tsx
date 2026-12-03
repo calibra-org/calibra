@@ -7,12 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { ProviderLogo } from "#/components/ui/provider-logo";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
+import { Sheet } from "#/components/ui/sheet";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { CalendarDays } from "#/icons";
@@ -55,7 +55,8 @@ function useDebounced<T>(value: T, delay = 350): T {
  * "other"), the checkout title + short description per locale, and — for carrier and pickup methods —
  * handling time, daily cutoff and transit range with a live preview of the line shoppers will see,
  * computed by the API against the shop calendar. Scheduled methods link to the delivery-times editor.
- * Saves explicitly (a discrete commit).
+ * Saves explicitly (a discrete commit). A record sheet (640px, `docs/detail-pages.md` §1.1) with the
+ * sticky footer: ghost Cancel and the one primary Save.
  */
 export function ShippingMethodDialog({
     open,
@@ -153,16 +154,17 @@ export function ShippingMethodDialog({
     const carrierChoices = (carriers.data ?? []).filter((row) => (draft.mode === "scheduled" ? row.kind === "courier" : true));
 
     return (
-        <Dialog
+        <Sheet
             open={open}
-            size="lg"
+            side="end"
+            size="xl"
             onOpenChange={(next) => {
                 if (!next) onClose();
             }}
             title={method === null ? tm("addTitle") : tm("editTitle")}
             footer={
                 <>
-                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                    <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
                     <Button variant="primary" type="submit" form={formId} isLoading={pending}>
@@ -377,7 +379,7 @@ export function ShippingMethodDialog({
                     </details>
                 ) : null}
             </form>
-        </Dialog>
+        </Sheet>
     );
 }
 

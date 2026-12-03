@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { GripVertical } from "#/icons";
 import { cn } from "#/lib/utils";
@@ -36,6 +36,8 @@ interface SortableRowsProps<T> {
     /** The row's `<td>` cells (without the grip cell). */
     renderCells: (row: T, index: number) => ReactNode;
     rowClassName?: string;
+    /** A row click handler factory (the `DataTable`'s `onRowClick`, already filtered for control clicks). */
+    onRowClick?: (row: T) => (event: MouseEvent) => void;
 }
 
 /**
@@ -43,7 +45,7 @@ interface SortableRowsProps<T> {
  * preview is a one-row `<table>` whose cells copy the picked-up row's measured widths, so the row
  * lifts out whole instead of collapsing to its content.
  */
-export function SortableTableBody<T>({ rows, getRowKey, sortable, renderCells, rowClassName }: SortableRowsProps<T>) {
+export function SortableTableBody<T>({ rows, getRowKey, sortable, renderCells, rowClassName, onRowClick }: SortableRowsProps<T>) {
     const indexOf = new Map(rows.map((row, index) => [row, index]));
     return (
         <SortableList
@@ -58,7 +60,12 @@ export function SortableTableBody<T>({ rows, getRowKey, sortable, renderCells, r
         >
             <tbody>
                 {rows.map((row, index) => (
-                    <SortableTableRow key={getRowKey(row, index)} id={getRowKey(row, index)} className={rowClassName}>
+                    <SortableTableRow
+                        key={getRowKey(row, index)}
+                        id={getRowKey(row, index)}
+                        className={rowClassName}
+                        onClick={onRowClick?.(row)}
+                    >
                         {renderCells(row, index)}
                     </SortableTableRow>
                 ))}
@@ -67,10 +74,26 @@ export function SortableTableBody<T>({ rows, getRowKey, sortable, renderCells, r
     );
 }
 
-function SortableTableRow({ id, className, children }: { id: SortableId; className?: string; children: ReactNode }) {
+function SortableTableRow({
+    id,
+    className,
+    onClick,
+    children,
+}: {
+    id: SortableId;
+    className?: string;
+    onClick?: (event: MouseEvent) => void;
+    children: ReactNode;
+}) {
     const { setNodeRef, style, isDragging, handle, dataAttributes } = useSortableItem(id);
     return (
-        <tr ref={setNodeRef} style={style} {...dataAttributes} className={cn(className, isDragging && "opacity-35")}>
+        <tr
+            ref={setNodeRef}
+            style={style}
+            {...dataAttributes}
+            onClick={onClick}
+            className={cn(className, isDragging && "opacity-35")}
+        >
             <td className="w-10 ps-2 pe-0 py-1">
                 <SortableHandle {...handle} />
             </td>
