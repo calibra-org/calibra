@@ -1,6 +1,7 @@
 "use client";
 
 import { FillPage, fillFrameClass, fillGrowClass, OverlayTarget, StableHeight } from "@raayti/panel-kit";
+import { lazyComponent } from "@raayti/panel-kit/lazy-module";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -17,7 +18,6 @@ import {
 } from "#/components/ui/alert-dialog";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Button } from "#/components/ui/button";
-import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,13 +39,13 @@ import { cn } from "#/lib/utils";
 import {
     ALL_SCOPE,
     buildFolderTree,
+    type MediaDateSelection,
     type MediaFolder,
     type MediaScope,
     type MediaSort,
     scopeFromSearch,
     writeScope,
 } from "./library-model";
-import { MediaDetailsModal } from "./media-details-modal";
 import { MediaFilterChips } from "./media-filter-chips";
 import { MediaFolderRail } from "./media-folder-rail";
 import { MediaGrid } from "./media-grid";
@@ -73,6 +73,17 @@ interface MediaViewProps {
      */
     openId?: number;
 }
+
+/**
+ * The media sheet loads apart from the grid (its preview, form, «کاربردها» and lightbox are not
+ * needed for the first paint). `preload` starts the download as soon as the page runs, so a click
+ * opens it at once; a deep link (`/media/[id]`) waits only for this one chunk.
+ */
+const MediaDetailsModal = lazyComponent(
+    () => import("./media-details-modal").then((module) => module.MediaDetailsModal),
+    () => null,
+    { preload: true },
+);
 
 const SEARCH_DEBOUNCE_MS = 250;
 /** Per-viewer convenience: whether the folder rail is shown (browser storage, safe to lose). */
@@ -151,7 +162,7 @@ export function MediaView({ openId }: MediaViewProps) {
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [type, setType] = useState<MediaTypeFilter>("all");
-    const [date, setDate] = useState<DateFilterValue | null>(null);
+    const [date, setDate] = useState<MediaDateSelection | null>(null);
     const [sort, setSort] = useState<MediaSort>("newest");
 
     useEffect(() => {
@@ -167,7 +178,7 @@ export function MediaView({ openId }: MediaViewProps) {
         q: debouncedSearch.length > 0 ? debouncedSearch : undefined,
         type,
         scope,
-        date,
+        date: date?.filter ?? null,
         sort,
     });
     const overviewQuery = useMediaOverview();

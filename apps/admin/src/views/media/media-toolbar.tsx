@@ -4,7 +4,6 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
 import { Button, IconButton } from "#/components/ui/button";
-import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
@@ -16,6 +15,7 @@ import {
     buildFolderTree,
     MEDIA_GROUPS,
     MEDIA_SORTS,
+    type MediaDateSelection,
     type MediaOverview,
     type MediaScope,
     type MediaSort,
@@ -30,8 +30,8 @@ interface MediaToolbarProps {
     onSearchChange: (value: string) => void;
     type: MediaTypeFilter;
     onTypeChange: (value: MediaTypeFilter) => void;
-    date: DateFilterValue | null;
-    onDateChange: (value: DateFilterValue | null) => void;
+    date: MediaDateSelection | null;
+    onDateChange: (value: MediaDateSelection | null) => void;
     sort: MediaSort;
     onSortChange: (value: MediaSort) => void;
     scope: MediaScope;

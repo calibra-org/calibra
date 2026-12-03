@@ -1,18 +1,16 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { formatValueOnly } from "#/components/ui/date-picker";
-import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { X } from "#/icons";
 
-import { type MediaOverview, type MediaScope, presetOf } from "./library-model";
+import type { MediaDateSelection, MediaOverview, MediaScope } from "./library-model";
 import type { MediaTypeFilter } from "./types";
 
 interface MediaFilterChipsProps {
     scope: MediaScope;
     type: MediaTypeFilter;
-    date: DateFilterValue | null;
+    date: MediaDateSelection | null;
     search: string;
     overview: MediaOverview | undefined;
     onClearScope: () => void;
@@ -41,7 +39,6 @@ export function MediaFilterChips({
 }: MediaFilterChipsProps) {
     const t = useTranslations("Media.library");
     const tTypes = useTranslations("Media.mediaTypes");
-    const locale = useLocale() as "fa" | "en";
     const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
 
     if (scope.kind === "unfiled") chips.push({ key: "scope", label: t("unfiled"), onClear: onClearScope });
@@ -51,14 +48,7 @@ export function MediaFilterChips({
     }
     if (scope.kind === "group") chips.push({ key: "scope", label: t(`group.${scope.group}`), onClear: onClearScope });
     if (type !== "all") chips.push({ key: "type", label: tTypes(type as Parameters<typeof tTypes>[0]), onClear: onClearType });
-    if (date !== null) {
-        const preset = presetOf(date, locale);
-        chips.push({
-            key: "date",
-            label: preset === null ? formatValueOnly(date, { locale }) : t(`date.preset.${preset}`),
-            onClear: onClearDate,
-        });
-    }
+    if (date !== null) chips.push({ key: "date", label: date.label, onClear: onClearDate });
     if (search.trim().length > 0)
         chips.push({ key: "search", label: t("chip.search", { q: search.trim() }), onClear: onClearSearch });
 

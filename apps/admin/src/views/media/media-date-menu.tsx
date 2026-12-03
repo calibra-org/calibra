@@ -3,7 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
-import { DatePickerDialog, formatValueOnly } from "#/components/ui/date-picker";
+import { DatePickerDialog } from "#/components/ui/date-picker/date-picker-dialog";
+import { formatValueOnly } from "#/components/ui/date-picker/format";
 import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import {
     DropdownMenu,
@@ -13,28 +14,30 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Calendar, CalendarRange, Check, ChevronDown } from "#/icons";
-import { cn } from "#/lib/utils";
+import { CalendarRange, Check } from "#/icons";
+import { dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
 
-import { DATE_PRESETS, type DatePreset, presetOf, presetValue, recentMonths, recentYears } from "./library-model";
+import { DATE_PRESETS, presetOf, presetValue, recentMonths, recentYears } from "./date-model";
+import type { MediaDateSelection } from "./library-model";
+import { dateTriggerClass, DateTriggerFace } from "./media-date-filter";
 
 /** How many months the quick list offers after «این ماه» and «ماه گذشته». */
 const RECENT_MONTHS = 6;
 const RECENT_YEARS = 2;
 
-interface MediaDateFilterProps {
-    value: DateFilterValue | null;
-    onChange: (next: DateFilterValue | null) => void;
+export interface MediaDateMenuProps {
+    value: MediaDateSelection | null;
+    onChange: (next: MediaDateSelection | null) => void;
     className?: string;
 }
 
 /**
- * «تاریخ بارگذاری»: one menu for every way to scope the library by date, in the locale's calendar
- * (Jalali in Persian). Quick picks (today, the last 7 / 30 days, this and last month), the recent
- * months by name («مهر ۱۴۰۵»…), whole years, and «بازهٔ دلخواه…», which opens the admin's shared
- * date picker on a day range. The trigger names the choice («۷ روز اخیر», «آبان ۱۴۰۵»).
+ * The date menu itself (loaded lazily by {@link MediaDateFilter}, with the calendar code): quick
+ * picks (today, the last 7 / 30 days, this and last month), the recent months by name («مهر ۱۴۰۵»…),
+ * whole years, and «بازهٔ دلخواه…», which opens the admin's shared date picker. Every choice becomes
+ * a {@link MediaDateSelection}: the TableView filter the list sends and the label shown for it.
  */
-export function MediaDateFilter({ value, onChange, className }: MediaDateFilterProps) {
+export function MediaDateMenu({ value, onChange, className }: MediaDateMenuProps) {
     const t = useTranslations("Media.library.date");
     const locale = useLocale() as "fa" | "en";
     const [customOpen, setCustomOpen] = useState(false);
@@ -43,15 +46,24 @@ export function MediaDateFilter({ value, onChange, className }: MediaDateFilterP
         () => ({ months: recentMonths(locale, RECENT_MONTHS), years: recentYears(locale, RECENT_YEARS) }),
         [locale],
     );
-    const active = value === null ? null : JSON.stringify(value);
-    const preset = value === null ? null : presetOf(value, locale);
-    const label = triggerLabel(value, preset, locale, t);
+
+    const select = (next: DateFilterValue | null) => {
+        if (next === null) return onChange(null);
+        const filter = dateFilterValueToTableViewFilter("created_at", next);
+        if (filter === null) return onChange(null);
+        const preset = presetOf(next, locale);
+        onChange({
+            filter,
+            key: JSON.stringify(next),
+            label: preset === null ? formatValueOnly(next, { locale }) : t(`preset.${preset}`),
+        });
+    };
 
     const item = (next: DateFilterValue | null, text: string) => {
-        const selected = (next === null ? null : JSON.stringify(next)) === active;
+        const selected = (next === null ? null : JSON.stringify(next)) === (value?.key ?? null);
         return (
-            <DropdownMenuItem key={text} onClick={() => onChange(next)} aria-checked={selected} role="menuitemradio">
-                <Check className={cn("size-4", selected ? "opacity-100" : "opacity-0")} aria-hidden="true" />
+            <DropdownMenuItem key={text} onClick={() => select(next)} aria-checked={selected} role="menuitemradio">
+                <Check className={selected ? "size-4 opacity-100" : "size-4 opacity-0"} aria-hidden="true" />
                 {text}
             </DropdownMenuItem>
         );
@@ -60,18 +72,8 @@ export function MediaDateFilter({ value, onChange, className }: MediaDateFilterP
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger
-                    className={cn(
-                        "inline-flex h-7 min-w-0 items-center gap-2 rounded-md border border-input bg-field px-2.5 text-start text-ui outline-none transition-colors",
-                        "hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid",
-                        value !== null && "bg-selected",
-                        className,
-                    )}
-                    aria-label={t("label")}
-                >
-                    <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
-                    <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <DropdownMenuTrigger className={dateTriggerClass(value !== null, className)} aria-label={t("label")}>
+                    <DateTriggerFace label={value?.label ?? t("all")} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="max-h-[min(28rem,70vh)] w-56 overflow-y-auto">
                     {item(null, t("all"))}
@@ -94,24 +96,12 @@ export function MediaDateFilter({ value, onChange, className }: MediaDateFilterP
                 open={customOpen}
                 onOpenChange={setCustomOpen}
                 locale={locale}
-                value={value}
+                value={value === null ? null : (JSON.parse(value.key) as DateFilterValue)}
                 fieldLabel={t("label")}
                 defaultGranularity="day"
                 defaultOperator="within"
-                onChange={(next) => onChange(next)}
+                onChange={select}
             />
         </>
     );
-}
-
-/** The trigger's text: the preset's name, the period («آبان ۱۴۰۵», «۱۴۰۴», «۳ مهر – ۹ آبان»), or «همهٔ تاریخ‌ها». */
-function triggerLabel(
-    value: DateFilterValue | null,
-    preset: DatePreset | null,
-    locale: "fa" | "en",
-    t: ReturnType<typeof useTranslations<"Media.library.date">>,
-): string {
-    if (value === null) return t("all");
-    if (preset !== null) return t(`preset.${preset}`);
-    return formatValueOnly(value, { locale });
 }

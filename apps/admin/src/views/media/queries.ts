@@ -12,11 +12,10 @@ import {
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
-import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { apiGet, apiMutate, apiUpload } from "#/lib/queries/api-client";
 import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
-import { dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
 import { serializeTableViewQuery } from "#/lib/table-view/serialize";
+import type { TableViewFilter } from "#/lib/table-view/types";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
 import {
@@ -42,8 +41,8 @@ export interface MediaListFilters {
     month?: string;
     /** The rail's selection: a folder, unfiled files or a smart group. */
     scope?: MediaScope;
-    /** The date menu's value (a preset, a month, a year or a custom range), in the locale's calendar. */
-    date?: DateFilterValue | null;
+    /** The date menu's filter (a preset, a month, a year or a custom range), already in the TableView grammar. */
+    date?: TableViewFilter | null;
     sort?: MediaSort;
 }
 
@@ -162,12 +161,11 @@ export function useMediaInfiniteList(filters: MediaListFilters = {}) {
  * The date menu and the sort as TableView params (`filter[]=created_at:…`, `sort[]=…`), the same
  * grammar every admin list speaks. Newest-first is the API default, so it sends no `sort[]`.
  */
-function tableViewParams(date: DateFilterValue | null, sort: MediaSort): Record<string, string[]> {
-    const filter = date === null ? null : dateFilterValueToTableViewFilter("created_at", date);
+function tableViewParams(date: TableViewFilter | null, sort: MediaSort): Record<string, string[]> {
     const pairs = serializeTableViewQuery({
         page: 1,
         limit: 20,
-        filter: filter === null ? [] : [filter],
+        filter: date === null ? [] : [date],
         filterOr: [],
         sort: sort === "newest" ? [] : sortQuery(sort),
     });
