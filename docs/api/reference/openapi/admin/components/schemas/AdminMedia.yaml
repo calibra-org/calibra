@@ -45,5 +45,14 @@ properties:
     uploaded_by_user_id:
         type: [integer, "null"]
         description: User id of the operator who uploaded the file. `null` for seeded / system-imported rows.
+    uploaded_by:
+        type: [object, "null"]
+        description: >
+            Single-row reads only (`GET media/{id}`). The operator who uploaded the file, by display name
+            (else email); `null` for seeded / system-imported rows or an unknown user.
+        required: [id, name]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }

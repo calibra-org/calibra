@@ -4,7 +4,9 @@ import { DateTime } from "luxon";
 
 import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
+import User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { deletedAdminsById } from "#services/deleted_admins";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
 import { InvalidSvgError } from "#services/svg_sanitizer";
@@ -168,7 +170,8 @@ export default class AdminMediaController {
     async show(ctx: HttpContext) {
         const row = await Media.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ errors: [{ message: "Media not found", code: "E_NOT_FOUND" }] });
-        return resource(MediaTransformer.transform(row));
+        row.$extras.uploaded_by = await uploaderOf(row.uploadedByUserId);
+        return resource(MediaTransformer.transform(row).useVariant("forDetail"));
     }
 
     /**
@@ -275,4 +278,19 @@ async function productsUsingMedia(mediaId: bigint | number): Promise<number[]> {
         trx.from("product_variations").where("image_media_id", String(mediaId)).distinct("product_id"),
     ]);
     return [...new Set([...images, ...variations].map((row: { product_id: number | string }) => Number(row.product_id)))];
+}
+
+/**
+ * Who uploaded a media row, for the media sheet's «بارگذاری توسط»: the operator's display name, else
+ * their email. A deleted owner account still resolves through `deleted_admins`. `null` for seeded /
+ * system rows (no uploader) or an id that matches nobody.
+ */
+async function uploaderOf(
+    userId: number | bigint | string | null | undefined,
+): Promise<{ id: number; name: string | null } | null> {
+    if (userId === null || userId === undefined) return null;
+    const id = Number(userId);
+    const user = (await User.find(id)) ?? (await deletedAdminsById([id])).get(id);
+    if (user === undefined || user === null) return null;
+    return { id, name: user.displayName ?? user.email ?? null };
 }
