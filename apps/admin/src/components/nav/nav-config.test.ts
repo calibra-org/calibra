@@ -184,6 +184,7 @@ describe("active link", () => {
         ["/marketing/collections/42", "collections"],
         ["/design", "design"],
         ["/pages/new", "pages"],
+        ["/templates", "templates"],
         ["/settings", "settings"],
         ["/settings/returns", "settings"],
         ["/tax/rates", "settings"],
@@ -203,6 +204,7 @@ describe("active link", () => {
         expect(activeGroupId("/returns/42")).toBe("sales");
         expect(activeGroupId("/products/tags")).toBe("catalog");
         expect(activeGroupId("/design")).toBe("onlineStore");
+        expect(activeGroupId("/templates")).toBe("onlineStore");
         expect(activeGroupId("/dashboard")).toBeUndefined();
         expect(activeGroupId("/settings/general")).toBeUndefined();
     });

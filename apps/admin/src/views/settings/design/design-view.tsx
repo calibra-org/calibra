@@ -11,6 +11,7 @@ import { Card } from "#/components/ui/card";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { ExternalLink, History, Palette } from "#/icons";
 import { formatDateTime, formatNumber } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
 import { useComposerStatus } from "#/lib/queries/composer";
 
 /**
@@ -33,8 +34,14 @@ export function DesignView() {
                 <div className="flex flex-col gap-5">
                     <p className="text-muted-foreground text-body">{t("design.intro")}</p>
                     {!composable ? (
-                        <p role="note" className="rounded-md bg-inset px-3 py-2 text-ui">
+                        <p
+                            role="note"
+                            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-inset px-3 py-2 text-ui"
+                        >
                             {t("design.notComposable")}
+                            <Link href="/templates" className="text-link hover:underline">
+                                {t("design.chooseTemplate")}
+                            </Link>
                         </p>
                     ) : null}
                     <div className="flex flex-col gap-2">

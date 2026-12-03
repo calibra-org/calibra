@@ -693,6 +693,7 @@ v2 replaces the sidebar with the contract below. It is spec-only for the platfor
 | **group** `onlineStore` | فروشگاه آنلاین | `onlineStore` | — | `Store` | — |
 | ↳ | طراحی فروشگاه | `design` *(new)* | `/design` (`/banners` and `/branding` redirect here) | — | — |
 | ↳ | صفحه‌ها | `pages` | `/pages` | — | — |
+| ↳ | قالب فروشگاه | `templates` | `/templates` | — | — |
 | footer link | تنظیمات | `settings` | `/settings/general` (`/settings`, `/tax`, `/shipping`, `/payments`, `/messages`) | `Settings` | — |
 
 What moved, and why:
