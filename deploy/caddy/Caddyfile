@@ -144,7 +144,7 @@ api.{$RAAYTI_DOMAIN} {
 
 	# Audience beacons are forwarded by the storefront server over the internal network (signed, see
 	# StorefrontBeaconMiddleware); nobody on the internet calls them directly.
-	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/*
+	@beacons path /api/v1/storefront/visits /api/v1/storefront/visits/* /api/v1/storefront/vitals /api/v1/storefront/vitals/* /api/v1/storefront/recs/* /api/v1/storefront/rec-events /api/v1/storefront/rec-events/*
 	respond @beacons 404
 
 	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.

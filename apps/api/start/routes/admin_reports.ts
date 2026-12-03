@@ -4,6 +4,7 @@ import { middleware } from "#start/kernel";
 
 const AdminReportsController = () => import("#controllers/admin/reports_controller");
 const AudienceReportController = () => import("#controllers/admin/audience_report_controller");
+const RecommendationsReportController = () => import("#controllers/admin/recommendations_report_controller");
 
 router
     .group(() => {
@@ -23,6 +24,7 @@ router
         router.get("/audience/sources", [AudienceReportController, "sources"]).as("admin.reports.audience.sources");
         router.get("/audience/pages", [AudienceReportController, "pages"]).as("admin.reports.audience.pages");
         router.get("/audience/vitals", [AudienceReportController, "vitals"]).as("admin.reports.audience.vitals");
+        router.get("/recommendations", [RecommendationsReportController, "show"]).as("admin.reports.recommendations");
     })
     .prefix("/api/v1/admin/reports")
     .use(middleware.auth({ guards: ["api"] }))

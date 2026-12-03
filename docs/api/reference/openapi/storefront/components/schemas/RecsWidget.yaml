@@ -1,0 +1,14 @@
+title: RecsWidget
+description: >
+    One personal widget. `personal: false` (`source: fallback`) means the page keeps its public
+    content under its normal title, and `items` is empty; otherwise `items` is the personal order,
+    as many as the request's `count` (fewer when the pool is smaller).
+type: object
+required: [key, personal, source, items]
+properties:
+    key: { type: string, enum: [deals_for_you] }
+    personal: { type: boolean }
+    source: { type: string, enum: [personal, fallback] }
+    items:
+        type: array
+        items: { $ref: "./RecsItem.yaml" }

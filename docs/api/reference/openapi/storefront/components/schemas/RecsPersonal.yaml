@@ -1,0 +1,19 @@
+title: RecsPersonal
+description: >
+    The page's personal widgets. `active` is false when personal recommendations are off for the shop
+    (its switch or the platform rollout); then `variant` is null. `variant` is the visitor's
+    experiment arm, `analyzed` whether the visit counts in the experiment's read, and `eligible`
+    whether at least one widget had enough evidence to be personal (computed in both arms). The
+    storefront reports `variant` / `eligible` back with its beacon and shows a widget's items only
+    when `personal` is true and they fill the public fallback.
+type: object
+required: [request_id, active, variant, analyzed, eligible, widgets]
+properties:
+    request_id: { type: string, format: uuid }
+    active: { type: boolean }
+    variant: { type: [string, "null"], enum: [treatment, holdout, null] }
+    analyzed: { type: boolean }
+    eligible: { type: boolean }
+    widgets:
+        type: array
+        items: { $ref: "./RecsWidget.yaml" }

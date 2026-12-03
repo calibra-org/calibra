@@ -1,0 +1,9 @@
+title: RecImpression
+description: One personal widget shown on a page view.
+type: object
+required: [widget, source, variant, viewable]
+properties:
+    widget: { type: string, enum: [deals_for_you] }
+    source: { type: string, enum: [personal, fallback] }
+    variant: { type: string, enum: [treatment, holdout] }
+    viewable: { type: boolean }

@@ -1,0 +1,66 @@
+import type { HttpContext } from "@adonisjs/core/http";
+
+import { recordRecBeacon } from "#services/recs/events_ingest";
+import { inactiveResponse, personalRecs } from "#services/recs/personal";
+import { optionalCustomer } from "#services/shopper_context";
+import { maybeTenantId } from "#services/tenant_context";
+import { recEventsValidator, recsPersonalValidator } from "#validators/storefront/recs_validator";
+
+/**
+ * Personal recommendations for the storefront BFF (`docs/recommendations.md` §6.6–6.7). Both routes
+ * sit behind `StorefrontBeaconMiddleware`: only the shop's own server can call them (the edge refuses
+ * them on the public API host), so the visitor id they carry is one the storefront minted.
+ */
+export default class RecsController {
+    /**
+     * `POST /api/v1/storefront/recs/personal` — one page's personal widgets (Phase 0: Deals for you).
+     * A member is recognised by the forwarded bearer; a guest's seeds are the body. Never cached.
+     */
+    async personal(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(recsPersonalValidator);
+        ctx.response.header("Cache-Control", "private, no-store");
+        if (maybeTenantId() === null) return { data: inactiveResponse(payload.widgets) };
+        const customer = await optionalCustomer(ctx);
+        const data = await personalRecs({
+            visitorId: payload.visitor_id ?? null,
+            noTracking: payload.no_tracking === true,
+            customerId: customer ? Number(customer.id) : null,
+            widgets: payload.widgets,
+            viewed: (payload.viewed ?? []).map((entry) => ({ id: entry.id, at: entry.at })),
+            cart: payload.cart ?? [],
+            purchased: payload.purchased ?? [],
+            shownRecent: payload.shown_recent ?? 0,
+            locale: ctx.i18n.locale,
+            now: new Date(),
+        });
+        return { data };
+    }
+
+    /**
+     * `POST /api/v1/storefront/rec-events` — impressions, clicks, adds, the visit's arm and adds to
+     * cart. Always `204`; a request without a shop is dropped silently.
+     */
+    async events(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(recEventsValidator);
+        if (maybeTenantId() === null) return ctx.response.noContent();
+        const customer = await optionalCustomer(ctx);
+        await recordRecBeacon({
+            visitorId: payload.visitor_id ?? null,
+            customerId: customer ? Number(customer.id) : null,
+            arm: payload.arm ?? null,
+            impressions: payload.impressions ?? [],
+            events: (payload.events ?? []).map((event) => ({
+                kind: event.kind,
+                widget: event.widget,
+                source: event.source,
+                variant: event.variant,
+                productId: event.product_id,
+                position: event.position ?? null,
+                requestId: event.request_id ?? null,
+            })),
+            cartAdds: payload.cart_adds ?? 0,
+            now: new Date(),
+        });
+        return ctx.response.noContent();
+    }
+}

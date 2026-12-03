@@ -1,0 +1,7 @@
+title: RecsWidgetRequest
+description: A personal widget the page holds, with the number of items its public fallback shows.
+type: object
+required: [key, count]
+properties:
+    key: { type: string, enum: [deals_for_you] }
+    count: { type: integer, minimum: 4, maximum: 16 }

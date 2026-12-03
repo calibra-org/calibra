@@ -1,0 +1,31 @@
+title: RecsPersonalInput
+description: >
+    One page's personal request, built by the storefront BFF. `visitor_id` is the shop-domain visitor
+    cookie (it decides the experiment arm and is never stored); `no_tracking` is set for visitors who
+    send GPC / DNT (always treatment, never analysed). `viewed` is the browser's own list, newest
+    first; `cart` and `purchased` only add seeds and exclusions. `shown_recent` says how many of the
+    newest viewed items the page's "recently viewed" rail shows, so they are not boosted twice.
+type: object
+required: [page, widgets]
+properties:
+    visitor_id: { type: string, pattern: "^[A-Za-z0-9_-]{16,64}$" }
+    no_tracking: { type: boolean }
+    page: { type: string, enum: [home] }
+    widgets:
+        type: array
+        minItems: 1
+        maxItems: 6
+        items: { $ref: "./RecsWidgetRequest.yaml" }
+    viewed:
+        type: array
+        maxItems: 30
+        items: { $ref: "./RecsViewedSeed.yaml" }
+    cart:
+        type: array
+        maxItems: 50
+        items: { type: integer, minimum: 1 }
+    purchased:
+        type: array
+        maxItems: 100
+        items: { type: integer, minimum: 1 }
+    shown_recent: { type: integer, minimum: 0, maximum: 24 }

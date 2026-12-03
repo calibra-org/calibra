@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import type Customer from "#models/customer";
 import Product from "#models/product";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import ProductTransformer from "#transformers/product_transformer";
 
 /**
@@ -38,7 +39,8 @@ export async function findShoppableProduct(productId: number): Promise<Product |
  * Storefront product cards for a set of ids (published and not deleted only), keyed by id, with
  * the same preloads the catalog list uses so the payload matches the `Product` schema exactly.
  * Never cached: lists, recently viewed and alerts are per-shopper `/account/*` reads that must show
- * live price and stock.
+ * live price and stock. Live deals are preloaded: without them the transformer prices a curated deal
+ * at its sale or regular price (the recommendation cards, recently viewed, wishlist and alert cards).
  */
 export async function productCards(productIds: number[], locale: string): Promise<Map<number, Record<string, unknown>>> {
     const ids = [...new Set(productIds.filter((id) => Number.isFinite(id) && id > 0))];
@@ -50,7 +52,8 @@ export async function productCards(productIds: number[], locale: string): Promis
         .whereNull("deleted_at")
         .preload("translations")
         .preload("images", (q) => q.preload("media"))
-        .preload("inventoryItems");
+        .preload("inventoryItems")
+        .preload("deals", preloadDeals);
     for (const product of products) {
         result.set(Number(product.id), new ProductTransformer(product, locale).toObject() as Record<string, unknown>);
     }

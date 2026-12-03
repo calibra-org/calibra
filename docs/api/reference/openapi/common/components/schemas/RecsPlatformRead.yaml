@@ -1,0 +1,13 @@
+title: RecsPlatformRead
+description: >
+    The gain measured across all shops (pooled per shop, inverse-variance weighted) over the last
+    `window_days`; a platform figure, never this shop's own. `data_days` is how long the experiment
+    has data; `computed_at` when the 15-minute rollup last computed it.
+allOf:
+    - $ref: "./RecsExperimentRead.yaml"
+    - type: object
+      required: [window_days, data_days, computed_at]
+      properties:
+          window_days: { type: integer }
+          data_days: { type: integer }
+          computed_at: { type: string, format: date-time }

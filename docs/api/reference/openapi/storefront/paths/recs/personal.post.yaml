@@ -1,0 +1,48 @@
+operationId: storefrontRecsPersonal
+summary: Personal recommendations for one page (storefront BFF only)
+description: >
+    The batched personal request of a page (`docs/recommendations.md` §6.6–6.7). The storefront's own
+    server (`/api/recs`) calls it once per page view with the browser's viewed list, the cart's product
+    ids and the device's purchase list in the body (never in a URL); a member is recognised by the
+    forwarded bearer and their history is read from the account instead. Phase 0 answers
+    `deals_for_you`: the deals band's own public discounts, re-ranked around what the shopper viewed
+    (items that got cheaper since they viewed them first), checked against each product's lowest price
+    in the 30 days before the discount began. Nobody gets a personal price. When the shop switched
+    personal recommendations off or is outside the rollout, `active` is false and every widget keeps
+    its public fallback; 10% of visitors are held out (`variant: holdout`) and also get the fallback,
+    while `eligible` is computed the same way in both arms. Nothing about the visitor is stored. Never
+    cached.
+tags: [Catalog]
+security: []
+
+parameters:
+    - name: x-raayti-beacon
+      in: header
+      required: true
+      description: >
+          The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex
+          HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's
+          clock. Anything else is refused with 401; the public edge also refuses this path.
+      schema: { type: string, example: "t=1796000000,v1=0b6d…" }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/RecsPersonalInput.yaml" }
+
+responses:
+    "200":
+        description: The page's personal widgets.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/RecsPersonal.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

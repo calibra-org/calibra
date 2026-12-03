@@ -1,0 +1,8 @@
+title: RecArm
+description: The visit's experiment arm, as the personal response reported it.
+type: object
+required: [variant, eligible, analyzed]
+properties:
+    variant: { type: string, enum: [treatment, holdout] }
+    eligible: { type: boolean }
+    analyzed: { type: boolean }

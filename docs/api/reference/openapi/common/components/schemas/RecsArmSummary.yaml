@@ -1,0 +1,7 @@
+title: RecsArmSummary
+description: One experiment arm's eligible visitors and their add-to-cart rate (`null` without visitors).
+type: object
+required: [visitors, rate]
+properties:
+    visitors: { type: integer }
+    rate: { type: [number, "null"] }

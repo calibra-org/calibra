@@ -301,6 +301,12 @@ paths:
     /api/v1/storefront/vitals:
         post:
             $ref: "./storefront/paths/tenant/vitals.post.yaml"
+    /api/v1/storefront/recs/personal:
+        post:
+            $ref: "./storefront/paths/recs/personal.post.yaml"
+    /api/v1/storefront/rec-events:
+        post:
+            $ref: "./storefront/paths/recs/rec-events.post.yaml"
 
     /api/v1/storefront/deals:
         get:

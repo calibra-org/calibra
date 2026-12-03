@@ -7,6 +7,7 @@ const CheckoutOptionsController = () => import("#controllers/storefront/checkout
 const StorefrontPlacementsController = () => import("#controllers/storefront/placements_controller");
 const VisitsController = () => import("#controllers/storefront/visits_controller");
 const VitalsController = () => import("#controllers/storefront/vitals_controller");
+const RecsController = () => import("#controllers/storefront/recs_controller");
 
 router
     .group(() => {
@@ -20,5 +21,11 @@ router
         /** Signed by the storefront server only (`StorefrontBeaconMiddleware`); Caddy refuses them on the public host. */
         router.post("/visits", [VisitsController, "store"]).as("storefront.visits.store").use(middleware.storefrontBeacon());
         router.post("/vitals", [VitalsController, "store"]).as("storefront.vitals.store").use(middleware.storefrontBeacon());
+        /** Personal recommendations (`docs/recommendations.md` §6.7): the BFF's batched request and the measurement beacon. */
+        router
+            .post("/recs/personal", [RecsController, "personal"])
+            .as("storefront.recs.personal")
+            .use(middleware.storefrontBeacon());
+        router.post("/rec-events", [RecsController, "events"]).as("storefront.recs.events").use(middleware.storefrontBeacon());
     })
     .prefix("/api/v1/storefront");

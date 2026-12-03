@@ -1,0 +1,12 @@
+title: RecEvent
+description: A click on a recommended item, or a cart add of an item clicked in a recommendation.
+type: object
+required: [kind, widget, source, variant, product_id]
+properties:
+    kind: { type: string, enum: [click, add] }
+    widget: { type: string, enum: [deals_for_you] }
+    source: { type: string, enum: [personal, fallback] }
+    variant: { type: string, enum: [treatment, holdout] }
+    product_id: { type: integer, minimum: 1 }
+    position: { type: integer, minimum: 0, maximum: 100 }
+    request_id: { type: string, format: uuid }

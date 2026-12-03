@@ -1,0 +1,35 @@
+operationId: storefrontRecEventsStore
+summary: Record recommendation impressions, clicks and adds (storefront BFF only)
+description: >
+    The recommendation part of the storefront's beacon (`/api/visit`, kind `r`): per widget the
+    impression (and whether it was viewable: at least half on screen for a second), clicks and cart
+    adds that followed a click, the visit's experiment arm and its adds to cart. Impressions are only
+    counted per day (`rec_daily`); clicks and adds are kept 90 days without a visitor hash, linked to
+    the visit for same-visit attribution. The first arm reported in a visit wins, and only visitors in
+    the analysis are recorded. Requests without a shop are dropped silently; always `204`.
+tags: [Tenant]
+security: []
+
+parameters:
+    - name: x-raayti-beacon
+      in: header
+      required: true
+      description: >
+          The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex
+          HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's
+          clock. Anything else is refused with 401; the public edge also refuses this path.
+      schema: { type: string, example: "t=1796000000,v1=0b6d…" }
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/RecEventsInput.yaml" }
+
+responses:
+    "204":
+        description: Recorded (or dropped).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

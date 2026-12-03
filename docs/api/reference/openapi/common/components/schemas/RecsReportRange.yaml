@@ -1,0 +1,7 @@
+title: RecsReportRange
+description: The report's window of Tehran days (inclusive).
+type: object
+required: [from, to]
+properties:
+    from: { type: string, format: date }
+    to: { type: string, format: date }

@@ -1,0 +1,7 @@
+title: RecsViewedSeed
+description: One entry of the browser's recently viewed list (the product and the time of its last view).
+type: object
+required: [id, at]
+properties:
+    id: { type: integer, minimum: 1 }
+    at: { type: string, format: date-time }

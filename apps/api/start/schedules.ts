@@ -21,6 +21,7 @@ import logger from "@adonisjs/core/services/logger";
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
  *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30)
  *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
+ *   recs-rollup      every 15 min  RecsRollupJob (same-visit order attribution, the pooled holdout read)
  *
  * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue) ride the `recs` queue, which
  * only the `recs-worker` container consumes (`queue:work --queue=recs --concurrency=1`): whichever
@@ -60,6 +61,8 @@ if (isWorker && !app.inTest) {
         const { default: RecsPruneJob } = await import("#jobs/recs_prune_job");
         await RecsDispatchJob.schedule({}).id("recs-dispatch").cron("30 3 * * *").timezone("Asia/Tehran").run();
         await RecsPruneJob.schedule({}).id("recs-prune").cron("45 5 * * *").timezone("Asia/Tehran").run();
+        const { default: RecsRollupJob } = await import("#jobs/recs_rollup_job");
+        await RecsRollupJob.schedule({}).id("recs-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

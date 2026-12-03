@@ -3588,6 +3588,17 @@ export class RecEventSchema extends BaseModel {
   declare widget: number
 }
 
+export class RecPlatformReadSchema extends BaseModel {
+  static $columns = ['computedAt', 'key', 'read'] as const
+  $columns = RecPlatformReadSchema.$columns
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column({ isPrimary: true })
+  declare key: string
+  @column()
+  declare read: any
+}
+
 export class RecRolloutSchema extends BaseModel {
   static $columns = ['key', 'percent', 'updatedAt'] as const
   $columns = RecRolloutSchema.$columns

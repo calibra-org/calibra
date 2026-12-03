@@ -1,0 +1,8 @@
+title: RecsReportDay
+description: One Tehran day of recommendation impressions and clicks.
+type: object
+required: [day, impressions, clicks]
+properties:
+    day: { type: string, format: date }
+    impressions: { type: integer }
+    clicks: { type: integer }

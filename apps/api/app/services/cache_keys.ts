@@ -81,6 +81,11 @@ export const CacheTags = {
      * schedule for every shop whose `analytics_daily` rows it rewrote (see `#services/audience/rollup`).
      */
     adminAudience: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:audience`,
+    /**
+     * The Recommendations card (`/api/v1/admin/reports/recommendations`). Busted by the `recs-rollup`
+     * schedule for every shop whose `rec_daily` order columns it rewrote; the 2-minute TTL is the backstop.
+     */
+    adminRecs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:recs`,
     adminCustomers: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:customers`,
     adminCustomer: (tenantId: TenantId, customerId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:admin:customer:${String(customerId)}`,
@@ -268,6 +273,13 @@ export const CacheKeys = {
          * Meilisearch indexes are not trusted yet and Postgres answers its searches. No TTL.
          */
         ready: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:search:ready`,
+    },
+    recs: {
+        /** The deals band's pool with honest discounts and scoring features (personal "Deals for you"). */
+        dealPool: (tenantId: TenantId, params: Record<string, unknown>): string =>
+            `${tenantSegment(tenantId)}:recs:deal-pool:${hashFilters(params)}`,
+        /** The shop's category tree, listing sizes and product / view shares (the visitor profile's prior). */
+        categoryFacts: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:recs:category-facts`,
     },
     merchandising: {
         /** The storefront deals block; `params` carries category, limit and the fallback flag. */
