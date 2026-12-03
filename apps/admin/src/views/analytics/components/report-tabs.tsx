@@ -25,7 +25,11 @@ export function AnalyticsReportTabs() {
     const { query } = useAnalyticsParams();
 
     return (
-        <nav aria-label={navT("reports")} className="border-border border-b">
+        <nav
+            aria-label={navT("reports")}
+            /** Page-level navigation: its rule runs edge to edge (into `<main>`'s padding); the tab's content and its toolbar sit inside. */
+            className="-mx-4 border-border border-b px-4 md:-mx-6 md:px-6"
+        >
             <div
                 ref={stripRef}
                 style={style}

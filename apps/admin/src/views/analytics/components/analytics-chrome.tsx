@@ -27,10 +27,7 @@ function isSwitchingWindow(query: Query): boolean {
  */
 export function AnalyticsToolbarBar(props: AnalyticsToolbarProps) {
     return (
-        <div
-            data-analytics-toolbar=""
-            className="sticky -top-4 z-10 -mx-4 flex min-h-11 items-center border-border border-y bg-background px-4 py-2 md:-top-5 md:-mx-6 md:px-6"
-        >
+        <div data-analytics-toolbar="" className="sticky -top-4 z-10 flex min-h-11 items-center bg-background py-2 md:-top-5">
             <AnalyticsToolbar {...props} />
         </div>
     );
