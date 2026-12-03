@@ -295,6 +295,11 @@
     --success-subtle: var(--green-bg);
     --success-border: var(--green-bg);
     --success-dot: var(--green-solid);
+    /**
+     * Stars: a rating, a favourite, a pinned / default item. Its own meaning, not "warning": it only
+     * happens to share the amber hue today, and a re-theme of either must not drag the other along.
+     */
+    --star: var(--amber-solid);
     --success-solid: var(--green-fill);
     --success-solid-hover: var(--green-fill-hover);
     --success-foreground: var(--on-solid);
@@ -546,6 +551,7 @@
     --color-warning-subtle: hsl(var(--amber-bg));
     --color-warning-border: hsl(var(--amber-bg));
     --color-warning-dot: hsl(var(--amber-solid));
+    --color-star: hsl(var(--star));
     --color-warning-solid: hsl(var(--amber-fill));
     --color-warning-solid-hover: hsl(var(--amber-fill-hover));
     --color-warning-foreground: hsl(var(--on-solid-ink));

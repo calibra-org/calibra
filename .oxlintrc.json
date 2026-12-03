@@ -96,6 +96,12 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "apps/web/src/**", "packages/panel-kit/src/**"],
+            "rules": {
+                "raayti/star-colour": "error"
+            }
+        },
+        {
             "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
             "rules": {
                 "raayti/no-raw-spinner-icon": "off"

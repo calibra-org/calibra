@@ -20,7 +20,7 @@ export interface RatingStarsProps {
 
 /**
  * The one star row in the admin (grids, review cards, the review sheet, rating filters): filled stars
- * in the bright `warning-dot` amber, empty ones in `muted`, both as solid shapes so a row reads the
+ * in the `star` colour, empty ones in `muted`, both as solid shapes so a row reads the
  * same at any size and on light or dark. Never colour stars by hand; use this.
  */
 export function RatingStars({ value, max = 5, size = "sm", label, className }: RatingStarsProps) {
@@ -35,7 +35,7 @@ export function RatingStars({ value, max = 5, size = "sm", label, className }: R
                     // oxlint-disable-next-line react/no-array-index-key -- a fixed-length star row; the position is the identity
                     key={index}
                     data-filled={index < filled ? "" : undefined}
-                    className={cn(SIZE[size], index < filled ? "fill-warning-dot text-warning-dot" : "fill-muted text-muted")}
+                    className={cn(SIZE[size], index < filled ? "fill-star text-star" : "fill-muted text-muted")}
                     aria-hidden="true"
                 />
             ))}

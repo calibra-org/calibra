@@ -234,6 +234,8 @@
     --warning-subtle: var(--warning-3);
     --warning-border: var(--warning-6);
     --warning-solid: var(--warning-9);
+    /** Stars (a default plan, a favourite): their own meaning, not "warning"; same hue for now. */
+    --star: var(--warning-9);
     --warning-solid-hover: var(--warning-10);
     --warning-emphasis: var(--warning-12);
     --warning-foreground: var(--on-solid-ink);
@@ -435,6 +437,7 @@
     --color-warning-subtle: hsl(var(--warning-3));
     --color-warning-border: hsl(var(--warning-6));
     --color-warning-solid: hsl(var(--warning-9));
+    --color-star: hsl(var(--star));
     --color-warning-solid-hover: hsl(var(--warning-10));
     --color-warning-emphasis: hsl(var(--warning-12));
     --color-warning-foreground: hsl(var(--on-solid-ink));

@@ -199,7 +199,7 @@ export interface DataGridCellRatingProps {
 }
 
 /**
- * Kind 11, the rating: five 12px stars (filled `fill-warning-dot`, empty `fill-muted`), no digit; an
+ * Kind 11, the rating: five 12px stars (filled `fill-star`, empty `fill-muted`), no digit; an
  * sr-only «۴ از ۵» and the `title` carry the value. Counts as one accent.
  */
 export function DataGridCellRating({ value, locale, max = 5 }: DataGridCellRatingProps) {

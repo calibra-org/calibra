@@ -281,7 +281,7 @@ function PlanRow({
                         {plan.is_default ? (
                             <Tooltip>
                                 <TooltipTrigger render={<span className="inline-flex" />}>
-                                    <Star className="size-3.5 fill-warning-solid text-warning-solid" aria-label={t("default")} />
+                                    <Star className="size-3.5 fill-star text-star" aria-label={t("default")} />
                                 </TooltipTrigger>
                                 <TooltipContent>{t("default")}</TooltipContent>
                             </Tooltip>

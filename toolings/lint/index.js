@@ -19,6 +19,7 @@ import personalReadInHole from "./rules/personal-read-in-hole.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 import singlePrimaryAction from "./rules/single-primary-action.js";
+import starColour from "./rules/star-colour.js";
 
 /**
  * The Raayti lint plugin — ESLint-compatible rule modules that run on oxlint through the
@@ -65,6 +66,8 @@ import singlePrimaryAction from "./rules/single-primary-action.js";
  *   primary at all, so the page header's primary is the one loud action.
  * - `no-token-alpha` — no opacity modifier on a semantic colour token (`bg-muted/40`); colour v2
  *   gives every tint its own step token.
+ * - `star-colour` — stars (ratings, favourites, defaults) use the `star` token, never a status tone
+ *   (`fill-warning`), so re-theming warnings never recolours a rating.
  * - `one-language-fields` — admin forms edit shop content one language at a time: no text field pinned
  *   to a literal `lang`, no language-suffixed field name or label (`titleEn`, `t("descriptionFa")`).
  */
@@ -92,6 +95,7 @@ const plugin = {
         "no-primary-in-chrome": noPrimaryInChrome,
         "no-token-alpha": noTokenAlpha,
         "one-language-fields": oneLanguageFields,
+        "star-colour": starColour,
     },
 };
 
