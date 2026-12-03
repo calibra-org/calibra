@@ -53,7 +53,7 @@ export function ImageView({ node, selected, getPos }: ReactNodeViewProps) {
                 data-drag-handle=""
                 className={cn(
                     "relative overflow-hidden rounded-md bg-inset",
-                    selected && "outline-2 outline-ring outline-offset-2",
+                    selected && "outline-2 outline-selected-edge outline-offset-2",
                 )}
             >
                 {attrs.src !== null && (

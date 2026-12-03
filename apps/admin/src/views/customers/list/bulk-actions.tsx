@@ -88,7 +88,13 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={(props) => (
-                            <Button {...props} type="button" variant="ghost" size="sm" className="text-primary-foreground">
+                            <Button
+                                {...props}
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-background hover:bg-background/10 hover:text-background"
+                            >
                                 <Tag className="me-2 size-3.5" aria-hidden="true" />
                                 {t("bulk.tags")}
                             </Button>
@@ -103,7 +109,7 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => submitStatus("suspended")}
                     disabled={busy}
                 >
@@ -114,7 +120,7 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-primary-foreground"
+                    className="text-background hover:bg-background/10 hover:text-background"
                     onClick={() => submitStatus("active")}
                     disabled={busy}
                 >
@@ -124,7 +130,13 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={(props) => (
-                            <Button {...props} type="button" variant="ghost" size="sm" className="text-primary-foreground">
+                            <Button
+                                {...props}
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-background hover:bg-background/10 hover:text-background"
+                            >
                                 …
                             </Button>
                         )}

@@ -31,7 +31,7 @@ export function TemplateCard({ template, busy, onActivate }: TemplateCardProps) 
         <article
             className={cn(
                 "flex w-full flex-col overflow-hidden rounded-lg border bg-card",
-                current ? "border-ring" : "border-border",
+                current ? "border-selected-edge" : "border-border",
             )}
             aria-current={current ? "true" : undefined}
             data-testid={`template-card-${template.key}`}

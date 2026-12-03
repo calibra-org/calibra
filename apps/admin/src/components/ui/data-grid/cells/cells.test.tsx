@@ -193,18 +193,18 @@ describe("DataGridCellMoney", () => {
         expect($("[title]")?.className).toContain("font-normal");
     });
 
-    it("reddens a negative only in a mixed-sign column", () => {
+    it("marks a negative only in a mixed-sign column", () => {
         render(<DataGridCellMoney value={-50_000} locale="fa" signed />);
-        expect(container.querySelector(".text-danger")).not.toBeNull();
+        expect(container.querySelector(".text-negative")).not.toBeNull();
         render(<DataGridCellMoney value={-50_000} locale="fa" />);
-        expect(container.querySelector(".text-danger")).toBeNull();
+        expect(container.querySelector(".text-negative")).toBeNull();
     });
 
     it("strikes the old price and states the discount without a chip or red", () => {
         render(<DataGridCellMoney value={750_000} compareAt={1_000_000} locale="fa" />);
         expect($(".line-through")?.textContent).toBe("۱۰۰٬۰۰۰");
         expect(container.textContent).toContain("۲۵٪");
-        expect(container.querySelector(".text-danger")).toBeNull();
+        expect(container.querySelector(".text-danger, .text-negative")).toBeNull();
     });
 });
 

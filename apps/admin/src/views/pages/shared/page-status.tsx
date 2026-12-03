@@ -19,7 +19,7 @@ export function PageStatus({ status, unpublished }: { status: PageDisplayStatus;
             <StatusBadge tone={statusTone(status)}>{t(`status.${status}`)}</StatusBadge>
             {showDot ? (
                 <span className="inline-flex items-center gap-1 text-muted-foreground text-meta" title={t("unpublishedChanges")}>
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-warning" />
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-changed" />
                     <span className="sr-only">{t("unpublishedChanges")}</span>
                 </span>
             ) : null}

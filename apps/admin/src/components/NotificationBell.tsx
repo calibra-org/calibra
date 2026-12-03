@@ -285,7 +285,7 @@ export function NotificationDot({ count }: { count: number }) {
         <span
             aria-hidden="true"
             data-testid="notification-badge"
-            className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-danger-dot ring-2 ring-sidebar"
+            className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-notification-dot ring-2 ring-sidebar"
         />
     );
 }
@@ -309,11 +309,11 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
     const className = cn(
         "relative flex w-full items-start gap-3 py-2.5 ps-6 pe-4 text-start outline-none transition-colors",
         "hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        unread && "bg-selected",
+        unread && "bg-unread",
     );
     const content = (
         <>
-            {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-1.5 rounded-full bg-primary" />}
+            {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-1.5 rounded-full bg-unread-dot" />}
             <span
                 aria-hidden="true"
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"

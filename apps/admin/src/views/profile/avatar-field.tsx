@@ -125,7 +125,7 @@ export function AvatarField({ profile }: { profile: AdminProfile }) {
             onDrop={onDrop}
             className={cn(
                 "relative flex flex-wrap items-center gap-4 rounded-lg border border-transparent bg-inset p-3 transition-colors motion-reduce:transition-none",
-                dragging && "border-ring border-dashed bg-selected",
+                dragging && "border-drag-indicator border-dashed bg-drop-target",
             )}
         >
             <UserAvatar image={profile.avatar} displayName={name} email={email} px={56} className="size-14 text-heading" />
@@ -463,7 +463,7 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                     />
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_9999px_rgb(0_0_0/0.45)] ring-2 ring-white/80"
+                        className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_9999px_hsl(var(--scrim))] ring-2 ring-on-scrim-edge"
                     />
                 </div>
                 <div className="flex w-full items-center gap-3" dir="ltr">

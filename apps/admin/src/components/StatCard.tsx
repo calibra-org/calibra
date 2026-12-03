@@ -63,7 +63,7 @@ const TRAILING_UNIT = /^(.*[\d\u0660-\u0669\u06F0-\u06F9])\s+([^\d\u0660-\u0669\
  * Universal KPI tile used across the dashboard and the analytics reports (design-system spec §6.5):
  * a `text-meta` label with an optional 16px muted icon in a neutral 28px `bg-inset` chip at the
  * inline end, the value in `text-kpi` tabular numerals (a currency word after it drops to
- * `text-meta`, so the figure leads), then the delta in the success / danger tone beside its
+ * `text-meta`, so the figure leads), then the delta in the positive / negative tone beside its
  * comparison. The third line is always there: the delta, the `description` context in
  * `text-faint`, or an invisible spacer, so every tile in a row has the same three lines. No toned
  * icon chip and no pill behind the delta. `h-full` lets a grid row of tiles equalize on the tallest sibling, and the value
@@ -129,7 +129,7 @@ export function StatCard({
                                 <span
                                     className={cn(
                                         "inline-flex shrink-0 items-center gap-0.5 font-medium",
-                                        trendingUp ? "text-success" : "text-danger",
+                                        trendingUp ? "text-positive" : "text-negative",
                                     )}
                                 >
                                     <TrendIcon className="size-3" aria-hidden="true" />

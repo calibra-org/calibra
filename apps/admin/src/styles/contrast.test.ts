@@ -22,6 +22,8 @@ interface Pair {
     under?: string;
     min?: number;
     max?: number;
+    /** Only measured in this theme (a pair whose surface differs per theme). */
+    theme?: Theme;
 }
 
 function rgbOf(map: TokenMap, name: string, under?: Rgb): Rgb {
@@ -94,12 +96,44 @@ const pairs: Pair[] = [
     { label: "row hover against card", fg: "--accent", bg: "--card", max: 1.1 },
     { label: "selected row against card", fg: "--selected", bg: "--card", max: 1.12 },
     { label: "chart grid", fg: "--chart-grid", bg: "--card", max: 1.2 },
+    /** Meaning tokens (§2.10): text at 4.5:1, marks and edges at 3:1, tints as calm as the selection. */
+    { label: "star on card", fg: "--star", bg: "--card", min: 2.2 },
+    ...["--positive", "--negative"].flatMap((fg) => [
+        { label: `${fg} on card`, fg, bg: "--card", min: 4.5 },
+        { label: `${fg} on popover`, fg, bg: "--popover", min: 4.5 },
+    ]),
+    { label: "required marker on card", fg: "--required", bg: "--card", min: 4.5 },
+    { label: "required marker on dialog", fg: "--required", bg: "--dialog", min: 4.5 },
+    { label: "changed dot on card", fg: "--changed", bg: "--card", min: 2.2 },
+    { label: "unread row against popover", fg: "--unread", bg: "--popover", max: 1.12 },
+    { label: "text on an unread row", fg: "--foreground", bg: "--unread", min: 4.5 },
+    { label: "low text on an unread row", fg: "--faint", bg: "--unread", min: 4.5 },
+    { label: "unread dot", fg: "--unread-dot", bg: "--unread", min: 3 },
+    { label: "notification dot on the top bar", fg: "--notification-dot", bg: "--background", min: 3 },
+    { label: "sale badge", fg: "--sale", bg: "--sale-subtle", min: 4.5 },
+    { label: "drop target against card", fg: "--drop-target", bg: "--card", max: 1.12 },
+    { label: "text on a drop target", fg: "--muted-foreground", bg: "--drop-target", min: 4.5 },
+    { label: "drag indicator on card", fg: "--drag-indicator", bg: "--card", min: 3 },
+    { label: "drag indicator on a drop target", fg: "--drag-indicator", bg: "--drop-target", min: 3 },
+    { label: "drag chip label", fg: "--drag-indicator-foreground", bg: "--drag-indicator", min: 4.5 },
+    { label: "selected edge on card", fg: "--selected-edge", bg: "--card", min: 3 },
+    { label: "selected edge on canvas", fg: "--selected-edge", bg: "--background", min: 3 },
+    { label: "selected mark on a selected row", fg: "--selected-foreground", bg: "--selected", min: 4.5 },
+    { label: "selected mark on card", fg: "--selected-foreground", bg: "--card", min: 4.5 },
+    { label: "accent text on card", fg: "--accent-subtle-foreground", bg: "--card", min: 4.5 },
+    { label: "accent pill edge", fg: "--accent-subtle-border", bg: "--accent-subtle", max: 1.3 },
+    { label: "destructive text on the ink bulk bar", fg: "--inverse-danger", bg: "--foreground", min: 4.5, theme: "light" },
+    { label: "destructive text on the dark bulk bar", fg: "--inverse-danger", bg: "--popover", min: 4.5, theme: "dark" },
+    { label: "switch thumb on the checked track", fg: "--control-thumb", bg: "--primary", min: 3 },
+    { label: "caption on the strong scrim", fg: "--on-scrim", bg: "--scrim-strong", under: "--card", min: 4.5 },
+    { label: "scroll shadow against card", fg: "--scroll-shadow", bg: "--card", under: "--card", max: 1.4 },
 ];
 
 function failures(theme: Theme): string[] {
     const map = tokens[theme];
     const out: string[] = [];
     for (const pair of pairs) {
+        if (pair.theme !== undefined && pair.theme !== theme) continue;
         const ratio = measure(map, pair);
         if (pair.min !== undefined && ratio < pair.min)
             out.push(`${theme}: ${pair.label} is ${ratio.toFixed(2)} (needs ≥ ${pair.min})`);

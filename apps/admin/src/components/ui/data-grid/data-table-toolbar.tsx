@@ -140,7 +140,8 @@ export function DataTableToolbar({
                         className={cn(
                             "inline-flex h-7 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-ui outline-none transition-colors",
                             "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                            active && "border-warning-border border-solid bg-warning-subtle text-warning hover:bg-warning-subtle",
+                            active &&
+                                "border-accent-subtle-border border-solid bg-accent-subtle text-accent-subtle-foreground hover:bg-accent-subtle",
                         )}
                         aria-pressed={active}
                     >

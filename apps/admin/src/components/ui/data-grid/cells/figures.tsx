@@ -20,7 +20,7 @@ export interface DataGridCellMoneyProps {
     anchor?: boolean;
     /** `inline` (default): digits then the muted unit. `header`: bare digits; the column header names the unit once. */
     unit?: "inline" | "header";
-    /** A mixed-sign column (net, adjustments): negative digits turn `text-danger`. Off for all-refund columns. */
+    /** A mixed-sign column (net, adjustments): negative digits turn `text-negative`. Off for all-refund columns. */
     signed?: boolean;
     /** Struck-through old price (BASE-minor); the discount percent follows it on the second line. */
     compareAt?: number | null;
@@ -63,7 +63,7 @@ export function DataGridCellMoney({
             )}
         >
             {position === "start" ? unitNode : null}
-            <span className={cn(negative && "text-danger")}>{digits}</span>
+            <span className={cn(negative && "text-negative")}>{digits}</span>
             {position === "end" ? unitNode : null}
         </span>
     );

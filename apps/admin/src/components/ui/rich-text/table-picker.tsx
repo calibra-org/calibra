@@ -108,7 +108,7 @@ export function TablePicker({
                                 onClick={() => insert(row, col)}
                                 className={cn(
                                     "size-5 rounded-[3px] border transition-colors duration-75 motion-reduce:transition-none",
-                                    inside ? "border-ring bg-selected" : "border-border bg-card",
+                                    inside ? "border-selected-edge bg-selected" : "border-border bg-card",
                                     row === 1 && inside && "bg-selected-hover",
                                 )}
                             />

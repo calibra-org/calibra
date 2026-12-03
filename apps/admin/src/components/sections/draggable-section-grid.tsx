@@ -275,7 +275,7 @@ function SectionDragPreview({ title }: { title: ReactNode }) {
     return (
         <div
             className={cn(
-                "flex h-11 items-center gap-1.5 rounded-lg border border-ring bg-card px-2 text-card-foreground shadow-popover",
+                "flex h-11 items-center gap-1.5 rounded-lg border border-drag-indicator bg-card px-2 text-card-foreground shadow-popover",
             )}
         >
             <span className="grid size-6 shrink-0 cursor-grabbing place-items-center rounded-md text-foreground">

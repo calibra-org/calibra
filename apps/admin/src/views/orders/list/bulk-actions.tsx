@@ -149,7 +149,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1.5 px-2 text-danger-border hover:bg-danger-solid hover:text-danger-foreground dark:text-danger"
+                    className="h-7 gap-1.5 px-2 text-inverse-danger hover:bg-danger-solid hover:text-danger-foreground"
                     onClick={() => setConfirmTrash(true)}
                 >
                     <Trash2 className="size-3.5" aria-hidden="true" />

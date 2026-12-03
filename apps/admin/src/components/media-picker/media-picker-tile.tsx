@@ -30,7 +30,12 @@ export function MediaPickerTile({ row, selected, mode, selectionIndex, onToggle 
     const category = classifyMediaType(row.mime);
     const ariaLabel = tTile("selectAria", { name: display });
     return (
-        <div className={cn("group relative", selected && "rounded-lg ring-2 ring-ring ring-offset-2 ring-offset-background")}>
+        <div
+            className={cn(
+                "group relative",
+                selected && "rounded-lg ring-2 ring-selected-edge ring-offset-2 ring-offset-background",
+            )}
+        >
             <button
                 type="button"
                 onClick={onToggle}
@@ -60,13 +65,13 @@ export function MediaPickerTile({ row, selected, mode, selectionIndex, onToggle 
                     "pointer-events-none absolute end-2 top-2 inline-flex size-7 items-center justify-center rounded-full border-2 font-semibold text-xs transition-colors",
                     selected
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-white/80 bg-background/70 text-transparent group-hover:text-foreground",
+                        : "border-on-scrim-edge bg-background/70 text-transparent group-hover:text-foreground",
                 )}
             >
                 {mode === "multiple" && selectionIndex !== null ? selectionIndex + 1 : <Check className="size-4" />}
             </span>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-gradient-to-t from-black/70 to-transparent px-2 pt-6 pb-1.5 text-start text-white text-xs">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-gradient-to-t from-scrim-strong to-transparent px-2 pt-6 pb-1.5 text-start text-on-scrim text-xs">
                 {display}
             </div>
         </div>

@@ -190,7 +190,7 @@ export function ReviewDetailSheet({
                             {review.body}
                         </p>
                         {review.recommended !== null ? (
-                            <p className={cn("text-meta", review.recommended ? "text-success" : "text-muted-foreground")}>
+                            <p className={cn("text-meta", review.recommended ? "text-positive" : "text-muted-foreground")}>
                                 {review.recommended ? d("recommends") : d("doesNotRecommend")}
                             </p>
                         ) : null}
@@ -198,8 +198,8 @@ export function ReviewDetailSheet({
 
                     {review.pros.length > 0 || review.cons.length > 0 ? (
                         <section className="grid gap-3 sm:grid-cols-2">
-                            <PointList title={d("pros")} items={review.pros} sign="+" className="text-success" />
-                            <PointList title={d("cons")} items={review.cons} sign="−" className="text-danger" />
+                            <PointList title={d("pros")} items={review.pros} sign="+" className="text-positive" />
+                            <PointList title={d("cons")} items={review.cons} sign="−" className="text-negative" />
                         </section>
                     ) : null}
 
@@ -425,7 +425,7 @@ function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; 
         <section className="flex flex-col gap-2">
             <h4 className="font-medium text-muted-foreground text-meta">{t("quickEdit.reply")}</h4>
             {hasReply && !editing ? (
-                <div className="flex items-start gap-2 rounded-md border-selected-border border-s-2 bg-inset px-3 py-2">
+                <div className="flex items-start gap-2 rounded-md border-accent-subtle-border border-s-2 bg-inset px-3 py-2">
                     <CornerDownRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <p dir="auto" className="whitespace-pre-line text-start text-ui leading-relaxed">

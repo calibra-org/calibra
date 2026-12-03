@@ -225,7 +225,7 @@ const TopProvinceList = memo(function TopProvinceList({
                                     <span className="shrink-0 tabular-nums">{formatted}</span>
                                 </div>
                                 <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                                    <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
+                                    <div className="h-full bg-chart-1" style={{ width: `${percent}%` }} />
                                 </div>
                             </motion.li>
                         );

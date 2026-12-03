@@ -599,7 +599,7 @@ function CouponEditor({ order, draft, update }: DraftEditorProps) {
             )}
         >
             <bdi dir="ltr">{label}</bdi>
-            {fresh && <span className="text-info">·</span>}
+            {fresh && <span className="text-changed">·</span>}
             <IconButton type="button" size="xs" aria-label={t("removeCoupon", { code: label })} onClick={onRemove}>
                 {struck ? <RotateCcw aria-hidden="true" /> : <X aria-hidden="true" />}
             </IconButton>

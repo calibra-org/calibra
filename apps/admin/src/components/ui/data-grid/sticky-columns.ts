@@ -194,14 +194,14 @@ const STICKY_HEADER_BASE = "sticky";
  * Both clusters cast one: the start edge column when content is scrolled away behind the start
  * cluster, the end edge column when more content waits behind the end cluster. Each tells the
  * operator there is more to scroll toward that side, so the shadow only shows while there is.
- * Dark mode shades from the `--overlay` scrim instead: a foreground tint on near-black reads as a
- * glow, not a shadow.
+ * The shade is `--scroll-shadow`: the default edge grey in light, and in dark a black shade, because a
+ * foreground tint on near-black reads as a glow, not a shadow.
  */
 const SHADOW_START_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-border after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-scroll-shadow after:to-transparent after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
 
 const SHADOW_END_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-border after:to-transparent dark:after:from-overlay after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-scroll-shadow after:to-transparent after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
 
 /** Only the edge column of a cluster casts the shadow; interior pinned columns sit flat behind it. */
 function shadowFor(placement: StickyPlacement): string | undefined {

@@ -158,7 +158,7 @@ export function UploadDropzone({ open, onClose, onUploaded, folderId = null }: U
                     onDrop={handleDrop}
                     className={cn(
                         "flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-inset px-4 py-8 text-center transition-colors",
-                        dragOver ? "border-primary bg-selected" : "border-border-subtle",
+                        dragOver ? "border-drag-indicator bg-drop-target" : "border-border-subtle",
                     )}
                 >
                     <Upload className="size-7 text-muted-foreground" aria-hidden="true" />

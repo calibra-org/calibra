@@ -136,7 +136,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     {...getRootProps({
                         className: cn(
                             "flex h-56 flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed px-6 text-center transition-colors duration-(--duration-fast)",
-                            isDragActive ? "border-ring bg-selected" : "border-input",
+                            isDragActive ? "border-drag-indicator bg-drop-target" : "border-input",
                             isUploading && "opacity-80",
                         ),
                     })}
@@ -145,7 +145,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <span
                         className={cn(
                             "flex size-8 items-center justify-center transition-colors",
-                            isDragActive ? "text-link" : "text-muted-foreground",
+                            isDragActive ? "text-drag-indicator" : "text-muted-foreground",
                         )}
                     >
                         {picked !== null && isUploading ? (

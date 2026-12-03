@@ -610,7 +610,7 @@ function OptionRow({ id, option, active, current, onHover, onPick, onDrill }: Op
             )}
         >
             <OptionBody option={option} />
-            {current ? <Check className="size-4 shrink-0 text-link" aria-label={t("selected")} /> : null}
+            {current ? <Check className="size-4 shrink-0 text-selected-foreground" aria-label={t("selected")} /> : null}
             {drillTarget ? (
                 <IconButton
                     type="button"

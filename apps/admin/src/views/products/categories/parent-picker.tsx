@@ -146,7 +146,7 @@ function ParentOption({ label, depth, selected, onSelect }: ParentOptionProps) {
             style={{ paddingInlineStart: `${8 + depth * 14}px` }}
         >
             <span className="min-w-0 flex-1 truncate">{label}</span>
-            {selected && <Check className="size-3.5 shrink-0 text-link" aria-hidden="true" />}
+            {selected && <Check className="size-3.5 shrink-0 text-selected-foreground" aria-hidden="true" />}
         </button>
     );
 }

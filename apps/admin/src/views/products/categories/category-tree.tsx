@@ -183,8 +183,7 @@ function DragGhost({ row, projection, dropParentName, dropTargetName, t }: DragG
         <div className="pointer-events-none flex w-fit max-w-md flex-col items-start gap-2">
             <div
                 className={cn(
-                    "flex h-11 min-w-72 items-center gap-2 rounded-md border border-ring bg-card px-3 shadow-popover",
-                    kind === "inside" && "border-selected-border",
+                    "flex h-11 min-w-72 items-center gap-2 rounded-md border border-drag-indicator bg-card px-3 shadow-popover",
                     kind === null && "border-border",
                     (kind === "above" || kind === "below") && "border-input",
                 )}
@@ -200,7 +199,7 @@ function DragGhost({ row, projection, dropParentName, dropTargetName, t }: DragG
             <div
                 className={cn(
                     "flex items-center gap-2 rounded-full px-3 py-1 font-medium text-meta shadow-md",
-                    kind === "inside" && "bg-primary text-primary-foreground",
+                    kind === "inside" && "bg-drag-indicator text-drag-indicator-foreground",
                     (kind === "above" || kind === "below") && "bg-foreground text-background",
                     kind === null && "bg-muted-foreground text-background",
                 )}

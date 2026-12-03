@@ -216,8 +216,10 @@ function ResultCard({
     if (result.eligible) {
         const calc = result.calculation;
         return (
-            <div className="flex flex-col gap-2 rounded-md border border-success bg-success p-3 text-ui">
-                <Badge className="w-fit bg-success text-white">{t("eligibleBadge")}</Badge>
+            <div className="flex flex-col gap-2 rounded-md border border-success-border bg-success-subtle p-3 text-ui">
+                <Badge variant="primary" tone="success" className="w-fit">
+                    {t("eligibleBadge")}
+                </Badge>
                 {calc !== undefined && (
                     <div className="grid grid-cols-2 gap-2">
                         <ResultLine label={t("calc.subtotal")} value={formatMoney(calc.items_subtotal_minor, locale)} />

@@ -274,7 +274,7 @@ function Stat({ label, value, tone }: StatProps): React.JSX.Element {
         <div
             className={cn(
                 "rounded-md border p-3",
-                tone === "primary" && "border-selected-border bg-selected",
+                tone === "primary" && "border-accent-subtle-border bg-accent-subtle",
                 tone === "info" && "border-info-border bg-info-subtle",
                 tone === "muted" && "bg-inset",
             )}
