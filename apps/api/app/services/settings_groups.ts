@@ -6,6 +6,7 @@ import { CHECKOUT_SETTINGS_DEFAULTS, CHECKOUT_SETTINGS_GROUP } from "#services/c
 import { MERCHANDISING_DEFAULTS, MERCHANDISING_SETTINGS_GROUP } from "#services/merchandising/merchandising_settings";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
+import { RECOMMENDATIONS_DEFAULTS, RECOMMENDATIONS_SETTINGS_GROUP } from "#services/recs/settings";
 import { RETURN_POLICY_DEFAULTS, RETURNS_SETTINGS_GROUP } from "#services/return_policy";
 
 /** Fallback for `inventory.low_stock_threshold_default` — shared with the products controller. */
@@ -57,6 +58,9 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   signed up by the purchase (`readCheckoutSettings`, `POST /checkout/verify-phone`).
  * - `merchandising.*` → whether the deals rail / page and the home collection rails fall back to
  *   automatic products when nothing curated is live (`readMerchandisingSettings`).
+ * - `recommendations.personalization` → whether the shop's personal recommendations ("Deals for
+ *   you" and later the personal cards) may run; default on (D-Q3), still subject to the platform
+ *   rollout (`isPersonalizationActive`).
  *
  * The shop's SMS account (provider, API key, sender line, OTP template) has its own screen and
  * endpoint (`/admin/settings/sms`) because the API key is a secret.
@@ -142,6 +146,14 @@ export const SETTINGS_GROUPS = {
             storage: { group: MERCHANDISING_SETTINGS_GROUP, key: "collections_fallback" },
             type: "boolean",
             fallback: MERCHANDISING_DEFAULTS.collectionsFallback,
+            schema: vine.boolean(),
+        },
+    }),
+    recommendations: defineGroup({
+        personalization: {
+            storage: { group: RECOMMENDATIONS_SETTINGS_GROUP, key: "personalization" },
+            type: "boolean",
+            fallback: RECOMMENDATIONS_DEFAULTS.personalization,
             schema: vine.boolean(),
         },
     }),

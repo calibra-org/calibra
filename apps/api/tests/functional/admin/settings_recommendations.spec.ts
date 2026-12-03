@@ -1,0 +1,67 @@
+import { test } from "@japa/runner";
+
+import Customer from "#models/customer";
+import User from "#models/user";
+import { isPersonalizationActive, setRolloutPercent } from "#services/recs/rollout";
+import { readRecommendationsSettings } from "#services/recs/settings";
+import SettingsService from "#services/settings_service";
+import { clearRecsFixtures, inTenant } from "#tests/helpers/recs";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
+import { truncateAndCleanup } from "#tests/helpers/truncate";
+
+async function createUser(role: "admin" | "customer"): Promise<User> {
+    const user = await User.create({ email: `${role}-recs@raayti.dev`, passwordHash: "Passw0rd1!", role, locale: "fa" });
+    await Customer.create({ userId: user.id, firstName: "S", lastName: "R", countryDefault: "IR" });
+    return user;
+}
+
+test.group("/api/v1/admin/settings/recommendations (D-Q3)", (group) => {
+    group.each.setup(async () => {
+        const cleanup = await truncateAndCleanup();
+        await new SettingsService().clearCache();
+        await clearRecsFixtures();
+        return cleanup;
+    });
+
+    test("unauthenticated → 401, a shopper → 403", async ({ client }) => {
+        (await client.get("/api/v1/admin/settings/recommendations")).assertStatus(401);
+        const customer = await createUser("customer");
+        (await client.get("/api/v1/admin/settings/recommendations").withGuard("api").loginAs(customer)).assertStatus(403);
+    });
+
+    test("personalization is on by default", async ({ client, assert }) => {
+        const admin = await createUser("admin");
+        const response = await client.get("/api/v1/admin/settings/recommendations").withGuard("api").loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        assert.deepEqual(response.body().data, { group: "recommendations", values: { personalization: true } });
+    });
+
+    test("the owner switches it off: personal mode stops even inside the rollout", async ({ client, assert }) => {
+        const admin = await createUser("admin");
+        await setRolloutPercent(100);
+        assert.isTrue(await inTenant(TEST_TENANT_ID, () => isPersonalizationActive()));
+
+        const response = await client
+            .patch("/api/v1/admin/settings/recommendations")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { personalization: false } });
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        assert.isFalse(response.body().data.values.personalization);
+
+        assert.deepEqual(await inTenant(TEST_TENANT_ID, () => readRecommendationsSettings()), { personalization: false });
+        assert.isFalse(await inTenant(TEST_TENANT_ID, () => isPersonalizationActive()));
+    });
+
+    test("a non-boolean value is a 422", async ({ client }) => {
+        const admin = await createUser("admin");
+        const response = await client
+            .patch("/api/v1/admin/settings/recommendations")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { personalization: "maybe" } });
+        response.assertStatus(422);
+    });
+});

@@ -14,6 +14,10 @@ import {
 
 export type ProductQuery = ReturnType<typeof Product.query>;
 
+/** The product's frozen `popularity_rank` (one primary-key lookup; `null` when not ranked yet). */
+export const POPULARITY_RANK_SQL =
+    "(SELECT ps.popularity_rank FROM product_stats ps WHERE ps.tenant_id = products.tenant_id AND ps.product_id = products.id)";
+
 /** The storefront `sort` vocabulary documented in `storefront.v1.yaml`. */
 export type StorefrontSort =
     | "featured"
@@ -79,8 +83,13 @@ export function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): 
             query.orderBy("created_at", sort === "newest" ? "desc" : "asc");
             return;
         case "popularity":
-            /** Approved-review count, denormalized on the row by a trigger (migration `1750015000000`). */
-            query.orderBy("products.review_count", "desc");
+            /**
+             * The nightly frozen best-seller rank (`product_stats.popularity_rank`, `#services/recs/popularity`):
+             * units sold per distinct buyer, or engagement while sales are thin. A product the last run has
+             * not ranked yet (new, or before the first run after a restore) sorts after the ranked ones, by
+             * its approved-review count; the caller's final `id` tie-break keeps pages stable.
+             */
+            query.orderByRaw(`${POPULARITY_RANK_SQL} asc nulls last`).orderBy("products.review_count", "desc");
             return;
         case "discount":
             query.orderByRaw(`${LISTED_DISCOUNT_PERCENT_SQL} desc nulls last`);

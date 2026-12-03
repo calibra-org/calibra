@@ -17,6 +17,11 @@ import env from "#start/env";
  * worker that omits `default` silently starves billing renew/dunning and queued mail. Every worker
  * also registers the cron schedules (`start/schedules.ts`); extra workers are safe because schedules
  * upsert by id and each due run is claimed with `FOR UPDATE SKIP LOCKED`.
+ *
+ * The recommendation jobs (`recs-dispatch`, the per-shop `RecsStatsJob`, `recs-prune`) ride a fourth
+ * queue, `recs`, which only the `recs-worker` container consumes (`--queue=recs --concurrency=1`,
+ * `deploy/compose.yaml`), so a long night never holds a slot of the main worker. A dev worker without
+ * it simply leaves them queued; `node ace recs:run` runs them on demand.
  */
 export default defineConfig({
     default: env.get("QUEUE_DRIVER"),

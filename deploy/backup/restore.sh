@@ -103,11 +103,14 @@ fi
 
 if [ -n "$VERIFY" ]; then
     log "comparing row counts: $VERIFY vs $DB"
+    # shellcheck source=derived_tables.sh
+    . "$SCRIPT_DIR/derived_tables.sh"
+    SKIP="'$(echo "$DERIVED_TABLES" | sed "s/ /','/g")'"
     count_all() {
         local db="$1"
         $PG_EXEC psql -U "$POSTGRES_USER" -d "$db" -v ON_ERROR_STOP=1 -Atq -c "
             SELECT string_agg(format('SELECT %L AS t, count(*) AS n FROM public.%I', tablename, tablename), ' UNION ALL ' ORDER BY tablename)
-            FROM pg_tables WHERE schemaname = 'public'" |
+            FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ($SKIP)" |
             $PG_EXEC psql -U "$POSTGRES_USER" -d "$db" -v ON_ERROR_STOP=1 -AtqF ' '
     }
     count_all "$VERIFY" | sort >"$WORK/source.counts"

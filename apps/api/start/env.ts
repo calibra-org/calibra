@@ -104,6 +104,12 @@ export default await Env.create(new URL("../", import.meta.url), {
     STOREFRONT_INTERNAL_URL: Env.schema.string.optional(),
     STOREFRONT_REVALIDATE_SECRET: Env.schema.string.optional(),
     /**
+     * Recommendations experiment salt (`#services/recs/rollout`): the dedicated secret behind the
+     * visitor holdout bucket (`HMAC(salt, experiment + ":" + visitor)`), never `APP_KEY`, so rotating
+     * the app key never reshuffles the arms. Unset → no visitor is held out and none is analysed.
+     */
+    RECS_EXPERIMENT_SALT: Env.schema.string.optional(),
+    /**
      * Storefront templates (`#services/storefront_templates`), read with the web app's rules so both
      * sides agree: `TEMPLATE_KEYS` narrows the templates this deployment serves (comma list, empty →
      * all), and `TEMPLATE_PREVIEW=1` allows `?template=` previews in production.

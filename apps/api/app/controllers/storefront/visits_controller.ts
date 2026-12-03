@@ -32,6 +32,7 @@ export default class VisitsController {
             language: payload.language ?? null,
             orderKey: payload.order_key ?? null,
             userAgent: payload.user_agent ?? null,
+            productId: payload.product_id ?? null,
             customerId: customer ? Number(customer.id) : null,
         });
         return ctx.response.noContent();

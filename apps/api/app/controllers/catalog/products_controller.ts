@@ -19,6 +19,7 @@ import {
 import { collectionProductIds } from "#services/merchandising/collection_rules";
 import { findPublicCollection } from "#services/merchandising/collection_service";
 import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
+import { currentRankedBy } from "#services/recs/popularity";
 import { searchProductIds } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
@@ -269,7 +270,10 @@ export async function listProducts(input: ListingInput, locale: string) {
 
         const paginator = await query.paginate(page, limit);
         const rows = ProductTransformer.transform(paginator.all(), locale);
-        return paginated(card ? rows.useVariant("forCard") : rows, paginator);
+        const list = await paginated(card ? rows.useVariant("forCard") : rows, paginator);
+        /** Which basis the `popularity` rank used, so a rail can title itself honestly (D11). */
+        if (filters.sort === "popularity") return { ...list, meta: { ...list.meta, ranked_by: await currentRankedBy() } };
+        return list;
     };
 
     if (search !== null) {

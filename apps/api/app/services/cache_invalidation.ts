@@ -264,6 +264,15 @@ export const CacheInvalidation = {
         ]);
     },
 
+    /**
+     * The nightly `recs-stats` run moved a product's frozen `popularity_rank` (or the shop's
+     * `ranked_by` basis): every list sorted by `popularity` (and its storefront tags) is stale.
+     * Product details do not carry the rank, so only the list tag goes.
+     */
+    popularityRanksChanged: async (tenantId: TenantId, trx?: TransactionClientContract | null): Promise<void> => {
+        await bustAfterCommit([CacheTags.catalogProducts(tenantId)], trx);
+    },
+
     /** A deal was written: the deals block and every product payload that may carry it. */
     dealsChanged: async (
         tenantId: TenantId,

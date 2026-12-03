@@ -76,7 +76,11 @@ mkdir -p "$DEST"
 trap 'log "failed — removing partial $DEST"; rm -rf "$DEST"' ERR
 
 log "dumping database $POSTGRES_DB"
-$PG_EXEC pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --compress=6 >"$DEST/db.dump"
+# shellcheck source=derived_tables.sh
+. "$SCRIPT_DIR/derived_tables.sh"
+EXCLUDE_DATA=()
+for table in $DERIVED_TABLES; do EXCLUDE_DATA+=("--exclude-table-data=public.$table"); done
+$PG_EXEC pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --compress=6 "${EXCLUDE_DATA[@]}" >"$DEST/db.dump"
 [ -s "$DEST/db.dump" ] || die "empty database dump"
 # Sanity: the archive must list its table of contents.
 $PG_EXEC pg_restore --list <"$DEST/db.dump" >/dev/null || die "dump is not a readable custom-format archive"

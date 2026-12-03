@@ -34,6 +34,8 @@ export interface VisitInput {
     userAgent?: string | null;
     /** The signed-in shopper's customer id (members); `null` for guests. */
     customerId: number | null;
+    /** The product a product page shows, as the page reported it (checked against the shop). */
+    productId?: number | null;
     /** Clock seam for tests; defaults to now. */
     at?: Date;
 }
@@ -76,6 +78,54 @@ export function normalizePath(raw: string): string {
         .join("/");
     if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
     return path.slice(0, 255) || "/";
+}
+
+/**
+ * The product segment of a raw product-page path (`/product/<slug or id>`, `/en/product/…`), read
+ * BEFORE {@link normalizePath} collapses all-digit segments to `:id` and cuts the path at 255 chars:
+ * a product without a slug is served at `/product/<id>`, and an imported slug may be all digits.
+ */
+export function productSegment(raw: string): string | null {
+    let path = raw.split(/[?#]/)[0] ?? "";
+    try {
+        path = decodeURIComponent(path);
+    } catch {
+        /** Malformed escapes keep their encoded form. */
+    }
+    const match = /^\/(?:en\/)?product\/([^/]+)\/?$/.exec(path.replace(/\/{2,}/g, "/"));
+    const segment = match?.[1]?.trim() ?? "";
+    return segment === "" || segment.length > 320 ? null : segment;
+}
+
+/**
+ * The shop's product a pageview showed: the reported id when it is this shop's product, else the
+ * path's segment as a slug (any locale), else as an id. One indexed lookup on the request
+ * transaction (RLS-scoped, plus an explicit tenant predicate). `null` for any other page.
+ */
+async function resolveProductId(rawPath: string, reported: number | null | undefined): Promise<number | null> {
+    const segment = productSegment(rawPath);
+    if (!reported && segment === null) return null;
+    const trx = currentTrx();
+    const tenant = String(currentTenantId());
+    if (reported) {
+        const row = await trx.rawQuery<{ rows: Array<{ id: string | number }> }>(
+            "SELECT id FROM products WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL",
+            [tenant, reported],
+        );
+        if (row.rows[0]) return Number(row.rows[0].id);
+        if (segment === null) return null;
+    }
+    const digits = /^\d{1,18}$/.test(segment!) ? segment! : null;
+    const found = await trx.rawQuery<{ rows: Array<{ id: string | number }> }>(
+        `SELECT p.id FROM products p
+          WHERE p.tenant_id = ? AND p.deleted_at IS NULL
+            AND (EXISTS (SELECT 1 FROM product_translations t WHERE t.product_id = p.id AND t.slug = ?)
+                 OR p.id = ?::bigint)
+          ORDER BY (p.id = ?::bigint) ASC
+          LIMIT 1`,
+        nullable([tenant, segment!, digits, digits]),
+    );
+    return found.rows[0] ? Number(found.rows[0].id) : null;
 }
 
 /** Whether a normalized path is a checkout step (the cart → checkout → success funnel). */
@@ -195,12 +245,11 @@ export async function recordVisit(input: VisitInput): Promise<VisitOutcome> {
         sessionId = Number(inserted.rows[0]!.id);
     }
 
-    await trx.rawQuery("INSERT INTO analytics_events (tenant_id, session_id, occurred_at, path) VALUES (?, ?, ?, ?)", [
-        String(tenantId),
-        sessionId,
-        at,
-        path,
-    ]);
+    const productId = await resolveProductId(input.path, input.productId);
+    await trx.rawQuery(
+        "INSERT INTO analytics_events (tenant_id, session_id, occurred_at, path, product_id) VALUES (?, ?, ?, ?, ?)",
+        nullable([String(tenantId), sessionId, at, path, productId]),
+    );
 
     if (input.orderKey && path === "/checkout/success") {
         await linkOrder(sessionId, input.orderKey);
@@ -212,7 +261,8 @@ export async function recordVisit(input: VisitInput): Promise<VisitOutcome> {
 /**
  * Attribute the order the success page names to this visit (conversion + AOV per device). An order
  * is linked to at most one session (unique index); a reload in a later visit never moves it. The
- * lookup is RLS-scoped, so another shop's order key matches nothing.
+ * lookup is RLS-scoped, so another shop's order key matches nothing. A staff order (placed from a
+ * staff device, D21) is never linked: it is the owner testing the shop, not a conversion.
  */
 async function linkOrder(sessionId: number, orderKey: string): Promise<void> {
     await currentTrx().rawQuery(
@@ -220,7 +270,7 @@ async function linkOrder(sessionId: number, orderKey: string): Promise<void> {
          SET order_id = o.id, order_total = o.grand_total, reached_checkout = true
          FROM orders o
          WHERE s.id = ? AND s.order_id IS NULL
-           AND o.order_key = ? AND o.deleted_at IS NULL
+           AND o.order_key = ? AND o.deleted_at IS NULL AND NOT o.placed_by_staff
            AND NOT EXISTS (SELECT 1 FROM analytics_sessions x WHERE x.order_id = o.id)`,
         [sessionId, orderKey],
     );

@@ -1,0 +1,16 @@
+title: ProductListMeta
+description: >
+    Pagination metadata of a storefront product list. A list sorted by `popularity` also says which
+    basis the shop's nightly best-seller rank used, so a rail can title itself honestly.
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          ranked_by:
+              type: string
+              enum: [sales, engagement]
+              description: >
+                  Present only with `sort=popularity`. `sales`: units sold per distinct buyer from real
+                  orders (the shop clears the best-seller bar: at least 20 qualifying orders in 90 days
+                  and 4 listed products bought by 2 or more distinct buyers). `engagement`: product
+                  views, cart adds and purchases, decayed (sales are still thin).

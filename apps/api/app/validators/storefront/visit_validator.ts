@@ -32,5 +32,6 @@ export const visitValidator = vine.compile(
             .regex(/^[A-Za-z0-9]{8,64}$/)
             .optional(),
         user_agent: vine.string().maxLength(1024).optional(),
+        product_id: vine.number().withoutDecimals().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
     }),
 );

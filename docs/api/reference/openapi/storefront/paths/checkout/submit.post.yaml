@@ -13,6 +13,16 @@ security: []
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
     - $ref: "../../../common/components/parameters/IdempotencyKeyHeader.yaml"
+    - name: x-raayti-staff
+      in: header
+      required: false
+      description: >
+          Set by the storefront server only, when the order comes from a staff device (the browser the
+          shop owner opened the editor in): `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET,
+          t + ".raayti-staff-order")>`, within 300 s. The order is then stamped as a staff order and
+          never counts in sales, best sellers, Audience or recommendation experiments. An invalid
+          value is ignored.
+      schema: { type: string, example: "t=1796000000,v1=0b6d…" }
 
 responses:
     "200":

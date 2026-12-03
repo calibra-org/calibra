@@ -6,6 +6,7 @@ import type Cart from "#models/cart";
 import Order from "#models/order";
 import { orderFinalizer } from "#services/order_finalizer";
 import { paymentService } from "#services/payment_service";
+import { isStaffOrderSignature, STAFF_ORDER_HEADER } from "#services/recs/staff_device";
 import OrderTransformer from "#transformers/order_transformer";
 
 /**
@@ -28,6 +29,15 @@ export default class CheckoutSubmitController {
             ipAddress: ctx.request.ip(),
             userAgent: ctx.request.header("user-agent") ?? null,
         });
+
+        /**
+         * Placed from a staff device (the owner testing the shop, D21): the storefront server signs
+         * `x-raayti-staff`. The order is real, but never counts in sales, best sellers or Audience.
+         */
+        if (isStaffOrderSignature(ctx.request.header(STAFF_ORDER_HEADER), Math.floor(Date.now() / 1000))) {
+            result.order.merge({ placedByStaff: true });
+            await result.order.save();
+        }
 
         let redirectUrl: string | null = result.payment.redirectUrl;
         if (result.payment.gateway.id) {

@@ -19,6 +19,12 @@ import logger from "@adonisjs/core/services/logger";
  *   listing-prices   every minute  ListingPricesJob (re-stamp prices a sale / deal window moved)
  *   storefront-boundaries every minute StorefrontBoundariesJob (revalidate storefront tags of sale / deal / banner / slide windows)
  *   pages-publish    every minute  PagesPublishJob (publish content pages whose scheduled time has come)
+ *   recs-dispatch    30 3 * * *    RecsDispatchJob (one delayed RecsStatsJob per shop, spread over 03:30–06:30)
+ *   recs-prune       45 5 * * *    RecsPruneJob (rec_events > 90 days, price history > 180 days)
+ *
+ * The `recs-*` jobs (and the per-shop `RecsStatsJob` runs they enqueue) ride the `recs` queue, which
+ * only the `recs-worker` container consumes (`queue:work --queue=recs --concurrency=1`): whichever
+ * worker claims the due schedule, the job itself lands on that queue.
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -50,6 +56,10 @@ if (isWorker && !app.inTest) {
         await StorefrontBoundariesJob.schedule({}).id("storefront-boundaries").cron("* * * * *").timezone("Asia/Tehran").run();
         const { default: PagesPublishJob } = await import("#jobs/pages_publish_job");
         await PagesPublishJob.schedule({}).id("pages-publish").cron("* * * * *").timezone("Asia/Tehran").run();
+        const { default: RecsDispatchJob } = await import("#jobs/recs_dispatch_job");
+        const { default: RecsPruneJob } = await import("#jobs/recs_prune_job");
+        await RecsDispatchJob.schedule({}).id("recs-dispatch").cron("30 3 * * *").timezone("Asia/Tehran").run();
+        await RecsPruneJob.schedule({}).id("recs-prune").cron("45 5 * * *").timezone("Asia/Tehran").run();
     };
 
     /**

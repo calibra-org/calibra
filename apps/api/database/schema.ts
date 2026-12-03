@@ -89,7 +89,7 @@ export class AnalyticsDailySchema extends BaseModel {
 }
 
 export class AnalyticsEventSchema extends BaseModel {
-  static $columns = ['id', 'occurredAt', 'path', 'sessionId', 'tenantId'] as const
+  static $columns = ['id', 'occurredAt', 'path', 'productId', 'sessionId', 'tenantId'] as const
   $columns = AnalyticsEventSchema.$columns
   @column({ isPrimary: true })
   declare id: bigint | number
@@ -98,16 +98,20 @@ export class AnalyticsEventSchema extends BaseModel {
   @column()
   declare path: string
   @column()
+  declare productId: bigint | number | null
+  @column()
   declare sessionId: bigint | number
   @column()
   declare tenantId: bigint | number
 }
 
 export class AnalyticsSessionSchema extends BaseModel {
-  static $columns = ['browser', 'customerId', 'device', 'id', 'isNewVisitor', 'landingPath', 'language', 'lastSeenAt', 'orderId', 'orderTotal', 'os', 'pageviews', 'reachedCheckout', 'screen', 'source', 'sourceName', 'startedAt', 'synthetic', 'tenantId', 'utmCampaign', 'visitorHash'] as const
+  static $columns = ['browser', 'cartAdds', 'customerId', 'device', 'id', 'isNewVisitor', 'landingPath', 'language', 'lastSeenAt', 'orderId', 'orderTotal', 'os', 'pageviews', 'reachedCheckout', 'recEligible', 'recVariant', 'screen', 'source', 'sourceName', 'startedAt', 'synthetic', 'tenantId', 'utmCampaign', 'visitorHash'] as const
   $columns = AnalyticsSessionSchema.$columns
   @column()
   declare browser: string
+  @column()
+  declare cartAdds: number
   @column()
   declare customerId: bigint | number | null
   @column()
@@ -132,6 +136,10 @@ export class AnalyticsSessionSchema extends BaseModel {
   declare pageviews: number
   @column()
   declare reachedCheckout: boolean
+  @column()
+  declare recEligible: boolean | null
+  @column()
+  declare recVariant: number | null
   @column()
   declare screen: string | null
   @column()
@@ -1985,7 +1993,7 @@ export class OrderTaxLineSchema extends BaseModel {
 }
 
 export class OrderSchema extends BaseModel {
-  static $columns = ['attributes', 'billingEmail', 'cartHash', 'createdAt', 'createdVia', 'currency', 'currencyDisplay', 'customerId', 'customerNote', 'dateCompletedAt', 'datePaidAt', 'deletedAt', 'deliverySlotDate', 'deliverySlotEndsAt', 'deliverySlotStartsAt', 'deliverySlotSurcharge', 'deliverySlotWindowId', 'discountTaxTotal', 'discountTotal', 'feesTaxTotal', 'feesTotal', 'grandTotal', 'id', 'idempotencyKey', 'ipAddress', 'itemsTaxTotal', 'itemsTotal', 'lastPaymentAttemptId', 'orderKey', 'orderNumber', 'paymentGatewayIdSnapshot', 'paymentMethodCodeSnapshot', 'paymentMethodTitleSnapshot', 'pricesIncludeTax', 'shippingTaxTotal', 'shippingTotal', 'status', 'taxTotal', 'tenantId', 'transactionId', 'updatedAt', 'userAgent'] as const
+  static $columns = ['attributes', 'billingEmail', 'cartHash', 'createdAt', 'createdVia', 'currency', 'currencyDisplay', 'customerId', 'customerNote', 'dateCompletedAt', 'datePaidAt', 'deletedAt', 'deliverySlotDate', 'deliverySlotEndsAt', 'deliverySlotStartsAt', 'deliverySlotSurcharge', 'deliverySlotWindowId', 'discountTaxTotal', 'discountTotal', 'feesTaxTotal', 'feesTotal', 'grandTotal', 'id', 'idempotencyKey', 'ipAddress', 'itemsTaxTotal', 'itemsTotal', 'lastPaymentAttemptId', 'orderKey', 'orderNumber', 'paymentGatewayIdSnapshot', 'paymentMethodCodeSnapshot', 'paymentMethodTitleSnapshot', 'placedByStaff', 'pricesIncludeTax', 'shippingTaxTotal', 'shippingTotal', 'status', 'taxTotal', 'tenantId', 'transactionId', 'updatedAt', 'userAgent'] as const
   $columns = OrderSchema.$columns
   @column()
   declare attributes: any
@@ -2053,6 +2061,8 @@ export class OrderSchema extends BaseModel {
   declare paymentMethodCodeSnapshot: string | null
   @column()
   declare paymentMethodTitleSnapshot: string | null
+  @column()
+  declare placedByStaff: boolean
   @column()
   declare pricesIncludeTax: boolean
   @column()
@@ -3033,6 +3043,23 @@ export class ProductImportSchema extends BaseModel {
   declare userId: bigint | number
 }
 
+export class ProductPriceChangeSchema extends BaseModel {
+  static $columns = ['cause', 'changedAt', 'effectivePrice', 'productId', 'regularPrice', 'tenantId'] as const
+  $columns = ProductPriceChangeSchema.$columns
+  @column()
+  declare cause: number
+  @column.dateTime()
+  declare changedAt: DateTime
+  @column()
+  declare effectivePrice: bigint | number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare regularPrice: bigint | number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+}
+
 export class ProductReviewVoteSchema extends BaseModel {
   static $columns = ['createdAt', 'customerId', 'id', 'reviewId', 'tenantId', 'updatedAt', 'value'] as const
   $columns = ProductReviewVoteSchema.$columns
@@ -3135,6 +3162,35 @@ export class ProductShippingClassSchema extends BaseModel {
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class ProductStatSchema extends BaseModel {
+  static $columns = ['buyers90D', 'computedAt', 'pop', 'popularityRank', 'productId', 'refPrice', 'sold', 'tenantId', 'trend', 'units30D', 'views30D', 'visitors7D'] as const
+  $columns = ProductStatSchema.$columns
+  @column({ columnName: 'buyers_90d' })
+  declare buyers90D: number
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column()
+  declare pop: number
+  @column()
+  declare popularityRank: number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare refPrice: bigint | number | null
+  @column()
+  declare sold: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare trend: number
+  @column({ columnName: 'units_30d' })
+  declare units30D: number
+  @column({ columnName: 'views_30d' })
+  declare views30D: number
+  @column({ columnName: 'visitors_7d' })
+  declare visitors7D: number
 }
 
 export class ProductTagLinkSchema extends BaseModel {
@@ -3464,6 +3520,100 @@ export class QueueScheduleSchema extends BaseModel {
   declare timezone: string
   @column()
   declare toDate: bigint | number | null
+}
+
+export class RecDailySchema extends BaseModel {
+  static $columns = ['adds', 'clicks', 'day', 'impressions', 'ordersAssisted', 'ordersDirect', 'revenueAssisted', 'revenueDirect', 'source', 'tenantId', 'variant', 'viewable', 'widget'] as const
+  $columns = RecDailySchema.$columns
+  @column()
+  declare adds: number
+  @column()
+  declare clicks: number
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare impressions: number
+  @column()
+  declare ordersAssisted: number
+  @column()
+  declare ordersDirect: number
+  @column()
+  declare revenueAssisted: bigint | number
+  @column()
+  declare revenueDirect: bigint | number
+  @column()
+  declare source: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare variant: number
+  @column()
+  declare viewable: number
+  @column()
+  declare widget: number
+}
+
+export class RecEventSchema extends BaseModel {
+  static $columns = ['anchorId', 'customerId', 'flagged', 'id', 'kind', 'occurredAt', 'position', 'productId', 'propensity', 'requestId', 'sessionId', 'source', 'tenantId', 'variant', 'widget'] as const
+  $columns = RecEventSchema.$columns
+  @column()
+  declare anchorId: bigint | number | null
+  @column()
+  declare customerId: bigint | number | null
+  @column()
+  declare flagged: boolean
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: number
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare position: number | null
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare propensity: number | null
+  @column()
+  declare requestId: string | null
+  @column()
+  declare sessionId: bigint | number | null
+  @column()
+  declare source: number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare variant: number
+  @column()
+  declare widget: number
+}
+
+export class RecRolloutSchema extends BaseModel {
+  static $columns = ['key', 'percent', 'updatedAt'] as const
+  $columns = RecRolloutSchema.$columns
+  @column({ isPrimary: true })
+  declare key: string
+  @column()
+  declare percent: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class RecShopStateSchema extends BaseModel {
+  static $columns = ['counts', 'inputsHash', 'lastRunAt', 'rankedBy', 'tenantId', 'tier'] as const
+  $columns = RecShopStateSchema.$columns
+  @column()
+  declare counts: any
+  @column()
+  declare inputsHash: Buffer | null
+  @column.dateTime()
+  declare lastRunAt: DateTime | null
+  @column()
+  declare rankedBy: string
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare tier: number
 }
 
 export class RecentlyViewedProductSchema extends BaseModel {

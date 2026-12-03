@@ -24,3 +24,10 @@ properties:
     language: { type: string, maxLength: 35, description: "`Accept-Language` (only the primary subtag is kept)." }
     order_key: { type: string, pattern: "^[A-Za-z0-9]{8,64}$", description: The success page's order key. }
     user_agent: { type: string, maxLength: 1024 }
+    product_id:
+        type: integer
+        minimum: 1
+        description: >
+            The product a product page shows (the page already knows it). Checked against the shop at
+            ingest; when absent, a `/product/<slug or id>` path is resolved before its digits are
+            collapsed. Stored on the pageview for recommendations (shop-level aggregates only).

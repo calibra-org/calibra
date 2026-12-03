@@ -335,6 +335,8 @@ loses every order since that backup.
 `backup/backup.sh` (host cron, nightly) writes `BACKUP_DIR/daily/<stamp>/`:
 
 - `db.dump`: `pg_dump --format=custom --compress=6` of the whole database, checked with `pg_restore --list`.
+  The rows of derived recommendation tables (`backup/derived_tables.sh`: `product_stats`,
+  `rec_shop_state`) are left out; they are rebuilt from source data after a restore.
 - `storage.tar.gz`: the `api_storage` volume (uploads, imports, exports), checked with `tar -t`.
 - `SHA256SUMS`.
 - Optional encryption: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
@@ -362,13 +364,16 @@ backup/restore.sh --from /var/backups/raayti/daily/<stamp> --db raayti_drill --v
 docker compose exec postgres dropdb -U raayti raayti_drill
 
 # Disaster recovery on the same or a new server (after bootstrap steps 1–2 so the roles exist)
-docker compose stop api worker scheduler platform admin web
+docker compose stop api worker recs-worker scheduler platform admin web
 BACKUP_AGE_IDENTITY=/root/raayti-backup.agekey \
   backup/restore.sh --from <dir> --db raayti --replace --storage
 ./deploy.sh <sha>
+# Rebuild the derived recommendation tables (best-seller ranks, shop tiers). Until it runs, the
+# "best selling" sort falls back to review count, then id, so listings never break.
+docker compose exec recs-worker node ace recs:run
 ```
 
-`--verify-against` compares exact row counts of every table and fails on any difference.
+`--verify-against` compares exact row counts of every table (except the derived ones above) and fails on any difference.
 On 2026-11-29 the round trip was tested against a seeded database: 120 tables, 33,721 rows, parity
 OK, both plain and age-encrypted, plus the storage archive.
 

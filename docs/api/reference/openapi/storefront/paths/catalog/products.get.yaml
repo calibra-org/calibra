@@ -98,7 +98,7 @@ parameters:
           - `featured` — featured first, then most recent
           - `price_asc`, `price_desc`
           - `newest`, `oldest`
-          - `popularity` — by review count
+          - `popularity` — best selling: the nightly rank by units sold per distinct buyer from real orders, or by engagement while sales are thin (`meta.ranked_by` says which)
           - `discount` — biggest discount (deal or sale) first
           - `deal` — the shop's drag-and-drop deal order (products without a live deal last)
           - `deal_ending` — the live deal ending soonest first
@@ -120,6 +120,6 @@ responses:
                             items:
                                 $ref: "../../components/schemas/Product.yaml"
                         meta:
-                            $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+                            $ref: "../../components/schemas/ProductListMeta.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"
