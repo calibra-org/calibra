@@ -6564,7 +6564,30 @@
                 "custom": "بازهٔ دلخواه"
             }
         },
-        "stockAsOfNow": "وضعیت همین حالای موجودی؛ بازهٔ تاریخی ندارد"
+        "stockAsOfNow": "وضعیت همین حالای موجودی؛ بازهٔ تاریخی ندارد",
+        "stockGrid": {
+            "empty": {
+                "title": "کالایی برای نمایش نیست",
+                "description": "وقتی محصولی با موجودی ثبت شود، اینجا دیده می‌شود."
+            },
+            "filtered": {
+                "title": "کالایی با این فیلتر پیدا نشد",
+                "description": "فیلتر یا جست‌وجو را تغییر دهید."
+            },
+            "clearFilters": "پاک کردن فیلترها",
+            "error": "بارگذاری موجودی ناموفق بود.",
+            "retry": "تلاش دوباره",
+            "pagination": {
+                "rowsPerPage": "تعداد در هر صفحه",
+                "showing": "نمایش {from}–{to} از {total}",
+                "selectedOf": "{selected} از {total} انتخاب شده",
+                "first": "ابتدا",
+                "previous": "قبلی",
+                "next": "بعدی",
+                "last": "آخر",
+                "pageOf": "صفحه {page} از {lastPage}"
+            }
+        }
     },
     "PanelKit": {
         "close": "بستن",

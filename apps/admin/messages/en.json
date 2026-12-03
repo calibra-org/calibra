@@ -6564,7 +6564,30 @@
                 "custom": "Custom range"
             }
         },
-        "stockAsOfNow": "Current stock levels; not tied to a date range"
+        "stockAsOfNow": "Current stock levels; not tied to a date range",
+        "stockGrid": {
+            "empty": {
+                "title": "No items to show",
+                "description": "Products with stock will appear here."
+            },
+            "filtered": {
+                "title": "No items match this filter",
+                "description": "Change the filter or the search."
+            },
+            "clearFilters": "Clear filters",
+            "error": "Couldn't load stock.",
+            "retry": "Try again",
+            "pagination": {
+                "rowsPerPage": "Rows per page",
+                "showing": "Showing {from}–{to} of {total}",
+                "selectedOf": "{selected} of {total} selected",
+                "first": "First",
+                "previous": "Previous",
+                "next": "Next",
+                "last": "Last",
+                "pageOf": "Page {page} of {lastPage}"
+            }
+        }
     },
     "PanelKit": {
         "close": "Close",
