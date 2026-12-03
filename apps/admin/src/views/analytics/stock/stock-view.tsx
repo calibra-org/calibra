@@ -9,9 +9,9 @@ import type { StatusTone } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
 import { DataGridCellCount, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
-import { Input } from "#/components/ui/input";
+import { SearchField } from "#/components/ui/search-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { Download, Search } from "#/icons";
+import { Download } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
 
@@ -148,21 +148,14 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
                                 </SegmentedControlItem>
                             ))}
                         </SegmentedControl>
-                        <div className="relative w-60 max-w-full">
-                            <Search
-                                className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                            <Input
-                                value={q}
-                                onChange={(e) => {
-                                    setQ(e.target.value);
-                                    setPage(1);
-                                }}
-                                placeholder={t("searchProducts")}
-                                className="h-7 ps-8"
-                            />
-                        </div>
+                        <SearchField
+                            value={q}
+                            onValueChange={(next) => {
+                                setQ(next);
+                                setPage(1);
+                            }}
+                            placeholder={t("searchProducts")}
+                        />
                         <Button
                             type="button"
                             variant="outline"

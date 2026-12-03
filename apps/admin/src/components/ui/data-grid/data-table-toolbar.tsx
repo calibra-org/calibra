@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { DateFilterChip, type DateFilterValue } from "#/components/ui/date-picker";
-import { Input } from "#/components/ui/input";
-import { RefreshCw, Search, X } from "#/icons";
+import { SearchField } from "#/components/ui/search-field";
+import { RefreshCw, X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
@@ -82,34 +82,15 @@ export function DataTableToolbar({
     searchDebounceMs = 250,
     filterPanel,
 }: DataTableToolbarProps) {
-    const [localQ, setLocalQ] = useState(q);
-
-    useEffect(() => {
-        setLocalQ(q);
-    }, [q]);
-
-    useEffect(() => {
-        if (localQ === q) return;
-        const timer = window.setTimeout(() => onQChange(localQ), searchDebounceMs);
-        return () => window.clearTimeout(timer);
-    }, [localQ, q, onQChange, searchDebounceMs]);
-
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 basis-full sm:max-w-60 sm:basis-60">
-                <Search
-                    className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    type="search"
-                    value={localQ}
-                    onChange={(event) => setLocalQ(event.target.value)}
-                    placeholder={searchPlaceholder}
-                    className="h-7 ps-8"
-                    aria-label={searchPlaceholder}
-                />
-            </div>
+            <SearchField
+                value={q}
+                onValueChange={onQChange}
+                placeholder={searchPlaceholder}
+                debounceMs={searchDebounceMs}
+                className="flex-1 basis-full sm:max-w-80 sm:flex-none sm:basis-72"
+            />
 
             {filterPanel !== undefined ? (
                 <DataTableFilterPanel

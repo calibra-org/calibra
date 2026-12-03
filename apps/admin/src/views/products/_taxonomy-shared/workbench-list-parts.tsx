@@ -8,8 +8,8 @@ import { CountTabs } from "#/components/CountTabs";
 import { EmptyState, type EmptyIllustrationName } from "#/components/empty-state";
 import { IconButton } from "#/components/ui/button";
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
-import { Input } from "#/components/ui/input";
-import { Pencil, Search, Trash2, X } from "#/icons";
+import { SearchField } from "#/components/ui/search-field";
+import { Pencil, Trash2 } from "#/icons";
 import { cn } from "#/lib/utils";
 
 /**
@@ -104,34 +104,16 @@ interface WorkbenchSearchFieldProps {
     clearLabel: string;
 }
 
-/** A 28px search input with a leading glyph and a ghost clear button. */
+/** The workbench's search: the shared `SearchField`, filtering on every keystroke (the list is local). */
 export function WorkbenchSearchField({ search, onSearchChange, placeholder, clearLabel }: WorkbenchSearchFieldProps) {
     return (
-        <div className="relative w-full sm:w-60">
-            <Search
-                className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-            />
-            <Input
-                value={search}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder={placeholder}
-                aria-label={placeholder}
-                className="h-7 ps-8 pe-8"
-            />
-            {search.length > 0 && (
-                <IconButton
-                    type="button"
-                    size="xs"
-                    tooltip={false}
-                    aria-label={clearLabel}
-                    onClick={() => onSearchChange("")}
-                    className="absolute end-0.5 top-1/2 -translate-y-1/2"
-                >
-                    <X aria-hidden="true" />
-                </IconButton>
-            )}
-        </div>
+        <SearchField
+            value={search}
+            onValueChange={onSearchChange}
+            placeholder={placeholder}
+            clearLabel={clearLabel}
+            debounceMs={0}
+        />
     );
 }
 

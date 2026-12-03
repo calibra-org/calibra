@@ -21,7 +21,7 @@ import {
     DataGridCellStatus,
     DataGridCellText,
 } from "#/components/ui/data-grid/cells";
-import { Input } from "#/components/ui/input";
+import { SearchField } from "#/components/ui/search-field";
 import { formatPhone } from "#/lib/customer-display";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -60,16 +60,13 @@ export function ReturnsList() {
             />
             {/** The toolbar row under the tabs (spec §6.2): search at the inline start, one height. */}
             <div className="flex items-center gap-2">
-                <Input
-                    type="search"
+                <SearchField
                     value={q}
-                    onChange={(e) => {
-                        void setQ(e.target.value);
+                    onValueChange={(next) => {
+                        void setQ(next);
                         void setPage(1);
                     }}
                     placeholder={t("searchPlaceholder")}
-                    aria-label={t("searchPlaceholder")}
-                    className="h-7 w-full sm:w-60"
                 />
             </div>
             <DataTable<AdminReturnRequest>
