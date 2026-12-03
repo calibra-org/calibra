@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { sheetsHref } from "@raayti/shared/routes";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -11,8 +10,10 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Plus } from "#/icons";
 import { formatNumber } from "#/lib/format";
+import { useSheetNavigation } from "#/lib/sheets";
 import { cn } from "#/lib/utils";
 import { taxonomyDetailSheet } from "#/views/products/_taxonomy-shared/taxonomy-detail-sheet-definition";
+import type { TaxonomyTarget } from "#/views/products/_taxonomy-shared/taxonomy-entity";
 
 import { TaxonomyChip, type TaxonomyChipProps } from "./taxonomy-chip";
 import {
@@ -34,15 +35,10 @@ const COLLAPSE_AFTER = 12;
  * Only linked chips read the `?sheets=` stack, so a field inside a modal (linkToSheet off) needs no
  * URL state at all.
  */
-function SheetLinkedChip({ entity, ...props }: TaxonomyChipProps & { entity: string }) {
-    const sheet = taxonomyDetailSheet.useSheet();
-    return (
-        <TaxonomyChip
-            {...props}
-            href={sheetsHref([{ sheet: "taxonomy.detail", entity }])}
-            onOpen={() => sheet.openRoot(entity)}
-        />
-    );
+function SheetLinkedChip({ target, ...props }: TaxonomyChipProps & { target: TaxonomyTarget }) {
+    const open = taxonomyDetailSheet.useOpen();
+    const nav = useSheetNavigation();
+    return <TaxonomyChip {...props} href={nav.href(taxonomyDetailSheet.entry(target))} onOpen={() => open(target)} />;
 }
 
 /** «افزودن» for many, «انتخاب» for an empty single value, «تغییر» once it holds one. */
@@ -304,7 +300,7 @@ export function TaxonomyField(props: TaxonomyFieldProps) {
                         return sheetKind === undefined ? (
                             <TaxonomyChip key={String(termId)} {...chip} />
                         ) : (
-                            <SheetLinkedChip key={String(termId)} entity={`${sheetKind}:${String(termId)}`} {...chip} />
+                            <SheetLinkedChip key={String(termId)} target={{ kind: sheetKind, id: Number(termId) }} {...chip} />
                         );
                     })}
                     {collapsed ? (

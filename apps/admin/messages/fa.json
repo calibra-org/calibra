@@ -3285,7 +3285,8 @@
                 "editReply": "ویرایش پاسخ",
                 "sendReply": "ارسال پاسخ",
                 "hasReply": "فروشگاه پاسخ داده است",
-                "reply": "پاسخ"
+                "reply": "پاسخ",
+                "openProduct": "ویرایش سریع کالا"
             },
             "emptyQueue": {
                 "pending": {
@@ -7122,6 +7123,13 @@
                 "next_week": "یک هفته بعد",
                 "end_of_month": "پایان ماه"
             }
+        },
+        "sheets": {
+            "loading": "در حال بارگذاری…",
+            "back": "بازگشت به برگهٔ قبلی",
+            "close": "بستن",
+            "notFoundTitle": "پیدا نشد",
+            "notFoundBody": "این مورد وجود ندارد یا حذف شده است. ممکن است پیوند قدیمی باشد."
         }
     },
     "Command": {

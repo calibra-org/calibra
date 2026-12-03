@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
@@ -11,11 +11,13 @@ import { SheetClose, SheetTitle } from "#/components/ui/sheet";
 import { ChevronLeft, ChevronRight, ExternalLink, TriangleAlert, X } from "#/icons";
 import { formatDateTime, formatMoney, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useOrder } from "#/lib/queries/orders";
 import { routes } from "#/lib/routes";
-import { useOpenSheet, useSheetEntity, useSheetLayer, useSheetStack } from "#/lib/sheets";
+import { SheetBackButton, SheetNotFound, useIsTopSheet, useSheetScrollMemory } from "#/lib/sheets";
 import type { AdminOrder } from "#/lib/types";
 
+import { orderPreviewSheet } from "./order-preview-sheet-definition";
 import { useOrderPreviewRows } from "./preview-rows";
 import { PreviewBodySkeleton, PreviewFooter, PreviewSections, PreviewSkeleton } from "./preview/sections";
 
@@ -28,17 +30,15 @@ import { PreviewBodySkeleton, PreviewFooter, PreviewSections, PreviewSkeleton } 
  * Arrow buttons and ←/→ step through the list's neighbouring rows by swapping this layer's entity
  * with a history *replace*, so Back leaves the preview instead of replaying every row visited.
  */
-export function QuickPreviewDrawer() {
+export function QuickPreviewDrawer(): ReactNode {
     const t = useTranslations("Orders.list.preview");
     const locale = useLocale() as Locale;
-    const orderId = Number(useSheetEntity());
-    const validId = Number.isFinite(orderId) && orderId > 0 ? orderId : 0;
+    const validId = orderPreviewSheet.useParams()?.id ?? 0;
     const fullQuery = useOrder(validId);
     const rows = useOrderPreviewRows();
-    const openSheet = useOpenSheet();
-    const layer = useSheetLayer();
-    const [stack] = useSheetStack();
-    const isTopLayer = layer !== null && layer.depth >= 0 && layer.depth === stack.length - 1;
+    const openPreview = orderPreviewSheet.useOpen();
+    const isTopLayer = useIsTopSheet();
+    const scrollMemory = useSheetScrollMemory<HTMLDivElement>();
 
     const row = useMemo(() => rows.find((candidate) => candidate.id === validId) ?? null, [rows, validId]);
     const index = row === null ? -1 : rows.indexOf(row);
@@ -48,9 +48,9 @@ export function QuickPreviewDrawer() {
             if (index === -1) return;
             const target = rows[direction === "prev" ? index - 1 : index + 1];
             if (target === undefined) return;
-            openSheet("orders.preview", String(target.id), { replace: true });
+            openPreview({ id: target.id }, { mode: "replace" });
         },
-        [index, rows, openSheet],
+        [index, rows, openPreview],
     );
 
     useEffect(() => {
@@ -80,6 +80,7 @@ export function QuickPreviewDrawer() {
     const detail = fullQuery.data ?? null;
     const view = detail ?? row;
 
+    if (fullQuery.isError && proxyErrorStatus(fullQuery.error) === 404) return <SheetNotFound />;
     if (view === null) {
         if (fullQuery.isError) return <PreviewError onRetry={() => void fullQuery.refetch()} standalone />;
         return <PreviewSkeleton />;
@@ -94,7 +95,7 @@ export function QuickPreviewDrawer() {
                 onNavigate={onNavigate}
                 labels={{ previous: t("previous"), next: t("next"), close: t("close"), openFull: t("openFull") }}
             />
-            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+            <div ref={scrollMemory} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
                 {detail !== null ? (
                     <PreviewSections order={detail} locale={locale} />
                 ) : fullQuery.isError ? (
@@ -127,6 +128,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
         <header className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
             <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
+                    <SheetBackButton />
                     <SheetTitle render={<span />} className="font-semibold text-heading tabular-nums leading-none">
                         #{formatOrderNumber(order.orderNumber, locale)}
                     </SheetTitle>

@@ -322,12 +322,12 @@ export function OrdersList() {
      * instant placeholder and step to neighbouring rows.
      */
     usePublishOrderPreviewRows(data?.data ?? NO_ROWS);
-    const { openRoot: openPreviewRoot, prefetch: prefetchPreview } = orderPreviewSheet.useSheet();
+    const { open: openPreviewRoot, prefetch: prefetchPreview } = orderPreviewSheet.useSheet();
     /** Warm the preview chunk once rows are on screen, so the first open doesn't pay a lazy import
      *  plus its parse while the sheet animates in. */
     const hasRows = (data?.data.length ?? 0) > 0;
     useEffect(() => (hasRows ? scheduleIdle(prefetchPreview) : undefined), [hasRows, prefetchPreview]);
-    const openPreview = useCallback((order: AdminOrder) => openPreviewRoot(String(order.id)), [openPreviewRoot]);
+    const openPreview = useCallback((order: AdminOrder) => openPreviewRoot({ id: order.id }), [openPreviewRoot]);
 
     const onOpenDetail = useCallback(
         (order: AdminOrder) => router.push(routes.orders.detail.generate({ id: order.id }) as never),

@@ -2,7 +2,7 @@
 
 import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { type AdminProductDetailView, toAdminProductDetail } from "#/lib/adapters/product-detail";
@@ -138,6 +138,39 @@ export function useProductsList(
             const meta = payload.meta ?? { page: query.page, limit: query.limit, total: data.length, lastPage: 1 };
             return { data, meta, facets: payload.facets };
         },
+    });
+}
+
+/**
+ * One product as a list row (`AdminProduct`), for sheets that open from a row but must also work from
+ * a link: seeded from any cached products list that holds the row, else `GET products?ids=<id>`
+ * (trashed included). `null` when no such product exists. Quick edit invalidates it on save.
+ */
+export function useProductRow(id: number | null) {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useQuery<AdminProduct | null, Error>({
+        queryKey: ["admin", "products", "row", id, locale],
+        enabled: id !== null,
+        queryFn: async () => {
+            const query = tableViewQueryToSdkQuery({ page: 1, limit: 1, filter: [], filterOr: [], sort: [] }, {
+                ids: String(id),
+                with_trashed: true,
+            } satisfies ProductsListExtras);
+            const payload = await apiGet<ProductListEnvelope>("products", { locale, query });
+            const row = payload.data?.[0];
+            return row === undefined ? null : toAdminProduct(row);
+        },
+        initialData: () => {
+            for (const [, cached] of queryClient.getQueriesData<unknown>({ queryKey: ["admin", "products", "list"] })) {
+                const rows = (cached as Partial<ProductListEnvelope> | undefined)?.data;
+                if (!Array.isArray(rows)) continue;
+                const row = rows.find((candidate) => candidate.id === id);
+                if (row !== undefined) return toAdminProduct(row);
+            }
+            return undefined;
+        },
+        initialDataUpdatedAt: 0,
     });
 }
 

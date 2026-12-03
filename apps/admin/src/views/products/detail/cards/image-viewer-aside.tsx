@@ -17,6 +17,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
+import { mediaSheet } from "#/views/media/media-sheet-definition";
 
 import { type ImageIssue, imageIssues, LOW_RES_EDGE } from "./images-model";
 
@@ -113,7 +114,11 @@ export function ImageViewerAside({
                     </a>
                 </Button>
                 <Button variant="ghost" size="sm" className="justify-start" asChild>
-                    <Link href={routes.media.detail.generate({ id: mediaId }) as never} target="_blank" rel="noreferrer">
+                    <Link
+                        href={routes.media.library.generate(undefined, { sheets: [mediaSheet.entry({ id: mediaId })] }) as never}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
                         <ExternalLink aria-hidden="true" />
                         {t("aside.openInLibrary")}
                     </Link>

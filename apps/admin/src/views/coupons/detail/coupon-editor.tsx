@@ -4,7 +4,7 @@ import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { ProductPicker } from "#/components/business/product-picker";
@@ -55,9 +55,8 @@ import { routes } from "#/lib/routes";
 import { scopeFilter } from "#/lib/table-view";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
+import { couponExpirySheet, couponTestSheet } from "#/views/coupons/dialogs/coupon-sheets-definition";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
-import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
-import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
@@ -249,23 +248,29 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
 
     /** The list's row menu deep-links into these (`?quickTest=1`, `?duplicate=1`, `?extendExpiry=1`). */
     const [duplicateOpen, setDuplicateOpen] = useState(() => coupon !== null && searchParams.get("duplicate") === "1");
-    const [expiryOpen, setExpiryOpen] = useState(() => coupon !== null && searchParams.get("extendExpiry") === "1");
-    const [quickTestOpen, setQuickTestOpen] = useState(() => coupon !== null && searchParams.get("quickTest") === "1");
+    const openQuickTest = couponTestSheet.useOpen();
+    const openExpiry = couponExpirySheet.useOpen();
+    const sheetCouponId = coupon === null ? null : Number(coupon.id);
+    /** The old `?extendExpiry=1` / `?quickTest=1` deep links open the `?sheets=` layer once (replace, not push). */
+    const legacySheet = useRef(
+        sheetCouponId !== null && (searchParams.get("extendExpiry") === "1" || searchParams.get("quickTest") === "1"),
+    );
+    useEffect(() => {
+        if (!legacySheet.current || sheetCouponId === null) return;
+        legacySheet.current = false;
+        if (searchParams.get("extendExpiry") === "1") openExpiry({ id: sheetCouponId }, { replace: true });
+        else openQuickTest({ id: sheetCouponId }, { replace: true });
+    }, [sheetCouponId, searchParams, openExpiry, openQuickTest]);
+    /**
+     * The expiry sheet saves on its own; when the server's expiry moves, the form's baseline for that
+     * field follows (unless the operator is editing it), so the next save never writes the old date back.
+     */
+    useEffect(() => {
+        if (!form.getFieldState("expiresAt").isDirty) form.resetField("expiresAt", { defaultValue: saved.expiresAt });
+    }, [saved.expiresAt, form]);
     const [deleting, setDeleting] = useState<AdminCoupon | null>(null);
 
     const summaryFormat = useSummaryFormat(t, locale);
-
-    const onExtendExpiry = async (next: string | null) => {
-        if (coupon === null) return false;
-        const day = next === null ? "" : next.slice(0, 10);
-        await runWithToast(
-            () => updateMutation.mutateAsync({ expires_at: couponDateToIso(day, "end") }),
-            { success: tList("feedback.expiryUpdated"), error: tList("feedback.expiryFailed") },
-            { rethrow: true },
-        );
-        form.resetField("expiresAt", { defaultValue: day });
-        return true;
-    };
 
     const overflow: RecordMenuItem[] =
         coupon === null
@@ -281,9 +286,14 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                       id: "test",
                       label: t("actions.quickTest"),
                       icon: <FlaskConical aria-hidden="true" />,
-                      onSelect: () => setQuickTestOpen(true),
+                      onSelect: () => openQuickTest({ id: Number(coupon.id) }),
                   },
-                  { id: "expiry", label: t("actions.extendExpiry"), onSelect: () => setExpiryOpen(true), disabled: isTrashed },
+                  {
+                      id: "expiry",
+                      label: t("actions.extendExpiry"),
+                      onSelect: () => openExpiry({ id: Number(coupon.id) }),
+                      disabled: isTrashed,
+                  },
                   {
                       id: "copy",
                       label: t("actions.copyCode"),
@@ -367,15 +377,10 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                         sourceCoupon={coupon}
                         sourcePayload={couponCreatePayload(saved, editingLocale)}
                     />
-                    <ExpirySheet
-                        open={expiryOpen}
-                        onOpenChange={setExpiryOpen}
-                        currentExpiresAt={saved.expiresAt}
-                        onApply={onExtendExpiry}
-                    />
-                    <QuickTestSheet open={quickTestOpen} onOpenChange={setQuickTestOpen} couponId={Number(coupon.id)} />
                 </>
             )}
+            <couponTestSheet.Host />
+            <couponExpirySheet.Host />
             <OverlayTarget target={deleting} identity={(row) => row.id}>
                 {(row, { open }) => (
                     <ConfirmDialog

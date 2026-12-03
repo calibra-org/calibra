@@ -3,7 +3,7 @@
 import { FillPage, OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
@@ -37,8 +37,8 @@ import { useSettingsGroup, useUpdateSettingsGroup } from "#/lib/queries/settings
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 
-import { BulkDealSheet } from "./bulk-deal-sheet";
-import { DEAL_STATUS_TONE, DealSheet } from "./deal-sheet";
+import { bulkDealSheet, dealSheet } from "./deal-sheet-definition";
+import { DEAL_STATUS_TONE } from "./deal-status";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_DEALS: AdminDeal[] = [];
@@ -65,9 +65,14 @@ export function DealsView() {
         getId: (row: AdminDeal) => row.id,
         persist: reorderMutation.mutateAsync,
     });
-    const [editing, setEditing] = useState<AdminDeal | null>(null);
     const [deleting, setDeleting] = useState<AdminDeal | null>(null);
-    const [adding, setAdding] = useState(false);
+    /** The deal sheet and «افزودن» are `?sheets=` layers: Back closes them, and leaving and coming Back reopens them. */
+    const openDeal = dealSheet.useOpen();
+    const openBulk = bulkDealSheet.useOpen();
+    const setEditing = useCallback((row: AdminDeal) => openDeal({ id: row.id }), [openDeal]);
+    const setAdding = useCallback(() => openBulk({}), [openBulk]);
+    /** J / K inside the deal sheet walk the rows in the order on screen. */
+    dealSheet.usePublishSequence(useMemo(() => order.ordered.map((row) => ({ id: row.id })), [order.ordered]));
     const counts = deals.data?.meta.counts;
 
     const confirmDelete = () => {
@@ -86,7 +91,7 @@ export function DealsView() {
                 title={t("title")}
                 subtitle={t("subtitle")}
                 primaryAction={
-                    <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
+                    <Button variant="primary" size="sm" onClick={setAdding}>
                         <Plus aria-hidden="true" />
                         {t("add")}
                     </Button>
@@ -124,7 +129,7 @@ export function DealsView() {
                             illustration="coupons"
                             title={t("empty")}
                             description={t("emptyDescription")}
-                            action={{ label: t("add"), onClick: () => setAdding(true) }}
+                            action={{ label: t("add"), onClick: setAdding }}
                         />
                     ) : (
                         <EmptyState
@@ -232,19 +237,8 @@ export function DealsView() {
                 ]}
             />
 
-            <BulkDealSheet open={adding} onOpenChange={setAdding} />
-
-            <OverlayTarget target={editing} identity={(row) => row.id}>
-                {(row, { open }) => (
-                    <DealSheet
-                        open={open}
-                        deal={row}
-                        rows={order.ordered}
-                        onNavigate={setEditing}
-                        onClose={() => setEditing(null)}
-                    />
-                )}
-            </OverlayTarget>
+            <dealSheet.Host />
+            <bulkDealSheet.Host />
 
             <OverlayTarget target={deleting}>
                 {(row, { open }) => (

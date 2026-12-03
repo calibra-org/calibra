@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -182,13 +183,15 @@ async function renderPage() {
         root.render(
             <QueryClientProvider client={client}>
                 <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <ProductDetail
-                        product={product}
-                        variations={[variation(981, 25, 25000000), variation(982, 26, 26000000)]}
-                        inventory={inventory}
-                        taxClassOptions={[]}
-                        shippingClassOptions={[]}
-                    />
+                    <NuqsTestingAdapter hasMemory>
+                        <ProductDetail
+                            product={product}
+                            variations={[variation(981, 25, 25000000), variation(982, 26, 26000000)]}
+                            inventory={inventory}
+                            taxClassOptions={[]}
+                            shippingClassOptions={[]}
+                        />
+                    </NuqsTestingAdapter>
                 </NextIntlClientProvider>
             </QueryClientProvider>,
         );

@@ -42,6 +42,29 @@ export function useDeals(status: DealFilter) {
     });
 }
 
+/**
+ * One deal (`GET deals/:id`) for its detail sheet. Seeded from whichever cached deals list already
+ * holds the row, so a sheet opened from the list paints at once; a deep link fetches it.
+ */
+export function useDeal(id: number | null) {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    return useQuery({
+        queryKey: [...DEALS, "detail", id, { locale }],
+        queryFn: ({ signal }) => apiGet<{ data: AdminDeal }>(`deals/${id}`, { locale, signal }).then((res) => res.data),
+        enabled: id !== null,
+        initialData: () => {
+            for (const [, list] of qc.getQueriesData<AdminDealList>({ queryKey: [...DEALS, "list"] })) {
+                const row = list?.data.find((deal) => deal.id === id);
+                if (row !== undefined) return row;
+            }
+            return undefined;
+        },
+        initialDataUpdatedAt: () => qc.getQueryState([...DEALS, "list", "all", { locale }])?.dataUpdatedAt,
+        staleTime: 15 * 1000,
+    });
+}
+
 export function useCreateDeal() {
     const locale = useLocale();
     const qc = useQueryClient();

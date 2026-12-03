@@ -42,9 +42,8 @@ import {
 import { routes } from "#/lib/routes";
 import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminCoupon, CouponTabKey } from "#/lib/types";
+import { couponExpirySheet, couponTestSheet } from "#/views/coupons/dialogs/coupon-sheets-definition";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
-import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
-import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
 import { COUPON_STATUS_TONE, COUPON_TYPE_INDICATOR, couponRowAccents } from "#/views/coupons/shared/coupon-row";
 import { buildDuplicatePayload } from "#/views/coupons/shared/duplicate-payload";
 
@@ -225,9 +224,10 @@ export function CouponsListClient() {
     const { mutateAsync: bulkUpdateCoupons } = useBulkUpdateCoupons();
 
     /** Row-action panels are hosted at the list level so they open inline without navigating. */
-    const [quickTestRow, setQuickTestRow] = useState<AdminCoupon | null>(null);
     const [duplicateRow, setDuplicateRow] = useState<AdminCoupon | null>(null);
-    const [expiryRow, setExpiryRow] = useState<AdminCoupon | null>(null);
+    /** Quick test and expiry are `?sheets=` layers (linkable, and Back closes them). */
+    const openQuickTest = couponTestSheet.useOpen();
+    const openExpiry = couponExpirySheet.useOpen();
     const [trashRow, setTrashRow] = useState<AdminCoupon | null>(null);
 
     /**
@@ -265,7 +265,7 @@ export function CouponsListClient() {
                 t: (key, values) => t(key, values),
                 onCopyCode: copyCode,
                 onDuplicate: (row) => setDuplicateRow(row),
-                onQuickTest: (row) => setQuickTestRow(row),
+                onQuickTest: (row) => openQuickTest({ id: row.id }),
                 onToggleStatus: (row) => {
                     const next = row.status === "active" ? "disabled" : "active";
                     void runRowUpdate(
@@ -276,7 +276,7 @@ export function CouponsListClient() {
                             : { success: t("feedback.disabled"), error: t("feedback.disableFailed") },
                     );
                 },
-                onExtendExpiry: (row) => setExpiryRow(row),
+                onExtendExpiry: (row) => openExpiry({ id: row.id }),
                 onSoftDelete: (row) => setTrashRow(row),
                 onRestore: (row) => {
                     /** Restore = clear deleted_at via batch update endpoint, which is the cleanest path. */
@@ -287,7 +287,18 @@ export function CouponsListClient() {
                     );
                 },
             }),
-        [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, runRowUpdate],
+        [
+            locale,
+            t,
+            sort,
+            setSort,
+            ui.columnVisibility,
+            ui.setColumnVisibility,
+            copyCode,
+            runRowUpdate,
+            openExpiry,
+            openQuickTest,
+        ],
     );
 
     const filterPanelLabels = useFilterPanelLabels();
@@ -470,11 +481,8 @@ export function CouponsListClient() {
                 formatNumber={(value: number) => formatNumber(value, locale)}
             />
 
-            <OverlayTarget target={quickTestRow}>
-                {(row, { open }) => (
-                    <QuickTestSheet open={open} onOpenChange={(next) => !next && setQuickTestRow(null)} couponId={row.id} />
-                )}
-            </OverlayTarget>
+            <couponTestSheet.Host />
+            <couponExpirySheet.Host />
             <OverlayTarget target={duplicateRow}>
                 {(row, { open }) => (
                     <DuplicateCouponDialog
@@ -482,25 +490,6 @@ export function CouponsListClient() {
                         onOpenChange={(next) => !next && setDuplicateRow(null)}
                         sourceCoupon={row}
                         sourcePayload={buildDuplicatePayload(row)}
-                    />
-                )}
-            </OverlayTarget>
-            <OverlayTarget target={expiryRow}>
-                {(row, { open }) => (
-                    <ExpirySheet
-                        open={open}
-                        onOpenChange={(next) => !next && setExpiryRow(null)}
-                        currentExpiresAt={row.expiresAt ? row.expiresAt.slice(0, 10) : ""}
-                        onApply={async (nextDate) => {
-                            const applied = await runRowUpdate(
-                                row,
-                                { id: row.id, expires_at: nextDate },
-                                { success: t("feedback.expiryUpdated"), error: t("feedback.expiryFailed") },
-                            );
-                            /** Throwing keeps the sheet open (it swallows the rejection) after the error toast. */
-                            if (!applied) throw new Error("expiry update failed");
-                            setExpiryRow(null);
-                        }}
                     />
                 )}
             </OverlayTarget>

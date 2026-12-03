@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -18,6 +18,7 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateCustomer } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
 import { useCloseSheet } from "#/lib/sheets";
+import { SheetGuard } from "#/lib/sheets/guard";
 
 const passwordRule = /^(?=.*[A-Za-z])(?=.*\d).{8,128}$/;
 
@@ -49,7 +50,7 @@ type FormValues = z.infer<typeof formSchema>;
  * lives in this component, so closing the sheet (which unmounts it after the exit animation) resets
  * it for free; Cancel closes the layer through {@link useCloseSheet}.
  */
-export function NewCustomerSheet() {
+export function NewCustomerSheet(): ReactNode {
     const t = useTranslations("Customers");
     const locale = useLocale() as Locale;
     const closeSheet = useCloseSheet();
@@ -63,7 +64,7 @@ export function NewCustomerSheet() {
         reset,
         setValue,
         watch,
-        formState: { errors, isSubmitting },
+        formState: { errors, isSubmitting, isDirty },
     } = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: { kind: "guest", country_default: "IR", first_name: "", last_name: "", phone: "" },
@@ -85,10 +86,10 @@ export function NewCustomerSheet() {
         reset({ kind: "guest", country_default: "IR", first_name: "", last_name: "", phone: "" });
     });
 
-    const close = () => closeSheet();
+    const close = () => closeSheet({ discard: true });
 
     return (
-        <>
+        <SheetGuard when={isDirty && successId === null && !isSubmitting}>
             <SheetHeader>
                 <SheetTitle>{t("new.title")}</SheetTitle>
                 <SheetDescription>{t("new.subtitle")}</SheetDescription>
@@ -193,6 +194,6 @@ export function NewCustomerSheet() {
                     </SheetFooter>
                 </form>
             )}
-        </>
+        </SheetGuard>
     );
 }

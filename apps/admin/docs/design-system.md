@@ -688,6 +688,7 @@ One component, `EmptyState`, for every empty surface in the admin: lists, cards,
   - Body `p-4`.
   - Footer `border-t px-4 py-3`, sticky.
 - **Media detail.** This is a sheet with the preview at most 360px tall. There is no dead space under the image.
+- **Sheets are URL sheets and they stack.** A record or sub-task sheet lives in `?sheets=` (Back closes it, a reload restores it; see `apps/admin/AGENTS.md` → Sheets). A buried layer sits one 1.5rem step out from the layer above it, under that layer's scrim; the top layer's header starts with a ghost Back arrow (`icon-sm`) to the layer below; Esc closes only the top. A missing record says so inside the sheet (`SheetNotFound`), never an empty panel.
 - **Scrim:** the `--overlay` token. Focus moves into the first field with the §2.5 input focus (no 3px glow).
 
 ### 6.10 Menus and the command palette

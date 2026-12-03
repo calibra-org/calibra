@@ -1,6 +1,5 @@
 "use client";
 
-import { OverlayTarget } from "@raayti/panel-kit/motion";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useFormState, useWatch } from "react-hook-form";
@@ -28,9 +27,8 @@ import type { VersionDraft } from "../schema";
 import { useMediaUrlMap } from "../sections/media-url-map";
 import { type TermInfo, useTermIndex } from "../use-term-index";
 
-import { ChoicesSheet } from "./choices-sheet";
 import { useErrorText, useProductForm } from "./shared";
-import { VersionSheet } from "./version-sheet";
+import { choicesSheet, versionSheet } from "./version-sheets-definition";
 
 const STATUS_TONE: Record<VersionDraft["status"], StatusTone> = {
     active: "success",
@@ -94,14 +92,14 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
     const locale = useLocale();
     /** The row inputs carry no currency chip (it would eat a third of a cell), so the column heads name it. */
     const currencySymbol = localizeMoneyConfig(moneyConfig, locale).symbol;
-    const tChoices = useTranslations("Products.record.choices");
     const { control, setValue } = useProductForm();
     const versions = useWatch({ control, name: "versions" });
     const links = useWatch({ control, name: "attributeLinks" });
     const names = useVersionNames(versions);
-    const [choicesFor, setChoicesFor] = useState<{ opened: number } | null>(null);
-    const openChoices = () => setChoicesFor({ opened: Date.now() });
-    const [editing, setEditing] = useState<{ key: string } | null>(null);
+    /** Both sheets are `?sheets=` layers over the product page (Back closes them, a link reopens them). */
+    const openChoicesSheet = choicesSheet.useOpen();
+    const openChoices = () => openChoicesSheet({});
+    const openVersion = versionSheet.useOpen();
     const [filter, setFilter] = useState<VersionFilter>("all");
     const tShared = useTranslations("EmptyState");
     const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
@@ -283,7 +281,7 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
                                         currencySymbol={currencySymbol}
                                         selected={selected.has(version.key)}
                                         onSelect={(on) => toggle(version.key, on)}
-                                        onOpen={() => setEditing({ key: version.key })}
+                                        onOpen={() => openVersion({ key: version.key })}
                                     />
                                 ))}
                             </ul>
@@ -294,26 +292,8 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
             )}
             {choiceLinks.length > 0 && versions.length === 0 && <p className="text-muted-foreground text-ui">{t("empty")}</p>}
 
-            <OverlayTarget target={choicesFor} identity={(row) => row.opened}>
-                {(_row, { open }) => (
-                    <ChoicesSheet
-                        open={open}
-                        onOpenChange={(next) => (next ? undefined : setChoicesFor(null))}
-                        title={tChoices("sheetTitle")}
-                    />
-                )}
-            </OverlayTarget>
-            <OverlayTarget target={editing} identity={(row) => row.key}>
-                {(row, { open }) => (
-                    <VersionSheet
-                        open={open}
-                        versionKey={row.key}
-                        defaultThreshold={defaultThreshold}
-                        nameOf={names.nameOf}
-                        onClose={() => setEditing(null)}
-                    />
-                )}
-            </OverlayTarget>
+            <choicesSheet.Host />
+            <versionSheet.Host defaultThreshold={defaultThreshold} nameOf={names.nameOf} />
             <BulkPriceDialog
                 open={priceOpen}
                 count={selectedRows.length}

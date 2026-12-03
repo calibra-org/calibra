@@ -2,37 +2,33 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { MoneyInput } from "#/components/business/money-input";
 import { Field, FieldGrid } from "#/components/record/field";
 import { NextStepCallout } from "#/components/record/next-step";
-import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { SheetClose, SheetContent, SheetFooter, SheetRoot, SheetTitle } from "#/components/ui/sheet";
+import { SheetFooter, SheetTitle } from "#/components/ui/sheet";
 import { toast } from "#/components/ui/toast";
 import { ChevronDown, ChevronUp, ExternalLink, Package, X } from "#/icons";
 import { useMoney } from "#/lib/currency/provider";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { proxyErrorMessage } from "#/lib/queries/api-client";
-import { type AdminDeal, type AdminDealStatus, useUpdateDeal } from "#/lib/queries/marketing";
+import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
+import { type AdminDeal, useDeal, useUpdateDeal } from "#/lib/queries/marketing";
 import { routes } from "#/lib/routes";
+import { SheetBackButton, SheetLoading, SheetNotFound, useCloseSheet, useIsTopSheet, useSheetScrollMemory } from "#/lib/sheets";
+import { SheetGuard } from "#/lib/sheets/guard";
 
 import { isInvertedWindow, isoToSchedule, previewDiscount, scheduleToIso } from "../shared/schedule";
 import { ScheduleField } from "../shared/schedule-field";
 
 import { capProgress, type DealDiscountMode, daysSinceEnd, priceFromPercent } from "./deal-form";
-
-export const DEAL_STATUS_TONE: Record<AdminDealStatus, StatusTone> = {
-    live: "success",
-    scheduled: "info",
-    sold_out: "warning",
-    ended: "neutral",
-    inactive: "neutral",
-};
+import { dealSheet } from "./deal-sheet-definition";
+import { DEAL_STATUS_TONE } from "./deal-status";
 
 /** Keys that never step deals: typing, and composite widgets that own the arrows. */
 const KEY_IGNORE =
@@ -41,142 +37,124 @@ const KEY_IGNORE =
 const END_DATE_ID = "deal-end-date";
 
 /**
- * One deal as a record sheet (560, `docs/detail-pages.md` §4.A «Deal»), opened by clicking its row.
- * The header names the product (with its thumbnail and a link to it) and the deal's status; an
- * ended deal leads with «این پیشنهاد … تمام شده» and «تمدید», which focuses the end date. The body
- * is the discount (the deal price, or a percent off the regular price), the window, and the stock
- * cap with its sold bar. J / K (or ↑ / ↓) step through the list's rows. The footer is a ghost
- * «انصراف» and the one primary «ذخیره». A save that repeats the stored values is a server no-op.
+ * One deal as a record sheet (560, `docs/detail-pages.md` §4.A «Deal»): the content of the
+ * `?sheets=deals.detail~<id>` layer, opened by clicking its row (or any link to it). The header names
+ * the product (with its thumbnail and a link to it) and the deal's status; an ended deal leads with
+ * «این پیشنهاد … تمام شده» and «تمدید», which focuses the end date. The body is the discount (the
+ * deal price, or a percent off the regular price), the window, and the stock cap with its sold bar.
+ * J / K (or ↑ / ↓) step through the list's rows with a history *replace*. The footer is a ghost
+ * «انصراف» and the one primary «ذخیره». A save that repeats the stored values is a server no-op, and
+ * closing with unsaved changes asks first.
  */
-export function DealSheet({
-    open,
-    deal: target,
-    rows = [],
-    onNavigate,
-    onClose,
-}: {
-    open: boolean;
-    deal: AdminDeal;
-    /** The list's rows, for J / K. */
-    rows?: readonly AdminDeal[];
-    onNavigate?: (deal: AdminDeal) => void;
-    onClose: () => void;
-}) {
+export function DealSheet(): ReactNode {
+    const params = dealSheet.useParams();
+    const query = useDeal(params?.id ?? null);
+    const deal = query.data;
+    if (query.isError && proxyErrorStatus(query.error) === 404) return <SheetNotFound />;
+    if (deal === undefined) return <SheetLoading />;
+    return <DealSheetBody deal={deal} />;
+}
+
+function DealSheetBody({ deal }: { deal: AdminDeal }) {
     const t = useTranslations("Marketing.deals.sheet");
     const tStatus = useTranslations("Marketing.deals.status");
     const locale = useLocale() as Locale;
-    /** Prefer the live row (a save refetches the list) over the frozen snapshot. */
-    const deal = rows.find((row) => row.id === target.id) ?? target;
-    const index = rows.findIndex((row) => row.id === deal.id);
-    const prev = index > 0 ? rows[index - 1] : undefined;
-    const next = index !== -1 && index < rows.length - 1 ? rows[index + 1] : undefined;
+    const { prev, next } = dealSheet.useNeighbours();
+    const step = dealSheet.useOpen();
+    const isTop = useIsTopSheet();
+    const close = useCloseSheet();
+    const onNavigate = useCallback((target: { id: number }) => step(target, { mode: "replace" }), [step]);
 
     useEffect(() => {
-        if (!open || onNavigate === undefined) return;
+        /** Only the top layer listens: a sheet stacked above this one owns the keys. */
+        if (!isTop) return;
         const handler = (event: KeyboardEvent) => {
             if (event.metaKey || event.ctrlKey || event.altKey) return;
             if (event.target instanceof HTMLElement && event.target.closest(KEY_IGNORE) !== null) return;
-            const step =
-                event.key === "ArrowUp" || event.key === "k"
-                    ? prev
-                    : event.key === "ArrowDown" || event.key === "j"
-                      ? next
-                      : null;
-            if (step === null) return;
+            const up = event.key === "ArrowUp" || event.key === "k";
+            const down = event.key === "ArrowDown" || event.key === "j";
+            if (!up && !down) return;
             event.preventDefault();
-            if (step !== undefined) onNavigate(step);
+            const target = up ? prev : next;
+            if (target !== null) onNavigate(target);
         };
         /** Capture phase: the dialog popup stops keydown propagation before it reaches `window`. */
         window.addEventListener("keydown", handler, true);
         return () => window.removeEventListener("keydown", handler, true);
-    }, [open, prev, next, onNavigate]);
+    }, [isTop, prev, next, onNavigate]);
 
     const name = deal.product.name ?? `#${deal.product.id}`;
 
     return (
-        <SheetRoot
-            open={open}
-            onOpenChange={(nextOpen) => {
-                if (!nextOpen) onClose();
-            }}
-        >
-            <SheetContent side="end" width="35rem" withCloseButton={false} className="overflow-hidden p-0">
-                <header className="flex shrink-0 items-center gap-3 border-border border-b px-4 py-3">
-                    <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-inset">
-                        {deal.product.image_url ? (
-                            // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
-                            <img src={deal.product.image_url} alt="" className="size-full object-contain" />
-                        ) : (
-                            <Package className="size-4 text-muted-foreground" aria-hidden="true" />
-                        )}
+        <>
+            <header className="flex shrink-0 items-center gap-3 border-border border-b px-4 py-3">
+                <SheetBackButton />
+                <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-inset">
+                    {deal.product.image_url ? (
+                        // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
+                        <img src={deal.product.image_url} alt="" className="size-full object-contain" />
+                    ) : (
+                        <Package className="size-4 text-muted-foreground" aria-hidden="true" />
+                    )}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <SheetTitle render={<span />} className="truncate font-semibold text-body" title={name}>
+                            {name}
+                        </SheetTitle>
+                        <StatusBadge tone={DEAL_STATUS_TONE[deal.status]}>{tStatus(deal.status)}</StatusBadge>
                     </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <SheetTitle render={<span />} className="truncate font-semibold text-body" title={name}>
-                                {name}
-                            </SheetTitle>
-                            <StatusBadge tone={DEAL_STATUS_TONE[deal.status]}>{tStatus(deal.status)}</StatusBadge>
-                        </div>
-                        <div className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground">
-                            {deal.variation?.label ? <span className="truncate">{deal.variation.label}</span> : null}
-                            {deal.variation?.sku || deal.product.sku ? (
-                                <bdi dir="ltr" className="truncate">
-                                    {deal.variation?.sku ?? deal.product.sku}
-                                </bdi>
-                            ) : null}
-                            <Link
-                                prefetch={false}
-                                href={routes.products.detail.generate({ id: deal.product.id }) as never}
-                                className="inline-flex shrink-0 items-center gap-1 text-link hover:underline"
-                            >
-                                {t("openProduct")}
-                                <ExternalLink className="size-3" aria-hidden="true" />
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="-me-1.5 flex shrink-0 items-center">
-                        {onNavigate !== undefined ? (
-                            <>
-                                <IconButton
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={prev === undefined}
-                                    onClick={() => prev !== undefined && onNavigate(prev)}
-                                    aria-label={t("previous")}
-                                    title={t("previousHint")}
-                                >
-                                    <ChevronUp className="size-4" aria-hidden="true" />
-                                </IconButton>
-                                <IconButton
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={next === undefined}
-                                    onClick={() => next !== undefined && onNavigate(next)}
-                                    aria-label={t("next")}
-                                    title={t("nextHint")}
-                                >
-                                    <ChevronDown className="size-4" aria-hidden="true" />
-                                </IconButton>
-                                <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-                            </>
+                    <div className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground">
+                        {deal.variation?.label ? <span className="truncate">{deal.variation.label}</span> : null}
+                        {deal.variation?.sku || deal.product.sku ? (
+                            <bdi dir="ltr" className="truncate">
+                                {deal.variation?.sku ?? deal.product.sku}
+                            </bdi>
                         ) : null}
-                        <SheetClose
-                            render={(props) => (
-                                <IconButton {...props} variant="ghost" size="sm" aria-label={t("close")}>
-                                    <X className="size-4" aria-hidden="true" />
-                                </IconButton>
-                            )}
-                        />
+                        <Link
+                            prefetch={false}
+                            href={routes.products.detail.generate({ id: deal.product.id }) as never}
+                            className="inline-flex shrink-0 items-center gap-1 text-link hover:underline"
+                        >
+                            {t("openProduct")}
+                            <ExternalLink className="size-3" aria-hidden="true" />
+                        </Link>
                     </div>
-                </header>
-                <DealForm key={deal.id} deal={deal} locale={locale} onClose={onClose} />
-            </SheetContent>
-        </SheetRoot>
+                </div>
+                <div className="-me-1.5 flex shrink-0 items-center">
+                    <IconButton
+                        variant="ghost"
+                        size="sm"
+                        disabled={prev === null}
+                        onClick={() => prev !== null && onNavigate(prev)}
+                        aria-label={t("previous")}
+                        title={t("previousHint")}
+                    >
+                        <ChevronUp className="size-4" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                        variant="ghost"
+                        size="sm"
+                        disabled={next === null}
+                        onClick={() => next !== null && onNavigate(next)}
+                        aria-label={t("next")}
+                        title={t("nextHint")}
+                    >
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                    </IconButton>
+                    <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+                    <IconButton variant="ghost" size="sm" aria-label={t("close")} onClick={() => close()}>
+                        <X className="size-4" aria-hidden="true" />
+                    </IconButton>
+                </div>
+            </header>
+            <DealForm key={deal.id} deal={deal} locale={locale} />
+        </>
     );
 }
 
 /** The sheet's body and footer for one deal; remounted per deal so J / K re-seed the fields. */
-function DealForm({ deal, locale, onClose }: { deal: AdminDeal; locale: Locale; onClose: () => void }) {
+function DealForm({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
     const t = useTranslations("Marketing.deals.sheet");
     const money = useMoney();
     const update = useUpdateDeal();
@@ -196,6 +174,14 @@ function DealForm({ deal, locale, onClose }: { deal: AdminDeal; locale: Locale; 
     const endedDays = deal.status === "ended" ? daysSinceEnd(deal.ends_at, now) : null;
     const progress = capProgress(deal.quantity_sold, cap);
     const invalid = effectivePrice === null || inverted || tooHigh;
+    const close = useCloseSheet();
+    const scrollMemory = useSheetScrollMemory<HTMLFormElement>();
+    const dirty =
+        effectivePrice !== deal.deal_price ||
+        scheduleToIso(start) !== scheduleToIso(isoToSchedule(deal.starts_at)) ||
+        scheduleToIso(end) !== scheduleToIso(isoToSchedule(deal.ends_at)) ||
+        cap !== deal.quantity_cap ||
+        limit !== deal.per_order_limit;
 
     const save = () => {
         const startsAt = scheduleToIso(start);
@@ -215,7 +201,7 @@ function DealForm({ deal, locale, onClose }: { deal: AdminDeal; locale: Locale; 
             {
                 onSuccess: () => {
                     toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
-                    onClose();
+                    close({ discard: true });
                 },
                 onError: (error) =>
                     toast.add({
@@ -229,8 +215,9 @@ function DealForm({ deal, locale, onClose }: { deal: AdminDeal; locale: Locale; 
     };
 
     return (
-        <>
+        <SheetGuard when={dirty && !update.isPending}>
             <form
+                ref={scrollMemory}
                 id="deal-sheet-form"
                 className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4"
                 onSubmit={(event) => {
@@ -361,14 +348,14 @@ function DealForm({ deal, locale, onClose }: { deal: AdminDeal; locale: Locale; 
                 </section>
             </form>
             <SheetFooter className="border-border border-t px-4 py-3">
-                <Button type="button" variant="ghost" onClick={onClose} disabled={update.isPending}>
+                <Button type="button" variant="ghost" onClick={() => close({ discard: true })} disabled={update.isPending}>
                     {t("cancel")}
                 </Button>
                 <Button variant="primary" type="submit" form="deal-sheet-form" isLoading={update.isPending} disabled={invalid}>
                     {t("save")}
                 </Button>
             </SheetFooter>
-        </>
+        </SheetGuard>
     );
 }
 

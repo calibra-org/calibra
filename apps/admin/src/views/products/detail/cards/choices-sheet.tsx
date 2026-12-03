@@ -18,18 +18,19 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { Sheet } from "#/components/ui/sheet";
 import { toast } from "#/components/ui/toast";
 import { GripVertical, Plus, Search, Trash2, X } from "#/icons";
 import { useCreateAttributeTerm } from "#/lib/products/mutations";
 import { useGlobalAttributes } from "#/lib/products/queries";
 import { cartesianPins } from "#/lib/products/variations-cartesian";
+import { SheetFrame, useCloseSheet } from "#/lib/sheets";
+import { SheetGuard } from "#/lib/sheets/guard";
 import { cn } from "#/lib/utils";
 
 import { missingVersions, outdatedVersions, variationAxes } from "../product-facts";
@@ -82,24 +83,20 @@ export function applyChoices(links: Links, choices: readonly ChoiceDraft[]): Lin
  * choices to the form, adds the missing combinations as «جدید» versions and archives the ones that
  * no longer match; all of it is saved by the header Save.
  */
-export function ChoicesSheet({
-    open,
-    onOpenChange,
-    title,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    title: string;
-}) {
+export function ChoicesSheet(): ReactNode {
     const t = useTranslations("Products.record.choices");
+    const closeSheet = useCloseSheet();
+    const onOpenChange = (_open: false) => closeSheet({ discard: true });
     const { getValues, setValue } = useProductForm();
     const attributes = useGlobalAttributes();
-    /** Seeded once per opening: the sheet mounts through `OverlayTarget`, which remounts it for each one. */
-    const [draft, setDraft] = useState<ChoiceDraft[]>(() =>
+    /** Seeded once per opening: the layer's content mounts afresh each time the sheet opens. */
+    const [initial] = useState<ChoiceDraft[]>(() =>
         getValues("attributeLinks")
             .filter((link) => link.usedForVariation)
             .map((link) => ({ attributeId: link.attributeId, termIds: [...link.termIds] })),
     );
+    const [draft, setDraft] = useState<ChoiceDraft[]>(initial);
+    const dirty = draft !== initial;
 
     const attributeIds = useMemo(() => draft.map((choice) => choice.attributeId), [draft]);
     const terms = useTermIndex(attributeIds);
@@ -122,78 +119,76 @@ export function ChoicesSheet({
     };
 
     return (
-        <Sheet
-            open={open}
-            onOpenChange={onOpenChange}
-            side="end"
-            size="lg"
-            title={title}
-            description={t("sheetDescription")}
-            footer={
-                <div className="flex w-full flex-col gap-2">
-                    <p className={cn("text-meta", tooMany ? "text-danger" : "text-muted-foreground")} aria-live="polite">
-                        {tooMany
-                            ? t("tooMany", { max: MAX_VERSIONS })
-                            : [
-                                  t("combinations", { count: combinations }),
-                                  t("willAdd", { count: adding.length }),
-                                  t("willArchive", { count: archiving.length }),
-                              ]
-                                  .filter((part) => part !== "")
-                                  .join(" · ")}
-                    </p>
-                    <div className="flex items-center justify-end gap-2">
-                        <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-                            {t("cancel")}
-                        </Button>
-                        <Button type="button" variant="primary" size="sm" disabled={tooMany} onClick={apply}>
-                            {t("apply")}
-                        </Button>
+        <SheetGuard when={dirty}>
+            <SheetFrame
+                title={t("sheetTitle")}
+                description={t("sheetDescription")}
+                footer={
+                    <div className="flex w-full flex-col gap-2">
+                        <p className={cn("text-meta", tooMany ? "text-danger" : "text-muted-foreground")} aria-live="polite">
+                            {tooMany
+                                ? t("tooMany", { max: MAX_VERSIONS })
+                                : [
+                                      t("combinations", { count: combinations }),
+                                      t("willAdd", { count: adding.length }),
+                                      t("willArchive", { count: archiving.length }),
+                                  ]
+                                      .filter((part) => part !== "")
+                                      .join(" · ")}
+                        </p>
+                        <div className="flex items-center justify-end gap-2">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+                                {t("cancel")}
+                            </Button>
+                            <Button type="button" variant="primary" size="sm" disabled={tooMany} onClick={apply}>
+                                {t("apply")}
+                            </Button>
+                        </div>
                     </div>
+                }
+            >
+                <div className="flex flex-col gap-5">
+                    {draft.map((choice, position) => (
+                        <ChoiceEditor
+                            key={choice.attributeId}
+                            name={attributes.data?.find((attribute) => attribute.id === choice.attributeId)?.name ?? "…"}
+                            choice={choice}
+                            terms={terms.byAttribute[choice.attributeId] ?? []}
+                            loading={terms.isLoading}
+                            onChange={(termIds) =>
+                                setDraft((current) => current.map((row, i) => (i === position ? { ...row, termIds } : row)))
+                            }
+                            onRemove={() => setDraft((current) => current.filter((_, i) => i !== position))}
+                        />
+                    ))}
+                    {unused.length > 0 && (
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="choices-add-attribute" className="font-medium text-foreground text-ui">
+                                {t("addAttribute")}
+                            </label>
+                            <Select
+                                value={null}
+                                onValueChange={(next) => {
+                                    if (next === null || next === undefined) return;
+                                    setDraft((current) => [...current, { attributeId: Number(next), termIds: [] }]);
+                                }}
+                            >
+                                <SelectTrigger id="choices-add-attribute" className="max-w-72">
+                                    <SelectValue>{() => t("addAttributePlaceholder")}</SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {unused.map((attribute) => (
+                                        <SelectItem key={attribute.id} value={String(attribute.id)}>
+                                            {attribute.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
-            }
-        >
-            <div className="flex flex-col gap-5">
-                {draft.map((choice, position) => (
-                    <ChoiceEditor
-                        key={choice.attributeId}
-                        name={attributes.data?.find((attribute) => attribute.id === choice.attributeId)?.name ?? "…"}
-                        choice={choice}
-                        terms={terms.byAttribute[choice.attributeId] ?? []}
-                        loading={terms.isLoading}
-                        onChange={(termIds) =>
-                            setDraft((current) => current.map((row, i) => (i === position ? { ...row, termIds } : row)))
-                        }
-                        onRemove={() => setDraft((current) => current.filter((_, i) => i !== position))}
-                    />
-                ))}
-                {unused.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                        <label htmlFor="choices-add-attribute" className="font-medium text-foreground text-ui">
-                            {t("addAttribute")}
-                        </label>
-                        <Select
-                            value={null}
-                            onValueChange={(next) => {
-                                if (next === null || next === undefined) return;
-                                setDraft((current) => [...current, { attributeId: Number(next), termIds: [] }]);
-                            }}
-                        >
-                            <SelectTrigger id="choices-add-attribute" className="max-w-72">
-                                <SelectValue>{() => t("addAttributePlaceholder")}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {unused.map((attribute) => (
-                                    <SelectItem key={attribute.id} value={String(attribute.id)}>
-                                        {attribute.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
-            </div>
-        </Sheet>
+            </SheetFrame>
+        </SheetGuard>
     );
 }
 

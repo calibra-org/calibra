@@ -43,7 +43,6 @@ import { useDuplicateProduct } from "#/lib/products/mutations";
 import { apiGet } from "#/lib/queries/api-client";
 import { useResendConfirmation } from "#/lib/queries/orders";
 import { routes } from "#/lib/routes";
-import { NEW_ENTITY } from "#/lib/sheets";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
@@ -64,8 +63,8 @@ export interface Tools {
     navigate: (href: string) => void;
     /** Full-navigation href of the current page in the other locale (for the language switch). */
     otherLocaleHref: () => string;
-    openOrderSheet: (entity: string) => void;
-    openCustomerCreateSheet: (entity: string) => void;
+    openOrderSheet: (id: number) => void;
+    openCustomerCreateSheet: () => void;
     resendConfirmation: (orderId: number) => Promise<unknown>;
     duplicateProduct: (productId: number) => Promise<number>;
     formatMoney: (minor: number) => string;
@@ -89,8 +88,8 @@ export function useMakeTools(): Tools {
         pathnameRef.current = pathname;
     });
     const money = useMoney();
-    const openOrderSheet = orderPreviewSheet.useSheet().openRoot;
-    const openCustomerCreateSheet = newCustomerSheet.useSheet().openRoot;
+    const openOrderSheet = orderPreviewSheet.useSheet().open;
+    const openCustomerCreateSheet = newCustomerSheet.useSheet().open;
     const resendAsync = useResendConfirmation().mutateAsync;
     const duplicateAsync = useDuplicateProduct().mutateAsync;
     return useMemo<Tools>(
@@ -99,8 +98,8 @@ export function useMakeTools(): Tools {
             locale,
             navigate: (href) => router.push(href as never),
             otherLocaleHref: () => getPathname({ href: pathnameRef.current, locale: locale === "fa" ? "en" : "fa" }),
-            openOrderSheet: (entity) => openOrderSheet(entity),
-            openCustomerCreateSheet: (entity) => openCustomerCreateSheet(entity),
+            openOrderSheet: (id) => openOrderSheet({ id }),
+            openCustomerCreateSheet: () => openCustomerCreateSheet({}),
             resendConfirmation: (id) => resendAsync({ id }),
             duplicateProduct: async (id) => (await duplicateAsync({ id })).data.id,
             formatMoney: (minor) => money.format(minor),
@@ -169,7 +168,7 @@ function actionCommands(tools: Tools): Command[] {
             group: "actions",
             icon: <UserPlus />,
             remember: { kind: "action", id: "action:new-customer", title: t("actions.newCustomer") },
-            perform: () => tools.openCustomerCreateSheet(NEW_ENTITY),
+            perform: () => tools.openCustomerCreateSheet(),
         },
         make("new-coupon", t("actions.newCoupon"), <BadgePercent />, routes.coupons.create.generate(), [
             "new coupon",
@@ -312,7 +311,7 @@ function orderPage(tools: Tools, id: number, title: string): CommandPage {
                     title: t("steps.previewOrder"),
                     group: "steps",
                     icon: <Eye />,
-                    perform: () => tools.openOrderSheet(String(id)),
+                    perform: () => tools.openOrderSheet(Number(id)),
                 },
                 {
                     id: `order:${id}:open`,

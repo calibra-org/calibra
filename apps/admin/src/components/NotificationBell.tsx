@@ -146,7 +146,7 @@ export function NotificationBell() {
         setOpen(false);
         if (item.entity_kind === "order" && item.entity_id !== null) {
             event.preventDefault();
-            orderSheet.openRoot(String(item.entity_id));
+            orderSheet.open({ id: Number(item.entity_id) });
         }
     };
 
