@@ -100,7 +100,9 @@ export function MultiCombobox({
         if (missing.length === 0) return;
         for (const sid of missing) attempted.current.add(sid);
         let cancelled = false;
+        let settled = false;
         onResolve(missing).then((opts) => {
+            settled = true;
             if (cancelled || opts.length === 0) return;
             setResolved((prev) => {
                 let next: Map<number | string, ComboboxOption> | null = null;
@@ -114,6 +116,8 @@ export function MultiCombobox({
         });
         return () => {
             cancelled = true;
+            /** A lookup cut short (the selection array was re-created, e.g. a form reset) must be asked again. */
+            if (!settled) for (const sid of missing) attempted.current.delete(sid);
         };
     }, [onResolve, selectedIds, resolved]);
 
