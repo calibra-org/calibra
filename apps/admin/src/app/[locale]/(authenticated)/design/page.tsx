@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "#/components/PageHeader";
+import { DesignPrimaryAction, DesignViewShopAction } from "#/views/settings/design/design-actions";
 import { DesignView } from "#/views/settings/design/design-view";
 
 interface PageProps {
@@ -15,14 +16,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Online store → Shop design: opens the storefront Composer and shows what is live. */
+/**
+ * Online store → Shop design: the hub for the shop's look. The header's one primary opens the
+ * storefront editor on the home page; the view shows the shop, what is live and waiting, the page
+ * entry points, the template and the settings that shape the look.
+ */
 export default async function DesignPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     const t = await getTranslations("Composer.design");
     return (
-        <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+        <div className="mx-auto flex w-full max-w-[80rem] flex-col gap-6">
+            <PageHeader
+                title={t("title")}
+                subtitle={t("subtitle")}
+                actions={<DesignViewShopAction />}
+                primaryAction={<DesignPrimaryAction />}
+            />
             <DesignView />
         </div>
     );

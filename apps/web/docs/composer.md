@@ -803,7 +803,7 @@ After the Banners tab is removed, the admin banner **write** endpoints (`POST/PA
 ### 10.3 Admin removals and the entry point
 
 - **Remove** from the admin: the Banners tab (`/banners` route, `views/settings/banners/**`) and the Branding tab (`/branding` route, `views/settings/branding/**`), their `SettingsNav` entries and message keys. Both old URLs redirect to `/design` (below).
-- **Add**: a **"سفارشی‌سازی فروشگاه" (Customize shop)** button in the admin top bar (visible only with `design_storefront`), and a small `/design` page in store-config ("طراحی فروشگاه") with a one-paragraph explanation, the Customize button (with a page chooser: home / product page / listing), the current published version + time + actor, and a link to versions. Product data, deals, collections and the merchandising fallback switches **stay** where they are; sections only point at them.
+- **Add**: a **"سفارشی‌سازی فروشگاه" (Customize shop)** button in the admin top bar (visible only with `design_storefront`), and a `/design` page under Online store ("طراحی فروشگاه"), the hub for the shop's look: a preview of the shop, the Customize button, what is live and waiting (`GET /admin/composer/status`: version, draft, who is editing, the last five versions), one entry tile per page type, the template and the admin pages that feed the design (see `apps/admin/AGENTS.md`, "Shop design"). Product data, deals, collections and the merchandising fallback switches **stay** where they are; sections only point at them.
 
 ---
 
