@@ -130,6 +130,17 @@ const IRAN_PROVINCE_WEIGHTS: ReadonlyArray<{ code: string; weight: number }> = [
     { code: "IR-23", weight: 3 },
 ];
 
+/** The demo payment methods, code and title together: picking them separately paired «cod» with «انتقال بانکی». */
+const DEMO_PAYMENT_METHODS = [
+    { payment_method_code_snapshot: "bank_transfer", payment_method_title_snapshot: "انتقال بانکی" },
+    { payment_method_code_snapshot: "zarinpal", payment_method_title_snapshot: "زرین‌پال" },
+    { payment_method_code_snapshot: "cod", payment_method_title_snapshot: "پرداخت در محل" },
+] as const;
+
+function demoPaymentMethod(): (typeof DEMO_PAYMENT_METHODS)[number] {
+    return faker.helpers.arrayElement(DEMO_PAYMENT_METHODS);
+}
+
 export default class BulkDatasetSeeder extends DevOnlySeeder {
     private options: BulkSeederOptions = {};
 
@@ -1444,8 +1455,7 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
                 discount_tax_total: 0,
                 tax_total: taxTotal,
                 grand_total: grandTotal,
-                payment_method_code_snapshot: faker.helpers.arrayElement(["bank_transfer", "zarinpal", "cod"]),
-                payment_method_title_snapshot: faker.helpers.arrayElement(["انتقال بانکی", "زرین‌پال", "پرداخت در محل"]),
+                ...demoPaymentMethod(),
                 date_paid_at: isPaid ? createdIso : null,
                 date_completed_at: isCompleted ? createdIso : null,
                 attributes: { bulk_seed: true },
