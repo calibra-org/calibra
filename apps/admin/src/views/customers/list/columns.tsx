@@ -16,9 +16,9 @@ import {
     DataGridCellEntity,
     DataGridCellMoney,
     DataGridCellStatus,
-    DataGridCellTags,
     DataGridCellText,
 } from "#/components/ui/data-grid/cells";
+import { DataGridCellTags } from "#/components/ui/data-grid/cells/list";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import type { SortState } from "#/components/ui/data-grid/types";
 import {
@@ -229,7 +229,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "tags",
             header: t("table.tags"),
-            cell: ({ row }) => <DataGridCellTags items={row.original.tags} locale={locale} />,
+            cell: ({ row }) => <DataGridCellTags items={row.original.tags} locale={locale} title={t("table.tags")} />,
         },
         {
             id: "status",

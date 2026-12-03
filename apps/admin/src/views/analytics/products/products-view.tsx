@@ -5,13 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { StatusTone } from "#/components/StatusBadge";
-import {
-    DataGridCellCount,
-    DataGridCellEmpty,
-    DataGridCellEntity,
-    DataGridCellStatus,
-    DataGridCellTags,
-} from "#/components/ui/data-grid/cells";
+import { DataGridCellCount, DataGridCellEmpty, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
+import { DataGridCellTags } from "#/components/ui/data-grid/cells/list";
 import { Input } from "#/components/ui/input";
 import { Package, ReceiptText, Search, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
@@ -112,7 +107,7 @@ export function ProductsView() {
         {
             id: "categories",
             header: t("table.categories"),
-            cell: (r) => <DataGridCellTags items={r.categories} locale={locale} />,
+            cell: (r) => <DataGridCellTags items={r.categories} locale={locale} title={t("table.categories")} />,
         },
         {
             id: "variations",

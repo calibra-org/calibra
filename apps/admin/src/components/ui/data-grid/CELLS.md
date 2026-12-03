@@ -4,7 +4,7 @@ Preset cell renderers that wrap `#/lib/format` so view-level `columns.tsx` files
 
 ## Cells
 
-All exported from `#/components/ui/data-grid/cells` (one file per family in `cells/`). The kinds and their rules are in "Cell vocabulary" below.
+All exported from `#/components/ui/data-grid/cells` (one file per family in `cells/`), except the list cell (`DataGridCellList`, `DataGridCellTags`), imported from `#/components/ui/data-grid/cells/list` so its hover card stays out of routes that never render a list (the barrel is not tree-shaken per route). The kinds and their rules are in "Cell vocabulary" below.
 
 | Component | Kind | Key props |
 |---|---|---|
@@ -20,7 +20,8 @@ All exported from `#/components/ui/data-grid/cells` (one file per family in `cel
 | `DataGridCellMeter` | 7 meter | `value`, `max` (`null` → «بدون سقف»), `locale`, `neutral?`, `note?` (Base UI `Meter`) |
 | `DataGridCellDate` | 8 date | `value`, `locale`, `kind?: "timeline" \| "deadline"`, `relative?`, `withTime?`, `absoluteBelow?`, `secondary?`, `signalledElsewhere?`, `tone?`, `now?` |
 | `BooleanMark` (`DataGridCellBoolean`) | 9 boolean | `value`, `onlyTrue?` |
-| `DataGridCellTags` | 10 tags | `items`, `locale`, `max?` (default 2) |
+| `DataGridCellList` | 10 list | `items: { key, label, onSelect?, href?, onOpen?, openHref? }[]`, `locale`, `title?`, `variant?: "tag" \| "code"`, `selectLabel?`, `hint?`, `empty?` |
+| `DataGridCellTags` | 10 list (plain strings) | `items: string[]`, `locale`, `title?` |
 | `DataGridCellRating` | 11 rating | `value`, `locale`, `max?` |
 | `DataGridCellEmpty` | 12 empty | none |
 | `DataGridCellText`, `DataGridCellNumber`, `DataGridCellPercent`, `DataGridCellDateTime` | plain | `value`, `locale` |
@@ -72,7 +73,7 @@ The kinds are built once in `cells/index.tsx` (and split into files when it grow
 | 7 | Count / meter | `DataGridCellCount`, `DataGridCellMeter` | 1 / 2 | counts; used against a cap |
 | 8 | Date | `DataGridCellDate` (v2, relative) | 1 or 2 | created, updated, expiry, deadline |
 | 9 | Boolean / toggle | `BooleanMark`, panel-kit `Switch` | 1 | read-only flags; inline on/off |
-| 10 | Tags | `DataGridCellTags` | 1 | customer tags, terms, locations |
+| 10 | List | `DataGridCellList` / `DataGridCellTags` | 1 | categories, tags, brands, coupon codes, customer tags, locations, postcodes |
 | 11 | Rating | `DataGridCellRating` | 1 | review score |
 | 12 | Empty | the `—` every cell renders | 1 | missing values |
 
@@ -190,11 +191,17 @@ The fixed maps:
 - **Editable:** panel-kit `Switch` (Base UI), with settle-then-persist as in AGENTS.md. Its checked violet is the allowed control colour.
 - When true is the rare case worth seeing (a collection on the home page), show only true and leave false blank (rule 7).
 
-#### 10. Tags: `DataGridCellTags`
+#### 10. List: `DataGridCellList` (`DataGridCellTags` for plain strings)
 
-- At most **two** chips, then a `+N` count chip. The chips are the §6.7 tag: `h-5 rounded-md bg-muted px-2 text-meta text-muted-foreground`, each one `truncate max-w-28`.
-- The `+N` is the §6.7 count chip (digits only, so `text-micro` is allowed). Its `title` lists the rest.
-- No colour, no icons, no outline. They sit on one line and never wrap.
+Every column that holds several things (categories, tags, brands, coupon codes, customer tags, zone locations, tax postcodes) renders this one cell. Never hand-roll "first two + N".
+
+- **Whole chips only.** The cell measures itself and its chips (one shared `ResizeObserver`, applied in a single synchronous render, so a column drag never paints a stale frame) and `fitChips` (`cells/chip-fit.ts`, pure and tested) decides how many fit on the line with the counter. A chip is drawn whole or not at all; only when not even one fits beside the counter does the first one ellipsize. Then the `+N` count chip (§6.7, digits only, `text-micro`).
+- The chips are the §6.7 tag (`h-5 rounded-md bg-muted px-2 text-meta text-muted-foreground`), or with `variant="code"` the LTR mono code chip. No colour, no outline, no `title`; one line, centred in the row.
+- **Hover card** (panel-kit `HoverCard`, Base UI `PreviewCard`): hovering the cell for 450ms, focusing it, or tapping it on touch opens a card with `title`, the count, an optional `hint` and **every** value, wrapped. A value acts through `onSelect` (a button: products filter the grid by the term) or `href` (a link: an order's coupon opens the coupons list searched by its code); `onOpen` / `openHref` add a small open button after it (products: the taxonomy detail sheet). The card opens only when it adds something: a hidden or ellipsized value, or an action.
+- **Row click still opens the row.** A mouse press in the cell closes the card and blocks it until the pointer leaves; the click bubbles to the row. A touch tap opens the card instead.
+- **Keyboard.** The cell is a tab stop when it has a card; Enter, Space or ArrowDown opens it and focuses the first value (the row's Enter never sees it). Tab moves through the values; tabbing off either end or Esc closes it and returns focus to the cell.
+- Screen readers get the whole list from an `sr-only` summary («۴ مورد: …»); the drawn chips are `aria-hidden`.
+- Empty is the muted `—` (`empty` overrides it, e.g. tax rates' «همه‌جا»).
 
 #### 11. Rating: `DataGridCellRating`
 
@@ -245,7 +252,7 @@ Each grid's columns mapped to a kind (the audit of 2026-12-02 against `f4aae1c3`
 | **Collections** ST `views/marketing/collections/collections-view.tsx` | **title** → Entity (a cover thumb if the API has one) title over slug in LTR · **type** → Type (rule info, manual neutral) with its label · **count** → Count · **public** → Switch · **home** → Boolean, showing only true | type tint |
 | **Payments** ST `views/store-config/payments/payments-view.tsx` | **title** → Entity with a 28px `ProviderLogo`, title over description, «توسعه» neutral label · **code** → Code (muted) · **status** → Status pill (stub warning) · **refunds** → Boolean (foreground check) | status |
 | **Shipping methods** ST `shipping/shipping-methods-view.tsx` | **title** → Entity with a 28px `ProviderLogo`, title over carrier; free shipping is a Type circle `Truck` (success) instead of the info pill · **delivery** → two lines: «۲ تا ۴ روز کاری» over the muted «آماده‌سازی ۱ روز · تا ساعت ۱۳:۰۰» · **code** → Code (muted) · **zones** → Count | type tint |
-| **Shipping zones** ST `shipping/shipping-zones-view.tsx` | **name** → text (500) + the neutral label «پیش‌فرض» · **locations** → Tags (2 provinces + «+N») · **methods** → up to 3 `ProviderLogo` 20px + «+N» | none |
+| **Shipping zones** ST `shipping/shipping-zones-view.tsx` | **name** → text (500) + the neutral label «پیش‌فرض» · **locations** → List (whole province chips + «+N», all in the hover card) · **methods** → up to 3 `ProviderLogo` 20px + «+N» | none |
 | **Tax classes** ST `tax/tax-classes-view.tsx` | **name** → text (500) · **slug** → muted LTR text (not a chip) · **rates** → Count | none |
 | **Tax rates** ST `tax/tax-rates-view.tsx` | **label** → Entity with no media, label over class · **rate** → «۹٪» at 600 (the anchor) · country and province → text · **postcodes** → muted LTR, or a muted «همه» · **priority** → Count · **compound / shipping** → Boolean | none |
 | **Analytics reports** ST `analytics/components/report-table-card.tsx` (revenue, orders, products, categories, coupons, taxes, stock) | money → Amount `unit="header"` · key metric column → 500 · order number → Identifier · product status → Status pill · coupon → Code + Type (neutral glyph, no tint in reports) · product and stock → Entity with a 28px thumb · net sales in the products and categories reports → a muted share bar (Meter without a cap, `bg-control`) | status only |

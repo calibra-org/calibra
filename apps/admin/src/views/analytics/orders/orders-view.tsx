@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { StatusTone } from "#/components/StatusBadge";
 import {
-    DataGridCellCode,
     DataGridCellCount,
     DataGridCellDate,
     DataGridCellId,
@@ -13,6 +12,7 @@ import {
     DataGridCellStatus,
     DataGridCellText,
 } from "#/components/ui/data-grid/cells";
+import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
@@ -133,18 +133,14 @@ export function OrdersView() {
         {
             id: "coupons",
             header: t("table.coupons"),
-            /** Most orders use no coupon, so the cell is blank rather than a column of dashes. */
-            cell: (r) =>
-                r.coupons.length === 0 ? null : (
-                    <span className="flex min-w-0 items-center gap-1" title={r.coupons.join("، ")}>
-                        <DataGridCellCode value={r.coupons[0]} />
-                        {r.coupons.length > 1 ? (
-                            <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
-                                +{formatNumber(r.coupons.length - 1, locale)}
-                            </span>
-                        ) : null}
-                    </span>
-                ),
+            cell: (r) => (
+                <DataGridCellList
+                    variant="code"
+                    items={r.coupons.map((code) => ({ key: code, label: code }))}
+                    locale={locale}
+                    title={t("table.coupons")}
+                />
+            ),
         },
         {
             id: "net",

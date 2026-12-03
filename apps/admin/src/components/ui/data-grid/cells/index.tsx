@@ -50,7 +50,13 @@ export {
     type DataGridCellCodeProps,
     type DataGridCellIdProps,
 } from "./identity";
-export { BooleanMark, DataGridCellBoolean, DataGridCellTags, type BooleanMarkProps, type DataGridCellTagsProps } from "./marks";
+export { fitChips, sameChipFit, type ChipFit, type ChipFitInput } from "./chip-fit";
+/**
+ * The list cell (kind 10: `DataGridCellList`, `DataGridCellTags`) is imported from `./list` directly,
+ * not re-exported here: it carries the hover card, and a barrel re-export put it in every route that
+ * uses any cell (media, stock), past their bundle budgets.
+ */
+export { BooleanMark, DataGridCellBoolean, type BooleanMarkProps } from "./marks";
 export { CellStack, EMDASH, MutedEmpty as DataGridCellEmpty, SECONDARY_LINE_CLASS } from "./shared";
 export {
     DEADLINE_WARNING_DAYS,

@@ -529,7 +529,7 @@ The owner found the v1 grids "soul-less": every cell had the same weight, every 
 - count, or count with a 4px Base UI `Meter` when a cap exists: neutral `bg-control` fill, warning from 80%, danger at 100%, never violet
 - date: relative within 7 days, absolute otherwise, the full date and time on hover; warning or danger tone for deadlines only
 - boolean or switch: the check is `text-foreground`, not green
-- tags: two chips, then «+N»
+- list (tags, categories, codes): the whole chips that fit, then «+N»; every value in a hover card
 - rating: five 12px stars
 - `—`
 

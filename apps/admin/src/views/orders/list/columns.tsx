@@ -12,7 +12,6 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import {
-    DataGridCellCode,
     DataGridCellCount,
     DataGridCellDate,
     DataGridCellEntity,
@@ -22,6 +21,7 @@ import {
     DataGridCellText,
     DataGridCellEmpty,
 } from "#/components/ui/data-grid/cells";
+import { DataGridCellList } from "#/components/ui/data-grid/cells/list";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatNumber } from "#/lib/format";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
@@ -340,21 +340,19 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 />
             ),
             size: 140,
-            cell: ({ row }) => {
-                const codes = row.original.couponCodes;
-                /** Empty is the norm (most orders use no coupon), so the cell is blank. */
-                if (codes.length === 0) return null;
-                return (
-                    <span className="flex min-w-0 items-center gap-1" title={codes.join("، ")}>
-                        <DataGridCellCode value={codes[0]} />
-                        {codes.length > 1 ? (
-                            <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
-                                +{formatNumber(codes.length - 1, ctx.locale)}
-                            </span>
-                        ) : null}
-                    </span>
-                );
-            },
+            /** The order's coupon codes as whole code chips; each one in the hover card finds its coupon. */
+            cell: ({ row }) => (
+                <DataGridCellList
+                    variant="code"
+                    items={row.original.couponCodes.map((code) => ({
+                        key: code,
+                        label: code,
+                        href: `/coupons?q=${encodeURIComponent(code)}`,
+                    }))}
+                    locale={ctx.locale}
+                    title={ctx.t("columns.coupon")}
+                />
+            ),
             enableSorting: false,
         },
         {
