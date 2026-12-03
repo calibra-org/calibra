@@ -32,7 +32,7 @@
     ],
     "overrides": [
         {
-            "files": ["apps/admin/src/**", "apps/platform/src/**"],
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "packages/panel-kit/src/**"],
             "rules": {
                 "raayti/semantic-tokens": "error",
                 "raayti/logical-utilities": "warn",
