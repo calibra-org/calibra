@@ -22,7 +22,7 @@ export default async function NewCouponPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Coupons"]}>
+        <ClientMessages namespaces={["Coupons", "ProductPicker"]}>
             <CouponEditor id={null} />
         </ClientMessages>
     );

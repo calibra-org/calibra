@@ -4,7 +4,7 @@ import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { BrandPicker } from "#/components/business/brand-picker";
@@ -23,17 +23,15 @@ import { RecordLoadError, RecordNotFound } from "#/components/record/record-stat
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { IconButton } from "#/components/ui/button";
 import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { Input } from "#/components/ui/input";
 import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { SortableHandle, SortableItem, SortableList } from "#/components/ui/sortable-list";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { Copy, ExternalLink, Package, Trash2, X } from "#/icons";
+import { Copy, ExternalLink, Trash2 } from "#/icons";
 import { useMoney } from "#/lib/currency/provider";
 import { formatDate, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -529,90 +527,37 @@ function ItemsCard({ form }: { form: UseFormReturn<CollectionFormValues> }) {
     );
 }
 
-/** Hand-picked products: add through the product picker, order by drag and drop, remove inline. */
+/**
+ * Hand-picked products: add through the product picker; the picker lists them in drag-and-drop
+ * order with remove buttons. Labels and thumbnails ride along in the form for the record's facts.
+ */
 function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next: PickedItem[]) => void }) {
     const t = useTranslations("Marketing.collections.editor");
-    const commonT = useTranslations("Common");
-    const locale = useLocale() as Locale;
     const ids = items.map((item) => item.id);
+    const byId = new Map(items.map((item) => [item.id, item]));
+    /** The row a pick just reported, read by the `onChange` that follows it in the same handler. */
+    const picked = useRef(new Map<number, PickedItem>());
     return (
         <div className="flex flex-col gap-3">
             <PickerField label={t("addProductsLabel")}>
                 <ProductPicker
-                    selectedIds={ids}
-                    hideChips
+                    value={ids}
+                    display="sortable"
                     placeholder={t("addProducts")}
-                    onSelectionChange={(next) => onChange(items.filter((item) => next.includes(item.id)))}
-                    onAdd={(option) =>
-                        onChange([...items, { id: Number(option.id), label: option.label, imageUrl: option.imageUrl ?? null }])
+                    aria-label={t("addProductsLabel")}
+                    onPickProduct={(product) =>
+                        picked.current.set(product.id, { id: product.id, label: product.name, imageUrl: product.thumbnailUrl })
+                    }
+                    onChange={(next) =>
+                        onChange(
+                            next.map((id) => byId.get(id) ?? picked.current.get(id) ?? { id, label: `#${id}`, imageUrl: null }),
+                        )
                     }
                 />
             </PickerField>
             {items.length === 0 ? (
                 <p className="rounded-md bg-inset px-3 py-6 text-center text-muted-foreground text-ui">{t("noItems")}</p>
-            ) : (
-                <>
-                    <p className="text-meta text-muted-foreground">
-                        {t("dragHint", { count: items.length, formatted: formatNumber(items.length, locale) })}
-                    </p>
-                    <SortableList
-                        id="collection-items"
-                        items={items}
-                        getId={(item) => item.id}
-                        getLabel={(item) => item.label}
-                        onReorder={(order) => {
-                            const byId = new Map(items.map((item) => [item.id, item]));
-                            onChange(
-                                order.map((id) => byId.get(Number(id))).filter((item): item is PickedItem => item !== undefined),
-                            );
-                        }}
-                        renderOverlay={(item) => <ItemRow item={item} />}
-                    >
-                        <ul
-                            className="flex flex-col divide-y divide-border-subtle rounded-md border border-border"
-                            data-testid="collection-items"
-                        >
-                            {items.map((item) => (
-                                <SortableItem key={item.id} id={item.id} className="flex items-center gap-3 bg-card px-3 py-2">
-                                    {(handle) => (
-                                        <>
-                                            <SortableHandle {...handle} />
-                                            <ItemRow item={item} />
-                                            <IconButton
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                aria-label={`${commonT("delete")}: ${item.label}`}
-                                                onClick={() => onChange(items.filter((other) => other.id !== item.id))}
-                                            >
-                                                <X aria-hidden="true" />
-                                            </IconButton>
-                                        </>
-                                    )}
-                                </SortableItem>
-                            ))}
-                        </ul>
-                    </SortableList>
-                </>
-            )}
-        </div>
-    );
-}
-
-function ItemRow({ item }: { item: PickedItem }) {
-    return (
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-inset">
-                {item.imageUrl ? (
-                    // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
-                    <img src={item.imageUrl} alt="" className="size-full object-contain" />
-                ) : (
-                    <Package aria-hidden="true" className="size-4 text-muted-foreground" />
-                )}
-            </div>
-            <span className="truncate text-ui" title={item.label}>
-                {item.label}
-            </span>
+            ) : null}
         </div>
     );
 }

@@ -2,10 +2,10 @@
 
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Controller, useFormState, useWatch } from "react-hook-form";
 
-import { ProductPicker } from "#/components/business/product-picker";
+import { type PickerProduct, ProductPicker } from "#/components/business/product-picker";
 import { MediaPicker } from "#/components/media-picker";
 import { Field, FieldGrid } from "#/components/record/field";
 import { RecordCard } from "#/components/record/record-card";
@@ -138,17 +138,31 @@ export function ExternalLinkCard() {
     );
 }
 
-/** «محصولات این گروه»: the products a grouped product sells together. */
-export function GroupedCard() {
+/** The product being edited cannot be linked to itself. */
+function useNotSelf(selfId: number | null) {
+    const t = useTranslations("ProductPicker.reasons");
+    return useCallback((product: PickerProduct) => (selfId !== null && product.id === selfId ? t("self") : null), [selfId, t]);
+}
+
+/** «محصولات این گروه»: the products a grouped product sells together, in drag-and-drop order. */
+export function GroupedCard({ productId }: { productId: number | null }) {
     const t = useTranslations("Products.record.grouped");
     const { control } = useProductForm();
+    const notSelf = useNotSelf(productId);
     return (
         <RecordCard title={t("title")} description={t("description")}>
             <Controller
                 control={control}
                 name="groupedMemberIds"
                 render={({ field }) => (
-                    <ProductPicker selectedIds={field.value} onSelectionChange={field.onChange} placeholder={t("placeholder")} />
+                    <ProductPicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        display="sortable"
+                        unavailable={notSelf}
+                        placeholder={t("placeholder")}
+                        aria-label={t("title")}
+                    />
                 )}
             />
         </RecordCard>
@@ -394,10 +408,14 @@ export function ShippingCard({ shippingClassOptions }: { shippingClassOptions: r
     );
 }
 
-/** «محصولات مرتبط» (§2.2 item 10): upsells and cross-sells, which used to round-trip with no UI. */
-export function RelatedCard() {
+/**
+ * «محصولات مرتبط» (§2.2 item 10): upsells and cross-sells. Both are shown in this order on the
+ * storefront, so the lists under the pickers are drag-and-drop.
+ */
+export function RelatedCard({ productId }: { productId: number | null }) {
     const t = useTranslations("Products.record.related");
     const { control } = useProductForm();
+    const notSelf = useNotSelf(productId);
     return (
         <RecordCard title={t("title")}>
             <SettingRowGroup>
@@ -406,13 +424,15 @@ export function RelatedCard() {
                     name="upsellIds"
                     render={({ field }) => (
                         <Field label={t("upsells")} htmlFor="upsellIds" hint={t("upsellsHint")}>
-                            <div id="upsellIds">
-                                <ProductPicker
-                                    selectedIds={field.value}
-                                    onSelectionChange={field.onChange}
-                                    placeholder={t("placeholder")}
-                                />
-                            </div>
+                            <ProductPicker
+                                id="upsellIds"
+                                value={field.value}
+                                onChange={field.onChange}
+                                display="sortable"
+                                unavailable={notSelf}
+                                placeholder={t("placeholder")}
+                                aria-label={t("upsells")}
+                            />
                         </Field>
                     )}
                 />
@@ -421,13 +441,15 @@ export function RelatedCard() {
                     name="crossSellIds"
                     render={({ field }) => (
                         <Field label={t("crossSells")} htmlFor="crossSellIds" hint={t("crossSellsHint")}>
-                            <div id="crossSellIds">
-                                <ProductPicker
-                                    selectedIds={field.value}
-                                    onSelectionChange={field.onChange}
-                                    placeholder={t("placeholder")}
-                                />
-                            </div>
+                            <ProductPicker
+                                id="crossSellIds"
+                                value={field.value}
+                                onChange={field.onChange}
+                                display="sortable"
+                                unavailable={notSelf}
+                                placeholder={t("placeholder")}
+                                aria-label={t("crossSells")}
+                            />
                         </Field>
                     )}
                 />

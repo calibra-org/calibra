@@ -1,0 +1,18 @@
+title: AdminPickerVariation
+description: >
+    A product version as the admin product picker lists it for an order line: the label from its
+    pinned terms («مشکی / 256GB»), codes, live price (Rial minor units), stock and image.
+type: object
+properties:
+    id: { type: integer }
+    label: { type: [string, "null"], description: "Term names joined with ` / `; `null` when nothing is pinned." }
+    sku: { type: [string, "null"] }
+    gtin: { type: [string, "null"] }
+    status: { type: string }
+    thumbnail_url: { type: [string, "null"] }
+    regular_price: { type: [integer, "null"] }
+    sale_price: { type: [integer, "null"] }
+    price: { type: [integer, "null"], description: "Its live sale, else its regular price, else the product's." }
+    stock_status: { type: string, enum: [in_stock, out_of_stock, on_backorder] }
+    stock_quantity: { type: [integer, "null"], description: "`null` when stock is not tracked." }
+required: [id, label, sku, gtin, status, thumbnail_url, regular_price, sale_price, price, stock_status, stock_quantity]

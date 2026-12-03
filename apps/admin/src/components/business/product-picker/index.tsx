@@ -1,10 +1,12 @@
 /**
- * Tier-4 ProductPicker. Composes `EntityPicker` (the `MultiCombobox`-backed tier-3 wrapper from
- * `components/shared/entity-picker`) + queries `apiGet("products", ...)`. Domain knowledge in the
- * label-resolution helper (Persian / English / map-shape fallbacks); selection state is owned by
- * the caller via `selectedIds` + `onSelectionChange`.
- *
- * Used by the coupon editor's "include / exclude products" surface. Every other view that needs
- * a product picker should import from here — no other combobox is allowed to back a product list.
+ * The admin's one product picker (`ProductPicker`): select mode for a set of products (related,
+ * coupons, deals, collections) and add mode for order lines (with versions). See `README.md`.
  */
-export { ProductPicker } from "./picker";
+export type { PickerProduct, PickerVariation, ProductPick } from "#/lib/products/product-picker";
+export { useOrderLineAvailability } from "./availability";
+export {
+    ProductPicker,
+    type ProductPickerAddProps,
+    type ProductPickerProps,
+    type ProductPickerSelectProps,
+} from "./product-picker";

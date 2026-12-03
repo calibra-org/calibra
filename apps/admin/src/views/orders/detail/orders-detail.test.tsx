@@ -180,6 +180,13 @@ function routeGet(path: string): unknown {
 }
 
 beforeEach(() => {
+    /** jsdom has no `matchMedia`; the product picker asks it whether to open a popover (desktop) or a sheet. */
+    window.matchMedia = ((query: string) => ({
+        matches: query.includes("min-width"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
     fixture = { status: "on_hold", payment_status: "awaiting_collection", method: "cod" };
     api.get.mockReset();
     api.mutate.mockReset();

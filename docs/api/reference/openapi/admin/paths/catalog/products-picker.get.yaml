@@ -1,0 +1,69 @@
+operationId: adminProductsPicker
+summary: Search products for the product picker
+description: >
+    The admin product picker's search. With `q`, a ranked, Persian-aware search: the query and the
+    product's names (fa + en, slugs), SKU / GTIN, versions' SKU / GTIN, brands and categories are
+    folded alike (Arabic yeh / kaf, Persian and Arabic digits, ZWNJ, diacritics) and every word must
+    match; the query with its spaces removed also matches a name. Order: exact code, code prefix,
+    name starting with the query, a name word starting with it, all words in the name, a code
+    containing it, the rest; then published, in stock, best-selling (90 days), shorter name, newest.
+    When nothing matches, words of four or more letters are retried one typo away and
+    `meta.fuzzy` is true.
+
+    Without `q`, suggestions: best-selling in the last 90 days, then recently updated. With `ids`,
+    those products in the order given (trashed ones included and flagged), ignoring the other
+    parameters.
+
+    Not a TableView: the order is relevance, so there is no `sort[]` / `filter[]`.
+tags: [Admin / Catalog / Products]
+
+parameters:
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+    - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+    - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+    - name: ids
+      in: query
+      required: false
+      description: Comma-separated product ids (at most 100) to describe, in this order.
+      schema: { type: string }
+    - name: status
+      in: query
+      required: false
+      description: Comma-separated statuses (`publish`, `draft`, `pending`, `private`).
+      schema: { type: string }
+    - name: type
+      in: query
+      required: false
+      description: Comma-separated types (`simple`, `variable`, `grouped`, `external`).
+      schema: { type: string }
+    - { name: in_stock, in: query, required: false, description: "Leave out sold-out products.", schema: { type: boolean } }
+    - name: category
+      in: query
+      required: false
+      description: A category id; its sub-categories' products are included.
+      schema: { type: integer, minimum: 1 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: One page of picker rows.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPickerProduct.yaml" }
+                        meta:
+                            allOf:
+                                - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+                                - type: object
+                                  required: [mode, fuzzy]
+                                  properties:
+                                      mode: { type: string, enum: [search, suggest, ids] }
+                                      fuzzy: { type: boolean, description: "The rows are one-typo matches." }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

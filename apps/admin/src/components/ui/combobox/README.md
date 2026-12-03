@@ -1,6 +1,6 @@
 # `Combobox` / `MultiCombobox`
 
-Tier-2 async searchable picker. The canonical "select one (or many) from a remote searchable list" primitive — single-select via `Combobox`, multi-select via `MultiCombobox`. Tier-4 business pickers (`ProductPicker`, `CategoryPicker`, `BrandPicker`, `CustomerPicker` — landing in prompt 05) all wrap these via the upcoming `EntityCombobox` (tier 3), never reach for Base UI's `Combobox` directly.
+Tier-2 async searchable picker. The canonical "select one (or many) from a remote searchable list" primitive — single-select via `Combobox`, multi-select via `MultiCombobox`. Tier-4 business pickers (`CategoryPicker`, `BrandPicker`, `CustomerPicker`) wrap these and never reach for Base UI's `Combobox` directly. Products have their own picker, `ProductPicker` (`components/business/product-picker`), with ranked server search, rich rows and an add mode for order lines.
 
 ## Shape
 

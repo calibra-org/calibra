@@ -469,7 +469,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                             {(type === "variable" || type === "grouped") && <ParentIdentifiersCard />}
                             {type !== "grouped" && type !== "external" && <SpecsCard onRequestVariableType={requestVariable} />}
                             {type === "external" && <ExternalLinkCard />}
-                            {type === "grouped" && <GroupedCard />}
+                            {type === "grouped" && <GroupedCard productId={productId} />}
                             {isDigital && (type === "simple" || type === "variable") && (
                                 <DownloadsCard initialUrls={downloadUrls} />
                             )}
@@ -477,7 +477,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                                 <ShippingCard shippingClassOptions={shippingClassOptions} />
                             )}
                             <SeoCard productId={productId} slugState={slugState} onSlugEdit={onSlugEdit} />
-                            <RelatedCard />
+                            <RelatedCard productId={productId} />
                         </fieldset>
                     }
                     aside={

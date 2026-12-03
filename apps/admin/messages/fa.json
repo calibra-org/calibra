@@ -3936,7 +3936,6 @@
             "backToOrders": "بازگشت به سفارش‌ها",
             "shippingCard": "ارسال",
             "notesCard": "یادداشت‌ها",
-            "noProducts": "محصولی پیدا نشد",
             "version": "نسخه",
             "pickVersion": "انتخاب نسخه",
             "shippingMethod": "روش ارسال",
@@ -4121,11 +4120,6 @@
                 "remove": "حذف از سفارش",
                 "addProduct": "افزودن محصول",
                 "searchProduct": "جست‌وجوی محصول با نام یا SKU…",
-                "chooseVersion": "کدام نسخهٔ «{name}»؟",
-                "versionPlaceholder": "انتخاب نسخه",
-                "addVersion": "افزودن",
-                "cancelPick": "انصراف از افزودن",
-                "versionNumber": "نسخهٔ {id}",
                 "shippingMethod": "روش ارسال",
                 "noShipping": "بدون ارسال",
                 "shippingCost": "هزینهٔ ارسال",
@@ -6159,6 +6153,88 @@
             "pick": "انتخاب",
             "filter": "تغییر نوع",
             "close": "بستن"
+        }
+    },
+    "ProductPicker": {
+        "addProducts": "افزودن محصول…",
+        "addProduct": "جست‌وجو و افزودن محصول…",
+        "searchLabel": "جست‌وجوی محصول",
+        "searchPlaceholder": "نام، SKU، بارکد یا برند…",
+        "versionsPlaceholder": "رنگ، اندازه یا SKU نسخه…",
+        "clearSearch": "پاک کردن جست‌وجو",
+        "back": "بازگشت به نتایج",
+        "versionsOf": "نسخه‌های «{name}»",
+        "versionNumber": "نسخهٔ #{id}",
+        "hasVersions": "نسخه دارد",
+        "matchedVersion": "نسخهٔ",
+        "versions": "{formatted} نسخه",
+        "priceFrom": "از {price}",
+        "wasPrice": "قیمت پیش از تخفیف {price}",
+        "added": "افزوده شد ×{count}",
+        "done": "تمام",
+        "selectedCount": "{count, plural, =0 {چیزی انتخاب نشده} other {{formatted} انتخاب‌شده}}",
+        "selectedOrdered": "{formatted} محصول · ترتیب با کشیدن",
+        "clearAll": "حذف همه",
+        "remove": "حذف {name}",
+        "missing": "محصول #{id}",
+        "missingHint": "این محصول حذف شده است.",
+        "count": "{count, plural, =0 {بدون نتیجه} other {{formatted} محصول}}",
+        "fuzzy": "نتیجهٔ دقیقی برای «<q>{query}</q>» نبود؛ نزدیک‌ترین‌ها:",
+        "error": "جست‌وجو انجام نشد.",
+        "retry": "تلاش دوباره",
+        "stock": {
+            "in_stock": "موجود",
+            "count": "موجودی {count}",
+            "on_backorder": "پیش‌سفارش",
+            "out_of_stock": "ناموجود"
+        },
+        "status": {
+            "draft": "پیش‌نویس",
+            "pending": "در انتظار بررسی",
+            "private": "خصوصی",
+            "other": "منتشرنشده",
+            "trash": "در زباله‌دان"
+        },
+        "reasons": {
+            "self": "همین محصول",
+            "outOfStock": "ناموجود",
+            "trashed": "در زباله‌دان",
+            "inactive": "غیرفعال"
+        },
+        "live": {
+            "versions": "{count, plural, =0 {نسخه‌ای ندارد} other {# نسخه}}",
+            "suggestions": "{count, plural, =0 {پیشنهادی نیست} other {# پیشنهاد}}",
+            "results": "{count, plural, =0 {نتیجه‌ای پیدا نشد} other {{formatted} نتیجه}}"
+        },
+        "groups": {
+            "recent": "انتخاب‌های اخیر",
+            "results": "نتایج",
+            "popular": "پرفروش‌ها",
+            "filtered": "محصولات"
+        },
+        "hints": {
+            "move": "حرکت",
+            "toggle": "انتخاب",
+            "pick": "انتخاب",
+            "add": "افزودن",
+            "versions": "نسخه‌ها",
+            "done": "تمام",
+            "close": "بستن",
+            "back": "بازگشت"
+        },
+        "filters": {
+            "label": "فیلترها",
+            "inStock": "موجود",
+            "published": "منتشرشده",
+            "category": "دسته‌بندی",
+            "anyCategory": "همهٔ دسته‌ها",
+            "clear": "حذف فیلترها"
+        },
+        "empty": {
+            "none": "محصولی وجود ندارد",
+            "title": "محصولی با «<q>{query}</q>» پیدا نشد",
+            "hint": "کوتاه‌تر بنویسید یا SKU را امتحان کنید.",
+            "filtered": "فیلترها را بردارید یا عبارت دیگری بنویسید."
         }
     },
     "Analytics": {

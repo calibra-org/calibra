@@ -5,6 +5,7 @@ import AdminAttributesController from "#controllers/admin/catalog/attributes_con
 import AdminBrandsController from "#controllers/admin/catalog/brands_controller";
 import AdminCategoriesController from "#controllers/admin/catalog/categories_controller";
 import AdminProductPerformanceController from "#controllers/admin/catalog/product_performance_controller";
+import AdminProductPickerController from "#controllers/admin/catalog/product_picker_controller";
 import AdminProductStockController from "#controllers/admin/catalog/product_stock_controller";
 import AdminProductsController from "#controllers/admin/catalog/products_controller";
 import AdminReviewsController from "#controllers/admin/catalog/reviews_controller";
@@ -19,6 +20,7 @@ router
         router.get("/products", [AdminProductsController, "index"]).as("admin.products.index");
         router.get("/products/counts", [AdminProductsController, "counts"]).as("admin.products.counts");
         router.get("/products/check-slug", [AdminProductsController, "checkSlug"]).as("admin.products.checkSlug");
+        router.get("/products/picker", [AdminProductPickerController, "index"]).as("admin.products.picker");
         router.post("/products", [AdminProductsController, "store"]).as("admin.products.store");
         router.post("/products/batch", [AdminProductsController, "batch"]).as("admin.products.batch");
         router.post("/products/restore", [AdminProductsController, "restoreBatch"]).as("admin.products.restoreBatch");
@@ -30,6 +32,9 @@ router
         router.post("/products/:id/restore", [AdminProductsController, "restore"]).as("admin.products.restore");
         router.put("/products/:id/favorite", [AdminProductsController, "favorite"]).as("admin.products.favorite");
         router.delete("/products/:id/favorite", [AdminProductsController, "unfavorite"]).as("admin.products.unfavorite");
+        router
+            .get("/products/:id/picker-variations", [AdminProductPickerController, "variations"])
+            .as("admin.products.pickerVariations");
         router.get("/products/:id/performance", [AdminProductPerformanceController, "show"]).as("admin.products.performance");
         router.get("/products/:id/inventory", [AdminProductStockController, "inventory"]).as("admin.products.inventory");
         router

@@ -3752,6 +3752,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search products for the product picker
+         * @description The admin product picker's search. With `q`, a ranked, Persian-aware search: the query and the product's names (fa + en, slugs), SKU / GTIN, versions' SKU / GTIN, brands and categories are folded alike (Arabic yeh / kaf, Persian and Arabic digits, ZWNJ, diacritics) and every word must match; the query with its spaces removed also matches a name. Order: exact code, code prefix, name starting with the query, a name word starting with it, all words in the name, a code containing it, the rest; then published, in stock, best-selling (90 days), shorter name, newest. When nothing matches, words of four or more letters are retried one typo away and `meta.fuzzy` is true.
+         *     Without `q`, suggestions: best-selling in the last 90 days, then recently updated. With `ids`, those products in the order given (trashed ones included and flagged), ignoring the other parameters.
+         *     Not a TableView: the order is relevance, so there is no `sort[]` / `filter[]`.
+         */
+        get: operations["adminProductsPicker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/batch": {
         parameters: {
             query?: never;
@@ -3923,6 +3963,44 @@ export interface paths {
         delete: operations["adminProductUnfavorite"];
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/picker-variations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a product's versions for the product picker
+         * @description The second step of picking an order line: every version of the product (trashed ones left out), in their display order, with a label built from the pinned terms, codes, live price, stock and image. 404 when the product is not this shop's.
+         */
+        get: operations["adminProductsPickerVariations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -9505,6 +9583,49 @@ export interface components {
             deleted_at?: string | null;
         };
         /**
+         * AdminPickerProduct
+         * @description A row of the admin product picker (`GET /admin/products/picker`): what a merchant needs to tell products apart while choosing one (name, the other language's name, codes, thumbnail, live price, stock, versions, brand, category) and, for a search, why it matched. Prices are Rial minor units.
+         */
+        AdminPickerProduct: {
+            id: number;
+            /** @enum {string} */
+            type: "simple" | "variable" | "grouped" | "external";
+            /** @description `publish`, `draft`, `pending` or `private`. */
+            status: string;
+            /** @description Trashed (only ever true for rows asked for by `ids`). */
+            deleted: boolean;
+            /** @description In the request's locale, else Persian, else English, else the SKU. */
+            name: string;
+            /** @description The other language's name when it differs from `name`. */
+            name_secondary: string | null;
+            sku: string | null;
+            gtin: string | null;
+            thumbnail_url: string | null;
+            regular_price: number | null;
+            sale_price: number | null;
+            /** @description What a shopper pays now (live deal, else live sale, else regular). For a variable product the cheapest version's live price. */
+            price: number | null;
+            /** @description The dearest version's live price when the versions differ; `null` otherwise. */
+            price_max: number | null;
+            /** @enum {string} */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder";
+            /** @description Sum of the tracked stock rows; `null` when stock is not tracked. */
+            stock_quantity: number | null;
+            variation_count: number;
+            brand: string | null;
+            category: string | null;
+            /**
+             * @description Why a search returned the row: its own SKU / GTIN, a version's SKU / GTIN, its name, or something else (brand, category, a close spelling). `null` for suggestions and `ids`.
+             * @enum {string|null}
+             */
+            match: "code" | "variation" | "name" | "other" | null;
+            /** @description The version whose SKU / GTIN the query matched. */
+            matched_variation: null | {
+                id: number;
+                sku: string | null;
+            };
+        };
+        /**
          * AdminProductExportStartRequest
          * @description Body of `POST /api/v1/admin/products/export/start`: the product filter envelope (all optional, absent = no constraint), the columns to write, and the file-format options. With `save_as_preset` + `preset_name` the filter/column/format profile is also saved as a preset.
          */
@@ -9672,6 +9793,27 @@ export interface components {
         ProductFavoriteState: {
             id: number;
             is_favorite: boolean;
+        };
+        /**
+         * AdminPickerVariation
+         * @description A product version as the admin product picker lists it for an order line: the label from its pinned terms («مشکی / 256GB»), codes, live price (Rial minor units), stock and image.
+         */
+        AdminPickerVariation: {
+            id: number;
+            /** @description Term names joined with ` / `; `null` when nothing is pinned. */
+            label: string | null;
+            sku: string | null;
+            gtin: string | null;
+            status: string;
+            thumbnail_url: string | null;
+            regular_price: number | null;
+            sale_price: number | null;
+            /** @description Its live sale, else its regular price, else the product's. */
+            price: number | null;
+            /** @enum {string} */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder";
+            /** @description `null` when stock is not tracked. */
+            stock_quantity: number | null;
         };
         /**
          * AdminInventoryItem
@@ -16312,6 +16454,54 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminProductsPicker: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                limit?: number;
+                /** @description Comma-separated product ids (at most 100) to describe, in this order. */
+                ids?: string;
+                /** @description Comma-separated statuses (`publish`, `draft`, `pending`, `private`). */
+                status?: string;
+                /** @description Comma-separated types (`simple`, `variable`, `grouped`, `external`). */
+                type?: string;
+                /** @description Leave out sold-out products. */
+                in_stock?: boolean;
+                /** @description A category id; its sub-categories' products are included. */
+                category?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of picker rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPickerProduct"][];
+                        meta: components["schemas"]["PaginationMeta"] & {
+                            /** @enum {string} */
+                            mode: "search" | "suggest" | "ids";
+                            /** @description The rows are one-typo matches. */
+                            fuzzy: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminProductsBatch: {
         parameters: {
             query?: never;
@@ -16674,6 +16864,36 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminProductsPickerVariations: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product's versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPickerVariation"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     adminProductPerformance: {

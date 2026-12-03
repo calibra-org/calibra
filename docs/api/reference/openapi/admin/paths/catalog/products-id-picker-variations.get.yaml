@@ -1,0 +1,27 @@
+operationId: adminProductsPickerVariations
+summary: List a product's versions for the product picker
+description: >
+    The second step of picking an order line: every version of the product (trashed ones left out),
+    in their display order, with a label built from the pinned terms, codes, live price, stock and
+    image. 404 when the product is not this shop's.
+tags: [Admin / Catalog / Products]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The product's versions.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPickerVariation.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

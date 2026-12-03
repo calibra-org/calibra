@@ -19,7 +19,7 @@ export default async function DealsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Marketing.deals", "Marketing.schedule"]}>
+        <ClientMessages namespaces={["Marketing.deals", "Marketing.schedule", "ProductPicker"]}>
             <DealsView />
         </ClientMessages>
     );
