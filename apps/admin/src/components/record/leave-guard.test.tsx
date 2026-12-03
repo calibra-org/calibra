@@ -111,6 +111,7 @@ describe("interceptableAnchor", () => {
         expect(interceptableAnchor(anchorEvent("/orders", { metaKey: true }))).toBeNull();
         expect(interceptableAnchor(anchorEvent("/orders", { button: 1 }))).toBeNull();
         expect(interceptableAnchor(anchorEvent("/coupons/7#usage"))).toBeNull();
+        expect(interceptableAnchor(anchorEvent("?sheets=taxonomy.detail~tag:4", {}, { "data-sheet-link": "" }))).toBeNull();
     });
 });
 

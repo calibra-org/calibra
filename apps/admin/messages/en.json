@@ -4899,16 +4899,7 @@
                 "productHint": "Restrict the coupon to specific products.",
                 "categoryHint": "Pick target or excluded categories.",
                 "brandHint": "Pick target or excluded brands.",
-                "addProduct": "Add product",
-                "addCategory": "Add category",
-                "addBrand": "Add brand",
-                "searchProducts": "Search products…",
-                "searchCategories": "Search categories…",
-                "searchBrands": "Search brands…",
-                "noResults": "Nothing found",
-                "loading": "Loading…",
-                "clearAll": "Clear all",
-                "remove": "Remove"
+                "addProduct": "Add product"
             },
             "notFound": {
                 "title": "Coupon not found",
@@ -7608,7 +7599,8 @@
                     "created": "Created",
                     "updated": "Last edited",
                     "id": "ID"
-                }
+                },
+                "tags": "Tags"
             },
             "emptyDescription": "Group products for an occasion or a taste, like a holiday gift guide."
         }
@@ -8089,14 +8081,6 @@
             "reload": "Load the new version",
             "overwrite": "Overwrite"
         },
-        "chips": {
-            "create": "Create “{query}”",
-            "search": "Search…",
-            "empty": "No matches",
-            "remove": "Remove",
-            "removeNamed": "Remove {label}",
-            "clearAll": "Clear all"
-        },
         "activity": {
             "title": "Activity",
             "empty": "No activity yet",
@@ -8169,5 +8153,60 @@
         },
         "activated": "{name} is now your shop's template.",
         "activateFailed": "Couldn't activate the template."
+    },
+    "TaxonomyField": {
+        "add": {
+            "category": "Add category",
+            "brand": "Add brand",
+            "tag": "Add tag"
+        },
+        "choose": {
+            "category": "Choose category",
+            "brand": "Choose brand",
+            "tag": "Choose tag"
+        },
+        "anyHint": {
+            "category": "Empty means every category.",
+            "brand": "Empty means every brand.",
+            "tag": "Empty means every tag."
+        },
+        "change": {
+            "category": "Change category",
+            "brand": "Change brand",
+            "tag": "Change tag"
+        },
+        "search": {
+            "category": "Search categories…",
+            "brand": "Search brands…",
+            "tag": "Search or type a tag…"
+        },
+        "hint": {
+            "category": "Categories build the product's path in the shop.",
+            "brand": "The brand shows on the product page and in the shop's filters.",
+            "tag": "Tags sharpen search and automatic collections."
+        },
+        "noTerms": {
+            "category": "No categories yet.",
+            "brand": "No brands yet.",
+            "tag": "No tags yet."
+        },
+        "noResults": "Nothing matches that name.",
+        "create": "Create “{name}”",
+        "createFailed": "Couldn't create “{name}”",
+        "clearAll": "Clear all",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "remove": "Remove {name}",
+        "open": "{name}, open details",
+        "unknown": "Deleted",
+        "showAll": "{count, plural, other {# more}}",
+        "showLess": "Show less",
+        "added": "Added “{name}”",
+        "removed": "Removed “{name}”",
+        "cleared": "Cleared all",
+        "usage": "{count, plural, one {# product} other {# products}}",
+        "keys": {
+            "add": "add",
+            "separate": "several tags with commas"
+        }
     }
 }

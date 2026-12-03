@@ -20,7 +20,6 @@ export const ADMIN_SHELL_MESSAGES = [
     "Categories.inspector",
     "Command",
     "Composer",
-    "Coupons.editor.pickers",
     "Customers",
     "DataGrid",
     "DatePicker",
@@ -46,6 +45,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "Sortable",
     "StockStatus",
     "Tags.inspector",
+    "TaxonomyField",
     "Theme",
     "Topbar",
 ] as const;

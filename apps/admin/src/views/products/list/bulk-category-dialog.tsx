@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { CategoryPicker } from "#/components/business/category-picker";
+import { CategoryField } from "#/components/business/taxonomy-field";
 import { Button } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
 import { Label } from "#/components/ui/label";
@@ -70,14 +70,14 @@ export function BulkCategoryDialog({ open, onOpenChange, ids, onApplied }: BulkC
             }
         >
             <div className="grid gap-5">
-                <div className="grid gap-2">
-                    <Label>{t("pickerLabel")}</Label>
-                    <CategoryPicker
-                        selectedIds={categoryIds}
-                        onSelectionChange={setCategoryIds}
-                        placeholder={t("pickerPlaceholder")}
-                    />
-                </div>
+                <CategoryField
+                    label={t("pickerLabel")}
+                    value={categoryIds}
+                    onChange={setCategoryIds}
+                    addLabel={t("pickerPlaceholder")}
+                    emptyHint={null}
+                    linkToSheet={false}
+                />
                 <div className="grid gap-2">
                     <Label>{t("modeLabel")}</Label>
                     <RadioGroup

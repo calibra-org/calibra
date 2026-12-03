@@ -6,7 +6,7 @@ built from the shared kit in [`components/record/`](../record/index.ts):
 
 - `RecordPage` (archetypes A "split" and B "single", centred, sticky header and aside) with
   `RecordHeader`, `RecordCard`, `Disclosure`, `Field` / `FieldGrid`, `SettingRow`, `KeyValueList`,
-  `CopyField`, `RecordStats`, `NextStepCallout`, `RecordBanner`, `ActivityFeed`, `ChipsCombobox`.
+  `CopyField`, `RecordStats`, `NextStepCallout`, `RecordBanner`, `ActivityFeed`, `TaxonomyField` (business).
 - `useRecordForm` + `RecordSaveButton`: one save from the header primary, ⌘S, «N تغییر ذخیره‌نشده»
   with a ghost «انصراف», and the leave guard on links, browser Back and tab close.
 - `RecordPageSkeleton`, `RecordNotFound`, `RecordLoadError`, `ConflictDialog`.

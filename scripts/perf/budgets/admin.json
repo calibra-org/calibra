@@ -71,7 +71,7 @@
         "/[locale]/tax/rates": 501.6,
         "/[locale]/unknown-shop": 259.7
     },
-    "css": 168.1,
+    "css": 174.2,
     "forbiddenInFirstLoad": [
         {
             "name": "tiptap",

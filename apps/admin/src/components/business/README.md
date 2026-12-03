@@ -20,8 +20,7 @@ components/business/<name>/
 |---|---|---|
 | `EntityCombobox` (tier 3, lives under `components/ui/entity-combobox/`) | `Combobox` / `MultiCombobox` | — (canonical async-picker base) |
 | `ProductPicker` | `EntityCombobox` | `#/lib/queries/products` |
-| `CategoryPicker` | `EntityCombobox` | `#/lib/queries/...` |
-| `BrandPicker` | `EntityCombobox` | `#/lib/queries/...` |
+| `TaxonomyField` / `TaxonomyPicker` (categories, brands, tags) | Base UI `Combobox` | `#/lib/products/queries` (see `taxonomy-field/README.md`) |
 | `CustomerPicker` | `EntityCombobox` | `#/lib/queries/customers` |
 | `StatusBadge` | `Badge` | (renders coloured tone pill — no API) |
 | `OrderStatusBadge` | `StatusBadge` | maps `OrderStatus` → tone |
@@ -34,4 +33,4 @@ Each folder currently re-exports the existing implementation from its previous f
 
 ## Existing flat files
 
-Until the extraction lands, the legacy flat files (`components/StatusBadge.tsx`, `components/OrderStatusBadge.tsx`, `components/StatCard.tsx`, `components/AddressCard.tsx`, `components/Sparkline.tsx`, `components/ui/money-input.tsx`, `views/coupons/shared/*-picker.tsx`) keep working — call sites import from either path while the migration is in flight.
+Until the extraction lands, the legacy flat files (`components/StatusBadge.tsx`, `components/OrderStatusBadge.tsx`, `components/StatCard.tsx`, `components/AddressCard.tsx`, `components/Sparkline.tsx`, `components/ui/money-input.tsx`) keep working — call sites import from either path while the migration is in flight.

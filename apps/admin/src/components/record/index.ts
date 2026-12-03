@@ -11,7 +11,6 @@ export {
     type ActivitySegment,
 } from "./activity-feed";
 export type { ActivityActor, ActivityItem } from "#/lib/activity/activity";
-export { ChipsCombobox, type ChipsComboboxProps } from "./chips-combobox";
 export { ConflictDialog, type ConflictDialogProps } from "./conflict-dialog";
 export { CopyButton, CopyField, type CopyFieldProps } from "./copy-field";
 export { Disclosure, type DisclosureProps } from "./disclosure";

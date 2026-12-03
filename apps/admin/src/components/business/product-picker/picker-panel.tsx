@@ -6,7 +6,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { CategoryFilter, type CategoryFilterOption } from "#/components/business/category-filter";
+import { CategoryFilter } from "#/components/business/category-filter";
 import { type EmptyFilterChip, EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { Kbd } from "#/components/ui/kbd";
@@ -26,7 +26,6 @@ import {
     pushPickerRecent,
     readPickerRecents,
 } from "#/lib/products/product-picker";
-import { useCategoriesTree } from "#/lib/products/queries";
 import { useProductPickerRows, useProductPickerSearch, useProductPickerVariations } from "#/lib/queries/product-picker";
 import { cn } from "#/lib/utils";
 
@@ -640,8 +639,6 @@ interface FilterBarProps {
 function FilterBar({ filters, onChange, total, counting }: FilterBarProps) {
     const t = useTranslations("ProductPicker");
     const locale = useLocale() as Locale;
-    const categories = useCategoriesTree();
-    const options = useMemo(() => categoryOptions(categories.data ?? [], locale), [categories.data, locale]);
     return (
         <div role="toolbar" aria-label={t("filters.label")} className="flex h-7 items-center gap-1.5">
             <FilterChip pressed={filters.inStock} onClick={() => onChange({ ...filters, inStock: !filters.inStock })}>
@@ -654,15 +651,12 @@ function FilterBar({ filters, onChange, total, counting }: FilterBarProps) {
                 {t("filters.published")}
             </FilterChip>
             <CategoryFilter
-                options={options}
                 value={filters.categoryId}
                 onChange={(categoryId) => onChange({ ...filters, categoryId })}
                 labels={{
                     any: t("filters.anyCategory"),
                     field: t("filters.category"),
                     search: t("filters.searchCategories"),
-                    empty: t("filters.noCategories"),
-                    clear: t("filters.clearCategorySearch"),
                 }}
             />
             <span className="ms-auto whitespace-nowrap text-faint text-micro tabular-nums" aria-hidden="true">
@@ -690,31 +684,6 @@ function FilterChip({ pressed, onClick, children }: { pressed: boolean; onClick:
             {children}
         </button>
     );
-}
-
-type CategoryOption = CategoryFilterOption;
-
-/** Categories in tree order (parents before their children), with their depth for indenting. */
-function categoryOptions(
-    rows: ReadonlyArray<{ id: number; parentId: number | null; name: Record<string, string> | string }>,
-    locale: Locale,
-): CategoryOption[] {
-    const label = (name: Record<string, string> | string) => (typeof name === "string" ? name : (name[locale] ?? name.fa ?? ""));
-    const children = new Map<number | null, typeof rows>();
-    for (const row of rows) {
-        const parent = row.parentId !== null && rows.some((other) => other.id === row.parentId) ? row.parentId : null;
-        children.set(parent, [...(children.get(parent) ?? []), row]);
-    }
-    const out: CategoryOption[] = [];
-    const walk = (parent: number | null, depth: number, path: string[]) => {
-        for (const row of children.get(parent) ?? []) {
-            const name = label(row.name);
-            out.push({ id: row.id, name, depth, path: path.join(" › ") });
-            if (depth < 6) walk(row.id, depth + 1, [...path, name]);
-        }
-    };
-    walk(null, 0, []);
-    return out;
 }
 
 function KeyHint({ keys, label }: { keys: string; label: string }) {

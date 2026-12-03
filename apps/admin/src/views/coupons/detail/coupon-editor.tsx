@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { ProductPicker } from "#/components/business/product-picker";
+import { BrandField, CategoryField } from "#/components/business/taxonomy-field";
 import { EmptyState } from "#/components/empty-state";
 import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { CopyButton } from "#/components/record/copy-field";
@@ -55,8 +56,6 @@ import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/deta
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
 import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
-import { BrandPicker } from "#/views/coupons/shared/brand-picker";
-import { CategoryPicker } from "#/views/coupons/shared/category-picker";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
@@ -821,7 +820,7 @@ function ScopeDisclosure({
     name: "productConstraints" | "categoryConstraints" | "brandConstraints";
     label: string;
     hint: string;
-    renderPicker: (ids: number[], setIds: (next: number[]) => void) => ReactNode;
+    renderPicker: (ids: number[], setIds: (next: number[]) => void, mode: "include" | "exclude") => ReactNode;
 }) {
     const t = useTranslations("Coupons.editor");
     const value = useWatch({ control: form.control, name });
@@ -836,7 +835,7 @@ function ScopeDisclosure({
                             value={field.value}
                             onChange={field.onChange}
                             labels={{ includeTab: t("pickers.includeTab"), excludeTab: t("pickers.excludeTab"), hint }}
-                            renderPicker={(ids, setIds) => renderPicker(ids, setIds)}
+                            renderPicker={(ids, setIds, mode) => renderPicker(ids, setIds, mode)}
                         />
                     )}
                 />
@@ -958,8 +957,14 @@ function ConditionsCard({ form }: CardProps) {
                     name="categoryConstraints"
                     label={t("fields.categories")}
                     hint={t("pickers.categoryHint")}
-                    renderPicker={(ids, setIds) => (
-                        <CategoryPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addCategory")} />
+                    renderPicker={(ids, setIds, mode) => (
+                        <CategoryField
+                            label={t(mode === "include" ? "pickers.includeTab" : "pickers.excludeTab")}
+                            value={ids}
+                            onChange={setIds}
+                            emptyHint={null}
+                            creatable={false}
+                        />
                     )}
                 />
                 <ScopeDisclosure
@@ -967,8 +972,14 @@ function ConditionsCard({ form }: CardProps) {
                     name="brandConstraints"
                     label={t("fields.brands")}
                     hint={t("pickers.brandHint")}
-                    renderPicker={(ids, setIds) => (
-                        <BrandPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addBrand")} />
+                    renderPicker={(ids, setIds, mode) => (
+                        <BrandField
+                            label={t(mode === "include" ? "pickers.includeTab" : "pickers.excludeTab")}
+                            value={ids}
+                            onChange={setIds}
+                            emptyHint={null}
+                            creatable={false}
+                        />
                     )}
                 />
                 <EmailsDisclosure form={form} />

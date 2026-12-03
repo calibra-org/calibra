@@ -197,7 +197,7 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
                                 </Section>
                             )}
                             <Section title={t("sections.organisation")}>
-                                <OrganisationFields />
+                                <OrganisationFields linkToSheet={false} />
                                 <FeaturedRow />
                             </Section>
                         </div>

@@ -94,6 +94,10 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 
 Every place a product is chosen uses `ProductPicker` (`#/components/business/product-picker`, see its README), never a combobox of its own: `value` / `onChange` for a set of ids (`display="sortable"` when order matters, `"none"` when the host lists the selection itself), `mode="add"` + `variations` for order lines. It searches `GET /admin/products/picker` (ranked, Persian-aware, typo-tolerant), keeps a fixed popover box and 64px rows so nothing shifts, and disables rows with a reason (`unavailable`, e.g. `useOrderLineAvailability` for sold-out lines).
 
+## Assigning categories, brands and tags
+
+Every place a record gets categories, a brand or tags uses `TaxonomyField` (`#/components/business/taxonomy-field`, see its README): `CategoryField` / `BrandField` (`mode="single"` for one) / `TagField` bound with `value` / `onChange`, never a combobox of its own. Chips show the path and open the term's `?sheets=taxonomy.detail~<kind>:<id>` sheet (`linkToSheet={false}` inside a modal); rule-like values pass `emptyMeansAll`. A host with its own trigger (a filter chip, the parent picker) uses `TaxonomyPicker`; tree, search and token rules live in the pure `taxonomy-model.ts`.
+
 ## Localized content: one language at a time
 
 Forms edit shop text (titles, names, descriptions, SEO) in ONE language, the editing language from `useEditingLocale()` (`#/components/localized`; the shop's main language, `fa` today, never hardcoded). Never put «عنوان (فارسی)» beside «عنوان (انگلیسی)»: bind the field with `LocalizedInput` / `LocalizedTextarea` or `useLocalizedControlProps()` + `localizedName()`, seed it from the API's `translations` (never the `Accept-Language`-resolved string), label it without the language, and send only the editing language on save (a replace-semantics API gets the other languages back as stored, never `null` or `""`). Lists show the main language. Model, save rule per API and the future «زبان ویرایش» switcher: [`docs/localized-content.md`](docs/localized-content.md). `raayti/one-language-fields` and `lib/i18n/one-language-labels.test.ts` guard it.

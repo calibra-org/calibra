@@ -7,10 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
-import { BrandPicker } from "#/components/business/brand-picker";
-import { CategoryPicker } from "#/components/business/category-picker";
 import { MoneyInput } from "#/components/business/money-input";
 import { ProductPicker } from "#/components/business/product-picker";
+import { BrandField, CategoryField, TagField } from "#/components/business/taxonomy-field";
 import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { MediaFieldPreview } from "#/components/media-picker/media-field-preview";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
@@ -587,21 +586,33 @@ function RuleBuilder({ rules, onChange }: { rules: CollectionRules; onChange: (n
     const set = <K extends keyof CollectionRules>(key: K, value: CollectionRules[K]) => onChange({ ...rules, [key]: value });
     return (
         <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
+                <CategoryField
+                    id="rule-categories"
+                    label={t("categories")}
+                    value={rules.category_ids ?? []}
+                    onChange={(next) => set("category_ids", next)}
+                    emptyMeansAll
+                    creatable={false}
+                />
+                <BrandField
+                    id="rule-brands"
+                    label={t("brands")}
+                    value={rules.brand_ids ?? []}
+                    onChange={(next) => set("brand_ids", next)}
+                    emptyMeansAll
+                    creatable={false}
+                />
+                <TagField
+                    id="rule-tags"
+                    label={t("tags")}
+                    value={rules.tag_ids ?? []}
+                    onChange={(next) => set("tag_ids", next)}
+                    emptyMeansAll
+                    creatable={false}
+                />
+            </div>
             <FieldGrid>
-                <PickerField label={t("categories")}>
-                    <CategoryPicker
-                        selectedIds={rules.category_ids ?? []}
-                        onSelectionChange={(next) => set("category_ids", next)}
-                        placeholder={t("any")}
-                    />
-                </PickerField>
-                <PickerField label={t("brands")}>
-                    <BrandPicker
-                        selectedIds={rules.brand_ids ?? []}
-                        onSelectionChange={(next) => set("brand_ids", next)}
-                        placeholder={t("any")}
-                    />
-                </PickerField>
                 <Field label={t("minPrice")} htmlFor="rule-min-price">
                     <MoneyInput
                         id="rule-min-price"
