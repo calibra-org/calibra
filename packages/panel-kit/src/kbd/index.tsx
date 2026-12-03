@@ -56,8 +56,8 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 function Glyph({ name }: { name: GlyphName }) {
     return (
         <svg
-            width="1.05em"
-            height="1.05em"
+            width="1em"
+            height="1em"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -214,8 +214,8 @@ export function ariaKeyShortcuts(keys: string, apple: boolean): string {
 }
 
 const SIZE = {
-    sm: "text-[10.5px]",
-    md: "text-[11.5px]",
+    sm: "text-[10px]",
+    md: "text-[10.5px]",
 } as const;
 
 /**
@@ -227,7 +227,7 @@ export function KbdKey({ className, children, ...props }: ComponentProps<"kbd">)
         <kbd
             data-slot="kbd-key"
             className={cn(
-                "inline-flex h-[1.9em] min-w-[1.9em] items-center justify-center rounded-[0.4em] border border-border bg-card px-[0.45em]",
+                "inline-flex h-[1.6em] min-w-[1.6em] items-center justify-center rounded-[0.35em] border border-border bg-card px-[0.35em]",
                 "font-medium font-mono text-muted-foreground leading-none",
                 "shadow-[inset_0_-1px_0_0_var(--color-border)]",
                 className,
@@ -255,7 +255,7 @@ export function Kbd({ keys, size = "md", className, ...props }: KbdProps) {
             data-slot="kbd"
             dir="ltr"
             aria-label={spoken}
-            className={cn("inline-flex shrink-0 items-center gap-[0.5em] align-middle", SIZE[size], className)}
+            className={cn("inline-flex shrink-0 items-center gap-[0.4em] align-middle", SIZE[size], className)}
             {...props}
         >
             {steps.map((chord, stepIndex) => (
@@ -265,7 +265,7 @@ export function Kbd({ keys, size = "md", className, ...props }: KbdProps) {
                             ›
                         </span>
                     )}
-                    <span aria-hidden="true" className="inline-flex items-center gap-[0.2em]">
+                    <span aria-hidden="true" className="inline-flex items-center gap-[0.15em]">
                         {chord.map((token, keyIndex) => {
                             const face = keyFace(token, apple);
                             return (
