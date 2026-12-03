@@ -26,7 +26,7 @@ This spec covers every single-record page in the shop admin (`apps/admin`): each
 | Kind | When | Examples |
 |---|---|---|
 | **Record page** (`RecordPage`) | The record has its own route, more than one section, or its own activity. | product, order, coupon, customer, return, collection, content page, payment gateway, new order |
-| **Record sheet** (`Sheet`, 480–640px, sticky footer) | A medium record edited from its list, with one to four short sections. | deal, shipping method, media item, review, taxonomy term from the product list |
+| **Record sheet** (`Sheet`, 480–640px, sticky footer) | A medium record edited from its list, with one to four short sections. | deal, shipping method, media item, review, taxonomy term from the product list, product quick edit (the products list's «ویرایش سریع», 560px; a bottom sheet on phones) |
 | **Record dialog** (`Dialog` `md`/`lg`) | A small record with at most six fields. | tax class, tax rate, shipping zone, attribute settings |
 
 **Every list row opens its record when clicked.** Records that open in a sheet or dialog get the same behaviour: a hover-only pencil is never the only way in. Overlay records follow design-system §6.9 (header `h-12`, body `p-4`, sticky footer with ghost Cancel and one primary).

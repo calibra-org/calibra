@@ -282,7 +282,12 @@ export interface DataTableProps<TData extends RowData> {
 
     /** Inline sub-row, e.g. the Quick Edit panel. Single-row expansion is enforced. */
     renderSubComponent?: SubRowRenderer<TData>;
-    /** Controlled expanded row id (single-row expansion). Pass `undefined` to collapse. */
+    /**
+     * Controlled expanded row id (single-row expansion). Pass `undefined` to collapse. Without a
+     * {@link renderSubComponent} the row stays a normal row and is marked as the open one
+     * (`bg-selected`, `aria-current`): the products list opens its quick edit in a sheet this way,
+     * and `e` still toggles it.
+     */
     expandedRowId?: string;
     /** Setter for the controlled expanded row id. Called with `undefined` when the row collapses. */
     onExpandedRowIdChange?: (rowId: string | undefined) => void;
@@ -839,7 +844,7 @@ export function DataTable<TData extends RowData>({
                 break;
             }
             case "e": {
-                if (renderSubComponent === undefined) return;
+                if (renderSubComponent === undefined && onExpandedRowIdChange === undefined) return;
                 event.preventDefault();
                 const row = visibleRows[lastFocusedIndex.current];
                 /** Single-row expansion: collapse everything else first. */
@@ -1746,7 +1751,9 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
             {...windowProps}
             tabIndex={0}
             data-row-index={rowIndex}
+            data-row-id={row.id}
             data-state={isSelected ? "selected" : undefined}
+            aria-current={isExpanded ? "true" : undefined}
             className={cn(
                 rowHeightClass,
                 /**
@@ -1762,7 +1769,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                 "group/row hover:bg-card hover:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))]",
                 "focus-visible:bg-[linear-gradient(hsl(var(--accent)),hsl(var(--accent)))]",
                 onRowOpen !== undefined && "cursor-pointer",
-                isSelected && "bg-selected hover:bg-none hover:bg-selected-hover",
+                (isSelected || isExpanded) && "bg-selected hover:bg-none hover:bg-selected-hover",
             )}
             onClick={(event) => {
                 if (onRowOpen === undefined) return;

@@ -11,7 +11,6 @@ import { Field, FieldGrid } from "#/components/record/field";
 import { RecordCard } from "#/components/record/record-card";
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
-import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
 import { NumberField } from "#/components/ui/number-field";
 import { Separator } from "#/components/ui/separator";
@@ -21,31 +20,10 @@ import type { AdminMedia } from "#/lib/types";
 
 import type { ProductDetailFormValues } from "../schema";
 
+import { IdentifierFields } from "./identifier-fields";
 import { PriceFields } from "./price-fields";
 import { IdSelect, nullableText, useErrorText, useProductForm } from "./shared";
 import { StockFields } from "./stock-fields";
-
-/** SKU and GTIN/EAN, Latin and LTR. The two tooltips are two of the page's few (§2.5). */
-export function IdentifierFields({ idPrefix = "" }: { idPrefix?: string }) {
-    const t = useTranslations("Products.record.pricing");
-    const { register } = useProductForm();
-    return (
-        <FieldGrid>
-            <Field label={t("sku")} htmlFor={`${idPrefix}sku`} labelAddon={<HelperTooltip>{t("skuTip")}</HelperTooltip>}>
-                <Input id={`${idPrefix}sku`} dir="ltr" className="font-mono" {...register("sku", nullableText)} />
-            </Field>
-            <Field label={t("gtin")} htmlFor={`${idPrefix}gtin`} labelAddon={<HelperTooltip>{t("gtinTip")}</HelperTooltip>}>
-                <Input
-                    id={`${idPrefix}gtin`}
-                    dir="ltr"
-                    inputMode="numeric"
-                    className="font-mono"
-                    {...register("gtin", nullableText)}
-                />
-            </Field>
-        </FieldGrid>
-    );
-}
 
 /** Price + sale bound to the product's own fields. */
 function ProductPrice() {

@@ -1,0 +1,280 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { AdminProduct } from "#/lib/types";
+
+import fa from "../../../../../messages/fa.json";
+
+/** React only flushes `act` batches synchronously when this flag is set. */
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+};
+
+const toasts = vi.hoisted(() => ({ add: vi.fn() }));
+const apiMutate = vi.hoisted(() => vi.fn());
+vi.mock("#/components/ui/toast", () => ({ toast: toasts }));
+vi.mock("#/lib/queries/api-client", () => ({
+    apiGet: async (path: string) => {
+        if (path === "categories")
+            return {
+                data: [
+                    { id: 22, name: "کنسول", slug: "console", parent_id: null },
+                    { id: 23, name: "لوازم جانبی", slug: "accessories", parent_id: null },
+                ],
+            };
+        if (path === "brands") return { data: [{ id: 7, name: "سونی", slug: "sony" }] };
+        if (path === "tags") return { data: [{ id: 12, name: "پرفروش", slug: "best" }] };
+        if (path === "settings/products") return { data: { group: "products", values: { low_stock_threshold_default: 4 } } };
+        return { data: [] };
+    },
+    apiMutate: (...args: unknown[]) => apiMutate(...args),
+}));
+vi.mock("#/lib/i18n/navigation", () => ({
+    Link: ({ children, href, prefetch: _prefetch, ...props }: { children: ReactNode; href: string; prefetch?: boolean }) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
+    useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+
+const { QuickEditSheet } = await import("./quick-edit-sheet");
+
+function product(overrides: Partial<AdminProduct> = {}): AdminProduct {
+    return {
+        id: 1129,
+        sku: "DK-13868030",
+        gtin: null,
+        type: "simple",
+        status: "publish",
+        catalogVisibility: "visible",
+        name: { fa: "کنسول بازی سونی", en: "کنسول بازی سونی" },
+        slug: { fa: "ps5-slim", en: "ps5-slim" },
+        shortDescription: { fa: "کوتاه", en: "کوتاه" },
+        regularPrice: 2_930_000_000,
+        salePrice: null,
+        saleStartsAt: null,
+        saleEndsAt: null,
+        stockQuantity: 35,
+        stockStatus: "instock",
+        manageStock: true,
+        lowStock: false,
+        stockRow: { manageStock: true, stockQuantity: 35, stockStatus: "instock", backorders: "no", lowStockThreshold: 3 },
+        featured: false,
+        isFavorite: false,
+        categories: [{ id: 22, name: "کنسول", slug: "console" }],
+        tags: [],
+        brands: [{ id: 7, name: "سونی", slug: "sony" }],
+        categoryIds: [22],
+        brandId: 7,
+        tagIds: [],
+        imageUrl: null,
+        galleryImageUrls: [],
+        weightGrams: null,
+        createdAt: "2026-11-29T14:44:59Z",
+        updatedAt: "2026-12-02T10:00:00Z",
+        deletedAt: null,
+        ...overrides,
+    } as AdminProduct;
+}
+
+let container: HTMLDivElement;
+let root: Root;
+let onClose: ReturnType<typeof vi.fn<() => void>>;
+
+beforeEach(() => {
+    apiMutate.mockReset();
+    apiMutate.mockResolvedValue({ data: {} });
+    onClose = vi.fn<() => void>();
+    window.matchMedia = ((query: string) => ({
+        matches: query.includes("min-width"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+});
+
+afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    toasts.add.mockReset();
+});
+
+/** Lets the sheet portal in (it opens a frame after mount), queries resolve and the save settle. */
+async function settle() {
+    for (let i = 0; i < 8; i += 1) {
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+    }
+}
+
+async function render(row: AdminProduct) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    await act(async () => {
+        root.render(
+            <QueryClientProvider client={client}>
+                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                    <QuickEditSheet open product={row} onClose={onClose} />
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
+        );
+    });
+    await settle();
+}
+
+const sheet = () => document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
+const button = (name: string) =>
+    [...document.querySelectorAll("button")].find((element) => element.textContent?.trim() === name) as
+        | HTMLButtonElement
+        | undefined;
+const input = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+/** Type into a controlled input the way React sees it (the native setter, then an input event). */
+async function type(element: HTMLInputElement, value: string) {
+    await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+        setter?.call(element, value);
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await settle();
+}
+
+async function pressKey(key: string, init: KeyboardEventInit = {}) {
+    await act(async () => {
+        (document.activeElement ?? sheet()).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
+    });
+    await settle();
+}
+
+const patches = () => apiMutate.mock.calls.filter(([method]) => method === "PATCH");
+
+describe("products quick edit sheet", () => {
+    it("opens on the name, in four sections, with names (not ids) for the organisation pickers", async () => {
+        await render(product());
+        const titles = [...sheet().querySelectorAll("section > h3")].map((h) => h.textContent);
+        expect(titles).toEqual(["اطلاعات پایه", "قیمت", "موجودی", "سازمان‌دهی"]);
+        expect(document.activeElement?.id).toBe("qe-name");
+        expect(sheet().textContent).toContain("کنسول");
+        expect(sheet().textContent).toContain("سونی");
+        expect(sheet().textContent).not.toMatch(/#22|#7\b/);
+    });
+
+    it("keeps «ذخیره» disabled until something changes, then counts the change", async () => {
+        await render(product());
+        expect(button("ذخیره")?.disabled).toBe(true);
+        await type(input("qe-name"), "کنسول بازی سونی اسلیم");
+        expect(button("ذخیره")?.disabled).toBe(false);
+        expect(sheet().textContent).toContain("۱ تغییر ذخیره‌نشده");
+    });
+
+    it("saves with ⌘S: one product PATCH with the edit, no stock request when stock is untouched, then closes", async () => {
+        await render(product());
+        await type(input("qe-name"), "کنسول اسلیم");
+        await pressKey("s", { metaKey: true });
+
+        expect(patches()).toHaveLength(1);
+        const [, path, options] = patches()[0] as [string, string, { body: Record<string, unknown> }];
+        expect(path).toBe("products/1129");
+        expect(options.body).toMatchObject({
+            status: "publish",
+            sku: "DK-13868030",
+            regular_price: 2_930_000_000,
+            category_ids: [22],
+            brand_ids: [7],
+            translations: [{ locale: "fa", name: "کنسول اسلیم", slug: "ps5-slim", short_description: "کوتاه" }],
+        });
+        expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "success" } }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends a quantity change through the inventory endpoint with ⌘Enter", async () => {
+        await render(product());
+        await type(input("qe-stock-quantity"), "40");
+        await pressKey("Enter", { ctrlKey: true });
+
+        const calls = apiMutate.mock.calls.map(([method, path]) => `${method} ${path}`);
+        expect(calls).toEqual(["PATCH products/1129", "PATCH products/1129/inventory"]);
+        const inventory = apiMutate.mock.calls[1]?.[2] as { body: { items: unknown[] } };
+        expect(inventory.body.items).toEqual([{ variation_id: null, stock_quantity: 40 }]);
+    });
+
+    it("rejects a sale price at or above the price on the field, without a request", async () => {
+        await render(product());
+        await type(input("product-sale"), "300000000");
+        await pressKey("s", { ctrlKey: true });
+        expect(patches()).toHaveLength(0);
+        expect(sheet().textContent).toContain("قیمت حراج باید کمتر از قیمت اصلی باشد");
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("stays open with the API's reason when the save fails", async () => {
+        apiMutate.mockRejectedValueOnce(
+            Object.assign(new Error("422"), { status: 422, body: { errors: [{ field: "sku", message: "این SKU تکراری است" }] } }),
+        );
+        await render(product());
+        await type(input("qe-sku"), "DK-1");
+        await pressKey("s", { metaKey: true });
+
+        expect(onClose).not.toHaveBeenCalled();
+        expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "error" } }));
+        expect(sheet().textContent).toContain("این SKU تکراری است");
+        expect(button("ذخیره")?.disabled).toBe(false);
+    });
+
+    it("shows a variable product's versions instead of a fake price or quantity, and never sends its stock", async () => {
+        await render(product({ type: "variable", stockRow: null, salePrice: 1_575_000_000 }));
+        expect(input("product-regular")).toBeNull();
+        expect(input("qe-stock-quantity")).toBeNull();
+        expect(sheet().textContent).toContain("مدیریت نسخه‌ها");
+        expect(sheet().querySelector('a[href="/products/1129"]')).not.toBeNull();
+
+        await type(input("qe-name"), "دسته بازی");
+        await pressKey("s", { metaKey: true });
+        const calls = apiMutate.mock.calls.map(([method, path]) => `${method} ${path}`);
+        expect(calls).toEqual(["PATCH products/1129"]);
+        const [, , options] = apiMutate.mock.calls[0] as [string, string, { body: Record<string, unknown> }];
+        const body = options.body;
+        expect(body).toMatchObject({ regular_price: 2_930_000_000, sale_price: 1_575_000_000 });
+    });
+
+    it("hides quantity, threshold and backorders while stock isn't tracked", async () => {
+        await render(
+            product({
+                stockRow: {
+                    manageStock: false,
+                    stockQuantity: 0,
+                    stockStatus: "instock",
+                    backorders: "no",
+                    lowStockThreshold: null,
+                },
+            }),
+        );
+        expect(input("qe-stock-quantity")).toBeNull();
+        expect(document.getElementById("qe-stock-status")).not.toBeNull();
+    });
+
+    it("asks before Esc drops changes, while «انصراف» drops them without asking", async () => {
+        await render(product());
+        await type(input("qe-name"), "نام تازه");
+        await pressKey("Escape");
+        expect(document.body.textContent).toContain("تغییرات ذخیره نشده‌اند");
+        expect(onClose).not.toHaveBeenCalled();
+        await act(async () => button("ماندن")?.click());
+        await settle();
+
+        await act(async () => button("انصراف")?.click());
+        await settle();
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(patches()).toHaveLength(0);
+    });
+});

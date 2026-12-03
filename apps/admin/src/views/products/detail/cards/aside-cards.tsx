@@ -2,30 +2,25 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
-import { ChipsCombobox } from "#/components/record/chips-combobox";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
 import { RecordCard } from "#/components/record/record-card";
 import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
-import type { ComboboxOption } from "#/components/ui/combobox/combobox.types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
-import { toast } from "#/components/ui/toast";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
-import { useCreateBrandInline, useCreateCategoryInline, useCreateTagInline } from "#/lib/products/mutations";
-import { useBrandsList, useCategoriesTree, useTagsList } from "#/lib/products/queries";
 import { useProductAlerts } from "#/lib/queries/product-stock";
-import { flattenCategoryTree } from "#/views/products/categories/build-tree";
 
 import type { ProductDetailFormValues } from "../schema";
 
+import { OrganisationFields } from "./organisation-fields";
 import { EnumSelect, IdSelect, nullableText, useProductForm } from "./shared";
 
 type ProductType = ProductDetailFormValues["type"];
@@ -215,12 +210,6 @@ function TypeDialog({
     );
 }
 
-/** A taxonomy row's name in the content locale. */
-function nameOf(name: { fa?: string; en?: string } | string, locale: Locale): string {
-    if (typeof name === "string") return name;
-    return name[locale] ?? name.fa ?? name.en ?? "";
-}
-
 /**
  * «سازمان‌دهی» (§2.3 item 2): categories, brand and tags as chosen tags with ×, each adding through a
  * search popover (categories as an indented tree, one brand, creatable tags). Replaces three
@@ -228,105 +217,9 @@ function nameOf(name: { fa?: string; en?: string } | string, locale: Locale): st
  */
 export function OrganisationCard() {
     const t = useTranslations("Products.record.organisation");
-    const locale = useLocale() as Locale;
-    const { control } = useProductForm();
-    const categories = useCategoriesTree();
-    const brands = useBrandsList();
-    const tags = useTagsList();
-    const createCategory = useCreateCategoryInline();
-    const createBrand = useCreateBrandInline();
-    const createTag = useCreateTagInline();
-
-    const categoryOptions = useMemo<ComboboxOption[]>(
-        () =>
-            flattenCategoryTree(categories.data ?? [], null).map((row) => ({
-                id: row.category.id,
-                label: nameOf(row.category.name, locale),
-                depth: row.depth,
-            })),
-        [categories.data, locale],
-    );
-    const brandOptions = useMemo<ComboboxOption[]>(
-        () => (brands.data ?? []).map((brand) => ({ id: brand.id, label: nameOf(brand.name, locale) })),
-        [brands.data, locale],
-    );
-    const tagOptions = useMemo<ComboboxOption[]>(
-        () => (tags.data ?? []).map((tag) => ({ id: tag.id, label: nameOf(tag.name, locale) })),
-        [tags.data, locale],
-    );
-    const created = useCallback(
-        async (run: () => Promise<{ data: { id: number } }>, label: string): Promise<ComboboxOption> => {
-            try {
-                const result = await run();
-                return { id: Number(result.data.id), label };
-            } catch (error) {
-                toast.add({ title: t("createFailed"), data: { tone: "error" } });
-                throw error;
-            }
-        },
-        [t],
-    );
-
     return (
         <RecordCard title={t("title")}>
-            <Controller
-                control={control}
-                name="categoryIds"
-                render={({ field }) => (
-                    <Field label={t("categories")} htmlFor="categoryIds">
-                        <div id="categoryIds">
-                            <ChipsCombobox
-                                value={field.value}
-                                onChange={(next) => field.onChange(next.map(Number))}
-                                options={categoryOptions}
-                                tree
-                                creatable
-                                onCreate={(label) => created(() => createCategory.mutateAsync({ name: label }), label)}
-                                placeholder={t("addCategory")}
-                            />
-                        </div>
-                    </Field>
-                )}
-            />
-            <Controller
-                control={control}
-                name="brandId"
-                render={({ field }) => (
-                    <Field label={t("brand")} htmlFor="brandId">
-                        <div id="brandId">
-                            <ChipsCombobox
-                                value={field.value === null ? [] : [field.value]}
-                                onChange={(next) => {
-                                    const last = next.at(-1);
-                                    field.onChange(last === undefined ? null : Number(last));
-                                }}
-                                options={brandOptions}
-                                creatable
-                                onCreate={(label) => created(() => createBrand.mutateAsync({ name: label }), label)}
-                                placeholder={t("addBrand")}
-                            />
-                        </div>
-                    </Field>
-                )}
-            />
-            <Controller
-                control={control}
-                name="tagIds"
-                render={({ field }) => (
-                    <Field label={t("tags")} htmlFor="tagIds">
-                        <div id="tagIds">
-                            <ChipsCombobox
-                                value={field.value}
-                                onChange={(next) => field.onChange(next.map(Number))}
-                                options={tagOptions}
-                                creatable
-                                onCreate={(label) => created(() => createTag.mutateAsync({ name: label }), label)}
-                                placeholder={t("addTag")}
-                            />
-                        </div>
-                    </Field>
-                )}
-            />
+            <OrganisationFields />
         </RecordCard>
     );
 }

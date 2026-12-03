@@ -27,6 +27,8 @@ export interface ChipsComboboxProps {
     /** The trigger's text («افزودن برچسب»). */
     placeholder: string;
     disabled?: boolean;
+    /** The {@link options} are still loading: a chip whose name isn't known yet shows a placeholder, never its id. */
+    loading?: boolean;
 }
 
 /** Local label filter for a fixed option list: case-insensitive, Persian-friendly `includes`. */
@@ -67,6 +69,7 @@ export function ChipsCombobox({
     onCreate,
     placeholder,
     disabled = false,
+    loading = false,
 }: ChipsComboboxProps) {
     const t = useTranslations("RecordPage.chips");
     const optionsRef = useRef(options);
@@ -116,24 +119,40 @@ export function ChipsCombobox({
                 remove: t("remove"),
                 clearAll: t("clearAll"),
             }}
-            renderChip={(option, remove) => (
-                <span
-                    key={String(option.id)}
-                    className="inline-flex h-6 max-w-[14rem] items-center gap-1 rounded-md bg-muted ps-2 pe-0.5 text-meta text-muted-foreground"
-                >
-                    <span className="truncate text-foreground">{option.label}</span>
-                    {!disabled && (
-                        <button
-                            type="button"
-                            aria-label={t("removeNamed", { label: option.label })}
-                            onClick={remove}
-                            className="grid size-5 shrink-0 place-items-center rounded-sm outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                            <X className="size-3" aria-hidden="true" />
-                        </button>
-                    )}
-                </span>
-            )}
+            renderChip={(chip, remove) => {
+                /**
+                 * The combobox resolves chip names once, on mount; options that arrive later (a cold
+                 * taxonomy query) still name the chip here instead of leaving it at «#22».
+                 */
+                const option = options?.find((candidate) => candidate.id === chip.id) ?? chip;
+                if (loading && option === chip && chip.label === `#${chip.id}`) {
+                    return (
+                        <span
+                            key={String(chip.id)}
+                            aria-hidden="true"
+                            className="inline-flex h-6 w-16 animate-pulse rounded-md bg-muted motion-reduce:animate-none"
+                        />
+                    );
+                }
+                return (
+                    <span
+                        key={String(option.id)}
+                        className="inline-flex h-6 max-w-[14rem] items-center gap-1 rounded-md bg-muted ps-2 pe-0.5 text-meta text-muted-foreground"
+                    >
+                        <span className="truncate text-foreground">{option.label}</span>
+                        {!disabled && (
+                            <button
+                                type="button"
+                                aria-label={t("removeNamed", { label: option.label })}
+                                onClick={remove}
+                                className="grid size-5 shrink-0 place-items-center rounded-sm outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                                <X className="size-3" aria-hidden="true" />
+                            </button>
+                        )}
+                    </span>
+                );
+            }}
         />
     );
 }

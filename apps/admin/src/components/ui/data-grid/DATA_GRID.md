@@ -155,7 +155,7 @@ Dragging a header's grip moves the **whole column** — header and every body ce
 
 ## Long pages render windowed
 
-Pages over 60 rows (the 100-row page size) keep only the rows near the viewport in the DOM, with spacer rows standing in for the rest; rows are measured as they mount, so mixed heights scroll without jumps. The table gets `aria-rowcount` and each row `aria-rowindex`. The focused row stays mounted when scrolled away, and `j` / `k` scroll an unmounted row into the window before focusing it. Windowing switches off while a Quick Edit or a row override is open — those rows change height as the operator works. Scroll ticks reuse the rendered row elements; any table render (selection, data, columns) invalidates them.
+Pages over 60 rows (the 100-row page size) keep only the rows near the viewport in the DOM, with spacer rows standing in for the rest; rows are measured as they mount, so mixed heights scroll without jumps. The table gets `aria-rowcount` and each row `aria-rowindex`. The focused row stays mounted when scrolled away, and `j` / `k` scroll an unmounted row into the window before focusing it. Windowing keeps an open sub-row or row override mounted — those rows change height as the operator works. `expandedRowId` without a `renderSubComponent` marks the row as open in a sheet instead (`bg-selected`, `aria-current`, `data-row-id` for focus return) and `e` still toggles it: the products quick edit and the review sheet work this way. Scroll ticks reuse the rendered row elements; any table render (selection, data, columns) invalidates them.
 
 ## Empty, reloading and truncated
 

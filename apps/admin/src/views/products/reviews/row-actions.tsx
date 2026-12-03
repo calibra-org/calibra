@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Copy, ExternalLink, FilePen, Hash, MessageSquareReply, Trash2, Undo2, XCircle } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, Hash, MessageSquareReply, Trash2, Undo2, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DataTableRowActions } from "#/components/ui/data-grid";
@@ -13,7 +13,6 @@ export interface RowActionHandlers {
     onMarkSpam?: (review: AdminReview) => void;
     onUnspam?: (review: AdminReview) => void;
     onReply?: (review: AdminReview) => void;
-    onQuickEdit?: (review: AdminReview) => void;
     onTrash?: (review: AdminReview) => void;
     onRestore?: (review: AdminReview) => void;
     onDelete?: (review: AdminReview) => void;
@@ -27,7 +26,7 @@ interface RowActionsProps extends RowActionHandlers {
 }
 
 /**
- * Per-row ⋯ menu. Mirrors the WordPress hover-row toolbar: Approve/Unapprove, Reply, Quick Edit,
+ * Per-row ⋯ menu. Mirrors the WordPress hover-row toolbar: Approve/Unapprove, Reply,
  * Spam, Trash. Restore + permanent delete take over inside the Trash tab.
  */
 export function RowActions({
@@ -37,7 +36,6 @@ export function RowActions({
     onMarkSpam,
     onUnspam,
     onReply,
-    onQuickEdit,
     onTrash,
     onRestore,
     onDelete,
@@ -77,12 +75,6 @@ export function RowActions({
                 <DropdownMenuItem onClick={() => onReply(review)}>
                     <MessageSquareReply className="size-3.5" aria-hidden="true" />
                     {t("actions.reply")}
-                </DropdownMenuItem>
-            )}
-            {!isTrashed && onQuickEdit !== undefined && (
-                <DropdownMenuItem onClick={() => onQuickEdit(review)}>
-                    <FilePen className="size-3.5" aria-hidden="true" />
-                    {t("actions.quickEdit")}
                 </DropdownMenuItem>
             )}
             {!isTrashed && !isSpam && onMarkSpam !== undefined && (
