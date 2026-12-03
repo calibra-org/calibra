@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { CommandMenuProvider } from "#/components/command/command-menu-provider";
 import { ImpersonationBanner } from "#/components/ImpersonationBanner";
+import { MainScrollReset } from "#/components/nav/main-scroll-reset";
 import { NavCollapseProvider } from "#/components/nav/nav-collapse-provider";
 import { NAV_STATE_COOKIE, parseNavCookie } from "#/components/nav/nav-state";
 import { SheetsHost } from "#/components/sheets-host";
@@ -103,6 +104,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                                         className={`relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:px-6 md:py-5 ${fillHostClass}`}
                                                     >
                                                         {children}
+                                                        <MainScrollReset />
                                                     </main>
                                                 </div>
                                             </div>
