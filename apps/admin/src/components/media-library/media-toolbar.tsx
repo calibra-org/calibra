@@ -2,12 +2,12 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { SearchField } from "#/components/ui/search-field";
-import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { ArrowUpDown, CheckSquare, Filter, FolderTree, LayoutGrid, List, PanelLeft, X } from "#/icons";
+import { ArrowUpDown, Filter, FolderTree, PanelLeft } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
@@ -23,13 +23,15 @@ import {
     writeScope,
 } from "./library-model";
 import { MediaDateFilter } from "./media-date-filter";
-import type { MediaTypeFilter, MediaViewMode } from "./types";
+import { MEDIA_TYPE_OPTIONS, type MediaTypeFilter } from "./types";
 
 interface MediaToolbarProps {
     search: string;
     onSearchChange: (value: string) => void;
     type: MediaTypeFilter;
     onTypeChange: (value: MediaTypeFilter) => void;
+    /** The types the select offers; one option shows it locked (a picker that takes only images). */
+    typeOptions?: readonly MediaTypeFilter[];
     date: MediaDateSelection | null;
     onDateChange: (value: MediaDateSelection | null) => void;
     sort: MediaSort;
@@ -37,29 +39,26 @@ interface MediaToolbarProps {
     scope: MediaScope;
     onScopeChange: (scope: MediaScope) => void;
     overview: MediaOverview | undefined;
-    railOpen: boolean;
-    onRailToggle: () => void;
-    view: MediaViewMode;
-    onViewChange: (value: MediaViewMode) => void;
-    bulkMode: boolean;
-    onBulkModeChange: (value: boolean) => void;
+    /** The rail toggle (md and up); left out, there is none. */
+    railOpen?: boolean;
+    onRailToggle?: () => void;
+    /** Controls at the inline end: the library's bulk select and view switch, a picker's select all. */
+    end?: ReactNode;
     locale: Locale;
 }
 
-/** Type filter options. «استفاده‌نشده» moved to the rail's smart groups. */
-const TYPE_OPTIONS: MediaTypeFilter[] = ["all", "image", "audio", "video", "document", "spreadsheet", "archive", "mine"];
-
 /**
  * One toolbar row, every control 28px (design-system §6.2): the rail toggle, search, the scope
- * select (phones, where the rail is hidden), type, date and sort at the start; bulk select and the
- * view switch at the end. It sits above the scrolling grid, so it stays in view while the grid
- * scrolls.
+ * select (phones, where the rail is hidden), type, date and sort at the start; the host's own
+ * controls (`end`) at the end. Shared by `/media` and the media picker. It sits above the scrolling
+ * grid, so it stays in view while the grid scrolls.
  */
 export function MediaToolbar({
     search,
     onSearchChange,
     type,
     onTypeChange,
+    typeOptions = MEDIA_TYPE_OPTIONS,
     date,
     onDateChange,
     sort,
@@ -69,31 +68,28 @@ export function MediaToolbar({
     overview,
     railOpen,
     onRailToggle,
-    view,
-    onViewChange,
-    bulkMode,
-    onBulkModeChange,
+    end,
     locale,
 }: MediaToolbarProps) {
-    const t = useTranslations("Media");
     const tToolbar = useTranslations("Media.toolbar");
     const tTypes = useTranslations("Media.mediaTypes");
     const tLibrary = useTranslations("Media.library");
-    const tViewToggle = useTranslations("Media.viewToggle");
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <IconButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="hidden md:inline-flex"
-                aria-label={railOpen ? tLibrary("hideRail") : tLibrary("showRail")}
-                aria-pressed={railOpen}
-                onClick={onRailToggle}
-            >
-                <PanelLeft className="rtl:-scale-x-100" aria-hidden="true" />
-            </IconButton>
+            {onRailToggle === undefined ? null : (
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="hidden md:inline-flex"
+                    aria-label={railOpen ? tLibrary("hideRail") : tLibrary("showRail")}
+                    aria-pressed={railOpen}
+                    onClick={onRailToggle}
+                >
+                    <PanelLeft className="rtl:-scale-x-100" aria-hidden="true" />
+                </IconButton>
+            )}
 
             {/** The shared search box; the view debounces the query itself, so this commits every keystroke. */}
             <SearchField
@@ -113,7 +109,11 @@ export function MediaToolbar({
                     className="col-span-2 md:hidden"
                 />
 
-                <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
+                <Select
+                    value={type}
+                    onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}
+                    disabled={typeOptions.length < 2}
+                >
                     <SelectTrigger className="h-7 w-full gap-2 sm:w-36" aria-label={tTypes("all")}>
                         <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <SelectValue className="flex-1 truncate text-start">
@@ -127,7 +127,7 @@ export function MediaToolbar({
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                        {TYPE_OPTIONS.map((option) => (
+                        {typeOptions.map((option) => (
                             <SelectItem key={option} value={option}>
                                 {tTypes(option as Parameters<typeof tTypes>[0])}
                             </SelectItem>
@@ -154,31 +154,7 @@ export function MediaToolbar({
                 </Select>
             </div>
 
-            <div className="ms-auto flex items-center gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className={cn(bulkMode && "bg-selected hover:bg-selected")}
-                    onClick={() => onBulkModeChange(!bulkMode)}
-                    aria-pressed={bulkMode}
-                    aria-label={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
-                    title={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
-                >
-                    {bulkMode ? <X aria-hidden="true" /> : <CheckSquare aria-hidden="true" />}
-                    {/** Icon-only until there is room, so the toolbar stays one row beside the rail. */}
-                    <span className="hidden 2xl:inline">{bulkMode ? t("bulkToggleExit") : t("bulkToggle")}</span>
-                </Button>
-
-                <SegmentedControl size="sm" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
-                    <SegmentedControlItem value="grid" aria-label={tViewToggle("grid")} className="aspect-square px-0">
-                        <LayoutGrid aria-hidden="true" />
-                    </SegmentedControlItem>
-                    <SegmentedControlItem value="list" aria-label={tViewToggle("list")} className="aspect-square px-0">
-                        <List aria-hidden="true" />
-                    </SegmentedControlItem>
-                </SegmentedControl>
-            </div>
+            {end === undefined ? null : <div className="ms-auto flex items-center gap-2">{end}</div>}
         </div>
     );
 }

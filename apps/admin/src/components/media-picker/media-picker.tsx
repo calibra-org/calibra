@@ -1,243 +1,121 @@
 "use client";
 
-import type { Locale } from "@raayti/shared/i18n";
-import { Upload } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { preloadModule, useLazyModule } from "@raayti/panel-kit/lazy-module";
+import { useTranslations } from "next-intl";
+import { type ComponentType, useEffect, useRef } from "react";
 
-import { Button } from "#/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
-import { formatNumber } from "#/lib/format";
+import type { MediaScope } from "#/components/media-library/library-model";
+import { DialogContent, DialogRoot, DialogTitle } from "#/components/ui/dialog";
+import { Skeleton } from "#/components/ui/skeleton";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { useMediaInfiniteList, useMediaMonths } from "#/views/media/queries";
-import { buildMonthOptions, type MediaTypeFilter } from "#/views/media/types";
-import { UploadDropzone } from "#/views/media/upload-dropzone";
 
-import { MediaPickerGrid } from "./media-picker-grid";
-import { MediaPickerToolbar } from "./media-picker-toolbar";
-import { hasSelection, type MediaPickerMode, selectionFromValue, selectionToRows, toggleSelection } from "./types";
+import type { MediaAccept, MediaPickerMode } from "./selection-model";
 
-interface MediaPickerProps {
+export interface MediaPickerProps {
     open: boolean;
     mode: MediaPickerMode;
     /** Currently-attached media ids — preselected when the picker opens. Single mode reads index 0. */
     value: number | number[] | null;
     onOpenChange: (next: boolean) => void;
-    /** Resolves with the operator's selection on confirm. Single mode emits one row, multi an array. */
+    /** Resolves with the operator's selection on confirm. Single mode emits one row, multi an array (in selection order). */
     onSelect: (selection: AdminMedia | AdminMedia[]) => void;
+    /**
+     * What the consumer takes (default `any`). `image` locks the type filter to images, the upload's
+     * file chooser to images, and drops other files with a toast: galleries, image fields, the
+     * description's images.
+     */
+    accept?: MediaAccept;
+    /**
+     * Where the picker opens: a folder or smart group (`{ kind: "group", group: "products" }`). Left
+     * out, it opens where the operator looked last in this tab, else on every file.
+     */
+    initialScope?: MediaScope;
+    /** Overrides the dialog title («انتخاب رسانه» / «انتخاب رسانه‌ها»). */
+    title?: string;
 }
 
-const SEARCH_DEBOUNCE_MS = 250;
+/** The library itself loads apart from the shell (see `media-picker-body.tsx`). */
+const loadBody = () => import("./media-picker-body").then((module) => module.MediaPickerBody);
 
 /**
- * Modal media picker. Two tabs:
+ * The media library in "choose" mode («انتخاب رسانه‌ها»), built from the same parts as `/media`:
  *
- *   - "Library" (default) — the workbench grid (search + type + month filters) in selection mode.
- *   - "Upload" — opens the workbench's `UploadDropzone` as a stacked dialog over the picker; on
- *     successful upload the new row is autoselected, the dropzone closes itself, and the picker
- *     stays open so the operator can confirm.
+ * - **Rail** at the inline start: everything, unfiled, the smart groups and the owner's folders, with
+ *   the exact counts of `GET media/overview` (read-only here; a select on phones, inside the toolbar).
+ * - **Toolbar**: search, type (locked when the consumer takes one kind), the Jalali date menu, sort,
+ *   the active filters as chips, and «انتخاب همه» over the loaded tiles in multi mode.
+ * - **Grid** with the library's keyboard roving: Enter picks at once in single mode (or toggles in
+ *   multi mode), Space or the eye button previews in the library's lightbox, a double click picks.
+ *   "Load more" fetches the next page (`useInfiniteListQuery`), never a bigger `limit`.
+ * - **Selection** is an ordered id list that survives folder, filter and search changes; multi mode
+ *   numbers the tiles, and the footer's tray and «انتخاب‌شده‌ها (N)» review it.
+ * - **Upload** (the header button, or a drop anywhere on the grid) files into the folder on screen
+ *   and selects what lands.
  *
- * Selection state lives here and resets on every open. Confirm dispatches `onSelect` with a
- * single {@link AdminMedia} (single mode) or an ordered array (multi mode).
+ * This shell is all a form ships in its first load: the body downloads once the form has mounted
+ * (so it is there by the time the picker opens) and mounts with the dialog. The dialog's size is
+ * fixed, so nothing shifts while the body, pages, filters and uploads arrive.
  */
-export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: MediaPickerProps) {
-    const t = useTranslations("MediaPicker");
-    const tFooter = useTranslations("MediaPicker.footer");
-    const locale = useLocale() as Locale;
-
-    const [tab, setTab] = useState<"library" | "upload">("library");
-    const [selectedIds, setSelectedIds] = useState<number[]>(() => selectionFromValue(value));
-    const [search, setSearch] = useState("");
-    const [debouncedSearch, setDebouncedSearch] = useState("");
-    const [type, setType] = useState<MediaTypeFilter>("all");
-    const [month, setMonth] = useState("");
-
-    /** Reset state every time the dialog opens so a stale selection doesn't leak between rows. */
+export function MediaPicker(props: MediaPickerProps) {
+    const { open, onOpenChange } = props;
+    const popupRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (!open) return;
-        setTab("library");
-        setSelectedIds(selectionFromValue(value));
-        setSearch("");
-        setDebouncedSearch("");
-        setType("all");
-        setMonth("");
-    }, [open, value]);
-
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
-        return () => window.clearTimeout(id);
-    }, [search]);
-
-    /** Same infinite list as the workbench: filters are the key, "Load more" fetches the next page. */
-    const query = useMediaInfiniteList({
-        q: debouncedSearch.length > 0 ? debouncedSearch : undefined,
-        type,
-        month,
-    });
-    const monthsQuery = useMediaMonths();
-    const rows = query.items;
-    const months = useMemo(() => buildMonthOptions(rows, monthsQuery.data ?? []), [rows, monthsQuery.data]);
-
-    const canLoadMore = query.hasNextPage;
-    const isLoadingMore = query.isFetchingNextPage;
-
-    const isFiltering = debouncedSearch.length > 0 || type !== "all" || month.length > 0;
-
-    const handleToggle = useCallback(
-        (id: number) => {
-            setSelectedIds((current) => toggleSelection(current, id, mode));
-        },
-        [mode],
-    );
-
-    const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-    const handleLoadMore = useCallback(() => {
-        if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-
-    const handleUploaded = useCallback(
-        (row: AdminMedia) => {
-            setSelectedIds((current) => {
-                if (mode === "single") return [row.id];
-                if (current.includes(row.id)) return current;
-                return [...current, row.id];
-            });
-        },
-        [mode],
-    );
-
-    const handleUploadClose = useCallback(() => {
-        setTab("library");
+        void preloadModule(loadBody)?.catch(() => undefined);
     }, []);
+    return (
+        <DialogRoot open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                ref={popupRef}
+                hideClose
+                data-slot="media-picker"
+                /** Land in the search box (the file input in the header is hidden). */
+                initialFocus={() => popupRef.current?.querySelector<HTMLElement>("input:not([type='file'])") ?? true}
+                className={cn(
+                    "max-w-[78rem] gap-0 overflow-hidden p-0",
+                    "h-[min(52rem,calc(100dvh-2.5rem))] max-sm:h-[calc(100dvh-1rem)] max-sm:max-h-[calc(100dvh-1rem)] max-sm:w-[calc(100%-1rem)]",
+                )}
+            >
+                <PickerBody {...props} />
+            </DialogContent>
+        </DialogRoot>
+    );
+}
 
-    const handleConfirm = useCallback(() => {
-        const resolved = selectionToRows(selectedIds, rows);
-        if (resolved.length === 0) return;
-        if (mode === "single") {
-            const first = resolved[0];
-            if (first === undefined) return;
-            onSelect(first);
-        } else {
-            onSelect(resolved);
-        }
-        onOpenChange(false);
-    }, [mode, onOpenChange, onSelect, rows, selectedIds]);
+function PickerBody(props: MediaPickerProps) {
+    const Body = useLazyModule<ComponentType<MediaPickerProps>>(loadBody);
+    if (Body === undefined) return <PickerPlaceholder title={props.title} mode={props.mode} />;
+    return <Body {...props} />;
+}
 
-    const handleCancel = useCallback(() => {
-        onOpenChange(false);
-    }, [onOpenChange]);
-
-    const footerLabel = (() => {
-        if (selectedIds.length === 0) return tFooter("empty");
-        if (mode === "single") return tFooter("selectedSingle");
-        return tFooter("selectedMultiple", { count: formatNumber(selectedIds.length, locale) });
-    })();
-
+/** The body's frame while it downloads: the same header, rail, grid and footer boxes. */
+function PickerPlaceholder({ title, mode }: Pick<MediaPickerProps, "title" | "mode">) {
+    const t = useTranslations("MediaPicker");
     return (
         <>
-            <Dialog open={open} onOpenChange={onOpenChange}>
-                <DialogContent className="grid max-w-4xl gap-4">
-                    <DialogTitle className="text-base">{mode === "single" ? t("titleSingle") : t("titleMultiple")}</DialogTitle>
-
-                    <div className="flex items-center justify-between">
-                        <SegmentTabs
-                            value={tab}
-                            onChange={setTab}
-                            labels={{ library: t("tabs.library"), upload: t("tabs.upload") }}
-                        />
+            <header className="flex h-12 shrink-0 items-center border-border border-b ps-4 pe-2">
+                <DialogTitle className="min-w-0 flex-1 truncate font-semibold text-body">
+                    {title ?? (mode === "multiple" ? t("titleMultiple") : t("titleSingle"))}
+                </DialogTitle>
+            </header>
+            <div className="flex min-h-0 flex-1" aria-busy="true">
+                <div className="hidden w-56 shrink-0 flex-col gap-1 border-border-subtle border-e p-2 md:flex">
+                    {Array.from({ length: 6 }, (_, i) => (
+                        // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
+                        <Skeleton key={i} className="h-8 rounded-md" />
+                    ))}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-3 p-3">
+                    <Skeleton className="h-7 rounded-md" />
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                        {Array.from({ length: 10 }, (_, i) => (
+                            // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
+                            <Skeleton key={i} className="aspect-square rounded-lg" />
+                        ))}
                     </div>
-
-                    <MediaPickerToolbar
-                        search={search}
-                        onSearchChange={setSearch}
-                        type={type}
-                        onTypeChange={setType}
-                        month={month}
-                        onMonthChange={setMonth}
-                        months={months}
-                        locale={locale}
-                    />
-                    <div className="max-h-[55vh] overflow-y-auto pe-1">
-                        <MediaPickerGrid
-                            rows={rows}
-                            selectedIds={selectedIds}
-                            mode={mode}
-                            isLoading={query.isPending}
-                            isFiltering={isFiltering}
-                            canLoadMore={canLoadMore}
-                            isLoadingMore={isLoadingMore}
-                            onToggle={handleToggle}
-                            onLoadMore={handleLoadMore}
-                        />
-                    </div>
-
-                    <footer className="flex items-center justify-between gap-3 border-border-subtle border-t pt-3">
-                        <span className="text-muted-foreground text-sm">{footerLabel}</span>
-                        <div className="flex items-center gap-2">
-                            <Button type="button" variant="outline" onClick={handleCancel}>
-                                {t("buttons.cancel")}
-                            </Button>
-                            <Button variant="primary" type="button" onClick={handleConfirm} disabled={!hasSelection(selectedIds)}>
-                                {t("buttons.select")}
-                            </Button>
-                        </div>
-                    </footer>
-                </DialogContent>
-            </Dialog>
-
-            <UploadDropzone open={open && tab === "upload"} onClose={handleUploadClose} onUploaded={handleUploaded} />
+                </div>
+            </div>
+            <footer className="h-14 shrink-0 border-border border-t" />
         </>
-    );
-}
-
-interface SegmentTabsProps {
-    value: "library" | "upload";
-    onChange: (next: "library" | "upload") => void;
-    labels: { library: string; upload: string };
-}
-
-/**
- * Segmented "Library / Upload" toggle. Plain buttons instead of the {@link Tabs} primitive because
- * the "Upload" tab opens a stacked dialog rather than rendering an in-place panel — the Tabs
- * indicator semantics don't match a tab that exits to a sibling modal.
- */
-function SegmentTabs({ value, onChange, labels }: SegmentTabsProps) {
-    return (
-        <div className="inline-flex items-center rounded-md border border-border-subtle bg-inset p-0.5" role="tablist">
-            <TabButton active={value === "library"} onClick={() => onChange("library")}>
-                {labels.library}
-            </TabButton>
-            <TabButton active={value === "upload"} onClick={() => onChange("upload")} icon={<Upload className="size-3.5" />}>
-                {labels.upload}
-            </TabButton>
-        </div>
-    );
-}
-
-interface TabButtonProps {
-    active: boolean;
-    icon?: React.ReactNode;
-    children: React.ReactNode;
-    onClick: () => void;
-}
-
-function TabButton({ active, icon, children, onClick }: TabButtonProps) {
-    return (
-        <button
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={onClick}
-            className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded px-3 font-medium text-sm transition-colors",
-                active
-                    ? "bg-card text-foreground shadow-xs dark:bg-secondary-hover"
-                    : "text-muted-foreground hover:text-foreground",
-            )}
-        >
-            {icon}
-            {children}
-        </button>
     );
 }

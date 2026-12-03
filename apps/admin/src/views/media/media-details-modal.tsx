@@ -4,13 +4,22 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { MediaLightbox } from "#/components/media-library/media-lightbox";
+import { useMedia, useMediaReferences } from "#/components/media-library/queries";
+import {
+    groupReferences,
+    type MediaReferenceKind,
+    type MediaUsage,
+    mediaFormat,
+    suggestedAlt,
+} from "#/components/media-library/references";
+import { classifyMediaType, formatFileSize, type MediaCategory } from "#/components/media-library/types";
 import { CopyField } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field } from "#/components/record/field";
 import { isSaveShortcut } from "#/components/record/record-form";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
 import { SheetClose, SheetContent, SheetFooter, SheetRoot, SheetTitle } from "#/components/ui/sheet";
@@ -43,10 +52,7 @@ import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { useMedia, useMediaReferences } from "./queries";
-import { groupReferences, type MediaReferenceKind, type MediaUsage, mediaFormat, suggestedAlt } from "./references";
 import { type MediaField, type MediaPatch, mediaPatch, stepForKey } from "./sheet-model";
-import { classifyMediaType, formatFileSize, type MediaCategory } from "./types";
 
 interface MediaDetailsModalProps {
     open: boolean;
@@ -369,21 +375,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose }: Body
                 </Button>
             </SheetFooter>
             {category === "image" ? (
-                <Dialog open={zoom} onOpenChange={setZoom}>
-                    <DialogContent size="xl" className="max-w-[min(90vw,80rem)] p-2" closeLabel={t("closeAria")}>
-                        <DialogTitle className="sr-only">{row.title || row.filename}</DialogTitle>
-                        <div className="flex max-h-[85vh] items-center justify-center overflow-auto rounded-md bg-inset">
-                            {/* oxlint-disable-next-line nextjs/no-img-element -- the original object-storage file; next/image has no loader for the media bucket */}
-                            <img
-                                src={row.url}
-                                alt={row.alt ?? ""}
-                                width={row.width ?? undefined}
-                                height={row.height ?? undefined}
-                                className="h-auto max-h-[83vh] w-auto max-w-full object-contain"
-                            />
-                        </div>
-                    </DialogContent>
-                </Dialog>
+                <MediaLightbox open={zoom} onOpenChange={setZoom} row={row} closeLabel={t("closeAria")} />
             ) : null}
         </>
     );

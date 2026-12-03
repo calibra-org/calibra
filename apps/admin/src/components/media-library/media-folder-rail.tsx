@@ -71,8 +71,13 @@ interface MediaFolderRailProps {
     overview: MediaOverview | undefined;
     scope: MediaScope;
     onScopeChange: (scope: MediaScope) => void;
-    /** Files dropped on a folder row (`null` = «بدون پوشه»). */
-    onDropFiles: (ids: number[], folder: MediaFolder | null) => void;
+    /** Files dropped on a folder row (`null` = «بدون پوشه»). Left out, rows take no drops (the picker). */
+    onDropFiles?: (ids: number[], folder: MediaFolder | null) => void;
+    /**
+     * `false` (the picker) shows the same rail read-only: no new-folder button, no row menu (add a
+     * subfolder, rename, delete) and no drag to reorder. Choosing where to look is all it does there.
+     */
+    editable?: boolean;
     className?: string;
 }
 
@@ -87,7 +92,14 @@ interface MediaFolderRailProps {
  * - **Smart groups:** where files are used (products, categories, brands, collections, banners, design, pages, unused).
  *   Filters, not folders: selecting one never moves a file.
  */
-export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, className }: MediaFolderRailProps) {
+export function MediaFolderRail({
+    overview,
+    scope,
+    onScopeChange,
+    onDropFiles,
+    editable = true,
+    className,
+}: MediaFolderRailProps) {
     const t = useTranslations("Media.library");
     const locale = useLocale() as Locale;
     const [creating, setCreating] = useState<{ parentId: number | null } | null>(null);
@@ -118,7 +130,7 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
         update.mutate({ id: folder.id, name: name.trim() }, { onError: failed });
     };
 
-    const rowProps = (folder: MediaFolder, depth: 0 | 1, handle: SortableHandleProps): FolderRowProps => ({
+    const rowProps = (folder: MediaFolder, depth: 0 | 1, handle: SortableHandleProps | null): FolderRowProps => ({
         folder,
         depth,
         handle,
@@ -126,7 +138,7 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
         renaming: renaming === folder.id,
         locale,
         onSelect: () => onScopeChange({ kind: "folder", id: folder.id }),
-        onDropFiles: (ids) => onDropFiles(ids, folder),
+        onDropFiles: onDropFiles === undefined ? undefined : (ids) => onDropFiles(ids, folder),
         onRename: () => setRenaming(folder.id),
         onSubmitRename: (name) => submitRename(folder, name),
         onCancelRename: () => setRenaming(null),
@@ -152,7 +164,7 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
                     locale={locale}
                     active={scope.kind === "unfiled"}
                     onSelect={() => onScopeChange({ kind: "unfiled" })}
-                    onDropFiles={(ids) => onDropFiles(ids, null)}
+                    onDropFiles={onDropFiles === undefined ? undefined : (ids) => onDropFiles(ids, null)}
                 />
             </RailSection>
 
@@ -170,68 +182,74 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
                 ))}
             </RailSection>
 
-            <RailSection
-                title={t("folders")}
-                action={
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        aria-label={t("newFolder")}
-                        onClick={() => setCreating({ parentId: null })}
-                    >
-                        <FolderPlus aria-hidden="true" />
-                    </IconButton>
-                }
-            >
-                {overview === undefined ? (
-                    <div className="flex flex-col gap-1" aria-busy="true">
-                        <Skeleton className="h-8 rounded-md" />
-                        <Skeleton className="h-8 rounded-md" />
-                    </div>
-                ) : (
-                    <FolderLevel
-                        id="media-folders-root"
-                        parentId={null}
-                        folders={tree.map((node) => node.folder)}
-                        render={(folder, handle) => {
-                            const node = tree.find((entry) => entry.folder.id === folder.id) as FolderNode;
-                            return (
-                                <>
-                                    <FolderRow {...rowProps(folder, 0, handle)} />
-                                    {node.children.length > 0 || creating?.parentId === folder.id ? (
-                                        <div className="ms-5 border-border-subtle border-s ps-1">
-                                            <FolderLevel
-                                                id={`media-folders-${folder.id}`}
-                                                parentId={folder.id}
-                                                folders={node.children}
-                                                render={(child, handle) => <FolderRow {...rowProps(child, 1, handle)} />}
-                                            />
-                                            {creating?.parentId === folder.id ? (
-                                                <NameInput
-                                                    label={t("folderName")}
-                                                    onSubmit={(name) => submitCreate(name, folder.id)}
-                                                    onCancel={() => setCreating(null)}
+            {editable || overview === undefined || overview.folders.length > 0 ? (
+                <RailSection
+                    title={t("folders")}
+                    action={
+                        editable ? (
+                            <IconButton
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                aria-label={t("newFolder")}
+                                onClick={() => setCreating({ parentId: null })}
+                            >
+                                <FolderPlus aria-hidden="true" />
+                            </IconButton>
+                        ) : undefined
+                    }
+                >
+                    {overview === undefined ? (
+                        <div className="flex flex-col gap-1" aria-busy="true">
+                            <Skeleton className="h-8 rounded-md" />
+                            <Skeleton className="h-8 rounded-md" />
+                        </div>
+                    ) : (
+                        <FolderLevel
+                            id="media-folders-root"
+                            editable={editable}
+                            parentId={null}
+                            folders={tree.map((node) => node.folder)}
+                            render={(folder, handle) => {
+                                const node = tree.find((entry) => entry.folder.id === folder.id) as FolderNode;
+                                return (
+                                    <>
+                                        <FolderRow {...rowProps(folder, 0, handle)} />
+                                        {node.children.length > 0 || creating?.parentId === folder.id ? (
+                                            <div className="ms-5 border-border-subtle border-s ps-1">
+                                                <FolderLevel
+                                                    id={`media-folders-${folder.id}`}
+                                                    editable={editable}
+                                                    parentId={folder.id}
+                                                    folders={node.children}
+                                                    render={(child, handle) => <FolderRow {...rowProps(child, 1, handle)} />}
                                                 />
-                                            ) : null}
-                                        </div>
-                                    ) : null}
-                                </>
-                            );
-                        }}
-                    />
-                )}
-                {creating !== null && creating.parentId === null ? (
-                    <NameInput
-                        label={t("folderName")}
-                        onSubmit={(name) => submitCreate(name, null)}
-                        onCancel={() => setCreating(null)}
-                    />
-                ) : null}
-                {overview !== undefined && overview.folders.length === 0 && creating === null ? (
-                    <p className="px-2 text-meta text-muted-foreground">{t("noFolders")}</p>
-                ) : null}
-            </RailSection>
+                                                {creating?.parentId === folder.id ? (
+                                                    <NameInput
+                                                        label={t("folderName")}
+                                                        onSubmit={(name) => submitCreate(name, folder.id)}
+                                                        onCancel={() => setCreating(null)}
+                                                    />
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                    </>
+                                );
+                            }}
+                        />
+                    )}
+                    {creating !== null && creating.parentId === null ? (
+                        <NameInput
+                            label={t("folderName")}
+                            onSubmit={(name) => submitCreate(name, null)}
+                            onCancel={() => setCreating(null)}
+                        />
+                    ) : null}
+                    {overview !== undefined && overview.folders.length === 0 && creating === null ? (
+                        <p className="px-2 text-meta text-muted-foreground">{t("noFolders")}</p>
+                    ) : null}
+                </RailSection>
+            ) : null}
 
             <OverlayTarget target={deleting} identity={(folder) => folder.id}>
                 {(target, { open }) => (
@@ -394,11 +412,13 @@ interface FolderLevelProps {
     id: string;
     parentId: number | null;
     folders: MediaFolder[];
-    render: (folder: MediaFolder, handle: SortableHandleProps) => ReactNode;
+    /** Read-only levels pass no drag handle (`null`). */
+    editable: boolean;
+    render: (folder: MediaFolder, handle: SortableHandleProps | null) => ReactNode;
 }
 
 /** One level of folders, reordered by drag (settle-then-persist through `POST media/folders/reorder`). */
-function FolderLevel({ id, parentId, folders, render }: FolderLevelProps) {
+function FolderLevel({ id, parentId, folders, editable, render }: FolderLevelProps) {
     const reorder = useReorderMediaFolders();
     const order = useSortableOrder({
         items: folders,
@@ -406,6 +426,17 @@ function FolderLevel({ id, parentId, folders, render }: FolderLevelProps) {
         persist: (ids) => reorder.mutateAsync({ parentId, ids }),
     });
     if (folders.length === 0) return null;
+    if (!editable) {
+        return (
+            <ul className="flex flex-col gap-0.5">
+                {folders.map((folder) => (
+                    <li key={folder.id} className="flex flex-col">
+                        {render(folder, null)}
+                    </li>
+                ))}
+            </ul>
+        );
+    }
     return (
         <SortableList
             id={id}
@@ -434,13 +465,13 @@ function FolderLevel({ id, parentId, folders, render }: FolderLevelProps) {
 interface FolderRowProps {
     folder: MediaFolder;
     depth: 0 | 1;
-    /** The drag grip for reordering; it takes the folder icon's place while the row is hovered or focused. */
-    handle: SortableHandleProps;
+    /** The drag grip for reordering (it takes the folder icon's place while the row is hovered or focused); `null` in a read-only rail. */
+    handle: SortableHandleProps | null;
     active: boolean;
     renaming: boolean;
     locale: Locale;
     onSelect: () => void;
-    onDropFiles: (ids: number[]) => void;
+    onDropFiles?: (ids: number[]) => void;
     onRename: () => void;
     onSubmitRename: (name: string) => void;
     onCancelRename: () => void;
@@ -466,6 +497,26 @@ function FolderRow({
     const drop = useFileDrop(onDropFiles);
     if (renaming) {
         return <NameInput label={t("folderName")} initial={folder.name} onSubmit={onSubmitRename} onCancel={onCancelRename} />;
+    }
+    if (handle === null) {
+        /** Read-only (the picker): the row only chooses where to look. */
+        return (
+            <button
+                type="button"
+                onClick={onSelect}
+                data-folder-id={folder.id}
+                aria-current={active ? "true" : undefined}
+                className={cn(ROW_CLASS, active && "bg-selected font-medium hover:bg-selected")}
+                title={folder.name}
+            >
+                <Folder
+                    className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")}
+                    aria-hidden="true"
+                />
+                <bdi className="min-w-0 flex-1 truncate">{folder.name}</bdi>
+                <RailCount value={folder.mediaCount} locale={locale} />
+            </button>
+        );
     }
     return (
         <div className="group/row relative flex items-center">

@@ -87,6 +87,20 @@ export function sameScope(a: MediaScope, b: MediaScope): boolean {
     return true;
 }
 
+/**
+ * The scope, or «همهٔ رسانه‌ها» when it names a folder the overview no longer has (deleted since it
+ * was remembered or linked). Unchanged while the overview is still loading.
+ */
+export function liveScope(scope: MediaScope, overview: MediaOverview | undefined): MediaScope {
+    if (scope.kind !== "folder" || overview === undefined) return scope;
+    return overview.folders.some((folder) => folder.id === scope.id) ? scope : ALL_SCOPE;
+}
+
+/** The upload target for a scope: its folder, or unfiled for everything else (a smart group is not a place). */
+export function scopeFolderId(scope: MediaScope): number | null {
+    return scope.kind === "folder" ? scope.id : null;
+}
+
 /** One top-level folder with its subfolders, both in position order. */
 export interface FolderNode {
     folder: MediaFolder;

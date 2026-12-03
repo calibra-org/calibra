@@ -686,7 +686,7 @@ export interface SalesReport {
 /**
  * Coarse media kind, mirroring the API. `image` covers anything with an `image/*` MIME; everything
  * else lives under `file` and is further classified by inspecting the MIME string client-side
- * (see {@link "#/views/media/types".classifyMediaType}).
+ * (see {@link "#/components/media-library/types".classifyMediaType}).
  */
 export type AdminMediaKind = "image" | "file";
 

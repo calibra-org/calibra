@@ -186,6 +186,37 @@ export function useMedia(id: number | null): UseQueryResult<AdminMedia, Error> {
     });
 }
 
+/**
+ * Rows by id, in one list request (`filter[]=id:in:…`): the picker's preselected files that are
+ * not on a loaded page (a product's gallery opens with its 11 images chosen, most of them further
+ * down the library). Ids past the API's page cap (100) are left out.
+ */
+export function useMediaByIds(ids: readonly number[]): UseQueryResult<AdminMedia[], Error> {
+    const locale = useLocale() as Locale;
+    const wanted = [...new Set(ids)].sort((a, b) => a - b).slice(0, 100);
+    return useQuery<MediaListEnvelope, Error, AdminMedia[]>({
+        queryKey: ["admin", "media", "by-ids", { locale, ids: wanted }],
+        queryFn: ({ signal }) => {
+            const pairs = serializeTableViewQuery({
+                page: 1,
+                limit: wanted.length,
+                filter: [{ field: "id", op: "in", value: wanted }],
+                filterOr: [],
+                sort: [],
+            });
+            const filter = pairs.filter(([key]) => key === "filter[]").map(([, value]) => value);
+            return apiGet<MediaListEnvelope>("media", {
+                locale,
+                signal,
+                query: { page: 1, limit: wanted.length, "filter[]": filter },
+            });
+        },
+        select: (payload) => (payload.data ?? []).map(toAdminMedia),
+        enabled: wanted.length > 0,
+        staleTime: 30_000,
+    });
+}
+
 const REFERENCES_KEY = ["admin", "media", "references"] as const;
 
 /**

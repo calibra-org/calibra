@@ -1,16 +1,16 @@
 "use client";
 
-import { Check, FileIcon, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type DragEvent, useCallback, useRef, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { Progress } from "#/components/ui/progress";
+import { Check, FileIcon, Upload, X } from "#/icons";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-import { useUploadMedia } from "./queries";
+import { type UploadQueueEntry, useUploadQueue } from "./use-upload-queue";
 
 interface UploadDropzoneProps {
     open: boolean;
@@ -20,48 +20,18 @@ interface UploadDropzoneProps {
     folderId?: number | null;
 }
 
-interface QueueEntry {
-    id: string;
-    file: File;
-    status: "queued" | "uploading" | "uploaded" | "failed";
-    percent: number;
-    /**
-     * Object URL for image files, used as a client-side thumbnail before the server URL is known.
-     * `null` for non-images. Always revoked on entry removal / dialog close to avoid leaking.
-     */
-    previewUrl: string | null;
-}
-
 /**
  * Dialog-housed dropzone that accepts drag-and-drop OR click-to-pick. Each file gets its own
- * row with a progress bar; queued files start uploading immediately (one at a time, to keep
- * the server's per-request accounting honest). When all uploads finish, the operator can close
- * the dialog with the "Done" button — the parent receives an {@link AdminMedia} callback for
- * each successful upload so the grid stays in sync.
+ * row with a progress bar; queued files start uploading immediately (one at a time, through the
+ * shared {@link useUploadQueue}). When all uploads finish, the operator can close the dialog with
+ * the "Done" button — the parent receives an {@link AdminMedia} callback for each successful
+ * upload so the grid stays in sync.
  */
 export function UploadDropzone({ open, onClose, onUploaded, folderId = null }: UploadDropzoneProps) {
     const t = useTranslations("Media.upload");
-    const upload = useUploadMedia();
-    const [queue, setQueue] = useState<QueueEntry[]>([]);
+    const { queue, addFiles, removeEntry, clear, total, done } = useUploadQueue({ active: open, folderId, onUploaded });
     const [dragOver, setDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
-    const counter = useRef(0);
-
-    const addFiles = useCallback((files: FileList | File[]) => {
-        const fresh: QueueEntry[] = [];
-        for (const file of Array.from(files)) {
-            counter.current += 1;
-            const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
-            fresh.push({
-                id: `${Date.now()}-${counter.current}`,
-                file,
-                status: "queued",
-                percent: 0,
-                previewUrl,
-            });
-        }
-        if (fresh.length > 0) setQueue((current) => [...current, ...fresh]);
-    }, []);
 
     const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
         event.preventDefault();
@@ -85,65 +55,10 @@ export function UploadDropzone({ open, onClose, onUploaded, folderId = null }: U
         [addFiles],
     );
 
-    const removeEntry = useCallback((id: string) => {
-        setQueue((current) => {
-            const next: QueueEntry[] = [];
-            for (const entry of current) {
-                const drop = entry.id === id && entry.status !== "uploading";
-                if (drop && entry.previewUrl !== null) URL.revokeObjectURL(entry.previewUrl);
-                if (!drop) next.push(entry);
-            }
-            return next;
-        });
-    }, []);
-
-    useEffect(() => {
-        if (!open) return;
-        const nextQueued = queue.find((entry) => entry.status === "queued");
-        const hasInFlight = queue.some((entry) => entry.status === "uploading");
-        if (nextQueued === undefined || hasInFlight) return;
-
-        setQueue((current) =>
-            current.map((entry) => (entry.id === nextQueued.id ? { ...entry, status: "uploading", percent: 0 } : entry)),
-        );
-
-        upload.mutate(
-            {
-                file: nextQueued.file,
-                folderId,
-                onProgress: (percent) =>
-                    setQueue((current) => current.map((entry) => (entry.id === nextQueued.id ? { ...entry, percent } : entry))),
-            },
-            {
-                onSuccess: (row) => {
-                    setQueue((current) =>
-                        current.map((entry) =>
-                            entry.id === nextQueued.id ? { ...entry, status: "uploaded", percent: 100 } : entry,
-                        ),
-                    );
-                    onUploaded(row);
-                },
-                onError: () => {
-                    setQueue((current) =>
-                        current.map((entry) => (entry.id === nextQueued.id ? { ...entry, status: "failed" } : entry)),
-                    );
-                },
-            },
-        );
-    }, [open, queue, upload, onUploaded, folderId]);
-
-    const total = queue.length;
-    const done = queue.filter((entry) => entry.status === "uploaded" || entry.status === "failed").length;
-
     const handleClose = useCallback(() => {
-        setQueue((current) => {
-            for (const entry of current) {
-                if (entry.previewUrl !== null) URL.revokeObjectURL(entry.previewUrl);
-            }
-            return [];
-        });
+        clear();
         onClose();
-    }, [onClose]);
+    }, [clear, onClose]);
 
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : handleClose())}>
@@ -219,7 +134,7 @@ export function UploadDropzone({ open, onClose, onUploaded, folderId = null }: U
 }
 
 interface QueueThumbnailProps {
-    entry: QueueEntry;
+    entry: UploadQueueEntry;
 }
 
 /**
@@ -233,7 +148,7 @@ interface QueueThumbnailProps {
  * a glance without the thumbnail itself changing. While uploading/queued, the thumbnail stays
  * clean — the progress bar to the right carries the activity signal.
  */
-function QueueThumbnail({ entry }: QueueThumbnailProps) {
+export function QueueThumbnail({ entry }: QueueThumbnailProps) {
     const hasPreview = entry.previewUrl !== null;
     return (
         <div className="relative size-9 shrink-0 overflow-hidden rounded-md border border-border-subtle bg-inset">
