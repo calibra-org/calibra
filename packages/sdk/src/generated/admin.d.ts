@@ -5572,6 +5572,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media library overview (counts, folders, smart groups) */
+        get: operations["adminMediaOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * File media items in a folder
+         * @description Puts the items in one folder (`folder_id: null` takes them out of every folder). A file is in at most one folder. Unknown folder → 404.
+         */
+        post: operations["adminMediaMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a media folder
+         * @description A new folder, last among its siblings. `parent_id` makes it a subfolder of a top-level folder (two levels at most: `rule: media.folder_too_deep`); a sibling with the same name is `rule: media.folder_name_taken`; 200 folders per shop (`rule: media.folder_limit`).
+         */
+        post: operations["adminMediaFolderCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/folders/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder one level of media folders
+         * @description Every folder of one level (`parent_id`, `null` = top level) in its new drag-and-drop order; positions become `0..n-1`. Anything but exactly that sibling set is `rule: reorder.mismatch`.
+         */
+        post: operations["adminMediaFolderReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/folders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a media folder
+         * @description Deletes the folder and its subfolders. Their files are never deleted: they become unfiled.
+         */
+        delete: operations["adminMediaFolderDelete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or move a media folder
+         * @description Rename, and / or move under another top-level folder (`parent_id: null` = top level). A folder with subfolders stays top level. Same rules as create.
+         */
+        patch: operations["adminMediaFolderUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/media/months": {
         parameters: {
             query?: never;
@@ -10272,6 +10391,8 @@ export interface components {
                 medium?: components["schemas"]["AdminMediaVariant"];
                 large?: components["schemas"]["AdminMediaVariant"];
             } | null;
+            /** @description The folder the file is filed in; `null` for unfiled. */
+            folder_id?: number | null;
             /** @description File size in bytes. May be `null` for legacy / externally-sourced rows. */
             size_bytes?: number | null;
             /** @description User id of the operator who uploaded the file. `null` for seeded / system-imported rows. */
@@ -10355,6 +10476,58 @@ export interface components {
                 link: null | components["schemas"]["LinkValue"];
                 target: null | components["schemas"]["LinkTarget"];
             }[];
+        };
+        /**
+         * AdminMediaFolder
+         * @description A media library folder. Folders nest two levels at most (`parent_id` is a top-level folder or `null`); `position` is the drag-and-drop rank among siblings; `media_count` counts the files filed directly in it.
+         */
+        AdminMediaFolder: {
+            id: number;
+            parent_id: number | null;
+            name: string;
+            position: number;
+            media_count: number;
+        };
+        /**
+         * AdminMediaGroupCounts
+         * @description How many library files each smart group holds. Groups are filters over where a file is used (the same sources as `GET media/{id}/references`), not folders: a file used by a product and a banner counts in both. `unused` counts files used nowhere.
+         */
+        AdminMediaGroupCounts: {
+            /** @description Product images, variation images, downloads and description images. */
+            products: number;
+            banners: number;
+            /** @description The storefront design (draft or published) and the branding logo / favicon. */
+            design: number;
+            /** @description Content pages: the social image or the body. */
+            pages: number;
+            /** @description Category, brand and collection images. */
+            taxonomy: number;
+            unused: number;
+        };
+        /**
+         * AdminMediaOverview
+         * @description The whole library at a glance, for the folder rail and the page header: exact totals from the database (never derived from a loaded page of the grid), every folder with its own file count, and the smart groups' counts.
+         */
+        AdminMediaOverview: {
+            total: number;
+            /** @description Files with an `image/*` type. */
+            images: number;
+            /** @description Every other file (documents, video, audio, archives). */
+            files: number;
+            /** @description Files in no folder. */
+            unfiled: number;
+            /** @description Every folder, top-level ones first, each level by position. */
+            folders: components["schemas"]["AdminMediaFolder"][];
+            groups: components["schemas"]["AdminMediaGroupCounts"];
+        };
+        /**
+         * AdminMediaMoveResult
+         * @description Outcome of filing files in a folder.
+         */
+        AdminMediaMoveResult: {
+            /** @description How many files changed folder (files already there, or of another shop, are skipped). */
+            moved: number;
+            folder_id: number | null;
         };
         /**
          * AdminMediaReference
@@ -19519,6 +19692,14 @@ export interface operations {
                 month?: string;
                 /** @description Case-insensitive substring match against filename, title, alt, and URL. */
                 q?: string;
+                /** @description A folder id (its own files, not its subfolders'), or `unfiled` for files in no folder. */
+                folder?: string;
+                /** @description A smart group: files used by products, banners, the storefront design (and branding), content pages, categories / brands / collections, or used nowhere (`unused`, same as `type=unattached`). */
+                group?: "products" | "banners" | "design" | "pages" | "taxonomy" | "unused";
+                /** @description Uploaded at or after this instant (the admin sends the start of a Tehran day). */
+                from?: string;
+                /** @description Uploaded before this instant (exclusive). */
+                to?: string;
                 /** @description Restrict to rows uploaded by the given user id. */
                 uploaded_by?: number;
             };
@@ -19563,6 +19744,8 @@ export interface operations {
                      * @description The uploaded file.
                      */
                     file: string;
+                    /** @description File the upload in this folder (the one the library shows); an unknown folder is ignored. */
+                    folder_id?: number;
                 };
             };
         };
@@ -19646,6 +19829,186 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminMediaOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMediaOverview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminMediaMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                    folder_id: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMediaMoveResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminMediaFolderCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    parent_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMediaFolder"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminMediaFolderReorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    parent_id?: number | null;
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The level's folders in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMediaFolder"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminMediaFolderDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminMediaFolderUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    parent_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMediaFolder"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

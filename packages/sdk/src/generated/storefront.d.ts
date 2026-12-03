@@ -4892,6 +4892,8 @@ export interface components {
                 medium?: components["schemas"]["AdminMediaVariant"];
                 large?: components["schemas"]["AdminMediaVariant"];
             } | null;
+            /** @description The folder the file is filed in; `null` for unfiled. */
+            folder_id?: number | null;
             /** @description File size in bytes. May be `null` for legacy / externally-sourced rows. */
             size_bytes?: number | null;
             /** @description User id of the operator who uploaded the file. `null` for seeded / system-imported rows. */
