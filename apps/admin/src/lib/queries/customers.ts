@@ -173,6 +173,7 @@ export function useAddCustomerNote(customerId: number) {
             }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "notes", { locale, customerId }] });
+            qc.invalidateQueries({ queryKey: ["admin", "customers", "timeline"] });
         },
     });
 }
@@ -185,6 +186,7 @@ export function useUpdateCustomerNote(customerId: number) {
             apiMutate("PATCH", `customers/${customerId}/notes/${id}`, { locale, body: { body } }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "notes", { locale, customerId }] });
+            qc.invalidateQueries({ queryKey: ["admin", "customers", "timeline"] });
         },
     });
 }
@@ -196,6 +198,7 @@ export function useDeleteCustomerNote(customerId: number) {
         mutationFn: (id: number) => apiMutate("DELETE", `customers/${customerId}/notes/${id}`, { locale }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers", "notes", { locale, customerId }] });
+            qc.invalidateQueries({ queryKey: ["admin", "customers", "timeline"] });
         },
     });
 }

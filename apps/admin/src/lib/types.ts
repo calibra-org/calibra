@@ -357,6 +357,8 @@ export interface AdminCustomerAddress {
     id: number;
     kind: "billing" | "shipping" | "both";
     label: string;
+    /** The address book's label chip (`home` / `work` / `other`), when the shopper picked one. */
+    labelKind: "home" | "work" | "other" | null;
     firstName: string;
     lastName: string;
     company: string | null;
@@ -364,7 +366,11 @@ export interface AdminCustomerAddress {
     addressLine2: string | null;
     city: string;
     provinceCode: string;
+    /** Free-text province name, when the address carries one. */
+    regionText: string | null;
     postcode: string;
+    plaque: string | null;
+    unit: string | null;
     country: string;
     phone: string;
     isDefault: boolean;
@@ -415,6 +421,8 @@ export interface AdminCustomer {
     acquisitionChannel: string | null;
     lastSeenAt: string | null;
     tags: string[];
+    /** The same tags with their ids (detail only; empty on the list), so one can be detached. */
+    tagItems: { id: number; name: string }[];
     /** Lifetime metrics from the stats aggregate query. Zero when no orders. */
     ordersCount: number;
     totalSpent: MoneyMinor;
@@ -613,6 +621,10 @@ export interface AdminPaymentGateway {
     /** Provider-declared settings form; empty for gateways that don't declare one. */
     settingsSchema: PaymentSettingField[];
     settings: Record<string, string>;
+    /** The address the PSP calls back for this gateway (pasted into the provider's panel); `null` from an older API. */
+    callbackUrl: string | null;
+    /** Offline methods (COD, bank transfer) never redirect, so they have no callback to configure. */
+    offline: boolean;
 }
 
 export interface SalesReport {

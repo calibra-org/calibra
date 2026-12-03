@@ -16,18 +16,18 @@ const VIEWS = join(process.cwd(), "src/views");
 /** View file → why it is a record page (route). */
 const MIGRATED: Record<string, string> = {
     "coupons/detail/coupon-editor.tsx": "/coupons/[id], /coupons/new",
+    "customers/detail/customers-detail.tsx": "/customers/[id] (§4.B)",
+    "returns/return-detail.tsx": "/returns/[id] (§4.B)",
+    "orders/new/new-order.tsx": "/orders/new (§4.B)",
+    "store-config/payments/payment-gateway-detail-view.tsx": "/payments/[code] (§4.B)",
 };
 
 const PENDING: Record<string, string> = {
     "products/detail/product-detail.tsx": "/products/[id], /products/new (§2)",
     "orders/detail/orders-detail.tsx": "/orders/[id] (§3)",
-    "orders/new/new-order.tsx": "/orders/new (§4.B)",
-    "customers/detail/customers-detail.tsx": "/customers/[id] (§4.B)",
-    "returns/return-detail.tsx": "/returns/[id] (§4.B)",
     "marketing/collections/collection-editor.tsx": "/marketing/collections/[id] (§4.A)",
     "pages/detail/page-settings.tsx": "/pages/[id] (§4.A)",
     "pages/create/page-create.tsx": "/pages/new (§4.A)",
-    "store-config/payments/payment-gateway-detail-view.tsx": "/payments/[code] (§4.B)",
 };
 
 describe("record pages render through RecordPage", () => {
