@@ -1593,7 +1593,7 @@ export interface paths {
         };
         /**
          * Read a settings group (admin)
-         * @description Returns the current values of a registry-driven settings group (`products`, `tax`, `advanced`).
+         * @description Returns the current values of a registry-driven settings group (`products`, `tax`, `returns`, …).
          */
         get: operations["adminSettingsGroupShow"];
         put?: never;
