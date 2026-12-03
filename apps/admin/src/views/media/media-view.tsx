@@ -542,6 +542,14 @@ export function MediaView({ openId }: MediaViewProps) {
                         aria-busy={query.isPlaceholderData || undefined}
                         className={cn(
                             "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                            /**
+                             * A flex column at every size, so an empty state (`flex-1`) centres in the room
+                             * the frame has: the card's rest in fill mode, the held height of the rows it
+                             * replaced below it. `relative` makes the frame the containing block of the
+                             * list's `sr-only` cells: without it they resolve against `<main>`, sit far
+                             * below the frame's clip and stretch `<main>` into a second scrollbar.
+                             */
+                            "relative flex flex-col",
                             /** Fill mode: the tiles scroll inside the card; "Load more" sits at the end of that scroll. */
                             fillFrameClass,
                             "custom-scrollbar fill-page:-me-2 fill-page:overflow-y-auto fill-page:pe-2",
@@ -902,7 +910,7 @@ function MediaErrorState({ onRetry }: { onRetry: () => void }) {
                     {tCommon("retry")}
                 </Button>
             }
-            className="min-h-60"
+            className="min-h-60 flex-1"
         />
     );
 }
