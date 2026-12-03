@@ -1532,6 +1532,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/recs/personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Personal recommendations for one page (storefront BFF only)
+         * @description The batched personal request of a page (`docs/recommendations.md` §6.6–6.7). The storefront's own server (`/api/recs`) calls it once per page view with the browser's viewed list, the cart's product ids and the device's purchase list in the body (never in a URL); a member is recognised by the forwarded bearer and their history is read from the account instead. Phase 0 answers `deals_for_you`: the deals band's own public discounts, re-ranked around what the shopper viewed (items that got cheaper since they viewed them first), checked against each product's lowest price in the 30 days before the discount began. Nobody gets a personal price. When the shop switched personal recommendations off or is outside the rollout, `active` is false and every widget keeps its public fallback; 10% of visitors are held out (`variant: holdout`) and also get the fallback, while `eligible` is computed the same way in both arms. Nothing about the visitor is stored. Never cached.
+         */
+        post: operations["storefrontRecsPersonal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/rec-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record recommendation impressions, clicks and adds (storefront BFF only)
+         * @description The recommendation part of the storefront's beacon (`/api/visit`, kind `r`): per widget the impression (and whether it was viewable: at least half on screen for a second), clicks and cart adds that followed a click, the visit's experiment arm and its adds to cart. Impressions are only counted per day (`rec_daily`); clicks and adds are kept 90 days without a visitor hash, linked to the visit for same-visit attribution. The first arm reported in a visit wins, and only visitors in the analysis are recorded. Requests without a shop are dropped silently; always `204`.
+         */
+        post: operations["storefrontRecEventsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/deals": {
         parameters: {
             query?: never;
@@ -5096,17 +5136,37 @@ export interface components {
             metrics: components["schemas"]["AudienceVitalSample"][];
         };
         /**
-         * DealCategory
-         * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
+         * RecsWidgetRequest
+         * @description A personal widget the page holds, with the number of items its public fallback shows.
          */
-        DealCategory: {
-            id: number;
-            name: string;
-            slug: string | null;
-            /** @description Products in this category in the deals block. */
+        RecsWidgetRequest: {
+            /** @enum {string} */
+            key: "deals_for_you";
             count: number;
-            /** @description Biggest whole-percent discount among them. */
-            max_discount: number;
+        };
+        /**
+         * RecsViewedSeed
+         * @description One entry of the browser's recently viewed list (the product and the time of its last view).
+         */
+        RecsViewedSeed: {
+            id: number;
+            /** Format: date-time */
+            at: string;
+        };
+        /**
+         * RecsPersonalInput
+         * @description One page's personal request, built by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (it decides the experiment arm and is never stored); `no_tracking` is set for visitors who send GPC / DNT (always treatment, never analysed). `viewed` is the browser's own list, newest first; `cart` and `purchased` only add seeds and exclusions. `shown_recent` says how many of the newest viewed items the page's "recently viewed" rail shows, so they are not boosted twice.
+         */
+        RecsPersonalInput: {
+            visitor_id?: string;
+            no_tracking?: boolean;
+            /** @enum {string} */
+            page: "home";
+            widgets: components["schemas"]["RecsWidgetRequest"][];
+            viewed?: components["schemas"]["RecsViewedSeed"][];
+            cart?: number[];
+            purchased?: number[];
+            shown_recent?: number;
         };
         /**
          * ProductDeal
@@ -5193,6 +5253,106 @@ export interface components {
             review_count?: number;
             /** @description Average star rating of the approved reviews, two decimals; `null` without reviews. */
             rating_average?: number | null;
+        };
+        /**
+         * RecsItem
+         * @description A recommended product card with why it is there: `price_drop` (viewed, and cheaper since: "Cheaper than when you viewed it"), `viewed`, `in_category` (`category_id` names the category the shopper showed interest in) or `on_sale` (the rest of the band). The price is the public one.
+         */
+        RecsItem: {
+            product: components["schemas"]["Product"];
+            reasons: ("price_drop" | "viewed" | "in_category" | "on_sale")[];
+            category_id: number | null;
+        };
+        /**
+         * RecsWidget
+         * @description One personal widget. `personal: false` (`source: fallback`) means the page keeps its public content under its normal title, and `items` is empty; otherwise `items` is the personal order, as many as the request's `count` (fewer when the pool is smaller).
+         */
+        RecsWidget: {
+            /** @enum {string} */
+            key: "deals_for_you";
+            personal: boolean;
+            /** @enum {string} */
+            source: "personal" | "fallback";
+            items: components["schemas"]["RecsItem"][];
+        };
+        /**
+         * RecsPersonal
+         * @description The page's personal widgets. `active` is false when personal recommendations are off for the shop (its switch or the platform rollout); then `variant` is null. `variant` is the visitor's experiment arm, `analyzed` whether the visit counts in the experiment's read, and `eligible` whether at least one widget had enough evidence to be personal (computed in both arms). The storefront reports `variant` / `eligible` back with its beacon and shows a widget's items only when `personal` is true and they fill the public fallback.
+         */
+        RecsPersonal: {
+            /** Format: uuid */
+            request_id: string;
+            active: boolean;
+            /** @enum {string|null} */
+            variant: "treatment" | "holdout" | null;
+            analyzed: boolean;
+            eligible: boolean;
+            widgets: components["schemas"]["RecsWidget"][];
+        };
+        /**
+         * RecArm
+         * @description The visit's experiment arm, as the personal response reported it.
+         */
+        RecArm: {
+            /** @enum {string} */
+            variant: "treatment" | "holdout";
+            eligible: boolean;
+            analyzed: boolean;
+        };
+        /**
+         * RecImpression
+         * @description One personal widget shown on a page view.
+         */
+        RecImpression: {
+            /** @enum {string} */
+            widget: "deals_for_you";
+            /** @enum {string} */
+            source: "personal" | "fallback";
+            /** @enum {string} */
+            variant: "treatment" | "holdout";
+            viewable: boolean;
+        };
+        /**
+         * RecEvent
+         * @description A click on a recommended item, or a cart add of an item clicked in a recommendation.
+         */
+        RecEvent: {
+            /** @enum {string} */
+            kind: "click" | "add";
+            /** @enum {string} */
+            widget: "deals_for_you";
+            /** @enum {string} */
+            source: "personal" | "fallback";
+            /** @enum {string} */
+            variant: "treatment" | "holdout";
+            product_id: number;
+            position?: number;
+            /** Format: uuid */
+            request_id?: string;
+        };
+        /**
+         * RecEventsInput
+         * @description The recommendation beacon as forwarded by the storefront BFF. `impressions`: one per personal widget rendered on the page view (`viewable` once at least half was on screen for a second); `events`: clicks on recommended items and cart adds that followed one; `arm`: the visit's experiment arm from the personal response; `cart_adds`: the page view's adds to cart.
+         */
+        RecEventsInput: {
+            visitor_id?: string;
+            arm?: components["schemas"]["RecArm"];
+            impressions?: components["schemas"]["RecImpression"][];
+            events?: components["schemas"]["RecEvent"][];
+            cart_adds?: number;
+        };
+        /**
+         * DealCategory
+         * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
+         */
+        DealCategory: {
+            id: number;
+            name: string;
+            slug: string | null;
+            /** @description Products in this category in the deals block. */
+            count: number;
+            /** @description Biggest whole-percent discount among them. */
+            max_discount: number;
         };
         /**
          * StorefrontDeals
@@ -8696,6 +8856,66 @@ export interface operations {
         };
         responses: {
             /** @description Recorded, sampled out, or dropped as a bot. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    storefrontRecsPersonal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-raayti-beacon": string;
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecsPersonalInput"];
+            };
+        };
+        responses: {
+            /** @description The page's personal widgets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecsPersonal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    storefrontRecEventsStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The storefront server's signature over this exact body: `t=<unix seconds>,v1=<hex HMAC-SHA256(STOREFRONT_REVALIDATE_SECRET, t + "." + rawBody)>`, within 300 s of the API's clock. Anything else is refused with 401; the public edge also refuses this path. */
+                "x-raayti-beacon": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecEventsInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded (or dropped). */
             204: {
                 headers: {
                     [name: string]: unknown;

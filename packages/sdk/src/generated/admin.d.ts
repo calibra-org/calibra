@@ -3606,6 +3606,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommendations report (admin)
+         * @description The Recommendations card of Analytics: impressions, viewable impressions, clicks, CTR, adds and orders that involved a recommendation (direct and assisted, never summed) for the shop over the window, a daily series, the shop's own estimate against the holdout (only above the minimum sample) and the gain measured across all shops. Cached per window; refreshed by the 15-minute `recs-rollup`.
+         */
+        get: operations["adminReportsRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -9541,6 +9579,101 @@ export interface components {
             rolled_up_at: null | string;
             /** @description Share of visitors measured right now (1, or 0.25 above 10,000 pageviews a day). */
             sample_rate: number;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * RecsReportRange
+         * @description The report's window of Tehran days (inclusive).
+         */
+        RecsReportRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /**
+         * RecsPersonalizationState
+         * @description Whether personal recommendations run on this shop: the owner's switch (`enabled`, default on) and the platform rollout (`in_rollout`, at `rollout_percent` of shops). Both must hold.
+         */
+        RecsPersonalizationState: {
+            enabled: boolean;
+            in_rollout: boolean;
+            rollout_percent: number;
+        };
+        /**
+         * RecsReportTotals
+         * @description The shop's recommendation numbers over the window. `ctr` is clicks per viewable impression (per impression when nothing was measured viewable). Orders and revenue (Rial minor units) are orders that involved a recommendation in the same visit: `direct` contained the clicked product, `assisted` followed any recommendation click. Never summed, and many would have happened anyway. `fallback_impressions` showed the band's normal content (holdout or too little evidence).
+         */
+        RecsReportTotals: {
+            impressions: number;
+            viewable: number;
+            clicks: number;
+            adds: number;
+            ctr: number | null;
+            orders_direct: number;
+            orders_assisted: number;
+            revenue_direct: number;
+            revenue_assisted: number;
+            fallback_impressions: number;
+        };
+        /**
+         * RecsReportDay
+         * @description One Tehran day of recommendation impressions and clicks.
+         */
+        RecsReportDay: {
+            /** Format: date */
+            day: string;
+            impressions: number;
+            clicks: number;
+        };
+        /**
+         * RecsArmSummary
+         * @description One experiment arm's eligible visitors and their add-to-cart rate (`null` without visitors).
+         */
+        RecsArmSummary: {
+            visitors: number;
+            rate: number | null;
+        };
+        /**
+         * RecsExperimentRead
+         * @description A visitor-level read of personal recommendations against the 10% holdout. Unit: the eligible visitor; outcome: the share who added something to the cart. `status` is `collecting` until there are enough holdout visitors and at least 14 days of data, `srm` when the observed split is not 90/10 (p < 0.001: an assignment or logging problem, never a result), else `ok` with the relative gain (`lift`, 0.12 = +12%) and its 95% interval. Rates are shares (0–1).
+         */
+        RecsExperimentRead: {
+            /** @enum {string} */
+            status: "collecting" | "srm" | "ok";
+            treatment: components["schemas"]["RecsArmSummary"];
+            holdout: components["schemas"]["RecsArmSummary"];
+            lift: number | null;
+            ci_low: number | null;
+            ci_high: number | null;
+            srm_p: number | null;
+            /** @description Shops that contributed visitors in both arms. */
+            shops: number;
+        };
+        /**
+         * RecsPlatformRead
+         * @description The gain measured across all shops (pooled per shop, inverse-variance weighted) over the last `window_days`; a platform figure, never this shop's own. `data_days` is how long the experiment has data; `computed_at` when the 15-minute rollup last computed it.
+         */
+        RecsPlatformRead: components["schemas"]["RecsExperimentRead"] & {
+            window_days: number;
+            data_days: number;
+            /** Format: date-time */
+            computed_at: string;
+        };
+        /**
+         * RecommendationsReport
+         * @description Analytics → Recommendations: the shop's descriptive numbers for the window, a daily series, the shop's own holdout estimate (only `ok` above 2,000 holdout visitors) and the gain measured across all shops (`platform`, `null` before the first rollup). Visits from the owner's own browser and staff orders are never counted.
+         */
+        RecommendationsReport: {
+            range: components["schemas"]["RecsReportRange"];
+            personalization: components["schemas"]["RecsPersonalizationState"];
+            totals: components["schemas"]["RecsReportTotals"];
+            daily: components["schemas"]["RecsReportDay"][];
+            shop_estimate: components["schemas"]["RecsExperimentRead"];
+            platform: components["schemas"]["RecsPlatformRead"] | null;
+            /** Format: date-time */
+            rolled_up_at: string | null;
             /** Format: date-time */
             generated_at: string;
         };
@@ -16653,6 +16786,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudienceVitalsReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsRecommendations: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                /** @description `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh read inside that window gets the entry the last one just wrote. Without it the report is served from the cache until its TTL runs out or a write busts it. */
+                fresh?: components["parameters"]["ReportFreshQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recommendations report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationsReport"];
                 };
             };
             401: components["responses"]["Unauthorized"];
