@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
+import { RatingStars } from "#/components/rating-stars";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { SheetClose, SheetContent, SheetRoot, SheetTitle } from "#/components/ui/sheet";
@@ -324,17 +325,7 @@ export function ReviewDetailSheet({
 }
 
 function Stars({ rating }: { rating: number }) {
-    return (
-        <span role="img" className="inline-flex items-center gap-0.5 text-warning" aria-label={`${rating} / 5`}>
-            {[1, 2, 3, 4, 5].map((value) => (
-                <Star
-                    key={value}
-                    className={cn("size-3.5", value <= rating ? "fill-current" : "stroke-current opacity-25")}
-                    aria-hidden="true"
-                />
-            ))}
-        </span>
-    );
+    return <RatingStars value={rating} size="md" label={`${rating} / 5`} />;
 }
 
 function PointList({ title, items, sign, className }: { title: string; items: string[]; sign: string; className: string }) {

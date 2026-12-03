@@ -325,6 +325,7 @@ describe("DataGridCellRating", () => {
         render(<DataGridCellRating value={3.6} locale="fa" />);
         expect(container.querySelectorAll("svg[data-filled]")).toHaveLength(4);
         expect(container.querySelectorAll("svg")).toHaveLength(5);
-        expect($(".sr-only")?.textContent).toBe("۴ از ۵");
+        /** The shared `RatingStars` row is the image; its label carries the score (no digit on screen). */
+        expect($("[role=img]")?.getAttribute("aria-label")).toBe("۴ از ۵");
     });
 });

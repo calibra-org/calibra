@@ -8,6 +8,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { PageHeader } from "#/components/PageHeader";
+import { RatingStars } from "#/components/rating-stars";
 import { StatusBadge } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import {
@@ -23,7 +24,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { MoreHorizontal, Star } from "#/icons";
+import { MoreHorizontal } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
@@ -679,16 +680,7 @@ const ReviewCard = memo(function ReviewCard({ row, onOpen, locale, statusT }: Re
                 >
                     {row.reviewerName}
                 </button>
-                <span className="inline-flex items-center gap-0.5 text-warning">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                        <Star
-                            // oxlint-disable-next-line react/no-array-index-key -- rating stars rendered in fixed order
-                            key={index}
-                            className={index < row.rating ? "size-3.5 fill-current" : "size-3.5 stroke-current opacity-25"}
-                            aria-hidden="true"
-                        />
-                    ))}
-                </span>
+                <RatingStars value={row.rating} size="md" label={`${row.rating} / 5`} />
             </header>
             <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-meta">
                 <Link

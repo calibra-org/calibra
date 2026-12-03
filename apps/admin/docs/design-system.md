@@ -875,6 +875,10 @@ It also holds the product, order and per-page plans, the shared `components/reco
 
 ---
 
+### 6.16 Star ratings
+
+Every star row is `RatingStars` (`#/components/rating-stars`): filled stars in `warning-dot`, empty ones in `muted`, solid shapes, `sm` (12px) in grids and filters, `md` (14px) in cards and sheets, with a spoken label («۴ از ۵»). Never colour stars by hand (the old `text-warning` rows read brown).
+
 ### 6.15 Keyboard shortcuts
 
 Every shortcut on screen is drawn by `Kbd` (`#/components/ui/kbd`, from panel-kit), written once in a small grammar: `+` for keys pressed together, a space for keys pressed in turn (`keys="Mod+Shift+P"`, `keys="G D"`). `Mod` is ⌘ on Apple and Ctrl on Windows and Linux; Shift / Alt / Enter are glyphs (⇧ ⌥ ↵) on Apple and the words the keyboard prints elsewhere. Never show both platforms side by side, and never hand-write `⌘` or `Ctrl+` in a label. Lists of shortcuts use `KbdAlternatives` (`["J", "Down"]`), menu items `DropdownMenuShortcut keys="Mod+P"`, triggers set `aria-keyshortcuts={ariaKeyShortcuts(keys, apple)}`. Caps are drawn in the border and card tokens, so they work in both themes.

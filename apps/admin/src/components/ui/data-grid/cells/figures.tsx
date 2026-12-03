@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Star } from "#/icons";
+import { RatingStars } from "#/components/rating-stars";
 import { formatMoney, formatNumber, formatPercent, moneyUnit } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
@@ -207,19 +207,6 @@ export function DataGridCellRating({ value, locale, max = 5 }: DataGridCellRatin
     if (isBlank(value)) return <MutedEmpty />;
     const filled = Math.max(0, Math.min(max, Math.round(value)));
     const text = t("rating", { value: formatNumber(filled, locale), max: formatNumber(max, locale) });
-    return (
-        <span className="inline-flex items-center gap-0.5" title={text}>
-            {Array.from({ length: max }, (_, index) => (
-                <Star
-                    // oxlint-disable-next-line react/no-array-index-key -- fixed-length star row; position is the identity
-                    key={index}
-                    data-filled={index < filled ? "" : undefined}
-                    className={cn("size-3", index < filled ? "fill-warning-dot text-warning-dot" : "fill-muted text-muted")}
-                    aria-hidden="true"
-                />
-            ))}
-            <span className="sr-only">{text}</span>
-        </span>
-    );
+    return <RatingStars value={filled} max={max} label={text} />;
 }
 DataGridCellRating.displayName = "DataGridCellRating";

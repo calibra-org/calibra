@@ -1,9 +1,10 @@
 "use client";
 
-import { BadgeCheck, Star } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { RatingStars } from "#/components/rating-stars";
 import type { FacetedFilterDef, ToggleFilterDef } from "#/components/ui/data-grid";
 import { useReviewFacets } from "#/lib/reviews/queries";
 
@@ -28,20 +29,7 @@ export function useReviewFiltersConfig(): {
                 multiple: true,
                 options: ratings.map((row) => ({
                     value: row.value,
-                    label: (
-                        <span className="inline-flex items-center gap-0.5 text-warning">
-                            {Array.from({ length: 5 }).map((_, index) => (
-                                <Star
-                                    // oxlint-disable-next-line react/no-array-index-key -- rating stars rendered in fixed order
-                                    key={index}
-                                    className={
-                                        index < Number(row.value) ? "size-3 fill-current" : "size-3 stroke-current opacity-25"
-                                    }
-                                    aria-hidden="true"
-                                />
-                            ))}
-                        </span>
-                    ),
+                    label: <RatingStars value={Number(row.value)} />,
                 })),
             },
             {
