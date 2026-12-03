@@ -1,3 +1,9 @@
+import {
+    type ContentLocale,
+    DEFAULT_MAIN_LOCALE,
+    type LocalizedText,
+    readLocalized,
+} from "#/components/localized/content-locale";
 import type { CouponWritePayload } from "#/lib/queries/coupons";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import type { IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
@@ -7,8 +13,8 @@ import { couponDatePatch, couponDateToIso, isoToCouponDate } from "./coupon-date
 /** The coupon editor's form values. Numbers stay strings (`""` = no value) so empty means "no limit". */
 export interface CouponForm {
     code: string;
-    descriptionFa: string;
-    descriptionEn: string;
+    /** The stored descriptions, keyed by language; the editor writes the editing language's key only. */
+    description: LocalizedText;
     discountType: CouponDiscountType;
     amountPercent: string;
     /** BASE-minor amount as a string. */
@@ -49,14 +55,12 @@ export const COUPON_FIELD_ORDER = [
     "usageLimitPerUser",
     "startsAt",
     "expiresAt",
-    "descriptionFa",
-    "descriptionEn",
+    "description",
 ] as const;
 
 export const EMPTY_COUPON_FORM: CouponForm = {
     code: "",
-    descriptionFa: "",
-    descriptionEn: "",
+    description: {},
     discountType: "percent",
     amountPercent: "10",
     amountMinor: "",
@@ -85,8 +89,7 @@ function numberText(value: number | null): string {
 export function couponToForm(coupon: AdminCoupon): CouponForm {
     return {
         code: coupon.code,
-        descriptionFa: coupon.description.fa,
-        descriptionEn: coupon.description.en,
+        description: { ...coupon.storedDescriptions },
         discountType: coupon.discountType,
         amountPercent: numberText(coupon.amountPercent),
         amountMinor: numberText(coupon.amountMinor),
@@ -123,8 +126,25 @@ function constraints<K extends string>(value: IncludeExcludeValue, key: K) {
     ] as ({ [P in K]: number } & { mode: "include" | "exclude" })[];
 }
 
-/** The whole record as a create body. */
-export function couponCreatePayload(form: CouponForm): CouponWritePayload {
+type CouponTranslation = NonNullable<CouponWritePayload["translations"]>[number];
+
+/**
+ * The translation set a coupon write carries. The API REPLACES a coupon's whole set with what it is
+ * sent, so every stored language goes back exactly as it was, with the editing language's text as
+ * edited; leaving one out would delete it. The editing language comes first, so a validation error
+ * on `translations.0` belongs to the field on screen. A language with no text is left out (the same
+ * as no description).
+ */
+export function couponTranslations(description: LocalizedText, locale: ContentLocale): CouponTranslation[] {
+    const locales = [locale, ...Object.keys(description).filter((key) => key !== locale)];
+    return locales
+        .map((key) => ({ locale: key, description: readLocalized(description, key).trim() }))
+        .filter((row) => row.description !== "")
+        .map((row) => ({ locale: row.locale as CouponTranslation["locale"], description: row.description }));
+}
+
+/** The whole record as a create body; descriptions in `locale` (the editing language) and every stored one. */
+export function couponCreatePayload(form: CouponForm, locale: ContentLocale = DEFAULT_MAIN_LOCALE): CouponWritePayload {
     const isFixed = form.discountType === "fixed_cart" || form.discountType === "fixed_product";
     return {
         code: form.code.trim().toUpperCase(),
@@ -142,10 +162,7 @@ export function couponCreatePayload(form: CouponForm): CouponWritePayload {
         usage_limit_per_user: nullableNumber(form.usageLimitPerUser),
         limit_usage_to_x_items: nullableNumber(form.limitUsageToXItems),
         status: form.status,
-        translations: [
-            { locale: "fa", description: form.descriptionFa || null },
-            { locale: "en", description: form.descriptionEn || null },
-        ],
+        translations: couponTranslations(form.description, locale),
         email_restrictions: form.emailRestrictions.filter((email) => email.trim().length > 0),
         product_constraints: constraints(form.productConstraints, "product_id"),
         category_constraints: constraints(form.categoryConstraints, "category_id"),
@@ -159,15 +176,17 @@ function same(a: unknown, b: unknown): boolean {
 
 /**
  * The PATCH body: only what changed against `saved` (the form values the page loaded). Dates go
- * through {@link couponDatePatch}, so an untouched day keeps its exact saved instant. The two
- * descriptions travel together because the API writes translations as one set.
+ * through {@link couponDatePatch}, so an untouched day keeps its exact saved instant. The
+ * translation set goes only when the editing language's description changed, and then whole
+ * (every stored language resent as stored), because the API replaces translations as one set.
  */
 export function couponPatchPayload(
     form: CouponForm,
     saved: CouponForm,
     coupon: Pick<AdminCoupon, "startsAt" | "expiresAt">,
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
 ): CouponWritePayload {
-    const full = couponCreatePayload(form);
+    const full = couponCreatePayload(form, locale);
     const out: CouponWritePayload = {};
     if (form.code.trim().toUpperCase() !== saved.code.trim().toUpperCase()) out.code = full.code;
     if (form.discountType !== saved.discountType) out.discount_type = full.discount_type;
@@ -187,7 +206,7 @@ export function couponPatchPayload(
     if (form.usageLimitPerUser !== saved.usageLimitPerUser) out.usage_limit_per_user = full.usage_limit_per_user;
     if (form.limitUsageToXItems !== saved.limitUsageToXItems) out.limit_usage_to_x_items = full.limit_usage_to_x_items;
     if (form.status !== saved.status) out.status = full.status;
-    if (form.descriptionFa !== saved.descriptionFa || form.descriptionEn !== saved.descriptionEn)
+    if (readLocalized(form.description, locale).trim() !== readLocalized(saved.description, locale).trim())
         out.translations = full.translations;
     if (!same(form.emailRestrictions, saved.emailRestrictions)) out.email_restrictions = full.email_restrictions;
     if (!same(form.productConstraints, saved.productConstraints)) out.product_constraints = full.product_constraints;

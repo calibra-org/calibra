@@ -24,12 +24,11 @@ describe("parseCouponSaveError", () => {
         expect(parsed.fieldErrors).toEqual({
             code: "Code too short",
             amountPercent: "At most 100",
-            descriptionFa: "fa too long",
-            descriptionEn: "en too long",
+            description: "fa too long",
             emailRestrictions: "Bad email",
             usageLimitPerUser: "At least 1",
         });
-        expect(parsed.otherMessages).toEqual([]);
+        expect(parsed.otherMessages).toEqual(["en too long"]);
         expect(hasDetail(parsed)).toBe(true);
     });
 

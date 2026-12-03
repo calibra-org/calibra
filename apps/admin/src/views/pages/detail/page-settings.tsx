@@ -4,8 +4,9 @@ import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { Controller, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
+import { Controller, type FieldPath, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 
+import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { MediaFieldPreview } from "#/components/media-picker";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
@@ -44,7 +45,9 @@ import { SeoSection } from "./seo-section";
 import { VisibilitySection } from "./visibility-section";
 
 /** Field names in reading order, so an invalid submit focuses the first one on screen. */
-const PAGE_FIELD_ORDER = ["titleFa", "titleEn", "slug", "seoFaTitle", "seoFaDescription", "seoEnTitle", "seoEnDescription"];
+function pageFieldOrder(locale: string): string[] {
+    return [`title.${locale}`, "slug", `seoTitle.${locale}`, `seoDescription.${locale}`];
+}
 
 /**
  * Online store → Pages → one page's settings (spec §8 "Settings"; `docs/detail-pages.md` §4.A,
@@ -97,19 +100,20 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
     const [trashOpen, setTrashOpen] = useState<AdminPage | null>(null);
     const [deleteOpen, setDeleteOpen] = useState<AdminPage | null>(null);
 
+    const { editingLocale, mainLocale } = useEditingLocale();
     const trashed = page.deleted_at !== null;
-    const title = pageTitle(page.title, locale);
+    const title = pageTitle(page.title, mainLocale);
     const storeUrl = page.display_status === "published" ? actions.storeUrl(page.slug) : null;
     const slugReason =
         slugCheck.kind === "checking" ? t("slugChecking") : slugBlocksSave(slugCheck) ? t("slugBlocked") : undefined;
 
     const record = useRecordForm({
         form,
-        fieldOrder: PAGE_FIELD_ORDER,
+        fieldOrder: pageFieldOrder(editingLocale),
         canSave: !trashed,
         disabledReason: slugReason,
         onSubmit: async (next) => {
-            const body = pageUpdateBody(saved, next);
+            const body = pageUpdateBody(saved, next, editingLocale);
             if (!hasChanges(body)) {
                 form.reset(next);
                 return;
@@ -124,7 +128,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                     data: { tone: "success" },
                 });
             } catch (error) {
-                const fields = pageFieldErrors(error);
+                const fields = pageFieldErrors(error, editingLocale);
                 setErrors(fields);
                 const detail = proxyErrorMessage(error);
                 const heading = Object.keys(fields).length > 0 ? t("fixErrors") : t("saveFailed");
@@ -250,13 +254,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
                 main={
                     <fieldset disabled={trashed} className="contents">
                         <RecordCard title={t("sections.general")}>
-                            <GeneralFields
-                                page={page}
-                                savedTitleEn={saved.titleEn}
-                                values={values}
-                                errors={errors}
-                                onSlugState={setSlugCheck}
-                            />
+                            <GeneralFields page={page} values={values} errors={errors} onSlugState={setSlugCheck} />
                         </RecordCard>
                         <RecordCard title={t("sections.seo")} description={t("sections.seoHint")}>
                             <SeoSection disabled={trashed} errors={errors} />
@@ -353,55 +351,45 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
     );
 }
 
-/** «عنوان و نشانی»: the Persian title (required), the English title and the address. */
+/** «عنوان و نشانی»: the title in the editing language (required in the main one) and the address. */
 function GeneralFields({
     page,
-    savedTitleEn,
     values,
     errors,
     onSlugState,
 }: {
     page: AdminPage;
-    savedTitleEn: string;
     values: PageSettingsValues;
     errors: Partial<Record<PageFormField, string>>;
     onSlugState: (state: SlugState) => void;
 }) {
     const t = useTranslations("Pages.settings");
     const form = useFormContext<PageSettingsValues>();
-    const titleError =
-        errors.titleFa ??
-        (typeof form.formState.errors.titleFa?.message === "string" ? form.formState.errors.titleFa.message : undefined);
-    const titleEnHint =
-        savedTitleEn !== "" && (values.titleEn ?? "").trim() === ""
-            ? t("titleEnRemoved")
-            : (values.titleEn ?? "").trim() !== ""
-              ? t("titleEnLiveHint")
-              : t("titleEnHint");
+    const { editingLocale, isMainLocale } = useEditingLocale();
+    const textProps = useLocalizedControlProps();
+    const titleName = localizedName("title", editingLocale) as FieldPath<PageSettingsValues>;
+    const clientError = form.getFieldState(titleName, form.formState).error?.message;
+    const titleError = errors.title ?? (typeof clientError === "string" && clientError !== "" ? clientError : undefined);
     return (
         <FieldGrid>
-            <Field label={t("titleFa")} htmlFor="page-title-fa" name="titleFa" required error={titleError}>
+            <Field
+                label={t("titleField")}
+                htmlFor="page-title"
+                name={titleName}
+                required={isMainLocale}
+                span="full"
+                error={titleError}
+            >
                 <Input
-                    id="page-title-fa"
-                    dir="rtl"
-                    lang="fa"
+                    id="page-title"
+                    {...textProps}
                     maxLength={120}
                     aria-invalid={titleError !== undefined || undefined}
-                    aria-describedby={fieldDescribedBy("page-title-fa", { error: titleError })}
-                    {...form.register("titleFa", { validate: (value) => (value.trim() === "" ? t("titleRequired") : true) })}
-                    data-testid="page-title-fa"
-                />
-            </Field>
-            <Field label={t("titleEn")} htmlFor="page-title-en" name="titleEn" error={errors.titleEn} hint={titleEnHint}>
-                <Input
-                    id="page-title-en"
-                    dir="ltr"
-                    lang="en"
-                    maxLength={120}
-                    aria-invalid={errors.titleEn !== undefined || undefined}
-                    aria-describedby={fieldDescribedBy("page-title-en", { error: errors.titleEn, hint: titleEnHint })}
-                    {...form.register("titleEn")}
-                    data-testid="page-title-en"
+                    aria-describedby={fieldDescribedBy("page-title", { error: titleError })}
+                    {...form.register(titleName, {
+                        validate: (value) => (isMainLocale && String(value ?? "").trim() === "" ? t("titleRequired") : true),
+                    })}
+                    data-testid="page-title"
                 />
             </Field>
             <div className="col-span-full flex flex-col gap-2" data-field="slug">

@@ -35,10 +35,10 @@ const ref = (overrides: Partial<PageReference>): PageReference => ({
 });
 
 describe("pageTitle", () => {
-    it("uses the English title in English, else the Persian one", () => {
-        expect(pageTitle({ fa: "درباره ما", en: "About us" }, "en")).toBe("About us");
+    it("shows the main language's title, falling back to any stored one", () => {
         expect(pageTitle({ fa: "درباره ما", en: "About us" }, "fa")).toBe("درباره ما");
-        expect(pageTitle({ fa: "درباره ما" }, "en")).toBe("درباره ما");
+        expect(pageTitle({ fa: "درباره ما", en: "About us" }, "en")).toBe("About us");
+        expect(pageTitle({ fa: "", en: "About us" }, "fa")).toBe("About us");
         expect(pageTitle({ fa: "درباره ما", en: null }, "en")).toBe("درباره ما");
     });
 });
@@ -66,13 +66,13 @@ describe("addresses", () => {
 
 describe("autoSlug", () => {
     it("prefers the preset's short slug", () => {
-        expect(autoSlug({ fa: "درباره ما", en: "Our story" }, "about")).toBe("about");
+        expect(autoSlug("درباره ما", "about")).toBe("about");
     });
 
-    it("derives a Latin slug from the English title, else a Persian one from the Persian title", () => {
-        expect(autoSlug({ fa: "فروش ویژه", en: "Summer Sale!" })).toBe("summer-sale");
-        expect(autoSlug({ fa: "فروش ویژهٔ تابستان", en: "" })).toBe("فروش-ویژه-تابستان");
-        expect(autoSlug({ fa: "", en: "" })).toBe("");
+    it("derives the slug from the title being written, Latin or Persian", () => {
+        expect(autoSlug("Summer Sale!")).toBe("summer-sale");
+        expect(autoSlug("فروش ویژهٔ تابستان")).toBe("فروش-ویژه-تابستان");
+        expect(autoSlug("")).toBe("");
     });
 });
 
@@ -153,9 +153,10 @@ describe("API errors", () => {
         expect(referencesFromError(validation)).toBeNull();
     });
 
-    it("maps field errors to form fields, first message wins, unknown fields dropped", () => {
-        expect(pageFieldErrors(validation)).toEqual({ slug: "Taken", seoEnTitle: "Too long" });
-        expect(pageFieldErrors(referenced)).toEqual({});
+    it("maps the editing language's field errors to form fields, first message wins, others dropped", () => {
+        expect(pageFieldErrors(validation, "en")).toEqual({ slug: "Taken", seoTitle: "Too long" });
+        expect(pageFieldErrors(validation, "fa")).toEqual({ slug: "Taken" });
+        expect(pageFieldErrors(referenced, "fa")).toEqual({});
     });
 });
 

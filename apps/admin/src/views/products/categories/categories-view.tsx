@@ -6,6 +6,8 @@ import { ChevronsDownUp, ChevronsUpDown, LayoutList, Plus, Sparkles, Trash2 } fr
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
@@ -81,6 +83,7 @@ type FilterMode = "all" | "topLevel" | "withProducts" | "empty";
  *     initial state; mutations invalidate the list cache so a later refetch re-seeds the tree.
  */
 function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Categories");
     const tCommon = useTranslations("Common");
     const tBulk = useTranslations("Categories.bulk");
@@ -160,7 +163,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         : row.category.productCount === 0 && !row.hasChildren;
             if (!matchesFilter) continue;
             if (term.length > 0) {
-                const haystack = `${row.category.name[locale] ?? ""} ${row.category.slug[locale] ?? ""}`.toLowerCase();
+                const haystack =
+                    `${row.category.name[editingLocale] ?? ""} ${row.category.slug[editingLocale] ?? ""}`.toLowerCase();
                 if (!haystack.includes(term)) continue;
             }
             matches.add(row.category.id);
@@ -172,7 +176,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
             }
         }
         return allFlat.filter((row) => matches.has(row.category.id));
-    }, [tree.rows, tree.flatRowsForDrag, search, filter, locale]);
+    }, [tree.rows, tree.flatRowsForDrag, search, filter, editingLocale]);
 
     const visibleIds = useMemo(() => filteredFlatRows.map((row) => row.category.id), [filteredFlatRows]);
 
@@ -212,9 +216,9 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const handleSave = useCallback(
         (next: AdminCategoryLike) => {
             const isNew = next.id < 0;
-            const name = next.name[locale] ?? "";
-            const slug = next.slug[locale] ?? "";
-            const description = next.description?.[locale] ?? null;
+            const name = next.name[editingLocale] ?? "";
+            const slug = next.slug[editingLocale] ?? "";
+            const description = next.description?.[editingLocale] ?? null;
             if (isNew) {
                 createMutation.mutate(
                     {
@@ -232,8 +236,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                                 ...next,
                                 id: envelope.data.id,
                                 parentId: envelope.data.parent_id ?? null,
-                                name: { fa: envelope.data.name, en: envelope.data.name },
-                                slug: { fa: envelope.data.slug, en: envelope.data.slug },
+                                name: localizedRowText(envelope.data, "name", envelope.data.name),
+                                slug: localizedRowText(envelope.data, "slug", envelope.data.slug),
                                 imageMediaId: envelope.data.image_media_id ?? null,
                                 imageUrl: envelope.data.image_url ?? null,
                                 icon: envelope.data.icon ?? null,
@@ -269,7 +273,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                 },
             );
         },
-        [createMutation, locale, tree, updateMutation, tCommon],
+        [createMutation, tree, updateMutation, tCommon, editingLocale],
     );
 
     const handleDelete = useCallback((id: number) => {
@@ -489,7 +493,6 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     <DeleteOneDialog
                         open={open}
                         row={tree.rows.find((row) => row.id === id) ?? null}
-                        locale={locale}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteId(null)}
                         onConfirm={confirmDelete}
@@ -584,13 +587,13 @@ function TreeSelectionHeader({ allChecked, visibleCount, locale, onToggleAll }: 
 interface DeleteOneDialogProps {
     open: boolean;
     row: AdminCategoryLike | null;
-    locale: Locale;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Categories.deleteDialog");
     const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
@@ -599,7 +602,7 @@ function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConf
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {row !== null && t("description", { name: row.name[locale] || t("untitled") })}
+                        {row !== null && t("description", { name: row.name[editingLocale] || t("untitled") })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

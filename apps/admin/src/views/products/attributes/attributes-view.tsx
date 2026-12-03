@@ -5,6 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
@@ -59,6 +60,7 @@ export function AttributesView() {
  * expand (see {@link AttributesList}), so the index render is a single request with no fan-out.
  */
 function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Attributes");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
@@ -102,8 +104,8 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
     const stats = useMemo<AttributesStats>(() => ({ total: rows.length }), [rows]);
 
     const visibleRows = useMemo(
-        () => filterAndSortRows({ rows, search, sortKey, sortDir, locale }),
-        [rows, search, sortKey, sortDir, locale],
+        () => filterAndSortRows({ rows, search, sortKey, sortDir, locale: editingLocale }),
+        [rows, search, sortKey, sortDir, editingLocale],
     );
 
     const submitting = createMutation.isPending || updateMutation.isPending;
@@ -128,7 +130,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
     const handleSave = useCallback(
         (next: AdminAttributeDraft) => {
             const isNew = next.id < 0;
-            const name = next.nameDraft[locale] ?? "";
+            const name = next.nameDraft[editingLocale] ?? "";
             if (isNew) {
                 createMutation.mutate(
                     {
@@ -157,7 +159,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
             );
         },
-        [createMutation, locale, updateMutation, tCommon],
+        [editingLocale, createMutation, updateMutation, tCommon],
     );
 
     const handleDelete = useCallback((id: number) => setPendingDeleteId(id), []);
@@ -309,7 +311,6 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                     <DeleteOneDialog
                         open={open}
                         row={rows.find((row) => row.id === id) ?? null}
-                        locale={locale}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteId(null)}
                         onConfirm={confirmDelete}
@@ -337,13 +338,13 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
 interface DeleteOneDialogProps {
     open: boolean;
     row: AdminAttribute | null;
-    locale: Locale;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Attributes.deleteDialog");
     const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
@@ -352,7 +353,7 @@ function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConf
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {row !== null && t("description", { name: row.name[locale] || t("untitled") })}
+                        {row !== null && t("description", { name: row.name[editingLocale] || t("untitled") })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

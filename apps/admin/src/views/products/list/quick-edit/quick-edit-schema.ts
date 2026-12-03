@@ -1,9 +1,10 @@
 import type { Locale } from "@raayti/shared/i18n";
 import * as z from "zod";
 
+import type { ContentLocale } from "#/components/localized/content-locale";
 import type { QuickEditPayload } from "#/lib/products/mutations";
 import { type QuickEditStockFields, quickEditStockEdit } from "#/lib/products/quick-edit-stock";
-import type { AdminProduct, ProductType } from "#/lib/types";
+import type { AdminProduct, ProductTranslation, ProductType } from "#/lib/types";
 import { type StockDraft, stockSchema } from "#/views/products/detail/schema";
 
 /**
@@ -66,11 +67,21 @@ function stockDraft(product: AdminProduct): StockDraft {
     };
 }
 
-/** The form's starting values for one list row. */
-export function quickEditDefaults(product: AdminProduct, locale: Locale): QuickEditValues {
+/** The row's own translation in `locale`, when the list carried its translations. */
+function storedTranslation(product: AdminProduct, locale: ContentLocale): ProductTranslation | undefined {
+    return product.translations?.find((row) => row.locale === locale);
+}
+
+/**
+ * The form's starting values for one list row. The name and slug are the editing language's own
+ * (`locale`), never the string the API resolved for the interface language.
+ */
+export function quickEditDefaults(product: AdminProduct, locale: ContentLocale): QuickEditValues {
+    const stored = storedTranslation(product, locale);
+    const resolved = product.translations === undefined ? product : null;
     return {
-        name: product.name[locale] ?? "",
-        slug: product.slug[locale] ?? "",
+        name: stored?.name ?? resolved?.name[locale as Locale] ?? "",
+        slug: stored?.slug ?? resolved?.slug[locale as Locale] ?? "",
         status: product.status,
         catalogVisibility: product.catalogVisibility,
         featured: product.featured,
@@ -104,7 +115,7 @@ function stockFields(draft: StockDraft): QuickEditStockFields {
  */
 export function quickEditPayload(
     product: AdminProduct,
-    locale: Locale,
+    locale: ContentLocale,
     defaults: QuickEditValues,
     values: QuickEditValues,
 ): QuickEditPayload {
@@ -113,10 +124,24 @@ export function quickEditPayload(
     const stock = stockFields(values.stock);
     /** Clearing the sale price drops its window too, so no orphan dates are left behind. */
     const dropWindow = scope.ownPrice && values.salePriceMinor === null && defaults.salePriceMinor !== null;
+    const name = values.name.trim();
+    const slug = values.slug.trim();
+    const textChanged = name !== defaults.name.trim() || slug !== defaults.slug.trim();
+    const stored = storedTranslation(product, locale);
     return {
-        name: values.name.trim(),
-        slug: values.slug.trim(),
-        shortDescription: product.shortDescription[locale] ?? "",
+        translation: textChanged
+            ? {
+                  locale,
+                  name,
+                  slug,
+                  description: stored?.description ?? null,
+                  short_description:
+                      stored?.short_description ??
+                      (product.translations === undefined ? product.shortDescription[locale as Locale] || null : null),
+                  purchase_note: stored?.purchase_note ?? null,
+                  external_button_text: stored?.external_button_text ?? null,
+              }
+            : null,
         status: values.status,
         catalogVisibility: values.catalogVisibility,
         sku: (values.sku ?? "").trim(),

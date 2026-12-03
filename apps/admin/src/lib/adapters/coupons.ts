@@ -25,6 +25,22 @@ export function isCouponId(id: number | null): id is number {
 }
 
 /**
+ * The descriptions exactly as stored, one key per language that has a row: from `translations`
+ * on a detail read, else from the list's raw per-language columns. Never a fallback copy, because
+ * the coupon write replaces the whole translation set and resends these.
+ */
+function storedDescriptions(c: SdkAdminCoupon, listFa: string | null, listEn: string | null): Record<string, string> {
+    if (Array.isArray(c.translations)) {
+        return Object.fromEntries(
+            c.translations
+                .filter((row): row is typeof row & { locale: string } => typeof row.locale === "string")
+                .map((row) => [row.locale, row.description ?? ""]),
+        );
+    }
+    return { ...(listFa !== null ? { fa: listFa } : {}), ...(listEn !== null ? { en: listEn } : {}) };
+}
+
+/**
  * SDK `AdminCoupon` → admin view `AdminCoupon`. Folds translations into a `{ fa, en }` pair,
  * splits each constraint set into `{ include, exclude }` buckets that match the editor's tab
  * UI, and reads the sidecar count fields the list endpoint attaches via
@@ -49,6 +65,7 @@ export function toAdminCoupon(c: SdkAdminCoupon): AdminCoupon {
             fa: description.fa ?? listFa ?? "",
             en: description.en ?? listEn ?? description.fa ?? "",
         },
+        storedDescriptions: storedDescriptions(c, listFa, listEn),
         startsAt: c.starts_at ?? null,
         expiresAt: c.expires_at ?? null,
         individualUse: Boolean(c.individual_use),

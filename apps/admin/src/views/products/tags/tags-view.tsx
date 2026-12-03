@@ -5,6 +5,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
@@ -69,6 +71,7 @@ export function TagsView() {
  * product counts arrive from the index `used_count` through {@link useTagsList}.
  */
 function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Tags");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
@@ -112,8 +115,8 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
 
     const stats = useMemo<TagsStats>(() => computeStats(rows), [rows]);
     const visibleRows = useMemo(
-        () => filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale }),
-        [rows, search, filter, sortKey, sortDir, locale],
+        () => filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale: editingLocale }),
+        [rows, search, filter, sortKey, sortDir, editingLocale],
     );
 
     const submitting = createMutation.isPending || updateMutation.isPending;
@@ -137,12 +140,12 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
     const handleSave = useCallback(
         (next: AdminTagDraft) => {
             const isNew = next.id < 0;
-            const description = next.description?.[locale] ?? null;
+            const description = next.description?.[editingLocale] ?? null;
             if (isNew) {
                 createMutation.mutate(
                     {
-                        name: next.name[locale] ?? "",
-                        slug: next.slug[locale] && next.slug[locale].length > 0 ? next.slug[locale] : null,
+                        name: next.name[editingLocale] ?? "",
+                        slug: next.slug[editingLocale] && next.slug[editingLocale].length > 0 ? next.slug[editingLocale] : null,
                         description,
                     },
                     {
@@ -152,8 +155,8 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                             setSelectedId(createdId);
                             setDraft({
                                 id: createdId,
-                                name: { fa: envelope.data.name, en: envelope.data.name },
-                                slug: { fa: envelope.data.slug, en: envelope.data.slug },
+                                name: localizedRowText(envelope.data, "name", envelope.data.name),
+                                slug: localizedRowText(envelope.data, "slug", envelope.data.slug),
                                 productCount: 0,
                                 description: next.description,
                             });
@@ -165,14 +168,14 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
             updateMutation.mutate(
                 {
                     id: next.id,
-                    name: next.name[locale] ?? "",
-                    slug: next.slug[locale] ?? "",
+                    name: next.name[editingLocale] ?? "",
+                    slug: next.slug[editingLocale] ?? "",
                     description,
                 },
                 { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
             );
         },
-        [createMutation, locale, updateMutation, tCommon],
+        [createMutation, updateMutation, tCommon, editingLocale],
     );
 
     const handleDelete = useCallback((id: number) => {
@@ -337,7 +340,6 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                     <DeleteOneDialog
                         open={open}
                         row={rows.find((row) => row.id === id) ?? null}
-                        locale={locale}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteId(null)}
                         onConfirm={confirmDelete}
@@ -365,13 +367,13 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
 interface DeleteOneDialogProps {
     open: boolean;
     row: AdminTag | null;
-    locale: Locale;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Tags.deleteDialog");
     const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
@@ -380,7 +382,7 @@ function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConf
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {row !== null && t("description", { name: row.name[locale] || t("untitled") })}
+                        {row !== null && t("description", { name: row.name[editingLocale] || t("untitled") })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

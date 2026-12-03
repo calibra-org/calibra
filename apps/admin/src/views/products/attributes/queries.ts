@@ -5,6 +5,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useEditingLocale } from "#/components/localized";
+import { withTranslation } from "#/components/localized/translation-rows";
 import { apiMutate } from "#/lib/queries/api-client";
 import type { AdminAttribute } from "#/lib/types";
 
@@ -41,6 +43,7 @@ export interface CreateAttributeInput {
  * never expose the type knob today (out of scope), so the API default is fine to rely on.
  */
 export function useCreateAttribute() {
+    const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<AttributeResourceEnvelope, Error, CreateAttributeInput>({
@@ -51,7 +54,7 @@ export function useCreateAttribute() {
                     code: input.code,
                     has_archives: input.hasArchives,
                     order_by: input.orderBy,
-                    translations: [{ locale, name: input.name }],
+                    translations: [{ locale: editingLocale, name: input.name }],
                 },
             }),
         onSuccess: () => {
@@ -73,6 +76,7 @@ export interface UpdateAttributeInput {
  * replace pattern mirrors the tags / brands hooks.
  */
 export function useUpdateAttribute() {
+    const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<
@@ -87,7 +91,7 @@ export function useUpdateAttribute() {
                 body: {
                     has_archives: hasArchives,
                     order_by: orderBy,
-                    translations: [{ locale, name }],
+                    translations: [{ locale: editingLocale, name }],
                 },
             }),
         onMutate: async ({ id, name, hasArchives, orderBy }) => {
@@ -98,7 +102,9 @@ export function useUpdateAttribute() {
                 queryClient.setQueryData<AttributeListEnvelope>(key, {
                     ...snapshot,
                     data: snapshot.data.map((row) =>
-                        row.id === id ? { ...row, name, has_archives: hasArchives, order_by: orderBy } : row,
+                        row.id === id
+                            ? { ...withTranslation(row, editingLocale, { name }), has_archives: hasArchives, order_by: orderBy }
+                            : row,
                     ),
                 });
             }

@@ -23,6 +23,8 @@ import { PageStatus } from "#/views/pages/shared/page-status";
 
 export interface PageColumnContext {
     locale: Locale;
+    /** The shop's main language: titles show in it whatever the interface language. */
+    contentLocale: string;
     sort: SortState | undefined;
     onSort: (next: SortState | undefined) => void;
     onHideColumn: (columnId: string) => void;
@@ -74,7 +76,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             },
             cell: ({ row }) => (
                 <Checkbox
-                    aria-label={t("bulk.selectRow", { title: pageTitle(row.original.title, locale) })}
+                    aria-label={t("bulk.selectRow", { title: pageTitle(row.original.title, ctx.contentLocale) })}
                     checked={row.getIsSelected()}
                     onCheckedChange={(value) => row.toggleSelected(value === true)}
                     onClick={(event) => event.stopPropagation()}
@@ -94,7 +96,7 @@ export function buildPageColumns(ctx: PageColumnContext): ColumnDef<AdminPageSum
             enableHiding: false,
             cell: ({ row }) => (
                 <DataGridCellEntity
-                    name={pageTitle(row.original.title, locale)}
+                    name={pageTitle(row.original.title, ctx.contentLocale)}
                     href={`/pages/${row.original.id}`}
                     secondary={<bdi dir="ltr">{readablePagePath(row.original.slug)}</bdi>}
                 />
@@ -140,7 +142,7 @@ function RowMenu({ row, ctx }: { row: AdminPageSummary; ctx: PageColumnContext }
     const { t } = ctx;
     const trashed = row.deleted_at !== null;
     const storeUrl = row.display_status === "published" ? ctx.storeUrl(row.slug) : null;
-    const title = pageTitle(row.title, ctx.locale);
+    const title = pageTitle(row.title, ctx.contentLocale);
     return (
         <div className="flex items-center justify-end gap-0.5">
             {!trashed && ctx.composable ? (

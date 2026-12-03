@@ -1,11 +1,22 @@
+import {
+    type ContentLocale,
+    displayLocalized,
+    emptyLocalized,
+    fromTranslations,
+    type LocalizedText,
+    readLocalized,
+} from "#/components/localized/content-locale";
 import type { AdminCollection, AdminCollectionCreate, CollectionRules } from "#/lib/queries/marketing";
 
 /**
  * The collection record form (`docs/detail-pages.md` §4.A): pure helpers so the body the page sends
- * and the "is it dirty" baseline are unit-tested.
+ * and the "is it dirty" baseline are unit-tested. The title and description hold every stored
+ * language; the form edits one (`docs/localized-content.md`).
  */
 
 export type CollectionType = AdminCollection["type"];
+
+type CollectionTranslation = NonNullable<AdminCollectionCreate["translations"]>[number];
 
 /** One hand-picked item in the manual list (label and thumbnail resolved from the product search). */
 export interface PickedItem {
@@ -20,10 +31,9 @@ export interface CollectionImage {
 }
 
 export interface CollectionFormValues {
-    titleFa: string;
-    titleEn: string;
-    descriptionFa: string;
-    descriptionEn: string;
+    /** Every stored language; the form writes only the editing language's key. */
+    title: LocalizedText;
+    description: LocalizedText;
     slug: string;
     type: CollectionType;
     isPublic: boolean;
@@ -49,27 +59,30 @@ export const EMPTY_RULES: CollectionRules = {
     limit: 24,
 };
 
-export const EMPTY_COLLECTION_FORM: CollectionFormValues = {
-    titleFa: "",
-    titleEn: "",
-    descriptionFa: "",
-    descriptionEn: "",
-    slug: "",
-    type: "manual",
-    isPublic: true,
-    showOnHome: false,
-    image: null,
-    rules: EMPTY_RULES,
-    items: [],
-};
+/** A new collection's values: an empty title and description in `locale`. */
+export function emptyCollectionForm(locale: ContentLocale): CollectionFormValues {
+    return {
+        title: emptyLocalized(locale),
+        description: emptyLocalized(locale),
+        slug: "",
+        type: "manual",
+        isPublic: true,
+        showOnHome: false,
+        image: null,
+        rules: EMPTY_RULES,
+        items: [],
+    };
+}
 
 /** Field names in reading order, so an invalid submit focuses the first one on screen. */
-export const COLLECTION_FIELD_ORDER = ["titleFa", "titleEn", "slug", "descriptionFa", "descriptionEn"] as const;
+export function collectionFieldOrder(locale: ContentLocale): string[] {
+    return [`title.${locale}`, "slug", `description.${locale}`];
+}
 
 /** The public address's slug rule: lowercase latin, digits and single dashes. */
 export const COLLECTION_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** A slug suggestion from the English title (lowercase latin, digits, dashes). */
+/** A slug suggestion from a Latin title (lowercase latin, digits, dashes); `""` when it has no Latin letters. */
 export function slugifyCollection(value: string): string {
     return value
         .toLowerCase()
@@ -87,13 +100,9 @@ export function collectionToForm(
     collection: AdminCollection,
     names: ReadonlyMap<number, { name: string | null; imageUrl: string | null }>,
 ): CollectionFormValues {
-    const fa = collection.translations.find((row) => row.locale === "fa");
-    const en = collection.translations.find((row) => row.locale === "en");
     return {
-        titleFa: fa?.title ?? "",
-        titleEn: en?.title ?? "",
-        descriptionFa: fa?.description ?? "",
-        descriptionEn: en?.description ?? "",
+        title: fromTranslations(collection.translations, "title"),
+        description: fromTranslations(collection.translations, "description"),
         slug: collection.slug,
         type: collection.type,
         isPublic: collection.is_public,
@@ -112,11 +121,11 @@ export function collectionToForm(
 }
 
 /**
- * The create / update body. The English row is sent only while it has a title (the API drops an
- * English translation without one); empty descriptions are `null`.
+ * The create / update body. Only the editing language's row is sent: the API upserts translations
+ * per language, so every other stored language stays exactly as it is. An empty description is
+ * `null` in that language only.
  */
-export function collectionBody(values: CollectionFormValues): AdminCollectionCreate {
-    const titleEn = values.titleEn.trim();
+export function collectionBody(values: CollectionFormValues, locale: ContentLocale): AdminCollectionCreate {
     return {
         slug: values.slug,
         type: values.type,
@@ -124,10 +133,11 @@ export function collectionBody(values: CollectionFormValues): AdminCollectionCre
         show_on_home: values.showOnHome,
         image_media_id: values.image?.id ?? null,
         translations: [
-            { locale: "fa", title: values.titleFa.trim(), description: values.descriptionFa.trim() || null },
-            ...(titleEn === ""
-                ? []
-                : [{ locale: "en" as const, title: titleEn, description: values.descriptionEn.trim() || null }]),
+            {
+                locale: locale as CollectionTranslation["locale"],
+                title: readLocalized(values.title, locale).trim(),
+                description: readLocalized(values.description, locale).trim() || null,
+            },
         ],
         rules: values.rules,
         product_ids: values.items.map((item) => item.id),
@@ -135,8 +145,13 @@ export function collectionBody(values: CollectionFormValues): AdminCollectionCre
 }
 
 /** Whether two form states would send the same body (labels and thumbnails never count). */
-export function sameCollectionBody(a: CollectionFormValues, b: CollectionFormValues): boolean {
-    return JSON.stringify(collectionBody(a)) === JSON.stringify(collectionBody(b));
+export function sameCollectionBody(a: CollectionFormValues, b: CollectionFormValues, locale: ContentLocale): boolean {
+    return JSON.stringify(collectionBody(a, locale)) === JSON.stringify(collectionBody(b, locale));
+}
+
+/** The collection's title in the shop's main language (its own fallback chain), for lists and headers. */
+export function collectionTitle(collection: Pick<AdminCollection, "title" | "translations">, mainLocale: ContentLocale): string {
+    return displayLocalized(fromTranslations(collection.translations, "title"), mainLocale, mainLocale) || collection.title;
 }
 
 /** How many products the collection shows: the hand-picked count, or the rule's saved count. */

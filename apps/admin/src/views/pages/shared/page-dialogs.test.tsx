@@ -93,7 +93,7 @@ describe("TrashPageDialog", () => {
         references = [FOOTER];
         const onTrash = vi.fn(async () => undefined);
         await render(<TrashPageDialog page={PAGE} open onOpenChange={() => {}} onTrash={onTrash} />);
-        expect(document.body.textContent).toContain("Move “About us” to the trash?");
+        expect(document.body.textContent).toContain("Move “درباره ما” to the trash?");
         expect(document.body.textContent).toContain(en.Pages.references.footer);
         expect(confirmButton().disabled).toBe(false);
         await act(async () => confirmButton().click());

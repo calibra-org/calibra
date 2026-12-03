@@ -18,7 +18,8 @@ function coupon(overrides: Partial<AdminCoupon> = {}): AdminCoupon {
         discountType: "percent",
         amountMinor: null,
         amountPercent: 20,
-        description: { fa: "تابستان", en: "" },
+        description: { fa: "تابستان", en: "تابستان" },
+        storedDescriptions: { fa: "تابستان" },
         startsAt: null,
         expiresAt: "2026-12-09T14:47:48Z",
         individualUse: false,
@@ -68,18 +69,32 @@ describe("couponPatchPayload", () => {
         expect(body).toEqual({ expires_at: "2026-12-20T20:29:59.999Z" });
     });
 
-    it("sends both descriptions together and the amounts with a type change", () => {
-        const saved = couponToForm(coupon());
+    it("resends the stored English with an edited main-language description (the API replaces the set)", () => {
+        const stored = coupon({ storedDescriptions: { fa: "تابستان", en: "Summer" } });
+        const saved = couponToForm(stored);
         const body = couponPatchPayload(
-            { ...saved, descriptionEn: "Summer", discountType: "fixed_cart", amountMinor: "500000" },
+            {
+                ...saved,
+                description: { ...saved.description, fa: "تابستان داغ" },
+                discountType: "fixed_cart",
+                amountMinor: "500000",
+            },
             saved,
-            coupon(),
+            stored,
+            "fa",
         );
         expect(body.translations).toEqual([
-            { locale: "fa", description: "تابستان" },
+            { locale: "fa", description: "تابستان داغ" },
             { locale: "en", description: "Summer" },
         ]);
         expect(body).toMatchObject({ discount_type: "fixed_cart", amount_minor: 500000, amount_percent: null });
+    });
+
+    it("leaves the translations out when the description didn't change, and never invents English", () => {
+        const saved = couponToForm(coupon());
+        expect(couponPatchPayload({ ...saved, status: "disabled" }, saved, coupon(), "fa")).not.toHaveProperty("translations");
+        const body = couponPatchPayload({ ...saved, description: { fa: "پاییز" } }, saved, coupon(), "fa");
+        expect(body.translations).toEqual([{ locale: "fa", description: "پاییز" }]);
     });
 
     it("upper-cases a changed code and ignores a case-only edit", () => {

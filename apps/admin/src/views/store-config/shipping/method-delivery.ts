@@ -1,3 +1,10 @@
+import {
+    type ContentLocale,
+    DEFAULT_MAIN_LOCALE,
+    fromTranslations,
+    type LocalizedText,
+    readLocalized,
+} from "#/components/localized/content-locale";
 import type { AdminShippingCarrier, AdminShippingMethod, AdminShippingMethodInput, DeliveryMode } from "#/lib/queries/shipping";
 
 /**
@@ -11,15 +18,16 @@ export function methodLogoCode(method: { delivery_mode: DeliveryMode; carrier_co
     return method.carrier_code ?? "own_courier";
 }
 
-/** The editor's working copy of a method. Numbers stay `null` while a field is empty. */
+/**
+ * The editor's working copy of a method. Numbers stay `null` while a field is empty. The title and
+ * description hold every stored language; the editor shows and writes one (`docs/localized-content.md`).
+ */
 export interface MethodDraft {
     mode: DeliveryMode;
     carrierCode: string | null;
     carrierName: string;
-    titleFa: string;
-    titleEn: string;
-    descriptionFa: string;
-    descriptionEn: string;
+    title: LocalizedText;
+    description: LocalizedText;
     handlingDays: number | null;
     cutoff: string | null;
     transitMin: number | null;
@@ -27,16 +35,21 @@ export interface MethodDraft {
     code: string;
 }
 
-export function draftFromMethod(method: AdminShippingMethod | null): MethodDraft {
-    const translation = (locale: string) => method?.translations.find((row) => row.locale === locale);
+type MethodTranslation = NonNullable<AdminShippingMethodInput["translations"]>[number];
+
+/** The draft of a saved method (or a new one). A method with no main-language title starts from its default title. */
+export function draftFromMethod(
+    method: AdminShippingMethod | null,
+    mainLocale: ContentLocale = DEFAULT_MAIN_LOCALE,
+): MethodDraft {
+    const title = fromTranslations(method?.translations, "title");
+    if (readLocalized(title, mainLocale) === "") title[mainLocale] = method?.title_default ?? "";
     return {
         mode: method?.delivery_mode ?? "carrier",
         carrierCode: method?.carrier_code ?? (method === null ? "post_pishtaz" : null),
         carrierName: method?.carrier_name ?? "",
-        titleFa: translation("fa")?.title ?? method?.title_default ?? "",
-        titleEn: translation("en")?.title ?? "",
-        descriptionFa: translation("fa")?.description ?? "",
-        descriptionEn: translation("en")?.description ?? "",
+        title,
+        description: fromTranslations(method?.translations, "description"),
         handlingDays: method?.handling_days ?? 1,
         cutoff: method?.dispatch_cutoff ?? (method === null ? "14:00" : null),
         transitMin: method?.transit_min_days ?? (method === null ? 2 : null),
@@ -60,25 +73,42 @@ export function suggestedTitles(
     return { fa: "ارسال عادی", en: "Standard delivery" };
 }
 
-/** Field errors of a draft, keyed by field. */
-export function validateMethodDraft(draft: MethodDraft): Partial<Record<"titleFa" | "carrierName" | "transit", true>> {
-    const errors: Partial<Record<"titleFa" | "carrierName" | "transit", true>> = {};
-    if (draft.titleFa.trim().length === 0) errors.titleFa = true;
+/** Field errors of a draft, keyed by field. The title is required in the main language only. */
+export function validateMethodDraft(
+    draft: MethodDraft,
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
+    mainLocale: ContentLocale = DEFAULT_MAIN_LOCALE,
+): Partial<Record<"title" | "carrierName" | "transit", true>> {
+    const errors: Partial<Record<"title" | "carrierName" | "transit", true>> = {};
+    if (locale === mainLocale && readLocalized(draft.title, locale).trim().length === 0) errors.title = true;
     if (draft.mode !== "pickup" && draft.carrierCode === "other" && draft.carrierName.trim().length === 0)
         errors.carrierName = true;
     if (draft.transitMin !== null && draft.transitMax !== null && draft.transitMin > draft.transitMax) errors.transit = true;
     return errors;
 }
 
-/** The PATCH / POST body for a draft. Pickup never names a carrier; only carriers carry a transit range. */
-export function draftToPayload(draft: MethodDraft, isNew: boolean): AdminShippingMethodInput {
+/**
+ * The PATCH / POST body for a draft. Pickup never names a carrier; only carriers carry a transit
+ * range. Only the editing language's translation is sent: the API updates translations per
+ * language, so every other stored language (English included) stays exactly as it is.
+ */
+export function draftToPayload(
+    draft: MethodDraft,
+    isNew: boolean,
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
+): AdminShippingMethodInput {
     const carrierCode = (draft.mode === "pickup" ? null : draft.carrierCode) as AdminShippingMethodInput["carrier_code"];
-    const translations = [
-        { locale: "fa" as const, title: draft.titleFa.trim(), description: draft.descriptionFa.trim() || null },
-        ...(draft.titleEn.trim()
-            ? [{ locale: "en" as const, title: draft.titleEn.trim(), description: draft.descriptionEn.trim() || null }]
-            : []),
-    ];
+    const title = readLocalized(draft.title, locale).trim();
+    const translations: MethodTranslation[] =
+        title === ""
+            ? []
+            : [
+                  {
+                      locale: locale as MethodTranslation["locale"],
+                      title,
+                      description: readLocalized(draft.description, locale).trim() || null,
+                  },
+              ];
     return {
         ...(isNew && draft.code.trim() ? { code: draft.code.trim().toLowerCase() } : {}),
         delivery_mode: draft.mode,

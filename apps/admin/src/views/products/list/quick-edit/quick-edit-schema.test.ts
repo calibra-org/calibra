@@ -12,9 +12,29 @@ const product = (overrides: Partial<AdminProduct> = {}): AdminProduct =>
         type: "simple",
         status: "publish",
         catalogVisibility: "visible",
-        name: { fa: "پیکسل ۹", en: "پیکسل ۹" },
+        name: { fa: "Pixel 9", en: "Pixel 9" },
         slug: { fa: "pixel-9", en: "pixel-9" },
-        shortDescription: { fa: "کوتاه", en: "کوتاه" },
+        shortDescription: { fa: "Short", en: "Short" },
+        translations: [
+            {
+                locale: "fa",
+                name: "پیکسل ۹",
+                slug: "pixel-9",
+                description: "<p>بلند</p>",
+                short_description: "کوتاه",
+                purchase_note: null,
+                external_button_text: null,
+            },
+            {
+                locale: "en",
+                name: "Pixel 9",
+                slug: "pixel-9-en",
+                description: "<p>Long</p>",
+                short_description: "Short",
+                purchase_note: null,
+                external_button_text: null,
+            },
+        ],
         regularPrice: 1_999_000,
         salePrice: 1_500_000,
         saleStartsAt: "2026-12-01T20:30:00.000Z",
@@ -62,7 +82,31 @@ describe("quickEditPayload", () => {
         const row = product();
         const defaults = quickEditDefaults(row, "fa");
         const payload = quickEditPayload(row, "fa", defaults, { ...defaults, name: " پیکسل ۹ پرو " });
-        expect(payload).toMatchObject({ name: "پیکسل ۹ پرو", shortDescription: "کوتاه", sku: "PX9P", gtin: null, stock: null });
+        expect(payload).toMatchObject({ sku: "PX9P", gtin: null, stock: null });
+        expect(payload.translation).toEqual({
+            locale: "fa",
+            name: "پیکسل ۹ پرو",
+            slug: "pixel-9",
+            description: "<p>بلند</p>",
+            short_description: "کوتاه",
+            purchase_note: null,
+            external_button_text: null,
+        });
+    });
+
+    it("edits the main language's own text and never sends English", () => {
+        const row = product();
+        const defaults = quickEditDefaults(row, "fa");
+        expect(defaults.name).toBe("پیکسل ۹");
+        const payload = quickEditPayload(row, "fa", defaults, { ...defaults, slug: "pixel-9-pro" });
+        expect(payload.translation?.locale).toBe("fa");
+        expect(JSON.stringify(payload)).not.toContain("Pixel 9");
+    });
+
+    it("sends no translation at all when the name and slug are unchanged", () => {
+        const row = product();
+        const defaults = quickEditDefaults(row, "fa");
+        expect(quickEditPayload(row, "fa", defaults, { ...defaults, featured: true }).translation).toBeNull();
     });
 
     it("sends a tracked quantity change to the inventory edit", () => {

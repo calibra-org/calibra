@@ -18,6 +18,7 @@ import { ArrowDownToLine, ArrowUpToLine, CornerDownRight, FolderTree } from "luc
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { Badge } from "#/components/ui/badge";
 import { cn } from "#/lib/utils";
 
@@ -79,6 +80,7 @@ export function CategoryTree({
     onDragEnd,
     onDragCancel,
 }: CategoryTreeProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Categories");
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -90,14 +92,14 @@ export function CategoryTree({
     const dropParentName = useMemo(() => {
         if (projection === null || projection.parentId === null) return null;
         const parentRow = flatRowsForDrag.find((row) => row.category.id === projection.parentId);
-        return parentRow?.category.name[locale] ?? null;
-    }, [projection, flatRowsForDrag, locale]);
+        return parentRow?.category.name[mainLocale] ?? null;
+    }, [mainLocale, projection, flatRowsForDrag]);
 
     const dropTargetName = useMemo(() => {
         if (projection === null) return null;
         const targetRow = flatRowsForDrag.find((row) => row.category.id === projection.targetId);
-        return targetRow?.category.name[locale] ?? null;
-    }, [projection, flatRowsForDrag, locale]);
+        return targetRow?.category.name[mainLocale] ?? null;
+    }, [mainLocale, projection, flatRowsForDrag]);
 
     return (
         <DndContext
@@ -142,7 +144,6 @@ export function CategoryTree({
                         projection={projection}
                         dropParentName={dropParentName}
                         dropTargetName={dropTargetName}
-                        locale={locale}
                         t={t}
                     />
                 ) : null}
@@ -156,7 +157,6 @@ interface DragGhostProps {
     projection: DropProjection | null;
     dropParentName: string | null;
     dropTargetName: string | null;
-    locale: Locale;
     t: ReturnType<typeof useTranslations<"Categories">>;
 }
 
@@ -165,7 +165,8 @@ interface DragGhostProps {
  * spells out the next action ("Place above X" / "Place below X" / "Nest under X") so the
  * operator never has to scan the page to learn what release will do.
  */
-function DragGhost({ row, projection, dropParentName, dropTargetName, locale, t }: DragGhostProps) {
+function DragGhost({ row, projection, dropParentName, dropTargetName, t }: DragGhostProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const kind = projection?.kind ?? null;
     const captionLabel =
         kind === "inside"
@@ -189,7 +190,9 @@ function DragGhost({ row, projection, dropParentName, dropTargetName, locale, t 
                 )}
             >
                 <FolderTree className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="truncate font-medium text-foreground text-ui">{row.category.name[locale] || t("untitled")}</span>
+                <span className="truncate font-medium text-foreground text-ui">
+                    {row.category.name[mainLocale] || t("untitled")}
+                </span>
                 <Badge variant="secondary" className="ms-auto tabular-nums">
                     {row.category.productCount}
                 </Badge>

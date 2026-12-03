@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
 import { EmptyState } from "#/components/empty-state";
+import { useEditingLocale } from "#/components/localized";
 import { PageHeader } from "#/components/PageHeader";
 import { SettingRow } from "#/components/record/setting-row";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -34,6 +35,7 @@ import { useSettingsGroup, useUpdateSettingsGroup } from "#/lib/queries/settings
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 
+import { collectionTitle } from "./collection-form";
 import { COLLECTION_TYPE_INDICATOR } from "./collection-type";
 
 const NO_COLLECTIONS: AdminCollection[] = [];
@@ -53,6 +55,7 @@ function collectionCover(collection: AdminCollection): string | null {
  */
 export function CollectionsView() {
     const t = useTranslations("Marketing.collections");
+    const { mainLocale } = useEditingLocale();
     const commonT = useTranslations("Common");
     const locale = useLocale() as Locale;
     const router = useRouter();
@@ -99,7 +102,7 @@ export function CollectionsView() {
                 onRowOpen={(row) => router.push(`/marketing/collections/${row.id}` as never)}
                 sortable={{
                     id: "collections",
-                    getLabel: (row) => row.title,
+                    getLabel: (row) => collectionTitle(row, mainLocale),
                     onReorder: (ids) => order.reorder(ids as number[]),
                     disabled: order.isSaving,
                 }}
@@ -123,7 +126,7 @@ export function CollectionsView() {
                         cell: (row) => (
                             <DataGridCellEntity
                                 media={<DataGridCellImage src={collectionCover(row)} size={8} fit="cover" icon={LayoutGrid} />}
-                                name={row.title}
+                                name={collectionTitle(row, mainLocale)}
                                 href={`/marketing/collections/${row.id}`}
                                 secondary={<bdi dir="ltr">/collections/{row.slug}</bdi>}
                             />
@@ -191,7 +194,7 @@ export function CollectionsView() {
                         onOpenChange={(next) => {
                             if (!next) setDeleting(null);
                         }}
-                        title={t("deleteTitle", { name: row.title })}
+                        title={t("deleteTitle", { name: collectionTitle(row, mainLocale) })}
                         description={t("deleteBody")}
                         confirmLabel={commonT("delete")}
                         cancelLabel={commonT("cancel")}
@@ -216,6 +219,7 @@ function FlagSwitch({
     label: string;
 }) {
     const t = useTranslations("Marketing.collections");
+    const { mainLocale } = useEditingLocale();
     const save = useSaveCollection();
     const { pending, setPending } = useSettleMutation({
         committedValue: collection[flag],
@@ -225,7 +229,13 @@ function FlagSwitch({
                 throw error;
             }),
     });
-    return <Switch checked={pending} onCheckedChange={(next) => setPending(next)} aria-label={`${label}: ${collection.title}`} />;
+    return (
+        <Switch
+            checked={pending}
+            onCheckedChange={(next) => setPending(next)}
+            aria-label={`${label}: ${collectionTitle(collection, mainLocale)}`}
+        />
+    );
 }
 
 /** "With no home collection live, keep the automatic picks rail" — the collections fallback. */

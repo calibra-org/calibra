@@ -1,10 +1,10 @@
 "use client";
 
-import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { ComposerTarget } from "#/components/composer/customize-shop";
 import { launchComposer } from "#/components/composer/launch-composer";
+import { useEditingLocale } from "#/components/localized";
 import { FileText, Palette } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { groupReferences, pageTitle, referenceComposerTarget, type ReferenceGroup } from "#/lib/pages/page-helpers";
@@ -14,9 +14,9 @@ import { cn } from "#/lib/utils";
 /** The name of the place a link lives in: the footer, a fixed design page, or another page's title. */
 export function useGroupName(): (group: ReferenceGroup) => string {
     const t = useTranslations("Pages.references");
-    const locale = useLocale() as Locale;
+    const { mainLocale } = useEditingLocale();
     return (group) => {
-        if (group.pageId !== null) return pageTitle(group.label, locale);
+        if (group.pageId !== null) return pageTitle(group.label, mainLocale);
         if (group.scope === "footer") return t("footer");
         if (group.scope === "home" || group.scope === "product" || group.scope === "listing") return t(`design.${group.scope}`);
         return t("design.other");

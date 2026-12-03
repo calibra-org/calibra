@@ -23,10 +23,10 @@ export function buildDuplicatePayload(coupon: AdminCoupon): CouponWritePayload {
         limit_usage_to_x_items: coupon.limitUsageToXItems,
         free_shipping: coupon.freeShipping,
         status: coupon.status,
-        translations: [
-            { locale: "fa", description: coupon.description.fa || null },
-            { locale: "en", description: coupon.description.en || null },
-        ],
+        /** Every stored description, each in its own language (never a fallback copy into another). */
+        translations: Object.entries(coupon.storedDescriptions)
+            .filter(([, description]) => description.trim() !== "")
+            .map(([locale, description]) => ({ locale, description })),
         email_restrictions: coupon.emailRestrictions,
         product_constraints: [
             ...coupon.productConstraints.include.map((id) => ({ product_id: id, mode: "include" as const })),

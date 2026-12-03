@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ComponentType, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid";
 import { toast } from "#/components/ui/toast";
@@ -205,6 +206,7 @@ function BulkDeleteDialog({
     const t = useTranslations("Pages.bulk");
     const tc = useTranslations("Common");
     const locale = useLocale() as Locale;
+    const { mainLocale } = useEditingLocale();
     const nameOf = useGroupName();
     const { references, isLoading } = useManyPageReferences(ids, open);
     const blocked = isLoading ? new Map<number, PageReference[]>() : blockedForDelete(ids, references);
@@ -231,7 +233,7 @@ function BulkDeleteDialog({
                     <ul className="flex max-h-48 flex-col divide-y divide-border overflow-y-auto rounded-md border border-border">
                         {[...blocked].map(([id, refs]) => {
                             const row = pageOf(id);
-                            const title = row ? pageTitle(row.title, locale) : `#${id}`;
+                            const title = row ? pageTitle(row.title, mainLocale) : `#${id}`;
                             const places = groupReferences(refs).map(nameOf).join(separator);
                             return (
                                 <li key={id} className="flex flex-col gap-0.5 px-3 py-2">

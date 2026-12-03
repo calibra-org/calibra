@@ -5,8 +5,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText, withTranslation } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
-import type { AdminTag, LocalizedString, Paginated } from "#/lib/types";
+import type { AdminTag, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
 
@@ -22,13 +24,15 @@ interface TagResourceEnvelope {
     data: SdkAdminTaxonomy;
 }
 
-function dup(value: string | null | undefined): LocalizedString {
-    const safe = typeof value === "string" ? value : "";
-    return { fa: safe, en: safe };
-}
-
+/** Each language's own name, slug and description, from the row's translations. */
 function toAdminTag(t: SdkAdminTaxonomy): AdminTag {
-    return { id: t.id, name: dup(t.name), slug: dup(t.slug), productCount: t.used_count ?? 0 };
+    return {
+        id: t.id,
+        name: localizedRowText(t, "name", t.name),
+        slug: localizedRowText(t, "slug", t.slug),
+        description: localizedRowText(t, "description", null),
+        productCount: t.used_count ?? 0,
+    };
 }
 
 const LIST_KEY = ["admin", "tags", "list"] as const;
@@ -67,13 +71,14 @@ export interface CreateTagInput {
 }
 
 /**
- * Create a tag. Sends a single translation row in the active locale; the SDK schema lets the
+ * Create a tag. Sends a single translation row in the editing language (other languages are never sent, so they stay as stored); the SDK schema lets the
  * `slug` default to a server-side slugify when omitted, so passing `null` is intentional when
  * the user hasn't touched the slug field.
  */
 export function useCreateTag() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<TagResourceEnvelope, Error, CreateTagInput>({
         mutationFn: (input) =>
             apiMutate<TagResourceEnvelope>("POST", "tags", {
@@ -81,7 +86,7 @@ export function useCreateTag() {
                 body: {
                     translations: [
                         {
-                            locale,
+                            locale: editingLocale,
                             name: input.name,
                             ...(input.slug !== null && input.slug.length > 0 ? { slug: input.slug } : {}),
                             ...(input.description !== null && input.description.length > 0
@@ -112,6 +117,7 @@ export interface UpdateTagInput {
 export function useUpdateTag() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<
         TagResourceEnvelope,
         Error,
@@ -124,7 +130,7 @@ export function useUpdateTag() {
                 body: {
                     translations: [
                         {
-                            locale,
+                            locale: editingLocale,
                             name,
                             ...(slug.length > 0 ? { slug } : {}),
                             ...(description !== null && description.length > 0 ? { description } : {}),
@@ -132,14 +138,16 @@ export function useUpdateTag() {
                     ],
                 },
             }),
-        onMutate: async ({ id, name, slug }) => {
+        onMutate: async ({ id, name, slug, description }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
             const previous = queryClient.getQueriesData<TagListEnvelope>({ queryKey: LIST_KEY });
             for (const [key, snapshot] of previous) {
                 if (snapshot === undefined) continue;
                 queryClient.setQueryData<TagListEnvelope>(key, {
                     ...snapshot,
-                    data: snapshot.data.map((row) => (row.id === id ? { ...row, name, slug } : row)),
+                    data: snapshot.data.map((row) =>
+                        row.id === id ? withTranslation(row, editingLocale, { name, slug, description }) : row,
+                    ),
                 });
             }
             return { previous };

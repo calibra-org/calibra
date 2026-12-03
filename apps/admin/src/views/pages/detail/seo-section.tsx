@@ -2,13 +2,13 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { useId } from "react";
+import { Controller, type FieldPath, useFormContext, useWatch } from "react-hook-form";
 
+import { localizedName, readLocalized, useEditingLocale } from "#/components/localized";
 import { SettingRow } from "#/components/record/setting-row";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { formatNumber } from "#/lib/format";
@@ -27,13 +27,6 @@ import { cn } from "#/lib/utils";
 
 import type { PageSettingsValues } from "./form";
 
-type SeoLocale = "fa" | "en";
-
-const FIELDS = {
-    fa: { title: "seoFaTitle", description: "seoFaDescription" },
-    en: { title: "seoEnTitle", description: "seoEnDescription" },
-} as const;
-
 /** A soft length counter: it turns amber past the guidance, and never blocks saving. */
 function Counter({ length, hint, max, locale }: { length: number; hint: LengthHint; max: number; locale: Locale }) {
     const t = useTranslations("Pages.seo");
@@ -46,38 +39,37 @@ function Counter({ length, hint, max, locale }: { length: number; hint: LengthHi
 }
 
 /**
- * SEO card: the search title and description per language (soft counters, never blocking), a
- * search-result preview, and "Hide from search engines" (`noindex`). English is editable only while
- * the page has an English title, because the API ignores English SEO otherwise.
+ * SEO card: the search title and description in the editing language (soft counters, never
+ * blocking), a search-result preview, and "Hide from search engines" (`noindex`). Each language
+ * has its own SEO; the form edits the editing language's and never sends the others.
  */
-export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Partial<Record<string, string>> }) {
+export function SeoSection({
+    disabled,
+    errors,
+}: {
+    disabled: boolean;
+    errors: Partial<Record<"seoTitle" | "seoDescription", string>>;
+}) {
     const shop = useShopInfo();
     const t = useTranslations("Pages.seo");
     const adminLocale = useLocale() as Locale;
     const { control, register } = useFormContext<PageSettingsValues>();
-    const [tab, setTab] = useState<SeoLocale>("fa");
-    const values = useWatch({ control });
-    const hasEn = (values.titleEn ?? "").trim().length > 0;
-    const active: SeoLocale = tab === "en" && hasEn ? "en" : "fa";
-    const fields = FIELDS[active];
-    const seoTitle = (active === "fa" ? values.seoFaTitle : values.seoEnTitle) ?? "";
-    const seoDescription = (active === "fa" ? values.seoFaDescription : values.seoEnDescription) ?? "";
-    const pageName = (active === "fa" ? values.titleFa : values.titleEn) ?? "";
+    const { editingLocale, mainLocale, direction: dir } = useEditingLocale();
+    const values = useWatch({ control }) as PageSettingsValues;
+    const fields = {
+        title: localizedName("seoTitle", editingLocale) as FieldPath<PageSettingsValues>,
+        description: localizedName("seoDescription", editingLocale) as FieldPath<PageSettingsValues>,
+    };
+    const seoTitle = readLocalized(values.seoTitle, editingLocale);
+    const seoDescription = readLocalized(values.seoDescription, editingLocale);
+    const pageName = readLocalized(values.title, editingLocale);
     const ids = { title: useId(), description: useId(), noindex: useId() };
-    const dir = active === "fa" ? "rtl" : "ltr";
+    const prefix = editingLocale === mainLocale ? "" : `/${editingLocale}`;
+    const titleError = errors.seoTitle;
+    const descriptionError = errors.seoDescription;
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <SegmentedControl<SeoLocale> value={active} onValueChange={setTab} aria-label={t("language")}>
-                    <SegmentedControlItem value="fa">{t("fa")}</SegmentedControlItem>
-                    <SegmentedControlItem value="en" disabled={!hasEn}>
-                        {t("en")}
-                    </SegmentedControlItem>
-                </SegmentedControl>
-                {!hasEn ? <span className="text-muted-foreground text-meta">{t("enNeedsTitle")}</span> : null}
-            </div>
-
             <div className="grid content-start gap-2">
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor={ids.title}>{t("title")}</Label>
@@ -89,19 +81,19 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                     />
                 </div>
                 <Input
-                    key={`title-${active}`}
+                    key={`title-${editingLocale}`}
                     id={ids.title}
                     dir={dir}
-                    lang={active}
+                    lang={editingLocale}
                     maxLength={120}
                     disabled={disabled}
                     placeholder={pageName}
-                    aria-invalid={errors[fields.title] !== undefined || undefined}
+                    aria-invalid={titleError !== undefined || undefined}
                     {...register(fields.title)}
                 />
-                {errors[fields.title] !== undefined ? (
+                {titleError !== undefined ? (
                     <span role="alert" className="text-danger text-meta">
-                        {errors[fields.title]}
+                        {titleError}
                     </span>
                 ) : (
                     <span className="text-muted-foreground text-meta">{t("titleHint")}</span>
@@ -119,19 +111,19 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
                     />
                 </div>
                 <Textarea
-                    key={`description-${active}`}
+                    key={`description-${editingLocale}`}
                     id={ids.description}
                     dir={dir}
-                    lang={active}
+                    lang={editingLocale}
                     rows={3}
                     maxLength={320}
                     disabled={disabled}
-                    aria-invalid={errors[fields.description] !== undefined || undefined}
+                    aria-invalid={descriptionError !== undefined || undefined}
                     {...register(fields.description)}
                 />
-                {errors[fields.description] !== undefined ? (
+                {descriptionError !== undefined ? (
                     <span role="alert" className="text-danger text-meta">
-                        {errors[fields.description]}
+                        {descriptionError}
                     </span>
                 ) : (
                     <span className="text-muted-foreground text-meta">{t("descriptionHint")}</span>
@@ -141,9 +133,9 @@ export function SeoSection({ disabled, errors }: { disabled: boolean; errors: Pa
             <SnippetPreview
                 title={snippetTitle(seoTitle, pageName, shop?.name ?? null)}
                 description={seoDescription.trim()}
-                path={`${shopHost(shop?.storefrontUrl ?? null)}${active === "en" ? "/en" : ""}${readablePagePath(values.slug ?? "")}`}
+                path={`${shopHost(shop?.storefrontUrl ?? null)}${prefix}${readablePagePath(values.slug ?? "")}`}
                 dir={dir}
-                lang={active}
+                lang={editingLocale}
             />
 
             <Controller
