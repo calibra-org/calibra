@@ -21,6 +21,7 @@ import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
     arrayMove,
     SortableContext,
+    type SortingStrategy,
     sortableKeyboardCoordinates,
     useSortable,
     verticalListSortingStrategy,
@@ -73,6 +74,13 @@ export interface SortableListProps<T> {
      * a table row can copy its cell widths into the preview.
      */
     renderOverlay: (item: T, source: HTMLElement | null) => ReactNode;
+    /**
+     * `list` (default): one column, the lifted row restricted to the vertical axis and siblings
+     * gliding out of its way. `grid`: tiles in rows (a gallery). The preview moves freely, siblings
+     * hold still, and the tile under it shows {@link SortableItemState.dropIndicator} (an insertion
+     * bar on the side the dragged tile will land), which stays honest when tiles differ in size.
+     */
+    layout?: "list" | "grid";
     children: ReactNode;
 }
 
@@ -92,6 +100,10 @@ function useSortableListContext(): SortableListContextValue {
 
 /** Only the axis the list moves along; the preview never drifts sideways (which also makes RTL a non-issue). */
 const MODIFIERS = [restrictToVerticalAxis];
+const GRID_MODIFIERS: typeof MODIFIERS = [];
+
+/** Grid tiles hold still while dragging; the drop indicator on the hovered tile shows where it lands. */
+const holdStillStrategy: SortingStrategy = () => null;
 
 /**
  * The lifted row floats above dialogs (`--z-modal` 1400) and menus (`--z-popover` 1500) — a list
@@ -132,6 +144,7 @@ export function SortableList<T>({
     canMove,
     disabled = false,
     renderOverlay,
+    layout = "list",
     children,
 }: SortableListProps<T>) {
     const t = useTranslations("Sortable");
@@ -224,19 +237,27 @@ export function SortableList<T>({
                 id={id}
                 sensors={sensors}
                 collisionDetection={closestCenter}
-                modifiers={MODIFIERS}
+                modifiers={layout === "grid" ? GRID_MODIFIERS : MODIFIERS}
                 accessibility={accessibility}
                 onDragStart={onDragStart}
                 onDragEnd={onDragEnd}
                 onDragCancel={onDragCancel}
             >
-                <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={disabled}>
+                <SortableContext
+                    items={ids}
+                    strategy={layout === "grid" ? holdStillStrategy : verticalListSortingStrategy}
+                    disabled={disabled}
+                >
                     {children}
                 </SortableContext>
                 {typeof document === "undefined"
                     ? null
                     : createPortal(
-                          <DragOverlay dropAnimation={DROP_ANIMATION} modifiers={MODIFIERS} zIndex={OVERLAY_Z_INDEX}>
+                          <DragOverlay
+                              dropAnimation={DROP_ANIMATION}
+                              modifiers={layout === "grid" ? GRID_MODIFIERS : MODIFIERS}
+                              zIndex={OVERLAY_Z_INDEX}
+                          >
                               {activeItem === undefined ? null : (
                                   <div className="cursor-grabbing rounded-md shadow-lg ring-1 ring-border">
                                       {renderOverlay(activeItem, source)}
@@ -284,6 +305,11 @@ export interface SortableItemState {
     style: CSSProperties;
     /** True for the row that was picked up (its slot renders as a placeholder). */
     isDragging: boolean;
+    /**
+     * In a `grid` list, the side of this tile the dragged one will land on while it hovers here
+     * (`before` = inline start in reading order, `after` = inline end); `null` otherwise.
+     */
+    dropIndicator: "before" | "after" | null;
     /** Spread onto `<SortableHandle {...handle} />`. */
     handle: SortableHandleProps;
     /** `data-sortable-id` for the row element — lets the overlay measure the source row. */
@@ -293,10 +319,19 @@ export interface SortableItemState {
 /** Wires one row of a {@link SortableList}. */
 export function useSortableItem(id: SortableId): SortableItemState {
     const { listId, disabled, labelOf } = useSortableListContext();
-    const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
-        id,
-        disabled,
-    });
+    const {
+        setNodeRef,
+        setActivatorNodeRef,
+        attributes,
+        listeners,
+        transform,
+        transition,
+        isDragging,
+        isOver,
+        index,
+        activeIndex,
+    } = useSortable({ id, disabled });
+    const dropIndicator = !isOver || isDragging || activeIndex === -1 ? null : activeIndex > index ? "before" : "after";
     return {
         setNodeRef,
         style: {
@@ -306,6 +341,7 @@ export function useSortableItem(id: SortableId): SortableItemState {
             zIndex: isDragging ? 1 : undefined,
         },
         isDragging,
+        dropIndicator,
         handle: {
             ...attributes,
             ...(listeners as Partial<SortableHandleProps>),

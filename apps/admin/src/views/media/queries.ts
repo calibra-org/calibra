@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import {
     type InfiniteData,
     type QueryKey,
+    keepPreviousData,
     type UseQueryResult,
     useMutation,
     useQuery,
@@ -113,6 +114,7 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
 }
 
 const LIST_KEY = ["admin", "media", "list"] as const;
+const BY_IDS_KEY = ["admin", "media", "by-ids"] as const;
 const OVERVIEW_KEY = ["admin", "media", "overview"] as const;
 const MONTHS_KEY = ["admin", "media", "months"] as const;
 
@@ -186,6 +188,44 @@ export function useMedia(id: number | null): UseQueryResult<AdminMedia, Error> {
     });
 }
 
+/** The API's `limit` ceiling: a product gallery never comes near it, so one request covers it. */
+const BY_IDS_LIMIT = 100;
+
+/**
+ * Full rows (alt, dimensions, size, file name) for a known set of ids, in one request
+ * (`GET media?filter[]=id:in:…`), as `id → row`. The product gallery reads its soft checks and the
+ * viewer's facts from it. The key is the sorted id set, so a reorder costs nothing and an added
+ * image refetches while the previous rows stay on screen. Refreshed after an alt edit.
+ */
+export function useMediaByIds(ids: readonly number[]): UseQueryResult<Map<number, AdminMedia>, Error> {
+    const locale = useLocale() as Locale;
+    const sorted = [...new Set(ids)].filter((id) => Number.isFinite(id)).sort((a, b) => a - b);
+    return useQuery<MediaListEnvelope, Error, Map<number, AdminMedia>>({
+        queryKey: [...BY_IDS_KEY, { locale, ids: sorted.join(",") }],
+        queryFn: ({ signal }) =>
+            apiGet<MediaListEnvelope>("media", {
+                locale,
+                signal,
+                query: {
+                    limit: BY_IDS_LIMIT,
+                    "filter[]": serializeTableViewQuery({
+                        page: 1,
+                        limit: 20,
+                        filter: [{ field: "id", op: "in", value: sorted.slice(0, BY_IDS_LIMIT) }],
+                        filterOr: [],
+                        sort: [],
+                    })
+                        .filter(([key]) => key === "filter[]")
+                        .map(([, value]) => value),
+                },
+            }),
+        select: (payload) => new Map((payload.data ?? []).map((row) => [row.id, toAdminMedia(row)])),
+        enabled: sorted.length > 0,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+    });
+}
+
 const REFERENCES_KEY = ["admin", "media", "references"] as const;
 
 /**
@@ -245,6 +285,8 @@ export function useUpdateMedia() {
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
             void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+            void queryClient.invalidateQueries({ queryKey: BY_IDS_KEY });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "media", "detail"] });
         },
     });
 }

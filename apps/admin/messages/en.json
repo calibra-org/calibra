@@ -1988,15 +1988,99 @@
             },
             "images": {
                 "title": "Images",
-                "description": "The first image is the product's cover. Drag images to reorder them.",
-                "cover": "Cover",
-                "add": "Add images",
-                "empty": "No images yet",
-                "emptyHint": "Pick from the media library or upload new files.",
-                "remove": "Remove image",
-                "makeCover": "Make cover",
+                "description": "The first image is the product's cover. Best: square, at least 1200 × 1200 px.",
+                "cover": "Cover image",
+                "coverShort": "Cover",
+                "add": "Add image",
+                "upload": "Upload",
+                "fromLibrary": "From library",
+                "uploadFromDevice": "Upload from device",
+                "chooseFromLibrary": "Choose from library",
+                "count": "{count, plural, one {# image} other {# images}}",
+                "dragHint": "Drag images to reorder",
+                "issue": {
+                    "missingAlt": "{count, number} without alt text",
+                    "lowRes": "{count, number} low resolution",
+                    "notSquare": "{count, number} not square"
+                },
+                "issueHint": {
+                    "missingAlt": "No alt text. Search engines and screen readers rely on it.",
+                    "lowRes": "Low resolution ({size} px). At least {min} px on the short side is recommended.",
+                    "notSquare": "Not square ({size} px). Product cards show it letterboxed or cropped."
+                },
+                "issueOpen": "Show the first one",
+                "badge": {
+                    "missingAlt": "No alt",
+                    "lowRes": "Low res",
+                    "versions": "{count, plural, one {# version} other {# versions}}"
+                },
+                "versionsTitle": "Versions that show this image",
+                "tileLabel": "Image {index, number} of {total, number}",
+                "tileCoverLabel": "Cover image, image {index, number} of {total, number}",
+                "tileOpenHint": "Press Enter to zoom",
                 "imageAlt": "Product image {index, number}",
-                "dragHandle": "Move image {index, number}"
+                "menu": {
+                    "trigger": "Image {index, number} actions",
+                    "view": "View and zoom",
+                    "makeCover": "Set as cover image",
+                    "editAlt": "Edit alt text",
+                    "replace": "Replace…",
+                    "select": "Select",
+                    "deselect": "Deselect",
+                    "moveEarlier": "Move earlier",
+                    "moveLater": "Move later",
+                    "remove": "Remove from product"
+                },
+                "select": "Select image {index, number}",
+                "selection": {
+                    "count": "{count, number} selected",
+                    "moveToFront": "Move to front",
+                    "remove": "Remove from product",
+                    "clear": "Clear selection"
+                },
+                "toast": {
+                    "removed": "{count, plural, one {Image removed from the product} other {# images removed from the product}}",
+                    "removedHint": "The file stays in the media library. Save the product to keep the change.",
+                    "undo": "Undo",
+                    "cover": "Cover image changed",
+                    "notImage": "Only image files can be added to the gallery.",
+                    "pasted": "{count, plural, one {Uploading the pasted image} other {Uploading # pasted images}}",
+                    "uploadFailed": "Couldn't upload {name}"
+                },
+                "drop": {
+                    "title": "Drop to upload",
+                    "hint": "Images join the end of the gallery and are saved to the media library."
+                },
+                "pending": {
+                    "queued": "Queued",
+                    "uploading": "Uploading",
+                    "failed": "Upload failed",
+                    "retry": "Retry",
+                    "dismiss": "Dismiss"
+                },
+                "empty": {
+                    "title": "This product has no images yet",
+                    "description": "Drop or paste images here, or add them from your device or the media library. The first image becomes the cover.",
+                    "tips": "Best results: square, at least 1200 px, plain background."
+                },
+                "aside": {
+                    "facts": "Details",
+                    "filename": "File name",
+                    "dimensions": "Dimensions",
+                    "size": "Size",
+                    "format": "Format",
+                    "alt": "Alt text",
+                    "altHint": "Saved to the media library and used everywhere this image appears.",
+                    "altPlaceholder": "e.g. Black leather bag, front view",
+                    "altSave": "Save text",
+                    "altSaved": "Alt text saved",
+                    "altFailed": "Couldn't save the alt text",
+                    "useProductName": "Use the product name",
+                    "actions": "Actions",
+                    "download": "Download original",
+                    "openInLibrary": "Open in media library",
+                    "removeHint": "The file stays in the media library."
+                }
             },
             "pricing": {
                 "title": "Price and stock",
@@ -3511,6 +3595,26 @@
                 "move": "Move to folder",
                 "download": "Download"
             }
+        },
+        "viewer": {
+            "position": "{index} of {total}",
+            "instructions": "Zoom with the mouse wheel, a double-click or the + and − keys; while zoomed, drag or use the arrow keys to pan. Left and right show the previous and next image; Escape closes.",
+            "close": "Close",
+            "previous": "Previous image",
+            "next": "Next image",
+            "zoomGroup": "Zoom",
+            "zoomIn": "Zoom in (+)",
+            "zoomOut": "Zoom out (−)",
+            "fit": "Fit to screen (0)",
+            "zoomLevel": "Relative to actual size",
+            "showDetails": "Show details",
+            "hideDetails": "Hide details",
+            "details": "Image details",
+            "filmstrip": "All images",
+            "goTo": "Image {index}",
+            "stageRole": "Image viewer",
+            "loadFailed": "The image didn't load",
+            "hintZoom": "Double-click or scroll to zoom"
         }
     },
     "MediaPicker": {
