@@ -16,10 +16,10 @@ const VIEWS = join(process.cwd(), "src/views");
 /** View file → why it is a record page (route). */
 const MIGRATED: Record<string, string> = {
     "coupons/detail/coupon-editor.tsx": "/coupons/[id], /coupons/new",
+    "products/detail/product-detail.tsx": "/products/[id], /products/new",
 };
 
 const PENDING: Record<string, string> = {
-    "products/detail/product-detail.tsx": "/products/[id], /products/new (§2)",
     "orders/detail/orders-detail.tsx": "/orders/[id] (§3)",
     "orders/new/new-order.tsx": "/orders/new (§4.B)",
     "customers/detail/customers-detail.tsx": "/customers/[id] (§4.B)",

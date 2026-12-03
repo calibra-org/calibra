@@ -1896,6 +1896,462 @@
                     "cancelled": "لغو شده"
                 }
             }
+        },
+        "record": {
+            "resource": "محصول",
+            "titleNew": "محصول جدید",
+            "untitled": "محصول بدون نام",
+            "backToList": "بازگشت به محصولات",
+            "save": "ذخیره",
+            "publish": "انتشار",
+            "saveDraft": "ذخیره به‌عنوان پیش‌نویس",
+            "viewOnStore": "مشاهده در فروشگاه",
+            "viewOnStoreDisabled": "پس از انتشار در دسترس است",
+            "trashedBanner": "این محصول در زباله‌دان است و در فروشگاه دیده نمی‌شود.",
+            "restore": "بازیابی",
+            "attention": {
+                "out": "ناموجود",
+                "low": "موجودی کم"
+            },
+            "meta": {
+                "type": {
+                    "simple": "ساده",
+                    "variable": "چند نسخه",
+                    "grouped": "گروهی",
+                    "external": "خارجی"
+                },
+                "versions": "چند نسخه ({count, number} نسخه)",
+                "created": "ایجاد {date}",
+                "edited": "آخرین ویرایش {when}"
+            },
+            "menu": {
+                "duplicate": "تکثیر",
+                "copyLink": "کپی پیوند",
+                "copyId": "کپی شناسه",
+                "trash": "انتقال به زباله‌دان",
+                "deleteForever": "حذف دائمی",
+                "shortcuts": "میان‌برهای صفحه کلید"
+            },
+            "toasts": {
+                "saved": "ذخیره شد",
+                "created": "محصول ساخته شد",
+                "duplicated": "نسخهٔ تکثیرشده ساخته شد",
+                "duplicateFailed": "تکثیر انجام نشد",
+                "restored": "محصول بازیابی شد",
+                "restoreFailed": "بازیابی انجام نشد",
+                "idCopied": "شناسه کپی شد",
+                "linkCopied": "پیوند کپی شد",
+                "saveFailed": "ذخیره انجام نشد",
+                "network": "ارتباط با سرور برقرار نشد.",
+                "failedAt": {
+                    "product": "اطلاعات محصول ذخیره نشد.",
+                    "versions": "اطلاعات محصول ذخیره شد، اما نسخه‌ها ذخیره نشدند.",
+                    "inventory": "محصول ذخیره شد، اما موجودی ذخیره نشد."
+                }
+            },
+            "errors": {
+                "name_required": "نام محصول را وارد کنید",
+                "slug_required": "نشانی محصول را وارد کنید",
+                "slug_taken": "این نشانی برای محصول دیگری استفاده شده است",
+                "sale_price_must_be_below_regular": "قیمت حراج باید کمتر از قیمت اصلی باشد",
+                "price_required_to_publish": "برای انتشار، قیمت را وارد کنید",
+                "version_price_required": "نسخهٔ فعال باید قیمت داشته باشد",
+                "invalid": "این مقدار معتبر نیست",
+                "slugChecking": "در حال بررسی نشانی…"
+            },
+            "stats": {
+                "price": "قیمت فعلی",
+                "priceRange": "{min} تا {max}",
+                "priceFrom": "از {price}",
+                "priceTo": "تا {price} · قیمت نسخه‌های فعال",
+                "noPrice": "بدون قیمت",
+                "saleUntil": "حراج تا {date}",
+                "saleLive": "در حراج",
+                "saleScheduled": "حراج از {date}",
+                "saleEnded": "حراج به پایان رسیده",
+                "noSale": "بدون حراج",
+                "versionPrices": "قیمت نسخه‌های فعال",
+                "stock": "موجودی",
+                "units": "{count, number} عدد",
+                "untracked": "بدون پیگیری",
+                "untrackedContext": "موجودی دستی",
+                "simpleContext": "هشدار از {threshold, number}",
+                "versionsContext": "{count, number} نسخه",
+                "versionsContextLow": "{count, number} نسخه · {low, number} کم",
+                "versionsContextOut": "{count, number} نسخه · {out, number} ناموجود",
+                "rating": "امتیاز",
+                "noRating": "بدون امتیاز",
+                "reviews": "{count, plural, =0 {هنوز نظری ثبت نشده} other {# نظر}}",
+                "sales": "فروش ۳۰ روز",
+                "salesUnits": "{count, number} عدد",
+                "salesContext": "{revenue} · {orders, number} سفارش",
+                "salesUnavailable": "در دسترس نیست"
+            },
+            "basics": {
+                "title": "اطلاعات پایه",
+                "name": "نام محصول",
+                "shortDescription": "توضیح کوتاه",
+                "shortDescriptionHint": "کنار تصویر محصول و در نتایج جست‌وجو نمایش داده می‌شود.",
+                "description": "توضیحات",
+                "more": "جزئیات بیشتر",
+                "moreSummaryEmpty": "ویژگی‌های کلیدی و گارانتی",
+                "moreSummary": "{features, plural, =0 {بدون ویژگی کلیدی} other {# ویژگی کلیدی}} · {warranty}",
+                "noWarranty": "بدون گارانتی",
+                "keyFeatures": "ویژگی‌های کلیدی",
+                "keyFeaturesHint": "هر ویژگی در یک خط.",
+                "warranty": "گارانتی"
+            },
+            "images": {
+                "title": "تصاویر",
+                "description": "اولین تصویر، تصویر شاخص محصول است. برای تغییر ترتیب، تصاویر را بکشید.",
+                "cover": "تصویر شاخص",
+                "add": "افزودن تصویر",
+                "empty": "هنوز تصویری اضافه نشده",
+                "emptyHint": "از کتابخانهٔ رسانه انتخاب کنید یا فایل جدید بارگذاری کنید.",
+                "remove": "حذف تصویر",
+                "makeCover": "تصویر شاخص شود",
+                "imageAlt": "تصویر {index, number} محصول",
+                "dragHandle": "جابه‌جایی تصویر {index, number}"
+            },
+            "pricing": {
+                "title": "قیمت و موجودی",
+                "priceTitle": "قیمت",
+                "regularPrice": "قیمت",
+                "salePrice": "قیمت حراج",
+                "schedule": "زمان‌بندی",
+                "scheduleTitle": "زمان‌بندی حراج",
+                "scheduleStart": "شروع",
+                "scheduleEnd": "پایان",
+                "scheduleEndHint": "تا پایان همان روز معتبر است.",
+                "scheduleClear": "بدون محدودیت زمانی",
+                "scheduleDone": "تأیید",
+                "presets": {
+                    "today": "فقط امروز",
+                    "week": "۷ روز",
+                    "twoWeeks": "۱۴ روز",
+                    "month": "۳۰ روز"
+                },
+                "sentence": {
+                    "always": "بدون محدودیت زمانی",
+                    "between": "از {from} تا {to}",
+                    "from": "از {from}",
+                    "until": "تا {to}",
+                    "ended": "پایان یافته {to}"
+                },
+                "removeSale": "حذف حراج",
+                "identifiers": "شناسه‌ها",
+                "sku": "SKU",
+                "skuTip": "کد داخلی انبار شما برای این کالا. در فاکتور و برگهٔ بسته‌بندی چاپ می‌شود.",
+                "gtin": "GTIN/EAN",
+                "gtinTip": "بارکد جهانی کالا (۸ تا ۱۴ رقم) که روی بسته‌بندی چاپ شده است.",
+                "soldIndividually": "فقط یک عدد در هر سفارش",
+                "soldIndividuallyHint": "مشتری نمی‌تواند بیش از یک عدد از این کالا بخرد."
+            },
+            "stock": {
+                "manage": "پیگیری موجودی",
+                "manageHint": "موجودی با هر سفارش کم می‌شود و در صفر، کالا ناموجود می‌شود.",
+                "quantity": "تعداد موجود",
+                "lowThreshold": "هشدار موجودی کم از",
+                "lowThresholdPlaceholder": "پیش‌فرض فروشگاه ({count, number})",
+                "backorders": "پیش‌فروش",
+                "backordersTip": "وقتی موجودی تمام شد، آیا مشتری باز هم می‌تواند سفارش دهد؟",
+                "backorderOptions": {
+                    "no": "خیر",
+                    "notify": "بله، با اطلاع به مشتری",
+                    "yes": "بله"
+                },
+                "status": "وضعیت موجودی",
+                "statusOptions": {
+                    "instock": "موجود",
+                    "outofstock": "ناموجود",
+                    "onbackorder": "پیش‌فروش"
+                },
+                "derived": "وضعیت: {status}"
+            },
+            "versions": {
+                "title": "نسخه‌ها",
+                "description": "هر ترکیب از انتخاب‌های مشتری یک نسخه با قیمت و موجودی خودش است.",
+                "editChoices": "ویرایش انتخاب‌ها",
+                "noChoices": "هنوز انتخابی برای مشتری تعریف نشده",
+                "noChoicesHint": "مثلاً رنگ یا حافظه را اضافه کنید تا نسخه‌ها ساخته شوند.",
+                "addChoices": "افزودن انتخاب",
+                "empty": "هنوز نسخه‌ای ساخته نشده",
+                "columns": {
+                    "version": "نسخه",
+                    "price": "قیمت",
+                    "salePrice": "قیمت حراج",
+                    "stock": "موجودی",
+                    "status": "وضعیت"
+                },
+                "new": "جدید",
+                "untitled": "نسخهٔ بدون نام",
+                "loadingName": "…",
+                "any": "هر مقدار",
+                "statusOptions": {
+                    "active": "فعال",
+                    "inactive": "غیرفعال",
+                    "draft": "پیش‌نویس",
+                    "archived": "بایگانی"
+                },
+                "stockPill": {
+                    "low": "کم",
+                    "out": "ناموجود"
+                },
+                "untracked": "بدون پیگیری",
+                "selectAll": "انتخاب همهٔ نسخه‌ها",
+                "selectRow": "انتخاب {name}",
+                "open": "ویرایش {name}",
+                "priceFor": "قیمت {name}",
+                "salePriceFor": "قیمت حراج {name}",
+                "stockFor": "موجودی {name}",
+                "selected": "{count, number} نسخه انتخاب شد",
+                "bulk": {
+                    "setPrice": "تنظیم قیمت…",
+                    "setStock": "تنظیم موجودی…",
+                    "activate": "فعال",
+                    "deactivate": "غیرفعال",
+                    "remove": "حذف",
+                    "clear": "لغو انتخاب"
+                },
+                "filter": {
+                    "label": "نمایش",
+                    "all": "همه",
+                    "active": "فعال",
+                    "attention": "نیازمند توجه",
+                    "archived": "بایگانی"
+                },
+                "filterEmpty": "نسخه‌ای با این فیلتر نیست",
+                "archivedCount": "{count, plural, =0 {} other {# نسخهٔ بایگانی}}",
+                "removeConfirm": {
+                    "title": "{count, plural, one {این نسخه حذف شود؟} other {# نسخه حذف شوند؟}}",
+                    "body": "حذف هنگام ذخیره انجام می‌شود. سفارش‌های قبلی این نسخه‌ها دست‌نخورده می‌مانند.",
+                    "confirm": "حذف",
+                    "cancel": "انصراف"
+                },
+                "priceDialog": {
+                    "title": "تنظیم قیمت {count, number} نسخه",
+                    "mode": "روش",
+                    "set": "قیمت ثابت",
+                    "percent": "تغییر درصدی",
+                    "amount": "قیمت جدید",
+                    "percentValue": "درصد تغییر",
+                    "percentHint": "عدد منفی برای کاهش قیمت، مثلاً −۱۰.",
+                    "target": "روی",
+                    "targetRegular": "قیمت",
+                    "targetSale": "قیمت حراج",
+                    "apply": "اعمال",
+                    "cancel": "انصراف"
+                },
+                "stockDialog": {
+                    "title": "تنظیم موجودی {count, number} نسخه",
+                    "quantity": "تعداد موجود",
+                    "hint": "پیگیری موجودی برای این نسخه‌ها روشن می‌شود.",
+                    "apply": "اعمال",
+                    "cancel": "انصراف"
+                },
+                "pendingNote": "{count, plural, one {# نسخهٔ جدید هنگام ذخیره ساخته می‌شود.} other {# نسخهٔ جدید هنگام ذخیره ساخته می‌شوند.}}"
+            },
+            "versionSheet": {
+                "title": "نسخه",
+                "image": "تصویر",
+                "noImage": "بدون تصویر",
+                "imageHint": "از تصاویر همین محصول انتخاب کنید.",
+                "price": "قیمت",
+                "stock": "موجودی",
+                "identifiers": "شناسه",
+                "shipping": "وزن و ابعاد",
+                "status": "وضعیت",
+                "apply": "اعمال",
+                "cancel": "انصراف",
+                "remove": "حذف نسخه"
+            },
+            "choices": {
+                "sheetTitle": "انتخاب‌های مشتری",
+                "sheetDescription": "مقدارهایی که مشتری بین آن‌ها انتخاب می‌کند. ترتیب را با کشیدن تغییر دهید.",
+                "addAttribute": "افزودن ویژگی",
+                "addAttributePlaceholder": "انتخاب ویژگی…",
+                "removeAttribute": "حذف {name}",
+                "search": "جست‌وجو در {name}",
+                "selected": "{count, number} انتخاب‌شده",
+                "noSelection": "هنوز مقداری انتخاب نشده",
+                "noMatches": "مقداری پیدا نشد",
+                "createTerm": "ایجاد «{name}»",
+                "createFailed": "ساخت مقدار انجام نشد",
+                "dragValue": "جابه‌جایی {name}",
+                "removeValue": "حذف {name}",
+                "combinations": "{count, plural, =0 {بدون نسخه} other {# نسخه}}",
+                "willAdd": "{count, plural, =0 {} other {# نسخهٔ جدید اضافه می‌شود}}",
+                "willArchive": "{count, plural, =0 {} other {# نسخه دیگر با انتخاب‌ها جور نیست و بایگانی می‌شود}}",
+                "tooMany": "بیش از {max, number} نسخه ساخته نمی‌شود. مقدارهای کمتری انتخاب کنید.",
+                "apply": "اعمال",
+                "cancel": "انصراف",
+                "summaryMore": "+{count, number}"
+            },
+            "specs": {
+                "title": "مشخصات",
+                "edit": "ویرایش",
+                "done": "پایان ویرایش",
+                "empty": "مشخصاتی ثبت نشده",
+                "add": "افزودن",
+                "group": "{name}"
+            },
+            "seo": {
+                "title": "سئو و نشانی",
+                "description": "پیش‌نمایش نتیجهٔ جست‌وجو",
+                "address": "نشانی",
+                "editAddress": "ویرایش نشانی",
+                "slug": "نشانی (slug)",
+                "slugTip": "بخش پایانی نشانی صفحهٔ محصول در فروشگاه. حروف فارسی و لاتین مجاز است.",
+                "slugHint": "پس از انتشار، تغییر نشانی پیوندهای قبلی را از کار می‌اندازد.",
+                "slugAvailable": "این نشانی آزاد است",
+                "noDescription": "توضیح کوتاه یا توضیحات را بنویسید تا اینجا نمایش داده شود.",
+                "overridesDeferred": "عنوان و توضیح سئو از نام و توضیح کوتاه ساخته می‌شوند."
+            },
+            "downloads": {
+                "title": "فایل‌های دانلودی",
+                "description": "پس از پرداخت، مشتری این فایل‌ها را دانلود می‌کند.",
+                "empty": "هنوز فایلی اضافه نشده",
+                "add": "افزودن فایل",
+                "name": "نام فایل",
+                "file": "فایل",
+                "limit": "حداکثر دفعات دانلود",
+                "expiry": "اعتبار (روز)",
+                "unlimited": "نامحدود",
+                "remove": "حذف {name}",
+                "pick": "انتخاب فایل"
+            },
+            "grouped": {
+                "title": "محصولات این گروه",
+                "description": "این محصولات با هم روی یک صفحه فروخته می‌شوند.",
+                "placeholder": "افزودن محصول…"
+            },
+            "external": {
+                "title": "پیوند خرید",
+                "description": "دکمهٔ خرید مشتری را به این نشانی می‌برد.",
+                "url": "نشانی خرید",
+                "buttonText": "متن دکمه",
+                "buttonTextPlaceholder": "خرید"
+            },
+            "shipping": {
+                "title": "ارسال",
+                "digital": "محصول دیجیتال (بدون ارسال)",
+                "digitalHint": "فایل یا خدمتی که ارسال فیزیکی ندارد؛ هزینهٔ ارسال برای آن محاسبه نمی‌شود.",
+                "weight": "وزن",
+                "grams": "گرم",
+                "mm": "میلی‌متر",
+                "dimensions": "ابعاد بسته",
+                "length": "طول",
+                "width": "عرض",
+                "height": "ارتفاع",
+                "shippingClass": "کلاس ارسال",
+                "none": "بدون کلاس"
+            },
+            "related": {
+                "title": "محصولات مرتبط",
+                "upsells": "پیشنهاد ارتقا",
+                "upsellsHint": "در صفحهٔ محصول، به‌جای این محصول پیشنهاد می‌شوند.",
+                "crossSells": "پیشنهاد هنگام خرید",
+                "crossSellsHint": "در سبد خرید، کنار این محصول پیشنهاد می‌شوند.",
+                "placeholder": "افزودن محصول…"
+            },
+            "statusCard": {
+                "title": "وضعیت",
+                "status": "وضعیت انتشار",
+                "visibility": "نمایش در",
+                "visibilityOptions": {
+                    "visible": "فروشگاه و جست‌وجو",
+                    "catalog": "فقط فروشگاه",
+                    "search": "فقط جست‌وجو",
+                    "hidden": "پنهان"
+                },
+                "featured": "محصول ویژه",
+                "featuredHint": "در بخش‌های «ویژه» فروشگاه نمایش داده می‌شود.",
+                "created": "ایجاد",
+                "updated": "آخرین ویرایش",
+                "type": "نوع محصول",
+                "change": "تغییر"
+            },
+            "typeDialog": {
+                "title": "نوع محصول",
+                "description": "تغییر نوع هنگام ذخیره اعمال می‌شود.",
+                "options": {
+                    "simple": {
+                        "title": "یک نسخه",
+                        "body": "یک قیمت و یک موجودی، مثل یک کتاب."
+                    },
+                    "variable": {
+                        "title": "چند نسخه",
+                        "body": "مشتری رنگ، اندازه یا حافظه را انتخاب می‌کند و هر نسخه قیمت و موجودی خودش را دارد."
+                    },
+                    "grouped": {
+                        "title": "گروهی",
+                        "body": "چند محصول جدا که با هم روی یک صفحه فروخته می‌شوند."
+                    },
+                    "external": {
+                        "title": "خارجی",
+                        "body": "فروش در سایت دیگر؛ دکمهٔ خرید به آن نشانی می‌رود."
+                    }
+                },
+                "toSimple": "{count, plural, =0 {} other {# نسخه هنگام ذخیره بایگانی می‌شوند. سفارش‌های قبلی دست‌نخورده می‌مانند.}}",
+                "toVariable": "قیمت و موجودی را پس از افزودن انتخاب‌ها برای هر نسخه تعیین کنید.",
+                "apply": "اعمال",
+                "cancel": "انصراف"
+            },
+            "newMode": {
+                "title": "این محصول چطور فروخته می‌شود؟",
+                "simple": {
+                    "title": "یک نسخه",
+                    "body": "یک قیمت و یک موجودی"
+                },
+                "variable": {
+                    "title": "چند نسخه",
+                    "body": "رنگ، اندازه یا حافظهٔ متفاوت"
+                },
+                "other": {
+                    "title": "سایر",
+                    "body": "گروهی یا فروش در سایت دیگر"
+                },
+                "otherType": "نوع"
+            },
+            "organisation": {
+                "title": "سازمان‌دهی",
+                "categories": "دسته‌بندی‌ها",
+                "addCategory": "افزودن دسته‌بندی",
+                "brand": "برند",
+                "addBrand": "انتخاب برند",
+                "tags": "برچسب‌ها",
+                "addTag": "افزودن برچسب",
+                "createFailed": "ساخت انجام نشد"
+            },
+            "tax": {
+                "title": "مالیات",
+                "status": "وضعیت مالیات",
+                "class": "کلاس مالیات",
+                "statusOptions": {
+                    "taxable": "مشمول مالیات",
+                    "shipping": "فقط هزینهٔ ارسال",
+                    "none": "معاف"
+                },
+                "standard": "استاندارد"
+            },
+            "waitlist": {
+                "title": "منتظران موجودی",
+                "stock": "منتظر موجود شدن",
+                "price": "منتظر کاهش قیمت",
+                "latest": "آخرین درخواست‌ها",
+                "typeStock": "موجود شدن",
+                "typePrice": "کاهش قیمت",
+                "hint": "با ذخیرهٔ موجودی، به منتظران خبر داده می‌شود."
+            },
+            "more": {
+                "title": "تنظیمات بیشتر",
+                "reviews": "نظرها فعال",
+                "reviewsOff": "نظرها غیرفعال",
+                "pos": "فروش حضوری (POS)",
+                "posOff": "فروش حضوری غیرفعال",
+                "purchaseNote": "یادداشت خرید",
+                "purchaseNoteHint": "پس از خرید، در ایمیل تأیید سفارش برای مشتری ارسال می‌شود."
+            }
         }
     },
     "ProductStatus": {

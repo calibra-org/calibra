@@ -23,7 +23,16 @@ export default async function NewProductPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["LinkPicker", "Products.detail", "RichTextEditor"]}>
+        <ClientMessages
+            namespaces={[
+                "Coupons.editor.pickers",
+                "LinkPicker",
+                "Products.detail",
+                "Products.list",
+                "Products.record",
+                "RichTextEditor",
+            ]}
+        >
             <ProductDetailLoader isNew />
         </ClientMessages>
     );

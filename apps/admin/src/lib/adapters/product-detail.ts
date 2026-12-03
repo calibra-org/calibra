@@ -59,6 +59,13 @@ export interface AdminProductDetailView {
     downloadable: boolean;
     regularPriceMinor: number | null;
     salePriceMinor: number | null;
+    /** The price a shopper pays now (the sale price while it is live), BASE-minor. */
+    effectivePriceMinor: number | null;
+    /** A sale is live now (scheduled, started and not ended). */
+    onSale: boolean;
+    /** Approved reviews and their average rating (`null` with no reviews). */
+    reviewCount: number;
+    ratingAverage: number | null;
     saleStartsAt: string | null;
     saleEndsAt: string | null;
     taxClassId: number | null;
@@ -148,6 +155,15 @@ export function toAdminProductDetail(p: SdkAdminProductDetail): AdminProductDeta
         downloadable: Boolean((p as { downloadable?: boolean }).downloadable),
         regularPriceMinor: p.regular_price === null || p.regular_price === undefined ? null : Number(p.regular_price),
         salePriceMinor: p.sale_price === null || p.sale_price === undefined ? null : Number(p.sale_price),
+        effectivePriceMinor: p.effective_price === null || p.effective_price === undefined ? null : Number(p.effective_price),
+        onSale: Boolean(p.on_sale),
+        reviewCount: Number((p as { review_count?: number | null }).review_count ?? 0),
+        ratingAverage: (() => {
+            const value = (p as { rating_average?: number | string | null }).rating_average;
+            if (value === null || value === undefined) return null;
+            const n = Number(value);
+            return Number.isFinite(n) && n > 0 ? n : null;
+        })(),
         saleStartsAt: (p as { sale_starts_at?: string | null }).sale_starts_at ?? null,
         saleEndsAt: (p as { sale_ends_at?: string | null }).sale_ends_at ?? null,
         taxClassId:

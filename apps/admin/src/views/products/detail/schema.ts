@@ -1,6 +1,70 @@
 import * as z from "zod";
 
 import type { AdminProductDetailView } from "#/lib/adapters/product-detail";
+import type { VariationView } from "#/lib/products/queries";
+import type { AdminInventoryItem } from "#/lib/queries/product-stock";
+
+/**
+ * One inventory row as form state (`docs/detail-pages.md` §2.4): the product's own row on a simple
+ * product, each version's row on a variable one. Saved by the header Save through
+ * `PATCH products/:id/inventory`, never per keystroke.
+ */
+export const stockSchema = z.object({
+    /** Track a quantity; off, the operator picks the stock status by hand. */
+    manageStock: z.boolean(),
+    quantity: z.number().int().min(0),
+    /** `null` follows the shop-wide default threshold. */
+    lowStockThreshold: z.number().int().min(0).nullable(),
+    backorders: z.enum(["no", "notify", "yes"]),
+    /** Read-only while tracked (the API derives it from the quantity); editable when untracked. */
+    stockStatus: z.enum(["instock", "outofstock", "onbackorder"]),
+    /** The inventory row exists on the server (a missing one is created on Save with every field). */
+    persisted: z.boolean(),
+});
+
+export type StockDraft = z.infer<typeof stockSchema>;
+
+/** The version statuses the API accepts. */
+export const VERSION_STATUSES = ["active", "inactive", "draft", "archived"] as const;
+
+/**
+ * One sellable version of a variable product as form state. Saved versions carry their `id`; the
+ * rows «ویرایش انتخاب‌ها» adds carry `id: null` and are created on Save (`variations/batch`).
+ */
+export const versionSchema = z.object({
+    /** Stable row key: `v:<id>` for a saved version, `new:<attr>-<term>…` for one added in this edit. */
+    key: z.string(),
+    id: z.number().nullable(),
+    pins: z.array(z.object({ attributeId: z.number(), termId: z.number().nullable() })),
+    sku: z.string().nullable(),
+    regularPriceMinor: z.number().min(0).nullable(),
+    salePriceMinor: z.number().min(0).nullable(),
+    saleStartsAt: z.string().nullable(),
+    saleEndsAt: z.string().nullable(),
+    status: z.enum(VERSION_STATUSES),
+    imageMediaId: z.number().nullable(),
+    weightGrams: z.number().min(0).nullable(),
+    lengthMm: z.number().min(0).nullable(),
+    widthMm: z.number().min(0).nullable(),
+    heightMm: z.number().min(0).nullable(),
+    stock: stockSchema,
+});
+
+export type VersionDraft = z.infer<typeof versionSchema>;
+
+/**
+ * Validation messages are i18n keys under `Products.record.errors` (en + fa), never English text:
+ * the field renders `t(\`errors.${message}\`)`.
+ */
+export const PRODUCT_ERROR_KEYS = [
+    "name_required",
+    "slug_required",
+    "slug_taken",
+    "sale_price_must_be_below_regular",
+    "price_required_to_publish",
+    "version_price_required",
+    "invalid",
+] as const;
 
 /**
  * Zod schema for the product detail form. **Single-language content**: the CMS treats Persian
@@ -43,8 +107,8 @@ export const productDetailSchema = z
         externalUrl: z.string().nullable(),
         menuOrder: z.number().int(),
         posAvailable: z.boolean(),
-        name: z.string().min(1, "name_required").max(300),
-        slug: z.string().min(1).max(320),
+        name: z.string().trim().min(1, "name_required").max(300, "invalid"),
+        slug: z.string().trim().min(1, "slug_required").max(320, "invalid"),
         description: z.string().nullable(),
         shortDescription: z.string().max(500).nullable(),
         purchaseNote: z.string().max(2000).nullable(),
@@ -90,14 +154,41 @@ export const productDetailSchema = z
             }),
         ),
         defaultVariationId: z.number().nullable(),
+        /** The product's own inventory row (simple products). */
+        stock: stockSchema,
+        /** The sellable versions (variable products), in display order. */
+        versions: z.array(versionSchema),
     })
-    .refine(
-        (data) => data.salePriceMinor === null || data.regularPriceMinor === null || data.salePriceMinor < data.regularPriceMinor,
-        {
-            message: "sale_price_must_be_below_regular",
-            path: ["salePriceMinor"],
-        },
-    );
+    .superRefine((data, ctx) => {
+        if (data.salePriceMinor !== null && data.regularPriceMinor !== null && data.salePriceMinor >= data.regularPriceMinor) {
+            ctx.addIssue({ code: "custom", message: "sale_price_must_be_below_regular", path: ["salePriceMinor"] });
+        }
+        const sellsOnItsOwn = data.type === "simple" || data.type === "external";
+        if (sellsOnItsOwn && data.status === "publish" && data.regularPriceMinor === null) {
+            ctx.addIssue({ code: "custom", message: "price_required_to_publish", path: ["regularPriceMinor"] });
+        }
+        if (data.type !== "variable") return;
+        data.versions.forEach((version, index) => {
+            if (version.status === "active" && version.regularPriceMinor === null) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "version_price_required",
+                    path: ["versions", index, "regularPriceMinor"],
+                });
+            }
+            if (
+                version.salePriceMinor !== null &&
+                version.regularPriceMinor !== null &&
+                version.salePriceMinor >= version.regularPriceMinor
+            ) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "sale_price_must_be_below_regular",
+                    path: ["versions", index, "salePriceMinor"],
+                });
+            }
+        });
+    });
 
 export type ProductDetailFormValues = z.infer<typeof productDetailSchema>;
 
@@ -146,6 +237,55 @@ export function emptyProductDetailValues(): ProductDetailFormValues {
         attributeLinks: [],
         customAttributes: [],
         defaultVariationId: null,
+        stock: emptyStock(),
+        versions: [],
+    };
+}
+
+/** A fresh inventory row: not tracked, in stock, no backorders (what the API creates by default). */
+export function emptyStock(): StockDraft {
+    return {
+        manageStock: false,
+        quantity: 0,
+        lowStockThreshold: null,
+        backorders: "no",
+        stockStatus: "instock",
+        persisted: false,
+    };
+}
+
+/** An inventory row from `GET products/:id/inventory` as form state. */
+export function inventoryToStock(row: AdminInventoryItem | undefined): StockDraft {
+    if (row === undefined) return emptyStock();
+    return {
+        manageStock: Boolean(row.manage_stock),
+        quantity: Math.max(0, Number(row.stock_quantity ?? 0)),
+        lowStockThreshold:
+            row.low_stock_threshold === null || row.low_stock_threshold === undefined ? null : Number(row.low_stock_threshold),
+        backorders: (row.backorders ?? "no") as StockDraft["backorders"],
+        stockStatus: (row.stock_status ?? "instock") as StockDraft["stockStatus"],
+        persisted: true,
+    };
+}
+
+/** A saved version (plus its inventory row) as form state. */
+export function variationToVersion(variation: VariationView, inventory: readonly AdminInventoryItem[]): VersionDraft {
+    return {
+        key: `v:${variation.id}`,
+        id: variation.id,
+        pins: variation.pins.map((pin) => ({ attributeId: pin.attribute_id, termId: pin.term_id })),
+        sku: variation.sku,
+        regularPriceMinor: variation.regularPriceMinor,
+        salePriceMinor: variation.salePriceMinor,
+        saleStartsAt: variation.saleStartsAt,
+        saleEndsAt: variation.saleEndsAt,
+        status: variation.status,
+        imageMediaId: variation.imageMediaId,
+        weightGrams: variation.weightGrams,
+        lengthMm: variation.lengthMm,
+        widthMm: variation.widthMm,
+        heightMm: variation.heightMm,
+        stock: inventoryToStock(inventory.find((row) => row.variation_id === variation.id)),
     };
 }
 
@@ -201,8 +341,12 @@ function sanitizeIds(values: number[]): number[] {
  * Maps the loaded server-side product into form values. Picks the `fa` translation when present,
  * falls back to the first available row, then to empty strings. Prices stay in BASE minor units.
  */
-export function productToFormValues(p: AdminProductDetailView): ProductDetailFormValues {
+export function productToFormValues(
+    p: AdminProductDetailView,
+    related: { variations?: readonly VariationView[]; inventory?: readonly AdminInventoryItem[] } = {},
+): ProductDetailFormValues {
     const t = p.translations.find((row) => row.locale === "fa") ?? p.translations[0];
+    const inventory = related.inventory ?? [];
     return {
         type: p.type,
         sku: p.sku,
@@ -260,6 +404,8 @@ export function productToFormValues(p: AdminProductDetailView): ProductDetailFor
             groupName: row.groupName ?? null,
         })),
         defaultVariationId: p.defaultVariationId,
+        stock: inventoryToStock(inventory.find((row) => row.variation_id === null)),
+        versions: (related.variations ?? []).map((variation) => variationToVersion(variation, inventory)),
     };
 }
 
