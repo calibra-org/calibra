@@ -72,7 +72,7 @@ export function CountTabs<K extends string>({
     const strip = (
         <Tabs value={value} onValueChange={(next) => onChange(next as K)} variant="line" aria-label={ariaLabel}>
             {/** The line variant as-is (36px tabs, `px-2.5`, the dark underline): the same tabs as the analytics reports. */}
-            <TabsList scrollable={scrollable} className={cn("w-full justify-start", listClassName)}>
+            <TabsList scrollable={scrollable} withBorder={false} className={cn("w-full justify-start", listClassName)}>
                 {tabs.map((tab) => (
                     <TabsTrigger key={tab.key} value={tab.key}>
                         <span>{tab.label}</span>
