@@ -50,10 +50,15 @@ export function Slider({ className, defaultValue, value, min = 0, max = 100, ...
                     )}
                 />
             </SliderPrimitive.Track>
-            {values.map((thumbValue, index) => (
+            {/**
+             * Keyed by position only. A key that carried the value remounted the thumb on every change,
+             * which dropped the pointer mid-drag: the thumb moved one step and then stopped following.
+             */}
+            {values.map((_, index) => (
                 <SliderPrimitive.Thumb
                     data-slot="slider-thumb"
-                    key={`slider-thumb-${String(index)}-${String(thumbValue)}`}
+                    // oxlint-disable-next-line react/no-array-index-key -- a thumb is its position; keying by value remounts it mid-drag
+                    key={index}
                     className={cn(
                         "block size-4 shrink-0 rounded-full border border-primary bg-card shadow-xs transition-[color,box-shadow]",
                         "hover:ring-4 focus-visible:outline-hidden focus-visible:ring-4",
