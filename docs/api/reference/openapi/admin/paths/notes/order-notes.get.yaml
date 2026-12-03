@@ -29,6 +29,10 @@ responses:
                                     body: { type: string }
                                     visibility: { type: string, enum: [internal, customer] }
                                     author_user_id: { type: [integer, "null"] }
+                                    actor: { $ref: "../../components/schemas/RecordActor.yaml" }
+                                    source:
+                                        type: [string, "null"]
+                                        description: What wrote the note when the system did (`refund_service` on refunds booked before the refund became its own record); null for a typed note.
                                     created_at: { type: string, format: date-time }
                                     attributes:
                                         type: object

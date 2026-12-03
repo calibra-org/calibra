@@ -50,13 +50,14 @@ export interface NextStepCalloutProps {
 export function NextStepCallout({ tone, title, body, action }: NextStepCalloutProps) {
     const Icon = ICON[tone];
     return (
-        <div data-slot="next-step" className={cn(calloutClass(tone), "flex items-start gap-2.5")}>
+        <div data-slot="next-step" className={cn(calloutClass(tone), "flex flex-wrap items-start gap-2.5")}>
             <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", ACCENT[tone])} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                 <p className={cn("font-medium text-ui", ACCENT[tone])}>{title}</p>
                 {body !== undefined && <div className="text-foreground text-ui">{body}</div>}
             </div>
-            {action !== undefined && <div className="-my-0.5 shrink-0">{action}</div>}
+            {/** Below `sm` the action drops under the sentence (aligned with it) instead of squeezing it. */}
+            {action !== undefined && <div className="-my-0.5 shrink-0 max-sm:my-0 max-sm:basis-full max-sm:ps-6.5">{action}</div>}
         </div>
     );
 }

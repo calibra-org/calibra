@@ -11,6 +11,7 @@ import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/
 import { useOrder } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
 import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { paymentMethodName, shippingMethodName } from "#/views/orders/shared/order-labels";
 
 import { PrintToolbar, SellerBlock } from "./print-chrome";
 
@@ -31,6 +32,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
     const t = useTranslations("Orders.print");
     const tDetail = useTranslations("Orders.detail");
     const tCommon = useTranslations("Common");
+    const tPayment = useTranslations("PaymentStatus");
     const { data: order, isPending, refetch } = useOrder(orderId);
 
     useEffect(() => {
@@ -76,6 +78,18 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                     <Address title={t("shipTo")} address={order.shippingAddress} />
                 </section>
 
+                <section className="grid grid-cols-2 gap-6 text-sm" data-testid="invoice-payment">
+                    <div className="flex flex-col gap-0.5">
+                        <h3 className="mb-1 font-semibold text-xs">{t("paymentMethod")}</h3>
+                        <p>{paymentMethodName(order, locale) || "—"}</p>
+                        <p className="text-black/70">{tPayment(`label.${order.paymentStatus}`)}</p>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                        <h3 className="mb-1 font-semibold text-xs">{t("shippingMethod")}</h3>
+                        <p>{shippingMethodName(order, locale) || "—"}</p>
+                    </div>
+                </section>
+
                 <table className="w-full border-collapse text-sm">
                     <thead>
                         <tr className="border-black/20 border-b text-start">
@@ -92,7 +106,12 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                                     <div className="font-medium">
                                         <UserText value={line.name[locale]} />
                                     </div>
-                                    {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
+                                    {line.variantLabel && <div className="text-black/70 text-xs">{line.variantLabel}</div>}
+                                    {line.sku && (
+                                        <div className="text-black/60 text-xs">
+                                            <bdi dir="ltr">{line.sku}</bdi>
+                                        </div>
+                                    )}
                                 </td>
                                 <td className="py-2 ps-4 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
                                 <td className="py-2 ps-4 text-end tabular-nums">{formatMoney(line.unitPrice, locale)}</td>
@@ -105,11 +124,20 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                 <aside className="ms-auto flex w-72 flex-col gap-1 text-sm">
                     <Row label={t("subtotal")} value={formatMoney(order.itemsTotal, locale)} />
                     <Row label={t("shipping")} value={formatMoney(order.shippingTotal, locale)} />
-                    <Row label={t("tax")} value={formatMoney(order.taxTotal, locale)} />
+                    {order.feeLines.map((fee) => (
+                        <Row key={fee.id} label={fee.name} value={formatMoney(fee.total, locale)} />
+                    ))}
+                    {order.taxTotal > 0 && <Row label={t("tax")} value={formatMoney(order.taxTotal, locale)} />}
                     {order.discountTotal > 0 && <Row label={t("discount")} value={formatMoney(-order.discountTotal, locale)} />}
                     <hr className="my-2 border-black/20" />
                     <Row label={t("grandTotal")} value={formatMoney(order.grandTotal, locale)} emphasis />
                 </aside>
+
+                {order.paymentStatus === "awaiting_collection" && (
+                    <p className="rounded border border-black/30 px-3 py-2 font-semibold text-sm" data-testid="invoice-cod-due">
+                        {t("codDue", { amount: formatMoney(order.grandTotal, locale) })}
+                    </p>
+                )}
 
                 <p className="border-black/10 border-t pt-4 text-black/60 text-xs">{t("thankYou")}</p>
             </article>

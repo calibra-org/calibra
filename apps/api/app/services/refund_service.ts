@@ -9,7 +9,6 @@ import { OrderStatus } from "#enums/order_status";
 import { ResourceConflictException } from "#exceptions/domain_exceptions";
 import Order from "#models/order";
 import OrderLineItem from "#models/order_line_item";
-import OrderNote from "#models/order_note";
 import OrderRefund from "#models/order_refund";
 import OrderRefundLineItem from "#models/order_refund_line_item";
 import type User from "#models/user";
@@ -44,15 +43,17 @@ export interface RefundCreateOptions {
  *  1. `SELECT … FOR UPDATE` on the order (so two parallel refund requests serialize).
  *  2. Idempotency-Key short-circuit — if a refund row with `(order_id, idempotency_key)` already
  *     exists, return it without re-issuing.
- *  3. Validate the request body: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding.
+ *  3. Validate the request body: `amount_minor`, `line_items[]` or both (> 0, ≤ outstanding). With
+ *     both, `amount_minor` is the refund's total (lines plus any shipping or extra amount) and the
+ *     lines record which items went back (and what is restocked).
  *  4. Allocate the per-tenant refund_number from the `refund` counter (`nextNumber`).
  *  5. Insert `order_refunds` + (optionally) `order_refund_line_items` rows.
  *  6. If `restock_requested` → call {@link InventoryService.increment} per refunded line.
  *  7. PSP refund hook — `paymentService.refund()` dispatches to the gateway adapter; failures are
  *     recorded on `attributes.gateway_refund` but do not block the booking.
  *  8. If `sum(refunds.amount_minor) >= order.grand_total` → transition the order to `refunded`.
- *  9. Append an internal audit note (`"Refund #{number} for {amount} {currency}. Reason: {reason}"`).
- * 10. Commit, then emit `order:refunded`.
+ *  9. Commit, then emit `order:refunded`. The refund row is its own record in the order's
+ *     activity; no note is written beside it.
  */
 export class RefundService {
     constructor(private readonly inventory = new InventoryService()) {}
@@ -129,8 +130,8 @@ export class RefundService {
 
             const hasAmount = payload.amountMinor !== undefined && payload.amountMinor !== null;
             const hasLines = (payload.lineItems?.length ?? 0) > 0;
-            if (hasAmount === hasLines) {
-                throw new Exception("Refund body must contain either amount_minor or line_items, never both", {
+            if (!hasAmount && !hasLines) {
+                throw new Exception("Refund body must contain amount_minor, line_items, or both", {
                     status: 422,
                     code: "E_REFUND_INPUT_INVALID",
                 });
@@ -207,8 +208,6 @@ export class RefundService {
                     trx,
                 });
             }
-
-            await this.writeAuditNote(trx, order, refund);
 
             return {
                 refund,
@@ -402,18 +401,6 @@ export class RefundService {
                 tags: { order_id: String(order.id), refund_id: String(refund.id), phase: "gateway_refund" },
             });
         }
-    }
-
-    private async writeAuditNote(trx: TransactionClientContract, order: Order, refund: OrderRefund): Promise<void> {
-        const reasonSuffix = refund.reason ? ` Reason: ${refund.reason}.` : "";
-        const note = new OrderNote();
-        note.useTransaction(trx);
-        note.orderId = order.id;
-        note.body = `Refund #${refund.refundNumber} for ${Number(refund.amountMinor)} ${order.currencyDisplay}.${reasonSuffix}`;
-        note.visibility = "internal";
-        note.authorUserId = refund.refundedByUserId ?? null;
-        note.attributes = { source: "refund_service", refund_id: Number(refund.id) };
-        await note.save();
     }
 
     private assertOrderRefundable(order: Order): void {

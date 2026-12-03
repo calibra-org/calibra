@@ -1,4 +1,5 @@
 import type Order from "#models/order";
+import { withDeletedActors } from "#services/deleted_admins";
 import { loadRefundedTotal } from "#services/order_refunded_total";
 import { resolveVariantTerms, snapshotVariantTerms } from "#services/order_variant_terms";
 
@@ -22,7 +23,8 @@ export async function loadAdminOrder(order: Order): Promise<void> {
     await order.load("shippingAddress");
     await order.load("shippingLines");
     await order.load("taxLines");
-    await order.load("statusHistory");
+    await order.load("statusHistory", (history) => history.preload("changedByUser"));
+    await withDeletedActors(order.statusHistory ?? [], "changedByUserId", "changedByUser");
     await order.load("couponLines");
     await order.load("feeLines");
     await order.load("meta");

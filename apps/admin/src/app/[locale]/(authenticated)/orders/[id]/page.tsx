@@ -9,16 +9,18 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Orders.detail" });
-    return { title: t("metaTitle") };
+    const { locale, id } = await params;
+    const t = await getTranslations({ locale, namespace: "Orders.record" });
+    return { title: /^\d+$/.test(id) ? t("title", { number: id }) : t("metaTitle") };
 }
 
 export default async function OrderDetailPage({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Orders.detail", "Orders.list", "Orders.new.address"]}>
+        <ClientMessages
+            namespaces={["Orders.record", "Orders.detail.addressForm", "Orders.list.riskFlags", "Orders.new.address"]}
+        >
             <OrdersDetail id={Number(id)} />
         </ClientMessages>
     );

@@ -3,10 +3,10 @@ import vine from "@vinejs/vine";
 import { adminRefundsView } from "#table_views/admin/refunds";
 
 /**
- * Wire-shape validator for `POST /admin/orders/:order_id/refunds`. The body MUST contain either
- * `amount` (free refund) XOR `line_items[]` (per-line refund) — never both, never neither. The
- * XOR rule is checked in `refund_service.create` against the row state (outstanding amount + per
- * line remaining quantity), because the live state isn't available here at validation time.
+ * Wire-shape validator for `POST /admin/orders/:order_id/refunds`. The body contains `amount_minor`
+ * (the refund's total), `line_items[]` (which lines went back), or both — never neither. The rule
+ * is checked in `refund_service.create` against the row state (outstanding amount + per line
+ * remaining quantity), because the live state isn't available here at validation time.
  */
 export const adminRefundCreateValidator = vine.compile(
     vine.object({

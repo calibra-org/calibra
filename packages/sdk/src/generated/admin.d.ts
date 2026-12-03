@@ -873,9 +873,12 @@ export interface paths {
         put?: never;
         /**
          * Issue a refund against an order
-         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding. 4. Allocate `refund_number` from the shop's own refund counter. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
+         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor`, `line_items[]` or both (> 0, ≤ outstanding). With
+         *        both, `amount_minor` is the refund's total (lines plus any shipping or extra amount) and
+         *        `line_items` record which lines went back and what is restocked.
+         *     4. Allocate `refund_number` from the shop's own refund counter. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
          *        `attributes.gateway_refund` but do not block the booking.
-         *     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`. 9. Append an internal audit note. 10. Emit `order:refunded`.
+         *     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`. 9. Emit `order:refunded`. No note is written: the refund is its own record in the order's activity.
          *     Pass `Idempotency-Key` to make retries safe; the second call with the same key returns the original refund row.
          */
         post: operations["adminOrderRefundCreate"];
@@ -6814,8 +6817,18 @@ export interface components {
             };
         };
         /**
+         * RecordActor
+         * @description Who did something on a record: a shop owner (`user`, with their display name), the shopper acting from their own account (`customer`), or the system (`system`: checkout, a payment callback, a scheduled job; `id` and `name` are null). A deleted owner keeps their name.
+         */
+        RecordActor: {
+            /** @enum {string} */
+            kind: "user" | "customer" | "system";
+            id: number | null;
+            name: string | null;
+        };
+        /**
          * AdminOrderDetail
-         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, the split `meta` bags, `is_guest`, and the linked `customer` summary. Money is integer Rial minor units.
+         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, the split `meta` bags, `is_guest`, the linked `customer` summary, each history row's `actor` and the hand-confirmed `manual_payment`. Money is integer Rial minor units.
          */
         AdminOrderDetail: components["schemas"]["OrderDetail"] & {
             /** @description True only for a guest checkout (`customer_id` is null). */
@@ -6840,6 +6853,18 @@ export interface components {
             };
             meta_hidden?: {
                 [key: string]: string;
+            };
+            /** @description The status history, each row with who made the change. */
+            status_history?: {
+                actor: components["schemas"]["RecordActor"];
+            }[];
+            /** @description The offline payment the shop confirmed by hand (`POST mark-paid` with a `reference` or `paid_at`): the bank reference, when the money arrived, and when it was recorded. Null when none was recorded. */
+            manual_payment?: null | {
+                reference: string | null;
+                /** Format: date-time */
+                paid_at: string | null;
+                /** Format: date-time */
+                recorded_at: string | null;
             };
         };
         /**
@@ -6999,6 +7024,12 @@ export interface components {
             restock_requested?: boolean;
             /** @description Null for bank-transfer / non-PSP refunds, and for PSP calls that failed. */
             gateway_refund_id?: string | null;
+            refunded_by?: components["schemas"]["RecordActor"];
+            /** @description What the payment gateway answered: `ok` (the refund went back through the PSP) or the error code when it refused or has no refund API (cash on delivery, bank transfer: the shop returns the money by hand). Null on rows from before the gateway hook recorded it. */
+            gateway_refund?: null | {
+                ok: boolean;
+                error_code: string | null;
+            };
             /** Format: date-time */
             processed_at: string;
             line_items?: {
@@ -11816,6 +11847,9 @@ export interface operations {
                             /** @enum {string} */
                             visibility?: "internal" | "customer";
                             author_user_id?: number | null;
+                            actor?: components["schemas"]["RecordActor"];
+                            /** @description What wrote the note when the system did (`refund_service` on refunds booked before the refund became its own record); null for a typed note. */
+                            source?: string | null;
                             /** Format: date-time */
                             created_at?: string;
                             attributes?: {
@@ -11863,6 +11897,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            actor: components["schemas"]["RecordActor"];
+                            source?: string | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -12198,12 +12235,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    amount_minor: number;
-                    reason?: string | null;
-                    /** @default false */
-                    restock_requested?: boolean;
-                } | {
-                    line_items: {
+                    /** @description The refund's total. With `line_items`, it may exceed their sum (shipping, an extra amount). */
+                    amount_minor?: number;
+                    line_items?: {
                         order_line_item_id: number;
                         quantity: number;
                         refund_amount_minor?: number | null;
@@ -12212,7 +12246,7 @@ export interface operations {
                     reason?: string | null;
                     /** @default false */
                     restock_requested?: boolean;
-                };
+                } | unknown | unknown;
             };
         };
         responses: {

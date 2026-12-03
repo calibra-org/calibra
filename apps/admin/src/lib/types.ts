@@ -227,12 +227,22 @@ export interface AdminOrderLineItem {
     variantLabel: string | null;
 }
 
+/** Who did something on a record: a shop owner, the shopper, or the system (`docs/detail-pages.md` §1.9). */
+export interface RecordActor {
+    kind: "user" | "customer" | "system";
+    id: number | null;
+    name: string | null;
+}
+
 export interface AdminOrderStatusHistoryEntry {
     id: number;
     fromStatus: OrderStatus | null;
     toStatus: OrderStatus;
     occurredAt: string;
     changedBy: string | null;
+    /** Who made the change; a system row when the API predates actors. */
+    actor: RecordActor;
+    /** A stable reason code (`payment.cod.received`) or the owner's typed reason. */
     reason: string | null;
 }
 
@@ -246,6 +256,8 @@ export interface AdminOrderNote {
 
 export interface AdminOrderShippingLine {
     id: number;
+    /** The shipping method's code (`tipax`, `post_pishtaz`, …); keys the method catalog and its carrier logo. */
+    methodCode: string | null;
     methodTitle: LocalizedString;
     total: MoneyMinor;
 }
@@ -351,6 +363,10 @@ export interface AdminOrder {
     history: AdminOrderStatusHistoryEntry[];
     notes: AdminOrderNote[];
     shippingInfo: AdminOrderShippingInfo | null;
+    /** What the customer wrote at checkout; `null` when nothing. */
+    customerNote: string | null;
+    /** The offline payment the shop confirmed by hand (reference + when the money arrived). */
+    manualPayment: { reference: string | null; paidAt: string | null; recordedAt: string | null } | null;
 }
 
 export interface AdminCustomerAddress {

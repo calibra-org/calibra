@@ -17,10 +17,10 @@ const VIEWS = join(process.cwd(), "src/views");
 const MIGRATED: Record<string, string> = {
     "coupons/detail/coupon-editor.tsx": "/coupons/[id], /coupons/new",
     "products/detail/product-detail.tsx": "/products/[id], /products/new",
+    "orders/detail/orders-detail.tsx": "/orders/[id]",
 };
 
 const PENDING: Record<string, string> = {
-    "orders/detail/orders-detail.tsx": "/orders/[id] (§3)",
     "orders/new/new-order.tsx": "/orders/new (§4.B)",
     "customers/detail/customers-detail.tsx": "/customers/[id] (§4.B)",
     "returns/return-detail.tsx": "/returns/[id] (§4.B)",
