@@ -179,14 +179,79 @@
     padding-inline-start: 1em;
     color: var(--color-muted-foreground);
 }
+.rich-text h4 {
+    font-size: 1rem;
+}
+.rich-text code {
+    border-radius: var(--radius-sm);
+    background: var(--color-muted);
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+}
+/* The admin editor's image block: `<figure data-size data-align>` (thirds of the column, logical place). */
+.rich-text figure {
+    margin-inline: auto;
+    max-width: 100%;
+}
+.rich-text figure[data-size="small"] {
+    width: 33.333%;
+    min-width: 8rem;
+}
+.rich-text figure[data-size="medium"] {
+    width: 66.666%;
+    min-width: 12rem;
+}
+.rich-text figure[data-align="start"] {
+    margin-inline: 0 auto;
+}
+.rich-text figure[data-align="end"] {
+    margin-inline: auto 0;
+}
+.rich-text figure img {
+    display: block;
+    width: 100%;
+}
+.rich-text figcaption {
+    margin-block-start: 0.5em;
+    text-align: center;
+    font-size: 0.875em;
+    line-height: 1.7;
+    color: var(--color-muted-foreground);
+}
+/* Tables scroll sideways in their own box on a phone instead of widening the page. */
+.rich-text .rich-table {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
 .rich-text table {
     width: 100%;
     border-collapse: collapse;
+    font-size: 0.925em;
 }
 .rich-text td,
 .rich-text th {
+    min-width: 7rem;
     border: 1px solid var(--color-border);
     padding: 0.5em 0.75em;
+    text-align: start;
+    vertical-align: top;
+}
+.rich-text th {
+    background: var(--color-muted);
+    font-weight: 600;
+}
+.rich-text td > p,
+.rich-text th > p {
+    margin: 0;
+}
+@media (max-width: 40rem) {
+    .rich-text figure[data-size="small"] {
+        width: 50%;
+    }
+    .rich-text figure[data-size="medium"] {
+        width: 100%;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

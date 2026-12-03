@@ -19,7 +19,7 @@ describe("sanitizeHtml", () => {
         assert.equal(sanitizeHtml('<p onclick="x()" class="a" style="color:red">t</p>'), "<p>t</p>");
         assert.equal(
             sanitizeHtml('<img src="https://cdn.test/a.webp" onerror="x()">'),
-            '<img src="https://cdn.test/a.webp" loading="lazy">',
+            '<img src="https://cdn.test/a.webp" loading="lazy" decoding="async">',
         );
     });
 
@@ -27,7 +27,7 @@ describe("sanitizeHtml", () => {
         assert.equal(sanitizeHtml('<a href="javascript:alert(1)">x</a>'), '<a rel="nofollow noopener noreferrer">x</a>');
         assert.equal(sanitizeHtml('<a href="&#106;avascript:alert(1)">x</a>'), '<a rel="nofollow noopener noreferrer">x</a>');
         assert.equal(sanitizeHtml('<a href=" JaVaScRiPt:alert(1)">x</a>'), '<a rel="nofollow noopener noreferrer">x</a>');
-        assert.equal(sanitizeHtml('<img src="data:image/svg+xml;base64,AAA">'), '<img loading="lazy">');
+        assert.equal(sanitizeHtml('<img src="data:image/svg+xml;base64,AAA">'), '<img loading="lazy" decoding="async">');
     });
 
     it("keeps safe links and hardens them", () => {
@@ -55,6 +55,41 @@ describe("sanitizeHtml", () => {
             sanitizeHtml(`<a href='x" onmouseover="y'>z</a>`),
             '<a href="x&quot; onmouseover=&quot;y" rel="nofollow noopener noreferrer">z</a>',
         );
+    });
+
+    it("keeps the admin editor's image block with its enumerated size and place", () => {
+        assert.equal(
+            sanitizeHtml(
+                '<figure data-size="medium" data-align="end" class="x"><img src="https://media.test/a.webp" alt="لامپ" width="1200" height="800"><figcaption>زیرنویس</figcaption></figure>',
+            ),
+            '<figure data-size="medium" data-align="end"><img src="https://media.test/a.webp" alt="لامپ" width="1200" height="800" loading="lazy" decoding="async"><figcaption>زیرنویس</figcaption></figure>',
+        );
+        assert.equal(
+            sanitizeHtml(
+                '<figure data-size="huge" data-align="left" data-x="1"><img src="/m/a.webp" width="12px" height="-1"></figure>',
+            ),
+            '<figure><img src="/m/a.webp" loading="lazy" decoding="async"></figure>',
+        );
+    });
+
+    it("keeps style only as a logical text-align on paragraphs and headings", () => {
+        assert.equal(sanitizeHtml('<h2 style="text-align: center">t</h2>'), '<h2 style="text-align: center">t</h2>');
+        assert.equal(sanitizeHtml('<p style="text-align:end;">t</p>'), '<p style="text-align: end">t</p>');
+        assert.equal(sanitizeHtml('<p style="text-align: center; color: red">t</p>'), "<p>t</p>");
+        assert.equal(sanitizeHtml('<p style="background:url(javascript:alert(1))">t</p>'), "<p>t</p>");
+        assert.equal(sanitizeHtml('<td style="text-align: center">t</td>'), "<td>t</td>");
+        assert.equal(sanitizeHtml('<div style="text-align: center">t</div>'), "<div>t</div>");
+    });
+
+    it("wraps a table in its own sideways scroller and keeps cell spans numeric", () => {
+        assert.equal(
+            sanitizeHtml(
+                '<table class="evil"><tbody><tr><th colspan="2">h</th></tr><tr><td rowspan="x">a</td><td>b</td></tr></tbody></table><p>after</p>',
+            ),
+            '<div class="rich-table"><table><tbody><tr><th colspan="2">h</th></tr><tr><td>a</td><td>b</td></tr></tbody></table></div><p>after</p>',
+        );
+        assert.equal(sanitizeHtml("<table><tr><td>open"), '<div class="rich-table"><table><tr><td>open</td></tr></table></div>');
+        assert.equal(sanitizeHtml('<div class="rich-table">x</div>'), "<div>x</div>");
     });
 
     it("returns empty for empty input", () => {

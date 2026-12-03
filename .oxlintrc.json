@@ -185,6 +185,7 @@
             "files": [
                 "apps/admin/src/components/charts/**",
                 "apps/admin/src/components/ui/rich-text-editor.tsx",
+                "apps/admin/src/components/ui/rich-text/**",
                 "apps/admin/src/views/analytics/components/report-series-plot.tsx",
                 "apps/admin/src/views/analytics/audience/vital-trend-plot.tsx",
                 "apps/admin/src/views/analytics/audience/device-trend-chart.tsx",

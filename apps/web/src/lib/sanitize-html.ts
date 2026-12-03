@@ -74,9 +74,54 @@ const ALLOWED_ATTRS: Record<string, Set<string>> = {
     td: new Set(["colspan", "rowspan"]),
     th: new Set(["colspan", "rowspan", "scope"]),
     ol: new Set(["start"]),
+    /** The admin editor's image block: `<figure data-size data-align><img><figcaption>`. */
+    figure: new Set(["data-size", "data-align"]),
+    /** Only as a single `text-align` (see {@link checkValue}). */
+    p: new Set(["style"]),
+    h2: new Set(["style"]),
+    h3: new Set(["style"]),
+    h4: new Set(["style"]),
 };
 
 const URL_ATTRS = new Set(["href", "src"]);
+
+/** Enumerated values of the editor's image block; anything else is dropped. */
+const ENUMS: Record<string, Set<string>> = {
+    "data-size": new Set(["small", "medium", "full"]),
+    "data-align": new Set(["start", "center", "end"]),
+};
+
+const NUMERIC_ATTRS = new Set(["width", "height", "colspan", "rowspan", "start"]);
+
+/**
+ * Value rules for the non-URL attributes. `style` survives only as one logical `text-align`
+ * (`center` / `end`; `start` is the default) re-emitted from the parsed keyword, so no other CSS —
+ * and nothing that could carry a URL or an expression — gets through. Numbers must be plain whole
+ * numbers; enumerations must be one of their values. `null` drops the attribute.
+ */
+function checkValue(name: string, value: string): string | null {
+    if (name === "style") {
+        const match = /^\s*text-align\s*:\s*(center|end)\s*;?\s*$/i.exec(value);
+        return match ? `text-align: ${match[1]!.toLowerCase()}` : null;
+    }
+    const allowed = ENUMS[name];
+    if (allowed) return allowed.has(value) ? value : null;
+    if (NUMERIC_ATTRS.has(name)) return /^\d{1,5}$/.test(value.trim()) ? value.trim() : null;
+    return value;
+}
+
+/** Closing markup per tag: a table closes its scroll wrapper too (see {@link openTag}). */
+function closeTag(tag: string): string {
+    return tag === "table" ? "</table></div>" : `</${tag}>`;
+}
+
+/**
+ * Opening markup per tag. A table is wrapped in a `rich-table` box that scrolls sideways, so a
+ * wide table never widens the page on a phone; the class is ours, never the input's.
+ */
+function openTag(tag: string, attrs: string): string {
+    return tag === "table" ? `<div class="rich-table"><table${attrs}>` : `<${tag}${attrs}>`;
+}
 
 function escapeText(text: string): string {
     return text
@@ -127,11 +172,15 @@ function cleanAttributes(tag: string, raw: string): string {
             const url = safeUrl(value, name);
             if (url === null) continue;
             value = url;
+        } else {
+            const checked = checkValue(name, value);
+            if (checked === null) continue;
+            value = checked;
         }
         out.push(`${name}="${escapeAttr(value)}"`);
     }
     if (tag === "a") out.push('rel="nofollow noopener noreferrer"');
-    if (tag === "img") out.push('loading="lazy"');
+    if (tag === "img") out.push('loading="lazy" decoding="async"');
     return out.length > 0 ? ` ${out.join(" ")}` : "";
 }
 
@@ -169,14 +218,14 @@ export function sanitizeHtml(input: string | null | undefined): string {
             if (VOID_TAGS.has(tag)) continue;
             const at = open.lastIndexOf(tag);
             if (at === -1) continue;
-            while (open.length > at) out += `</${open.pop()}>`;
+            while (open.length > at) out += closeTag(open.pop()!);
             continue;
         }
-        out += `<${tag}${cleanAttributes(tag, match[2] ?? "")}>`;
+        out += openTag(tag, cleanAttributes(tag, match[2] ?? ""));
         if (!VOID_TAGS.has(tag)) open.push(tag);
     }
     if (dropping === null && last < input.length) out += escapeText(input.slice(last));
-    while (open.length > 0) out += `</${open.pop()}>`;
+    while (open.length > 0) out += closeTag(open.pop()!);
     return out;
 }
 

@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { DIGIKALA_API_BASE, productImageUrl, productUrl } from "#services/dev_demo_catalog/digikala";
 import type { CrawlFetcher } from "#services/dev_demo_catalog/fetcher";
+import { decodeHtmlEntities } from "#services/dev_demo_shop/importer_helpers";
 import { asciiDigits, parseJalaliDate } from "#services/dev_demo_shop/jalali";
 import type {
     ExpertSection,
@@ -87,20 +88,19 @@ function firstImage(image: unknown): string | null {
     return productImageUrl(arr(rec(image)?.url)[0]);
 }
 
-/** Decode the handful of HTML entities Digikala's text fields carry and drop any markup. */
+/**
+ * Digikala's rich text as plain text: markup dropped and every entity decoded exactly once
+ * (`&laquo;` → «). The importer HTML-escapes this text again when it builds a description, so an
+ * entity left encoded here would be stored double-escaped and shown as a literal `&laquo;`.
+ */
 export function htmlToPlain(input: unknown): string {
     if (typeof input !== "string") return "";
-    return input
+    const text = input
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<\/(p|div|li|h\d)>/gi, "\n")
         .replace(/<[^>]*>/g, "")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&zwnj;/g, "‌")
-        .replace(/&quot;/g, '"')
-        .replace(/&#0?39;|&apos;/g, "'")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&")
+        .replace(/&nbsp;/gi, " ");
+    return decodeHtmlEntities(text)
         .replace(/\r/g, "")
         .replace(/[ \t]+/g, " ")
         .replace(/\n{3,}/g, "\n\n")

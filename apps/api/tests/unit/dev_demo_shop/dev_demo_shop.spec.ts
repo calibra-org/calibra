@@ -9,6 +9,7 @@ import { listingPagesFor, rankCandidates, redistribute } from "#services/dev_dem
 import { collapseVariants, pickFacets, pickReviews, variationThemes } from "#services/dev_demo_shop/importer";
 import {
     buildDescriptionHtml,
+    decodeHtmlEntities,
     demoPrices,
     demoStock,
     neutralizeSource,
@@ -18,6 +19,7 @@ import {
 import { jalaliToGregorian, parseJalaliDate } from "#services/dev_demo_shop/jalali";
 import { DEMO_SHOPS, rootQuotas } from "#services/dev_demo_shop/shops";
 import {
+    htmlToPlain,
     parseDimensionsMm,
     parseListing,
     parseQuestions,
@@ -538,5 +540,24 @@ test.group("dev:demo-shop · review votes", () => {
             planDemoVotes(5, { likes: 3, dislikes: 0 }, roster).map((v) => v.customerId),
             planDemoVotes(6, { likes: 3, dislikes: 0 }, roster).map((v) => v.customerId),
         );
+    });
+});
+
+test.group("dev:demo-shop · entities in source text", () => {
+    test("htmlToPlain decodes every entity the source carries, exactly once", ({ assert }) => {
+        assert.equal(htmlToPlain("<p>مدل &laquo;A60&raquo; &times; 2&hellip;</p>"), "مدل «A60» × 2…");
+        assert.equal(htmlToPlain("&lrm;x&rlm; &bull; &#1777; &#x6F2;"), "‎x‏ • ۱ ۲");
+        assert.equal(htmlToPlain("&amp;laquo;"), "&laquo;", "one pass: an escaped entity stays text");
+        assert.equal(htmlToPlain("&unknown; &#0;"), "&unknown; &#0;");
+    });
+
+    test("a description built from decoded text is escaped exactly once", ({ assert }) => {
+        const html = buildDescriptionHtml(htmlToPlain("این لامپ مدل &laquo;A60&raquo; است. a &amp; b"), [], new Map(), "");
+        assert.equal(html, "<p>این لامپ مدل «A60» است. a &amp; b</p>");
+        assert.notInclude(html, "&amp;laquo;");
+    });
+
+    test("decodeHtmlEntities leaves plain text alone", ({ assert }) => {
+        assert.equal(decodeHtmlEntities("بدون موجودیت & فقط متن"), "بدون موجودیت & فقط متن");
     });
 });

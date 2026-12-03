@@ -884,14 +884,86 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     max-width: 100%;
     height: auto;
 }
+.bz-rich-text blockquote {
+    border-inline-start: 2px solid var(--color-border-strong);
+    padding-inline-start: 1em;
+    color: var(--color-muted-foreground);
+}
+.bz-rich-text hr {
+    border: 0;
+    border-block-start: 1px solid var(--color-border);
+    margin-block: 1.6em;
+}
+.bz-rich-text code {
+    border-radius: var(--radius-control);
+    background: var(--color-muted);
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+}
+/* The admin editor's image block: `<figure data-size data-align>` (thirds of the column, logical place). */
+.bz-rich-text figure {
+    margin-inline: auto;
+    max-width: 100%;
+}
+.bz-rich-text figure[data-size="small"] {
+    width: 33.333%;
+    min-width: 8rem;
+}
+.bz-rich-text figure[data-size="medium"] {
+    width: 66.666%;
+    min-width: 12rem;
+}
+.bz-rich-text figure[data-align="start"] {
+    margin-inline: 0 auto;
+}
+.bz-rich-text figure[data-align="end"] {
+    margin-inline: auto 0;
+}
+.bz-rich-text figure img {
+    display: block;
+    width: 100%;
+}
+.bz-rich-text figcaption {
+    margin-block-start: 0.5em;
+    text-align: center;
+    font-size: var(--text-body-sm);
+    line-height: 1.7;
+    color: var(--color-muted-foreground);
+}
+/* Tables scroll sideways in their own box on a phone instead of widening the page. */
+.bz-rich-text .rich-table {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
 .bz-rich-text table {
     width: 100%;
     border-collapse: collapse;
+    font-size: var(--text-body-sm);
 }
 .bz-rich-text td,
 .bz-rich-text th {
+    min-width: 7rem;
     border: 1px solid var(--color-border);
     padding: 0.5em 0.75em;
+    text-align: start;
+    vertical-align: top;
+}
+.bz-rich-text th {
+    background: var(--color-muted);
+    font-weight: 700;
+}
+.bz-rich-text td > p,
+.bz-rich-text th > p {
+    margin: 0;
+}
+@media (max-width: 40rem) {
+    .bz-rich-text figure[data-size="small"] {
+        width: 50%;
+    }
+    .bz-rich-text figure[data-size="medium"] {
+        width: 100%;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
