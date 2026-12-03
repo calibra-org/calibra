@@ -94,7 +94,6 @@ export function SeoCard({
     const tRecord = useTranslations("Products.record");
     const title = snippetTitle("", name, shop?.name ?? null) || tRecord("untitled");
     const text = snippetDescription(shortDescription, description);
-    const address = `${host || "…"}/product/${slug || "…"}`;
 
     const slugError = errorText(errors.slug?.message) ?? (slugState === "taken" ? tErrors("slug_taken") : undefined);
     const slugHint = (() => {
@@ -106,9 +105,14 @@ export function SeoCard({
     return (
         <RecordCard title={t("title")} description={t("overridesDeferred")}>
             <figure aria-label={t("description")} className="flex flex-col gap-1 rounded-md bg-inset p-3">
-                <bdi dir="ltr" className="truncate text-meta text-muted-foreground">
-                    {address}
-                </bdi>
+                {/**
+                 * The address reads left to right but lines up with the title and text on the page's
+                 * side (`text-end` of an LTR line is the right edge). The slug is its own `<bdi>`, so a
+                 * Persian slug keeps its word order instead of being laid out left to right.
+                 */}
+                <p dir="ltr" className="truncate text-end text-meta text-muted-foreground">
+                    {host || "…"}/product/<bdi>{slug || "…"}</bdi>
+                </p>
                 <span className="truncate font-medium text-body text-link" dir="auto">
                     {title}
                 </span>
@@ -119,11 +123,7 @@ export function SeoCard({
             <Disclosure
                 label={t("slug")}
                 defaultOpen={productId === null || slugError !== undefined}
-                summary={
-                    <bdi dir="ltr" className="font-normal">
-                        /{slug}
-                    </bdi>
-                }
+                summary={<bdi className="font-normal">{slug}</bdi>}
             >
                 <Field
                     label={t("address")}

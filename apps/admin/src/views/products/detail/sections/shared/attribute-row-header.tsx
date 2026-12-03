@@ -53,7 +53,7 @@ export function AttributeRowHeader({
                 title={dragHandleTooltip}
                 {...listeners}
                 className={cn(
-                    "flex w-7 shrink-0 cursor-grab items-center justify-center self-stretch border-border border-e bg-inset text-faint transition-colors",
+                    "flex w-7 shrink-0 cursor-grab items-center justify-center self-stretch border-border-subtle border-e text-faint transition-colors",
                     "hover:bg-accent hover:text-foreground active:cursor-grabbing active:bg-accent",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 )}

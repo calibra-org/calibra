@@ -348,7 +348,11 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
     );
 }
 
-/** «رنگ: [مشکی] [سفید] [آبی]»: each choice's chosen values as tags, colour swatches where they have one. */
+/**
+ * «رنگ: [مشکی] [سفید] [آبی]»: each choice's chosen values as tags, colour swatches where they have one.
+ * One grid for every choice: the label column is as wide as the longest name, so «رنگ» sits right beside
+ * its values and several choices still line up.
+ */
 function ChoicesSummary({
     links,
     terms,
@@ -358,10 +362,10 @@ function ChoicesSummary({
 }) {
     const attributes = useGlobalAttributes();
     return (
-        <dl className="flex flex-col gap-2">
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
             {links.map((link) => (
-                <div key={link.attributeId} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <dt className="min-w-16 text-meta text-muted-foreground">
+                <div key={link.attributeId} className="contents">
+                    <dt className="text-meta text-muted-foreground">
                         {attributes.data?.find((attribute) => attribute.id === link.attributeId)?.name ?? "…"}
                     </dt>
                     <dd className="flex flex-wrap items-center gap-1.5">
@@ -548,12 +552,13 @@ function VersionRow({
                     ) : (
                         <span className="truncate text-meta text-muted-foreground">{t("untracked")}</span>
                     )}
-                    {attention !== "ok" && (
-                        <StatusBadge tone={attention === "out" ? "danger" : "warning"} dot={false}>
-                            {t(`stockPill.${attention}`)}
-                        </StatusBadge>
-                    )}
                 </span>
+                {/** A caption under the field, like the sale column's «حراج به پایان رسیده»: a pill beside the input overflowed into the status column. */}
+                {attention !== "ok" && (
+                    <span className={cn("mt-0.5 block text-micro", attention === "out" ? "text-danger" : "text-warning")}>
+                        {t(`stockPill.${attention}`)}
+                    </span>
+                )}
             </span>
             <span className="max-md:hidden">
                 <StatusBadge tone={STATUS_TONE[version.status]}>{t(`statusOptions.${version.status}`)}</StatusBadge>
