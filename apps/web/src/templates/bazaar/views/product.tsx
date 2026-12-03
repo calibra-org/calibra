@@ -8,6 +8,7 @@ import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { ProductPageModel } from "#/lib/page-models/product";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 
 import { BAZAAR_KIT } from "../composer/kit";
 import { leadingWithoutLoad } from "../composer/product/blocks";
@@ -72,11 +73,11 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const { model } = data;
     const { product, stats } = model;
     const name = product.name ?? "";
-    const href = `/product/${encodeURIComponent(product.slug ?? String(product.id))}`;
+    const href = routes.product.generate({ slug: product.slug ?? String(product.id) });
     const brand = product.brands?.[0]
         ? {
               name: product.brands[0].name ?? "",
-              href: `/products?brand=${encodeURIComponent(product.brands[0].slug ?? String(product.brands[0].id))}`,
+              href: routes.products.generate(undefined, { brand: product.brands[0].slug ?? String(product.brands[0].id) }),
           }
         : null;
     const category = model.categoryTrail.at(-1) ?? null;
@@ -138,7 +139,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 suggestions: data.related.slice(0, 4),
             }}
         >
-            <LocaleAlternate path={`/product/${product.id}`} />
+            <LocaleAlternate path={routes.product.generate({ slug: product.id })} />
             <JsonLd data={model.jsonLd} />
             <PdpToolbar tree={data.tree} name={name} />
 

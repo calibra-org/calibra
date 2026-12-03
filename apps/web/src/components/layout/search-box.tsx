@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { useMoney } from "#/components/money";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 interface Suggestion {
     id: number;
@@ -75,14 +76,18 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
-        if (active >= 0 && items[active]) return go(`/product/${encodeURIComponent(items[active].slug)}`);
+        if (active >= 0 && items[active]) return go(routes.product.generate({ slug: items[active].slug }));
         const q = query.trim();
-        if (q) go(`/search?q=${encodeURIComponent(q)}`);
+        if (q) go(routes.search.generate(undefined, { q }));
     };
 
     return (
         <div ref={boxRef} className={cn("relative", className)}>
-            <form role="search" action={locale === "fa" ? "/search" : `/${locale}/search`} onSubmit={onSubmit}>
+            <form
+                role="search"
+                action={locale === "fa" ? routes.search.generate() : `/${locale}${routes.search.generate()}`}
+                onSubmit={onSubmit}
+            >
                 <label htmlFor={`${listId}-input`} className="sr-only">
                     {t("label")}
                 </label>
@@ -137,7 +142,7 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                                 aria-selected={index === active}
                                 aria-label={`${item.name} ${format(item.price)}`}
                                 onMouseEnter={() => setActive(index)}
-                                onClick={() => go(`/product/${encodeURIComponent(item.slug)}`)}
+                                onClick={() => go(routes.product.generate({ slug: item.slug }))}
                                 className={cn(
                                     "flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm",
                                     index === active ? "bg-muted" : "",
@@ -162,7 +167,7 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                     </div>
                     <button
                         type="button"
-                        onClick={() => go(`/search?q=${encodeURIComponent(query.trim())}`)}
+                        onClick={() => go(routes.search.generate(undefined, { q: query.trim() }))}
                         className="w-full border-t border-border px-4 py-3 text-start text-sm font-semibold text-accent-ink hover:bg-muted"
                     >
                         {t("seeAll", { query: query.trim() })}

@@ -8,6 +8,7 @@ import { EmptyState, PageHeader } from "#/components/ui/misc";
 import { getDownloads } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
@@ -72,7 +73,7 @@ async function DownloadsPageContent({ params }: { params: Promise<{ locale: stri
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function DownloadsPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/downloads" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.downloads.generate()} fallback={<AccountSkeleton />}>
             {() => <DownloadsPageContent {...props} />}
         </ShopperHole>
     );

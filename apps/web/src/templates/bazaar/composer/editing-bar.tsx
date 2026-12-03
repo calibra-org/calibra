@@ -1,6 +1,7 @@
 import { PencilRuler } from "lucide-react";
 
 import { composerArea } from "#/lib/i18n/catalogs";
+import { routes } from "#/lib/routes";
 
 import { Container } from "../ui/layout";
 
@@ -39,7 +40,7 @@ export function EditingBar({ locale, shopName }: { locale: string; shopName: str
                 <div className="flex items-center gap-2">
                     {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- /__editor is its own root layout outside the shop's locale routing: crossing root layouts is a full document load anyway */}
                     <a
-                        href="/__editor"
+                        href={routes.editor.generate()}
                         className="pressable inline-flex h-8 items-center rounded-control bg-accent px-3 text-body-sm font-bold text-accent-foreground"
                     >
                         {copy.resume}

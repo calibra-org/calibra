@@ -18,6 +18,7 @@ import { useCities } from "#/lib/client/use-cities";
 import type { Region } from "#/lib/data";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /** Re-exported for existing importers; the hook itself is template-agnostic and lives in `lib/client`. */
 export { useCities };
@@ -282,7 +283,7 @@ export function AddressFields({
                             · <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
                         </span>
                         <Link
-                            href="/account/profile"
+                            href={routes.account.profile.generate()}
                             className="font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:underline"
                         >
                             {t("editPersonalInfo")}

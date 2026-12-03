@@ -12,6 +12,7 @@ import { parseOrderTab, parsePage } from "#/lib/account-orders";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("accountNav");
@@ -49,7 +50,7 @@ async function OrdersPageContent({
                         title={t(`empty.${tab}`)}
                         action={
                             tab === "current" ? (
-                                <Link href="/products" className={buttonClass()}>
+                                <Link href={routes.products.generate()} className={buttonClass()}>
                                     {tc("allProducts")}
                                 </Link>
                             ) : undefined
@@ -64,7 +65,7 @@ async function OrdersPageContent({
                             <nav aria-label={tcat("pagination")} className="flex items-center justify-center gap-3 pt-2 text-sm">
                                 {page > 1 ? (
                                     <Link
-                                        href={`/account/orders?tab=${tab}&page=${page - 1}`}
+                                        href={routes.account.orders.generate(undefined, { tab: tab, page: page - 1 })}
                                         className={buttonClass("outline", "sm")}
                                     >
                                         {tcat("previous")}
@@ -78,7 +79,7 @@ async function OrdersPageContent({
                                 </span>
                                 {page < orders.meta.lastPage ? (
                                     <Link
-                                        href={`/account/orders?tab=${tab}&page=${page + 1}`}
+                                        href={routes.account.orders.generate(undefined, { tab: tab, page: page + 1 })}
                                         className={buttonClass("outline", "sm")}
                                     >
                                         {tcat("next")}
@@ -99,7 +100,7 @@ export default function OrdersPage(props: {
     searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo="/account/orders" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.orders.generate()} fallback={<AccountSkeleton />}>
             {() => <OrdersPageContent {...props} />}
         </ShopperHole>
     );

@@ -20,6 +20,7 @@ import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -195,7 +196,7 @@ async function OrderPageContent({ params }: { params: Params }) {
                                         <div className="min-w-0 flex-1">
                                             {line.product_id ? (
                                                 <Link
-                                                    href={`/product/${line.product_id}`}
+                                                    href={routes.product.generate({ slug: line.product_id })}
                                                     className="font-semibold text-foreground hover:text-accent-ink"
                                                 >
                                                     {line.name}
@@ -255,7 +256,7 @@ async function OrderPageContent({ params }: { params: Params }) {
                                 {order.returns.map((row) => (
                                     <li key={row.id}>
                                         <Link
-                                            href={`/account/returns/${row.id}`}
+                                            href={routes.account.return.generate({ id: row.id })}
                                             className="flex flex-wrap items-center gap-3 py-3 text-sm hover:text-accent-ink"
                                         >
                                             <span className="font-semibold">
@@ -358,7 +359,10 @@ async function OrderPageContent({ params }: { params: Params }) {
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function OrderPage(props: { params: Params }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.order.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <OrderPageContent {...props} />}
         </ShopperHole>
     );

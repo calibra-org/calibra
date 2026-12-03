@@ -6,6 +6,7 @@ import { soonestSaleEnd } from "#/lib/client/countdown";
 import type { StorefrontCollection, StorefrontDeals } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import type { ListingModel } from "#/lib/page-models/catalog";
+import { routes } from "#/lib/routes";
 
 import type { CardStyle } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
@@ -45,7 +46,7 @@ export function ProductsView({
     return (
         <ListingView
             kind="all"
-            pathname="/products"
+            pathname={routes.products.generate()}
             params={params}
             model={model}
             title={brand ?? t("title")}
@@ -86,7 +87,7 @@ export function DealsView({
                   {
                       value: "",
                       label: t("dealsAll"),
-                      href: catalogHref("/deals", params, { category: null }),
+                      href: catalogHref(routes.deals.generate(), params, { category: null }),
                       count: deals.total,
                   },
                   ...deals.categories.map((category) => ({
@@ -101,7 +102,7 @@ export function DealsView({
                               ) : null}
                           </span>
                       ),
-                      href: catalogHref("/deals", params, { category: String(category.id) }),
+                      href: catalogHref(routes.deals.generate(), params, { category: String(category.id) }),
                       count: category.count,
                   })),
               ]
@@ -109,7 +110,7 @@ export function DealsView({
     return (
         <ListingView
             kind="deals"
-            pathname="/deals"
+            pathname={routes.deals.generate()}
             params={params}
             fixed={fixed}
             model={model}
@@ -163,7 +164,7 @@ export function CollectionView({
     cardStyle?: CardStyle;
 }) {
     const t = useTranslations("bazaar.catalog");
-    const pathname = `/collections/${encodeURIComponent(collection.slug)}`;
+    const pathname = routes.collection.generate({ slug: collection.slug });
     return (
         <ListingView
             kind="all"

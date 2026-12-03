@@ -2,6 +2,7 @@ import { Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -95,7 +96,7 @@ export function Header({
                     <span aria-hidden="true" className="h-5 w-px bg-divider" />
                     <ul className="flex min-w-0 items-center gap-5 overflow-hidden">
                         <li>
-                            <ShopLink href="/deals" prefetch="eager" className={navLink}>
+                            <ShopLink href={routes.deals.generate()} prefetch="eager" className={navLink}>
                                 <Percent aria-hidden="true" className="size-4" />
                                 {t("deals")}
                             </ShopLink>

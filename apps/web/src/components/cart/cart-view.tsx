@@ -19,6 +19,7 @@ import { cartBlockers, cartItemCount } from "#/lib/cart";
 import type { Cart, CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
@@ -120,7 +121,7 @@ export function CartView({
                     title={t("empty")}
                     body={t("emptyBody")}
                     action={
-                        <Link href="/products" className={buttonClass("primary", "lg")}>
+                        <Link href={routes.products.generate()} className={buttonClass("primary", "lg")}>
                             {t("startShopping")}
                         </Link>
                     }
@@ -139,7 +140,7 @@ export function CartView({
 
     const checkoutButton = (className: string) =>
         canCheckout ? (
-            <Link href="/checkout" className={buttonClass("primary", "lg", className)}>
+            <Link href={routes.checkout.start.generate()} className={buttonClass("primary", "lg", className)}>
                 <LockKeyhole aria-hidden="true" className="size-4.5" />
                 {t("checkout")}
             </Link>
@@ -236,7 +237,7 @@ export function CartView({
                         </div>
                     </SectionBoundary>
                     <Link
-                        href="/products"
+                        href={routes.products.generate()}
                         className="hidden items-center justify-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline lg:flex"
                     >
                         {t("continue")}

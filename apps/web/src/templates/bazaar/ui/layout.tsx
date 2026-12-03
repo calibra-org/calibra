@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -122,7 +123,7 @@ export interface Crumb {
 export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: string }) {
     const t = useTranslations("bazaar.common");
     const locale = useLocale();
-    const all: Crumb[] = [{ label: t("home"), href: "/" }, ...items];
+    const all: Crumb[] = [{ label: t("home"), href: routes.home.generate() }, ...items];
     return (
         <nav aria-label={t("breadcrumb")} className={cn("overflow-x-auto scrollbar-none", className)} lang={locale}>
             <ol className="flex items-center gap-1 text-body-sm whitespace-nowrap text-muted-foreground">

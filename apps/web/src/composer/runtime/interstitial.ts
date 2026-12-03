@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { routes } from "#/lib/routes";
+
 /**
  * The tiny page `/__editor/start` answers with (never a redirect): the editor cookie is
  * SameSite=Strict, and a navigation chain that started on another site (the admin panel) may not
@@ -34,7 +36,7 @@ function page(body: string, script: string | null): Interstitial {
 
 /** Continue to the editor (same-origin navigation; `target` is a path on this shop). */
 export function continueTo(target: string): Interstitial {
-    const safe = target.startsWith("/") && !target.startsWith("//") ? target : "/__editor";
+    const safe = target.startsWith("/") && !target.startsWith("//") ? target : routes.editor.generate();
     const script = `location.replace(${JSON.stringify(safe)});`;
     return page(`<p><a href="${escapeHtml(safe)}">ادامه / Continue</a></p>`, script);
 }

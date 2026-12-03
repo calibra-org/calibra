@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { localDigits } from "#/lib/format";
 import type { CheckoutFailedModel, CheckoutSuccessModel, FailedQuery } from "#/lib/page-models/checkout";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AccountWelcomeNote } from "../checkout/account-welcome";
@@ -128,15 +129,15 @@ export function CheckoutSuccessView({ model }: { model: CheckoutSuccessModel }) 
             actions={
                 <>
                     {order ? (
-                        <ButtonLink href={`/account/orders/${order.id}`} size="lg">
+                        <ButtonLink href={routes.account.order.generate({ id: order.id })} size="lg">
                             {t("viewOrder")}
                         </ButtonLink>
                     ) : signedIn ? (
-                        <ButtonLink href="/account/orders" size="lg">
+                        <ButtonLink href={routes.account.orders.generate()} size="lg">
                             {t("myOrders")}
                         </ButtonLink>
                     ) : null}
-                    <ButtonLink href="/" variant="outline" size="lg">
+                    <ButtonLink href={routes.home.generate()} variant="outline" size="lg">
                         {t("backToShop")}
                     </ButtonLink>
                 </>
@@ -199,7 +200,7 @@ export function CheckoutFailedView({ model, query }: { model: CheckoutFailedMode
     const number = localDigits(orderNumber ?? "", locale);
     const recheck = new URLSearchParams(
         Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-    ).toString();
+    );
     let tone: ResultTone = "danger";
     let Icon: LucideIcon = CircleX;
     if (paidMeanwhile) {
@@ -218,16 +219,16 @@ export function CheckoutFailedView({ model, query }: { model: CheckoutFailedMode
             actions={
                 <>
                     {pending && !paidMeanwhile ? (
-                        <ButtonLink href={`/checkout/failed?${recheck}`} variant="outline" size="lg">
+                        <ButtonLink href={routes.checkout.failed.generate(undefined, recheck)} variant="outline" size="lg">
                             {t("checkAgain")}
                         </ButtonLink>
                     ) : null}
                     {orderId ? (
-                        <ButtonLink href={`/account/orders/${orderId}`} variant="outline" size="lg">
+                        <ButtonLink href={routes.account.order.generate({ id: orderId })} variant="outline" size="lg">
                             {t("viewOrder")}
                         </ButtonLink>
                     ) : null}
-                    <ButtonLink href="/" variant="ghost" size="lg">
+                    <ButtonLink href={routes.home.generate()} variant="ghost" size="lg">
                         {t("backToShop")}
                     </ButtonLink>
                 </>

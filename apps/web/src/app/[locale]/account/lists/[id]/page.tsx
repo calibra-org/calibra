@@ -11,6 +11,7 @@ import { ListItemCard } from "#/components/wishlist/list-item-card";
 import { getWishlistItems, getWishlists } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("wishlist");
@@ -39,7 +40,7 @@ async function ListPageContent({
             <PageHeader
                 title={list.name}
                 subtitle={
-                    <Link href="/account/lists" className="font-semibold text-accent-ink hover:underline">
+                    <Link href={routes.account.lists.generate()} className="font-semibold text-accent-ink hover:underline">
                         {t("allLists")}
                     </Link>
                 }
@@ -50,7 +51,7 @@ async function ListPageContent({
                     title={t("emptyList")}
                     body={t("emptyListBody")}
                     action={
-                        <Link href="/products" className={buttonClass("primary")}>
+                        <Link href={routes.products.generate()} className={buttonClass("primary")}>
                             {t("browse")}
                         </Link>
                     }
@@ -67,12 +68,18 @@ async function ListPageContent({
             {items.meta.lastPage > 1 ? (
                 <nav className="mt-8 flex justify-center gap-2" aria-label={t("pages")}>
                     {page > 1 ? (
-                        <Link href={`/account/lists/${listId}?page=${page - 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.list.generate({ id: listId }, { page: page - 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {t("prev")}
                         </Link>
                     ) : null}
                     {page < items.meta.lastPage ? (
-                        <Link href={`/account/lists/${listId}?page=${page + 1}`} className={buttonClass("outline", "sm")}>
+                        <Link
+                            href={routes.account.list.generate({ id: listId }, { page: page + 1 })}
+                            className={buttonClass("outline", "sm")}
+                        >
                             {t("next")}
                         </Link>
                     ) : null}
@@ -88,7 +95,10 @@ export default function ListPage(props: {
     searchParams: Promise<{ page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/lists/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.list.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <ListPageContent {...props} />}
         </ShopperHole>
     );

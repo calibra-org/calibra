@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "#/components/ui/misc";
 import { getCategories } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("common");
@@ -25,7 +26,7 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
                     return (
                         <li key={root.id} className="rounded-xl border border-border bg-surface p-5">
                             <Link
-                                href={`/category/${encodeURIComponent(root.slug ?? String(root.id))}`}
+                                href={routes.category.generate({ slug: root.slug ?? String(root.id) })}
                                 className="text-lg font-extrabold text-foreground hover:text-accent-ink"
                             >
                                 {root.name}
@@ -35,7 +36,7 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
                                     {children.map((child) => (
                                         <li key={child.id}>
                                             <Link
-                                                href={`/category/${encodeURIComponent(child.slug ?? String(child.id))}`}
+                                                href={routes.category.generate({ slug: child.slug ?? String(child.id) })}
                                                 className="block rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground transition hover:bg-accent-soft hover:text-accent-ink"
                                             >
                                                 {child.name}

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getAwaitingReviews, getMyReviews } from "#/lib/account-data";
 import { parsePage } from "#/lib/account-orders";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReviewsView, REVIEW_TABS, type ReviewTab } from "#/templates/bazaar/views/account-reviews";
 
@@ -37,7 +38,7 @@ export default function ReviewsPage(props: {
     searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo="/account/reviews" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.reviews.generate()} fallback={<AccountSkeleton />}>
             {() => <ReviewsPageContent {...props} />}
         </ShopperHole>
     );

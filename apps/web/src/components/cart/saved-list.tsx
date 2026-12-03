@@ -15,6 +15,7 @@ import { snapshotLabels } from "#/lib/cart";
 import type { Cart, CartSavedItem } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { savedPriceChange, savedRowState } from "#/lib/saved-items";
 import { useActionRunner } from "#/lib/use-action";
 
@@ -59,7 +60,7 @@ function SavedRow({ item, onCart, onMoved }: { item: CartSavedItem; onCart: (car
     const state = savedRowState(item);
     const change = savedPriceChange(item);
     const labels = snapshotLabels(item.attributes_snapshot);
-    const href = `/product/${item.product_id}`;
+    const href = routes.product.generate({ slug: item.product_id });
 
     const settle = (result: CartResult, onSuccess: () => void) => {
         if (result.ok) {

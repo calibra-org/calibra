@@ -9,6 +9,7 @@ import { ProductCard } from "#/components/product/product-card";
 import type { Product } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 import { readRecent, recentIds } from "#/lib/recently-viewed";
+import { routes } from "#/lib/routes";
 
 /**
  * "بازدیدهای اخیر" rail. Signed-in shoppers get their list from the server (`initial`); a guest's
@@ -47,7 +48,7 @@ export function RecentRail({ initial, excludeId = null }: { initial: Product[] |
                 </div>
                 {initial !== null ? (
                     <Link
-                        href="/account/recently-viewed"
+                        href={routes.account.recentlyViewed.generate()}
                         className="group inline-flex shrink-0 items-center gap-1.5 rounded-md py-1 text-sm font-semibold text-accent-ink"
                     >
                         {tc("viewAll")}

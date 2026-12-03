@@ -6,6 +6,7 @@ import { ProductRail } from "#/components/product/product-rail";
 import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
 import { PageHeader } from "#/components/ui/misc";
 import { loadCart, productRail } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("cart");
@@ -36,7 +37,9 @@ export default async function CartPage({
                     initial={cart}
                     initialTab={query.tab === "next" ? "next" : "cart"}
                     emptyExtra={
-                        popular.length > 0 ? <ProductRail title={t("popularPicks")} products={popular} href="/products" /> : null
+                        popular.length > 0 ? (
+                            <ProductRail title={t("popularPicks")} products={popular} href={routes.products.generate()} />
+                        ) : null
                     }
                 />
             </div>

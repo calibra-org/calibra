@@ -8,6 +8,7 @@ import { buttonClass } from "#/components/ui/button";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type FailedQuery, loadCheckoutFailed } from "#/lib/page-models/checkout";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("result");
@@ -84,18 +85,23 @@ export default async function CheckoutFailedPage({
                     <div className="flex flex-wrap justify-center gap-3">
                         {pending ? (
                             <Link
-                                href={`/checkout/failed?${new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => typeof e[1] === "string")).toString()}`}
+                                href={routes.checkout.failed.generate(
+                                    undefined,
+                                    new URLSearchParams(
+                                        Object.entries(query).filter((e): e is [string, string] => typeof e[1] === "string"),
+                                    ),
+                                )}
                                 className={buttonClass("outline")}
                             >
                                 {t("checkAgain")}
                             </Link>
                         ) : null}
                         {orderId ? (
-                            <Link href={`/account/orders/${orderId}`} className={buttonClass("outline")}>
+                            <Link href={routes.account.order.generate({ id: orderId })} className={buttonClass("outline")}>
                                 {t("viewOrder")}
                             </Link>
                         ) : null}
-                        <Link href="/products" className={buttonClass("ghost")}>
+                        <Link href={routes.products.generate()} className={buttonClass("ghost")}>
                             {t("backToShop")}
                         </Link>
                     </div>

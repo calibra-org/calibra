@@ -6,6 +6,7 @@ import { AccountSkeleton } from "#/components/account/account-skeleton";
 import { PersonalInfo } from "#/components/account/personal-info";
 import { getProfile } from "#/lib/account-data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("personal");
@@ -29,7 +30,7 @@ async function ProfilePageContent({ params }: { params: Promise<{ locale: string
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function ProfilePage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/profile" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.profile.generate()} fallback={<AccountSkeleton />}>
             {() => <ProfilePageContent {...props} />}
         </ShopperHole>
     );

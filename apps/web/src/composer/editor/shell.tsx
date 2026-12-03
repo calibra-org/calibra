@@ -18,6 +18,8 @@ import {
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import { routes } from "#/lib/routes";
+
 import { Announcer } from "./a11y/announcer";
 import { useLabel } from "./a11y/labels";
 import { Canvas } from "./canvas/canvas";
@@ -52,6 +54,9 @@ import { Tour, useFirstRunTour } from "./tour/tour";
 import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Spinner, ToastProvider, Tooltip } from "./ui";
 import { VersionPreview } from "./versions-ui/version-preview";
 import { VersionsSheet } from "./versions-ui/versions-sheet";
+
+/** The canvas frame marker every frame URL carries (the proxy marks the render for the editor). */
+const FRAME = { _cmp: "frame" } as const;
 
 export { EDITOR_SENTINEL };
 
@@ -220,12 +225,12 @@ function Layout({ shopName }: ShellProps) {
     const src = useMemo(() => {
         const prefix = contentLocale === "en" ? "/en" : "";
         /** A content page by id: renames and draft status never matter, and the proxy lets it through in the frame. */
-        if (pageId !== null) return `${prefix}/pages/${pageId}?_cmp=frame`;
+        if (pageId !== null) return `${prefix}${routes.page.generate({ id: pageId }, FRAME)}`;
         if (page === "product" && samples?.product)
-            return `${prefix}/product/${encodeURIComponent(samples.product.slug)}?_cmp=frame`;
+            return `${prefix}${routes.product.generate({ slug: samples.product.slug }, FRAME)}`;
         if (page === "listing" && samples?.category)
-            return `${prefix}/category/${encodeURIComponent(samples.category.slug)}?_cmp=frame`;
-        return `${prefix}/?_cmp=frame`;
+            return `${prefix}${routes.category.generate({ slug: samples.category.slug }, FRAME)}`;
+        return `${prefix}${routes.home.generate(undefined, FRAME)}`;
     }, [page, pageId, samples, contentLocale]);
 
     return (

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { rememberPendingReviewVote, voteReview } from "#/actions/reviews";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { pressVote, projectVote, type ReviewVote, type ReviewVoteState, reviewAnchor } from "#/lib/review-votes";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /** How long a card waits for the shopper to stop tapping before it saves the final vote. */
@@ -91,7 +92,7 @@ export function useReviewVote({ productId, reviewId, initial, signedIn, own }: U
                 if (desired === null) return;
                 await rememberPendingReviewVote(productId, reviewId, desired);
                 const next = `${pathname}#${reviewAnchor(reviewId)}`;
-                router.push(`/login?next=${encodeURIComponent(next)}`);
+                router.push(routes.login.generate(undefined, { next: next }));
                 return;
             }
             presses.current += 1;

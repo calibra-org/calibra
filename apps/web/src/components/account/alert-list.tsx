@@ -14,6 +14,7 @@ import type { ProductAlert } from "#/lib/data";
 import { formatDate } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 const STATUS_TONE: Record<string, Tone> = { active: "accent", fulfilled: "success", cancelled: "neutral" };
@@ -39,12 +40,15 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
     const product = alert.product;
     return (
         <li className="flex flex-wrap items-center gap-4 p-4 sm:p-5" data-testid="alert-row">
-            <Link href={`/product/${alert.product_id}`} className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+            <Link
+                href={routes.product.generate({ slug: alert.product_id })}
+                className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted"
+            >
                 <ProductImage src={productImageSrc(product)} alt={product?.name ?? ""} sizes="64px" />
             </Link>
             <div className="min-w-0 flex-1 space-y-1 text-sm">
                 <Link
-                    href={`/product/${alert.product_id}`}
+                    href={routes.product.generate({ slug: alert.product_id })}
                     className="line-clamp-1 font-semibold text-foreground hover:text-accent-ink"
                 >
                     {product?.name ?? t("unavailableProduct")}

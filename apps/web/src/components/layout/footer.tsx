@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { BrandMark } from "#/components/layout/brand";
 import { getCategories } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 
 /** Site footer: the shop's promises, brand + tagline, top categories, account links. */
@@ -61,7 +62,7 @@ export async function Footer({ tenant }: { tenant: StorefrontTenant }) {
                                 {roots.map((c) => (
                                     <li key={c.id}>
                                         <Link
-                                            href={`/category/${encodeURIComponent(c.slug ?? String(c.id))}`}
+                                            href={routes.category.generate({ slug: c.slug ?? String(c.id) })}
                                             className={linkClass}
                                         >
                                             {c.name}
@@ -75,17 +76,17 @@ export async function Footer({ tenant }: { tenant: StorefrontTenant }) {
                         <h2 className="mb-3 text-sm font-bold text-foreground">{t("account")}</h2>
                         <ul className="space-y-2.5 text-sm">
                             <li>
-                                <Link href="/account" className={linkClass}>
+                                <Link href={routes.account.overview.generate()} className={linkClass}>
                                     {ta("overview")}
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/account/orders" className={linkClass}>
+                                <Link href={routes.account.orders.generate()} className={linkClass}>
                                     {ta("orders")}
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/cart" className={linkClass}>
+                                <Link href={routes.cart.generate()} className={linkClass}>
                                     {t("cart")}
                                 </Link>
                             </li>

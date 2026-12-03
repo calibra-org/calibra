@@ -7,6 +7,7 @@ import { PageHeader } from "#/components/ui/misc";
 import { localMobile } from "#/lib/address";
 import { getAddresses, getMe, getRegions } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
@@ -38,7 +39,7 @@ async function AddressesPageContent({ params }: { params: Promise<{ locale: stri
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function AddressesPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/addresses" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.addresses.generate()} fallback={<AccountSkeleton />}>
             {() => <AddressesPageContent {...props} />}
         </ShopperHole>
     );

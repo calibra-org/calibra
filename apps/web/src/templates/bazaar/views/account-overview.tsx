@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toCardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import type { AccountOverview } from "#/lib/page-models/account";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -54,7 +55,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
 
             <Panel
                 title={th("myOrders")}
-                action={<PanelLink href="/account/orders">{t("seeAll")}</PanelLink>}
+                action={<PanelLink href={routes.account.orders.generate()}>{t("seeAll")}</PanelLink>}
                 bodyClassName="px-2 py-3 lg:px-4"
             >
                 <OrderCounters counts={data.counts} />
@@ -65,7 +66,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                     title={th("awaitingTitle")}
                     icon={<MessageSquareText aria-hidden="true" className="size-5 text-accent-ink" />}
                     action={
-                        <PanelLink href="/account/reviews">
+                        <PanelLink href={routes.account.reviews.generate()}>
                             {th("awaitingCta", {
                                 count: data.awaiting.length,
                                 formatted: formatNumber(data.awaiting.length, locale),
@@ -77,7 +78,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                         {data.awaiting.slice(0, 10).map((row) => (
                             <li key={`${row.order_number}-${row.product.id}`} className="shrink-0">
                                 <ShopLink
-                                    href="/account/reviews"
+                                    href={routes.account.reviews.generate()}
                                     title={row.product.name}
                                     className={cn("block rounded-card", FOCUS_RING)}
                                 >
@@ -98,7 +99,9 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                     <h2 id="recent-orders" className="flex-1 text-title font-bold text-foreground">
                         {th("recentOrders")}
                     </h2>
-                    {data.recentOrders.length > 0 ? <PanelLink href="/account/orders">{t("allOrders")}</PanelLink> : null}
+                    {data.recentOrders.length > 0 ? (
+                        <PanelLink href={routes.account.orders.generate()}>{t("allOrders")}</PanelLink>
+                    ) : null}
                 </div>
                 {data.recentOrders.length === 0 ? (
                     <div className="rounded-tile border border-divider bg-surface">
@@ -106,7 +109,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                             compact
                             icon={Package}
                             title={th("noOrders")}
-                            action={<ButtonLink href="/products">{t("startShopping")}</ButtonLink>}
+                            action={<ButtonLink href={routes.products.generate()}>{t("startShopping")}</ButtonLink>}
                         />
                     </div>
                 ) : (
@@ -116,7 +119,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
 
             {favorites ? (
                 <ShopLink
-                    href={`/account/lists/${favorites.id}`}
+                    href={routes.account.list.generate({ id: favorites.id })}
                     className={cn(
                         "flex items-center gap-3 rounded-tile border border-divider bg-surface p-4 hover:bg-muted max-lg:hidden",
                         FOCUS_RING,
@@ -143,7 +146,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                     <ProductRail
                         title={tn("recentlyViewed")}
                         icon={History}
-                        href="/account/recently-viewed"
+                        href={routes.account.recentlyViewed.generate()}
                         products={recentlyViewed}
                     />
                 </Panel>

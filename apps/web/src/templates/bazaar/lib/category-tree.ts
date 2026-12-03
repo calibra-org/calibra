@@ -2,8 +2,8 @@ import { defaultCategoryIcon } from "@raayti/shared/category-icons";
 import type { LucideIconNode } from "lucide-react";
 
 import { taxonomyImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { foldText } from "#/lib/search-text";
-import { pathSegment } from "#/lib/url-segment";
 
 /**
  * The shop's category tree, built once on the server from the flat `GET /categories` list (linked
@@ -59,7 +59,7 @@ export function categoryIcon(category: Pick<FlatCategory, "icon" | "name">): str
 
 /** A category page path: the localized slug, else the id. */
 export function categoryHref(category: Pick<FlatCategory, "id" | "slug">): string {
-    return `/category/${category.slug ? pathSegment(category.slug) : category.id}`;
+    return routes.category.generate({ slug: category.slug || category.id });
 }
 
 /**

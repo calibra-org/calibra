@@ -6,6 +6,7 @@ import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
 import { useRecentSearches } from "#/lib/client/use-recent-searches";
 import { type Suggestion, useSuggest } from "#/lib/client/use-suggest";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { SearchBrand } from "#/lib/search-text";
 
 import { type CategoryNode, searchCategories } from "../lib/category-tree";
@@ -22,12 +23,12 @@ export type { SearchBrand };
 
 /** The listing URL for a brand. */
 export function brandHref(brand: Pick<SearchBrand, "value">): string {
-    return `/products?brand=${encodeURIComponent(brand.value)}`;
+    return routes.products.generate(undefined, { brand: brand.value });
 }
 
 /** The search URL for a query. */
 export function searchHref(query: string): string {
-    return `/search?q=${encodeURIComponent(query.trim())}`;
+    return routes.search.generate(undefined, { q: query.trim() });
 }
 
 /**
@@ -58,7 +59,11 @@ export function useSearchController({
         return [
             ...categories.map((node) => ({ kind: "category" as const, node, href: node.href })),
             ...brandMatches.map((brand) => ({ kind: "brand" as const, brand, href: brandHref(brand) })),
-            ...suggestions.map((item) => ({ kind: "product" as const, item, href: `/product/${encodeURIComponent(item.slug)}` })),
+            ...suggestions.map((item) => ({
+                kind: "product" as const,
+                item,
+                href: routes.product.generate({ slug: item.slug }),
+            })),
             { kind: "all" as const, href: searchHref(trimmed) },
         ];
     }, [brandMatches, categories, suggestions, trimmed]);

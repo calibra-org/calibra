@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -118,7 +119,7 @@ function BrandSlide({
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                     <ShopLink
-                        href="/products"
+                        href={routes.products.generate()}
                         className={cn(
                             buttonClasses({ variant: "outline", size: "sm" }),
                             "border-transparent bg-surface text-accent-ink hover:bg-surface/90 lg:h-11 lg:px-5 lg:text-body",
@@ -128,7 +129,7 @@ function BrandSlide({
                         <ChevronForward className="size-3.5" />
                     </ShopLink>
                     <ShopLink
-                        href="/categories"
+                        href={routes.categories.generate()}
                         className={cn(
                             buttonClasses({ variant: "on-deal", size: "sm" }),
                             "hidden sm:inline-flex lg:h-11 lg:px-5 lg:text-body",

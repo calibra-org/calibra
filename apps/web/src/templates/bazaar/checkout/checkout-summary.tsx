@@ -8,6 +8,7 @@ import { useMoney } from "#/components/money";
 import { cartItemCount } from "#/lib/cart";
 import { CART_FIX_CODES, type CheckoutController, type CheckoutProblem } from "#/lib/client/use-checkout";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { SummaryRows } from "../cart/summary-rows";
@@ -56,14 +57,18 @@ function ProblemActions({
     const tc = useTranslations("common");
     if (problem.code === "E_UNAUTHORIZED") {
         return (
-            <ButtonLink href="/login?next=/checkout" size="sm" variant="outline">
+            <ButtonLink
+                href={routes.login.generate(undefined, { next: routes.checkout.start.generate() })}
+                size="sm"
+                variant="outline"
+            >
                 {t("signInAgain")}
             </ButtonLink>
         );
     }
     if (problem.code && CART_FIX_CODES.has(problem.code)) {
         return (
-            <ButtonLink href="/cart" size="sm" variant="outline">
+            <ButtonLink href={routes.cart.generate()} size="sm" variant="outline">
                 {t("reviewCart")}
             </ButtonLink>
         );
@@ -156,7 +161,7 @@ export function CheckoutSummary({
             <div className="space-y-4 lg:rounded-tile lg:border lg:border-divider lg:p-5">
                 <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-title-sm font-bold text-foreground">{t("yourOrder")}</h2>
-                    <ShopLink href="/cart" className="text-body-sm font-bold text-accent-ink hover:underline">
+                    <ShopLink href={routes.cart.generate()} className="text-body-sm font-bold text-accent-ink hover:underline">
                         {tc("edit")}
                         <span className="sr-only"> ({tb("itemCount", { count, formatted: formatNumber(count, locale) })})</span>
                     </ShopLink>

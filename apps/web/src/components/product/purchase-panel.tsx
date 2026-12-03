@@ -14,6 +14,7 @@ import { useToast } from "#/components/ui/toast";
 import { clampQuantity } from "#/lib/cart";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import type { AlertViewer } from "#/lib/product-alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import {
     type AttributeLinkLike,
@@ -150,7 +151,7 @@ export function PurchasePanel({
                 toast({
                     tone: "success",
                     title: t("added"),
-                    action: { label: t("viewCart"), onClick: () => router.push("/cart") },
+                    action: { label: t("viewCart"), onClick: () => router.push(routes.cart.generate()) },
                 });
             } else {
                 setError(result.error);
@@ -274,7 +275,7 @@ export function PurchasePanel({
             <div className="hidden space-y-3 md:block">
                 {button}
                 {added && !error ? (
-                    <Link href="/cart" className={buttonClass("outline", "lg", "w-full")}>
+                    <Link href={routes.cart.generate()} className={buttonClass("outline", "lg", "w-full")}>
                         {t("goToCart")}
                     </Link>
                 ) : null}

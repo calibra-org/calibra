@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { logout } from "#/actions/auth";
 import { ACCOUNT_NAV, activeNavItem } from "#/lib/account-nav";
 import { usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -99,9 +100,9 @@ export function AccountNavList({ variant = "sidebar", className }: { variant?: "
  * from an SMS still has a sensible way out. Pure.
  */
 export function accountParentPath(pathname: string): string | null {
-    if (pathname === "/account") return null;
+    if (routes.account.overview.matches(pathname)) return null;
     const segments = pathname.split("/").filter(Boolean);
-    if (segments.length <= 2) return "/account";
+    if (segments.length <= 2) return routes.account.overview.generate();
     return `/${segments.slice(0, -1).join("/")}`;
 }
 

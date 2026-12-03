@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 
 import { PDP_SECTIONS } from "../../lib/pdp";
 import { ReviewList, ReviewSummary } from "../../pdp/reviews";
@@ -286,7 +287,7 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
                     initial={data.recent}
                     excludeId={data.model.product.id}
                     title={localText(section.settings.title, context.locale) ?? tRecent("title")}
-                    href="/account/recently-viewed"
+                    href={routes.account.recentlyViewed.generate()}
                 />
             );
         },

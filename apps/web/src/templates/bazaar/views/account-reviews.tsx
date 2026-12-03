@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { AccountReview, AwaitingReview } from "#/lib/account-data";
 import type { PaginationMeta } from "#/lib/data";
 import { formatDate, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AccountPage, ItemThumb } from "../account/parts";
@@ -48,7 +49,7 @@ export function AccountReviewsView({
                 tabs={REVIEW_TABS.map((key) => ({
                     value: key,
                     label: t(`tabs.${key}`),
-                    href: `/account/reviews?tab=${key}`,
+                    href: routes.account.reviews.generate(undefined, { tab: key }),
                     count: key === "awaiting" ? awaiting.length : null,
                 }))}
             />
@@ -67,7 +68,7 @@ export function AccountReviewsView({
                                 <ItemThumb src={row.product.image_url} alt={row.product.name} size={72} />
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <ShopLink
-                                        href={`/product/${row.product.id}`}
+                                        href={routes.product.generate({ slug: row.product.id })}
                                         className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                                     >
                                         {row.product.name}
@@ -99,7 +100,7 @@ export function AccountReviewsView({
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     {review.product ? (
                                         <ShopLink
-                                            href={`/product/${review.product.id}`}
+                                            href={routes.product.generate({ slug: review.product.id })}
                                             className="line-clamp-1 text-body font-medium text-foreground hover:text-accent-ink"
                                         >
                                             {review.product.name}
@@ -178,7 +179,7 @@ export function AccountReviewsView({
                 <Pager
                     page={page}
                     lastPage={reviews.meta.lastPage}
-                    hrefFor={(next) => `/account/reviews?tab=${tab}&page=${next}`}
+                    hrefFor={(next) => routes.account.reviews.generate(undefined, { tab, page: next })}
                 />
             ) : null}
         </AccountPage>

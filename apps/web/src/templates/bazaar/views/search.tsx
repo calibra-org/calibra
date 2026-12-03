@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { CatalogParams } from "#/lib/catalog-query";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { ListingModel } from "#/lib/page-models/catalog";
+import { routes } from "#/lib/routes";
 
 import type { CardStyle } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
@@ -58,7 +59,7 @@ export function SearchResultsView({
                 {brands.map((brand) => (
                     <ChipLink
                         key={`b-${brand.value}`}
-                        href={`/products?brand=${encodeURIComponent(brand.value)}`}
+                        href={routes.products.generate(undefined, { brand: brand.value })}
                         iconStart={<Tags aria-hidden="true" className="size-3.5 text-muted-foreground" />}
                     >
                         <bdi>{brand.label}</bdi>
@@ -69,7 +70,7 @@ export function SearchResultsView({
     return (
         <ListingView
             kind="search"
-            pathname="/search"
+            pathname={routes.search.generate()}
             params={params}
             model={model}
             title={t("searchTitle", { q })}
@@ -108,7 +109,11 @@ export function SearchLandingView({ tree, popular }: { tree: CategoryNode[]; pop
             ) : null}
             {popular.length > 0 ? (
                 <section aria-label={t("popularNow")} className="flex flex-col gap-3">
-                    <SectionHeader title={t("popularNow")} icon={Flame} href="/products?sort=popularity" />
+                    <SectionHeader
+                        title={t("popularNow")}
+                        icon={Flame}
+                        href={routes.products.generate(undefined, { sort: "popularity" })}
+                    />
                     <div className="overflow-hidden rounded-banner border border-divider">
                         <ul className="-me-px -mb-px grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 [&>*]:border-e [&>*]:border-b [&>*]:border-divider">
                             {popular.map((product, index) => (

@@ -12,7 +12,7 @@ import {
     productRail,
     type StorefrontPlacement,
 } from "#/lib/data";
-import { pathSegment } from "#/lib/url-segment";
+import { routes } from "#/lib/routes";
 
 import { largeProductImage } from "../lib/banners";
 import { type BrandTileData, toBrandTiles } from "../lib/brands";
@@ -118,7 +118,7 @@ export async function loadHomeRails(): Promise<HomeRails> {
     ]);
     const collections = curated.rails.map((rail) => ({
         title: rail.collection.title,
-        href: `/collections/${pathSegment(rail.collection.slug)}`,
+        href: routes.collection.generate({ slug: rail.collection.slug }),
         products: rail.products.map(toCardProduct),
     }));
     /** Curated home collections replace the automatic picks; with none live they come back unless switched off. */

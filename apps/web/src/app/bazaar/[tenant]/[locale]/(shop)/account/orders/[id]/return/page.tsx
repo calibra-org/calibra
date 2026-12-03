@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getAccountOrder } from "#/lib/account-data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnRequestView } from "#/templates/bazaar/views/account-returns";
 
@@ -26,7 +27,10 @@ async function ReturnRequestPageContent({ params }: { params: Promise<{ locale: 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function ReturnRequestPage(props: { params: Promise<{ locale: string; id: string }> }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/return`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.orderReturn.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <ReturnRequestPageContent {...props} />}
         </ShopperHole>
     );

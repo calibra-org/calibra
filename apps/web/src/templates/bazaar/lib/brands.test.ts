@@ -19,7 +19,8 @@ describe("toBrandTiles", () => {
 
 describe("brandListingHref", () => {
     it("prefers the slug and falls back to the id", () => {
-        assert.equal(brandListingHref({ id: 7, slug: "ال جی" }), "/products?brand=%D8%A7%D9%84%20%D8%AC%DB%8C");
+        assert.equal(brandListingHref({ id: 7, slug: "ال جی" }), "/products?brand=%D8%A7%D9%84+%D8%AC%DB%8C");
+        assert.equal(new URL(brandListingHref({ id: 7, slug: "ال جی" }), "http://x.test").searchParams.get("brand"), "ال جی");
         assert.equal(brandListingHref({ id: 7, slug: null }), "/products?brand=7");
     });
 });

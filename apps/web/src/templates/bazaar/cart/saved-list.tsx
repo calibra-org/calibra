@@ -9,6 +9,7 @@ import { snapshotLabels } from "#/lib/cart";
 import { useCartActions } from "#/lib/client/use-cart";
 import type { CartSavedItem } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { savedPriceChange, savedRowState } from "#/lib/saved-items";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -38,7 +39,7 @@ export function SavedList({ items, onMoved }: { items: CartSavedItem[]; onMoved:
                 title={t("nextEmpty")}
                 body={t("nextEmptyBody")}
                 action={
-                    <ButtonLink href="/products" variant="outline">
+                    <ButtonLink href={routes.products.generate()} variant="outline">
                         {t("continue")}
                     </ButtonLink>
                 }
@@ -74,7 +75,7 @@ function SavedTile({ item, onMoved }: { item: CartSavedItem; onMoved: () => void
     const change = savedPriceChange(item);
     const labels = snapshotLabels(item.attributes_snapshot);
     const name = item.name ?? "";
-    const href = `/product/${item.product_id}`;
+    const href = routes.product.generate({ slug: item.product_id });
     const blocked = state.kind === "outOfStock" || state.kind === "unavailable";
 
     const move = async (quantity?: number) => {

@@ -7,6 +7,7 @@ import { EDITOR_UI_LOCALE_COOKIE, editorCookie, isSecureRequest } from "#/compos
 import { EDITOR_SCOPE_COOKIE, EDITOR_SCOPE_TTL_SECONDS, scopeKey, signEditorScope } from "#/composer/runtime/editor-scope";
 import { continueTo, handoffFailed, type Interstitial } from "#/composer/runtime/interstitial";
 import { apiOrigin } from "#/lib/api";
+import { routes } from "#/lib/routes";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     (await draftMode()).enable();
     /** A fixed page or `page:<id>` (a content page); anything else opens the home page. */
     const page = formatDesignTarget(parseDesignTarget(exchanged.page) ?? { kind: "fixed", key: "home" });
-    const response = respond(continueTo(`/__editor?page=${encodeURIComponent(page)}`));
+    const response = respond(continueTo(routes.editor.generate(undefined, { page })));
     const secure = isSecureRequest(request.headers.get("x-forwarded-proto"));
     const { name, ...attributes } = editorCookie(secure);
     response.cookies.set(name, exchanged.session_token, attributes);
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
     /** The editor's interface language (the admin's), read by the `/__editor` layout. Not a secret. */
     response.cookies.set(EDITOR_UI_LOCALE_COOKIE, locale, {
-        path: "/__editor",
+        path: routes.editor.generate(),
         sameSite: "lax",
         secure,
         httpOnly: true,

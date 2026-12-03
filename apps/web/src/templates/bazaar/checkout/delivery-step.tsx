@@ -9,6 +9,7 @@ import type { CheckoutController } from "#/lib/client/use-checkout";
 import type { Region } from "#/lib/data";
 import type { SlotDay } from "#/lib/delivery-slots";
 import { formatNumber, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -70,7 +71,7 @@ export function DeliveryStep({
                         {checkout.verifiesPhone ? tv("guestPrompt") : tb("guestPrompt")}
                     </p>
                     <ShopLink
-                        href="/login?next=/checkout"
+                        href={routes.login.generate(undefined, { next: routes.checkout.start.generate() })}
                         className={cn(
                             "shrink-0 rounded-control px-2 py-1 text-body-sm font-bold text-accent-ink hover:underline",
                             FOCUS_RING,

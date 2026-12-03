@@ -15,6 +15,7 @@ import { apiError } from "#/lib/errors";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -65,7 +66,7 @@ async function InvoicePageContent({ params }: { params: Params }) {
     }
     const Back = activeLocale === "fa" ? ArrowRight : ArrowLeft;
     const backLink = (
-        <Link href={`/account/orders/${orderId}`} className={buttonClass("ghost", "sm")}>
+        <Link href={routes.account.order.generate({ id: orderId })} className={buttonClass("ghost", "sm")}>
             <Back aria-hidden="true" className="size-4" />
             {t("back")}
         </Link>
@@ -308,7 +309,10 @@ async function InvoicePageContent({ params }: { params: Params }) {
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function InvoicePage(props: { params: Params }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}/invoice`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.orderInvoice.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <InvoicePageContent {...props} />}
         </ShopperHole>
     );

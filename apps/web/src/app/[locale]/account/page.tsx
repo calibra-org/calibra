@@ -14,6 +14,7 @@ import { getMe } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("account");
@@ -61,7 +62,7 @@ async function AccountPageContent({ params }: { params: Promise<{ locale: string
                         {t("myOrders")}
                     </h2>
                     <Link
-                        href="/account/orders"
+                        href={routes.account.orders.generate()}
                         className="inline-flex items-center gap-1 text-sm font-semibold text-accent-ink hover:underline"
                     >
                         {tc("viewAll")}
@@ -78,14 +79,17 @@ async function AccountPageContent({ params }: { params: Promise<{ locale: string
                             <MessageSquareText aria-hidden="true" className="size-5 text-accent-ink" />
                             {t("awaitingTitle")}
                         </h2>
-                        <Link href="/account/reviews" className="text-sm font-semibold text-accent-ink hover:underline">
+                        <Link
+                            href={routes.account.reviews.generate()}
+                            className="text-sm font-semibold text-accent-ink hover:underline"
+                        >
                             {t("awaitingCta", { count: awaiting.length, formatted: formatNumber(awaiting.length, activeLocale) })}
                         </Link>
                     </div>
                     <ul className="scrollbar-none flex gap-3 overflow-x-auto">
                         {awaiting.slice(0, 8).map((row) => (
                             <li key={row.product.id}>
-                                <Link href="/account/reviews" title={row.product.name}>
+                                <Link href={routes.account.reviews.generate()} title={row.product.name}>
                                     <ItemThumb src={row.product.image_url} alt={row.product.name} size={72} />
                                 </Link>
                             </li>
@@ -103,7 +107,7 @@ async function AccountPageContent({ params }: { params: Promise<{ locale: string
                         icon={<Package aria-hidden="true" className="size-8" />}
                         title={t("noOrders")}
                         action={
-                            <Link href="/products" className={buttonClass()}>
+                            <Link href={routes.products.generate()} className={buttonClass()}>
                                 {tc("allProducts")}
                             </Link>
                         }
@@ -123,7 +127,7 @@ async function AccountPageContent({ params }: { params: Promise<{ locale: string
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function AccountPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.overview.generate()} fallback={<AccountSkeleton />}>
             {() => <AccountPageContent {...props} />}
         </ShopperHole>
     );

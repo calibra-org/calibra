@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { editable } from "#/composer/runtime/render-zone";
 import type { CardProduct } from "#/lib/client/card-product";
-import { pathSegment } from "#/lib/url-segment";
+import { routes } from "#/lib/routes";
 
 import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
@@ -112,7 +112,7 @@ function DealsSection({ data, settings, section, context }: SectionArgs<HomeTop>
             titleAttrs={mark(context, section, "title")}
             products={products}
             endsAt={settings.countdown === false ? null : data.dealsEndAt}
-            href="/deals"
+            href={routes.deals.generate()}
         />
     );
 }
@@ -183,7 +183,7 @@ function CollectionsSection({ data, settings, section, context }: SectionArgs<Ho
                 title={own(settings, "featured_title", context) ?? t("featured", { shop: context.shell.brand.name })}
                 titleAttrs={mark(context, section, "featured_title")}
                 icon={ThumbsUp}
-                href="/products?featured=1"
+                href={routes.products.generate(undefined, { featured: "1" })}
                 products={data.featured}
             />
         </>
@@ -226,7 +226,7 @@ function NewestSection({ data, settings, section, context }: SectionArgs<HomeRai
             title={own(settings, "title", context) ?? t("newest")}
             titleAttrs={mark(context, section, "title")}
             icon={Sparkles}
-            href="/products?sort=newest"
+            href={routes.products.generate(undefined, { sort: "newest" })}
             products={products}
         />
     );
@@ -248,7 +248,7 @@ function RecentSection({ data, settings, section, context }: SectionArgs<CardPro
             subtitle={own(settings, "subtitle", context) ?? t("recentSubtitle")}
             titleAttrs={mark(context, section, "title")}
             subtitleAttrs={mark(context, section, "subtitle")}
-            href="/account/recently-viewed"
+            href={routes.account.recentlyViewed.generate()}
         />
     );
 }
@@ -281,7 +281,7 @@ function pickedCategory(context: HomeContext, id: number) {
     const node = findCategoryNode(context.shell.tree, id);
     if (node) return node;
     const ref = context.refs.categories[String(id)];
-    return ref ? { id, name: ref.name, href: `/category/${pathSegment(ref.slug)}`, icon: null, children: [] } : null;
+    return ref ? { id, name: ref.name, href: routes.category.generate({ slug: ref.slug }), icon: null, children: [] } : null;
 }
 
 interface CategoryRailData {
@@ -428,7 +428,7 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
             if (!ref) return null;
             return {
                 title: ref.title,
-                href: `/collections/${pathSegment(ref.slug)}`,
+                href: routes.collection.generate({ slug: ref.slug }),
                 products: await collectionProducts(ref.slug, settingCount(settings.count, 12, 4, 16)),
             };
         },

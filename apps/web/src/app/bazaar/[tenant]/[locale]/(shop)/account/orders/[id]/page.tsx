@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getAccountOrder } from "#/lib/account-data";
 import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountOrderView } from "#/templates/bazaar/views/account-order";
 
@@ -36,7 +37,10 @@ async function OrderPageContent({ params }: { params: Params }) {
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function OrderPage(props: { params: Params }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/orders/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.order.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <OrderPageContent {...props} />}
         </ShopperHole>
     );

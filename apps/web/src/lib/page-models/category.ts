@@ -1,5 +1,6 @@
 import "server-only";
 import { type Category, getCategories } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 /** A category page's resolved category, its ancestors (root first, itself last) and its direct children. */
 export interface CategoryModel {
@@ -16,7 +17,7 @@ const MAX_DESCENDANTS = 16;
 
 /** The category page path for a category: its localized slug, else its id (which redirects). */
 export function categoryPath(category: Pick<Category, "id" | "slug">): string {
-    return `/category/${encodeURIComponent(category.slug ?? String(category.id))}`;
+    return routes.category.generate({ slug: category.slug ?? String(category.id) });
 }
 
 /**

@@ -12,6 +12,8 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
+import { routes } from "#/lib/routes";
+
 /**
  * The account area's navigation, as data. The desktop sidebar, the mobile menu list and the mobile
  * "back" header all render from this list, so adding a section is one entry here plus its
@@ -30,16 +32,16 @@ export interface AccountNavItem {
 }
 
 export const ACCOUNT_NAV: AccountNavItem[] = [
-    { key: "overview", href: "/account", icon: House, exact: true },
-    { key: "orders", href: "/account/orders", icon: Package },
-    { key: "returns", href: "/account/returns", icon: RotateCcw },
-    { key: "reviews", href: "/account/reviews", icon: MessageSquareText },
-    { key: "addresses", href: "/account/addresses", icon: MapPin },
-    { key: "profile", href: "/account/profile", icon: UserRound },
-    { key: "downloads", href: "/account/downloads", icon: Download },
-    { key: "lists", href: "/account/lists", icon: Heart },
-    { key: "recentlyViewed", href: "/account/recently-viewed", icon: History },
-    { key: "alerts", href: "/account/alerts", icon: BellRing },
+    { key: "overview", href: routes.account.overview.generate(), icon: House, exact: true },
+    { key: "orders", href: routes.account.orders.generate(), icon: Package },
+    { key: "returns", href: routes.account.returns.generate(), icon: RotateCcw },
+    { key: "reviews", href: routes.account.reviews.generate(), icon: MessageSquareText },
+    { key: "addresses", href: routes.account.addresses.generate(), icon: MapPin },
+    { key: "profile", href: routes.account.profile.generate(), icon: UserRound },
+    { key: "downloads", href: routes.account.downloads.generate(), icon: Download },
+    { key: "lists", href: routes.account.lists.generate(), icon: Heart },
+    { key: "recentlyViewed", href: routes.account.recentlyViewed.generate(), icon: History },
+    { key: "alerts", href: routes.account.alerts.generate(), icon: BellRing },
 ];
 
 /** Whether `item` is the section `pathname` (locale prefix already stripped) belongs to. */

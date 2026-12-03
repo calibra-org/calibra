@@ -14,6 +14,7 @@ import { RETURN_REASONS, type ReturnReason, validateReturnSelection } from "#/li
 import { downscaleImage } from "#/lib/downscale-image";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 export interface ReturnableLine {
@@ -94,7 +95,7 @@ export function ReturnForm({ orderId, lines }: { orderId: number; lines: Returna
             );
             if (res.ok) {
                 toast({ tone: "success", title: t("submitted") });
-                router.push(`/account/returns/${res.data.id}`);
+                router.push(routes.account.return.generate({ id: res.data.id }));
             } else {
                 setError(res.error);
             }

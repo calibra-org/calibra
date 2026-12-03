@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { AccountOrder } from "#/lib/account-data";
 import { ORDER_TABS, type OrderTab, type OrderTabCounts } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -38,7 +39,7 @@ export function OrderCounters({ counts, className }: { counts: OrderTabCounts | 
                 return (
                     <li key={tab}>
                         <ShopLink
-                            href={`/account/orders?tab=${tab}`}
+                            href={routes.account.orders.generate(undefined, { tab: tab })}
                             className={cn(
                                 "flex flex-col items-center gap-1.5 rounded-control px-1 py-2 text-center lg:flex-row lg:gap-3 lg:px-4 lg:text-start",
                                 FOCUS_RING,
@@ -76,7 +77,7 @@ export function OrderCard({ order }: { order: AccountOrder }) {
     const more = order.items_preview.length - preview.length;
     return (
         <article className="rounded-tile border border-divider bg-surface transition-shadow hover:shadow-card-hover">
-            <ShopLink href={`/account/orders/${order.id}`} className={cn("block rounded-tile", FOCUS_RING)}>
+            <ShopLink href={routes.account.order.generate({ id: order.id })} className={cn("block rounded-tile", FOCUS_RING)}>
                 <div className="flex flex-wrap items-center gap-2 border-b border-divider px-4 py-3">
                     <OrderStatusBadge status={order.status} />
                     <PaymentStatusBadge status={order.payment_status} />

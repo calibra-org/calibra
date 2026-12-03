@@ -10,6 +10,7 @@ import { apiServer } from "#/lib/api";
 import { cartItemCount } from "#/lib/cart";
 import { redirect } from "#/lib/i18n/navigation";
 import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { routes } from "#/lib/routes";
 import { cartToken, clearSession, setSession } from "#/lib/session";
 
 /** Ask the API to text a one-time code. Returns the normalized phone and the code's lifetime. */
@@ -77,5 +78,5 @@ export async function logout(): Promise<void> {
     }
     await clearSession();
     const locale = await getLocale();
-    redirect({ href: "/", locale });
+    redirect({ href: routes.home.generate(), locale });
 }

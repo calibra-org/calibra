@@ -8,6 +8,7 @@ import { cartBlockers, cartItemCount } from "#/lib/cart";
 import { useCart } from "#/lib/client/use-cart";
 import type { Cart, CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 
 import { ShellHide } from "../shell/shell-hide";
 import { Amount } from "../ui/amount";
@@ -92,7 +93,7 @@ export function CartView({ initial, initialTab, rails }: { initial: Cart | null;
                     body={t("emptyBody")}
                     action={
                         <>
-                            <ButtonLink href="/products">{t("startShopping")}</ButtonLink>
+                            <ButtonLink href={routes.products.generate()}>{t("startShopping")}</ButtonLink>
                             {saved.length > 0 ? (
                                 <Button variant="outline" onClick={() => changeTab("next")}>
                                     {tb("openNext", { formatted: formatNumber(saved.length, locale) })}
@@ -159,7 +160,7 @@ function FilledCart({
     const checkoutButton = (className: string, describedBy: string) =>
         canCheckout ? (
             <ButtonLink
-                href="/checkout"
+                href={routes.checkout.start.generate()}
                 size="lg"
                 className={className}
                 iconStart={<LockKeyhole aria-hidden="true" className="size-4.5" />}

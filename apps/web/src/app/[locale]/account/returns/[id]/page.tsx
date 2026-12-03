@@ -11,6 +11,7 @@ import { getReturn } from "#/lib/account-data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -43,7 +44,10 @@ async function ReturnPageContent({ params }: { params: Params }) {
                     {t("number", { number: localDigits(row.return_number, activeLocale) })}
                 </h1>
                 <ReturnStatusBadge status={row.status} />
-                <Link href={`/account/orders/${row.order_id}`} className="text-sm font-semibold text-accent-ink hover:underline">
+                <Link
+                    href={routes.account.order.generate({ id: row.order_id })}
+                    className="text-sm font-semibold text-accent-ink hover:underline"
+                >
                     {t("forOrder", { number: localDigits(row.order_number ?? row.order_id, activeLocale) })}
                 </Link>
             </div>
@@ -136,7 +140,10 @@ async function ReturnPageContent({ params }: { params: Params }) {
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function ReturnPage(props: { params: Params }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/returns/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.return.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <ReturnPageContent {...props} />}
         </ShopperHole>
     );

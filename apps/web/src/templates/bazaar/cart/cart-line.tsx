@@ -9,6 +9,7 @@ import { type LineIssue, lineIssues, lineLimit, snapshotLabels } from "#/lib/car
 import { useCartActions, useLineQuantity } from "#/lib/client/use-cart";
 import type { CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -66,7 +67,7 @@ export function CartLine({
     const blocked = issues.some((issue) => issue.kind === "outOfStock" || issue.kind === "unavailable");
     const limit = lineLimit(line);
     const labels = snapshotLabels(line.attributes_snapshot);
-    const href = `/product/${line.product_id}`;
+    const href = routes.product.generate({ slug: line.product_id });
     const lowStock = !blocked && line.max_quantity !== null && line.max_quantity > 0 && line.max_quantity <= LOW_STOCK_HINT;
     const shownError = error ?? quantity.error;
 

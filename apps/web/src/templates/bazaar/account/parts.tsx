@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { RETURN_STATUS_TONE, type ReturnStatus } from "#/lib/account-orders";
 import { localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -236,7 +237,7 @@ function EditProfileLink() {
     const t = useTranslations("accountNav");
     return (
         <ShopLink
-            href="/account/profile"
+            href={routes.account.profile.generate()}
             aria-label={t("editProfile")}
             title={t("editProfile")}
             className={cn(iconButtonClasses({ size: "md" }), "text-accent-ink hover:bg-accent-soft", FOCUS_RING)}

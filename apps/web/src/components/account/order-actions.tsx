@@ -10,6 +10,7 @@ import { Field, Textarea } from "#/components/ui/field";
 import { Notice } from "#/components/ui/misc";
 import { useToast } from "#/components/ui/toast";
 import { Link, useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
@@ -55,7 +56,7 @@ export function OrderActions({
                 tone: "success",
                 title: t("buyAgainDone", { count: res.data.added }),
                 body: skipped.length > 0 ? t("buyAgainSkipped", { names: skipped.join("، ") }) : undefined,
-                action: { label: t("viewCart"), onClick: () => router.push("/cart") },
+                action: { label: t("viewCart"), onClick: () => router.push(routes.cart.generate()) },
             });
         });
 
@@ -75,7 +76,7 @@ export function OrderActions({
         <div className="space-y-3 print:hidden">
             <div className="flex flex-wrap gap-2">
                 {hasInvoice ? (
-                    <Link href={`/account/orders/${orderId}/invoice`} className={buttonClass("outline", "sm")}>
+                    <Link href={routes.account.orderInvoice.generate({ id: orderId })} className={buttonClass("outline", "sm")}>
                         <FileText aria-hidden="true" className="size-4" />
                         {t("invoice")}
                     </Link>
@@ -85,7 +86,7 @@ export function OrderActions({
                     {t("buyAgain")}
                 </Button>
                 {canReturn ? (
-                    <Link href={`/account/orders/${orderId}/return`} className={buttonClass("soft", "sm")}>
+                    <Link href={routes.account.orderReturn.generate({ id: orderId })} className={buttonClass("soft", "sm")}>
                         <RotateCcw aria-hidden="true" className="size-4" />
                         {t("requestReturn")}
                     </Link>

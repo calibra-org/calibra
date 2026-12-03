@@ -1,6 +1,7 @@
 import { Check, CreditCard, MapPin, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -59,7 +60,7 @@ export function CheckoutProgress({ step, onDelivery }: { step: CheckoutStepKey; 
                     if (stop.key === "cart") {
                         body = (
                             <ShopLink
-                                href="/cart"
+                                href={routes.cart.generate()}
                                 className={cn("flex flex-col items-center gap-1.5 rounded-control", FOCUS_RING)}
                             >
                                 {circle}

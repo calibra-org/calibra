@@ -8,6 +8,7 @@ import { subscribeAlert } from "#/actions/alerts";
 import { useMoney } from "#/components/money";
 import { usePathname } from "#/lib/i18n/navigation";
 import { type AlertChannel, type AlertType, validateAlertForm } from "#/lib/product-alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -109,7 +110,7 @@ function AlertForm({ type }: { type: AlertType }) {
                 />
                 {!viewer.signedIn ? (
                     <ShopLink
-                        href={`/login?next=${encodeURIComponent(pathname)}`}
+                        href={routes.login.generate(undefined, { next: pathname })}
                         className="ms-7 text-body-sm font-bold text-accent-ink underline"
                     >
                         {t("signInForSms")}
@@ -181,7 +182,7 @@ function AddedSheet({ image }: { image: string | null }) {
             }
             footer={
                 <div className="flex gap-2">
-                    <ButtonLink href="/cart" size="lg" className="flex-1" onClick={() => setAddedOpen(false)}>
+                    <ButtonLink href={routes.cart.generate()} size="lg" className="flex-1" onClick={() => setAddedOpen(false)}>
                         {t("viewCart")}
                     </ButtonLink>
                     <Button variant="outline" size="lg" className="flex-1" onClick={() => setAddedOpen(false)}>

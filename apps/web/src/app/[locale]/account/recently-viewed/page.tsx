@@ -10,6 +10,7 @@ import { EmptyState, PageHeader } from "#/components/ui/misc";
 import { getRecentlyViewed } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("recent");
@@ -30,7 +31,7 @@ async function RecentlyViewedPageContent({ params }: { params: Promise<{ locale:
                     title={t("empty")}
                     body={t("emptyBody")}
                     action={
-                        <Link href="/products" className={buttonClass("primary")}>
+                        <Link href={routes.products.generate()} className={buttonClass("primary")}>
                             {t("browse")}
                         </Link>
                     }
@@ -45,7 +46,7 @@ async function RecentlyViewedPageContent({ params }: { params: Promise<{ locale:
 /** The personal content streams in under the account rail (signed-in only; a guest goes to the sign-in). */
 export default function RecentlyViewedPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/recently-viewed" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.recentlyViewed.generate()} fallback={<AccountSkeleton />}>
             {() => <RecentlyViewedPageContent {...props} />}
         </ShopperHole>
     );

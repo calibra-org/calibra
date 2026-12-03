@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * The query the current page searched for (`/search?q=…`), shared by every search box in the header.
@@ -41,7 +42,7 @@ export function useCurrentQuery(): string {
 export function CurrentQuerySync() {
     const pathname = usePathname();
     const params = useSearchParams();
-    const query = pathname === "/search" ? (params.get("q") ?? "") : "";
+    const query = routes.search.matches(pathname) ? (params.get("q") ?? "") : "";
     useEffect(() => publish(query), [query]);
     return null;
 }

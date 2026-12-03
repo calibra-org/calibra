@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getProfile } from "#/lib/account-data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountProfileView } from "#/templates/bazaar/views/account-simple";
 
@@ -24,7 +25,7 @@ async function ProfilePageContent({ params }: { params: Promise<{ locale: string
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function ProfilePage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo="/account/profile" fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.profile.generate()} fallback={<AccountSkeleton />}>
             {() => <ProfilePageContent {...props} />}
         </ShopperHole>
     );

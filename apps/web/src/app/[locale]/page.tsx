@@ -9,6 +9,7 @@ import { getCategories, listProducts, productRail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
 /**
@@ -57,11 +58,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                                 : t("heroBodyEmpty", { shop: brand.name })}
                         </p>
                         <div className="flex flex-wrap gap-3">
-                            <Link href="/products" className={buttonClass("primary", "lg")}>
+                            <Link href={routes.products.generate()} className={buttonClass("primary", "lg")}>
                                 {t("heroCta")}
                                 <Arrow aria-hidden="true" className="size-4.5" />
                             </Link>
-                            <Link href="/categories" className={buttonClass("outline", "lg")}>
+                            <Link href={routes.categories.generate()} className={buttonClass("outline", "lg")}>
                                 {t("heroSecondary")}
                             </Link>
                         </div>
@@ -71,7 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                             {heroProducts.map((product, index) => (
                                 <li key={product.id} className={index % 2 === 1 ? "translate-y-5" : undefined}>
                                     <Link
-                                        href={`/product/${encodeURIComponent(product.slug ?? String(product.id))}`}
+                                        href={routes.product.generate({ slug: product.slug ?? String(product.id) })}
                                         className="group block rounded-xl border border-border bg-surface p-2 shadow-card transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lift"
                                     >
                                         <span className="relative block aspect-square overflow-hidden rounded-lg bg-muted">
@@ -103,7 +104,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         {roots.map((category) => (
                             <li key={category.id}>
                                 <Link
-                                    href={`/category/${encodeURIComponent(category.slug ?? String(category.id))}`}
+                                    href={routes.category.generate({ slug: category.slug ?? String(category.id) })}
                                     className="group flex h-full min-h-16 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 transition hover:border-border-strong hover:shadow-card"
                                 >
                                     <span className="text-sm font-semibold text-foreground sm:text-[0.95rem]">
@@ -120,10 +121,27 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </section>
             ) : null}
 
-            <ProductRail title={t("onSale")} subtitle={t("onSaleBody")} href="/products?on_sale=1" products={onSale} />
-            <ProductRail title={t("featured")} href="/products?featured=1" products={featured} />
-            <ProductRail title={t("newArrivals")} href="/products?sort=newest" products={newest} />
-            <ProductRail title={t("popular")} href="/products?sort=popularity" products={popular} />
+            <ProductRail
+                title={t("onSale")}
+                subtitle={t("onSaleBody")}
+                href={routes.products.generate(undefined, { on_sale: "1" })}
+                products={onSale}
+            />
+            <ProductRail
+                title={t("featured")}
+                href={routes.products.generate(undefined, { featured: "1" })}
+                products={featured}
+            />
+            <ProductRail
+                title={t("newArrivals")}
+                href={routes.products.generate(undefined, { sort: "newest" })}
+                products={newest}
+            />
+            <ProductRail
+                title={t("popular")}
+                href={routes.products.generate(undefined, { sort: "popularity" })}
+                products={popular}
+            />
             <RecentlyViewedSection />
         </div>
     );

@@ -8,6 +8,7 @@ import { HeartButton } from "#/components/wishlist/heart-button";
 import type { Product } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 
 /**
  * Catalog card: a fixed square image tile, a two-line title (always two lines tall), and the price
@@ -23,7 +24,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     return (
         <div className="relative size-full">
             <Link
-                href={`/product/${encodeURIComponent(product.slug ?? String(product.id))}`}
+                href={routes.product.generate({ slug: product.slug ?? String(product.id) })}
                 className="group relative flex size-full flex-col rounded-xl border border-border bg-surface p-2 transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift sm:p-2.5"
             >
                 <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">

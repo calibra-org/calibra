@@ -29,6 +29,7 @@ import { useCheckoutVerification } from "#/lib/client/use-checkout-verification"
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
 import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /** A guest's typed address survives the OTP sign-in reload here, then goes into their address book. */
@@ -465,7 +466,7 @@ export function useCheckoutController({
                 ...(orderKey ? { order_key: orderKey } : {}),
                 ...(methodCode ? { method: methodCode } : {}),
             });
-            router.replace(`/checkout/success?${qs.toString()}`);
+            router.replace(routes.checkout.success.generate(undefined, qs));
         });
     };
 

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { logout } from "#/actions/auth";
 import { ACCOUNT_NAV, activeNavItem } from "#/lib/account-nav";
 import { Link, usePathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * The account sections, rendered from {@link ACCOUNT_NAV}. `sidebar` is the desktop rail (active
@@ -81,13 +82,13 @@ export function AccountMobileBar() {
     const t = useTranslations("accountNav");
     const locale = useLocale();
     const pathname = usePathname();
-    if (pathname === "/account") return null;
+    if (routes.account.overview.matches(pathname)) return null;
     const active = activeNavItem(ACCOUNT_NAV, pathname);
     const Back = locale === "fa" ? ArrowRight : ArrowLeft;
     return (
         <div className="mb-4 flex items-center gap-2 lg:hidden print:hidden">
             <Link
-                href="/account"
+                href={routes.account.overview.generate()}
                 className="inline-flex items-center gap-1.5 rounded-lg py-1.5 pe-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
                 <Back aria-hidden="true" className="size-4.5" />

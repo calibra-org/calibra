@@ -16,6 +16,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { useLineQuantity } from "#/lib/client/use-cart";
 import { formatNumber } from "#/lib/format";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -117,7 +118,10 @@ function InCart({
             />
             <div className={cn("flex min-w-0 flex-col", compact && "max-lg:hidden")}>
                 <span className="text-body-sm text-muted-foreground">{t("inYourCart")}</span>
-                <ShopLink href="/cart" className={cn("text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}>
+                <ShopLink
+                    href={routes.cart.generate()}
+                    className={cn("text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}
+                >
                     {t("viewCart")}
                 </ShopLink>
             </div>

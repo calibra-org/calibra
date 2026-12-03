@@ -1,3 +1,4 @@
+import { routes } from "#/lib/routes";
 /**
  * How old the page the router is showing probably is, per URL, so a revisit served from the
  * router's client cache can refresh itself quietly (`useQuietRefresh`) and a fresh server render
@@ -30,7 +31,7 @@ export const QUIET_REFRESH_AFTER_MS = 60_000;
 export const TRAVERSAL_REFRESH_AFTER_MS = STALE_STATIC_MS;
 
 /** Paths whose content is personal or live (cart, checkout, account, login): refreshed on every cached revisit. */
-const LIVE_ROOTS = ["/cart", "/checkout", "/account", "/login"];
+const LIVE_ROOTS = [routes.cart, routes.checkout.start, routes.account.overview, routes.login].map((route) => route.generate());
 
 export interface Freshness {
     /** When the router last received this URL's payload. */
@@ -46,7 +47,7 @@ export type RevisitAction = "fresh" | "cached" | "refresh";
  * a revisit re-reads that query (one `GET /api/cart`) instead of refreshing the router, which would
  * empty the whole client cache and put every later revisit back on its skeleton.
  */
-const CLIENT_LIVE_ROOTS = ["/cart"];
+const CLIENT_LIVE_ROOTS = [routes.cart.generate()];
 
 function withoutLocale(pathname: string, locales: readonly string[]): string {
     let path = pathname;

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogView } from "#/components/catalog/catalog-view";
 import { SearchBox } from "#/components/layout/search-box";
 import { readCatalogParams } from "#/lib/catalog-query";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata({
     searchParams,
@@ -33,7 +34,9 @@ export default async function SearchPage({
     return (
         <div className="space-y-6">
             <SearchBox className="md:hidden" autoFocus={!catalog.q} />
-            {catalog.q ? <CatalogView pathname="/search" params={catalog} title={t("resultsFor", { query: catalog.q })} /> : null}
+            {catalog.q ? (
+                <CatalogView pathname={routes.search.generate()} params={catalog} title={t("resultsFor", { query: catalog.q })} />
+            ) : null}
         </div>
     );
 }

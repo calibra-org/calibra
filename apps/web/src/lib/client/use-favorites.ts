@@ -7,6 +7,7 @@ import { rememberPendingFavorite, setFavorite } from "#/actions/lists";
 import type { ActionFailure } from "#/actions/result";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { favoriteIntent } from "#/lib/product-alerts";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 import { keys } from "./keys";
@@ -87,7 +88,7 @@ export function useFavorite(productId: number, onSettled?: (outcome: FavoriteOut
     const toggle = useCallback(async () => {
         if (!signedIn) {
             await rememberPendingFavorite(productId);
-            router.push(`/login?next=${encodeURIComponent(pathname)}`);
+            router.push(routes.login.generate(undefined, { next: pathname }));
             return;
         }
         const desired = !(pending ?? committed);

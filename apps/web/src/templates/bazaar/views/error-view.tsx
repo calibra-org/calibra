@@ -4,6 +4,8 @@ import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
+import { routes } from "#/lib/routes";
+
 import { Button, ButtonLink } from "../ui/button";
 import { ErrorState } from "../ui/feedback";
 import { Container } from "../ui/layout";
@@ -26,7 +28,7 @@ export function ErrorView({ error, reset }: { error: Error & { digest?: string }
                 action={
                     <>
                         <Button onClick={reset}>{t("retry")}</Button>
-                        <ButtonLink href="/" variant="outline">
+                        <ButtonLink href={routes.home.generate()} variant="outline">
                             {t("home")}
                         </ButtonLink>
                     </>

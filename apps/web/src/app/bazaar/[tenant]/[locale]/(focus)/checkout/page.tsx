@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { redirect } from "#/lib/i18n/navigation";
 import { loadCheckout } from "#/lib/page-models/checkout";
+import { routes } from "#/lib/routes";
 import { CheckoutPageView } from "#/templates/bazaar/views/checkout";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,6 +22,6 @@ export default async function CheckoutPage({
     const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
     const model = await loadCheckout();
-    if (!model) return redirect({ href: "/cart", locale });
+    if (!model) return redirect({ href: routes.cart.generate(), locale });
     return <CheckoutPageView model={model} initialStep={query.step === "payment" ? "payment" : "delivery"} />;
 }

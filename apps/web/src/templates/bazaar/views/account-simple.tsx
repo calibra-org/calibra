@@ -6,6 +6,7 @@ import type { AddressOwner } from "#/lib/address";
 import { toCardProduct } from "#/lib/client/card-product";
 import type { CustomerAddress, CustomerDownload, Product, ProductAlert, Region } from "#/lib/data";
 import { formatDate, localDigits } from "#/lib/format";
+import { routes } from "#/lib/routes";
 
 import { AddressBook } from "../account/address-book";
 import { AlertList, ClearHistoryButton, DownloadButton } from "../account/misc";
@@ -65,7 +66,7 @@ export function AccountRecentlyViewedView({ products }: { products: Product[] })
                         icon={History}
                         title={t("empty")}
                         body={t("emptyBody")}
-                        action={<ButtonLink href="/products">{t("browse")}</ButtonLink>}
+                        action={<ButtonLink href={routes.products.generate()}>{t("browse")}</ButtonLink>}
                     />
                 </div>
             ) : (
@@ -94,7 +95,7 @@ export function AccountAlertsView({ alerts }: { alerts: ProductAlert[] }) {
                         title={t("empty")}
                         body={t("emptyBody")}
                         action={
-                            <ButtonLink href="/products" variant="outline">
+                            <ButtonLink href={routes.products.generate()} variant="outline">
                                 {tb("browseProducts")}
                             </ButtonLink>
                         }

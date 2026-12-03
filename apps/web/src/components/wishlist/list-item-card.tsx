@@ -12,6 +12,7 @@ import { Select } from "#/components/ui/field";
 import { useToast } from "#/components/ui/toast";
 import type { Product, Wishlist } from "#/lib/data";
 import { Link, useRouter } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 
 /**
@@ -35,7 +36,7 @@ export function ListItemCard({ listId, product, lists }: { listId: number; produ
                 toast({
                     tone: "success",
                     title: tp("added"),
-                    action: { label: tp("viewCart"), onClick: () => router.push("/cart") },
+                    action: { label: tp("viewCart"), onClick: () => router.push(routes.cart.generate()) },
                 });
             else toast({ tone: "error", title: result.error });
         });
@@ -57,11 +58,11 @@ export function ListItemCard({ listId, product, lists }: { listId: number; produ
                 <ProductCard product={product} />
             </div>
             {soldOut ? (
-                <Link href={`/product/${product.id}`} className={buttonClass("soft", "sm", "w-full")}>
+                <Link href={routes.product.generate({ slug: product.id })} className={buttonClass("soft", "sm", "w-full")}>
                     {t("notifyFromList")}
                 </Link>
             ) : product.type === "variable" ? (
-                <Link href={`/product/${product.id}`} className={buttonClass("outline", "sm", "w-full")}>
+                <Link href={routes.product.generate({ slug: product.id })} className={buttonClass("outline", "sm", "w-full")}>
                     {tp("chooseOptions")}
                 </Link>
             ) : (

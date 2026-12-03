@@ -8,6 +8,7 @@ import { buttonClass } from "#/components/ui/button";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { loadCheckoutSuccess, type SuccessQuery } from "#/lib/page-models/checkout";
+import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("result");
@@ -104,15 +105,15 @@ export default async function CheckoutSuccessPage({
                 ) : null}
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                     {order ? (
-                        <Link href={`/account/orders/${order.id}`} className={buttonClass()}>
+                        <Link href={routes.account.order.generate({ id: order.id })} className={buttonClass()}>
                             {t("viewOrder")}
                         </Link>
                     ) : signedIn ? (
-                        <Link href="/account/orders" className={buttonClass()}>
+                        <Link href={routes.account.orders.generate()} className={buttonClass()}>
                             {t("myOrders")}
                         </Link>
                     ) : null}
-                    <Link href="/products" className={buttonClass("outline")}>
+                    <Link href={routes.products.generate()} className={buttonClass("outline")}>
                         {t("backToShop")}
                     </Link>
                 </div>

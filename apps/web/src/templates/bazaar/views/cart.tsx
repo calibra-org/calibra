@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
 import type { Cart } from "#/lib/data";
+import { routes } from "#/lib/routes";
 
 import { type CartTab, CartView } from "../cart/cart-view";
 import { ProductRail } from "../product/product-rail";
@@ -27,8 +28,13 @@ export function CartPageView({ data }: { data: CartViewData }) {
     const rails = (
         <>
             <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} />
-            <ProductRail title={t("popular")} icon={Flame} products={data.popular} href="/products?sort=popularity" />
-            <ProductRail title={t("recent")} icon={Eye} products={data.recent} href="/account/recently-viewed" />
+            <ProductRail
+                title={t("popular")}
+                icon={Flame}
+                products={data.popular}
+                href={routes.products.generate(undefined, { sort: "popularity" })}
+            />
+            <ProductRail title={t("recent")} icon={Eye} products={data.recent} href={routes.account.recentlyViewed.generate()} />
         </>
     );
     const hasRails = data.complete.length + data.popular.length + data.recent.length > 0;

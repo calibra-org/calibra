@@ -9,6 +9,7 @@ import { cartItemCount } from "#/lib/cart";
 import { getCart, getCategories, getMe } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 
 /**
@@ -34,7 +35,11 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
         <>
             <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-xl backdrop-saturate-150">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-2.5 md:h-[4.5rem] md:flex-nowrap md:gap-x-6 md:py-0">
-                    <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg" aria-label={brand.name}>
+                    <Link
+                        href={routes.home.generate()}
+                        className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg"
+                        aria-label={brand.name}
+                    >
                         <BrandMark name={brand.name} logoUrl={brand.logoUrl} />
                         <span className="flex min-w-0 flex-col leading-tight">
                             <span className="truncate text-base font-extrabold tracking-tight text-foreground sm:text-lg">
@@ -49,14 +54,14 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
                     <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
                         <LocaleSwitch />
                         <Link
-                            href={me ? "/account" : "/login"}
+                            href={me ? routes.account.overview.generate() : routes.login.generate()}
                             className="hidden h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-foreground transition hover:bg-muted md:flex"
                         >
                             <CircleUserRound aria-hidden="true" className="size-5" />
                             <span>{me ? t("account") : t("login")}</span>
                         </Link>
                         <Link
-                            href="/cart"
+                            href={routes.cart.generate()}
                             aria-label={countLabel}
                             className="relative flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-foreground transition hover:bg-muted md:border md:border-border md:px-3.5"
                         >
@@ -82,7 +87,7 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
                         <ul className="scrollbar-none edge-fade relative flex min-w-0 flex-1 gap-1 overflow-x-auto px-4 py-2">
                             <li>
                                 <Link
-                                    href="/products"
+                                    href={routes.products.generate()}
                                     className="block rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-foreground transition hover:bg-muted"
                                 >
                                     {t("allProducts")}
@@ -91,7 +96,7 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
                             {roots.map((category) => (
                                 <li key={category.id}>
                                     <Link
-                                        href={`/category/${encodeURIComponent(category.slug ?? String(category.id))}`}
+                                        href={routes.category.generate({ slug: category.slug ?? String(category.id) })}
                                         className="block rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
                                     >
                                         {category.name}

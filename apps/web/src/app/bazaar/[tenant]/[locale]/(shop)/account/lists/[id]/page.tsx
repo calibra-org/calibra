@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { parsePage } from "#/lib/account-orders";
 import { getWishlistItems, getWishlists } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
+import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountListView } from "#/templates/bazaar/views/account-lists";
 
@@ -38,7 +39,10 @@ export default function ListPage(props: {
     searchParams: Promise<{ page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo={props.params.then(({ id }) => `/account/lists/${id}`)} fallback={<AccountSkeleton />}>
+        <ShopperHole
+            returnTo={props.params.then(({ id }) => routes.account.list.generate({ id }))}
+            fallback={<AccountSkeleton />}
+        >
             {() => <ListPageContent {...props} />}
         </ShopperHole>
     );

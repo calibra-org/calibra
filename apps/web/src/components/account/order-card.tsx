@@ -8,6 +8,7 @@ import { Price } from "#/components/money";
 import type { AccountOrder } from "#/lib/account-data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /** A square item thumbnail, or a quiet placeholder when the product has no image. */
 export function ItemThumb({ src, alt, size = 64 }: { src: string | null; alt: string; size?: number }) {
@@ -36,7 +37,7 @@ export async function OrderCard({ order }: { order: AccountOrder }) {
     const more = order.items_preview.length > 5 ? order.items_preview.length - 5 : 0;
     return (
         <article className="overflow-hidden rounded-xl border border-border bg-surface transition hover:border-border-strong">
-            <Link href={`/account/orders/${order.id}`} className="block p-4 sm:p-5">
+            <Link href={routes.account.order.generate({ id: order.id })} className="block p-4 sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
                     <OrderStatus status={order.status} />
                     <PaymentStatus status={order.payment_status} />

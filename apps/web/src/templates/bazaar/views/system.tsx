@@ -1,6 +1,7 @@
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -24,8 +25,8 @@ export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
                 body={t("notFoundBody")}
                 action={
                     <>
-                        <ButtonLink href="/">{t("home")}</ButtonLink>
-                        <ButtonLink href="/products" variant="outline">
+                        <ButtonLink href={routes.home.generate()}>{t("home")}</ButtonLink>
+                        <ButtonLink href={routes.products.generate()} variant="outline">
                             {t("browseProducts")}
                         </ButtonLink>
                     </>
@@ -41,7 +42,7 @@ export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
                 </nav>
             ) : null}
             <p className="sr-only">
-                <ShopLink href="/search">{t("search")}</ShopLink>
+                <ShopLink href={routes.search.generate()}>{t("search")}</ShopLink>
             </p>
         </Container>
     );

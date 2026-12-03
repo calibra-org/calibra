@@ -20,7 +20,7 @@ import { cache, type ReactNode } from "react";
 import { editable } from "#/composer/runtime/render-zone";
 import type { PageContext } from "#/composer/runtime/types";
 import { cardRail } from "#/lib/page-models/catalog";
-import { pathSegment } from "#/lib/url-segment";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { ProductRail } from "../../product/product-rail";
@@ -232,7 +232,7 @@ export function CollectionRail({
             title={title}
             icon={Sparkles}
             products={data.products}
-            href={`/collections/${pathSegment(data.collection.slug)}`}
+            href={routes.collection.generate({ slug: data.collection.slug })}
             variant={variant}
         />
     );
