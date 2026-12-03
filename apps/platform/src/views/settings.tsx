@@ -315,7 +315,7 @@ function ReminderFields({ draft, set, errors }: FormProps) {
                         : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
             >
-                {on ? <Check className="size-3.5 text-link" aria-hidden="true" /> : null}
+                {on ? <Check className="size-3.5 text-selected-foreground" aria-hidden="true" /> : null}
                 {label}
             </button>
         );

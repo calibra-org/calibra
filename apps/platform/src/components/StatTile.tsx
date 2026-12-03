@@ -70,7 +70,7 @@ export interface StatTileProps {
 
 const CHIP: Record<StatTone, string> = {
     default: "bg-muted text-muted-foreground",
-    accent: "bg-selected text-link",
+    accent: "bg-accent-subtle text-accent-subtle-foreground",
     danger: "bg-danger-subtle text-danger",
     warning: "bg-warning-subtle text-warning",
 };
@@ -145,7 +145,7 @@ export function StatTile({
                         data={spark}
                         width={84}
                         height={28}
-                        strokeClass={tone === "accent" ? "stroke-primary" : "stroke-accent-cyan"}
+                        strokeClass={tone === "accent" ? "stroke-hero-accent" : "stroke-sparkline"}
                         className="hidden shrink-0 @[17rem]:block"
                     />
                 ) : null}
@@ -156,8 +156,8 @@ export function StatTile({
                         <span
                             className={cn(
                                 "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
-                                trendUp && "text-success",
-                                trendDown && "text-danger",
+                                trendUp && "text-positive",
+                                trendDown && "text-negative",
                             )}
                         >
                             {trendUp || trendDown ? <TrendIcon className="size-3.5" aria-hidden="true" /> : null}

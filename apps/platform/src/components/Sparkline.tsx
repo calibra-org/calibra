@@ -33,7 +33,7 @@ export function Sparkline({
     data,
     width = 96,
     height = 28,
-    strokeClass = "stroke-primary",
+    strokeClass = "stroke-sparkline",
     fill = true,
     className,
     band,

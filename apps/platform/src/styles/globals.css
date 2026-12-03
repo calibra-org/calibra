@@ -29,8 +29,6 @@
 /*  the chart palette are shared verbatim. Dark is the `.dark` class.          */
 /* -------------------------------------------------------------------------- */
 :root {
-    /** Raayti Purple #7A5CFF — the logo mark only (white text on it is 4.37:1, under AA). */
-    --brand-purple: 251 100% 68%;
     /** Text on a solid tone fill: white, except the amber warning solid, which carries ink. Fixed in both themes. */
     --on-solid: 0 0% 100%;
     --on-solid-ink: 250 24% 10%;
@@ -254,12 +252,54 @@
     --info-emphasis: var(--info-12);
     --info-foreground: var(--on-solid);
 
-    /** Sidebar (§2.4.6): inactive labels N11, a white active pill, the Raayti Purple mark tile, N7 shell lines. */
+    /**
+     * Meaning tokens (admin design-system §2.10): the same names as the admin, in the console's
+     * scales. Each names a job, never a hue; several share a value with a status or brand role today.
+     */
+    --positive: var(--success-11);
+    --negative: var(--danger-11);
+    --required: var(--danger-11);
+    --changed: var(--warning-9);
+    --unread: var(--violet-3);
+    --unread-dot: var(--violet-9);
+    --notification-dot: var(--danger-9);
+    --sale: var(--danger-11);
+    --sale-subtle: var(--danger-3);
+    --drop-target: var(--violet-3);
+    --drag-indicator: var(--violet-9);
+    --drag-indicator-foreground: 0 0% 100%;
+    --selected-edge: var(--violet-9);
+    --selected-foreground: var(--violet-11);
+    /** The accent pill and a brand-washed card or icon chip (the accent stat tile's chip). */
+    --accent-subtle: var(--violet-3);
+    --accent-subtle-foreground: var(--violet-11);
+    --accent-subtle-border: var(--violet-6);
+    --inverse-danger: var(--danger-3);
+    --on-swatch: 0 0% 100%;
+    --control-thumb: 0 0% 100%;
+    /** The shade at a scrolled edge of a `.console-table` with a pinned end column. */
+    --scroll-shadow: var(--neutral-12) / 0.1;
+    --scrim: 0 0% 0% / 0.45;
+    --scrim-strong: 0 0% 0% / 0.7;
+    --on-scrim: 0 0% 100%;
+    --on-scrim-edge: 0 0% 100% / 0.8;
+    --media-stage: 0 0% 0%;
+    /** Console only: the operator's initials tile in the top bar. */
+    --avatar: var(--violet-9);
+    --avatar-foreground: 0 0% 100%;
+    /** Console only: the accent (hero) stat tile's glow and its sparkline. */
+    --hero-accent: var(--violet-9);
+
+    /**
+     * Sidebar (§2.4.6): inactive labels N11, a white active pill, the mark tile, N7 shell lines. The
+     * console's mark tile has always worn the console violet (V9), not Raayti Purple, and the console
+     * renders unchanged, so `--sidebar-primary` holds V9 here.
+     */
     --sidebar-foreground: var(--neutral-11);
     --sidebar-accent: 0 0% 100%;
     --sidebar-accent-foreground: var(--neutral-12);
     --sidebar-chip: var(--neutral-6);
-    --sidebar-primary: var(--brand-purple);
+    --sidebar-primary: var(--violet-9);
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-border: var(--neutral-7);
     --sidebar-ring: var(--ring);
@@ -310,10 +350,10 @@
     --chart-vital-poor: var(--danger-9);
 
     /**
-     * Console extras. The cyan data accent pairs with `--chart-1` on sparklines; `--viz-*` are the
+     * Console extras. `--sparkline` is the default sparkline stroke (it pairs with `--chart-1`); `--viz-*` are the
      * multi-line Infrastructure series (none of them a status tone), validated on the card per mode.
      */
-    --accent-cyan-h: 190 90% 50%;
+    --sparkline: 190 90% 50%;
     --viz-1: 212 75% 51%;
     --viz-2: 20 90% 57%;
     --viz-3: 168 100% 36%;
@@ -341,6 +381,9 @@
     --border-subtle: var(--neutral-5);
     /** The brighter violet, so the outline still reads 3:1 on the popover. */
     --ring: var(--violet-10);
+    --selected-edge: var(--violet-10);
+    --inverse-danger: var(--danger-11);
+    --scroll-shadow: 226 16% 3% / 0.55;
 
     --sidebar-accent: var(--neutral-4);
     --sidebar-border: var(--neutral-5);
@@ -359,7 +402,7 @@
     --chart-seq-4: var(--violet-11);
     --chart-seq-5: var(--violet-12);
 
-    --accent-cyan-h: 190 79% 46%;
+    --sparkline: 190 79% 46%;
     --viz-1: 211 84% 56%;
     --viz-2: 20 80% 52%;
     --viz-3: 169 100% 33%;
@@ -456,6 +499,37 @@
     --color-info-emphasis: hsl(var(--info-12));
     --color-info-foreground: hsl(var(--on-solid));
 
+    /** Meaning tokens (admin design-system §2.10). */
+    --color-positive: hsl(var(--positive));
+    --color-negative: hsl(var(--negative));
+    --color-required: hsl(var(--required));
+    --color-changed: hsl(var(--changed));
+    --color-unread: hsl(var(--unread));
+    --color-unread-dot: hsl(var(--unread-dot));
+    --color-notification-dot: hsl(var(--notification-dot));
+    --color-sale: hsl(var(--sale));
+    --color-sale-subtle: hsl(var(--sale-subtle));
+    --color-drop-target: hsl(var(--drop-target));
+    --color-drag-indicator: hsl(var(--drag-indicator));
+    --color-drag-indicator-foreground: hsl(var(--drag-indicator-foreground));
+    --color-selected-edge: hsl(var(--selected-edge));
+    --color-selected-foreground: hsl(var(--selected-foreground));
+    --color-accent-subtle: hsl(var(--accent-subtle));
+    --color-accent-subtle-foreground: hsl(var(--accent-subtle-foreground));
+    --color-accent-subtle-border: hsl(var(--accent-subtle-border));
+    --color-inverse-danger: hsl(var(--inverse-danger));
+    --color-on-swatch: hsl(var(--on-swatch));
+    --color-control-thumb: hsl(var(--control-thumb));
+    --color-scroll-shadow: hsl(var(--scroll-shadow));
+    --color-scrim: hsl(var(--scrim));
+    --color-scrim-strong: hsl(var(--scrim-strong));
+    --color-on-scrim: hsl(var(--on-scrim));
+    --color-on-scrim-edge: hsl(var(--on-scrim-edge));
+    --color-media-stage: hsl(var(--media-stage));
+    --color-avatar: hsl(var(--avatar));
+    --color-avatar-foreground: hsl(var(--avatar-foreground));
+    --color-hero-accent: hsl(var(--hero-accent));
+
     --color-chart-1: hsl(var(--chart-1));
     --color-chart-2: hsl(var(--chart-2));
     --color-chart-3: hsl(var(--chart-3));
@@ -471,8 +545,8 @@
     --color-chart-seq-3: hsl(var(--chart-seq-3));
     --color-chart-seq-4: hsl(var(--chart-seq-4));
     --color-chart-seq-5: hsl(var(--chart-seq-5));
-    /** Console extras: `bg-accent-cyan` / `stroke-accent-cyan`, `bg-viz-*`. */
-    --color-accent-cyan: hsl(var(--accent-cyan-h));
+    /** Console extras: `stroke-sparkline`, `bg-viz-*`. */
+    --color-sparkline: hsl(var(--sparkline));
     --color-viz-1: hsl(var(--viz-1));
     --color-viz-2: hsl(var(--viz-2));
     --color-viz-3: hsl(var(--viz-3));
@@ -675,16 +749,16 @@ html[lang="fa"] {
     pointer-events: none;
 }
 
-/** Accent-tinted variant for the hero / primary panel — a violet inner-glow on the top edge. */
+/** Accent-tinted variant for the hero panel — a violet inner-glow on the top edge, from `--hero-accent`. */
 .mission-panel-accent::before {
-    background: linear-gradient(to bottom, hsl(var(--primary) / 0.35), transparent 48%);
+    background: linear-gradient(to bottom, hsl(var(--hero-accent) / 0.35), transparent 48%);
 }
 
-/** Subtle violet glow ring — used on the active nav pill and the hero KPI. */
-.accent-glow {
+/** The logo tile's glow ring (sidebar, sign-in), from the mark's own `--sidebar-primary`. */
+.logo-glow {
     box-shadow:
-        0 0 0 1px hsl(var(--primary) / 0.4),
-        0 8px 28px -12px hsl(var(--primary) / 0.55);
+        0 0 0 1px hsl(var(--sidebar-primary) / 0.4),
+        0 8px 28px -12px hsl(var(--sidebar-primary) / 0.55);
 }
 
 /**
@@ -789,17 +863,10 @@ html[lang="fa"] {
     inset-inline-end: 100%;
     width: calc(var(--console-table-edge) * 0.5);
     pointer-events: none;
-    background: linear-gradient(to left, hsl(var(--foreground) / 0.1), transparent);
+    background: linear-gradient(to left, hsl(var(--scroll-shadow)), transparent);
 }
 [dir="rtl"] .console-table .console-sticky-end::before {
-    background: linear-gradient(to right, hsl(var(--foreground) / 0.1), transparent);
-}
-/* In dark mode the cue shades from the scrim colour: a foreground tint on near-black reads as a glow. */
-.dark .console-table .console-sticky-end::before {
-    background: linear-gradient(to left, hsl(var(--overlay)), transparent);
-}
-.dark[dir="rtl"] .console-table .console-sticky-end::before {
-    background: linear-gradient(to right, hsl(var(--overlay)), transparent);
+    background: linear-gradient(to right, hsl(var(--scroll-shadow)), transparent);
 }
 [data-slot="table-container"]:has(> .console-table):not(:has(.console-sticky-end)) {
     mask-image: linear-gradient(to right, #000 calc(100% - var(--console-table-edge)), transparent);

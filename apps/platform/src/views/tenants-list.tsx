@@ -481,7 +481,7 @@ function ShopRow({
             <TableCell className="hidden xl:table-cell">
                 <div className="flex justify-end">
                     {shop.spark.some((v) => v > 0) ? (
-                        <Sparkline data={shop.spark} width={72} height={22} strokeClass="stroke-accent-cyan" />
+                        <Sparkline data={shop.spark} width={72} height={22} strokeClass="stroke-sparkline" />
                     ) : (
                         <span className="text-faint">—</span>
                     )}
