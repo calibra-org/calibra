@@ -17,8 +17,7 @@ import { Package, ReceiptText, Search, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
 
-import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { AnalyticsHeader } from "../components/analytics-header";
+import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -144,12 +143,10 @@ export function ProductsView() {
         },
     ];
 
+    useReportFreshness(stats.data?.generated_at);
+
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("reports.products")} generatedAt={stats.data?.generated_at} />
-
-            <AnalyticsToolbarBar />
-
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={3} />
 
             <ReportSeriesChart

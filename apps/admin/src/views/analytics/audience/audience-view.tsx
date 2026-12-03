@@ -24,8 +24,7 @@ import {
     useAudienceSources,
 } from "#/lib/queries/audience";
 
-import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { AnalyticsHeader } from "../components/analytics-header";
+import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
 import { type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { moneyHeader, ReportTableCard, SharePercentCell, type TableColumn } from "../components/report-table-card";
@@ -57,12 +56,10 @@ export function AudienceView() {
     const empty = data !== undefined && !data.has_data;
     const cmp = compare === "previous_year" ? tA("compare.vsPrevYear") : tA("compare.vsPrevPeriod");
 
+    useReportFreshness(data?.rolled_up_at ?? data?.generated_at);
+
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("title")} subtitle={t("subtitle")} generatedAt={data?.rolled_up_at ?? data?.generated_at} />
-
-            <AnalyticsToolbarBar />
-
             {empty ? (
                 <EmptyState
                     size="page"

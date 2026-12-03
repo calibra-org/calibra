@@ -17,15 +17,15 @@ interface MetricPillToggleProps {
  * anchored, with radio semantics and a keyboard focus ring.
  */
 export function MetricPillToggle({ value, onChange }: MetricPillToggleProps) {
-    const t = useTranslations("OrdersMap");
+    const t = useTranslations("Analytics.mapMetric");
     const options: ReadonlyArray<{ value: HeatmapMetric; label: string }> = [
-        { value: "orders", label: t("metricOrders") },
-        { value: "revenue", label: t("metricRevenue") },
-        { value: "customers", label: t("metricCustomers") },
+        { value: "orders", label: t("orders") },
+        { value: "revenue", label: t("revenue") },
+        { value: "customers", label: t("customers") },
     ];
 
     return (
-        <SegmentedControl size="sm" aria-label={t("metricLabel")} value={value} onValueChange={onChange}>
+        <SegmentedControl size="sm" aria-label={t("label")} value={value} onValueChange={onChange}>
             {options.map((option) => (
                 <SegmentedControlItem key={option.value} value={option.value}>
                     {option.label}

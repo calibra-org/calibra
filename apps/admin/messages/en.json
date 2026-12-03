@@ -6826,6 +6826,13 @@
             "charged": "Tax charged: {value}",
             "refunded": "Returned with refunds: −{value}",
             "net": "Net: {value}"
+        },
+        "mapSubtitle": "Orders, sales and customers by province. Click a province for its counties and best sellers.",
+        "mapMetric": {
+            "label": "Map metric",
+            "orders": "Orders",
+            "revenue": "Revenue",
+            "customers": "Customers"
         }
     },
     "PanelKit": {
@@ -7973,11 +7980,6 @@
     },
     "OrdersMap": {
         "title": "Regional orders",
-        "subtitle": "Orders, sales and customers by province. Click a province for its counties and best sellers.",
-        "metricLabel": "Map metric",
-        "metricOrders": "Orders",
-        "metricRevenue": "Revenue",
-        "metricCustomers": "Customers",
         "topProductsLabel": "Top products",
         "topProductsCount": "Count",
         "sidePanelLabel": "List beside the map",

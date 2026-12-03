@@ -3,7 +3,12 @@
 import { type Query, useIsFetching } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { MetricPillToggle } from "../map/metric-pill-toggle";
+
+import { AnalyticsHeader } from "./analytics-header";
+import { AnalyticsShellProvider, useAnalyticsShell } from "./analytics-shell";
 import { AnalyticsToolbar, type AnalyticsToolbarProps } from "./analytics-toolbar";
+import { reportChrome } from "./report-chrome";
 
 /**
  * A first fetch for a new report window: the query has no data of its own yet, so the widgets are
@@ -15,9 +20,8 @@ function isSwitchingWindow(query: Query): boolean {
 }
 
 /**
- * The global window / compare / interval toolbar, sticky while the report scrolls. Each windowed
- * report renders it right under its title row, so the page leads with its title like every other
- * admin page. The Stock report (a current snapshot) leaves it out; the map keeps only the window.
+ * The global window / compare / interval toolbar, sticky while the report scrolls, right under the
+ * title row and the report tabs.
  *
  * It sits inside `<main>`, the scroll container, which has `px-4 py-4` (`md:px-6 md:py-5`): a
  * sticky box stops at the scroller's padding edge, so `top-0` left a gap above it that cards
@@ -34,23 +38,59 @@ export function AnalyticsToolbarBar(props: AnalyticsToolbarProps) {
 }
 
 /**
- * Wrapper shared by every `/analytics` page. While a toolbar change is loading, the report keeps
- * the previous numbers on screen (placeholder data) and dims them after a short delay instead of
- * swapping to skeletons, so nothing reflows. The toolbar itself is excluded from the dimming.
+ * The toolbar the committed report asks for (`REPORT_CHROME`): windowed reports get the full bar,
+ * the map the window alone plus its metric toggle, Stock (a current snapshot) none. It is the same
+ * element across tabs, so its URL-state hooks and optimistic selections never remount.
+ */
+function ReportToolbar() {
+    const { committedId, mapMetric, setMapMetric } = useAnalyticsShell();
+    const { toolbar } = reportChrome(committedId);
+    if (toolbar === "none") return null;
+    if (toolbar === "window") {
+        return (
+            <AnalyticsToolbarBar
+                compare={false}
+                granularity={false}
+                extra={<MetricPillToggle value={mapMetric} onChange={setMapMetric} />}
+            />
+        );
+    }
+    return <AnalyticsToolbarBar />;
+}
+
+/**
+ * The analytics section's persistent chrome, rendered by its layout: the title row and report
+ * tabs, the toolbar, then the report body — the only part the section's `loading.tsx` replaces, so
+ * a tab switch skeletons the body and nothing above it.
+ *
+ * While a toolbar change is loading, the report keeps the previous numbers on screen (placeholder
+ * data) and dims them after a short delay instead of swapping to skeletons, so nothing reflows. Only
+ * the body dims; the chrome above it never does.
+ *
+ * On a fill page (stock's grid) the column and the body pass the height on, like `<main>` does, so
+ * the grid scrolls inside its card. Report tables scroll inside their own cards too, so their
+ * sticky headers never meet the sticky toolbar; the toolbar's `z-20` keeps it above them while the
+ * page scrolls under it.
  */
 export function AnalyticsChrome({ children }: { children: ReactNode }) {
-    const switching = useIsFetching({ queryKey: ["analytics"], predicate: isSwitchingWindow }) > 0;
-
     return (
-        /**
-         * On a fill page (stock's grid) this wrapper passes the height on, like `<main>` does, so the
-         * grid scrolls inside its card. Report tables scroll inside their own cards too, so their
-         * sticky headers never meet the sticky toolbar; the toolbar's `z-20` keeps it above them
-         * while the page scrolls under it.
-         */
+        <AnalyticsShellProvider>
+            <div className="flex flex-col gap-4 fill-host:min-h-0 fill-host:flex-1">
+                <AnalyticsHeader />
+                <ReportToolbar />
+                <ReportBody>{children}</ReportBody>
+            </div>
+        </AnalyticsShellProvider>
+    );
+}
+
+function ReportBody({ children }: { children: ReactNode }) {
+    const switching = useIsFetching({ queryKey: ["analytics"], predicate: isSwitchingWindow }) > 0;
+    return (
         <div
+            data-analytics-body=""
             aria-busy={switching}
-            className="fill-host:flex fill-host:min-h-0 fill-host:flex-1 fill-host:flex-col [&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*:not([data-analytics-toolbar])]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
+            className="fill-host:flex fill-host:min-h-0 fill-host:flex-1 fill-host:flex-col [&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
         >
             {children}
         </div>

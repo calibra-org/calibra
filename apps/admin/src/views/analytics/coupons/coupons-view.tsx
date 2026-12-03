@@ -17,8 +17,7 @@ import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#
 import type { CouponDiscountType } from "#/lib/types";
 import { COUPON_TYPE_INDICATOR } from "#/views/coupons/shared/coupon-row";
 
-import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { AnalyticsHeader } from "../components/analytics-header";
+import { useReportFreshness } from "../components/analytics-shell";
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -106,12 +105,10 @@ export function CouponsView() {
         },
     ];
 
+    useReportFreshness(stats.data?.generated_at);
+
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("reports.coupons")} generatedAt={stats.data?.generated_at} />
-
-            <AnalyticsToolbarBar />
-
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={2} />
 
             <ReportSeriesChart

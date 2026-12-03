@@ -29,7 +29,7 @@ export interface ReportStat {
  * always equal widths (spec §6.5) — never a 3 + 2 split with stretched trailing tiles; seven tiles
  * read 4 + 3.
  */
-const COLS: Record<number, string> = {
+export const STAT_COLUMNS: Record<number, string> = {
     2: "@lg:grid-cols-2",
     3: "@3xl:grid-cols-3",
     4: "@lg:grid-cols-2 @4xl:grid-cols-4",
@@ -49,7 +49,7 @@ export function ReportStatCards({
     onRetry,
     isRetrying,
 }: { items: ReportStat[]; isLoading?: boolean; columns?: number } & ReportErrorProps) {
-    const colClass = COLS[columns ?? items.length] ?? COLS[4];
+    const colClass = STAT_COLUMNS[columns ?? items.length] ?? STAT_COLUMNS[4];
     if (isError) {
         return (
             <CardRoot className="gap-0 p-0">

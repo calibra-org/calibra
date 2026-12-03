@@ -17,7 +17,6 @@ import { formatNumber } from "#/lib/format";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
 import { type TableViewSort, useListSort } from "#/lib/table-view";
 
-import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
 
 const STATUS_TONE: Record<string, StatusTone> = { instock: "success", outofstock: "danger", onbackorder: "warning" };
@@ -111,7 +110,6 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
 
     return (
         <FillPage className="gap-4">
-            <AnalyticsHeader title={t("reports.stock")} subtitle={t("stockAsOfNow")} freshness={false} />
             <DataTable<StockReportRow>
                 data={report.data?.data ?? []}
                 columns={columns}

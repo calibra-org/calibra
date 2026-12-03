@@ -36,13 +36,14 @@ function HeaderSkeleton({ back = false, actions = true }: { back?: boolean; acti
 
 /**
  * A list page (`<FillPage>`): header, the count-tab strip, the toolbar, and the table card that
- * fills the rest of the viewport with its 40px header band and rows.
+ * fills the rest of the viewport with its 40px header band and rows. `header={false}` drops the title
+ * row and the tabs, for a section whose layout keeps its own chrome on screen (the Stock report).
  */
-export function ListPageSkeleton({ tabs = true }: { tabs?: boolean }) {
+export function ListPageSkeleton({ tabs = true, header = true }: { tabs?: boolean; header?: boolean }) {
     return (
         <FillPage className="gap-3" aria-busy="true">
-            <HeaderSkeleton />
-            {tabs && (
+            {header && <HeaderSkeleton />}
+            {header && tabs && (
                 <div className="flex h-9 items-end gap-4 border-border border-b">
                     {["a", "b", "c", "d"].map((k) => (
                         <Skeleton key={k} className="mb-2 h-4 w-16" />

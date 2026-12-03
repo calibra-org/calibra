@@ -9,8 +9,7 @@ import { Boxes, Package, ReceiptText, TrendingUp, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
 
-import { AnalyticsToolbarBar } from "../components/analytics-chrome";
-import { AnalyticsHeader } from "../components/analytics-header";
+import { useReportFreshness } from "../components/analytics-shell";
 import { ReportErrorState } from "../components/report-error";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -76,12 +75,10 @@ export function OverviewView() {
         },
     ];
 
+    useReportFreshness(stats.data?.generated_at);
+
     return (
         <div className="flex flex-col gap-4">
-            <AnalyticsHeader title={t("reports.overview")} generatedAt={stats.data?.generated_at} />
-
-            <AnalyticsToolbarBar />
-
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={5} />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
