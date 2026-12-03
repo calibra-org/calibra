@@ -84,7 +84,8 @@ export default class AdminCustomerStatusController {
         const rows = await CustomerStatusHistory.query()
             .where("customer_id", Number(customer.id))
             .preload("actor")
-            .orderBy("occurred_at", "desc");
+            .orderBy("occurred_at", "desc")
+            .orderBy("id", "desc");
         await withDeletedActors(rows, "actorUserId", "actor");
         return { data: rows.map((r) => new CustomerStatusHistoryTransformer(r).toObject()) };
     }

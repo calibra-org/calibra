@@ -1,0 +1,14 @@
+{
+    "admin/orders": { "field": "created_at", "dir": "desc" },
+    "admin/products": { "field": "created_at", "dir": "desc" },
+    "admin/customers": { "field": "created_at", "dir": "desc" },
+    "admin/coupons": { "field": "created_at", "dir": "desc" },
+    "admin/reviews": { "field": "created_at", "dir": "desc" },
+    "admin/pages": { "field": "updated_at", "dir": "desc" },
+    "admin/message_deliveries": { "field": "created_at", "dir": "desc" },
+    "admin/returns": { "field": "requested_at", "dir": "desc" },
+    "admin/tax_classes": { "field": "name", "dir": "asc" },
+    "admin/shipping_zones": { "field": "name", "dir": "asc" },
+    "admin/shipping_methods": { "field": "title_default", "dir": "asc" },
+    "reports/stock": { "field": "stock", "dir": "asc" }
+}

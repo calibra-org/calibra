@@ -419,7 +419,7 @@ export async function computeOrdersTable(
         };
     });
 
-    sortRows(mapped, orderBy === "date" ? "date" : orderBy, orderDir);
+    sortRows(mapped, orderBy === "date" ? "date" : orderBy, orderDir, "order_id");
     return paginate(mapped, page, limit);
 }
 
@@ -510,7 +510,7 @@ export async function computeProductsTable(
         stock: row.stock === null ? null : n(row.stock as number),
     }));
 
-    sortRows(mapped, opts.orderBy, opts.orderDir);
+    sortRows(mapped, opts.orderBy, opts.orderDir, "product_id");
     return paginate(mapped, opts.page, opts.limit);
 }
 
@@ -564,7 +564,7 @@ export async function computeCategoriesTable(
         orders: n(row.orders as number),
     }));
 
-    sortRows(mapped, opts.orderBy, opts.orderDir);
+    sortRows(mapped, opts.orderBy, opts.orderDir, "category_id");
     return paginate(mapped, opts.page, opts.limit);
 }
 
@@ -613,7 +613,7 @@ export async function computeCouponsTable(
         type: (row.type as string | null) ?? null,
     }));
 
-    sortRows(mapped, opts.orderBy === "code" ? "code" : opts.orderBy, opts.orderDir);
+    sortRows(mapped, opts.orderBy === "code" ? "code" : opts.orderBy, opts.orderDir, "code");
     return paginate(mapped, opts.page, opts.limit);
 }
 
@@ -658,7 +658,7 @@ export async function computeTaxesTable(
         shipping_tax: n(row.shipping_tax as number),
     }));
 
-    sortRows(mapped, opts.orderBy === "code" ? "code" : opts.orderBy, opts.orderDir);
+    sortRows(mapped, opts.orderBy === "code" ? "code" : opts.orderBy, opts.orderDir, "code");
     return paginate(mapped, opts.page, opts.limit);
 }
 
@@ -746,6 +746,9 @@ function stockStatusPredicate(status: StockStatusFilter): string {
     return "ii.stock_status = :status";
 }
 
+/** What the stock report lists first when the request names no order: the lowest stock (untracked items last), the rows to restock. */
+export const STOCK_TABLE_DEFAULT_SORT = { orderBy: "stock", orderDir: "asc" } as const;
+
 /**
  * Current stock snapshot — one row per inventory item (product or variation), joined to the product
  * for name/SKU. No date dimension: stock is a now-state, not a windowed aggregate. The list is a
@@ -799,7 +802,7 @@ export async function computeStockTable(opts: {
         manage_stock: Boolean(row.manage_stock),
     }));
 
-    sortRows(mapped, opts.orderBy === "status" ? "status" : opts.orderBy, opts.orderDir);
+    sortRows(mapped, opts.orderBy === "status" ? "status" : opts.orderBy, opts.orderDir, "inventory_id");
     return paginate(mapped, opts.page, opts.limit);
 }
 
@@ -834,12 +837,27 @@ function toIso(value: string | Date): string {
     return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
-function sortRows<T>(rows: T[], key: string, dir: "asc" | "desc"): void {
+/**
+ * Order report rows in place by `key`, then by the row's unique `tiebreak` field ascending, so rows
+ * that tie on the sorted value (two products with the same sales, two items with the same stock)
+ * keep one order and a page never repeats or skips a row. Missing values (`null`, e.g. untracked
+ * stock) sort last in either direction.
+ */
+export function sortRows<T>(rows: T[], key: string, dir: "asc" | "desc", tiebreak: keyof T & string): void {
     const factor = dir === "asc" ? 1 : -1;
     rows.sort((a, b) => {
         const av = (a as Record<string, unknown>)[key];
         const bv = (b as Record<string, unknown>)[key];
-        if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-        return String(av ?? "").localeCompare(String(bv ?? "")) * factor;
+        const aMissing = av === null || av === undefined;
+        const bMissing = bv === null || bv === undefined;
+        if (aMissing !== bMissing) return aMissing ? 1 : -1;
+        const byValue = aMissing ? 0 : compareReportValues(av, bv) * factor;
+        if (byValue !== 0) return byValue;
+        return compareReportValues(a[tiebreak], b[tiebreak]);
     });
+}
+
+function compareReportValues(av: unknown, bv: unknown): number {
+    if (typeof av === "number" && typeof bv === "number") return av - bv;
+    return String(av ?? "").localeCompare(String(bv ?? ""));
 }

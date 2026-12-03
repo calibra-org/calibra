@@ -374,6 +374,7 @@ export default class AdminCouponsController {
         const paginator = await CouponRedemption.query()
             .where("coupon_id", couponId)
             .orderBy("redeemed_at", "desc")
+            .orderBy("id", "desc")
             .paginate(page, perPage);
         const rows = paginator.all();
         const details = await fetchRedemptionDetails(

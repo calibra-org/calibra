@@ -152,7 +152,7 @@ export function useOrderPaymentAttempts(orderId: number) {
     return useQuery({
         queryKey: ["admin", "payment-attempts", "order", orderId, { locale }] as const,
         queryFn: ({ signal }) =>
-            apiGet<{ data: OrderPaymentAttempt[] }>(`payment-attempts?filter[]=order_id:eq:${orderId}&sort[]=id:desc&limit=50`, {
+            apiGet<{ data: OrderPaymentAttempt[] }>(`payment-attempts?filter[]=order_id:eq:${orderId}&limit=50`, {
                 locale,
                 signal,
             }),
@@ -172,7 +172,7 @@ export function useGatewayPaymentAttempts(code: string, limit = 10) {
         queryKey: ["admin", "payment-attempts", "gateway", code, limit, { locale }] as const,
         queryFn: ({ signal }) =>
             apiGet<{ data: OrderPaymentAttempt[] }>(
-                `payment-attempts?filter[]=gateway_code_snapshot:eq:${encodeURIComponent(code)}&sort[]=id:desc&limit=${limit}`,
+                `payment-attempts?filter[]=gateway_code_snapshot:eq:${encodeURIComponent(code)}&limit=${limit}`,
                 { locale, signal },
             ),
         select: (res) => res.data ?? [],

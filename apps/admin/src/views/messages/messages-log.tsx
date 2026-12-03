@@ -4,7 +4,7 @@ import { FillPage } from "@raayti/panel-kit";
 import { toPersianDigits } from "@raayti/shared/digits";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import type { StatusTone } from "#/components/StatusBadge";
@@ -19,12 +19,13 @@ import {
     DataGridCellText,
     DataGridCellType,
 } from "#/components/ui/data-grid/cells";
+import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { RefreshCw } from "#/icons";
 import { formatDateTime, formatNumber } from "#/lib/format";
 import { type AdminMessageDelivery, useMessagesList } from "#/lib/queries/messages";
-import type { TableViewFilter } from "#/lib/table-view";
+import { type TableViewFilter, type TableViewSort, useListSort } from "#/lib/table-view";
 
 import { MESSAGE_CHANNEL_INDICATOR } from "./type-indicator";
 
@@ -72,6 +73,13 @@ export function MessagesLog() {
     const [limit, setLimit] = useState(20);
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
     const [visibility, setVisibility] = useState<Record<string, boolean>>({});
+    const [sortWire, setSortWire] = useState<TableViewSort[]>([]);
+    const writeSort = useCallback((next: TableViewSort[]) => {
+        setSortWire(next);
+        setPage(1);
+    }, []);
+    /** Newest first unless the operator flips the date column (`default-sorts.json`, the API's own). */
+    const { sort, setSort } = useListSort(sortWire, writeSort, "admin/message_deliveries");
 
     const filter = useMemo(() => {
         const out: TableViewFilter[] = [];
@@ -85,14 +93,16 @@ export function MessagesLog() {
         limit,
         filter,
         filterOr: [],
-        sort: [],
+        sort: sortWire,
     });
 
     const columns = useMemo<ColumnDef<AdminMessageDelivery>[]>(
         () => [
             {
                 id: "created_at",
-                header: t("col.created"),
+                header: () => (
+                    <DataTableColumnHeader columnId="created_at" title={t("col.created")} sort={sort} onSort={setSort} />
+                ),
                 /** «امروز» over «۱۴:۱۶»; the full date and time on hover. */
                 meta: { lines: 2 },
                 cell: ({ row }) => <DataGridCellDate value={row.original.created_at} locale={locale} withTime />,
@@ -189,7 +199,7 @@ export function MessagesLog() {
                 },
             },
         ],
-        [t, locale],
+        [t, locale, sort, setSort],
     );
 
     /** Nothing failed (on any channel) is good news, not a dead end. */
@@ -217,6 +227,8 @@ export function MessagesLog() {
                 }}
                 selectedIds={selected}
                 onSelectedIdsChange={setSelected}
+                sort={sort}
+                onSortChange={setSort}
                 columnVisibility={visibility}
                 onColumnVisibilityChange={setVisibility}
                 density="cozy"

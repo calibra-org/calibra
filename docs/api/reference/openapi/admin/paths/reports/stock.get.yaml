@@ -17,10 +17,10 @@ parameters:
       schema: { type: string, maxLength: 120 }
     - name: order_by
       in: query
-      schema: { type: string, enum: [name, stock, status] }
+      schema: { type: string, enum: [name, stock, status], default: stock }
     - name: order_dir
       in: query
-      schema: { type: string, enum: [asc, desc] }
+      schema: { type: string, enum: [asc, desc], default: asc }
     - name: page
       in: query
       schema: { type: integer, minimum: 1, default: 1 }

@@ -33,8 +33,7 @@ export function useTaxClasses() {
     const locale = useLocale();
     return useQuery({
         queryKey: CLASSES_KEY(locale),
-        queryFn: ({ signal }) =>
-            apiGet<ListEnvelope<AdminTaxClass>>("tax-classes", { locale, signal, query: { limit: 500, "sort[]": "name:asc" } }),
+        queryFn: ({ signal }) => apiGet<ListEnvelope<AdminTaxClass>>("tax-classes", { locale, signal, query: { limit: 500 } }),
         select: (res) => res.data ?? [],
     });
 }

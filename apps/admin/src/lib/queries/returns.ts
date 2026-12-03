@@ -40,7 +40,6 @@ export function useReturnsList(params: ReturnsListParams) {
                     page: params.page,
                     limit: params.limit,
                     q: params.q && params.q.length > 0 ? params.q : undefined,
-                    "sort[]": ["id:desc"],
                 },
             }),
     });

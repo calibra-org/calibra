@@ -171,6 +171,7 @@ export default class WishlistsController {
         const rows = await WishlistItem.query()
             .where("wishlist_id", Number(list.id))
             .orderBy("created_at", "desc")
+            .orderBy("id", "desc")
             .limit(WISHLIST_ITEMS_LIMIT)
             .select("product_id");
         return { data: { wishlist_id: Number(list.id), product_ids: rows.map((row) => Number(row.productId)) } };

@@ -32,7 +32,7 @@ import {
     usePagePresets,
     usePagesList,
 } from "#/lib/queries/pages";
-import { singleSortToTableView, tableViewToSingleSort, useTableView } from "#/lib/table-view";
+import { useListSort, useTableView } from "#/lib/table-view";
 import { DeletePageDialog, TrashPageDialog } from "#/views/pages/shared/page-dialogs";
 import { PageStatus } from "#/views/pages/shared/page-status";
 import { usePageActions } from "#/views/pages/shared/use-page-actions";
@@ -80,9 +80,7 @@ export function PagesList() {
     const composable = presets.data === undefined ? true : presets.data.length > 0;
     const missingRecommended = presets.data === undefined ? [] : recommendedToCreate(presets.data);
 
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setViewSort = tv.setSort;
-    const setSort = useCallback((next: typeof sort) => setViewSort(singleSortToTableView(next)), [setViewSort]);
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/pages");
 
     const list = usePagesList({ query: tv.query, q: tv.q, status: tv.status });
     /** Every row seen so far, so the bulk dialogs can name selected pages that sit on another page. */

@@ -48,7 +48,10 @@
             "unpin": "Unpin",
             "autoFit": "Fit to content",
             "resetWidth": "Reset width",
-            "resize": "Resize column"
+            "resize": "Resize column",
+            "sortAsc": "Ascending",
+            "sortDesc": "Descending",
+            "hide": "Hide column"
         },
         "removeFilter": "Remove filter",
         "clearFilters": "Clear filters",
@@ -4632,6 +4635,7 @@
             "usage": "Usage",
             "startsAt": "Starts",
             "expiresAt": "Expires",
+            "createdAt": "Created",
             "minimumAmount": "Minimum",
             "freeShipping": "Free shipping",
             "individualUse": "Individual use",

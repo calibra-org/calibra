@@ -445,7 +445,10 @@ export default class AdminCustomersController {
 
     async downloads(ctx: HttpContext) {
         const customer = await this.findOrFail(ctx.params.id);
-        const rows = await CustomerDownload.query().where("customer_id", Number(customer.id)).orderBy("granted_at", "desc");
+        const rows = await CustomerDownload.query()
+            .where("customer_id", Number(customer.id))
+            .orderBy("granted_at", "desc")
+            .orderBy("id", "desc");
         return { data: rows.map((r) => new CustomerDownloadTransformer(r).toObject()) };
     }
 

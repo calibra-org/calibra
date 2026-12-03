@@ -101,7 +101,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         },
         {
             id: "reviewer",
-            header: sortableHeader("reviewer", ctx.t("columns.reviewer")),
+            header: staticHeader("reviewer", ctx.t("columns.reviewer")),
             /** A 28px one-initial avatar, the name (the row's anchor) with the neutral verified glyph, over the email. */
             meta: { lines: 2 },
             size: 176,
@@ -109,7 +109,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         },
         {
             id: "product",
-            header: sortableHeader("product", ctx.t("columns.product")),
+            header: staticHeader("product", ctx.t("columns.product")),
             size: 180,
             cell: ({ row }) => {
                 const r = row.original;
@@ -200,7 +200,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         },
         {
             id: "date",
-            header: sortableHeader("date", ctx.t("columns.date")),
+            header: sortableHeader("created_at", ctx.t("columns.date")),
             size: 124,
             minSize: 124,
             cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={ctx.locale} />,

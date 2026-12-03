@@ -46,7 +46,7 @@ export const adminProductsView = createTableView({
                 `(SELECT COALESCE(SUM(stock_quantity), 0) FROM inventory_items WHERE inventory_items.product_id = products.id) ${dir}`,
         },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AdminProductsViewQuery = InferTableViewQuery<typeof adminProductsView>;

@@ -107,6 +107,11 @@ export type SortDirection = "asc" | "desc";
 export interface SortState {
     id: string;
     direction: SortDirection;
+    /**
+     * The list's default order, shown because the URL names no sort. The header renders it like
+     * any active sort but offers no "clear sort": clearing would land on the same order.
+     */
+    isDefault?: boolean;
 }
 
 /**

@@ -112,7 +112,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         },
         {
             id: "value",
-            header: sortableHeader("amount_percent", t("table.value")),
+            header: t("table.value"),
             /** The type circle heads the value over the muted type label; it replaces the type column. */
             meta: { lines: 2 },
             size: 170,
@@ -130,7 +130,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         },
         {
             id: "usage",
-            header: sortableHeader("usage", t("table.usage")),
+            header: t("table.usage"),
             /** The count over its meter, or over «بدون سقف». */
             meta: { lines: 2 },
             size: 140,
@@ -158,6 +158,13 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
             /** The relative day over the absolute date. */
             meta: { lines: 2 },
             cell: ({ row }) => <ExpiresCell coupon={row.original} locale={locale} t={t} />,
+        },
+        {
+            /** When the coupon was made: the list's default order (newest first). */
+            id: "createdAt",
+            header: sortableHeader("created_at", t("table.createdAt")),
+            size: 140,
+            cell: ({ row }) => <DataGridCellDate value={row.original.createdAt} locale={locale} />,
         },
         {
             id: "minimumAmount",

@@ -19,7 +19,7 @@ export const adminPaymentAttemptsView = createTableView({
         initiated_at: { type: "datetime", filterable: true, orderable: true },
         verified_at: { type: "datetime", filterable: true, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AdminPaymentAttemptsViewQuery = InferTableViewQuery<typeof adminPaymentAttemptsView>;

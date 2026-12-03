@@ -192,7 +192,10 @@ export default class AdminProductExportsController {
     /** `GET /api/v1/admin/products/export/history` — paginated history (user-scoped). */
     async history(ctx: HttpContext) {
         const filters = await exportHistoryQueryValidator.validate(ctx.request.qs());
-        const query = ProductExport.query().where("user_id", Number(ctx.auth.user!.id)).orderBy("created_at", "desc");
+        const query = ProductExport.query()
+            .where("user_id", Number(ctx.auth.user!.id))
+            .orderBy("created_at", "desc")
+            .orderBy("id", "desc");
         if (filters.status !== undefined) query.where("status", filters.status);
         if (filters.from !== undefined) query.where("created_at", ">=", filters.from);
         if (filters.to !== undefined) query.where("created_at", "<=", filters.to);
@@ -221,7 +224,8 @@ export default class AdminProductExportsController {
         const rows = await ProductExportFilterPreset.query()
             .where("user_id", Number(ctx.auth.user!.id))
             .orderByRaw("last_used_at DESC NULLS LAST")
-            .orderBy("created_at", "desc");
+            .orderBy("created_at", "desc")
+            .orderBy("id", "desc");
         /**
          * Use the `collection()` envelope helper — `Transformer.transform(rows)` returns an
          * unresolved `Collection` wrapper, and serialising it directly produces broken JSON

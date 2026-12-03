@@ -18,7 +18,7 @@ export const accountOrdersView = createTableView({
         date_paid_at: { type: "datetime", filterable: false, orderable: true },
         date_completed_at: { type: "datetime", filterable: false, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AccountOrdersViewQuery = InferTableViewQuery<typeof accountOrdersView>;

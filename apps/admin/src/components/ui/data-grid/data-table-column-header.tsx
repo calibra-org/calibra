@@ -47,7 +47,8 @@ interface DataTableColumnHeaderProps {
     onHide?: () => void;
     canSort?: boolean;
     className?: string;
-    labels: { asc: string; desc: string; hide: string };
+    /** Defaults to the grid's own `DataGrid.columns` wording. */
+    labels?: { asc: string; desc: string; hide: string };
 }
 
 /**
@@ -68,9 +69,10 @@ export function DataTableColumnHeader({
     onHide,
     canSort = true,
     className,
-    labels,
+    labels: labelsProp,
 }: DataTableColumnHeaderProps) {
     const t = useTranslations("DataGrid.columns");
+    const labels = labelsProp ?? { asc: t("sortAsc"), desc: t("sortDesc"), hide: t("hide") };
     const dragHandle = useColumnDragHandle();
     const reportSortKey = dragHandle.onSortKey;
     useLayoutEffect(() => {
@@ -113,6 +115,7 @@ export function DataTableColumnHeader({
                             type="button"
                             {...props}
                             aria-label={triggerLabel(canSort, direction, labels, t("menu"))}
+                            data-sort-active={direction}
                             className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
                                 "text-faint hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
@@ -144,7 +147,7 @@ export function DataTableColumnHeader({
                                 <ArrowDown className="size-3.5" aria-hidden="true" />
                                 {labels.desc}
                             </DropdownMenuItem>
-                            {isActive && (
+                            {isActive && sort?.isDefault !== true && (
                                 <DropdownMenuItem onClick={() => onSort(undefined)}>
                                     <X className="size-3.5" aria-hidden="true" />
                                     {t("clearSort")}

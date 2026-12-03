@@ -48,7 +48,10 @@
             "unpin": "برداشتن سنجاق",
             "autoFit": "هم‌اندازهٔ محتوا",
             "resetWidth": "بازنشانی عرض",
-            "resize": "تغییر عرض ستون"
+            "resize": "تغییر عرض ستون",
+            "sortAsc": "صعودی",
+            "sortDesc": "نزولی",
+            "hide": "پنهان کردن ستون"
         },
         "removeFilter": "حذف فیلتر",
         "clearFilters": "پاک‌سازی فیلترها",
@@ -4632,6 +4635,7 @@
             "usage": "استفاده",
             "startsAt": "تاریخ شروع",
             "expiresAt": "تاریخ انقضا",
+            "createdAt": "تاریخ ساخت",
             "minimumAmount": "حداقل مبلغ",
             "freeShipping": "ارسال رایگان",
             "individualUse": "استفاده انفرادی",

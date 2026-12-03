@@ -13,7 +13,7 @@ export const accountOrderNotesView = createTableView({
         id: { type: "bigint", filterable: true, orderable: true },
         created_at: { type: "datetime", filterable: true, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AccountOrderNotesViewQuery = InferTableViewQuery<typeof accountOrderNotesView>;

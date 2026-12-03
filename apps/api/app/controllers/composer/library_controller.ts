@@ -26,6 +26,7 @@ export default class ComposerLibraryController {
             .where("c.is_public", true)
             .if(q, (query) => query.where((sub) => sub.whereILike("t.title", `%${q}%`).orWhereILike("c.slug", `%${q}%`)))
             .orderBy("c.position", "asc")
+            .orderBy("c.id", "asc")
             .limit(30)
             .select("c.id", "c.slug", "t.title")) as Array<{ id: number | string; slug: string; title: string | null }>;
         return { data: rows.map((row) => ({ id: Number(row.id), slug: row.slug, title: row.title ?? row.slug })) };
@@ -43,6 +44,7 @@ export default class ComposerLibraryController {
             .where("c.tenant_id", String(currentTenantId()))
             .if(q, (query) => query.whereILike("t.name", `%${q}%`))
             .orderBy("c.menu_order", "asc")
+            .orderBy("c.id", "asc")
             .limit(30)
             .select("c.id", "c.parent_id", "t.slug", "t.name")) as Array<{
             id: number | string;

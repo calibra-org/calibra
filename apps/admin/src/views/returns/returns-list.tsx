@@ -27,6 +27,7 @@ import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type AdminReturnRequest, RETURN_TABS, type ReturnTab, useReturnCounts, useReturnsList } from "#/lib/queries/returns";
 import { returnStatusTone } from "#/lib/returns";
+import { defaultSortFor } from "#/lib/table-view";
 
 const PER_PAGE = 25;
 
@@ -70,6 +71,7 @@ export function ReturnsList() {
                 />
             </div>
             <DataTable<AdminReturnRequest>
+                sort={{ column: "requested", direction: defaultSortFor("admin/returns").dir }}
                 stackOnMobile
                 isRefetching={list.isPlaceholderData}
                 page={meta ? { total: meta.total, limit: meta.limit } : undefined}
