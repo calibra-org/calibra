@@ -1,5 +1,6 @@
 import "server-only";
 import { loadLucideIconCatalogue } from "@raayti/shared/lucide-icons";
+import { cacheLife } from "next/cache";
 
 import type { CategoryIconNode, CategoryNode } from "./category-tree";
 
@@ -17,19 +18,39 @@ import type { CategoryIconNode, CategoryNode } from "./category-tree";
  * The geometry comes from `@raayti/shared/lucide-icons`: the whole catalogue as ONE module, parsed
  * once per server process. `lucide-react/dynamicIconImports` (one `import()` per icon) was dropped
  * because Turbopack builds and tracks a separate server chunk for each of its ~1,600 entries.
+ *
+ * The lookup runs inside `'use cache'`: the catalogue is a lazy `import()`, and under `next dev`
+ * compiling a lazy chunk records its timing (`Date.now()`) in the async context of whoever imported
+ * it. Outside a cache scope that is the page shell's render, which Next reports as a blocking route
+ * ("encountered the unstable value `Date.now()`", blamed on the segment's `loading.tsx`); inside
+ * one it is the cache fill. Geometry never changes within a deployment, so the entry lives as long
+ * as the cache allows.
  */
 
-/** One icon's geometry, or `null` for an unknown name or a failed load (the caller shows the generic glyph). */
-export async function loadIconNode(name: string): Promise<CategoryIconNode | null> {
+/** The geometry of each known name (unknown names are left out). A failed load throws, so it is never cached. */
+async function iconNodes(names: readonly string[]): Promise<Record<string, CategoryIconNode>> {
+    "use cache";
+    cacheLife("max");
+    const catalogue = await loadLucideIconCatalogue();
+    const nodes: Record<string, CategoryIconNode> = {};
+    for (const name of names) {
+        const node = catalogue.get(name) as CategoryIconNode | undefined;
+        if (node) nodes[name] = node;
+    }
+    return nodes;
+}
+
+/** Each name's geometry; empty when the catalogue failed to load (every node shows the generic glyph). */
+async function resolveIconNodes(names: ReadonlySet<string>): Promise<Record<string, CategoryIconNode>> {
+    if (names.size === 0) return {};
     try {
-        const catalogue = await loadLucideIconCatalogue();
-        return (catalogue.get(name) as CategoryIconNode | undefined) ?? null;
+        return await iconNodes([...names].sort());
     } catch {
-        return null;
+        return {};
     }
 }
 
-/** The tree with every node's `icon` resolved to `iconNode`, loading each distinct icon once. */
+/** The tree with every node's `icon` resolved to `iconNode` (`null` for an unknown name or a failed load). */
 export async function withCategoryIconNodes(tree: readonly CategoryNode[]): Promise<CategoryNode[]> {
     const names = new Set<string>();
     const collect = (nodes: readonly CategoryNode[]) => {
@@ -39,10 +60,10 @@ export async function withCategoryIconNodes(tree: readonly CategoryNode[]): Prom
         }
     };
     collect(tree);
-    const resolved = new Map(await Promise.all([...names].map(async (name) => [name, await loadIconNode(name)] as const)));
+    const resolved = await resolveIconNodes(names);
     const attach = (node: CategoryNode): CategoryNode => ({
         ...node,
-        iconNode: node.icon ? (resolved.get(node.icon) ?? null) : null,
+        iconNode: node.icon ? (resolved[node.icon] ?? null) : null,
         children: node.children.map(attach),
     });
     return tree.map(attach);

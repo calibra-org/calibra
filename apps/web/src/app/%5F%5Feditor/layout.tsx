@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { EDITOR_UI_LOCALE_COOKIE, editorUiLocale } from "#/composer/runtime/editor-cookie";
+import { bazaarArea } from "#/lib/i18n/catalogs";
 import { composerMessages } from "#/lib/i18n/composer-messages";
 import { themeFontVariables } from "#/lib/theme-fonts";
 
@@ -24,12 +25,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
  */
 export default async function EditorLayout({ children }: { children: ReactNode }) {
     const locale: Locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
-    const [composer, common] = await Promise.all([
-        composerMessages(locale),
-        import(`../../../messages/bazaar/${locale}/common.json`).then((module) => module.default as Record<string, unknown>),
-    ]);
     /** The bazaar primitives the editor builds with read `bazaar.common` (close, …). */
-    const messages = { composer, bazaar: { common } };
+    const messages = { composer: composerMessages(locale), bazaar: { common: bazaarArea(locale, "common") } };
     return (
         <html lang={locale} dir={directionFor(locale)} className={themeFontVariables} suppressHydrationWarning>
             <body className="min-h-dvh bg-background font-sans text-foreground antialiased">

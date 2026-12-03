@@ -1,6 +1,6 @@
 import type { Locale } from "@raayti/shared/i18n";
 
-type Catalog = Record<string, unknown>;
+import { type Catalog, composerArea } from "./catalogs";
 
 /**
  * The Composer's copy (`messages/composer/<locale>/<area>.json`), one file per builder so parallel
@@ -21,18 +21,13 @@ const SECTION_AREAS = [
     "banners",
 ] as const;
 
-async function area(locale: Locale, name: string): Promise<Catalog> {
-    return (await import(`../../../messages/composer/${locale}/${name}.json`)).default as Catalog;
-}
-
-export async function composerMessages(locale: Locale): Promise<Catalog> {
-    const [common, editor, theme, links, datePicker, ...sections] = await Promise.all([
-        area(locale, "common"),
-        area(locale, "editor"),
-        area(locale, "theme"),
-        area(locale, "links"),
-        area(locale, "date-picker"),
-        ...SECTION_AREAS.map((name) => area(locale, name)),
-    ]);
-    return { ...common, editor, theme, links, datePicker, sections: Object.assign({}, ...sections) };
+export function composerMessages(locale: Locale): Catalog {
+    return {
+        ...composerArea(locale, "common"),
+        editor: composerArea(locale, "editor"),
+        theme: composerArea(locale, "theme"),
+        links: composerArea(locale, "links"),
+        datePicker: composerArea(locale, "date-picker"),
+        sections: Object.assign({}, ...SECTION_AREAS.map((name) => composerArea(locale, name))),
+    };
 }

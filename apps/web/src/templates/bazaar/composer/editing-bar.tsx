@@ -1,5 +1,7 @@
 import { PencilRuler } from "lucide-react";
 
+import { composerArea } from "#/lib/i18n/catalogs";
+
 import { Container } from "../ui/layout";
 
 import { ExitEditingButton } from "./exit-editing";
@@ -7,9 +9,8 @@ import { ExitEditingButton } from "./exit-editing";
 type Copy = Record<"label" | "editing" | "unpublished" | "resume" | "exit" | "exiting" | "exit_failed", string>;
 
 /** The bar's copy, read straight from its own file so shoppers' message catalogs never carry it. */
-async function copyFor(locale: string): Promise<Copy> {
-    const file = locale === "en" ? "en" : "fa";
-    return (await import(`../../../../messages/composer/${file}/session-bar.json`)).default as Copy;
+function copyFor(locale: string): Copy {
+    return composerArea(locale === "en" ? "en" : "fa", "session-bar") as Copy;
 }
 
 /**
@@ -20,8 +21,8 @@ async function copyFor(locale: string): Promise<Copy> {
  * frame and never for shoppers (no editor cookie → no API call, nothing rendered); a response with
  * an editor cookie is `private, no-store` (proxy), so the bar never lands in a shared cache.
  */
-export async function EditingBar({ locale, shopName }: { locale: string; shopName: string }) {
-    const copy = await copyFor(locale);
+export function EditingBar({ locale, shopName }: { locale: string; shopName: string }) {
+    const copy = copyFor(locale);
     return (
         <section
             aria-label={copy.label}
