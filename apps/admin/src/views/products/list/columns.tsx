@@ -4,7 +4,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { absoluteHref } from "@raayti/shared/routes";
 import type { useTranslations } from "next-intl";
 
-import { routes, shopRoutes } from "#/lib/routes";
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
 
 type TFunction = ReturnType<typeof useTranslations>;
 

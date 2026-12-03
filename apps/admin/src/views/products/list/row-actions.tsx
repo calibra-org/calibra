@@ -8,7 +8,8 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "#/components/ui/dropdow
 import { toast } from "#/components/ui/toast";
 import { Copy, ExternalLink, Eye, FilePen, Hash, Pencil, RotateCcw, Trash2 } from "#/icons";
 import { useDuplicateProduct, useRestoreProducts } from "#/lib/products/mutations";
-import { routes, shopRoutes } from "#/lib/routes";
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 import type { AdminProduct } from "#/lib/types";

@@ -1,4 +1,4 @@
-import { createShopRoutes, defineListRoute, defineRoute } from "@raayti/shared/routes";
+import { defineListRoute, defineRoute } from "@raayti/shared/routes";
 
 /**
  * The admin's route table: every page under `src/app/[locale]`, declared once.
@@ -123,9 +123,3 @@ export const routes = {
         primitive: defineRoute("/dev/ds/:primitive"),
     },
 } as const;
-
-/**
- * The storefront's public pages, for "View on shop" links. Never handed to the admin's `Link`: put
- * the path on the shop's origin with `absoluteHref(storefrontUrl, shopRoutes.product.generate(…))`.
- */
-export const shopRoutes = createShopRoutes();

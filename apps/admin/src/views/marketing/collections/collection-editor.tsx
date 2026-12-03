@@ -45,7 +45,8 @@ import {
     useDeleteCollection,
     useSaveCollection,
 } from "#/lib/queries/marketing";
-import { routes, shopRoutes } from "#/lib/routes";
+import { routes } from "#/lib/routes";
+import { shopRoutes } from "#/lib/shop-routes";
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 
 import {

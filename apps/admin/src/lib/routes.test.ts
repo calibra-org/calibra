@@ -3,7 +3,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { routes, shopRoutes } from "./routes";
+import { routes } from "./routes";
+import { shopRoutes } from "./shop-routes";
 
 /** The app directory's pages, as URL templates: route groups dropped, `[id]` kept. */
 function pages(dir: string, segments: string[] = []): string[] {
