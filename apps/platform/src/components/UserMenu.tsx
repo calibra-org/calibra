@@ -4,16 +4,18 @@ import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 
 import { useLocaleSwitch } from "#/components/LocaleSwitch";
-import { THEME_OPTIONS, useThemePreference } from "#/components/ThemeToggle";
+import { type Theme, THEME_OPTIONS, useThemePreference } from "#/components/ThemeToggle";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Check, Languages, LogOut } from "#/icons";
+import { Languages, LogOut } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
 
 /**
@@ -60,7 +62,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                     </button>
                 )}
             />
-            <DropdownMenuContent align="end" sideOffset={8} className="min-w-56">
+            <DropdownMenuContent align="end" sideOffset={8}>
                 <DropdownMenuLabel>{t("account")}</DropdownMenuLabel>
                 <div className="px-2.5 pb-1.5">
                     <bdi className="block font-medium text-sm">{name}</bdi>
@@ -70,13 +72,14 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                 </div>
                 <DropdownMenuSeparator />
                 <div className="sm:hidden">
-                    {THEME_OPTIONS.map(({ value, icon: Icon }) => (
-                        <DropdownMenuItem key={value} onClick={() => select(value)}>
-                            <Icon className="size-4" aria-hidden="true" />
-                            <span className="flex-1">{tt(value)}</span>
-                            {theme === value ? <Check className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
-                        </DropdownMenuItem>
-                    ))}
+                    <DropdownMenuRadioGroup value={theme} onValueChange={(next: string) => select(next as Theme)}>
+                        {THEME_OPTIONS.map(({ value, icon: Icon }) => (
+                            <DropdownMenuRadioItem key={value} value={value}>
+                                <Icon className="size-4" aria-hidden="true" />
+                                {tt(value)}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
                     <DropdownMenuItem onClick={() => window.location.assign(localeSwitch.href)}>
                         <Languages className="size-4" aria-hidden="true" />
                         <span>{localeSwitch.label}</span>

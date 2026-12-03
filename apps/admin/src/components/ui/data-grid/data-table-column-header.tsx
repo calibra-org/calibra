@@ -130,7 +130,7 @@ export function DataTableColumnHeader({
                         </button>
                     )}
                 />
-                <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuContent align="end">
                     {canSort && (
                         <>
                             <DropdownMenuItem

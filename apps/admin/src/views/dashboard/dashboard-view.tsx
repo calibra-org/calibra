@@ -15,7 +15,8 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { CalendarDays, ChevronDown, Plus, RefreshCw } from "#/icons";
+import { MenuTriggerChevron } from "#/components/ui/menu-item";
+import { CalendarDays, Plus, RefreshCw } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useDashboardSummary } from "#/lib/queries/dashboard";
@@ -137,11 +138,11 @@ function RangePicker({
                     <Button variant="secondary" size="sm" aria-label={t("rangeLabel")} data-testid="dashboard-range">
                         <CalendarDays aria-hidden="true" />
                         {t("rangeOption", { days: formatNumber(days, locale) })}
-                        <ChevronDown aria-hidden="true" className="text-faint" />
+                        <MenuTriggerChevron />
                     </Button>
                 }
             />
-            <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuContent align="end">
                 <DropdownMenuRadioGroup
                     value={String(days)}
                     onValueChange={(value) => {

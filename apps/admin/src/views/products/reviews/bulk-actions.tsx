@@ -123,7 +123,7 @@ export function BulkActions({ selectedIds, onClear, tabStatus }: BulkActionsProp
                                 </Button>
                             )}
                         />
-                        <DropdownMenuContent align="center" className="min-w-44">
+                        <DropdownMenuContent align="center">
                             <DropdownMenuItem onClick={() => setStatus("approved", t("bulkApproved"))}>
                                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                                 {t("bulk.approve")}

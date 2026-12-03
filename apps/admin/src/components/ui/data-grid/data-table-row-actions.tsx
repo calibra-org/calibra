@@ -65,9 +65,7 @@ export function DataTableRowActions({ children, label, align = "end" }: DataTabl
     return (
         <DropdownMenu defaultOpen={arming === "click"}>
             <DropdownMenuTrigger ref={triggerRef} render={(props) => <TriggerButton {...props} label={label} />} />
-            <DropdownMenuContent align={align} className="min-w-44">
-                {children}
-            </DropdownMenuContent>
+            <DropdownMenuContent align={align}>{children}</DropdownMenuContent>
         </DropdownMenu>
     );
 }

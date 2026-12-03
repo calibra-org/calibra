@@ -11,6 +11,7 @@
 import { type ReactElement, type ReactNode, createContext, use, useMemo } from "react";
 
 import { Checkbox } from "#/components/ui/checkbox";
+import { MENU_ITEM_SELECTED_CLASS, MenuItemCheck } from "#/components/ui/menu-item";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { cn } from "#/lib/utils";
 
@@ -138,19 +139,24 @@ function FiltersOption({
                 className={cn(
                     "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none transition-colors",
                     "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+                    mode === "single" && checked && MENU_ITEM_SELECTED_CLASS,
                     className,
                 )}
             >
-                <Checkbox
-                    checked={checked}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className={cn("pointer-events-none", mode === "single" && "rounded-full")}
-                    onCheckedChange={() => {
-                        /** The row button owns the interaction; the box is a visual indicator. */
-                    }}
-                />
+                {/** Many choices: a box at the row start. One choice: no leading indicator, a check at the end. */}
+                {mode === "multi" ? (
+                    <Checkbox
+                        checked={checked}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="pointer-events-none"
+                        onCheckedChange={() => {
+                            /** The row button owns the interaction; the box is a visual indicator. */
+                        }}
+                    />
+                ) : null}
                 {children ?? <span className="min-w-0 truncate">{label}</span>}
+                {mode === "single" ? <MenuItemCheck selected={checked} /> : null}
             </button>
         </OptionContext>
     );

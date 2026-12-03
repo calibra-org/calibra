@@ -500,7 +500,7 @@ function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string })
                     </Button>
                 )}
             />
-            <DropdownMenuContent align="end" className="w-max min-w-52">
+            <DropdownMenuContent align="end" className="w-max">
                 {items.map((item, index) => (
                     <DropdownMenuItem
                         key={item.id}

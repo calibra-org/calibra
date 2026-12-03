@@ -3,8 +3,14 @@
 import { useTranslations } from "next-intl";
 
 import { IconButton } from "#/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
-import { Check, Monitor, Moon, Sun } from "#/icons";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { Monitor, Moon, Sun } from "#/icons";
 import { useThemePreference } from "#/lib/use-theme-preference";
 import { cn } from "#/lib/utils";
 
@@ -35,18 +41,18 @@ export function ThemeToggle({ variant = "outline" }: { variant?: "outline" | "gh
                     </IconButton>
                 )}
             />
-            <DropdownMenuContent className="min-w-40">
-                {(["light", "dark", "system"] as const).map((option) => {
-                    const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
-                    const selected = theme === option;
-                    return (
-                        <DropdownMenuItem key={option} onClick={() => select(option)} className={cn(selected && "font-medium")}>
-                            <Icon className="size-4" aria-hidden="true" />
-                            <span className="flex-1">{t(option)}</span>
-                            {selected ? <Check className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
-                        </DropdownMenuItem>
-                    );
-                })}
+            <DropdownMenuContent>
+                <DropdownMenuRadioGroup value={theme} onValueChange={(next: string) => select(next as typeof theme)}>
+                    {(["light", "dark", "system"] as const).map((option) => {
+                        const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
+                        return (
+                            <DropdownMenuRadioItem key={option} value={option}>
+                                <Icon className="size-4" aria-hidden="true" />
+                                {t(option)}
+                            </DropdownMenuRadioItem>
+                        );
+                    })}
+                </DropdownMenuRadioGroup>
             </DropdownMenuContent>
         </DropdownMenu>
     );

@@ -636,9 +636,17 @@ One component, `EmptyState`, for every empty surface in the admin: lists, cards,
 
 ### 6.10 Menus and the command palette
 
-- **Menu popup:** `min-w-44 p-1 rounded-lg border bg-popover shadow-popover`.
-  - Item: `h-7 px-2 gap-2 rounded-md text-ui`, with a 16px `text-muted-foreground` icon at inline-start, the label, and a shortcut in `text-micro text-faint` at inline-end.
-  - Highlighted item: `bg-accent`. Destructive item: `text-danger`, highlighted `bg-danger-subtle`. Separator: `my-1 bg-border`.
+- **Menu popup:** `p-1 rounded-lg border bg-popover shadow-popover`, never narrower than its trigger: `min-width: max(--anchor-width, --menu-min-width)` with an 11rem default. Set a different floor with `[--menu-min-width:14rem]`, never a `min-w-*` class (it would drop the trigger match). Select popups grow with their longest option from the trigger width up to 24rem.
+  - Item: `h-8 px-2 gap-2 rounded-md text-ui` (`h-10` on touch), with a 16px `text-muted-foreground` icon at inline-start, the label, and a shortcut in `text-micro text-faint` at inline-end.
+  - Highlighted item (pointer or keyboard): `bg-accent`, no ring. Destructive item: `text-danger`, highlighted `bg-danger-subtle`. Separator: `my-1 bg-border`, bleeding to the popup edges. Section label: `h-7 px-2 text-meta font-medium text-muted-foreground`.
+  - Motion: options lists share `MENU_MOTION_CLASS` (fade, scale from 0.95 and a 4px glide out of the trigger, 150ms in and 100ms out; reduced motion keeps only the fade).
+- **Selected option: a check at the END, never a dot (owner's call, 2026-12-03).** One rule for every single-choice list: menu radio items, `Select`, single `Combobox`, single filter options, the grid's density, pickers.
+  - The chosen row shows a 16px `Check` in `text-foreground` at the inline END and its label turns `font-medium text-foreground`. There is no leading indicator: no dot, no circle, no leading check.
+  - The end slot is always rendered (empty when unselected), so labels never shift as the choice moves. It mirrors under RTL through `ms-auto`.
+  - A selected row is not filled; fill is only the highlight (`bg-accent`).
+  - **Many choices keep a checkbox at the START** (menu checkbox items, `MultiCombobox`, multi filter options, column visibility): an empty box says "you can tick several", which an absent check cannot. Never mix the two in one list.
+  - Build it from the primitives: `DropdownMenuRadioGroup` + `DropdownMenuRadioItem` (closes on pick), `DropdownMenuCheckboxItem` (stays open), `SelectItem`. A hand-rolled list (a Base UI `Combobox`, a filter pane, a popover list) uses `MENU_ITEM_CLASS`, `MENU_ITEM_SELECTED_CLASS`, `<MenuItemCheck selected>` or `<MenuCheckbox checked>` from `#/components/ui/menu-item` (panel-kit `menu-item`), never its own `Check` or dot. `menu-item.test.tsx` guards it.
+- **Trigger:** a menu, select or combobox trigger ends in `MenuTriggerChevron` (a `ChevronDown` that turns over while the popup is open, still under reduced motion), and shows its open state (`data-popup-open`): select triggers take the focus edge and halo.
 - **Icon alignment.** Icons and labels align on one inline-start column in both directions; the user menu's icons sit at the wrong edge today.
 - **Command palette.** Keep the current palette, which is already close to Linear. Input `h-11 text-body`, rows `h-9`, group labels `text-meta text-muted-foreground`, selected row `bg-accent`.
 - **Notifications popover.** `w-90`. Items are two lines: the title in `text-ui` and the time in `text-meta`. The unread dot is 6px `bg-primary`.

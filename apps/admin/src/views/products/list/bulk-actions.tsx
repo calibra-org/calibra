@@ -171,7 +171,7 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
                                     </Button>
                                 )}
                             />
-                            <DropdownMenuContent align="center" className="min-w-40">
+                            <DropdownMenuContent align="center">
                                 {STATUS_VALUES.map((value) => (
                                     <DropdownMenuItem key={value} onClick={() => void runUpdate({ status: value })}>
                                         {statusT(value)}
@@ -194,7 +194,7 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
                                     </Button>
                                 )}
                             />
-                            <DropdownMenuContent align="center" className="min-w-40">
+                            <DropdownMenuContent align="center">
                                 {VISIBILITY_VALUES.map((value) => (
                                     <DropdownMenuItem key={value} onClick={() => void runUpdate({ catalogVisibility: value })}>
                                         {visibilityT(value)}
