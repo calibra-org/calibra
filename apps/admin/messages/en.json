@@ -1237,7 +1237,8 @@
                 "saved": "Saved “{name}”",
                 "saveFailed": "Couldn't save",
                 "network": "Couldn't reach the server. Try again.",
-                "shortcuts": "Save: {save} · Close: Esc",
+                "shortcutSave": "Save",
+                "shortcutClose": "Close",
                 "nothingToSave": "No changes yet"
             },
             "rowActions": {
@@ -3451,6 +3452,7 @@
                 "shipTo": "Ship to",
                 "total": "Total",
                 "payment": "Payment",
+                "paymentMethod": "Payment method",
                 "source": "Source",
                 "items": "Items",
                 "coupon": "Coupon",

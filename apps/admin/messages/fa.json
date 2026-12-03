@@ -1237,7 +1237,8 @@
                 "saved": "تغییرات «{name}» ذخیره شد",
                 "saveFailed": "ذخیره انجام نشد",
                 "network": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
-                "shortcuts": "ذخیره: {save} · بستن: Esc",
+                "shortcutSave": "ذخیره",
+                "shortcutClose": "بستن",
                 "nothingToSave": "هنوز تغییری نداده‌اید"
             },
             "rowActions": {
@@ -3451,6 +3452,7 @@
                 "shipTo": "آدرس ارسال",
                 "total": "مبلغ",
                 "payment": "پرداخت",
+                "paymentMethod": "روش پرداخت",
                 "source": "منبع",
                 "items": "تعداد قلم",
                 "coupon": "کد تخفیف",
