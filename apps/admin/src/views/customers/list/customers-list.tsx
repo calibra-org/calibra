@@ -40,9 +40,8 @@ import {
     boundsToDateFilterValue,
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
-    singleSortToTableView,
+    useListSort,
     tableViewFilterToDateFilterValue,
-    tableViewToSingleSort,
     useFacetValuesFromQuery,
     useSetFacetValue,
     useTableView,
@@ -132,7 +131,6 @@ export function CustomersListClient() {
             country: false,
             channel: false,
             aov: false,
-            createdAt: false,
             tags: false,
         },
         defaultPinning: CUSTOMERS_DEFAULT_PINNING,
@@ -229,15 +227,8 @@ export function CustomersListClient() {
         [tv],
     );
 
-    /** Sort projection — the TableView grammar uses an array but the column-header component
-     *  is still single-sort. Project both directions through tiny helpers. */
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setSort = useCallback(
-        (next: typeof sort) => {
-            tv.setSort(singleSortToTableView(next));
-        },
-        [tv.setSort],
-    );
+    /** The header's sort: the URL's, else the list's default (`default-sorts.json`, the API's own). */
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/customers");
 
     const {
         data: result,

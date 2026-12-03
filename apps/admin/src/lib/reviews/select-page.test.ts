@@ -24,7 +24,6 @@ const BASE: SelectReviewsPageOptions = {
     products: undefined,
     tab: "any",
     search: undefined,
-    sortSpec: undefined,
     page: 2,
     limit: 5,
 };
@@ -43,10 +42,9 @@ describe("selectReviewsPage", () => {
         expect(selectReviewsPage(payload, { ...BASE, search: "r3@example" }).data.map((r) => r.id)).toEqual([3]);
     });
 
-    it("sorts by the spec, descending with a leading dash", () => {
+    it("keeps the server's row order (the API sorts, the client never re-sorts a page)", () => {
         const payload = { data: [wire(1, { rating: 2 }), wire(2, { rating: 5 }), wire(3, { rating: 3 })] };
-        expect(selectReviewsPage(payload, { ...BASE, sortSpec: "rating" }).data.map((r) => r.id)).toEqual([1, 3, 2]);
-        expect(selectReviewsPage(payload, { ...BASE, sortSpec: "-rating" }).data.map((r) => r.id)).toEqual([2, 3, 1]);
+        expect(selectReviewsPage(payload, BASE).data.map((r) => r.id)).toEqual([1, 2, 3]);
     });
 
     it("keeps the server meta, else synthesises one from page/limit and the filtered count", () => {

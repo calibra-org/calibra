@@ -3,17 +3,19 @@
 import { FillPage } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { StatusTone } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
 import { DataGridCellCount, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
+import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
 import { SearchField } from "#/components/ui/search-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Download } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
+import { type TableViewSort, useListSort } from "#/lib/table-view";
 
 import { AnalyticsHeader } from "../components/analytics-header";
 import { downloadReportCsv } from "../components/export-csv";
@@ -43,7 +45,21 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
     const [status, setStatus] = useState<NonNullable<StockParams["status"]>>(
         isStatusFilter(initialStatus) ? initialStatus : "all",
     );
-    const report = useStockReport({ page, limit, q: q || undefined, status, orderBy: "name", orderDir: "asc" });
+    const [sortWire, setSortWire] = useState<TableViewSort[]>([]);
+    const writeSort = useCallback((next: TableViewSort[]) => {
+        setSortWire(next);
+        setPage(1);
+    }, []);
+    /** Lowest stock first (untracked items last) unless the operator sorts by name (`default-sorts.json`, the API's own). */
+    const { sort, setSort } = useListSort(sortWire, writeSort, "reports/stock");
+    const report = useStockReport({
+        page,
+        limit,
+        q: q || undefined,
+        status,
+        orderBy: sort.id as NonNullable<StockParams["orderBy"]>,
+        orderDir: sort.direction,
+    });
     const num = (v: number) => formatNumber(v, locale);
     const counts = report.data?.counts;
 
@@ -51,7 +67,9 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
         () => [
             {
                 id: "name",
-                header: t("table.productVariation"),
+                header: () => (
+                    <DataTableColumnHeader columnId="name" title={t("table.productVariation")} sort={sort} onSort={setSort} />
+                ),
                 meta: { lines: 2 },
                 size: 420,
                 /** The product over its SKU; the SKU column folds in. */
@@ -75,7 +93,7 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
             },
             {
                 id: "stock",
-                header: t("table.stock"),
+                header: () => <DataTableColumnHeader columnId="stock" title={t("table.stock")} sort={sort} onSort={setSort} />,
                 size: 120,
                 cell: ({ row }) =>
                     row.original.stock === null ? (
@@ -85,7 +103,7 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
                     ),
             },
         ],
-        [t, locale],
+        [t, locale, sort, setSort],
     );
 
     const meta = report.data?.meta;
@@ -112,6 +130,8 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
                 }}
                 selectedIds={selected}
                 onSelectedIdsChange={setSelected}
+                sort={sort}
+                onSortChange={setSort}
                 columnVisibility={visibility}
                 onColumnVisibilityChange={setVisibility}
                 density="cozy"

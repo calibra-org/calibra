@@ -163,3 +163,11 @@ Pages over 60 rows (the 100-row page size) keep only the rows near the viewport 
 - **Reloading a view** (`isRefetching`, typically the query's `isPlaceholderData`) keeps the previous rows on screen, dims them after a beat and runs a slim bar under the headings — no skeleton swap, no reflow. `isLoading` stays the cold-load skeleton.
 - **`viewKey`** (filters + sort + page) scrolls the body back to the top when it changes.
 - **Truncated cell parts** (`truncate` / `data-truncate`) get their full text as a native tooltip on hover, only while they actually overflow — one delegated listener for the whole grid.
+
+## Default sort
+
+Every grid shows its order in the header from the first paint, including when the URL names no sort. A list reads it through `useListSort(tv.query.sort, tv.setSort, "<api list>")` (`#/lib/table-view`): `sort` is the URL's first entry, else the list's default from `lib/table-view/default-sorts.json` (marked `isDefault`, so the header offers no "clear sort"); `setSort` writes nothing to the URL when the choice is the default. The JSON is the admin's copy of the API view's `defaultSort`, and an API spec fails when they drift (the decision table is in `apps/api/app/lib/table_view/README.md`).
+
+- **Sortable means the server can sort it.** A sortable header's `columnId` is an orderable field of the list's TableView (`created_at`, `regular_price`, …); a column the server can't order (a computed or joined value, a mixed-unit value) gets a plain string header or `canSort={false}`, never a client-side sort of one page.
+- **The default column is visible by default.** Hiding it hides the arrow too; operators can bring it back from «نمایش».
+- **Simple tables** (`#/components/DataTable`) have no sort controls: pass `sort={{ column, direction: defaultSortFor(key).dir }}` and the header shows the arrow and `aria-sort` as plain text.

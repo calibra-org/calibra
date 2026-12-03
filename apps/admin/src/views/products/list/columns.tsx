@@ -131,7 +131,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         },
         {
             id: "price",
-            header: sortableHeader("price", ctx.t("columns.price")),
+            header: sortableHeader("regular_price", ctx.t("columns.price")),
             /** The selling price; on sale, the struck regular price and the discount sit under it. */
             meta: { cellClassName: "text-start", lines: 2 },
             cell: ({ row }) => {
@@ -150,7 +150,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         },
         {
             id: "stock",
-            header: sortableHeader("stock", ctx.t("columns.stock")),
+            header: sortableHeader("stock_quantity", ctx.t("columns.stock")),
             meta: { cellClassName: "text-start" },
             cell: ({ row }) => (
                 <StockCell
@@ -275,7 +275,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         },
         {
             id: "date",
-            header: sortableHeader("date", ctx.t("columns.date")),
+            header: sortableHeader("updated_at", ctx.t("columns.date")),
             /** The status pill over when the product last changed (relative, full date on hover). */
             meta: { lines: 2 },
             cell: ({ row }) => {
@@ -299,7 +299,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         },
         {
             id: "views",
-            header: sortableHeader("views", ctx.t("columns.views")),
+            header: ctx.t("columns.views"),
             meta: { cellClassName: "text-end" },
             cell: () => <span className="text-muted-foreground text-meta">—</span>,
             size: 100,

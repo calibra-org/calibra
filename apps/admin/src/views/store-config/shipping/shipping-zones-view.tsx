@@ -18,6 +18,7 @@ import { Pencil, Plus, Trash2, Truck } from "#/icons";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
 import { type AdminShippingZone, useDeleteShippingZone, useShippingZones } from "#/lib/queries/shipping";
+import { defaultSortFor } from "#/lib/table-view";
 
 import { type LocationOptions, useLocationLabel } from "./location-label";
 import { ZoneDialog } from "./zone-dialog";
@@ -86,6 +87,7 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                 </div>
             ) : (
                 <DataTable<AdminShippingZone>
+                    sort={{ column: "name", direction: defaultSortFor("admin/shipping_zones").dir }}
                     columns={[
                         {
                             id: "name",

@@ -24,6 +24,7 @@ import { Pencil, Plus, Trash2 } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
+import { defaultSortFor } from "#/lib/table-view";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -97,6 +98,7 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                 </div>
             ) : (
                 <DataTable<AdminTaxClass>
+                    sort={{ column: "name", direction: defaultSortFor("admin/tax_classes").dir }}
                     columns={[
                         {
                             id: "name",

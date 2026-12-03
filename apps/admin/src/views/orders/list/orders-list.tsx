@@ -36,8 +36,7 @@ import {
     type FacetColumnMap,
     serializeDateFacetForUrl,
     type TableViewFilter,
-    singleSortToTableView,
-    tableViewToSingleSort,
+    useListSort,
     useDateFacetValues,
     useFacetValuesFromQuery,
     useSetFacetValue,
@@ -230,9 +229,8 @@ export function OrdersList() {
         [tv],
     );
 
-    /** Sort projection — single-sort UI ↔ TableViewSort[] array. */
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
+    /** The header's sort: the URL's, else the list's default (`default-sorts.json`, the API's own). */
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/orders");
 
     const { data: counts } = useOrderCounts();
 

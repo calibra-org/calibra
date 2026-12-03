@@ -32,14 +32,7 @@ import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
 import { type StockLevel, useProductCountsByStatus, useProductsList } from "#/lib/products/queries";
-import {
-    type FacetColumnMap,
-    singleSortToTableView,
-    tableViewToSingleSort,
-    useFacetValuesFromQuery,
-    useSetFacetValue,
-    useTableView,
-} from "#/lib/table-view";
+import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
 import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-definition";
@@ -127,7 +120,6 @@ export function ProductsList() {
             views: false,
             inventory: false,
             salePeriod: false,
-            createdAt: false,
             visibility: false,
             brand: false,
             categories: false,
@@ -235,8 +227,7 @@ export function ProductsList() {
         [tv],
     );
 
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/products");
 
     const { data: statusCounts } = useProductCountsByStatus();
 

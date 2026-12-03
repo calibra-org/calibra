@@ -31,8 +31,9 @@ interface ProductSummaryEnvelope {
  * - `search` — multi-column free-text the API has no equivalent for (post-filter).
  * - `tab` — only carries the "All excludes trash" rule (status itself is filtered server-side via
  *   `query.filter[]=status:eq:…`); on the "All"/`any` tab the client hides trashed rows.
- * - sort — applied client-side because columns like `reviewer` / `product` are derived from a
- *   client lookup the server can't ORDER BY. `query.sort` is read here but NOT sent.
+ *
+ * Sort is the server's (`sort[]` on `created_at` / `rating` / `likes_count`), so it orders the whole list,
+ * not just the page on screen; no sort means the API's default, newest first.
  */
 export interface ReviewsListParams {
     query?: TableViewQuery;
@@ -59,17 +60,15 @@ export function useReviewProductLookup() {
 
 /**
  * Paginated admin reviews list. Status (`pending`/`approved`/`spam`/`trash`) is filtered
- * server-side via `query.filter[]=status:eq:…`; only free-text search and sort are client-side
- * (computed columns the server can't ORDER BY) — see {@link ReviewsListParams}.
+ * server-side via `query.filter[]=status:eq:…`, and so is the sort; only free-text search and the
+ * "All hides trash" rule are client-side — see {@link ReviewsListParams}.
  */
 export function useReviewsList(params: ReviewsListParams = {}) {
     const locale = useLocale() as Locale;
     const query: TableViewQuery = params.query ?? { page: 1, limit: 20, filter: [], filterOr: [], sort: [] };
 
-    /** Send filter[] + page + limit only — sort stays client-side (computed columns) and reviews
-     *  has no extras to carry search/tab. */
-    const sdkQuery = tableViewQueryToSdkQuery({ ...query, sort: [] });
-    const sortSpec = sortSpecFromQuery(query);
+    /** Reviews has no extras to carry search / tab: those stay client-side. */
+    const sdkQuery = tableViewQueryToSdkQuery(query);
 
     /** Stable across renders: TanStack re-runs `select` whenever its identity changes, which an
      *  inline arrow did on every parent render (each resize move, row selection). */
@@ -78,11 +77,10 @@ export function useReviewsList(params: ReviewsListParams = {}) {
             selectReviewsPage(payload, {
                 tab: params.tab,
                 search: params.search,
-                sortSpec,
                 page: query.page,
                 limit: query.limit,
             }),
-        [params.tab, params.search, sortSpec, query.page, query.limit],
+        [params.tab, params.search, query.page, query.limit],
     );
 
     return useListQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
@@ -93,7 +91,6 @@ export function useReviewsList(params: ReviewsListParams = {}) {
             {
                 locale,
                 sdkQuery,
-                sortSpec,
                 tab: params.tab,
                 search: params.search ?? "",
             },
@@ -101,13 +98,6 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
         select,
     });
-}
-
-/** Collapse the TableView sort array into the legacy `-field` / `field` spec the client sorter reads. */
-function sortSpecFromQuery(query: TableViewQuery): string | undefined {
-    const first = query.sort[0];
-    if (first === undefined) return undefined;
-    return first.dir === "desc" ? `-${first.field}` : first.field;
 }
 
 /**

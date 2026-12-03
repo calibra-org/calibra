@@ -16,6 +16,7 @@ import {
     SortableTableBody,
 } from "#/components/ui/sortable-table";
 import { Spinner } from "#/components/ui/spinner";
+import { ArrowDown, ArrowUp } from "#/icons";
 import { cn } from "#/lib/utils";
 
 interface Column<T> {
@@ -91,6 +92,12 @@ interface DataTableProps<T> {
      * the row too, so keyboard users have a way in (`docs/detail-pages.md` §1.1).
      */
     onRowOpen?: (row: T) => void;
+    /**
+     * The order the rows arrive in (the API's default for the list), drawn as an arrow after that
+     * column's label and mirrored to `aria-sort`. These tables have no sort controls, so the
+     * header stays plain text: it says how the list is ordered, it is not a button.
+     */
+    sort?: { column: string; direction: "asc" | "desc" } | undefined;
 }
 
 /** Clicks on these never open the row: they are controls of their own. */
@@ -148,6 +155,7 @@ export function DataTable<T>({
     isRefetching = false,
     page,
     onRowOpen,
+    sort,
 }: DataTableProps<T>) {
     /**
      * Height-stable frame around the table and its empty state (see `useStableHeight`): a view
@@ -190,6 +198,7 @@ export function DataTable<T>({
                     sortable={sortable}
                     isRefetching={isRefetching}
                     onRowOpen={onRowOpen}
+                    sort={sort}
                 />
             )}
         </div>
@@ -205,7 +214,8 @@ function DataTableRows<T>({
     sortable,
     isRefetching,
     onRowOpen,
-}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable" | "onRowOpen"> & {
+    sort,
+}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable" | "onRowOpen" | "sort"> & {
     stackOnMobile: boolean;
     isRefetching: boolean;
 }) {
@@ -295,8 +305,16 @@ function DataTableRows<T>({
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
                                     )}
+                                    aria-sort={ariaSortOf(sort, column.id)}
                                 >
-                                    {column.header}
+                                    {sort?.column === column.id ? (
+                                        <span className="inline-flex items-center gap-1">
+                                            {column.header}
+                                            <SortGlyph direction={sort.direction} />
+                                        </span>
+                                    ) : (
+                                        column.header
+                                    )}
                                 </th>
                             ))}
                         </tr>
@@ -387,4 +405,16 @@ function CardBody<T>({ columns, row, index }: { columns: Column<T>[]; row: T; in
             ))}
         </>
     );
+}
+
+/** `aria-sort` for a header: the sorted column's direction, nothing on the others. */
+function ariaSortOf(sort: DataTableProps<unknown>["sort"], column: string): "ascending" | "descending" | undefined {
+    if (sort?.column !== column) return undefined;
+    return sort.direction === "asc" ? "ascending" : "descending";
+}
+
+/** The arrow after a sorted column's label, in the label's colour one step up (spec §4.6). */
+function SortGlyph({ direction }: { direction: "asc" | "desc" }) {
+    const Icon = direction === "asc" ? ArrowUp : ArrowDown;
+    return <Icon data-sort-glyph={direction} className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />;
 }

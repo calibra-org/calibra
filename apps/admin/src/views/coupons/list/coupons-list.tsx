@@ -39,14 +39,7 @@ import {
     useCouponsList,
     useDeleteCoupon,
 } from "#/lib/queries/coupons";
-import {
-    type FacetColumnMap,
-    singleSortToTableView,
-    tableViewToSingleSort,
-    useFacetValuesFromQuery,
-    useSetFacetValue,
-    useTableView,
-} from "#/lib/table-view";
+import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminCoupon, CouponTabKey } from "#/lib/types";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
@@ -204,8 +197,7 @@ export function CouponsListClient() {
         [tv],
     );
 
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/coupons");
 
     const {
         data: result,
@@ -309,6 +301,7 @@ export function CouponsListClient() {
             { id: "usage", label: t("table.usage"), canHide: true },
             { id: "startsAt", label: t("table.startsAt"), canHide: true },
             { id: "expiresAt", label: t("table.expiresAt"), canHide: true },
+            { id: "createdAt", label: t("table.createdAt"), canHide: true },
             { id: "minimumAmount", label: t("table.minimumAmount"), canHide: true },
             { id: "freeShipping", label: t("table.freeShipping"), canHide: true },
             { id: "individualUse", label: t("table.individualUse"), canHide: true },

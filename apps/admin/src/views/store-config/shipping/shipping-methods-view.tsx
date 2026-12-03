@@ -25,6 +25,7 @@ import {
     useDeleteShippingMethod,
     useShippingMethods,
 } from "#/lib/queries/shipping";
+import { defaultSortFor } from "#/lib/table-view";
 
 import { DeliverySlotsDialog } from "./delivery-slots-dialog";
 import { methodLogoCode } from "./method-delivery";
@@ -118,6 +119,7 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                 </div>
             ) : (
                 <DataTable<AdminShippingMethod>
+                    sort={{ column: "title", direction: defaultSortFor("admin/shipping_methods").dir }}
                     columns={[
                         {
                             id: "title",

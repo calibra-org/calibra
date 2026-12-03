@@ -29,14 +29,7 @@ import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
 import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
-import {
-    type FacetColumnMap,
-    singleSortToTableView,
-    tableViewToSingleSort,
-    useFacetValuesFromQuery,
-    useSetFacetValue,
-    useTableView,
-} from "#/lib/table-view";
+import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 
 import { BulkActions } from "./bulk-actions";
@@ -126,8 +119,7 @@ export function ReviewsList() {
         [tv],
     );
 
-    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
-    const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
+    const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/reviews");
 
     const { data: statusCounts } = useReviewCountsByStatus();
 
