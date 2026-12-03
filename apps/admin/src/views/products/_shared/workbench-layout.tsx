@@ -57,8 +57,12 @@ export function WorkbenchAside({ idle, focusKey, children }: WorkbenchAsideProps
             ref={ref}
             className={cn(
                 "min-w-0 scroll-mt-20 xl:sticky xl:top-6 xl:block xl:self-start",
-                /** Fill mode: the inspector scrolls on its own beside the list instead of sticking to the page. */
-                "custom-scrollbar xl:fill-page:static xl:fill-page:max-h-full xl:fill-page:overflow-y-auto",
+                /**
+                 * Fill mode: the aside takes exactly the row's height, so the inspector panel inside
+                 * (`h-full` column) scrolls its own body and keeps its «ذخیره» footer pinned at the foot.
+                 * Scrolling the aside itself carried the footer away below the fields.
+                 */
+                "xl:fill-page:static xl:fill-page:h-full xl:fill-page:overflow-hidden",
                 idle && "hidden",
             )}
         >
