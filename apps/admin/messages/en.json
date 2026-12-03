@@ -6952,7 +6952,7 @@
                 "title": "No visits recorded yet",
                 "description": "Visits are collected automatically from your shop — no third-party trackers, no IP addresses kept. Once shoppers arrive, this report refreshes every 15 minutes."
             },
-            "privacy": "Stored in your shop's own database; no third-party trackers, no IP addresses kept.",
+            "privacy": "Stored in your shop's own database; no third-party trackers, no IP addresses kept. Visits from the browser you edit the shop's design in are not counted.",
             "speed": {
                 "title": "Speed",
                 "subtitle": "How fast the shop loads and responds for real visitors, at the 75th percentile: three visits in four are at least this fast",
@@ -7111,6 +7111,42 @@
             "stock": "Stock as it stands right now; no date range.",
             "audience": "Who your visitors are, which devices they use and where they come from.",
             "map": "Orders, sales and customers per province. Click a province for its counties and best sellers."
+        },
+        "recommendations": {
+            "title": "Personal recommendations",
+            "subtitle": "“Deals you might like” in the home page's deals band",
+            "error": "The recommendations report could not be loaded.",
+            "retry": "Try again",
+            "state": {
+                "off": "Personal recommendations are off for this shop; every shopper sees the deals band in your order.",
+                "rollout": "Personal recommendations are rolling out shop by shop and will reach this shop soon.",
+                "settings": "Recommendation settings"
+            },
+            "tiles": {
+                "impressions": "Impressions",
+                "viewable": "{count} seen on screen",
+                "clicks": "Clicks",
+                "adds": "{count} added to cart after a click",
+                "ctr": "Click rate (CTR)",
+                "fallback": "{share} of impressions showed the usual band",
+                "orders": "Orders that involved a recommendation",
+                "assisted": "{count} orders in the same visit after a click"
+            },
+            "gain": {
+                "platform": "Measured gain across all shops",
+                "platformNote": "A platform figure, not your shop alone: adds to cart of visitors who saw recommendations, compared with the 10% who saw the usual band.",
+                "shop": "Gain in your shop",
+                "shopNote": "Your shop only; the interval narrows with more visits.",
+                "shopTooSmall": "Not enough visits yet for a shop-level estimate.",
+                "collecting": "Collecting data; shown after at least 14 days and enough visits.",
+                "paused": "Measurement is paused while we check how visitors were split.",
+                "value": "{lift} adds to cart (95% interval: {low} to {high})",
+                "uncertain": "No measurable gain or loss yet."
+            },
+            "notes": {
+                "involved": "“Involved” means a recommendation was clicked in the same visit, not that it caused the order; many of these orders would have happened anyway.",
+                "staff": "Visits and orders from the browser you edit the shop's design in are never counted."
+            }
         }
     },
     "PanelKit": {
