@@ -2,6 +2,7 @@ import "server-only";
 import { type ApiClient, createApiClient } from "@raayti/sdk";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 
 import { CART_COOKIE, cartToken, persistCartToken, sessionToken } from "#/lib/session";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
@@ -55,6 +56,13 @@ async function tenantRef(fromHost: boolean): Promise<string | null> {
  * This is the only place the storefront constructs an SDK client.
  */
 export async function apiServer(options: { locale?: string; tenantFromHost?: boolean } = {}): Promise<ApiClient> {
+    /**
+     * This client is per request (session, cart, no-store fetches), so it always runs at request
+     * time. Saying so here keeps a caller that reaches it during prerender (the product page's
+     * delivery line) from hitting openapi-fetch's `Math.random()` request ids, which Cache
+     * Components rejects. Cached reads use their own `"use cache"` loaders, never this client.
+     */
+    await connection();
     const [activeLocale, tenant, token, cart] = await Promise.all([
         getLocale(),
         tenantRef(options.tenantFromHost ?? false),
