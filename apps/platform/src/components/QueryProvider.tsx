@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { toast, Toaster } from "#/components/ui/toast";
 import { ApiError } from "#/lib/api-client";
 import { serverMessage } from "#/lib/errors";
+import { routes } from "#/lib/routes";
 
 declare module "@tanstack/react-query" {
     interface Register {
@@ -40,7 +41,7 @@ function redirectOnUnauthorized(error: unknown): void {
     if (!(error instanceof ApiError) || error.status !== 401) return;
     signingOut = true;
     const prefix = document.documentElement.lang === "en" ? "/en" : "";
-    window.location.assign(`${prefix}/login`);
+    window.location.assign(`${prefix}${routes.login.generate()}`);
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

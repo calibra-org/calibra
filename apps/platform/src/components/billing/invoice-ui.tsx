@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Code } from "#/components/Code";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
+import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
 
 export type DerivedInvoiceState = "draft" | "open" | "in_grace" | "overdue" | "flagged" | "paid" | "void" | "uncollectible";
@@ -50,5 +51,5 @@ export function Ltr({ children, className, bare }: { children: React.ReactNode; 
 
 /** Absolute print URL for a new tab (locale-prefixed so the tab keeps the operator's language). */
 export function invoicePrintUrl(locale: string, id: number): string {
-    return `/${locale}/billing/invoices/${id}/print`;
+    return `/${locale}${routes.billing.invoicePrint.generate({ id })}`;
 }

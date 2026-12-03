@@ -9,6 +9,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Activity, Archive, Boxes, Cpu, Database, Gauge, HardDrive, Inbox, MemoryStick, Timer } from "#/icons";
 import { formatBytes, formatCount, formatDateTime, formatNumber } from "#/lib/format";
 import { useInfraSeries } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { InfraCheck, InfraLevel, InfraOverview } from "#/lib/types";
 
 import { formatDecimal, formatDuration, formatMs, formatPercent } from "./format";
@@ -120,7 +121,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     }
                     tone={toneOf(checkOf(checks, "containers")?.level)}
                     empty={!containers.available}
-                    href="/infrastructure?tab=containers"
+                    href={routes.infrastructure.generate(undefined, { tab: "containers" })}
                 />
                 <StatTile
                     label={t("tile.dbSize")}
@@ -136,7 +137,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     }
                     tone={toneOf(checkOf(checks, "db_connections")?.level)}
                     empty={!postgres.available}
-                    href="/infrastructure?tab=database"
+                    href={routes.infrastructure.generate(undefined, { tab: "database" })}
                 />
                 <StatTile
                     label={t("tile.redis")}
@@ -151,7 +152,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     }
                     tone={toneOf(checkOf(checks, "redis_memory")?.level)}
                     empty={!redis.available}
-                    href="/infrastructure?tab=queues"
+                    href={routes.infrastructure.generate(undefined, { tab: "queues" })}
                 />
                 <StatTile
                     label={t("tile.backlog")}
@@ -164,7 +165,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     }
                     tone={toneOf(oldest?.level)}
                     empty={backlog === null}
-                    href="/infrastructure?tab=queues"
+                    href={routes.infrastructure.generate(undefined, { tab: "queues" })}
                 />
                 <StatTile
                     label={t("tile.requests")}
@@ -192,7 +193,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     }
                     tone={toneOf(checkOf(checks, "backup_age")?.level)}
                     empty={!backups.available}
-                    href="/infrastructure?tab=storage"
+                    href={routes.infrastructure.generate(undefined, { tab: "storage" })}
                 />
                 <StatTile
                     label={t("tile.media")}
@@ -204,7 +205,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                             : t("unavailable")
                     }
                     empty={!storage.available}
-                    href="/infrastructure?tab=storage"
+                    href={routes.infrastructure.generate(undefined, { tab: "storage" })}
                 />
                 <StatTile
                     label={t("tile.uptime")}

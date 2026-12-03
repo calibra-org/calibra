@@ -20,6 +20,7 @@ import {
 } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverviewAttention } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { AttentionShop, Overview } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -50,7 +51,7 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
                 sub={t("arr", { amount: formatMoneyCompact(billing.arr, locale) })}
             />
             <StatTile
-                href="/billing?tab=invoices&itab=overdue"
+                href={routes.billing.overview.generate(undefined, { tab: "invoices", itab: "overdue" })}
                 label={t("overdue")}
                 icon={TriangleAlert}
                 tone={billing.overdue_total > 0 ? "danger" : "default"}
@@ -59,7 +60,7 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
                 sub={t("overdueCount", { count: billing.overdue_count })}
             />
             <StatTile
-                href="/tenants?billing=flagged&tab=all"
+                href={routes.tenants.list.generate(undefined, { billing: "flagged", tab: "all" })}
                 label={t("dueForSuspension")}
                 icon={Power}
                 tone={billing.flagged_count > 0 ? "danger" : "default"}
@@ -110,7 +111,10 @@ function Section({
 function ShopRow({ shop, children, actions }: { shop: AttentionShop; children?: React.ReactNode; actions?: React.ReactNode }) {
     return (
         <li className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
-            <Link href={`/tenants/${shop.tenant.id}?tab=billing`} className="font-medium hover:underline">
+            <Link
+                href={routes.tenants.detail.generate({ id: shop.tenant.id }, { tab: "billing" })}
+                className="font-medium hover:underline"
+            >
                 {shop.tenant.name}
             </Link>
             <span className="flex flex-1 flex-wrap items-center gap-x-3 text-muted-foreground text-xs">{children}</span>
@@ -173,7 +177,14 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                                 </Button>
                                             ) : null}
                                             <Button size="sm" variant="ghost" asChild>
-                                                <Link href={`/tenants/${shop.tenant.id}?tab=billing`}>{t("open")}</Link>
+                                                <Link
+                                                    href={routes.tenants.detail.generate(
+                                                        { id: shop.tenant.id },
+                                                        { tab: "billing" },
+                                                    )}
+                                                >
+                                                    {t("open")}
+                                                </Link>
                                             </Button>
                                         </span>
                                     }
@@ -201,7 +212,10 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                     key={`${cert.tenant.id}-${cert.domain}`}
                                     className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
                                 >
-                                    <Link href={`/tenants/${cert.tenant.id}?tab=domains`} className="hover:underline">
+                                    <Link
+                                        href={routes.tenants.detail.generate({ id: cert.tenant.id }, { tab: "domains" })}
+                                        className="hover:underline"
+                                    >
                                         <Code bare className="font-medium text-foreground">
                                             {cert.domain}
                                         </Code>
@@ -225,7 +239,11 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                     shop={shop}
                                     actions={
                                         <Button size="sm" variant="ghost" asChild>
-                                            <Link href={`/tenants/${shop.tenant.id}?tab=billing`}>{t("extend")}</Link>
+                                            <Link
+                                                href={routes.tenants.detail.generate({ id: shop.tenant.id }, { tab: "billing" })}
+                                            >
+                                                {t("extend")}
+                                            </Link>
                                         </Button>
                                     }
                                 >
@@ -242,7 +260,10 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                     key={shop.tenant.id}
                                     className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
                                 >
-                                    <Link href={`/tenants/${shop.tenant.id}?tab=health`} className="font-medium hover:underline">
+                                    <Link
+                                        href={routes.tenants.detail.generate({ id: shop.tenant.id }, { tab: "health" })}
+                                        className="font-medium hover:underline"
+                                    >
                                         {shop.tenant.name}
                                     </Link>
                                     <span className="flex flex-1 flex-wrap items-center gap-x-3 text-muted-foreground text-xs">

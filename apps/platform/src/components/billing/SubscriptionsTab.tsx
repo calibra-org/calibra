@@ -20,6 +20,7 @@ import { ExternalLink, Info, MoreHorizontal, Pencil, Receipt, TriangleAlert, X }
 import { formatCalendarDate } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useSubscriptions } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 
 export const SUBSCRIPTION_TABS = ["all", "trialing", "past_due", "trial_ending", "canceled"] as const;
 
@@ -188,13 +189,24 @@ export function SubscriptionsTab() {
                                                       />
                                                       <DropdownMenuContent>
                                                           <DropdownMenuItem
-                                                              onClick={() => router.push(`/tenants/${row.tenant.id}?tab=billing`)}
+                                                              onClick={() =>
+                                                                  router.push(
+                                                                      routes.tenants.detail.generate(
+                                                                          { id: row.tenant.id },
+                                                                          { tab: "billing" },
+                                                                      ),
+                                                                  )
+                                                              }
                                                           >
                                                               <Pencil className="size-4" aria-hidden="true" />
                                                               {t("edit")}
                                                           </DropdownMenuItem>
                                                           <DropdownMenuItem
-                                                              onClick={() => router.push(`/tenants/${row.tenant.id}`)}
+                                                              onClick={() =>
+                                                                  router.push(
+                                                                      routes.tenants.detail.generate({ id: row.tenant.id }),
+                                                                  )
+                                                              }
                                                           >
                                                               <ExternalLink className="size-4" aria-hidden="true" />
                                                               {t("openShop")}

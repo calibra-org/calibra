@@ -22,6 +22,7 @@ import { fieldErrors, serverMessage } from "#/lib/errors";
 import { formatMoneyExact, formatMoneyZero } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type ProvisionInput, templateOptions, usePlans, useProvisionTenant, useStorefrontTemplates } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { ProvisionedTenant } from "#/lib/types";
 
 const SHOP_SUFFIX = "raayti.com";
@@ -168,7 +169,7 @@ export function NewShopView() {
                                     amount: formatMoneyExact(created.setup_invoice.total, locale),
                                 })}{" "}
                                 <Link
-                                    href={`/billing/invoices/${created.setup_invoice.id}`}
+                                    href={routes.billing.invoice.generate({ id: created.setup_invoice.id })}
                                     className="text-link hover:underline"
                                 >
                                     {t("viewInvoice")}
@@ -187,11 +188,13 @@ export function NewShopView() {
                 />
                 <div className="flex justify-center gap-2">
                     <Button variant="primary" asChild>
-                        <Link href={`/tenants/${created.id}`}>{t("viewDetail")}</Link>
+                        <Link href={routes.tenants.detail.generate({ id: created.id })}>{t("viewDetail")}</Link>
                     </Button>
                     {created.setup_invoice ? (
                         <Button asChild variant="outline">
-                            <Link href={`/tenants/${created.id}?tab=billing`}>{t("recordPayment")}</Link>
+                            <Link href={routes.tenants.detail.generate({ id: created.id }, { tab: "billing" })}>
+                                {t("recordPayment")}
+                            </Link>
                         </Button>
                     ) : null}
                     <Button asChild variant="outline">
@@ -211,7 +214,7 @@ export function NewShopView() {
                     variant="ghost"
                     size="xs"
                     className="-ms-2 w-fit text-muted-foreground"
-                    onClick={() => router.push("/tenants")}
+                    onClick={() => router.push(routes.tenants.list.generate())}
                 >
                     <ArrowStart className="size-3.5" aria-hidden="true" />
                     {t("back")}
@@ -413,7 +416,7 @@ export function NewShopView() {
                             {formError}
                         </p>
                     ) : null}
-                    <Button type="button" variant="ghost" onClick={() => router.push("/tenants")}>
+                    <Button type="button" variant="ghost" onClick={() => router.push(routes.tenants.list.generate())}>
                         {tc("cancel")}
                     </Button>
                     {/* oxlint-disable-next-line raayti/single-primary-action -- the form submit and the success view's "View shop" never render together */}

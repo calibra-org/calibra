@@ -51,6 +51,7 @@ import { formatBytes, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import { HEALTH_FILTERS, parseSort, type Sort, type SortField, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -198,7 +199,7 @@ export function TenantsListView() {
                 setSelected((index) => Math.max(0, index < 0 ? 0 : index - 1));
             } else if (event.key === "Enter" && selected >= 0 && rows[selected]) {
                 event.preventDefault();
-                router.push(`/tenants/${rows[selected].id}`);
+                router.push(routes.tenants.detail.generate({ id: rows[selected].id }));
             } else if (event.key === "." && selected >= 0) {
                 event.preventDefault();
                 bodyRef.current?.querySelector<HTMLElement>(`[data-row="${selected}"] [data-row-actions]`)?.click();
@@ -222,7 +223,7 @@ export function TenantsListView() {
                 title={t("title")}
                 description={t("subtitle")}
                 actions={
-                    <Button variant="primary" onClick={() => router.push("/tenants/new")}>
+                    <Button variant="primary" onClick={() => router.push(routes.tenants.create.generate())}>
                         <Store className="size-4" aria-hidden="true" />
                         {t("newShop")}
                     </Button>
@@ -335,7 +336,7 @@ export function TenantsListView() {
                     <EmptyState
                         icon={Store}
                         title={t("empty")}
-                        action={<Button onClick={() => router.push("/tenants/new")}>{t("newShop")}</Button>}
+                        action={<Button onClick={() => router.push(routes.tenants.create.generate())}>{t("newShop")}</Button>}
                     />
                 ) : (
                     <div className="mission-panel overflow-hidden">
@@ -497,7 +498,7 @@ function ShopRow({
                         }
                     />
                     <DropdownMenuContent>
-                        <DropdownMenuItem render={<Link href={`/tenants/${shop.id}`} />}>
+                        <DropdownMenuItem render={<Link href={routes.tenants.detail.generate({ id: shop.id })} />}>
                             <Eye className="size-4" aria-hidden="true" />
                             {t("open")}
                         </DropdownMenuItem>

@@ -21,6 +21,7 @@ import { ChevronEnd, Store, TriangleAlert, Wallet } from "#/icons";
 import { formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { OverviewHealth } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -51,28 +52,28 @@ function FleetPanel({
                                 label: bandLabel(th, "healthy"),
                                 value: health.healthy,
                                 tone: "success",
-                                href: "/tenants?health=healthy",
+                                href: routes.tenants.list.generate(undefined, { health: "healthy" }),
                             },
                             {
                                 key: "warning",
                                 label: bandLabel(th, "warning"),
                                 value: health.warning,
                                 tone: "warning",
-                                href: "/tenants?health=warning",
+                                href: routes.tenants.list.generate(undefined, { health: "warning" }),
                             },
                             {
                                 key: "critical",
                                 label: bandLabel(th, "critical"),
                                 value: health.critical,
                                 tone: "danger",
-                                href: "/tenants?health=critical",
+                                href: routes.tenants.list.generate(undefined, { health: "critical" }),
                             },
                             {
                                 key: "unknown",
                                 label: bandLabel(th, "unknown"),
                                 value: health.unknown,
                                 tone: "muted",
-                                href: "/tenants?health=unknown",
+                                href: routes.tenants.list.generate(undefined, { health: "unknown" }),
                             },
                         ]}
                     />
@@ -87,21 +88,21 @@ function FleetPanel({
                                 label: tt("statusActive"),
                                 value: shops.active,
                                 tone: "success",
-                                href: "/tenants?tab=active",
+                                href: routes.tenants.list.generate(undefined, { tab: "active" }),
                             },
                             {
                                 key: "suspended",
                                 label: tt("statusSuspended"),
                                 value: shops.suspended,
                                 tone: "warning",
-                                href: "/tenants?tab=suspended",
+                                href: routes.tenants.list.generate(undefined, { tab: "suspended" }),
                             },
                             {
                                 key: "archived",
                                 label: tt("statusArchived"),
                                 value: shops.archived,
                                 tone: "muted",
-                                href: "/tenants?tab=archived",
+                                href: routes.tenants.list.generate(undefined, { tab: "archived" }),
                             },
                         ]}
                     />
@@ -183,7 +184,7 @@ export function OverviewView() {
                         ) : (
                             <>
                                 <StatTile
-                                    href="/tenants?tab=active"
+                                    href={routes.tenants.list.generate(undefined, { tab: "active" })}
                                     label={t("shopsActive")}
                                     icon={Store}
                                     countUp={{ to: overview.data.shops.active, format: (n) => formatCount(n, locale) }}
@@ -249,7 +250,7 @@ export function OverviewView() {
                         title={t("recentShops")}
                         action={
                             <Link
-                                href="/tenants"
+                                href={routes.tenants.list.generate()}
                                 className="inline-flex items-center gap-1 text-link text-sm underline-offset-4 hover:underline"
                             >
                                 {t("viewAll")}

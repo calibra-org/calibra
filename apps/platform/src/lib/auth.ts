@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 
 import { redirect } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 /**
  * Session helpers for the control plane. The session cookie carries a JSON-encoded
@@ -55,7 +56,7 @@ export async function getSession(): Promise<PlatformSession | null> {
 export async function requireSession(locale: string): Promise<PlatformSession> {
     const session = await getSession();
     if (session === null) {
-        redirect({ href: "/login", locale });
+        redirect({ href: routes.login.generate(), locale });
         return null as unknown as PlatformSession;
     }
     return session;

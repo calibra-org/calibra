@@ -39,6 +39,7 @@ import { formatBytes, formatCompact, formatGrouped } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { usePlanAction, usePlans, useReorderPlans } from "#/lib/queries";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { routes } from "#/lib/routes";
 import type { Plan } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -315,7 +316,11 @@ function PlanRow({
                 <LimitChips limits={plan.limits as Record<string, number>} />
             </TableCell>
             <TableCell className="text-end">
-                <Link href={`/tenants?plan=${plan.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                <Link
+                    href={routes.tenants.list.generate(undefined, { plan: plan.id })}
+                    className="hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                >
                     {formatGrouped(plan.tenant_count, locale)}
                 </Link>
             </TableCell>

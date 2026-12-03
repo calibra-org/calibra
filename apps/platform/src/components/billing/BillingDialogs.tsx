@@ -35,6 +35,7 @@ import {
     useSaveInvoice,
     useTenants,
 } from "#/lib/queries";
+import { routes } from "#/lib/routes";
 import type { Invoice, PaymentRecorded } from "#/lib/types";
 
 /** Every billing dialog the console opens from a list row, a header, a palette entry or a shortcut. */
@@ -529,7 +530,7 @@ function NewInvoiceSheet({
                             {tc("dismiss")}
                         </Button>
                         <Button variant="primary" asChild>
-                            <Link href={`/billing/invoices/${created.id}`} onClick={() => onOpenChange(false)}>
+                            <Link href={routes.billing.invoice.generate({ id: created.id })} onClick={() => onOpenChange(false)}>
                                 {t("view")}
                             </Link>
                         </Button>

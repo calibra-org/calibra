@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 
 import { getPathname } from "#/lib/i18n/navigation";
+import { routes } from "#/lib/routes";
 
 import { apiOrigin, clientIpHeaders } from "./api-origin";
 import { CSRF_COOKIE, SESSION_COOKIE } from "./auth";
@@ -99,7 +100,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         secure: process.env.NODE_ENV === "production",
         maxAge: 60 * 60 * 24 * 7,
     });
-    return { ok: true, error: null, redirectTo: getPathname({ href: "/", locale }) };
+    return { ok: true, error: null, redirectTo: getPathname({ href: routes.overview.generate(), locale }) };
 }
 
 /**
@@ -111,5 +112,5 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
     const store = await cookies();
     store.delete(SESSION_COOKIE);
     store.delete(CSRF_COOKIE);
-    return { redirectTo: getPathname({ href: "/login", locale: "fa" }) };
+    return { redirectTo: getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }
