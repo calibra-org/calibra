@@ -6,10 +6,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { CategoryFilter, type CategoryFilterOption } from "#/components/business/category-filter";
 import { type EmptyFilterChip, EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { Kbd } from "#/components/ui/kbd";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Spinner } from "#/components/ui/spinner";
 import { ArrowStart, Check, ChevronEnd, RefreshCw, Search, SearchX, TriangleAlert, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -643,7 +643,6 @@ function FilterBar({ filters, onChange, total, counting }: FilterBarProps) {
     const locale = useLocale() as Locale;
     const categories = useCategoriesTree();
     const options = useMemo(() => categoryOptions(categories.data ?? [], locale), [categories.data, locale]);
-    const NONE = "all";
     return (
         <div role="toolbar" aria-label={t("filters.label")} className="flex h-7 items-center gap-1.5">
             <FilterChip pressed={filters.inStock} onClick={() => onChange({ ...filters, inStock: !filters.inStock })}>
@@ -655,36 +654,18 @@ function FilterBar({ filters, onChange, total, counting }: FilterBarProps) {
             >
                 {t("filters.published")}
             </FilterChip>
-            <Select
-                value={filters.categoryId === null ? NONE : String(filters.categoryId)}
-                onValueChange={(value) =>
-                    onChange({ ...filters, categoryId: value === NONE || typeof value !== "string" ? null : Number(value) })
-                }
-            >
-                <SelectTrigger
-                    aria-label={t("filters.category")}
-                    className={cn(
-                        "h-6 w-auto min-w-0 max-w-40 gap-1 rounded-md px-2 text-meta",
-                        filters.categoryId === null ? "text-muted-foreground" : "bg-selected text-foreground",
-                    )}
-                >
-                    <SelectValue>
-                        {(value) =>
-                            value === NONE || value === null
-                                ? t("filters.anyCategory")
-                                : (options.find((option) => String(option.id) === value)?.name ?? t("filters.anyCategory"))
-                        }
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                    <SelectItem value={NONE}>{t("filters.anyCategory")}</SelectItem>
-                    {options.map((option) => (
-                        <SelectItem key={option.id} value={String(option.id)}>
-                            <span style={{ paddingInlineStart: `${option.depth * 0.75}rem` }}>{option.name}</span>
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <CategoryFilter
+                options={options}
+                value={filters.categoryId}
+                onChange={(categoryId) => onChange({ ...filters, categoryId })}
+                labels={{
+                    any: t("filters.anyCategory"),
+                    field: t("filters.category"),
+                    search: t("filters.searchCategories"),
+                    empty: t("filters.noCategories"),
+                    clear: t("filters.clearCategorySearch"),
+                }}
+            />
             <span className="ms-auto whitespace-nowrap text-faint text-micro tabular-nums" aria-hidden="true">
                 {counting ? "" : t("count", { count: total, formatted: formatNumber(total, locale) })}
             </span>
@@ -712,11 +693,7 @@ function FilterChip({ pressed, onClick, children }: { pressed: boolean; onClick:
     );
 }
 
-interface CategoryOption {
-    id: number;
-    name: string;
-    depth: number;
-}
+type CategoryOption = CategoryFilterOption;
 
 /** Categories in tree order (parents before their children), with their depth for indenting. */
 function categoryOptions(
@@ -730,13 +707,14 @@ function categoryOptions(
         children.set(parent, [...(children.get(parent) ?? []), row]);
     }
     const out: CategoryOption[] = [];
-    const walk = (parent: number | null, depth: number) => {
+    const walk = (parent: number | null, depth: number, path: string[]) => {
         for (const row of children.get(parent) ?? []) {
-            out.push({ id: row.id, name: label(row.name), depth });
-            if (depth < 6) walk(row.id, depth + 1);
+            const name = label(row.name);
+            out.push({ id: row.id, name, depth, path: path.join(" › ") });
+            if (depth < 6) walk(row.id, depth + 1, [...path, name]);
         }
     };
-    walk(null, 0);
+    walk(null, 0, []);
     return out;
 }
 

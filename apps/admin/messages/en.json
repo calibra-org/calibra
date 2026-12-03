@@ -6228,6 +6228,9 @@
             "published": "Published",
             "category": "Category",
             "anyCategory": "All categories",
+            "searchCategories": "Search categories…",
+            "noCategories": "No category found",
+            "clearCategorySearch": "Clear search",
             "clear": "Clear filters"
         },
         "empty": {

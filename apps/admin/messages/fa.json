@@ -6228,6 +6228,9 @@
             "published": "منتشرشده",
             "category": "دسته‌بندی",
             "anyCategory": "همهٔ دسته‌ها",
+            "searchCategories": "جست‌وجوی دسته‌بندی…",
+            "noCategories": "دسته‌ای پیدا نشد",
+            "clearCategorySearch": "پاک کردن جست‌وجو",
             "clear": "حذف فیلترها"
         },
         "empty": {
