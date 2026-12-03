@@ -2,11 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 
-import { Card, CardContent, CardHeader } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { AnalyticsHeader } from "../components/analytics-header";
+
+import type { HeatmapMetric } from "./heatmap-scale";
+import { MetricPillToggle } from "./metric-pill-toggle";
 
 /**
  * The map is the heaviest widget in the panel (31 animated province paths, a label-contrast pass,
@@ -18,45 +22,41 @@ const RegionalMapCard = dynamic(() => import("./regional-map-card").then((m) => 
 });
 
 /**
- * Same frame as the card's own loading state (the controls row, three KPI tiles, the 560px map and
- * the side column), so swapping in the real card shifts nothing.
+ * Same frame as the loaded report (three KPI cards over one 560px map card), so swapping in the
+ * real content shifts nothing.
  */
 function RegionalMapPlaceholder() {
     return (
-        <Card aria-busy="true">
-            <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 pb-2">
-                <Skeleton className="h-8 w-72" />
-                <Skeleton className="h-8 w-40" />
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <Skeleton className="h-[4.5rem]" />
-                        <Skeleton className="h-[4.5rem]" />
-                        <Skeleton className="h-[4.5rem]" />
-                    </div>
-                    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-                        <Skeleton className="aspect-[1.1/1] md:aspect-auto md:h-[560px] xl:col-span-2" />
-                        <Skeleton className="h-[560px]" />
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+        <div aria-busy="true" className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Skeleton className="h-[4.5rem]" />
+                <Skeleton className="h-[4.5rem]" />
+                <Skeleton className="h-[4.5rem]" />
+            </div>
+            <Skeleton className="h-[560px] rounded-lg" />
+        </div>
     );
 }
 
 /**
  * Analytics → Orders map: where the shop's orders, revenue and customers come from, province by
  * province, with a drill-down into each province's counties and best sellers. Full width under the
- * report tabs; it carries its own date range (like Stock, it has no use for the shared report
- * toolbar's comparison and interval).
+ * report tabs. It reads the shared report window (orders placed in those Tehran days); a map has
+ * no series over time and no comparison, so the toolbar shows the window alone.
  */
 export function OrdersMapView() {
     const t = useTranslations("OrdersMap");
+    /** The heatmap metric sits in the toolbar beside the window: it recolours the whole report. */
+    const [metric, setMetric] = useState<HeatmapMetric>("orders");
     return (
         <div className="flex flex-col gap-4">
             <AnalyticsHeader title={t("title")} subtitle={t("subtitle")} freshness={false} />
-            <RegionalMapCard />
+            <AnalyticsToolbarBar
+                compare={false}
+                granularity={false}
+                extra={<MetricPillToggle value={metric} onChange={setMetric} />}
+            />
+            <RegionalMapCard metric={metric} />
         </div>
     );
 }

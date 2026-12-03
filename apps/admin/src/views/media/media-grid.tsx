@@ -5,23 +5,21 @@ import { useLocale, useTranslations } from "next-intl";
 import { type DragEvent, type KeyboardEvent, useCallback, useRef } from "react";
 
 import { Button } from "#/components/ui/button";
-import { EmptyState } from "#/components/ui/empty-state";
-import { Folder, Search } from "#/icons";
 import type { AdminMedia } from "#/lib/types";
 
 import { dragIds, gridStep, MEDIA_DRAG_TYPE } from "./library-model";
+import { MediaEmpty, type MediaEmptyActions, type MediaEmptyKind } from "./media-empty";
 import { MediaTile } from "./media-tile";
 
-interface MediaGridProps {
+interface MediaGridProps extends MediaEmptyActions {
     rows: readonly AdminMedia[];
     selectedIds: ReadonlySet<number>;
     activeId: number | null;
     bulkMode: boolean;
     locale: Locale;
     isLoading: boolean;
-    isFiltering: boolean;
-    /** The rail shows one folder: its empty state says how to fill it. */
-    inFolder?: boolean;
+    /** Which empty state shows when no row is left (filters, an empty folder, the unused group, first use). */
+    emptyKind: MediaEmptyKind;
     canLoadMore: boolean;
     isLoadingMore: boolean;
     onTileOpen: (row: AdminMedia) => void;
@@ -40,16 +38,16 @@ export function MediaGrid({
     activeId,
     bulkMode,
     isLoading,
-    isFiltering,
-    inFolder = false,
+    emptyKind,
     canLoadMore,
     isLoadingMore,
     onTileOpen,
     onTileToggle,
     onLoadMore,
+    onUpload,
+    onClearFilters,
 }: MediaGridProps) {
     const t = useTranslations("Media");
-    const tEmpty = useTranslations("Media.emptyList");
     const rtl = useLocale() === "fa";
     const gridRef = useRef<HTMLDivElement>(null);
 
@@ -88,15 +86,7 @@ export function MediaGrid({
     );
 
     if (rows.length === 0 && !isLoading) {
-        const key = emptyKey(isFiltering, inFolder);
-        return (
-            <EmptyState
-                icon={key === "folder" ? Folder : Search}
-                title={tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}
-                description={tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
-                className="min-h-60"
-            />
-        );
+        return <MediaEmpty kind={emptyKind} onUpload={onUpload} onClearFilters={onClearFilters} />;
     }
 
     return (
@@ -138,11 +128,4 @@ export function MediaGrid({
             )}
         </div>
     );
-}
-
-/** Which empty state: a filter that matched nothing, an empty folder, or an empty library. */
-function emptyKey(isFiltering: boolean, inFolder: boolean): "noResults" | "folder" | "empty" {
-    if (isFiltering) return "noResults";
-    if (inFolder) return "folder";
-    return "empty";
 }

@@ -121,7 +121,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "number",
             header: sortableHeader("order_number", ctx.t("columns.number")),
-            size: 132,
+            size: 116,
             /** The identifier (600) is the row link, with a hover-revealed copy. */
             cell: ({ row }) => (
                 <DataGridCellId
@@ -143,7 +143,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "status",
             header: sortableHeader("status", ctx.t("columns.status")),
-            size: 150,
+            size: 144,
             cell: ({ row }) => {
                 const order = row.original;
                 return (
@@ -189,7 +189,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 />
             ),
             meta: { lines: 2 },
-            size: 220,
+            size: 188,
             cell: ({ row }) => <OrderCustomerCell order={row.original} />,
         },
         {
@@ -216,7 +216,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             id: "total",
             header: sortableHeader("grand_total", ctx.t("columns.total")),
             meta: { lines: 2 },
-            size: 160,
+            size: 148,
             /** The amount is the row's key figure (500) over the muted item count. */
             cell: ({ row }) => (
                 <DataGridCellMoney
@@ -243,25 +243,19 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
-            meta: { lines: 2 },
-            size: 168,
+            size: 112,
             /**
-             * The dotless attention pill (the status column owns the dot) over the gateway, muted.
-             * Cash on delivery reads neutral, as in the prototype: not paid, but nothing to chase yet.
+             * The dotless attention pill (the status column owns the dot). Cash on delivery reads neutral,
+             * as in the prototype: not paid, but nothing to chase yet. The gateway has its own column.
              */
             cell: ({ row }) => {
                 const order = row.original;
-                const snapshot = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa;
-                const title = paymentTitle(snapshot, ctx);
-                const code = order.paymentMethodCode ?? PAYMENT_TITLE_KEYS[order.paymentMethodTitle.fa];
-                /** A snapshot that is only the gateway's machine code («cod») reads as the provider's name. */
-                const gateway = title === "—" || title === code ? (providerName(code, ctx.locale) ?? title) : title;
                 const paidTitle =
                     order.paymentStatus === "paid" && order.paidAt !== null
                         ? formatDateTime(order.paidAt, ctx.locale)
                         : undefined;
                 return (
-                    <span className="flex min-w-0 flex-col items-start gap-0.5" data-testid="payment-status">
+                    <span data-testid="payment-status">
                         <DataGridCellStatus
                             tone={orderPaymentPillTone(order.paymentStatus, { hasRiskFlags: order.riskFlags.length > 0 })}
                             dot={false}
@@ -269,14 +263,38 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                         >
                             {ctx.paymentT(`short.${order.paymentStatus}` as never)}
                         </DataGridCellStatus>
-                        {gateway === "—" ? null : (
-                            <span className="flex min-w-0 items-center gap-1 text-meta text-muted-foreground">
-                                <ProviderLogo code={code} size="xs" name={gateway} />
-                                <span className="truncate" title={gateway}>
-                                    {gateway}
-                                </span>
-                            </span>
-                        )}
+                    </span>
+                );
+            },
+        },
+        {
+            id: "paymentMethod",
+            header: () => (
+                <DataTableColumnHeader
+                    columnId="paymentMethod"
+                    title={ctx.t("columns.paymentMethod")}
+                    canSort={false}
+                    sort={ctx.sort}
+                    onSort={ctx.onSort}
+                    labels={ctx.sortLabels}
+                />
+            ),
+            size: 140,
+            /** The gateway's logo and name on one line. */
+            cell: ({ row }) => {
+                const order = row.original;
+                const snapshot = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa;
+                const title = paymentTitle(snapshot, ctx);
+                const code = order.paymentMethodCode ?? PAYMENT_TITLE_KEYS[order.paymentMethodTitle.fa];
+                /** A snapshot that is only the gateway's machine code («cod») reads as the provider's name. */
+                const gateway = title === "—" || title === code ? (providerName(code, ctx.locale) ?? title) : title;
+                if (gateway === "—") return <DataGridCellText value="—" />;
+                return (
+                    <span className="flex min-w-0 items-center gap-1.5 text-ui">
+                        <ProviderLogo code={code} size="xs" name={gateway} />
+                        <span className="truncate" title={gateway}>
+                            {gateway}
+                        </span>
                     </span>
                 );
             },

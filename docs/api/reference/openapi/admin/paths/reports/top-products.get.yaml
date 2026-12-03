@@ -1,7 +1,7 @@
 operationId: adminReportsTopProducts
 summary: Top-selling products (admin)
 description: >
-    Ranks products by gross revenue over a trailing window (default 30 days). Only `processing`
+    Ranks products by gross revenue over the report window (`date_from` / `date_to`, Tehran shop days), or a trailing `days` window ending today (default 30 days). Only `processing`
     and `completed` orders contribute — refunded / cancelled / failed / draft orders are excluded
     so the chart matches what the merchant actually billed. Names are resolved from the locale
     matching `Accept-Language`, falling back to the order's line-item name snapshot when no
@@ -17,6 +17,14 @@ parameters:
       in: query
       description: Trailing window in days. Defaults to 30; capped at 365.
       schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+    - name: date_from
+      in: query
+      description: First shop day of the window (`YYYY-MM-DD`, inclusive, Asia/Tehran). Send with `date_to`; it overrides `days`.
+      schema: { type: string, maxLength: 40 }
+    - name: date_to
+      in: query
+      description: Last shop day of the window (`YYYY-MM-DD`, inclusive).
+      schema: { type: string, maxLength: 40 }
     - name: limit
       in: query
       description: Maximum number of rows to return. Defaults to 5; capped at 50.

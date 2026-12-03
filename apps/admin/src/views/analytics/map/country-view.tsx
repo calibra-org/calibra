@@ -112,7 +112,8 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                 />
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+            {/** One card for the map, its legend and the province ranking: three parts of one answer. */}
+            <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-lg border bg-card xl:grid-cols-3">
                 <motion.div
                     key="country"
                     variants={svgVariants}
@@ -125,7 +126,7 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     {isPending ? (
                         <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[560px]" />
                     ) : (
-                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[560px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] rounded-none border-0 bg-transparent md:aspect-auto md:h-[560px]">
                             <MapSvg
                                 fillForCode={fillForCode}
                                 hoveredCode={hoveredCode}
@@ -138,8 +139,9 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     )}
                 </motion.div>
 
-                <div className="flex h-[560px] flex-col gap-3">
+                <div className="flex h-[560px] flex-col gap-3 border-border border-t p-3 xl:border-t-0 xl:border-s">
                     <MapLegend scale={scale} metric={metric} locale={locale} />
+                    <div className="-mx-3 border-border-subtle border-t" aria-hidden="true" />
                     <TopProvinceList data={data} metric={metric} locale={locale} onSelect={onSelect} />
                 </div>
             </div>
@@ -204,7 +206,7 @@ const TopProvinceList = memo(function TopProvinceList({
     const max = Math.max(...rows.map((r) => metricValue(r, metric)), 1);
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
+        <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-hidden">
             <ScrollArea className="h-full">
                 <motion.ul className="flex flex-col gap-2 p-3" variants={listVariants} initial="hidden" animate="show">
                     {rows.map((row) => {

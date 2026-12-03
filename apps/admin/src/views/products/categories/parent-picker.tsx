@@ -106,7 +106,6 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                             <ParentOption
                                 key={row.category.id}
                                 label={row.category.name[locale] || t("untitled")}
-                                slug={row.category.slug[locale] || undefined}
                                 depth={row.depth + 1}
                                 selected={value === row.category.id}
                                 onSelect={() => {
@@ -127,13 +126,13 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
 
 interface ParentOptionProps {
     label: string;
-    slug?: string;
     depth: number;
     selected: boolean;
     onSelect: () => void;
 }
 
-function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionProps) {
+/** One parent row: the name only, indented by depth (the slug is still searchable, just not shown). */
+function ParentOption({ label, depth, selected, onSelect }: ParentOptionProps) {
     return (
         <button
             type="button"
@@ -145,13 +144,8 @@ function ParentOption({ label, slug, depth, selected, onSelect }: ParentOptionPr
             )}
             style={{ paddingInlineStart: `${8 + depth * 14}px` }}
         >
-            <span className="truncate">{label}</span>
-            {slug !== undefined && (
-                <span className="ms-auto truncate font-mono text-muted-foreground text-meta" dir="ltr">
-                    /{slug}
-                </span>
-            )}
-            {selected && <Check className="size-3.5 text-link" aria-hidden="true" />}
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {selected && <Check className="size-3.5 shrink-0 text-link" aria-hidden="true" />}
         </button>
     );
 }

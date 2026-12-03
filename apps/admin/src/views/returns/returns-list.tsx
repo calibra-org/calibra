@@ -7,6 +7,7 @@ import { parseAsInteger, parseAsString, parseAsStringEnum, useQueryState } from 
 
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
+import { type EmptyFilterChip, EmptyState, pickEmptyIntent } from "#/components/empty-state";
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
 import {
@@ -21,7 +22,6 @@ import {
     DataGridCellText,
 } from "#/components/ui/data-grid/cells";
 import { Input } from "#/components/ui/input";
-import { RotateCcw } from "#/icons";
 import { formatPhone } from "#/lib/customer-display";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -78,11 +78,20 @@ export function ReturnsList() {
                 page={meta ? { total: meta.total, limit: meta.limit } : undefined}
                 getRowKey={(row) => row.id}
                 rows={rows}
+                isLoading={list.isPending}
                 emptyState={
-                    <div className="flex max-w-80 flex-col items-center gap-2 text-center text-muted-foreground text-ui">
-                        <RotateCcw className="size-5" aria-hidden="true" />
-                        {list.isPending ? t("loading") : t("empty")}
-                    </div>
+                    <ReturnsEmpty
+                        tab={tab}
+                        q={q}
+                        onShowAll={() => {
+                            void setTab("all");
+                            void setPage(1);
+                        }}
+                        onClearSearch={() => {
+                            void setQ("");
+                            void setPage(1);
+                        }}
+                    />
                 }
                 columns={[
                     {
@@ -178,5 +187,61 @@ export function ReturnsList() {
                 </div>
             ) : null}
         </FillPage>
+    );
+}
+
+interface ReturnsEmptyProps {
+    tab: ReturnTab;
+    q: string;
+    onShowAll: () => void;
+    onClearSearch: () => void;
+}
+
+/**
+ * The queue's empty states. No requests at all, or none waiting for review, is good news (all
+ * clear, nothing to do). A status tab or a search that hides everything names itself and offers
+ * the way back to every request.
+ */
+function ReturnsEmpty({ tab, q, onShowAll, onClearSearch }: ReturnsEmptyProps) {
+    const t = useTranslations("Returns.emptyState");
+    const tTabs = useTranslations("Returns.tabs");
+    const tShared = useTranslations("EmptyState");
+    const searching = q.trim().length > 0;
+    const narrowedByTab = tab !== "all" && tab !== "requested";
+    const intent = pickEmptyIntent({ filtered: searching || narrowedByTab, allClear: true });
+    const filters: EmptyFilterChip[] = [];
+    if (tab !== "all") filters.push({ key: "tab", label: tTabs(tab), onRemove: onShowAll });
+    if (searching) filters.push({ key: "q", label: tShared("searchChip", { q }), onRemove: onClearSearch });
+
+    if (intent === "all-clear") {
+        const copy = tab === "requested" ? "pending" : "none";
+        return (
+            <EmptyState
+                size="page"
+                intent="all-clear"
+                illustration="returns"
+                title={t(`${copy}.title`)}
+                description={t(`${copy}.description`)}
+            />
+        );
+    }
+    const showEverything = () => {
+        onShowAll();
+        if (searching) onClearSearch();
+    };
+    return (
+        <EmptyState
+            size="page"
+            intent="no-results"
+            illustration="returns"
+            title={searching ? t("search.title", { q }) : t("status.title", { status: tTabs(tab) })}
+            description={searching ? t("search.description") : t("status.description")}
+            filters={filters}
+            action={
+                searching && tab === "all"
+                    ? { label: tShared("clearSearch"), onClick: onClearSearch }
+                    : { label: tShared("showAll"), onClick: showEverything }
+            }
+        />
     );
 }

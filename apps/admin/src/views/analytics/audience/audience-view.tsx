@@ -64,7 +64,13 @@ export function AudienceView() {
             <AnalyticsToolbarBar />
 
             {empty ? (
-                <EmptyState icon={Users} title={t("empty.title")} description={t("empty.description")} className="py-16" />
+                <EmptyState
+                    size="page"
+                    illustration="analytics"
+                    title={t("empty.title")}
+                    description={t("empty.description")}
+                    className="rounded-lg border border-border bg-card"
+                />
             ) : (
                 <>
                     <ReportStatCards

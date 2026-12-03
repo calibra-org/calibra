@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "#/components/empty-state";
 import { CopyButton } from "#/components/record/copy-field";
 import { RecordCard } from "#/components/record/record-card";
 import { StatusBadge } from "#/components/StatusBadge";
@@ -38,7 +39,7 @@ export function CustomerAddressesCard({ customer, locale }: { customer: AdminCus
     return (
         <RecordCard title={t("title")}>
             {addresses.length === 0 ? (
-                <p className="text-muted-foreground text-ui">{t("empty")}</p>
+                <EmptyState illustration="location" title={t("empty")} />
             ) : (
                 <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     {addresses.map((address) => (

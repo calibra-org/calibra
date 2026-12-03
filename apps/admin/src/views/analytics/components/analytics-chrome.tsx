@@ -3,7 +3,7 @@
 import { type Query, useIsFetching } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { AnalyticsToolbar } from "./analytics-toolbar";
+import { AnalyticsToolbar, type AnalyticsToolbarProps } from "./analytics-toolbar";
 
 /**
  * A first fetch for a new report window: the query has no data of its own yet, so the widgets are
@@ -15,9 +15,9 @@ function isSwitchingWindow(query: Query): boolean {
 }
 
 /**
- * The global date / compare / interval toolbar, sticky while the report scrolls. Each windowed
+ * The global window / compare / interval toolbar, sticky while the report scrolls. Each windowed
  * report renders it right under its title row, so the page leads with its title like every other
- * admin page. The Stock report (a current snapshot) leaves it out and renders its own status filter.
+ * admin page. The Stock report (a current snapshot) leaves it out; the map keeps only the window.
  *
  * It sits inside `<main>`, the scroll container, which has `px-4 py-4` (`md:px-6 md:py-5`): a
  * sticky box stops at the scroller's padding edge, so `top-0` left a gap above it that cards
@@ -25,13 +25,10 @@ function isSwitchingWindow(query: Query): boolean {
  * negative inline margin that cancels the side padding), and the background is opaque so nothing
  * reads through it.
  */
-export function AnalyticsToolbarBar() {
+export function AnalyticsToolbarBar(props: AnalyticsToolbarProps) {
     return (
-        <div
-            data-analytics-toolbar=""
-            className="sticky -top-4 z-10 -mx-4 flex min-h-11 items-center border-border border-y bg-background px-4 py-2 md:-top-5 md:-mx-6 md:px-6"
-        >
-            <AnalyticsToolbar />
+        <div data-analytics-toolbar="" className="sticky -top-4 z-20 flex min-h-11 items-center bg-background py-2 md:-top-5">
+            <AnalyticsToolbar {...props} />
         </div>
     );
 }
@@ -45,9 +42,14 @@ export function AnalyticsChrome({ children }: { children: ReactNode }) {
     const switching = useIsFetching({ queryKey: ["analytics"], predicate: isSwitchingWindow }) > 0;
 
     return (
+        /**
+         * Report tables keep their sticky header, but it stops under the sticky toolbar instead of at
+         * the scroller's top (where it slid over the toolbar): the toolbar is 2.75rem tall and pulled up
+         * by `<main>`'s padding (1rem, 1.25rem from `md`), so headers stick 1.75rem / 1.5rem down.
+         */
         <div
             aria-busy={switching}
-            className="[&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*:not([data-analytics-toolbar])]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
+            className="[&_thead_th]:top-7 md:[&_thead_th]:top-6 [&>*>*]:transition-opacity [&>*>*]:duration-(--duration-regular) [&>*>*]:ease-out aria-busy:[&>*>*:not([data-analytics-toolbar])]:opacity-60 aria-busy:[&>*>*]:delay-150 motion-reduce:[&>*>*]:transition-none"
         >
             {children}
         </div>

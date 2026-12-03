@@ -1,8 +1,9 @@
 title: ReportCouponsIntervalPoint
-description: One time-bucket of the coupon-usage series. `date` is the bucket's start (UTC calendar date).
+description: One time-bucket of the coupon-usage series. `date` / `date_end` are the bucket's first and last shop day (Tehran), clamped to the window.
 type: object
-required: [date, discounted_orders, amount]
+required: [date, date_end, discounted_orders, amount]
 properties:
     date: { type: string, format: date }
+    date_end: { type: string, format: date, description: The bucket's last shop day (inclusive). }
     discounted_orders: { type: integer, minimum: 0 }
     amount: { $ref: "./Money.yaml" }

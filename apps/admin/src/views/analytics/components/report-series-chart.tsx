@@ -4,15 +4,20 @@ import { useLazyModule } from "@raayti/panel-kit/lazy-module";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 
 import type { ReportErrorProps } from "../lib/report-query-error";
+import { useAnalyticsParams } from "../lib/use-analytics-params";
 
 import { ReportErrorState } from "./report-error";
 
 export interface SeriesPoint {
+    /** The bucket's first shop day. */
     date: string;
+    /** The bucket's last shop day (a week or month bucket holds several). */
+    dateEnd?: string;
     value: number;
     compare?: number;
 }
@@ -58,6 +63,8 @@ export function ReportSeriesChart({
      * commit as the data when both are in (no Suspense, so no fallback-reveal delay).
      */
     const ReportSeriesPlot = useLazyModule(loadPlot);
+    /** Every chart buckets by the toolbar's unit, so the axis reads days or month names to match. */
+    const { interval } = useAnalyticsParams();
 
     /** One state per branch: loading, failed, empty window, plot chunk still arriving, the plot. */
     const body = (): ReactNode => {
@@ -65,8 +72,8 @@ export function ReportSeriesChart({
         if (isError) return <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />;
         if (!hasData) {
             return (
-                <div className="grid place-items-center text-muted-foreground text-ui" style={{ height }}>
-                    {t("empty")}
+                <div className="grid place-items-center" style={{ height }}>
+                    <EmptyState illustration="analytics" intent="no-results" description={t("empty")} className="py-0" />
                 </div>
             );
         }
@@ -74,6 +81,7 @@ export function ReportSeriesChart({
         return (
             <ReportSeriesPlot
                 data={data}
+                interval={interval}
                 kind={kind}
                 currentLabel={currentLabel}
                 compareLabel={compareLabel}

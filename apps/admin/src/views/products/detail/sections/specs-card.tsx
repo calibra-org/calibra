@@ -413,7 +413,7 @@ function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromo
             style={style}
             {...dragAttrs}
             className={cn(
-                "group overflow-hidden rounded-md border border-border bg-inset",
+                "group overflow-hidden rounded-md border border-border bg-card transition-colors has-[[aria-expanded=true]]:border-border-strong",
                 isDragging && "z-10 opacity-70 ring-2 ring-ring",
             )}
         >
@@ -539,7 +539,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
             style={style}
             {...dragAttrs}
             className={cn(
-                "group overflow-hidden rounded-md border border-border bg-inset",
+                "group overflow-hidden rounded-md border border-border bg-card transition-colors has-[[aria-expanded=true]]:border-border-strong",
                 isDragging && "z-10 opacity-70 ring-2 ring-ring",
             )}
         >

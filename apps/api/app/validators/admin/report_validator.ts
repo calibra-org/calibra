@@ -1,12 +1,15 @@
 import vine from "@vinejs/vine";
 
 /**
- * Query parameters for `GET /api/v1/admin/reports/top-products`. `days` is bounded so a careless
- * caller can't ask for a five-year window; `limit` caps how many rows we return.
+ * Query parameters for `GET /api/v1/admin/reports/top-products`. `date_from` / `date_to` pick the
+ * report window (inclusive shop days, both together); without them `days` is a trailing window
+ * ending today, bounded so a careless caller can't ask for a five-year scan. `limit` caps the rows.
  */
 export const adminTopProductsValidator = vine.compile(
     vine.object({
         days: vine.number().min(1).max(365).optional(),
+        date_from: vine.string().trim().maxLength(40).optional(),
+        date_to: vine.string().trim().maxLength(40).optional(),
         limit: vine.number().min(1).max(50).optional(),
     }),
 );
@@ -24,17 +27,22 @@ export const adminDashboardValidator = vine.compile(
 /** `GET /api/v1/admin/reports/top-categories` — same trailing-window contract as top-products. */
 export const adminTopCategoriesValidator = adminTopProductsValidator;
 
+/** Which calendar's months a `month` bucket follows (Jalali by default: the shop's calendar). */
+const calendar = vine.enum(["jalali", "gregorian"]).optional();
+
 /**
  * Shared query contract for every windowed analytics endpoint (performance + the `…/stats`
- * family). `date_from` / `date_to` are inclusive Gregorian bounds the admin date-picker resolves;
- * `interval` overrides the auto-picked bucket granularity; `compare_from` / `compare_to` request a
- * parallel comparison window (both required together, enforced in the controller).
+ * family). `date_from` / `date_to` are inclusive shop days (`YYYY-MM-DD`, Gregorian, read in Tehran
+ * time; a timestamp is read by its date part); `interval` overrides the auto-picked bucket
+ * granularity and `calendar` picks Jalali or Gregorian months; `compare_from` / `compare_to`
+ * request a parallel comparison window (both required together, enforced in the controller).
  */
 export const adminReportStatsValidator = vine.compile(
     vine.object({
         date_from: vine.string().trim().maxLength(40),
         date_to: vine.string().trim().maxLength(40),
         interval: vine.enum(["day", "week", "month"]).optional(),
+        calendar,
         compare_from: vine.string().trim().maxLength(40).optional(),
         compare_to: vine.string().trim().maxLength(40).optional(),
     }),
@@ -51,6 +59,7 @@ export const adminReportTableValidator = vine.compile(
         date_from: vine.string().trim().maxLength(40),
         date_to: vine.string().trim().maxLength(40),
         interval: vine.enum(["day", "week", "month"]).optional(),
+        calendar,
         order_by: vine.string().trim().maxLength(40).optional(),
         order_dir: vine.enum(["asc", "desc"]).optional(),
         page: vine.number().min(1).optional(),

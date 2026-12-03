@@ -1,4 +1,13 @@
 import { defaultLowStockThreshold, lowStockRowSql } from "#services/catalog/stock_availability";
+import {
+    foldIntoBuckets,
+    type IntervalUnit,
+    periodBounds,
+    periodBuckets,
+    REPORT_TZ,
+    type ReportCalendar,
+    type ReportPeriod,
+} from "#services/reports/report_period";
 import { currentTrx } from "#services/tenant_context";
 
 /**
@@ -23,6 +32,11 @@ import { currentTrx } from "#services/tenant_context";
  *
  * Sales metrics bucket by `orders.created_at`; refunds bucket by `order_refunds.processed_at`, so
  * a May refund of an April order lands in May's returns. This matches WooCommerce's revenue model.
+ *
+ * **Windows are shop days** (`#services/reports/report_period`): every compute filters with the
+ * half-open UTC instants of the window's Tehran days (`created_at >= start AND created_at < end`),
+ * so a one-day window is that whole Tehran day and an order at 01:00 Tehran never lands on the UTC
+ * day before.
  */
 
 /** Order statuses that contribute to every sales figure. */
@@ -31,26 +45,8 @@ export const REPORT_COUNTED_STATUSES = ["processing", "completed", "refunded"] a
 /** Inlined SQL literal for the counted-status set. Values are compile-time constants, never user input. */
 const COUNTED_SQL = "('processing','completed','refunded')";
 
-export type IntervalUnit = "day" | "week" | "month";
-
-const INTERVAL_STEP: Record<IntervalUnit, string> = {
-    day: "1 day",
-    week: "1 week",
-    month: "1 month",
-};
-
-/**
- * Pick a sensible bucket granularity for a window when the operator hasn't forced one: daily up to
- * a month, weekly up to half a year, monthly beyond. Keeps the chart readable instead of rendering
- * 365 daily ticks for a year-long range.
- */
-export function resolveInterval(from: Date, to: Date, requested?: IntervalUnit | null): IntervalUnit {
-    if (requested === "day" || requested === "week" || requested === "month") return requested;
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000));
-    if (days <= 31) return "day";
-    if (days <= 180) return "week";
-    return "month";
-}
+export type { IntervalUnit } from "#services/reports/report_period";
+export { resolveInterval } from "#services/reports/report_period";
 
 export interface SalesTotals {
     gross_sales: number;
@@ -72,6 +68,7 @@ export interface SalesTotals {
 
 export interface SalesIntervalPoint {
     date: string;
+    date_end: string;
     orders: number;
     gross_sales: number;
     net_sales: number;
@@ -136,60 +133,37 @@ function deriveTotals(row: RawSalesRow): SalesTotals {
     };
 }
 
-/**
- * Compute the full sales picture for a window: a totals row plus a zero-filled interval series.
- * Every overall report (performance, revenue, orders, products/categories stats) reads its slice
- * of fields off this one result, so they cannot drift apart.
- */
-export async function computeSalesWindow(from: Date, to: Date, unit: IntervalUnit): Promise<SalesWindow> {
-    const totalsResult = await currentTrx().rawQuery<{ rows: RawSalesRow[] }>(
-        `
-        WITH win_orders AS (
-            SELECT id, grand_total, tax_total, shipping_total, shipping_tax_total, discount_total
-            FROM orders
-            WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
-              AND created_at >= :from AND created_at <= :to
-        ),
-        gross AS (
-            SELECT
-                COALESCE(SUM(li.subtotal), 0) AS gross_sales,
-                COALESCE(SUM(li.quantity), 0) AS items_sold,
-                COALESCE(SUM(li.quantity) FILTER (WHERE li.variation_id IS NOT NULL), 0) AS variations_sold
-            FROM order_line_items li
-            INNER JOIN win_orders w ON w.id = li.order_id
-        ),
-        ref AS (
-            SELECT
-                COALESCE(SUM(r.amount_minor), 0) AS returns_total,
-                COALESCE(SUM(r.tax_amount_minor), 0) AS returns_tax
-            FROM order_refunds r
-            INNER JOIN orders o ON o.id = r.order_id
-            WHERE o.deleted_at IS NULL AND r.processed_at >= :from AND r.processed_at <= :to
-        )
-        SELECT
-            (SELECT COUNT(*) FROM win_orders) AS orders,
-            (SELECT gross_sales FROM gross) AS gross_sales,
-            (SELECT items_sold FROM gross) AS items_sold,
-            (SELECT variations_sold FROM gross) AS variations_sold,
-            COALESCE((SELECT SUM(discount_total) FROM win_orders), 0) AS coupons,
-            (SELECT returns_total FROM ref) AS returns_total,
-            (SELECT returns_tax FROM ref) AS returns_tax,
-            COALESCE((SELECT SUM(tax_total) FROM win_orders), 0) AS gross_taxes,
-            COALESCE((SELECT SUM(shipping_tax_total) FROM win_orders), 0) AS shipping_tax,
-            COALESCE((SELECT SUM(shipping_total) FROM win_orders), 0) AS shipping,
-            COALESCE((SELECT SUM(grand_total) FROM win_orders), 0) AS gross_grand
-        `,
-        { from, to },
-    );
+/** Every raw sales sum, zeroed: the fold's starting row for a bucket or the window. */
+function zeroSales(): RawSalesRow {
+    return {
+        orders: 0,
+        gross_sales: 0,
+        items_sold: 0,
+        variations_sold: 0,
+        coupons: 0,
+        returns_total: 0,
+        returns_tax: 0,
+        gross_taxes: 0,
+        shipping_tax: 0,
+        shipping: 0,
+        gross_grand: 0,
+    };
+}
 
-    const intervalsResult = await currentTrx().rawQuery<{ rows: (RawSalesRow & { bucket: string | Date })[] }>(
+function addSales(into: RawSalesRow, day: RawSalesRow): void {
+    for (const key of Object.keys(into) as (keyof RawSalesRow)[]) into[key] = n(into[key]) + n(day[key]);
+}
+
+/**
+ * The window's raw sales sums per shop day. Orders count on the Tehran day they were placed
+ * (`created_at`); refunds on the Tehran day they were processed. Only days with activity come back.
+ */
+async function dailySales(period: ReportPeriod): Promise<Map<string, RawSalesRow>> {
+    const { start, end } = periodBounds(period);
+    const { rows } = await currentTrx().rawQuery<{ rows: (RawSalesRow & { day: string })[] }>(
         `
-        WITH buckets AS (
-            SELECT date_trunc(:unit, gs)::date AS bucket
-            FROM generate_series(date_trunc(:unit, :from::timestamptz), :to::timestamptz, :step::interval) gs
-        ),
-        ord AS (
-            SELECT date_trunc(:unit, created_at)::date AS bucket,
+        WITH ord AS (
+            SELECT (created_at AT TIME ZONE :tz)::date AS day,
                    COUNT(*) AS orders,
                    COALESCE(SUM(grand_total), 0) AS gross_grand,
                    COALESCE(SUM(tax_total), 0) AS gross_taxes,
@@ -198,30 +172,31 @@ export async function computeSalesWindow(from: Date, to: Date, unit: IntervalUni
                    COALESCE(SUM(discount_total), 0) AS coupons
             FROM orders
             WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
-              AND created_at >= :from AND created_at <= :to
+              AND created_at >= :start AND created_at < :end
             GROUP BY 1
         ),
         li AS (
-            SELECT date_trunc(:unit, o.created_at)::date AS bucket,
+            SELECT (o.created_at AT TIME ZONE :tz)::date AS day,
                    COALESCE(SUM(l.subtotal), 0) AS gross_sales,
                    COALESCE(SUM(l.quantity), 0) AS items_sold,
                    COALESCE(SUM(l.quantity) FILTER (WHERE l.variation_id IS NOT NULL), 0) AS variations_sold
             FROM order_line_items l
             INNER JOIN orders o ON o.id = l.order_id
             WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-              AND o.created_at >= :from AND o.created_at <= :to
+              AND o.created_at >= :start AND o.created_at < :end
             GROUP BY 1
         ),
         ref AS (
-            SELECT date_trunc(:unit, r.processed_at)::date AS bucket,
+            SELECT (r.processed_at AT TIME ZONE :tz)::date AS day,
                    COALESCE(SUM(r.amount_minor), 0) AS returns_total,
                    COALESCE(SUM(r.tax_amount_minor), 0) AS returns_tax
             FROM order_refunds r
             INNER JOIN orders o ON o.id = r.order_id
-            WHERE o.deleted_at IS NULL AND r.processed_at >= :from AND r.processed_at <= :to
+            WHERE o.deleted_at IS NULL AND r.processed_at >= :start AND r.processed_at < :end
             GROUP BY 1
-        )
-        SELECT b.bucket,
+        ),
+        days AS (SELECT day FROM ord UNION SELECT day FROM li UNION SELECT day FROM ref)
+        SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
             COALESCE(ord.orders, 0) AS orders,
             COALESCE(li.gross_sales, 0) AS gross_sales,
             COALESCE(li.items_sold, 0) AS items_sold,
@@ -233,20 +208,41 @@ export async function computeSalesWindow(from: Date, to: Date, unit: IntervalUni
             COALESCE(ord.shipping_tax, 0) AS shipping_tax,
             COALESCE(ord.shipping, 0) AS shipping,
             COALESCE(ord.gross_grand, 0) AS gross_grand
-        FROM buckets b
-        LEFT JOIN ord ON ord.bucket = b.bucket
-        LEFT JOIN li ON li.bucket = b.bucket
-        LEFT JOIN ref ON ref.bucket = b.bucket
-        ORDER BY b.bucket
+        FROM days d
+        LEFT JOIN ord ON ord.day = d.day
+        LEFT JOIN li ON li.day = d.day
+        LEFT JOIN ref ON ref.day = d.day
         `,
-        { from, to, unit, step: INTERVAL_STEP[unit] },
+        { tz: REPORT_TZ, start, end },
     );
+    return new Map(rows.map(({ day, ...row }) => [day, row]));
+}
 
-    const totals = deriveTotals(totalsResult.rows[0] ?? ({} as RawSalesRow));
-    const intervals: SalesIntervalPoint[] = intervalsResult.rows.map((row) => {
-        const t = deriveTotals(row);
+/**
+ * Compute the full sales picture for a window: a totals row plus a zero-filled interval series.
+ * Every overall report (performance, revenue, orders, products/categories stats) reads its slice
+ * of fields off this one result, so they cannot drift apart. The totals are the sum of the same
+ * per-day rows the buckets fold, so the chart and the tiles always add up.
+ */
+export async function computeSalesWindow(
+    period: ReportPeriod,
+    unit: IntervalUnit,
+    calendar: ReportCalendar,
+): Promise<SalesWindow> {
+    const daily = await dailySales(period);
+    const all = zeroSales();
+    for (const row of daily.values()) addSales(all, row);
+
+    const intervals: SalesIntervalPoint[] = foldIntoBuckets(
+        periodBuckets(period, unit, calendar),
+        daily,
+        zeroSales,
+        addSales,
+    ).map(({ bucket, value }) => {
+        const t = deriveTotals(value);
         return {
-            date: toIsoDate(row.bucket),
+            date: bucket.start,
+            date_end: bucket.end,
             orders: t.orders,
             gross_sales: t.gross_sales,
             net_sales: t.net_sales,
@@ -259,7 +255,7 @@ export async function computeSalesWindow(from: Date, to: Date, unit: IntervalUni
         };
     });
 
-    return { totals, intervals };
+    return { totals: deriveTotals(all), intervals };
 }
 
 export interface CouponsTotals {
@@ -269,6 +265,7 @@ export interface CouponsTotals {
 
 export interface CouponsIntervalPoint {
     date: string;
+    date_end: string;
     discounted_orders: number;
     amount: number;
 }
@@ -278,58 +275,47 @@ export interface CouponsWindow {
     intervals: CouponsIntervalPoint[];
 }
 
-/** Coupon usage for a window: count of orders carrying ≥1 coupon and the total discount applied. */
-export async function computeCouponsWindow(from: Date, to: Date, unit: IntervalUnit): Promise<CouponsWindow> {
-    const totalsResult = await currentTrx().rawQuery<{ rows: { discounted_orders: string | number; amount: string | number }[] }>(
+/**
+ * Coupon usage for a window: count of orders carrying ≥1 coupon and the total discount applied, on
+ * the Tehran day the order was placed. An order lands on exactly one day, so the per-day distinct
+ * counts add up to the window's.
+ */
+export async function computeCouponsWindow(
+    period: ReportPeriod,
+    unit: IntervalUnit,
+    calendar: ReportCalendar,
+): Promise<CouponsWindow> {
+    const { start, end } = periodBounds(period);
+    const { rows } = await currentTrx().rawQuery<{
+        rows: { day: string; discounted_orders: string | number; amount: string | number }[];
+    }>(
         `
-        SELECT
+        SELECT to_char((o.created_at AT TIME ZONE :tz)::date, 'YYYY-MM-DD') AS day,
             COUNT(DISTINCT o.id) AS discounted_orders,
             COALESCE(SUM(cl.discount), 0) AS amount
         FROM order_coupon_lines cl
         INNER JOIN orders o ON o.id = cl.order_id
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :from AND o.created_at <= :to
+          AND o.created_at >= :start AND o.created_at < :end
+        GROUP BY 1
         `,
-        { from, to },
+        { tz: REPORT_TZ, start, end },
     );
-
-    const intervalsResult = await currentTrx().rawQuery<{
-        rows: { bucket: string | Date; discounted_orders: string | number; amount: string | number }[];
-    }>(
-        `
-        WITH buckets AS (
-            SELECT date_trunc(:unit, gs)::date AS bucket
-            FROM generate_series(date_trunc(:unit, :from::timestamptz), :to::timestamptz, :step::interval) gs
-        ),
-        agg AS (
-            SELECT date_trunc(:unit, o.created_at)::date AS bucket,
-                   COUNT(DISTINCT o.id) AS discounted_orders,
-                   COALESCE(SUM(cl.discount), 0) AS amount
-            FROM order_coupon_lines cl
-            INNER JOIN orders o ON o.id = cl.order_id
-            WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-              AND o.created_at >= :from AND o.created_at <= :to
-            GROUP BY 1
-        )
-        SELECT b.bucket,
-            COALESCE(agg.discounted_orders, 0) AS discounted_orders,
-            COALESCE(agg.amount, 0) AS amount
-        FROM buckets b
-        LEFT JOIN agg ON agg.bucket = b.bucket
-        ORDER BY b.bucket
-        `,
-        { from, to, unit, step: INTERVAL_STEP[unit] },
-    );
+    const daily = new Map(rows.map((row) => [row.day, { discounted_orders: n(row.discounted_orders), amount: n(row.amount) }]));
+    const zero = () => ({ discounted_orders: 0, amount: 0 });
+    const add = (into: CouponsTotals, day: CouponsTotals) => {
+        into.discounted_orders += day.discounted_orders;
+        into.amount += day.amount;
+    };
+    const totals = zero();
+    for (const row of daily.values()) add(totals, row);
 
     return {
-        totals: {
-            discounted_orders: n(totalsResult.rows[0]?.discounted_orders),
-            amount: n(totalsResult.rows[0]?.amount),
-        },
-        intervals: intervalsResult.rows.map((row) => ({
-            date: toIsoDate(row.bucket),
-            discounted_orders: n(row.discounted_orders),
-            amount: n(row.amount),
+        totals,
+        intervals: foldIntoBuckets(periodBuckets(period, unit, calendar), daily, zero, add).map(({ bucket, value }) => ({
+            date: bucket.start,
+            date_end: bucket.end,
+            ...value,
         })),
     };
 }
@@ -406,7 +392,7 @@ export async function computeOrdersTable(
             )) AS is_first_order
         FROM orders o
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :from AND o.created_at <= :to
+          AND o.created_at >= :from AND o.created_at < :to
         `,
         { from, to },
     );
@@ -471,7 +457,7 @@ export async function computeProductsTable(
             FROM order_line_items li
             INNER JOIN orders o ON o.id = li.order_id
             WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-              AND o.created_at >= :from AND o.created_at <= :to
+              AND o.created_at >= :from AND o.created_at < :to
               AND li.product_id IS NOT NULL
             GROUP BY li.product_id
         )
@@ -560,7 +546,7 @@ export async function computeCategoriesTable(
         INNER JOIN order_line_items li ON li.product_id = pcl.product_id
         INNER JOIN orders o ON o.id = li.order_id
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :from AND o.created_at <= :to
+          AND o.created_at >= :from AND o.created_at < :to
         GROUP BY pc.id, ct.name
         `,
         { from, to, locale: opts.locale },
@@ -608,7 +594,7 @@ export async function computeCouponsTable(
         INNER JOIN orders o ON o.id = cl.order_id
         LEFT JOIN coupons c ON c.id = cl.coupon_id
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :from AND o.created_at <= :to
+          AND o.created_at >= :from AND o.created_at < :to
         GROUP BY cl.code_snapshot
         `,
         { from, to },
@@ -654,7 +640,7 @@ export async function computeTaxesTable(
         FROM order_tax_lines tl
         INNER JOIN orders o ON o.id = tl.order_id
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :from AND o.created_at <= :to
+          AND o.created_at >= :from AND o.created_at < :to
         GROUP BY tl.rate_code_snapshot
         `,
         { from, to },
@@ -680,13 +666,19 @@ export interface TopCategoryRow {
     net_sales: number;
 }
 
-/** Top categories by units sold over a trailing window (Overview leaderboard sibling of top-products). */
+/** A leaderboard's window: the UTC instants SQL filters with, and the shop days it echoes. */
+export interface LeaderboardWindow {
+    start: Date;
+    end: Date;
+    range: { start_date: string; end_date: string; days: number };
+}
+
+/** Top categories by units sold over the report window (the Overview leaderboard sibling of top-products). */
 export async function computeTopCategories(
-    days: number,
+    window: LeaderboardWindow,
     limit: number,
     locale: string,
-): Promise<{ data: TopCategoryRow[]; range: { start_date: string; end_date: string; days: number } }> {
-    const since = new Date(Date.now() - days * 86_400_000);
+): Promise<{ data: TopCategoryRow[]; range: LeaderboardWindow["range"] }> {
     const { rows } = await currentTrx().rawQuery<{ rows: Record<string, unknown>[] }>(
         `
         SELECT
@@ -700,12 +692,12 @@ export async function computeTopCategories(
         INNER JOIN order_line_items li ON li.product_id = pcl.product_id
         INNER JOIN orders o ON o.id = li.order_id
         WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
-          AND o.created_at >= :since
+          AND o.created_at >= :start AND o.created_at < :end
         GROUP BY pc.id, ct.name
         ORDER BY units DESC, pc.id ASC
         LIMIT :limit
         `,
-        { since, locale, limit },
+        { start: window.start, end: window.end, locale, limit },
     );
 
     return {
@@ -715,7 +707,7 @@ export async function computeTopCategories(
             units: n(row.units as number),
             net_sales: n(row.net_sales as number),
         })),
-        range: { start_date: since.toISOString().slice(0, 10), end_date: new Date().toISOString().slice(0, 10), days },
+        range: window.range,
     };
 }
 
@@ -837,10 +829,6 @@ export async function computeStockCounts(): Promise<StockReportCounts> {
 
 function toIso(value: string | Date): string {
     return (value instanceof Date ? value : new Date(value)).toISOString();
-}
-
-function toIsoDate(value: string | Date): string {
-    return toIso(value).slice(0, 10);
 }
 
 function sortRows<T>(rows: T[], key: string, dir: "asc" | "desc"): void {

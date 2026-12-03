@@ -971,7 +971,7 @@
             "title": "Product import history",
             "subtitle": "Every import you've run. Download error reports or roll back recent imports here.",
             "backToProducts": "Back to products",
-            "empty": "No imports yet.",
+            "empty": "No imports yet",
             "col": {
                 "file": "File",
                 "date": "Date",
@@ -999,7 +999,9 @@
                 "updated": "{n} updated",
                 "skipped": "{n} skipped",
                 "failed": "{n} failed"
-            }
+            },
+            "emptyDescription": "Build or update your catalog from one CSV file; every import is logged here with its details.",
+            "emptyCta": "Import products"
         },
         "footerAria": "Step actions"
     },
@@ -1180,10 +1182,10 @@
             "previous": "Previous",
             "next": "Next",
             "last": "Last",
-            "empty": "No products yet",
-            "emptyDescription": "Add your first product to get started.",
+            "empty": "Your catalog is empty",
+            "emptyDescription": "Add your first product so the shop has something to sell, or import a ready catalog from a CSV file.",
             "filteredEmpty": "No products match these filters",
-            "filteredEmptyDescription": "Adjust or clear the filters to see more results.",
+            "filteredEmptyDescription": "Remove a filter, or clear them all.",
             "loadError": "Failed to load products.",
             "retry": "Retry",
             "clearSelection": "Clear selection",
@@ -1215,55 +1217,31 @@
             "bulkFavoritedTodo": "Bulk favorites coming soon",
             "quickEdit": {
                 "title": "Quick edit",
-                "identity": "Identity",
-                "identityHint": "What customers see first.",
-                "pricingInventory": "Pricing & inventory",
-                "pricingInventoryHint": "Sale prices and stock state ride together.",
-                "organization": "Organization",
-                "organizationHint": "Where this product lives in the catalog.",
+                "description": "The frequent changes; everything else is in the full editor.",
+                "sections": {
+                    "basics": "Basics",
+                    "price": "Price",
+                    "stock": "Stock",
+                    "priceAndStock": "Price and stock",
+                    "organisation": "Organisation"
+                },
                 "name": "Product name",
                 "slug": "Slug",
-                "sku": "SKU",
-                "gtin": "GTIN/UPC/EAN",
-                "gtinHint": "Global Trade Item Number — improves search visibility on Google Shopping.",
-                "shortDescription": "Short description",
-                "status": "Status",
-                "visibility": "Visibility",
-                "featured": "Featured",
-                "featuredHint": "Highlight on featured sections",
-                "regularPrice": "Regular price",
-                "salePrice": "Sale price",
-                "salePriceHint": "Leave empty for no sale.",
-                "saleSchedule": "Sale window",
-                "saleScheduleHint": "Leave empty for an always-on sale.",
-                "currency": "Toman",
-                "manageStock": "Manage stock",
-                "manageStockHint": "Track stock at the product level",
-                "variableStockHint": "A variable product's stock is set per variation on the product page.",
-                "stockQuantity": "Stock quantity",
-                "stockStatus": "Stock status",
-                "lowStockThreshold": "Low-stock threshold",
-                "lowStockThresholdHint": "Shows a warning badge when quantity drops to this.",
-                "backorders": "Backorders",
-                "backordersOptions": {
-                    "no": "Don't allow",
-                    "notify": "Allow, with note",
-                    "yes": "Allow"
-                },
-                "categories": "Category IDs",
-                "tags": "Tag IDs",
-                "brand": "Brand",
-                "noBrand": "No brand",
-                "idCsvHint": "Comma-separated IDs.",
-                "save": "Save",
-                "saving": "Saving…",
+                "versionsNote": "Each version has its own price and stock.",
+                "fromPrice": "From {price}",
+                "manageVersions": "Manage versions",
+                "groupedNote": "This product's price and stock come from the products in its group.",
+                "openGroup": "Manage grouped products",
+                "openFullEdit": "Full edit",
+                "close": "Close",
                 "cancel": "Cancel",
-                "openFullEdit": "Open full edit",
-                "saved": "Changes saved",
-                "saveFailed": "Save failed",
-                "discardConfirm": "You have unsaved changes. Discard?",
-                "dirty": "Unsaved",
-                "lastEdited": "Last edited {relative}"
+                "save": "Save",
+                "saved": "Saved “{name}”",
+                "saveFailed": "Couldn't save",
+                "network": "Couldn't reach the server. Try again.",
+                "shortcutSave": "Save",
+                "shortcutClose": "Close",
+                "nothingToSave": "No changes yet"
             },
             "rowActions": {
                 "viewOnStore": "View on storefront",
@@ -1277,11 +1255,6 @@
                 "duplicate": "D",
                 "trash": "Del",
                 "deletePermanently": "Shift+Del"
-            },
-            "emptyHint": {
-                "title": "Add your first product",
-                "description": "Adding products brings your storefront to life.",
-                "cta": "New product"
             },
             "restore": {
                 "ok": "Restored",
@@ -1333,7 +1306,11 @@
                 "apply": "Apply",
                 "cancel": "Cancel",
                 "success": "{count, plural, one {Categories updated on # product} other {Categories updated on # products}}"
-            }
+            },
+            "emptyCta": "Add product",
+            "emptyImport": "Import from CSV",
+            "trashEmpty": "Trash is empty",
+            "trashEmptyDescription": "Deleted products wait here so you can restore them if you change your mind."
         },
         "detail": {
             "backToList": "Back to products",
@@ -2332,7 +2309,7 @@
                     "shipping": "Shipping only",
                     "none": "Exempt"
                 },
-                "standard": "Standard"
+                "standard": "No class (no tax)"
             },
             "waitlist": {
                 "title": "Waiting shoppers",
@@ -3091,9 +3068,9 @@
             "next": "Next",
             "last": "Last",
             "empty": "No reviews yet",
-            "emptyDescription": "Customer reviews will appear here once they are submitted.",
+            "emptyDescription": "Customer reviews of your products land here for you to approve.",
             "filteredEmpty": "No reviews match these filters",
-            "filteredEmptyDescription": "Adjust or clear the filters to see more results.",
+            "filteredEmptyDescription": "Remove a filter, or clear them all.",
             "loadError": "Failed to load reviews.",
             "retry": "Retry",
             "clearSelection": "Clear selection",
@@ -3187,6 +3164,20 @@
                 "sendReply": "Post reply",
                 "hasReply": "Shop has replied",
                 "reply": "Reply"
+            },
+            "emptyQueue": {
+                "pending": {
+                    "title": "Nothing waiting for review",
+                    "description": "Every review has been handled. New ones show up here."
+                },
+                "spam": {
+                    "title": "No spam",
+                    "description": "No review has been marked as spam."
+                },
+                "trash": {
+                    "title": "Trash is empty",
+                    "description": "Deleted reviews stay here until you restore or delete them for good."
+                }
             }
         }
     },
@@ -3245,8 +3236,9 @@
         },
         "emptyList": {
             "empty": {
-                "title": "No files uploaded yet",
-                "description": "Use “Add media” to drop the first file into the library — you can also drop multiple files anywhere on this page."
+                "title": "Your media library is empty",
+                "description": "Upload product photos, banners and files once and reuse them across the shop. You can drop files right on this page.",
+                "cta": "Upload files"
             },
             "noResults": {
                 "title": "Nothing matched",
@@ -3254,7 +3246,12 @@
             },
             "folder": {
                 "title": "This folder is empty",
-                "description": "Drag files onto it from “All media”, or upload straight into it with “Add media”."
+                "description": "Drag files onto it from “All media” or use “Move to folder”; new uploads land straight in this folder.",
+                "cta": "Upload to this folder"
+            },
+            "unused": {
+                "title": "Every file is in use",
+                "description": "No file in the library is unused, so there is nothing to clean up."
             }
         },
         "modal": {
@@ -3617,6 +3614,7 @@
                 "shipTo": "Ship to",
                 "total": "Total",
                 "payment": "Payment",
+                "paymentMethod": "Payment method",
                 "source": "Source",
                 "items": "Items",
                 "coupon": "Coupon",
@@ -3650,9 +3648,9 @@
             "next": "Next",
             "last": "Last",
             "empty": "No orders yet",
-            "emptyDescription": "Orders will appear here once they're placed.",
+            "emptyDescription": "Your first order lands here, ready to fulfil. You can also record a phone or in-person order by hand.",
             "filteredEmpty": "No orders match these filters",
-            "filteredEmptyDescription": "Change or clear the filters to widen the result set.",
+            "filteredEmptyDescription": "Remove a filter, or clear them all.",
             "loadError": "Couldn't load orders.",
             "retry": "Try again",
             "clearSelection": "Clear selection",
@@ -3789,7 +3787,8 @@
                 "done": "{count, plural, one {# confirmation queued} other {# confirmations queued}}",
                 "partial": "{sent} queued, {failed} failed",
                 "failedIds": "Failed: {ids}"
-            }
+            },
+            "emptyCta": "Create order"
         },
         "detail": {
             "metaTitle": "Order",
@@ -3974,7 +3973,7 @@
             "timeline": {
                 "title": "Order timeline",
                 "subtitle": "Status changes, notes and refunds in one stream.",
-                "empty": "Nothing has happened on this order yet.",
+                "empty": "No events on this order yet",
                 "internalNote": "Internal note",
                 "customerNote": "Customer note",
                 "refundEntry": "Refund #{number} — {amount}",
@@ -4022,9 +4021,9 @@
             "statusUpdated": "Order status updated.",
             "statusUpdateFailed": "Couldn't update the order status.",
             "notFound": "This order doesn't exist.",
-            "refundsEmpty": "No refunds recorded yet.",
+            "refundsEmpty": "No refunds yet",
             "paymentsCard": {
-                "empty": "No payment attempts yet.",
+                "empty": "No payment attempts yet",
                 "status": {
                     "initiated": "Started",
                     "awaiting_callback": "Awaiting PSP",
@@ -4610,8 +4609,8 @@
         "exportCsv": "Export CSV",
         "search": "Search by code or description…",
         "refresh": "Refresh view",
-        "empty": "No coupons yet.",
-        "emptyFiltered": "No results match the current filters.",
+        "empty": "No discount codes yet",
+        "emptyFiltered": "No codes match these filters",
         "emptyFilteredHint": "Adjust or clear filters.",
         "errorTitle": "Failed to load",
         "errorRetry": "Retry",
@@ -4889,7 +4888,8 @@
                 "order": "Order {number}",
                 "guest": "Guest",
                 "all": "All orders with this code",
-                "discount": "{amount} off"
+                "discount": "{amount} off",
+                "emptyDescription": "Each order that uses this code shows up here."
             },
             "pickers": {
                 "includeTab": "Include",
@@ -4984,7 +4984,9 @@
             "restoreFailed": "Couldn't restore the coupon",
             "expiryUpdated": "Expiry updated",
             "expiryFailed": "Couldn't update the expiry"
-        }
+        },
+        "emptyDescription": "Use a discount code to sweeten a first order or win back a past customer.",
+        "emptyCta": "Create code"
     },
     "Customers": {
         "title": "Customers",
@@ -4995,8 +4997,8 @@
         "guest": "Guest",
         "selectAll": "Select all rows",
         "selectRow": "Select row",
-        "empty": "No customers yet.",
-        "emptyFiltered": "No customers match your filters.",
+        "empty": "No customers yet",
+        "emptyFiltered": "No customers match these filters",
         "emptyFilteredHint": "Adjust or clear the filters to see more results.",
         "sort": {
             "asc": "Sort ascending",
@@ -5343,7 +5345,9 @@
         },
         "card": {
             "orders": "{count, plural, one {# order} other {# orders}}"
-        }
+        },
+        "emptyDescription": "Customers appear here after their first order or sign-up. You can also add existing customers by hand.",
+        "emptyCta": "Add customer"
     },
     "Tax": {
         "title": "Tax",
@@ -5364,7 +5368,7 @@
             "add": "Add class",
             "addTitle": "New tax class",
             "editTitle": "Edit tax class",
-            "empty": "No tax classes yet.",
+            "empty": "No tax classes yet",
             "nameRequired": "Name is required.",
             "slugRequired": "Slug is required.",
             "slugInvalid": "Use lowercase Latin letters, digits and hyphens (-) only.",
@@ -5375,7 +5379,8 @@
             "deleted": "Tax class deleted.",
             "deleteError": "Couldn't delete the tax class.",
             "deleteTitle": "Delete “{name}”?",
-            "deleteBody": "Products using this class will be left without a tax class. This can't be undone."
+            "deleteBody": "Products using this class will be left without a tax class. This can't be undone.",
+            "emptyDescription": "Tax classes let you set apart exempt or differently taxed products."
         },
         "rates": {
             "title": "Tax rates",
@@ -5402,8 +5407,8 @@
             "cities": "Cities",
             "reorderHint": "Drag the rates by their grip to set the order the calculator checks them in. Order only matters among rates with the same priority.",
             "reorderPickClass": "To change the order, pick one tax class from the filter.",
-            "empty": "No tax rates match this filter.",
-            "noClasses": "Create a tax class first.",
+            "empty": "No rates in this class",
+            "noClasses": "Create a tax class first",
             "labelRequired": "Name is required.",
             "rateRange": "Rate must be between 0 and 100.",
             "priorityHelp": "Only one non-compound rate applies per priority.",
@@ -5417,7 +5422,12 @@
             "deleteError": "Couldn't delete the tax rate.",
             "deleteTitle": "Delete “{label}”?",
             "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate.",
-            "postcodes": "Postcodes"
+            "postcodes": "Postcodes",
+            "emptyFilteredDescription": "Pick another class, or show every rate.",
+            "emptyNone": "No tax rates yet",
+            "emptyDescription": "Rates set how much tax each region adds to an order.",
+            "noClassesDescription": "Every rate belongs to a tax class.",
+            "goToClasses": "Go to tax classes"
         }
     },
     "Shipping": {
@@ -5445,7 +5455,7 @@
             "manageMethods": "Manage shipping methods",
             "noLocations": "No regions — this zone covers no address",
             "more": "+{count} more",
-            "empty": "No shipping zones yet.",
+            "empty": "No shipping zones yet",
             "nameRequired": "Zone name is required.",
             "fallbackHelp": "Addresses no other zone matches use this zone. Turning it on demotes the current fallback.",
             "fallbackLocked": "To change this, make another zone the fallback.",
@@ -5462,7 +5472,8 @@
             "deleted": "Shipping zone deleted.",
             "deleteError": "Couldn't delete the shipping zone.",
             "deleteTitle": "Delete “{name}”?",
-            "deleteBody": "Its regions and methods are removed too, and its addresses fall through to the fallback zone."
+            "deleteBody": "Its regions and methods are removed too, and its addresses fall through to the fallback zone.",
+            "emptyDescription": "Zones decide where you ship and which methods each place gets."
         },
         "methods": {
             "title": "Shipping methods",
@@ -5478,7 +5489,7 @@
             "addTitle": "New shipping method",
             "editTitle": "Edit shipping method",
             "freeBadge": "Free shipping",
-            "empty": "No shipping methods yet.",
+            "empty": "No shipping methods yet",
             "titleRequired": "Name is required.",
             "codeRequired": "Code is required.",
             "codeInvalid": "Use lowercase Latin letters, digits and underscores (_) only.",
@@ -5501,7 +5512,8 @@
             "cutoffSummary": "until {time}",
             "slotsSummary": "Shopper picks a day and time window",
             "pickupSummary": "Ready after {days} days",
-            "noTransit": "No transit time set"
+            "noTransit": "No transit time set",
+            "emptyDescription": "Add post, courier or pickup so customers can choose at checkout."
         },
         "zoneMethods": {
             "title": "Shipping methods in “{zone}”",
@@ -5733,7 +5745,8 @@
         "devOnly": {
             "badge": "Test gateway",
             "help": "Development only — no money moves. Never listed or callable in production. Place an order to land on the mock payment page and pick any outcome."
-        }
+        },
+        "empty": "No payment methods to show"
     },
     "Settings": {
         "title": "Settings",
@@ -6418,10 +6431,9 @@
             "topCategories": "Top categories",
             "units": "sold"
         },
-        "dateRange": "Date range",
         "refresh": "Refresh",
         "export": "Export",
-        "empty": "No data for the selected date range",
+        "empty": "No data in this date range",
         "updated": "Updated {when}",
         "pageOf": "Page {page} of {total}",
         "rowsTotal": "{total} rows",
@@ -6682,7 +6694,23 @@
                 "method": "Measured in shoppers' own browsers with the open-source web-vitals library; the good and poor lines are Google's.",
                 "approximate": "This period starts more than 30 days ago, so its 75th percentiles are estimated from the daily figures."
             }
-        }
+        },
+        "range": {
+            "label": "Report period",
+            "customEllipsis": "Custom range…",
+            "presets": {
+                "today": "Today",
+                "yesterday": "Yesterday",
+                "last7": "Last 7 days",
+                "last30": "Last 30 days",
+                "thisMonth": "This month",
+                "lastMonth": "Last month",
+                "thisQuarter": "This quarter",
+                "thisYear": "This year",
+                "custom": "Custom range"
+            }
+        },
+        "stockAsOfNow": "Current stock levels; not tied to a date range"
     },
     "PanelKit": {
         "close": "Close",
@@ -6891,8 +6919,8 @@
         "refresh": "Refresh",
         "allStatuses": "All statuses",
         "allChannels": "All channels",
-        "empty": "No messages sent yet.",
-        "emptyFiltered": "No messages match these filters.",
+        "empty": "No messages sent yet",
+        "emptyFiltered": "No messages match these filters",
         "error": "Couldn't load messages.",
         "retry": "Try again",
         "col": {
@@ -6944,7 +6972,12 @@
             "last": "Last",
             "pageOf": "Page {page} of {lastPage}"
         },
-        "heldUntil": "Held until {time}"
+        "heldUntil": "Held until {time}",
+        "emptyDescription": "Texts and emails the shop sends about orders and accounts are logged here with their delivery status.",
+        "emptyFilteredDescription": "Pick another status or channel.",
+        "emptyFailed": "No failed messages",
+        "emptyFailedDescription": "Every text and email went through.",
+        "clearFilters": "Clear filters"
     },
     "ForgotPassword": {
         "link": "Forgot your password?",
@@ -7023,8 +7056,6 @@
         "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
         "itemUnit": "items",
         "searchPlaceholder": "Search return or order number",
-        "loading": "Loading…",
-        "empty": "No requests in this status.",
         "previous": "Previous",
         "next": "Next",
         "notFound": "This return request wasn't found.",
@@ -7144,6 +7175,24 @@
             "refunded": "{amount} refunded",
             "cancelled": "The customer withdrew the request",
             "empty": "Nothing has happened yet"
+        },
+        "emptyState": {
+            "none": {
+                "title": "No return requests yet",
+                "description": "When a customer sends something back, their request lands here for review and refund."
+            },
+            "pending": {
+                "title": "All caught up",
+                "description": "No request is waiting for your review. New ones show up here."
+            },
+            "status": {
+                "title": "No requests in “{status}”",
+                "description": "Try another tab or go back to every request."
+            },
+            "search": {
+                "title": "No returns match “{q}”",
+                "description": "Check the return or order number and try again."
+            }
         }
     },
     "Marketing": {
@@ -7156,7 +7205,7 @@
             "subtitle": "Products sold at a special price for a set window and allocation. The row order is the storefront order.",
             "add": "Add deals",
             "loading": "Loading…",
-            "empty": "No deals yet.",
+            "empty": "No deals yet",
             "filtersLabel": "Deal status",
             "filters": {
                 "all": "All",
@@ -7256,14 +7305,17 @@
             "window": {
                 "from": "From {date}",
                 "until": "Until {date}"
-            }
+            },
+            "emptyDescription": "Feature a few products with a time-limited discount on the shop's front page.",
+            "emptyFiltered": "No deals in “{filter}”",
+            "emptyFilteredDescription": "Try another tab or go back to every deal."
         },
         "collections": {
             "title": "Collections",
             "subtitle": "Hand-picked or rule-based product sets with a public page that banners and links can point at. The row order is the home rail order.",
             "add": "New collection",
             "loading": "Loading…",
-            "empty": "No collections yet.",
+            "empty": "No collections yet",
             "columns": {
                 "title": "Title",
                 "type": "Type",
@@ -7371,7 +7423,8 @@
                     "updated": "Last edited",
                     "id": "ID"
                 }
-            }
+            },
+            "emptyDescription": "Group products for an occasion or a taste, like a holiday gift guide."
         }
     },
     "Composer": {
@@ -7744,6 +7797,12 @@
         "metricCustomers": "Customers",
         "topProductsLabel": "Top products",
         "topProductsCount": "Count",
+        "sidePanelLabel": "List beside the map",
+        "sideCounties": "Counties",
+        "sideTopProducts": "Best sellers",
+        "zeroCounties": "{count} counties with no orders",
+        "hideZeroCounties": "Hide counties with no orders",
+        "productUnits": "{count} sold",
         "backToCountry": "Back to country",
         "totalOrders": "Total orders",
         "totalRevenue": "Total revenue",
@@ -7756,8 +7815,6 @@
         "legendTitle": "Legend",
         "countiesHeading": "Counties",
         "unmatchedCounty": "Unrecognised county",
-        "dateRangeLabel": "Date range",
-        "dateRangeAddLabel": "Add date range",
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "zoomReset": "Reset zoom to 100%"
@@ -7824,7 +7881,8 @@
                 "system": "System",
                 "customer": "Customer",
                 "customerNamed": "Customer ({name})"
-            }
+            },
+            "emptyFiltered": "Nothing of this kind yet"
         },
         "errors": {
             "required": "Enter this",
@@ -7836,5 +7894,13 @@
             "endBeforeStart": "The end must be after the start",
             "tooLong": "This is too long"
         }
+    },
+    "EmptyState": {
+        "activeFilters": "Active filters",
+        "removeFilter": "Remove this filter",
+        "clearFilters": "Clear filters",
+        "clearSearch": "Clear search",
+        "showAll": "Show all",
+        "searchChip": "“{q}”"
     }
 }

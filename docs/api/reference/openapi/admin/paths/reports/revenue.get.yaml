@@ -18,6 +18,10 @@ parameters:
     - name: interval
       in: query
       schema: { type: string, enum: [day, week, month] }
+    - name: calendar
+      in: query
+      description: Which calendar's months a `month` bucket follows. Defaults to `jalali` (1 Azar → 30 Azar).
+      schema: { type: string, enum: [jalali, gregorian] }
     - name: page
       in: query
       schema: { type: integer, minimum: 1, default: 1 }

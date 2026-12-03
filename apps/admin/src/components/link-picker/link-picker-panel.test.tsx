@@ -8,6 +8,11 @@ import en from "../../../messages/en.json";
 
 import { LinkPickerPanel } from "./link-picker-panel";
 
+/** The shared empty state can render a locale-aware link; the panel test has no Next router. */
+vi.mock("#/lib/i18n/navigation", () => ({
+    Link: (props: { href: string; children: React.ReactNode }) => <a href={props.href}>{props.children}</a>,
+}));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function categoryTarget(id: number, label: string, hasChildren = false): LinkTarget {

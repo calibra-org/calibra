@@ -254,6 +254,8 @@ export function PagesList() {
                 onRetry={() => void list.refetch()}
                 onClearFilters={clearFilters}
                 hasActiveFilters={hasActiveFilters}
+                emptyIllustration="pages"
+                emptyAllClear={inTrash}
                 onRowOpen={openRow}
                 bulkActions={(bulk) => (
                     <PageBulkActions

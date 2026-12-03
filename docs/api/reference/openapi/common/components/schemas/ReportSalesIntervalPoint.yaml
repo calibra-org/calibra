@@ -1,9 +1,13 @@
 title: ReportSalesIntervalPoint
-description: One time-bucket of the sales series. `date` is the bucket's start (UTC calendar date).
+description: >
+    One time-bucket of the sales series. `date` / `date_end` are the bucket's first and last shop
+    day (Tehran), clamped to the report window, so a partial first or last week or month says
+    exactly which days it holds.
 type: object
-required: [date, orders, gross_sales, net_sales, total_sales, taxes, shipping, coupons, returns, items_sold]
+required: [date, date_end, orders, gross_sales, net_sales, total_sales, taxes, shipping, coupons, returns, items_sold]
 properties:
     date: { type: string, format: date }
+    date_end: { type: string, format: date, description: The bucket's last shop day (inclusive). }
     orders: { type: integer, minimum: 0 }
     gross_sales: { $ref: "./Money.yaml" }
     net_sales: { $ref: "./Money.yaml" }

@@ -226,7 +226,7 @@ export class TenantProvisioningService {
     ): Promise<void> {
         const taxRows = await trx
             .table("tax_classes")
-            .insert({ tenant_id: tenantId, slug: "standard", name: "Standard", created_at: now, updated_at: now })
+            .insert({ tenant_id: tenantId, slug: "standard", name: "استاندارد", created_at: now, updated_at: now })
             .returning(["id"]);
         await trx.table("tax_rates").insert({
             tenant_id: tenantId,

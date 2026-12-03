@@ -3,7 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
-import { DataGridCellCount, DataGridCellDate, DataGridCellMoney } from "#/components/ui/data-grid/cells";
+import { DataGridCellCount, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { BadgePercent, HandCoins, Receipt, TrendingUp, Truck, Undo2, Wallet } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
@@ -15,6 +15,7 @@ import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { moneyHeader, ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
+import { formatBucketLabel } from "../lib/report-range";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
@@ -22,7 +23,7 @@ import { reportResetKey, useReportPage } from "../lib/use-report-page";
 export function RevenueView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
-    const { window, compare } = useAnalyticsParams();
+    const { window, compare, interval } = useAnalyticsParams();
     const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useSalesStats(window);
     const table = useRevenueTable(window, { page });
@@ -96,7 +97,8 @@ export function RevenueView() {
         {
             id: "date",
             header: t("table.date"),
-            cell: (r) => <DataGridCellDate value={r.date} locale={locale} relative={false} />,
+            /** One row per bucket: the day, or the days the week / month holds («۱ – ۷ آذر ۱۴۰۵»). */
+            cell: (r) => <span className="truncate tabular-nums">{formatBucketLabel(r.date, r.date_end, interval, locale)}</span>,
         },
         {
             id: "orders",
@@ -142,7 +144,12 @@ export function RevenueView() {
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() =>
-                    downloadReportCsv("revenue", { date_from: window.from, date_to: window.to, interval: window.interval })
+                    downloadReportCsv("revenue", {
+                        date_from: window.from,
+                        date_to: window.to,
+                        interval: window.interval,
+                        calendar: window.calendar,
+                    })
                 }
                 footer={
                     table.data?.totals ? (

@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
-import { Ribbon } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -116,7 +115,14 @@ export function BrandsList({
             />
 
             {visibleRows.length === 0 ? (
-                <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalBrands={rows.length} />
+                <EmptyList
+                    hasSearch={search.length > 0 || filter !== "all"}
+                    totalBrands={rows.length}
+                    onClear={() => {
+                        onSearchChange("");
+                        onFilterChange("all");
+                    }}
+                />
             ) : (
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
@@ -228,15 +234,17 @@ export function BrandsList({
 interface EmptyListProps {
     hasSearch: boolean;
     totalBrands: number;
+    onClear: () => void;
 }
 
-function EmptyList({ hasSearch, totalBrands }: EmptyListProps) {
+function EmptyList({ hasSearch, totalBrands, onClear }: EmptyListProps) {
     const t = useTranslations("Brands.emptyList");
     const copy = totalBrands === 0 && !hasSearch ? "empty" : "noResults";
     return (
         <WorkbenchEmptyList
-            icon={Ribbon}
+            illustration="products"
             noResults={copy === "noResults"}
+            onClear={onClear}
             title={t(`${copy}.title`)}
             description={t(`${copy}.description`)}
         />

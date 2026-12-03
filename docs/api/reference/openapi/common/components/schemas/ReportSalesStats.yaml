@@ -5,7 +5,7 @@ description: >
     show a freshness indicator. Backs the Overview, Revenue, Orders, Products, Categories, and Taxes
     report tiles + charts — each surface reads the fields it needs.
 type: object
-required: [totals, intervals, comparison, generated_at]
+required: [totals, intervals, comparison, period, generated_at]
 properties:
     totals: { $ref: "./ReportSalesTotals.yaml" }
     intervals:
@@ -21,4 +21,5 @@ properties:
                   intervals:
                       type: array
                       items: { $ref: "./ReportSalesIntervalPoint.yaml" }
+    period: { $ref: "./ReportPeriod.yaml" }
     generated_at: { type: string, format: date-time }

@@ -5,7 +5,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
 import { PageHeader } from "#/components/PageHeader";
@@ -26,9 +26,8 @@ import {
 } from "#/components/ui/data-grid";
 import { DataGridCellImage, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
-import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { toast } from "#/components/ui/toast";
-import { ChevronDown, Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
+import { ChevronDown, Download, FilePen, Plus, Star, Upload } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -50,7 +49,7 @@ import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 import { BulkActions } from "./bulk-actions";
 import { buildProductColumns, productStatusTone, StockCell } from "./columns";
 import { useProductFilters } from "./filters";
-import { QuickEditPanel } from "./quick-edit/quick-edit-panel";
+import { QuickEditSheet } from "./quick-edit/quick-edit-sheet";
 import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
 import { useProductsListShortcuts } from "./shortcuts";
 
@@ -263,6 +262,20 @@ export function ProductsList() {
     const rows = data?.data ?? [];
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
+    /** The trash tab with nothing else narrowing it: an empty one is good news, not "no results". */
+    const trashOnly =
+        tv.only_trashed &&
+        tv.q.length === 0 &&
+        tv.query.filter.length === 0 &&
+        tv.stock_status.length === 0 &&
+        tv.stock_level.length === 0 &&
+        tv.category.length === 0 &&
+        tv.brand.length === 0 &&
+        tv.tag.length === 0 &&
+        !tv.favorites &&
+        !tv.on_sale &&
+        !tv.has_image;
+
     const hasActiveFilters = useMemo(
         () =>
             tv.q.length > 0 ||
@@ -312,14 +325,28 @@ export function ProductsList() {
     }, [tv]);
 
     /**
-     * Quick Edit expansion is keyed by the TanStack row id (a stringified product id). Driving
-     * it from a single piece of state here enforces single-row expansion across both the menu
-     * trigger and the keyboard `e` shortcut.
+     * The product open in the quick edit sheet: a snapshot taken when it opens, so a refetch that
+     * moves or drops the row never yanks the form away mid-edit. The grid marks its row through
+     * `expandedRowId` (no sub-row renderer, so the row stays a row), and every way in (the row's
+     * quick action, the menu, `e` / `q`, the phone card) goes through {@link onToggleQuickEdit}.
      */
-    const [expandedRowId, setExpandedRowId] = useState<string | undefined>(undefined);
+    const [quickEdit, setQuickEdit] = useState<AdminProduct | null>(null);
+    const rowsRef = useRef<AdminProduct[]>(rows);
+    useEffect(() => {
+        rowsRef.current = rows;
+    });
     const onToggleQuickEdit = useCallback(
-        (rowId: string) => setExpandedRowId((current) => (current === rowId ? undefined : rowId)),
+        (rowId: string) =>
+            setQuickEdit((current) =>
+                current !== null && String(current.id) === rowId
+                    ? null
+                    : (rowsRef.current.find((product) => String(product.id) === rowId) ?? null),
+            ),
         [],
+    );
+    const onQuickEditRowChange = useCallback(
+        (rowId: string | undefined) => (rowId === undefined ? setQuickEdit(null) : onToggleQuickEdit(rowId)),
+        [onToggleQuickEdit],
     );
     const onOpenDetail = useCallback((row: AdminProduct) => router.push(`/products/${row.id}` as never), [router]);
 
@@ -495,9 +522,6 @@ export function ProductsList() {
     const headerSubtitle =
         data === undefined ? t("loadingTotal") : t("totalProducts", { count: formatNumber(meta.total, locale) });
 
-    const hasNoFiltersOrSearch = !hasActiveFilters && !onlyTrashed;
-    const showOnboardingHint = hasNoFiltersOrSearch && !isPending && !isError && rows.length === 0;
-
     return (
         <FillPage className="gap-3">
             <PageHeader
@@ -553,17 +577,6 @@ export function ProductsList() {
                 />
             </div>
 
-            {showOnboardingHint && (
-                <OnboardingHint
-                    id="products.list.empty"
-                    icon={PackagePlus}
-                    title={t("emptyHint.title")}
-                    description={t("emptyHint.description")}
-                    cta={{ label: t("emptyHint.cta"), onClick: () => router.push("/products/new" as never) }}
-                    variant="card"
-                />
-            )}
-
             <DataTable<AdminProduct>
                 caption={t("title")}
                 data={rows}
@@ -588,26 +601,30 @@ export function ProductsList() {
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
-                hasActiveFilters={hasActiveFilters}
+                hasActiveFilters={hasActiveFilters && !trashOnly}
                 onClearFilters={clearAllFilters}
-                activeFilterChips={buildFilterChips({
-                    q: tv.q,
-                    onQChange: tv.setQ,
-                    facets,
-                    facetValues,
-                    onFacetValuesChange: setFacetValues,
-                    toggles,
-                    toggleValues,
-                    onToggleChange: setToggleValue,
-                })}
+                emptyIllustration="products"
+                emptyAllClear={trashOnly}
+                emptyAction={onlyTrashed ? undefined : { label: t("emptyCta"), href: "/products/new" }}
+                emptySecondaryAction={onlyTrashed ? undefined : { label: t("emptyImport"), href: "/products/import" }}
+                activeFilterChips={[
+                    ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
+                    ...buildFilterChips({
+                        q: tv.q,
+                        onQChange: tv.setQ,
+                        facets,
+                        facetValues,
+                        onFacetValuesChange: setFacetValues,
+                        toggles,
+                        toggleValues,
+                        onToggleChange: setToggleValue,
+                    }),
+                ]}
                 viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
                 rowShortcuts={rowShortcuts}
-                expandedRowId={expandedRowId}
-                onExpandedRowIdChange={setExpandedRowId}
-                renderSubComponent={(row: Row<AdminProduct>) => (
-                    <QuickEditPanel product={row.original} onClose={() => setExpandedRowId(undefined)} />
-                )}
+                expandedRowId={quickEdit === null ? undefined : String(quickEdit.id)}
+                onExpandedRowIdChange={onQuickEditRowChange}
                 renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
@@ -661,7 +678,9 @@ export function ProductsList() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty"), description: t("emptyDescription") },
+                    empty: onlyTrashed
+                        ? { title: t("trashEmpty"), description: t("trashEmptyDescription") }
+                        : { title: t("empty"), description: t("emptyDescription") },
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),
@@ -703,6 +722,9 @@ export function ProductsList() {
                 tone="danger"
                 onConfirm={trashSelected}
             />
+            <OverlayTarget target={quickEdit} identity={(product) => product.id}>
+                {(product, { open }) => <QuickEditSheet open={open} product={product} onClose={() => setQuickEdit(null)} />}
+            </OverlayTarget>
             <OverlayTarget target={removing}>
                 {(target, { open }) => (
                     <RemoveProductDialog

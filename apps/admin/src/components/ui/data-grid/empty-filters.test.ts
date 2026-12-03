@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { buildFilterChips } from "./empty-filters";
@@ -28,7 +29,7 @@ describe("buildFilterChips", () => {
             toggleValues: { fav: false, sale: true },
         });
         expect(chips.map((chip) => chip.key)).toEqual(["q", "stock:out", "stock:in", "toggle:sale"]);
-        expect(chips[0].label).toBe("“lamp”");
+        expect(chips[0].label).toEqual(createElement("bdi", null, "“lamp”"));
         expect(chips[3].label).toBe("On sale");
     });
 

@@ -53,7 +53,7 @@ export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps)
                     value={value}
                     onChange={onChange}
                     locale={locale}
-                    tabs={visible.map((key) => ({ key, label: labelFor(key, t, statusT), count: countFor(counts, key) }))}
+                    tabs={visible.map((key) => ({ key, label: statusTabLabel(key, t, statusT), count: countFor(counts, key) }))}
                 />
             </div>
             <DropdownMenu>
@@ -71,7 +71,7 @@ export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps)
                             const count = countFor(counts, key);
                             return (
                                 <DropdownMenuRadioItem key={key} value={key}>
-                                    <span className="flex-1">{labelFor(key, t, statusT)}</span>
+                                    <span className="flex-1">{statusTabLabel(key, t, statusT)}</span>
                                     <span
                                         className={cn("text-faint text-micro tabular-nums", count === undefined && "invisible")}
                                     >
@@ -93,7 +93,11 @@ function countFor(counts: OrderCountsMap | undefined, key: StatusTabKey): number
     return counts[key];
 }
 
-function labelFor(key: StatusTabKey, t: ReturnType<typeof useTranslations>, statusT: ReturnType<typeof useTranslations>): string {
+export function statusTabLabel(
+    key: StatusTabKey,
+    t: ReturnType<typeof useTranslations>,
+    statusT: ReturnType<typeof useTranslations>,
+): string {
     if (key === "any") return t("tabs.all");
     if (key === "trashed") return t("tabs.trashed");
     return statusT(key);

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { Button } from "#/components/ui/button";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { DataGridCellMoney } from "#/components/ui/data-grid/cells";
@@ -108,7 +109,7 @@ export function ReportTableCard<T>({
                             columns={columns}
                             rows={rows}
                             getRowKey={getRowKey}
-                            emptyState={t("empty")}
+                            emptyState={<EmptyState illustration="analytics" intent="no-results" title={t("empty")} />}
                             isRefetching={isRefetching}
                             page={meta}
                         />

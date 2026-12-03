@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { DataTable } from "#/components/DataTable";
+import { EmptyState } from "#/components/empty-state";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SHIPPING_TABS, SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -235,7 +236,14 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                     rows={data}
                     getRowKey={(row) => row.id}
                     onRowOpen={(row) => setEditing(row)}
-                    emptyState={t("empty")}
+                    emptyState={
+                        <EmptyState
+                            illustration="shipping"
+                            title={t("empty")}
+                            description={t("emptyDescription")}
+                            action={{ label: t("add"), onClick: () => setEditing("new") }}
+                        />
+                    }
                 />
             )}
 

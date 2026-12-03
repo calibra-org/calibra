@@ -37,6 +37,7 @@ import {
     useState,
 } from "react";
 
+import { EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Kbd } from "#/components/ui/kbd";
@@ -391,7 +392,7 @@ export function LinkPickerPanel({
                 >
                     {loading ? <SkeletonRows /> : null}
                     {failed && search.data === null ? <ErrorState onRetry={search.retry} /> : null}
-                    {!loading && !failed && options.length === 0 ? <EmptyState query={query} browsing={browsing} /> : null}
+                    {!loading && !failed && options.length === 0 ? <PickerEmpty query={query} browsing={browsing} /> : null}
                     {sections.map((section) => (
                         <OptionGroup
                             key={section.kind}
@@ -446,16 +447,19 @@ function SkeletonRows() {
     );
 }
 
-function EmptyState({ query, browsing }: { query: string; browsing: boolean }) {
+function PickerEmpty({ query, browsing }: { query: string; browsing: boolean }) {
     const t = useTranslations("LinkPicker");
     let message = t("empty.suggest");
     if (browsing) message = t("empty.tree");
     else if (query.trim()) message = t("empty.search", { query: query.trim() });
     return (
-        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-muted-foreground text-sm">
-            <SearchX className="size-5" aria-hidden="true" />
-            <p>{message}</p>
-        </div>
+        <EmptyState
+            size="inline"
+            intent={query.trim() ? "no-results" : "first-use"}
+            icon={SearchX}
+            description={message}
+            className="h-full"
+        />
     );
 }
 

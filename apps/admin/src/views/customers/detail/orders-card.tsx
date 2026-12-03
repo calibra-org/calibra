@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "#/components/empty-state";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { RecordCard } from "#/components/record/record-card";
 import { Button } from "#/components/ui/button";
@@ -53,7 +54,7 @@ export function CustomerOrdersCard({ customer, locale }: { customer: AdminCustom
                     ))}
                 </div>
             ) : rows.length === 0 ? (
-                <p className="py-2 text-muted-foreground text-ui">{t("empty")}</p>
+                <EmptyState illustration="orders" title={t("empty")} />
             ) : (
                 <ul className="-mx-4 flex flex-col divide-y divide-border-subtle">
                     {rows.map((order) => (

@@ -30,7 +30,8 @@ export function buildFilterChips(input: BuildFilterChipsInput): FilterChip[] {
     const chips: FilterChip[] = [];
     const { q, onQChange } = input;
     if (q !== undefined && q.length > 0 && onQChange !== undefined) {
-        chips.push({ key: "q", label: `“${q}”`, onRemove: () => onQChange("") });
+        /** `<bdi>` isolates the query so its quotes stay paired inside a right-to-left chip. */
+        chips.push({ key: "q", label: createElement("bdi", null, `“${q}”`), onRemove: () => onQChange("") });
     }
     const values = input.facetValues ?? {};
     for (const facet of input.facets ?? []) {

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useFormState, useWatch } from "react-hook-form";
 
+import { EmptyState } from "#/components/empty-state";
 import { RecordCard } from "#/components/record/record-card";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -15,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { MoneyInput } from "#/components/ui/money-input";
 import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { ImageIcon, Layers, Pencil, Plus } from "#/icons";
+import { ImageIcon, Pencil } from "#/icons";
 import { localizeMoneyConfig } from "#/lib/currency/config";
 import { useMoney } from "#/lib/currency/provider";
 import { variantUrl } from "#/lib/media-variants";
@@ -102,6 +103,7 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
     const openChoices = () => setChoicesFor({ opened: Date.now() });
     const [editing, setEditing] = useState<{ key: string } | null>(null);
     const [filter, setFilter] = useState<VersionFilter>("all");
+    const tShared = useTranslations("EmptyState");
     const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
     const [priceOpen, setPriceOpen] = useState(false);
     const [stockOpen, setStockOpen] = useState(false);
@@ -151,17 +153,12 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
             }
         >
             {choiceLinks.length === 0 ? (
-                <div className="flex flex-col items-start gap-2 rounded-md bg-inset p-4">
-                    <span className="flex items-center gap-2 font-medium text-foreground text-ui">
-                        <Layers className="size-4 text-muted-foreground" aria-hidden="true" />
-                        {t("noChoices")}
-                    </span>
-                    <p className="text-meta text-muted-foreground">{t("noChoicesHint")}</p>
-                    <Button type="button" size="sm" onClick={openChoices}>
-                        <Plus aria-hidden="true" />
-                        {t("addChoices")}
-                    </Button>
-                </div>
+                <EmptyState
+                    illustration="products"
+                    title={t("noChoices")}
+                    description={t("noChoicesHint")}
+                    action={{ label: t("addChoices"), onClick: openChoices }}
+                />
             ) : (
                 <ChoicesSummary links={choiceLinks} terms={names.terms} />
             )}
@@ -263,7 +260,12 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
                             <span aria-hidden="true">{t("columns.status")}</span>
                         </div>
                         {visible.length === 0 ? (
-                            <p className="py-6 text-center text-muted-foreground text-ui">{t("filterEmpty")}</p>
+                            <EmptyState
+                                size="inline"
+                                intent="no-results"
+                                title={t("filterEmpty")}
+                                action={{ label: tShared("showAll"), onClick: () => setFilter("all") }}
+                            />
                         ) : (
                             <ul
                                 aria-label={t("title")}
@@ -348,7 +350,11 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
     );
 }
 
-/** «رنگ: [مشکی] [سفید] [آبی]»: each choice's chosen values as tags, colour swatches where they have one. */
+/**
+ * «رنگ: [مشکی] [سفید] [آبی]»: each choice's chosen values as tags, colour swatches where they have one.
+ * One grid for every choice: the label column is as wide as the longest name, so «رنگ» sits right beside
+ * its values and several choices still line up.
+ */
 function ChoicesSummary({
     links,
     terms,
@@ -358,10 +364,10 @@ function ChoicesSummary({
 }) {
     const attributes = useGlobalAttributes();
     return (
-        <dl className="flex flex-col gap-2">
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
             {links.map((link) => (
-                <div key={link.attributeId} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <dt className="min-w-16 text-meta text-muted-foreground">
+                <div key={link.attributeId} className="contents">
+                    <dt className="text-meta text-muted-foreground">
                         {attributes.data?.find((attribute) => attribute.id === link.attributeId)?.name ?? "…"}
                     </dt>
                     <dd className="flex flex-wrap items-center gap-1.5">
@@ -548,12 +554,13 @@ function VersionRow({
                     ) : (
                         <span className="truncate text-meta text-muted-foreground">{t("untracked")}</span>
                     )}
-                    {attention !== "ok" && (
-                        <StatusBadge tone={attention === "out" ? "danger" : "warning"} dot={false}>
-                            {t(`stockPill.${attention}`)}
-                        </StatusBadge>
-                    )}
                 </span>
+                {/** A caption under the field, like the sale column's «حراج به پایان رسیده»: a pill beside the input overflowed into the status column. */}
+                {attention !== "ok" && (
+                    <span className={cn("mt-0.5 block text-micro", attention === "out" ? "text-danger" : "text-warning")}>
+                        {t(`stockPill.${attention}`)}
+                    </span>
+                )}
             </span>
             <span className="max-md:hidden">
                 <StatusBadge tone={STATUS_TONE[version.status]}>{t(`statusOptions.${version.status}`)}</StatusBadge>

@@ -15,7 +15,6 @@ import {
     SECONDARY_LINE_CLASS,
 } from "#/components/ui/data-grid/cells";
 import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
-import { EmptyState } from "#/components/ui/empty-state";
 import {
     Download,
     Eye,
@@ -28,7 +27,6 @@ import {
     ImageIcon,
     Link2 as LinkIcon,
     Pencil,
-    Search,
     Trash2,
 } from "#/icons";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
@@ -36,16 +34,18 @@ import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { MediaEmpty, type MediaEmptyActions, type MediaEmptyKind } from "./media-empty";
 import { classifyMediaType, formatFileSize, type MediaCategory } from "./types";
 
-interface MediaListProps {
+interface MediaListProps extends MediaEmptyActions {
     rows: readonly AdminMedia[];
     selectedIds: ReadonlySet<number>;
     activeId: number | null;
     bulkMode: boolean;
     locale: Locale;
     isLoading: boolean;
-    isFiltering: boolean;
+    /** Which empty state shows when no row is left (see `mediaEmptyKind`). */
+    emptyKind: MediaEmptyKind;
     canLoadMore: boolean;
     isLoadingMore: boolean;
     onRowOpen: (row: AdminMedia) => void;
@@ -72,7 +72,7 @@ export function MediaList({
     bulkMode,
     locale,
     isLoading,
-    isFiltering,
+    emptyKind,
     canLoadMore,
     isLoadingMore,
     onRowOpen,
@@ -84,22 +84,15 @@ export function MediaList({
     onCopyUrl,
     onDownload,
     onLoadMore,
+    onUpload,
+    onClearFilters,
 }: MediaListProps) {
     const t = useTranslations("Media");
     const tTable = useTranslations("Media.table");
     const tRow = useTranslations("Media.row");
-    const tEmpty = useTranslations("Media.emptyList");
 
     if (rows.length === 0 && !isLoading) {
-        const key = isFiltering ? "noResults" : "empty";
-        return (
-            <EmptyState
-                icon={Search}
-                title={tEmpty(`${key}.title` as Parameters<typeof tEmpty>[0])}
-                description={tEmpty(`${key}.description` as Parameters<typeof tEmpty>[0])}
-                className="min-h-60"
-            />
-        );
+        return <MediaEmpty kind={emptyKind} onUpload={onUpload} onClearFilters={onClearFilters} />;
     }
 
     const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));

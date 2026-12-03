@@ -1,5 +1,4 @@
 import cache from "@adonisjs/cache/services/main";
-import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import { DateTime } from "luxon";
 
@@ -15,12 +14,22 @@ import {
     computeStockTable,
     computeTaxesTable,
     computeTopCategories,
-    type IntervalUnit,
+    type LeaderboardWindow,
     type PaginatedRows,
-    resolveInterval,
     type StockStatusFilter,
 } from "#services/reports/analytics_service";
 import { computeDashboardSummary, type DashboardRange, dashboardWindow } from "#services/reports/dashboard_service";
+import {
+    type IntervalUnit,
+    parseComparePeriod,
+    parseReportPeriod,
+    periodBounds,
+    periodInfo,
+    REPORT_TZ,
+    type ReportCalendar,
+    type ReportPeriod,
+    resolveInterval,
+} from "#services/reports/report_period";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
     adminReportStatsValidator,
@@ -50,7 +59,9 @@ interface TopProductRow {
  * instead of reaggregating raw order lists in the browser.
  *
  * Sales math lives in {@link "#services/reports/analytics_service"} so every report agrees on what
- * gross / net / total sales mean. Numeric returns are coerced into JS `number`s because pg's bigint
+ * gross / net / total sales mean. Every window is a range of shop days, both ends inclusive, read in
+ * Tehran time ({@link "#services/reports/report_period"}); cache keys carry the normalized days, the
+ * interval and the calendar, so two spellings of one window share a slot and two windows never do. Numeric returns are coerced into JS `number`s because pg's bigint
  * stringifies by default; the dashboard's revenue / unit numbers live well below 2^53.
  */
 export default class AdminReportsController {
@@ -78,7 +89,8 @@ export default class AdminReportsController {
     }
 
     /**
-     * Ranks products by gross revenue over a trailing window. Only counts orders the merchant has
+     * Ranks products by gross revenue over the report window (`date_from` / `date_to`), or the trailing
+     * `days` shop days ending today when no window is sent. Only counts orders the merchant has
      * actually fulfilled or is fulfilling (`processing` + `completed`); refunded / cancelled /
      * failed / draft orders are excluded so the chart matches what hit the bank account.
      *
@@ -88,28 +100,28 @@ export default class AdminReportsController {
      */
     async topProducts(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminTopProductsValidator);
-        const days = payload.days ?? DEFAULT_DAYS;
+        const window = this.leaderboardWindow(payload);
         const limit = payload.limit ?? DEFAULT_LIMIT;
         const locale = ctx.i18n.locale;
 
         return cache.getOrSet({
-            key: CacheKeys.admin.topProducts(currentTenantId(), days, limit, locale),
+            key: CacheKeys.admin.report(currentTenantId(), "top-products", { ...window.range, limit }, locale),
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId()), CacheTags.catalogProducts(currentTenantId())],
-            factory: () => this.computeTopProducts(days, limit, locale),
+            factory: () => this.computeTopProducts(window, limit, locale),
         });
     }
 
     /** Top categories by units sold over a trailing window — the Overview leaderboard sibling of {@link topProducts}. */
     async topCategories(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminTopCategoriesValidator);
-        const days = payload.days ?? DEFAULT_DAYS;
+        const window = this.leaderboardWindow(payload);
         const limit = payload.limit ?? DEFAULT_LIMIT;
         const locale = ctx.i18n.locale;
 
         return cache.getOrSet({
-            key: CacheKeys.admin.topCategories(currentTenantId(), days, limit, locale),
+            key: CacheKeys.admin.report(currentTenantId(), "top-categories", { ...window.range, limit }, locale),
             ttl: "5m",
             grace: "1h",
             tags: [
@@ -117,7 +129,7 @@ export default class AdminReportsController {
                 CacheTags.catalogProducts(currentTenantId()),
                 CacheTags.catalogCategories(currentTenantId()),
             ],
-            factory: () => computeTopCategories(days, limit, locale),
+            factory: () => computeTopCategories(window, limit, locale),
         });
     }
 
@@ -128,23 +140,27 @@ export default class AdminReportsController {
      */
     async salesStats(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportStatsValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
-        const unit = resolveInterval(from, to, payload.interval ?? null);
-        const compare = this.parseCompare(payload.compare_from, payload.compare_to);
+        const { period, compare, unit, calendar } = this.statsWindow(payload);
         const locale = ctx.i18n.locale;
 
         return cache.getOrSet({
-            key: CacheKeys.admin.report(currentTenantId(), "sales-stats", this.statsKeyParams(payload, unit), locale),
+            key: CacheKeys.admin.report(
+                currentTenantId(),
+                "sales-stats",
+                this.statsKeyParams(period, compare, unit, calendar),
+                locale,
+            ),
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId())],
             factory: async () => {
-                const current = await computeSalesWindow(from, to, unit);
-                const comparison = compare ? await computeSalesWindow(compare.from, compare.to, unit) : null;
+                const current = await computeSalesWindow(period, unit, calendar);
+                const comparison = compare ? await computeSalesWindow(compare, unit, calendar) : null;
                 return {
                     totals: current.totals,
                     intervals: current.intervals,
                     comparison: comparison ? { totals: comparison.totals, intervals: comparison.intervals } : null,
+                    period: periodInfo(period, unit, calendar, compare),
                     generated_at: DateTime.utc().toISO(),
                 };
             },
@@ -154,23 +170,27 @@ export default class AdminReportsController {
     /** Coupon-usage statistics (discounted orders + amount) for the Coupons report tiles + chart. */
     async couponsStats(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportStatsValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
-        const unit = resolveInterval(from, to, payload.interval ?? null);
-        const compare = this.parseCompare(payload.compare_from, payload.compare_to);
+        const { period, compare, unit, calendar } = this.statsWindow(payload);
         const locale = ctx.i18n.locale;
 
         return cache.getOrSet({
-            key: CacheKeys.admin.report(currentTenantId(), "coupons-stats", this.statsKeyParams(payload, unit), locale),
+            key: CacheKeys.admin.report(
+                currentTenantId(),
+                "coupons-stats",
+                this.statsKeyParams(period, compare, unit, calendar),
+                locale,
+            ),
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId())],
             factory: async () => {
-                const current = await computeCouponsWindow(from, to, unit);
-                const comparison = compare ? await computeCouponsWindow(compare.from, compare.to, unit) : null;
+                const current = await computeCouponsWindow(period, unit, calendar);
+                const comparison = compare ? await computeCouponsWindow(compare, unit, calendar) : null;
                 return {
                     totals: current.totals,
                     intervals: current.intervals,
                     comparison: comparison ? { totals: comparison.totals, intervals: comparison.intervals } : null,
+                    period: periodInfo(period, unit, calendar, compare),
                     generated_at: DateTime.utc().toISO(),
                 };
             },
@@ -180,14 +200,16 @@ export default class AdminReportsController {
     /** Revenue table — one row per interval bucket, with a window totals footer. */
     async revenueTable(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
-        const unit = resolveInterval(from, to, payload.interval ?? null);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const unit = resolveInterval(period.days, payload.interval ?? null);
+        const calendar = payload.calendar ?? "jalali";
         const locale = ctx.i18n.locale;
 
         const compute = async () => {
-            const win = await computeSalesWindow(from, to, unit);
+            const win = await computeSalesWindow(period, unit, calendar);
             const rows = win.intervals.map((p) => ({
                 date: p.date,
+                date_end: p.date_end,
                 orders: p.orders,
                 gross_sales: p.gross_sales,
                 returns: p.returns,
@@ -206,7 +228,12 @@ export default class AdminReportsController {
         }
 
         const result = await cache.getOrSet({
-            key: CacheKeys.admin.report(currentTenantId(), "revenue-table", this.tableKeyParams(payload, { unit }), locale),
+            key: CacheKeys.admin.report(
+                currentTenantId(),
+                "revenue-table",
+                this.tableKeyParams(payload, period, { unit, calendar }),
+                locale,
+            ),
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId())],
@@ -241,7 +268,8 @@ export default class AdminReportsController {
     /** Products table — per-product units / net sales / orders, with category + stock context. */
     async productsTable(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const { start: from, end: to } = periodBounds(period);
         const locale = ctx.i18n.locale;
         const orderBy = this.pickSort(payload.order_by, ["items_sold", "net_sales", "orders"], "items_sold");
         const orderDir = payload.order_dir ?? "desc";
@@ -265,7 +293,7 @@ export default class AdminReportsController {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "products-table",
-                this.tableKeyParams(payload, { orderBy, orderDir }),
+                this.tableKeyParams(payload, period, { orderBy, orderDir }),
                 locale,
             ),
             ttl: "5m",
@@ -278,7 +306,8 @@ export default class AdminReportsController {
     /** Categories table — units / net sales / product count / orders rolled up through the category pivot. */
     async categoriesTable(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const { start: from, end: to } = periodBounds(period);
         const locale = ctx.i18n.locale;
         const orderBy = this.pickSort(payload.order_by, ["items_sold", "net_sales", "orders"], "items_sold");
         const orderDir = payload.order_dir ?? "desc";
@@ -300,7 +329,7 @@ export default class AdminReportsController {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "categories-table",
-                this.tableKeyParams(payload, { orderBy, orderDir }),
+                this.tableKeyParams(payload, period, { orderBy, orderDir }),
                 locale,
             ),
             ttl: "5m",
@@ -317,7 +346,8 @@ export default class AdminReportsController {
     /** Coupons table — per-coupon order count + amount discounted, with created / expires / type. */
     async couponsTable(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const { start: from, end: to } = periodBounds(period);
         const locale = ctx.i18n.locale;
         const orderBy = this.pickSort(payload.order_by, ["orders", "amount", "code"], "amount");
         const orderDir = payload.order_dir ?? "desc";
@@ -333,7 +363,7 @@ export default class AdminReportsController {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "coupons-table",
-                this.tableKeyParams(payload, { orderBy, orderDir }),
+                this.tableKeyParams(payload, period, { orderBy, orderDir }),
                 locale,
             ),
             ttl: "5m",
@@ -346,7 +376,8 @@ export default class AdminReportsController {
     /** Taxes table — per-rate total / order / shipping tax and the orders that contributed. */
     async taxesTable(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const { start: from, end: to } = periodBounds(period);
         const locale = ctx.i18n.locale;
         const orderBy = this.pickSort(payload.order_by, ["total_tax", "orders", "code"], "total_tax");
         const orderDir = payload.order_dir ?? "desc";
@@ -362,7 +393,7 @@ export default class AdminReportsController {
             key: CacheKeys.admin.report(
                 currentTenantId(),
                 "taxes-table",
-                this.tableKeyParams(payload, { orderBy, orderDir }),
+                this.tableKeyParams(payload, period, { orderBy, orderDir }),
                 locale,
             ),
             ttl: "5m",
@@ -438,7 +469,8 @@ export default class AdminReportsController {
         ) => Promise<PaginatedRows<unknown>>,
     ) {
         const payload = await ctx.request.validateUsing(adminReportTableValidator);
-        const { from, to } = this.parseRange(payload.date_from, payload.date_to);
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const { start: from, end: to } = periodBounds(period);
         const locale = ctx.i18n.locale;
         const orderBy = this.pickSort(payload.order_by, sortable, defaultSort);
         const orderDir = payload.order_dir ?? "desc";
@@ -448,7 +480,12 @@ export default class AdminReportsController {
             return this.csv(ctx, scope, result.data as Record<string, unknown>[]);
         }
         return cache.getOrSet({
-            key: CacheKeys.admin.report(currentTenantId(), scope, this.tableKeyParams(payload, { orderBy, orderDir }), locale),
+            key: CacheKeys.admin.report(
+                currentTenantId(),
+                scope,
+                this.tableKeyParams(payload, period, { orderBy, orderDir }),
+                locale,
+            ),
             ttl: "5m",
             grace: "1h",
             tags: [CacheTags.adminReports(currentTenantId())],
@@ -457,21 +494,37 @@ export default class AdminReportsController {
         });
     }
 
-    private parseRange(fromStr: string, toStr: string): { from: Date; to: Date } {
-        const from = new Date(fromStr);
-        const to = new Date(toStr);
-        if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
-            throw new Exception("Invalid date range", { status: 422, code: "E_INVALID_REPORT_RANGE" });
-        }
-        return { from, to };
+    /** The stats window: the period, its optional comparison, the bucket unit and the calendar months follow. */
+    private statsWindow(payload: {
+        date_from: string;
+        date_to: string;
+        interval?: IntervalUnit;
+        calendar?: ReportCalendar;
+        compare_from?: string;
+        compare_to?: string;
+    }) {
+        const period = parseReportPeriod(payload.date_from, payload.date_to);
+        const compare = parseComparePeriod(payload.compare_from, payload.compare_to);
+        const unit = resolveInterval(period.days, payload.interval ?? null);
+        const calendar: ReportCalendar = payload.calendar ?? "jalali";
+        return { period, compare, unit, calendar };
     }
 
-    private parseCompare(fromStr?: string, toStr?: string): { from: Date; to: Date } | null {
-        if (fromStr === undefined || toStr === undefined) return null;
-        const from = new Date(fromStr);
-        const to = new Date(toStr);
-        if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
-        return { from, to };
+    /**
+     * A leaderboard's window: the report window when `date_from` / `date_to` are sent, else the
+     * trailing `days` shop days ending today (Tehran), so "30 days" is thirty whole calendar days.
+     */
+    private leaderboardWindow(payload: { days?: number; date_from?: string; date_to?: string }): LeaderboardWindow {
+        let period: ReportPeriod;
+        if (payload.date_from !== undefined || payload.date_to !== undefined) {
+            period = parseReportPeriod(payload.date_from ?? "", payload.date_to ?? "");
+        } else {
+            const days = payload.days ?? DEFAULT_DAYS;
+            const today = DateTime.now().setZone(REPORT_TZ).startOf("day");
+            period = { from: today.minus({ days: days - 1 }).toISODate()!, to: today.toISODate()!, days };
+        }
+        const { start, end } = periodBounds(period);
+        return { start, end, range: { start_date: period.from, end_date: period.to, days: period.days } };
     }
 
     private parseStockStatus(value: unknown): StockStatusFilter {
@@ -483,26 +536,25 @@ export default class AdminReportsController {
         return value !== undefined && allowed.includes(value) ? value : fallback;
     }
 
-    private statsKeyParams(
-        payload: { date_from: string; date_to: string; compare_from?: string; compare_to?: string },
-        unit: IntervalUnit,
-    ) {
+    private statsKeyParams(period: ReportPeriod, compare: ReportPeriod | null, unit: IntervalUnit, calendar: ReportCalendar) {
         return {
-            from: payload.date_from,
-            to: payload.date_to,
+            from: period.from,
+            to: period.to,
             interval: unit,
-            cf: payload.compare_from ?? null,
-            ct: payload.compare_to ?? null,
+            calendar,
+            cf: compare?.from ?? null,
+            ct: compare?.to ?? null,
         };
     }
 
     private tableKeyParams(
-        payload: { date_from?: string; date_to?: string; page?: number; limit?: number; q?: string; category_id?: number },
+        payload: { page?: number; limit?: number; q?: string; category_id?: number },
+        period: ReportPeriod,
         extra: Record<string, unknown>,
     ) {
         return {
-            from: payload.date_from ?? null,
-            to: payload.date_to ?? null,
+            from: period.from,
+            to: period.to,
             page: payload.page ?? 1,
             limit: payload.limit ?? TABLE_PAGE_LIMIT,
             q: payload.q ?? null,
@@ -525,8 +577,7 @@ export default class AdminReportsController {
         return body;
     }
 
-    private async computeTopProducts(days: number, limit: number, locale: string) {
-        const since = DateTime.utc().minus({ days }).toJSDate();
+    private async computeTopProducts(window: LeaderboardWindow, limit: number, locale: string) {
         const { rows } = await currentTrx().rawQuery<{ rows: TopProductRow[] }>(
             `
             WITH agg AS (
@@ -540,7 +591,7 @@ export default class AdminReportsController {
                 INNER JOIN orders o ON o.id = li.order_id
                 WHERE o.deleted_at IS NULL
                     AND o.status IN ('processing', 'completed')
-                    AND o.created_at >= :since
+                    AND o.created_at >= :start AND o.created_at < :end
                     AND li.product_id IS NOT NULL
                 GROUP BY li.product_id
             )
@@ -556,7 +607,7 @@ export default class AdminReportsController {
             ORDER BY agg.revenue DESC, agg.product_id ASC
             LIMIT :limit
             `,
-            { since, locale, limit },
+            { start: window.start, end: window.end, locale, limit },
         );
 
         return {
@@ -567,11 +618,7 @@ export default class AdminReportsController {
                 units: Number(row.units),
                 revenue: Number(row.revenue),
             })),
-            range: {
-                start_date: since.toISOString().slice(0, 10),
-                end_date: new Date().toISOString().slice(0, 10),
-                days,
-            },
+            range: window.range,
         };
     }
 }

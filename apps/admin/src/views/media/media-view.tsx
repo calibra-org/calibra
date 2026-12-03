@@ -46,6 +46,7 @@ import {
     scopeFromSearch,
     writeScope,
 } from "./library-model";
+import { mediaEmptyKind } from "./media-empty";
 import { MediaFilterChips } from "./media-filter-chips";
 import { MediaFolderRail } from "./media-folder-rail";
 import { MediaGrid } from "./media-grid";
@@ -399,7 +400,10 @@ export function MediaView({ openId }: MediaViewProps) {
         [rows, selectedIds],
     );
 
-    const isFiltering = debouncedSearch.length > 0 || type !== "all" || date !== null || scope.kind === "group";
+    /** The unused group showing nothing is good news, not a filter that hid everything. */
+    const isFiltering =
+        debouncedSearch.length > 0 || type !== "all" || date !== null || (scope.kind === "group" && scope.group !== "unused");
+    const emptyKind = mediaEmptyKind(isFiltering, emptyScope(scope));
     const currentFolderId = scope.kind === "folder" ? scope.id : null;
 
     const clearAll = useCallback(() => {
@@ -418,10 +422,11 @@ export function MediaView({ openId }: MediaViewProps) {
                 bulkMode={bulkMode}
                 locale={locale}
                 isLoading={query.isPending}
-                isFiltering={isFiltering}
-                inFolder={scope.kind === "folder"}
+                emptyKind={emptyKind}
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
+                onUpload={() => setUploadOpen(true)}
+                onClearFilters={clearAll}
                 onTileOpen={handleOpen}
                 onTileToggle={handleToggleSelect}
                 onLoadMore={handleLoadMore}
@@ -434,9 +439,11 @@ export function MediaView({ openId }: MediaViewProps) {
                 bulkMode={bulkMode}
                 locale={locale}
                 isLoading={query.isPending}
-                isFiltering={isFiltering}
+                emptyKind={emptyKind}
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
+                onUpload={() => setUploadOpen(true)}
+                onClearFilters={clearAll}
                 onRowOpen={handleOpen}
                 onRowToggle={handleToggleSelect}
                 onToggleAll={handleToggleAll}
@@ -636,6 +643,13 @@ export function MediaView({ openId }: MediaViewProps) {
             />
         </FillPage>
     );
+}
+
+/** The empty state's scope: an empty folder says how to fill it; an empty unused group is good news. */
+function emptyScope(scope: MediaScope): "folder" | "unused" | null {
+    if (scope.kind === "folder") return "folder";
+    if (scope.kind === "group" && scope.group === "unused") return "unused";
+    return null;
 }
 
 interface MoveToFolderMenuProps {

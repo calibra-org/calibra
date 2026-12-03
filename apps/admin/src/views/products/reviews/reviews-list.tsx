@@ -11,6 +11,7 @@ import { PageHeader } from "#/components/PageHeader";
 import { StatusBadge } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import {
+    buildFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
@@ -42,7 +43,6 @@ import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
-import { ReplyPanel } from "./reply-panel";
 import { ReviewDetailSheet } from "./review-detail-sheet";
 import { type PendingKind, UndoStrip } from "./undo-strip";
 
@@ -151,6 +151,21 @@ export function ReviewsList() {
         [q, facetValues.rating, facetValues.product, verifiedActive, status],
     );
 
+    /**
+     * A moderation tab that is empty with nothing else narrowing it is good news (nothing waiting,
+     * no spam, an empty trash): the grid shows an all-clear state instead of "no results".
+     */
+    const clearQueue =
+        status !== "any" &&
+        status !== "approved" &&
+        hasActiveFilters &&
+        q.length === 0 &&
+        !verifiedActive &&
+        (facetValues.rating?.length ?? 0) === 0 &&
+        (facetValues.product?.length ?? 0) === 0
+            ? status
+            : undefined;
+
     /** Clear every toolbar filter AND the status tab (back to "All") — search is local state, the
      *  rest is a single `clearFilters` (drops the status `filter[]` entry too). */
     const filterPanelLabels = useFilterPanelLabels();
@@ -191,17 +206,6 @@ export function ReviewsList() {
     }, [baseRows, pendingUndo]);
 
     /**
-     * Inline expansion drives both Reply and Quick Edit — the same form is reused with a hint of
-     * intent so the textarea focus lands on the right field.
-     */
-    const [expandedRowId, setExpandedRowId] = useState<string | undefined>(undefined);
-    const [intent, setIntent] = useState<"reply" | "edit">("reply");
-    const onToggleQuickEdit = useCallback((rowId: string, nextIntent: "reply" | "edit" = "edit") => {
-        setIntent(nextIntent);
-        setExpandedRowId((current) => (current === rowId ? undefined : rowId));
-    }, []);
-
-    /**
      * The review open in the detail sheet. Rows stay one line; the full text, pros / cons, reviewer,
      * timeline, reply thread and moderation live in the sheet (row click, or Reply from the menu).
      */
@@ -212,6 +216,20 @@ export function ReviewsList() {
         setOpenReview(review);
     }, []);
     const closeDetail = useCallback(() => setOpenReview(null), []);
+    /**
+     * The grid marks the open review's row (`expandedRowId` with no sub-row renderer) and its `e` key
+     * opens or closes the sheet for the focused row, like quick edit on the products list. The old
+     * inline quick edit panel is gone: the API's review PATCH only changes the status, so its rating,
+     * body and reviewer fields never saved; moderation and the reply live in this sheet.
+     */
+    const onOpenRowChange = useCallback(
+        (rowId: string | undefined) => {
+            const review = rowId === undefined ? undefined : rows.find((row) => String(row.id) === rowId);
+            if (review === undefined) closeDetail();
+            else openDetail(review);
+        },
+        [rows, closeDetail, openDetail],
+    );
     const navigateDetail = useCallback((review: AdminReview) => {
         setFocusReply(false);
         setOpenReview(review);
@@ -351,7 +369,6 @@ export function ReviewsList() {
                 sort,
                 onSort: setSort,
                 onHideColumn,
-                onToggleQuickEdit: (rowId) => onToggleQuickEdit(rowId, "edit"),
                 onApprove,
                 onUnapprove,
                 onMarkSpam,
@@ -360,7 +377,6 @@ export function ReviewsList() {
                 onRestore,
                 onDelete,
                 onReply: (review) => openDetail(review, true),
-                onQuickEdit: (review) => onToggleQuickEdit(String(review.id), "edit"),
                 onCopyEmail,
                 onCopyId,
                 onOpenProduct,
@@ -378,7 +394,6 @@ export function ReviewsList() {
             onMarkSpam,
             onOpenProduct,
             onRestore,
-            onToggleQuickEdit,
             openDetail,
             onTrash,
             onUnapprove,
@@ -495,14 +510,26 @@ export function ReviewsList() {
                 isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
-                hasActiveFilters={hasActiveFilters}
+                hasActiveFilters={hasActiveFilters && clearQueue === undefined}
                 onClearFilters={clearAllFilters}
-                expandedRowId={expandedRowId}
-                onExpandedRowIdChange={setExpandedRowId}
+                emptyIllustration="reviews"
+                emptyAllClear={clearQueue !== undefined}
+                activeFilterChips={[
+                    ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
+                    ...buildFilterChips({
+                        q,
+                        onQChange: setQ,
+                        facets,
+                        facetValues,
+                        onFacetValuesChange: setFacetValues,
+                        toggles,
+                        toggleValues,
+                        onToggleChange: setToggleValue,
+                    }),
+                ]}
+                expandedRowId={openReview === null ? undefined : String(openReview.id)}
+                onExpandedRowIdChange={onOpenRowChange}
                 onRowOpen={openDetail}
-                renderSubComponent={(row: Row<AdminReview>) => (
-                    <ReplyPanel review={row.original} onClose={() => setExpandedRowId(undefined)} intent={intent} />
-                )}
                 renderRowOverride={(row: Row<AdminReview>) => {
                     const entry = pendingUndo.get(row.original.id);
                     if (entry === undefined) return undefined;
@@ -567,7 +594,13 @@ export function ReviewsList() {
                     </div>
                 }
                 labels={{
-                    empty: { title: t("empty"), description: t("emptyDescription") },
+                    empty:
+                        clearQueue === undefined
+                            ? { title: t("empty"), description: t("emptyDescription") }
+                            : {
+                                  title: t(`emptyQueue.${clearQueue}.title`),
+                                  description: t(`emptyQueue.${clearQueue}.description`),
+                              },
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),

@@ -58,6 +58,7 @@
                 "apps/platform/src/components/Topbar.tsx",
                 "apps/platform/src/components/Sidebar.tsx",
                 "apps/platform/src/components/UserMenu.tsx",
+                "apps/admin/src/components/empty-state/**",
                 "packages/panel-kit/src/empty-state/**"
             ],
             "rules": {
