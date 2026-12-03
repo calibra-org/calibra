@@ -7,6 +7,7 @@ import { EDITOR_UI_LOCALE_COOKIE, editorCookie, isSecureRequest } from "#/compos
 import { EDITOR_SCOPE_COOKIE, EDITOR_SCOPE_TTL_SECONDS, scopeKey, signEditorScope } from "#/composer/runtime/editor-scope";
 import { continueTo, handoffFailed, type Interstitial } from "#/composer/runtime/interstitial";
 import { apiOrigin } from "#/lib/api";
+import { signStaffDevice, STAFF_DEVICE_COOKIE, STAFF_DEVICE_MAX_AGE } from "#/lib/audience/staff-device";
 import { routes } from "#/lib/routes";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
@@ -85,6 +86,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         sameSite: "strict",
         path: "/",
         maxAge: EDITOR_SCOPE_TTL_SECONDS,
+    });
+    /**
+     * Marks this browser as a staff device of this shop (D21, `lib/audience/staff-device.ts`): its
+     * beacons never reach Audience or best sellers again, and its orders are stamped as staff orders.
+     */
+    response.cookies.set(STAFF_DEVICE_COOKIE, signStaffDevice(request.headers.get("host") ?? "", Math.floor(Date.now() / 1000)), {
+        httpOnly: true,
+        secure,
+        sameSite: "lax",
+        path: "/",
+        maxAge: STAFF_DEVICE_MAX_AGE,
     });
     /** The editor's interface language (the admin's), read by the `/__editor` layout. Not a secret. */
     response.cookies.set(EDITOR_UI_LOCALE_COOKIE, locale, {

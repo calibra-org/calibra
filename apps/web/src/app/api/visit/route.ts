@@ -11,6 +11,7 @@ import {
     readVisitorId,
     signVisitorId,
 } from "#/lib/audience/beacon-guard";
+import { isStaffDevice, STAFF_DEVICE_COOKIE } from "#/lib/audience/staff-device";
 import {
     type BeaconBody,
     buildVisit,
@@ -45,6 +46,8 @@ function signed(payload: object): { params: { header: { [BEACON_SIGNATURE_HEADER
  * only, and a per-address budget a minute. Nothing third-party, and the API never sees an IP, the UA
  * (beyond a bot re-check) or the referrer URL.
  *
+ * A staff device (the browser the shop owner opened the editor in) is dropped before anything else.
+ *
  * Always `204` and never an error the page could notice: a dropped or failed beacon costs nothing.
  */
 export async function POST(request: NextRequest) {
@@ -56,6 +59,8 @@ export async function POST(request: NextRequest) {
     try {
         const body = (await request.json()) as unknown;
         const store = await cookies();
+        /** The owner's own browser (marked at the editor handoff, D21): never counted anywhere. */
+        if (isStaffDevice(store.get(STAFF_DEVICE_COOKIE)?.value, request.headers.get("host"))) return done;
         const existing = readVisitorId(store.get(VISITOR_COOKIE)?.value);
         const visitorId = existing ?? newVisitorId();
         const get = (name: string) => request.headers.get(name);

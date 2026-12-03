@@ -2,12 +2,14 @@
 
 import { getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
+import { cookies, headers } from "next/headers";
 
 import { applyPendingFavorite } from "#/actions/lists";
 import { type ActionFailure, type ActionResult, fail, invalid, ok } from "#/actions/result";
 import { applyPendingReviewVote } from "#/actions/reviews";
 import { type AddressDraft, addressPayload } from "#/lib/address";
 import { apiServer } from "#/lib/api";
+import { isStaffDevice, STAFF_DEVICE_COOKIE, STAFF_ORDER_HEADER, staffOrderSignature } from "#/lib/audience/staff-device";
 import { apiError } from "#/lib/errors";
 import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
 import { sessionToken, setDeliverTo, setSession } from "#/lib/session";
@@ -167,6 +169,18 @@ export async function verifyCheckoutPhone(phone: string, rawCode: string): Promi
 }
 
 /**
+ * The signed `x-raayti-staff` header when this browser is the shop's staff device (D21,
+ * `lib/audience/staff-device.ts`): the API stamps the order so the owner's test orders never count
+ * as sales. Empty for every shopper.
+ */
+async function staffOrderHeader(): Promise<{ [STAFF_ORDER_HEADER]?: string }> {
+    const [store, requestHeaders] = await Promise.all([cookies(), headers()]);
+    if (!isStaffDevice(store.get(STAFF_DEVICE_COOKIE)?.value, requestHeaders.get("host"))) return {};
+    const signature = staffOrderSignature(Date.now() / 1000);
+    return signature ? { [STAFF_ORDER_HEADER]: signature } : {};
+}
+
+/**
  * Place the order. In order:
  * 1. `PUT /checkout` — the draft gets the destination (a saved address by id, or the typed address
  *    for billing + shipping), the payment method and the note. The API re-syncs the draft from the
@@ -193,8 +207,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
              */
             if (apiError(error).code !== "E_CART_EMPTY") throw error;
         }
+        const staff = await staffOrderHeader();
         const { data } = await api.storefront.POST("/api/v1/checkout/submit", {
-            params: { header: { "Idempotency-Key": input.idempotencyKey.slice(0, 64) } },
+            params: { header: { "Idempotency-Key": input.idempotencyKey.slice(0, 64), ...staff } },
         });
         const order = data!.data;
         const payment = data!.payment;
