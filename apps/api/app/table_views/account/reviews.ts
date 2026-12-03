@@ -11,7 +11,7 @@ export const accountReviewsView = createTableView({
         rating: { type: "number", filterable: true, orderable: true },
         created_at: { type: "datetime", filterable: true, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AccountReviewsViewQuery = InferTableViewQuery<typeof accountReviewsView>;

@@ -69,6 +69,7 @@ export default class AdminCustomerTimelineController {
                 .select("id", "order_number", "status", "grand_total", "currency", "created_at")
                 .where("customer_id", customerId)
                 .orderBy("created_at", "desc")
+                .orderBy("id", "desc")
                 .limit(limit);
             for (const o of orders) {
                 rows.push({
@@ -100,6 +101,7 @@ export default class AdminCustomerTimelineController {
                 )
                 .where("n.customer_id", customerId)
                 .orderBy("n.created_at", "desc")
+                .orderBy("n.id", "desc")
                 .limit(limit);
             for (const n of notes) {
                 rows.push({
@@ -127,6 +129,7 @@ export default class AdminCustomerTimelineController {
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
+                .orderBy("h.id", "desc")
                 .limit(limit);
             for (const s of status) {
                 rows.push({
@@ -154,6 +157,7 @@ export default class AdminCustomerTimelineController {
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
+                .orderBy("h.id", "desc")
                 .limit(limit);
             for (const m of mkt) {
                 rows.push({
@@ -179,6 +183,7 @@ export default class AdminCustomerTimelineController {
                 )
                 .where("e.customer_id", customerId)
                 .orderBy("e.started_at", "desc")
+                .orderBy("e.id", "desc")
                 .limit(limit);
             for (const e of imp) {
                 rows.push({

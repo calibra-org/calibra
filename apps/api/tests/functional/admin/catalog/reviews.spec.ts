@@ -153,6 +153,57 @@ test.group("/api/v1/admin/reviews", (group) => {
         assert.isAtMost(request.length - fixedStatementCount(request), 3);
         assert.isAtMost(payloadBytes(result.body()), 10 * 1024);
     });
+
+    test("newest first by default, whatever order the rows were inserted in", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const older = await seedReview("approved");
+        const newer = await seedReview("approved");
+        /** Imported data: the row inserted last was written first. */
+        await db.from("product_reviews").where("id", Number(older.id)).update({ created_at: "2026-11-02T10:00:00Z" });
+        await db.from("product_reviews").where("id", Number(newer.id)).update({ created_at: "2026-10-01T10:00:00Z" });
+
+        const res = await client.get("/api/v1/admin/reviews").withGuard("api").loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const ids = (res.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
+        assert.deepEqual(ids, [Number(older.id), Number(newer.id)]);
+    });
+
+    test("rows tied on created_at keep one order, so every page size starts with the same rows", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const product = new Product();
+        product.type = "simple";
+        product.status = "publish";
+        product.catalogVisibility = "visible";
+        await product.save();
+        for (let i = 0; i < 120; i += 1) await seedReview("approved", product);
+        /** The owner's case: an import stamped every review with the same moment. */
+        await db.from("product_reviews").update({ created_at: "2026-11-01T08:00:00Z" });
+
+        const pageOf = async (limit: number) => {
+            const res = await client.get("/api/v1/admin/reviews").qs({ limit }).withGuard("api").loginAs(admin);
+            res.assertStatus(200);
+            return (res.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
+        };
+        const ten = await pageOf(10);
+        const twenty = await pageOf(20);
+        const fifty = await pageOf(50);
+        const hundred = await pageOf(100);
+
+        assert.lengthOf(hundred, 100);
+        assert.deepEqual(twenty.slice(0, 10), ten);
+        assert.deepEqual(fifty.slice(0, 20), twenty);
+        assert.deepEqual(hundred.slice(0, 50), fifty);
+        /** The tiebreak is the primary key, newest id first. */
+        assert.deepEqual(
+            hundred,
+            [...hundred].sort((a, b) => b - a),
+        );
+
+        const secondPage = await client.get("/api/v1/admin/reviews").qs({ limit: 10, page: 2 }).withGuard("api").loginAs(admin);
+        const second = (secondPage.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
+        assert.deepEqual(second, twenty.slice(10, 20));
+    });
 });
 
 test.group("GET /api/v1/admin/reviews/counts", (group) => {

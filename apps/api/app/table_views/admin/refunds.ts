@@ -16,7 +16,7 @@ export const adminRefundsView = createTableView({
         reason: { type: "string", filterable: true, orderable: false },
         created_at: { type: "datetime", filterable: true, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["created_at", "desc"]],
 });
 
 export type AdminRefundsViewQuery = InferTableViewQuery<typeof adminRefundsView>;

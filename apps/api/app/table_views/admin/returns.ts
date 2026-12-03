@@ -15,7 +15,7 @@ export const adminReturnsView = createTableView({
         requested_at: { type: "datetime", filterable: true, orderable: true },
         refund_amount_minor: { type: "bigint", filterable: false, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["requested_at", "desc"]],
 });
 
 export type AdminReturnsViewQuery = InferTableViewQuery<typeof adminReturnsView>;

@@ -15,7 +15,7 @@ export const accountReturnsView = createTableView({
         status: { type: "string", filterable: true, orderable: false },
         requested_at: { type: "datetime", filterable: true, orderable: true },
     },
-    defaultSort: [["id", "desc"]],
+    defaultSort: [["requested_at", "desc"]],
 });
 
 export type AccountReturnsViewQuery = InferTableViewQuery<typeof accountReturnsView>;

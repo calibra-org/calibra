@@ -91,6 +91,55 @@ export type AdminOrdersViewQuery = InferTableViewQuery<typeof adminOrdersView>;
 - `defaultSort` fires only when the wire `sort[]` array is absent — populates `parsed.sort`
   inside the validator.
 
+## Default sorts
+
+Every view declares one `defaultSort`: the order a request without `sort[]` gets. The runtime
+always appends the model's primary key (`id desc`) after it, so rows that tie on the sort (an
+import that stamped hundreds of reviews with one `created_at`) keep one order and changing the
+page size or the page never shows a different set of rows. Leading boolean keys are groupings,
+not sorts (pinned segments first, the fallback zone last). An explicit `id asc` stays where the
+list reads oldest-first.
+
+The admin draws the same default in each grid's header from the first paint (the URL stays
+clean): [`apps/admin/src/lib/table-view/default-sorts.json`](../../../../admin/src/lib/table-view/default-sorts.json),
+kept equal to the views by [`admin_default_sorts.spec.ts`](../../../tests/unit/table_view/admin_default_sorts.spec.ts).
+Change a default in both, or the spec fails.
+
+| List | Default | Why |
+|------|---------|-----|
+| admin orders | `created_at desc` | the newest order is the one to handle |
+| admin products | `created_at desc` | the product just added is the one being worked on; `updated_at` would move a row to the top under a quick edit |
+| admin customers | `created_at desc` | new sign-ups first (last order is an aggregate, offered as a filter) |
+| admin coupons | `created_at desc` | the coupon just made |
+| admin reviews | `created_at desc` | the moderation queue reads newest first |
+| admin pages | `updated_at desc` | content pages are found by what was last edited |
+| admin media | `created_at desc` | the last upload |
+| admin sent messages | `created_at desc` | a log, newest first (was `id desc`) |
+| admin notifications, product alerts, customer notes, order notes | `created_at desc` | timelines of notes read newest first (order notes were `id desc`) |
+| admin returns | `requested_at desc` | newest request first (was `id desc`, wrong for imported returns) |
+| admin refunds, payment attempts | `created_at desc` | per-order history, newest first (were `id desc`) |
+| admin order history | `occurred_at asc` | the status timeline reads top-down, oldest first |
+| admin customer segments | `is_pinned desc, name asc` | pinned segments, then alphabetical |
+| admin customer tags, tax classes | `name asc` | short reference lists picked by name |
+| admin categories, brands, tags, shipping classes, attribute terms, variations | `menu_order asc, id asc` | their drag-and-drop position (the workbenches sort brands / tags / attributes by name in the browser over the whole set) |
+| admin attributes | `id asc` | the order they were added (no translated name column to sort by on the server) |
+| admin payment gateways | `ordering asc, id asc` | the checkout order the owner dragged |
+| admin tax rates | `priority asc, ordering asc, id asc` | the order rates are applied |
+| admin shipping zones | `is_fallback asc, name asc` | zones by name, the catch-all zone last |
+| admin shipping methods | `title_default asc` | by name |
+| stock report (not a TableView) | `stock asc` | lowest stock first, untracked items last: the rows to restock (ties by inventory id) |
+| account orders, reviews, order notes | `created_at desc` | the shopper's latest first (were `id desc`) |
+| account returns | `requested_at desc` | the latest request first |
+| account downloads, wishlist items, recently viewed, product alerts | newest first | as declared |
+| account addresses | default address first, last used, then `id asc` | the controller pre-orders; the view adds the tail |
+| composer versions | `number desc` | the latest published version first |
+| platform tenants, invoices / payments, subscriptions | newest first / `current_period_end asc` | the console's queue order |
+
+Lists that are not TableViews order explicitly and end on their id: coupon redemptions, marketing
+consent history, status history, the customer timeline's sources, downloads, import / export
+history, import rows, the Composer pickers, wishlist items. Report tables sort in memory through
+`sortRows(rows, key, dir, tiebreak)`, which ties on the row's id and puts missing values last.
+
 ## Validator + controller
 
 ```ts

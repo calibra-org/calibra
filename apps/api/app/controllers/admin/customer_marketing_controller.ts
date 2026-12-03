@@ -112,6 +112,7 @@ export default class AdminCustomerMarketingController {
             .where("customer_id", Number(customer.id))
             .preload("actor")
             .orderBy("occurred_at", "desc")
+            .orderBy("id", "desc")
             .paginate(page, limit);
         const meta = paginator.getMeta();
         await withDeletedActors(paginator.all(), "actorUserId", "actor");

@@ -12,6 +12,7 @@ import {
     computeSalesWindow,
     computeStockCounts,
     computeStockTable,
+    STOCK_TABLE_DEFAULT_SORT,
     computeTaxesTable,
     computeTopCategories,
     type LeaderboardWindow,
@@ -412,8 +413,8 @@ export default class AdminReportsController {
         const payload = await ctx.request.validateUsing(adminStockReportValidator);
         const locale = ctx.i18n.locale;
         const status = this.parseStockStatus(payload.status);
-        const orderBy = this.pickSort(payload.order_by, ["stock", "status", "name"], "name");
-        const orderDir = payload.order_dir ?? "asc";
+        const orderBy = this.pickSort(payload.order_by, ["stock", "status", "name"], STOCK_TABLE_DEFAULT_SORT.orderBy);
+        const orderDir = payload.order_dir ?? STOCK_TABLE_DEFAULT_SORT.orderDir;
 
         const compute = (page: number, limit: number) =>
             computeStockTable({

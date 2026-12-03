@@ -285,7 +285,10 @@ export default class AdminProductImportsController {
         const row = await ProductImport.findOrFail(ctx.params.id);
         await ctx.bouncer.authorize(viewImport, row);
         const filters = await errorsQueryValidator.validate(ctx.request.qs());
-        const query = ProductImportError.query().where("import_id", Number(row.id)).orderBy("row_number", "asc");
+        const query = ProductImportError.query()
+            .where("import_id", Number(row.id))
+            .orderBy("row_number", "asc")
+            .orderBy("id", "asc");
         if (filters.severity !== undefined) query.where("severity", filters.severity);
         if (filters.include_resolved !== true) query.whereNull("retried_at");
 
@@ -404,7 +407,7 @@ export default class AdminProductImportsController {
     /** `GET /api/v1/admin/products/import/history` — paginated history list. */
     async history(ctx: HttpContext) {
         const filters = await importHistoryQueryValidator.validate(ctx.request.qs());
-        const query = ProductImport.query().orderBy("created_at", "desc");
+        const query = ProductImport.query().orderBy("created_at", "desc").orderBy("id", "desc");
         if (filters.status !== undefined) query.where("status", filters.status);
         if (filters.user_id !== undefined) query.where("user_id", filters.user_id);
         if (filters.preset_id !== undefined) query.where("preset_id", filters.preset_id);
@@ -421,7 +424,10 @@ export default class AdminProductImportsController {
     async changes(ctx: HttpContext) {
         const row = await ProductImport.findOrFail(ctx.params.id);
         await ctx.bouncer.authorize(viewImport, row);
-        const query = ProductImportChange.query().where("import_id", Number(row.id)).orderBy("row_number", "asc");
+        const query = ProductImportChange.query()
+            .where("import_id", Number(row.id))
+            .orderBy("row_number", "asc")
+            .orderBy("id", "asc");
         if (ctx.request.input("sku") !== undefined) {
             query.where("sku", ctx.request.input("sku") as string);
         }
