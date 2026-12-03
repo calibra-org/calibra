@@ -3455,10 +3455,12 @@
             "groupsHint": "Automatic, by where a file is used",
             "group": {
                 "products": "Products",
+                "categories": "Categories",
+                "brands": "Brands",
+                "collections": "Collections",
                 "banners": "Banners",
                 "design": "Shop design",
                 "pages": "Pages",
-                "taxonomy": "Categories and brands",
                 "unused": "Unused"
             },
             "hideRail": "Hide folders",

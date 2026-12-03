@@ -299,7 +299,9 @@ export const MEDIA_GROUPS = {
     banners: ["banner"],
     design: ["design", "branding"],
     pages: ["page"],
-    taxonomy: ["category", "brand", "collection"],
+    categories: ["category"],
+    brands: ["brand"],
+    collections: ["collection"],
 } as const satisfies Record<string, readonly MediaReferenceKind[]>;
 
 export type MediaGroup = keyof typeof MEDIA_GROUPS | "unused";
@@ -349,7 +351,9 @@ export async function mediaGroupCounts(): Promise<Record<MediaGroup, number>> {
         banners: totals.get("banners") ?? 0,
         design: totals.get("design") ?? 0,
         pages: totals.get("pages") ?? 0,
-        taxonomy: totals.get("taxonomy") ?? 0,
+        categories: totals.get("categories") ?? 0,
+        brands: totals.get("brands") ?? 0,
+        collections: totals.get("collections") ?? 0,
         unused: (totals.get("__all") ?? 0) - (totals.get("__used") ?? 0),
     };
 }

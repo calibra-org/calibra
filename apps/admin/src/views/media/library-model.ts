@@ -19,7 +19,7 @@ export interface MediaDateSelection {
 }
 
 /** Smart groups: filters over where a file is used (never folders); mirrors the API's `group=`. */
-export const MEDIA_GROUPS = ["products", "banners", "design", "pages", "taxonomy", "unused"] as const;
+export const MEDIA_GROUPS = ["products", "categories", "brands", "collections", "banners", "design", "pages", "unused"] as const;
 export type MediaGroup = (typeof MEDIA_GROUPS)[number];
 
 /** What the rail has selected: everything, unfiled files, one folder, or one smart group. */

@@ -311,6 +311,22 @@ test.group("/api/v1/admin/media/{id}/references", (group) => {
             (english.body().data as ReferenceBody[]).map((row) => row.label),
             "Samsung",
         );
+
+        const overview = await client.get("/api/v1/admin/media/overview").withGuard("api").loginAs(user);
+        overview.assertAgainstApiSpec();
+        const groups = overview.body().data.groups;
+        assert.equal(groups.categories, 1);
+        assert.equal(groups.brands, 1);
+        assert.equal(groups.collections, 1);
+        for (const group of ["categories", "brands", "collections"]) {
+            const listed = await client.get("/api/v1/admin/media").qs({ group }).withGuard("api").loginAs(user);
+            listed.assertStatus(200);
+            assert.include(
+                listed.body().data.map((row: { id: number }) => row.id),
+                Number(file.id),
+                group,
+            );
+        }
     });
 
     test("another shop's rows never show up, and another shop's file is a 404", async ({ client, assert }) => {

@@ -10756,8 +10756,12 @@ export interface components {
             design: number;
             /** @description Content pages: the social image or the body. */
             pages: number;
-            /** @description Category, brand and collection images. */
-            taxonomy: number;
+            /** @description Category images. */
+            categories: number;
+            /** @description Brand logos and images. */
+            brands: number;
+            /** @description Collection images. */
+            collections: number;
             unused: number;
         };
         /**
@@ -20146,7 +20150,7 @@ export interface operations {
                 /** @description A folder id (its own files, not its subfolders'), or `unfiled` for files in no folder. */
                 folder?: string;
                 /** @description A smart group: files used by products, banners, the storefront design (and branding), content pages, categories / brands / collections, or used nowhere (`unused`, same as `type=unattached`). */
-                group?: "products" | "banners" | "design" | "pages" | "taxonomy" | "unused";
+                group?: "products" | "banners" | "design" | "pages" | "categories" | "brands" | "collections" | "unused";
                 /** @description Restrict to rows uploaded by the given user id. */
                 uploaded_by?: number;
             };

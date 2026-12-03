@@ -20,6 +20,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { SortableHandle, type SortableHandleProps, SortableItem, SortableList } from "#/components/ui/sortable-list";
 import { toast } from "#/components/ui/toast";
 import {
+    BadgeCheck,
     FileText,
     Folder,
     FolderPlus,
@@ -27,6 +28,7 @@ import {
     ImageIcon,
     ImageOff,
     Inbox,
+    Layers,
     LayoutGrid,
     type LucideIcon,
     MoreHorizontal,
@@ -59,7 +61,9 @@ export const GROUP_ICONS: Record<MediaGroup, LucideIcon> = {
     banners: ImageIcon,
     design: Palette,
     pages: FileText,
-    taxonomy: FolderTree,
+    categories: FolderTree,
+    brands: BadgeCheck,
+    collections: Layers,
     unused: ImageOff,
 };
 
@@ -80,7 +84,7 @@ interface MediaFolderRailProps {
  * - **Folders:** the owner's own folders, two levels deep. Drag a folder by its grip to reorder its
  *   level (settle-then-persist); drag tiles from the grid onto a folder to file them; the row menu
  *   adds a subfolder, renames or deletes (files go to «بدون پوشه», never deleted).
- * - **Smart groups:** where files are used (products, banners, design, pages, taxonomy, unused).
+ * - **Smart groups:** where files are used (products, categories, brands, collections, banners, design, pages, unused).
  *   Filters, not folders: selecting one never moves a file.
  */
 export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, className }: MediaFolderRailProps) {
@@ -152,6 +156,20 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
                 />
             </RailSection>
 
+            <RailSection title={t("groups")} hint={t("groupsHint")}>
+                {MEDIA_GROUPS.map((group) => (
+                    <ScopeRow
+                        key={group}
+                        icon={GROUP_ICONS[group]}
+                        label={t(`group.${group}`)}
+                        count={overview?.groups[group]}
+                        locale={locale}
+                        active={sameScope(scope, { kind: "group", group })}
+                        onSelect={() => onScopeChange({ kind: "group", group })}
+                    />
+                ))}
+            </RailSection>
+
             <RailSection
                 title={t("folders")}
                 action={
@@ -213,20 +231,6 @@ export function MediaFolderRail({ overview, scope, onScopeChange, onDropFiles, c
                 {overview !== undefined && overview.folders.length === 0 && creating === null ? (
                     <p className="px-2 text-meta text-muted-foreground">{t("noFolders")}</p>
                 ) : null}
-            </RailSection>
-
-            <RailSection title={t("groups")} hint={t("groupsHint")}>
-                {MEDIA_GROUPS.map((group) => (
-                    <ScopeRow
-                        key={group}
-                        icon={GROUP_ICONS[group]}
-                        label={t(`group.${group}`)}
-                        count={overview?.groups[group]}
-                        locale={locale}
-                        active={sameScope(scope, { kind: "group", group })}
-                        onSelect={() => onScopeChange({ kind: "group", group })}
-                    />
-                ))}
             </RailSection>
 
             <OverlayTarget target={deleting} identity={(folder) => folder.id}>

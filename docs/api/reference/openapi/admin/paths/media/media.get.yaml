@@ -59,7 +59,7 @@ parameters:
       description: A folder id (its own files, not its subfolders'), or `unfiled` for files in no folder.
     - name: group
       in: query
-      schema: { type: string, enum: [products, banners, design, pages, taxonomy, unused] }
+      schema: { type: string, enum: [products, banners, design, pages, categories, brands, collections, unused] }
       description: >
           A smart group: files used by products, banners, the storefront design (and branding),
           content pages, categories / brands / collections, or used nowhere (`unused`, same as

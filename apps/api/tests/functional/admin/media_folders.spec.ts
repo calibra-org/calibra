@@ -198,7 +198,16 @@ test.group("/api/v1/admin/media folders", (group) => {
         (await api.get("/api/v1/admin/media", { group: "nope" })).assertStatus(422);
 
         const groups = (await api.get("/api/v1/admin/media/overview")).body().data.groups;
-        assert.deepEqual(groups, { products: 0, banners: 1, design: 0, pages: 0, taxonomy: 0, unused: 1 });
+        assert.deepEqual(groups, {
+            products: 0,
+            banners: 1,
+            design: 0,
+            pages: 0,
+            categories: 0,
+            brands: 0,
+            collections: 0,
+            unused: 1,
+        });
     });
 
     test("another shop's folders are a 404 and its files are never moved", async ({ client, assert }) => {
