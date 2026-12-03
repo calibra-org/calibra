@@ -17,6 +17,7 @@ parameters:
       in: query
       required: true
       schema: { type: string, maxLength: 40 }
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
 
 responses:
     "200":

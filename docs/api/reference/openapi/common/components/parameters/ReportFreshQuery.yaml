@@ -1,0 +1,12 @@
+name: fresh
+in: query
+required: false
+description: >
+    `1` (or `true`) asks for fresh numbers: the report is recomputed and its cache entry replaced, so
+    the next normal read is fresh too and `generated_at` (where the report has one) moves. Fresh
+    reads are coalesced per shop and report key: at most one recompute every 10 seconds, and a fresh
+    read inside that window gets the entry the last one just wrote. Without it the report is served
+    from the cache until its TTL runs out or a write busts it.
+schema:
+    type: string
+    enum: ["1", "true"]

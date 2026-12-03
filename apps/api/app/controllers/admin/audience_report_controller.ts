@@ -1,4 +1,3 @@
-import cache from "@adonisjs/cache/services/main";
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import { DateTime } from "luxon";
@@ -14,6 +13,7 @@ import {
 } from "#services/audience/report";
 import { computeVitalsReport } from "#services/audience/vitals_report";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { getOrSetReport } from "#services/reports/report_cache";
 import { parseComparePeriod } from "#services/reports/report_period";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import {
@@ -30,7 +30,8 @@ const CSV_ROW_CAP = 10_000;
  * member, new or returning), where they come from, where they land and how each slice converts.
  * Reads the `analytics_daily` rollup (see `#services/audience/report`); cached per window under the
  * `adminAudience` tag, which the `audience-rollup` schedule busts whenever it rewrites the shop's
- * rows — a 2-minute TTL is only the backstop.
+ * rows — a 2-minute TTL is only the backstop. `?fresh=1` recomputes from the rollup
+ * ({@link getOrSetReport}); it does not run the rollup, so `rolled_up_at` only moves with the schedule.
  */
 export default class AudienceReportController {
     /** Totals, trend, every breakdown and the guest / member × device segments, with an optional comparison. */
@@ -43,7 +44,7 @@ export default class AudienceReportController {
         const calendar = payload.calendar ?? "jalali";
         const tenantId = currentTenantId();
 
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(
                 tenantId,
                 "audience",
@@ -79,7 +80,7 @@ export default class AudienceReportController {
                 result.data.map(({ key: _key, ...row }) => row),
             );
         }
-        return this.cached("audience-sources", range, options, null, () => computeAudienceSources(range, options));
+        return this.cached(ctx, "audience-sources", range, options, null, () => computeAudienceSources(range, options));
     }
 
     /** Landing pages (`kind=landing`, default) or every page viewed (`kind=page`). `format=csv` downloads. */
@@ -96,7 +97,7 @@ export default class AudienceReportController {
                 result.data.map(({ key: _key, ...row }) => row),
             );
         }
-        return this.cached(`audience-pages-${kind}`, range, options, kind, () => computeAudiencePages(range, kind, options));
+        return this.cached(ctx, `audience-pages-${kind}`, range, options, kind, () => computeAudiencePages(range, kind, options));
     }
 
     /**
@@ -109,7 +110,7 @@ export default class AudienceReportController {
         const payload = await ctx.request.validateUsing(adminAudienceVitalsValidator);
         const range = this.range(payload.date_from, payload.date_to);
         const tenantId = currentTenantId();
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(tenantId, "audience-vitals", { ...range }, "any"),
             ttl: "2m",
             grace: "1h",
@@ -122,6 +123,7 @@ export default class AudienceReportController {
     }
 
     private cached<T>(
+        ctx: HttpContext,
         scope: string,
         range: DayRange,
         options: AudienceTableOptions,
@@ -129,7 +131,7 @@ export default class AudienceReportController {
         factory: () => Promise<T>,
     ) {
         const tenantId = currentTenantId();
-        return cache.getOrSet({
+        return getOrSetReport(ctx, {
             key: CacheKeys.admin.report(tenantId, scope, { ...range, ...options, kind }, "any"),
             ttl: "2m",
             grace: "1h",

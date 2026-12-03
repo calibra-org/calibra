@@ -56,6 +56,8 @@ When in doubt, ask: **"if this is 30 seconds stale, does a user see a wrong pric
 
 **Tunable defaults** (`config/cache.ts`): `ttl: "5m"`, `grace: "24h"`, `graceBackoff: "30s"`, soft `timeout: "200ms"`, `hardTimeout: "2s"`. Override per call when the data has different freshness needs (taxonomy → `30m`, admin counts → `2m`, shipping → `5m` no grace, single-use values → `pull`).
 
+**Admin reports read through `getOrSetReport`** (`#services/reports/report_cache`): every cached report read (`/admin/reports/*`, `/admin/insights/regional/*`) honours `?fresh=1` (or `true`), which recomputes with `forceFresh` and REPLACES the entry, so `generated_at` moves and the next normal read is fresh too. Fresh reads coalesce per cache key (keys carry the tenant): at most one recompute per key every 10 s, the rest get the entry just written, and concurrent fresh reads in one process share one recompute. A new report endpoint uses the helper and `$ref`s `ReportFreshQuery.yaml`; `tests/functional/admin/report_fresh.spec.ts` covers the contract.
+
 **Ace ops**: `node ace cache:clear` (whole store), `cache:clear --tags=catalog:products` (targeted), `cache:delete <key>` (surgical), `cache:prune` (n/a for Redis, only DB driver).
 
 **Local docs cache**: `~/adonis-v7-docs/content/guides/digging_deeper/cache.md` (framework integration) and `~/Julien-R44/bentocache/docs/content/docs/` (engine details — grace, stampede, multi-tier, tags, namespaces, adaptive caching). Read these before reaching for memory.

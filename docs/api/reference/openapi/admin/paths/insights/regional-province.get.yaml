@@ -35,6 +35,7 @@ parameters:
           type: integer
           minimum: 1
           maximum: 10
+    - $ref: "../../../common/components/parameters/ReportFreshQuery.yaml"
 responses:
     "200":
         description: Province-mode insights detail.
