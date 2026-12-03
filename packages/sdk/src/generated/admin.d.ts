@@ -6731,7 +6731,7 @@ export interface paths {
         };
         /**
          * Storefront design status
-         * @description Whether the shop's template is composable, whether the caller may design it, the live version (number, time, who) and whether the draft has unpublished changes.
+         * @description What the admin's Shop design page shows: whether the shop's template is composable, the live version (number, time, who), the draft (unpublished changes, last edit and editor, who is editing right now), the latest published versions and the shop's live look (name, tagline, logo, brand colour, sections per fixed page).
          */
         get: operations["adminComposerStatus"];
         put?: never;
@@ -11208,6 +11208,33 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * ComposerPerson
+         * @description An owner of the shop as the Composer names them (a deleted owner keeps their name).
+         */
+        ComposerPerson: {
+            id: number;
+            name: string;
+        };
+        /**
+         * ComposerVersionSummary
+         * @description One published version of the shop design, as the admin's Shop design page lists it.
+         */
+        ComposerVersionSummary: {
+            id: number;
+            number: number;
+            /**
+             * @description `restore` is a rollback to an older version.
+             * @enum {string}
+             */
+            source: "publish" | "restore";
+            note: string | null;
+            /** Format: date-time */
+            published_at: string;
+            published_by: null | components["schemas"]["ComposerPerson"];
+            /** @description The version shoppers see now. */
+            is_current: boolean;
+        };
         /** ComposerStatus */
         ComposerStatus: {
             template: string;
@@ -11218,10 +11245,7 @@ export interface components {
                 number: number;
                 /** Format: date-time */
                 published_at: string;
-                published_by: null | {
-                    id: number;
-                    name: string;
-                };
+                published_by: null | components["schemas"]["ComposerPerson"];
             };
             has_unpublished_changes: boolean;
             /**
@@ -11229,6 +11253,32 @@ export interface components {
              * @description When the design draft was last edited; `null` before the shop's first edit or when the template is not composable.
              */
             draft_updated_at: string | null;
+            /** @description Who last edited the draft; `null` before the first edit, for a system write, or when the template is not composable. */
+            draft_updated_by: null | components["schemas"]["ComposerPerson"];
+            /** @description The owner holding the editor's edit lock right now (a live heartbeat), else `null`. */
+            editing: null | {
+                by: null | components["schemas"]["ComposerPerson"];
+                /** Format: date-time */
+                since: string;
+            };
+            /** @description How many versions were ever published. */
+            version_count: number;
+            /** @description The latest published versions, newest first (the editor's Versions panel lists them all). */
+            recent_versions: components["schemas"]["ComposerVersionSummary"][];
+            /** @description The shop's live look (the branding settings every publish projects into); `null` when the template is not composable. */
+            look: null | {
+                name: string;
+                tagline: string;
+                /** @description `oklch(L% C H)` or `#rrggbb`. */
+                brand_color: string;
+                logo_url: string | null;
+            };
+            /** @description Sections each fixed page shows (visible on at least one device) in the live design, or in the template's default composition before the first publish; `null` when not composable. */
+            page_sections: null | {
+                home: number;
+                product: number;
+                listing: number;
+            };
         };
     };
     responses: {

@@ -1,8 +1,10 @@
 operationId: adminComposerStatus
 summary: Storefront design status
 description: >
-    Whether the shop's template is composable, whether the caller may design it, the live version
-    (number, time, who) and whether the draft has unpublished changes.
+    What the admin's Shop design page shows: whether the shop's template is composable, the live
+    version (number, time, who), the draft (unpublished changes, last edit and editor, who is
+    editing right now), the latest published versions and the shop's live look (name, tagline,
+    logo, brand colour, sections per fixed page).
 tags: [Admin / Composer]
 security:
     - BearerAuth: []

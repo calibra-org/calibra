@@ -1,0 +1,15 @@
+title: ComposerVersionSummary
+type: object
+description: One published version of the shop design, as the admin's Shop design page lists it.
+required: [id, number, source, note, published_at, published_by, is_current]
+properties:
+    id: { type: integer }
+    number: { type: integer }
+    source: { type: string, enum: [publish, restore], description: "`restore` is a rollback to an older version." }
+    note: { type: [string, "null"] }
+    published_at: { type: string, format: date-time }
+    published_by:
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerPerson.yaml"
+    is_current: { type: boolean, description: The version shoppers see now. }
