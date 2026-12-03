@@ -14,7 +14,7 @@ import {
     ROW_REVEAL_CLASS,
     SECONDARY_LINE_CLASS,
 } from "#/components/ui/data-grid/cells";
-import { HEAD_ROW_CLASS } from "#/components/ui/data-grid/sticky-columns";
+import { TableHead } from "#/components/ui/table";
 import {
     Download,
     Eye,
@@ -107,23 +107,23 @@ export function MediaList({
             <div className="overflow-hidden rounded-lg border border-border">
                 <table className="w-full text-ui">
                     <thead>
-                        <tr className={HEAD_ROW_CLASS}>
+                        <tr>
                             {bulkMode && (
-                                <th className="w-10 ps-4 pe-2">
+                                <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tTable("selectAll")}
                                         checked={allVisibleSelected}
                                         onCheckedChange={onToggleAll}
                                     />
-                                </th>
+                                </TableHead>
                             )}
-                            <th className="w-1/2 px-3 text-start font-medium">{tTable("file")}</th>
-                            <th className="hidden px-3 text-start font-medium md:table-cell">{tTable("author")}</th>
-                            <th className="hidden px-3 text-start font-medium lg:table-cell">{tTable("uploadedIn")}</th>
-                            <th className="px-3 text-start font-medium">{tTable("date")}</th>
-                            <th className="w-px whitespace-nowrap pe-4">
+                            <TableHead className="w-1/2">{tTable("file")}</TableHead>
+                            <TableHead className="hidden md:table-cell">{tTable("author")}</TableHead>
+                            <TableHead className="hidden lg:table-cell">{tTable("uploadedIn")}</TableHead>
+                            <TableHead>{tTable("date")}</TableHead>
+                            <TableHead className="w-px whitespace-nowrap pe-4">
                                 <span className="sr-only">{tTable("actions")}</span>
-                            </th>
+                            </TableHead>
                         </tr>
                     </thead>
                     <tbody>

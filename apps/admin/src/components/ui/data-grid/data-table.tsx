@@ -58,8 +58,6 @@ import { bodyRowPropsEqual, keepInRange } from "./row-window";
 import {
     buildStickyPlan,
     DEFAULT_STICKY_CONFIG,
-    HEADER_RULE_CLASS,
-    HEADER_SURFACE_CLASS,
     type PlannableColumn,
     resolveStickyCell,
     resolveStickyHeader,
@@ -70,10 +68,12 @@ import { fitPinning, pinColumn, type PinSide, pinSideOf, resolveColumnOrder } fr
 import {
     type BulkActionsRenderer,
     type CardRenderer,
+    type DataGridColumnMeta,
     type DataTableDensity,
     CELL_CLAMP_CLASS,
     CELL_TYPE_CLASS,
     DENSITY_CLASSES,
+    HEAD_HEIGHTS,
     type PaginationMeta,
     ROW_HEIGHTS,
     type SortState,
@@ -701,6 +701,7 @@ export function DataTable<TData extends RowData>({
     const rowLines = useMemo(() => tableRowLines(columns, visibilityState), [columns, visibilityState]);
     const rowHeight = ROW_HEIGHTS[density][rowLines];
     const cellClass = DENSITY_CLASSES[density].cell;
+    const headClass = DENSITY_CLASSES[density].head;
     const rowHeightClass = DENSITY_CLASSES[density].row[rowLines];
 
     /**
@@ -953,7 +954,7 @@ export function DataTable<TData extends RowData>({
                                 /** Nothing to scroll to sideways when there are no rows: only the empty state shows. */
                                 settledEmpty && "overflow-x-hidden",
                             )}
-                            style={SCROLL_VIEWPORT_STYLE}
+                            style={SCROLL_VIEWPORT_STYLES[density]}
                         >
                             {showRefetch && (
                                 /**
@@ -1013,6 +1014,7 @@ export function DataTable<TData extends RowData>({
                                                             key={header.id}
                                                             header={header}
                                                             cellClass={cellClass}
+                                                            headClass={headClass}
                                                             stickyPlan={stickyPlan}
                                                             isMovable={canReorder && movableIds.includes(header.column.id)}
                                                             sort={sort}
@@ -1087,7 +1089,7 @@ export function DataTable<TData extends RowData>({
                                                         <div
                                                             className={cn(
                                                                 VIEWPORT_CELL_CONTENT_CLASS,
-                                                                "fill-page:flex fill-page:min-h-[calc(var(--dt-viewport-height,0px)-2.5rem)] fill-page:flex-col fill-page:justify-center",
+                                                                "fill-page:flex fill-page:min-h-[calc(var(--dt-viewport-height,0px)-var(--dt-head-height,2.5rem))] fill-page:flex-col fill-page:justify-center",
                                                             )}
                                                             style={VIEWPORT_CELL_CONTENT_STYLE}
                                                         >
@@ -1258,9 +1260,28 @@ interface ResizeDrag {
 
 const DEFAULT_MIN_WIDTH = 80;
 
+/** Utility columns that keep their declared width: no resize handle and no fit / reset entries. */
+const FIXED_WIDTH_COLUMNS: ReadonlySet<string> = new Set(["select", "actions"]);
+
+/**
+ * The column's resize handle: an 8px grab strip on the header cell's inline-end edge, exactly where
+ * the band's separator tick sits. Its line is drawn by panel-kit's `table-head.css`
+ * (`data-column-resize`): invisible at rest, the edge full height in `--border-strong` while the
+ * header is hovered, 2px `--control` under the pointer, 2px `--ring` for keyboard focus or a live
+ * drag. Never a filled slab: the old 6px violet hover read as a stray focus bar.
+ */
+export const COLUMN_RESIZE_HANDLE_CLASS =
+    "absolute inset-y-0 end-0 z-20 block w-2 cursor-col-resize touch-none select-none outline-none";
+
 /** The scroll viewport's height cap; the page floor the frame reserves is capped by the same value. */
 const SCROLL_VIEWPORT_MAX_HEIGHT = "calc(100dvh - 22rem)";
-const SCROLL_VIEWPORT_STYLE = { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MAX_HEIGHT } as CSSProperties;
+/** Per density: the viewport cap plus the header's height, which the empty state subtracts to centre under it. */
+const SCROLL_VIEWPORT_STYLES = Object.fromEntries(
+    Object.entries(HEAD_HEIGHTS).map(([density, head]) => [
+        density,
+        { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MAX_HEIGHT, "--dt-head-height": `${head}px` } as CSSProperties,
+    ]),
+) as Record<DataTableDensity, CSSProperties>;
 
 /** Pages longer than this render windowed (the 100-row page size; 50 and below render in full). */
 const VIRTUALIZE_MIN_ROWS = 60;
@@ -1289,6 +1310,8 @@ const ROW_CLICK_IGNORE =
 interface DraggableHeaderProps<TData extends RowData> {
     header: Header<TData, unknown>;
     cellClass: string;
+    /** The density's header height (`DENSITY_CLASSES[density].head`). */
+    headClass: string;
     stickyPlan: StickyPlan;
     /** Visible, unpinned, and the grid has a column-order setter. */
     isMovable: boolean;
@@ -1313,6 +1336,7 @@ interface DraggableHeaderProps<TData extends RowData> {
 function DraggableHeader<TData extends RowData>({
     header,
     cellClass,
+    headClass,
     stickyPlan,
     isMovable,
     onKeyDown,
@@ -1323,8 +1347,13 @@ function DraggableHeader<TData extends RowData>({
 }: DraggableHeaderProps<TData>) {
     const t = useTranslations("DataGrid.columns");
     const columnId = header.column.id;
-    /** Every column resizes unless its definition opts out with `meta.resizable: false`. */
-    const canResize = (header.column.columnDef.meta as { resizable?: boolean } | undefined)?.resizable !== false;
+    const columnMeta = header.column.columnDef.meta as DataGridColumnMeta | undefined;
+    /**
+     * Every data column resizes unless its definition opts out with `meta.resizable: false`. The
+     * utility columns (row selection, row actions) keep their width: their handle sat right beside
+     * the select-all checkbox and lit up as a violet bar whenever the pointer crossed it.
+     */
+    const canResize = columnMeta?.resizable !== false && !FIXED_WIDTH_COLUMNS.has(columnId);
     const menu = useMemo<ColumnMenuActions>(
         () => ({
             movable: isMovable,
@@ -1424,8 +1453,6 @@ function DraggableHeader<TData extends RowData>({
     };
     useEffect(() => () => drag.current?.paint.cancel(), []);
 
-    const headerMeta = header.column.columnDef.meta as { headerClassName?: string } | undefined;
-
     return (
         <ColumnDragHandleProvider
             attributes={attributes}
@@ -1458,16 +1485,16 @@ function DraggableHeader<TData extends RowData>({
                      * ties — without that bump, body sticky cells with z-index 11 used to paint
                      * OVER the non-pinned header during vertical scroll.
                      */
-                    "relative sticky top-0 z-[15] h-10 overflow-hidden py-0 text-start font-medium text-meta text-faint",
-                    HEADER_SURFACE_CLASS,
+                    "relative sticky top-0 z-[15] overflow-hidden py-0",
+                    headClass,
                     /**
-                     * The header rule (spec §4.6) is painted on each `<th>`, not the row's border: a collapsed
-                     * `<tr>` border stays behind when the sticky `<th>` rides over scrolled rows.
+                     * Band, rule, inline-end separator and label colour come from panel-kit's
+                     * `TABLE_HEAD_CLASS` (spec §4.6), painted on each `<th>` so they ride the sticky
+                     * header and the pinned cells.
                      */
-                    HEADER_RULE_CLASS,
+                    columnMeta?.align === "end" ? "text-end" : "text-start",
                     "group/header",
                     sticky?.className,
-                    /** No column ticks (Calm Neutral): the 12px low-tier labels and the rule set the header apart. */
                     /**
                      * Select column overrides:
                      *  - `!px-2` collapses the density's wide horizontal padding so the 16px
@@ -1475,13 +1502,13 @@ function DraggableHeader<TData extends RowData>({
                      *  - `min-w-12 overflow-visible` keeps the 3px focus ring drawn in full.
                      */
                     header.column.id === "select" && "!px-2 min-w-12 overflow-visible",
-                    headerMeta?.headerClassName,
+                    columnMeta?.headerClassName,
                 )}
                 style={{ ...sticky?.style, ...widthStyle }}
             >
                 {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
                     /** Plain string headers get the same typography as {@link DataTableColumnHeader} titles. */
-                    <span title={header.column.columnDef.header} className="block truncate font-medium text-meta text-faint">
+                    <span title={header.column.columnDef.header} className="block truncate">
                         {header.column.columnDef.header}
                     </span>
                 ) : (
@@ -1525,12 +1552,8 @@ function DraggableHeader<TData extends RowData>({
                             else if (result.kind === "fit") actions.autoFit(columnId);
                             else actions.resetWidth(columnId);
                         }}
-                        className={cn(
-                            "absolute inset-y-0 end-0 z-20 block w-1.5 cursor-col-resize touch-none select-none outline-none",
-                            "bg-transparent opacity-0 transition-opacity hover:bg-ring group-hover/header:opacity-100",
-                            "focus-visible:bg-ring focus-visible:opacity-100",
-                            "data-[resizing=true]:bg-primary data-[resizing=true]:opacity-100",
-                        )}
+                        data-column-resize=""
+                        className={COLUMN_RESIZE_HANDLE_CLASS}
                     />
                 )}
             </TableHead>
@@ -1818,8 +1841,12 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                             cellClass,
                             /** Clip overflow so a too-wide cell never spills into its neighbour (content truncates). */
                             "overflow-hidden",
-                            /** No column dividers in the body (spec §4.6): rows read as hairline-separated lines. */
+                            /**
+                             * No column separators in the body (spec §4.6): the header's ticks mark the
+                             * columns, and rows read as hairline-separated lines.
+                             */
                             "relative",
+                            (cell.column.columnDef.meta as DataGridColumnMeta | undefined)?.align === "end" && "text-end",
                             sticky?.className,
                             /** Select-column padding overrides for the checkbox column. */
                             cell.column.id === "select" && "!px-2 min-w-12 overflow-visible",

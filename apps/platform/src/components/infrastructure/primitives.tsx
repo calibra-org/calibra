@@ -5,7 +5,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 
 import { InlineEmpty } from "#/components/Panel";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { TABLE_HEAD_TRIGGER_CLASS, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ChevronDown, ChevronsUpDown, ChevronUp, CircleSlash } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { InfraLevel, InfraRange } from "#/lib/types";
@@ -144,7 +144,8 @@ export function SortableTable<T>({
                                                         : { key: col.key, dir: col.numeric ? "desc" : "asc" },
                                                 )
                                             }
-                                            className="inline-flex items-center gap-1 align-middle outline-none hover:text-foreground focus-visible:text-foreground"
+                                            data-table-head-trigger=""
+                                            className={cn(TABLE_HEAD_TRIGGER_CLASS, active && "text-foreground")}
                                         >
                                             {col.header}
                                             <Icon

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
 import { SortableHandle, type SortableHandleProps, SortableList, useSortableItem } from "#/components/ui/sortable-list";
+import { TableHead } from "#/components/ui/table";
 import { GripVertical } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm } from "#/lib/types";
@@ -20,7 +21,6 @@ import {
     WorkbenchFooterCount,
     WorkbenchListHeader,
     WorkbenchRowActions,
-    workbenchHeadRowClass,
     workbenchNameButtonClass,
     workbenchRowClass,
     workbenchRowOpen,
@@ -165,19 +165,19 @@ export function TermsList({
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
-                            <tr className={workbenchHeadRowClass}>
+                            <tr>
                                 {manualOrder === undefined ? null : (
-                                    <th className="w-8 ps-3 pe-0">
+                                    <TableHead className="w-8 ps-3 pe-0">
                                         <span className="sr-only">{tSortable("column")}</span>
-                                    </th>
+                                    </TableHead>
                                 )}
-                                <th className={cn("w-10 pe-2", manualOrder === undefined ? "ps-4" : "ps-2")}>
+                                <TableHead className={cn("w-10 pe-2", manualOrder === undefined ? "ps-4" : "ps-2")}>
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
                                         onCheckedChange={onToggleAllSelected}
                                     />
-                                </th>
+                                </TableHead>
                                 <SortHeader
                                     label={tTable("name")}
                                     active={sortKey === "name"}
@@ -190,9 +190,9 @@ export function TermsList({
                                     direction={sortDir}
                                     onClick={() => onSort("slug")}
                                 />
-                                <th className="w-px whitespace-nowrap pe-4">
+                                <TableHead className="w-px whitespace-nowrap pe-4">
                                     <span className="sr-only">{tTable("actions")}</span>
-                                </th>
+                                </TableHead>
                             </tr>
                         </thead>
                         {sortable === undefined ? (

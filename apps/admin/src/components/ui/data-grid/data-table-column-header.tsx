@@ -13,17 +13,18 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
+import { TABLE_HEAD_TRIGGER_CLASS, tableSortGlyphClass } from "#/components/ui/table";
 import {
     ArrowDown,
     ArrowLeft,
     ArrowRight,
     ArrowUp,
     ArrowUpDown,
+    ChevronDown,
     ChevronsEnd,
     ChevronsStart,
     EyeOff,
     GripVertical,
-    MoreHorizontal,
     MoveHorizontal,
     PanelEnd,
     PanelStart,
@@ -52,14 +53,18 @@ interface DataTableColumnHeaderProps {
 }
 
 /**
- * Three-slot column header layout:
+ * Column header layout (spec §4.6):
  *
- *   [ title ─────────── ][ grip ][ sort ]
+ *   [ title  glyph ]─────────────[ grip ]
  *
- * The title is a non-interactive `<span>` — only the dedicated sort-arrow button (which doubles
- * as the dropdown trigger for asc / desc / hide) cycles the sort. The grip handle reads its
- * drag attributes from the surrounding `<ColumnDragHandleProvider>` so the same component works
- * for sortable and plain headers alike.
+ * Title and glyph are one control: the column menu's trigger (sort asc / desc, clear, move, pin,
+ * fit / reset width, hide), whose hit area stretches over the whole header cell
+ * (`TABLE_HEAD_TRIGGER_CLASS`), so the band tints on hover and a click anywhere on the cell opens
+ * the menu. The glyph is the sort arrow on a sortable column (the sorted column's arrow always
+ * shows, the neutral double arrow on hover or focus) and a chevron on a column that only has a
+ * menu. In an end-aligned column the row mirrors, so the label meets the figures under it. The
+ * grip reads its drag attributes from the surrounding `<ColumnDragHandleProvider>`, so the same
+ * component works for sortable and plain headers alike.
  */
 export function DataTableColumnHeader({
     title,
@@ -81,11 +86,7 @@ export function DataTableColumnHeader({
         return () => reportSortKey(undefined);
     }, [reportSortKey, columnId, canSort]);
 
-    const titleNode = (
-        <span title={typeof title === "string" ? title : undefined} className="min-w-0 truncate font-medium text-meta text-faint">
-            {title}
-        </span>
-    );
+    const titleNode = <span className="min-w-0 truncate">{title}</span>;
 
     const gripNode = dragHandle.isDraggable ? <ColumnDragGrip /> : null;
     const menu = dragHandle.menu;
@@ -93,7 +94,10 @@ export function DataTableColumnHeader({
 
     if (!canSort && !hasGridActions && onHide === undefined) {
         return (
-            <span className={cn("group/header flex w-full min-w-0 items-center gap-1", className)}>
+            <span
+                title={typeof title === "string" ? title : undefined}
+                className={cn("flex w-full min-w-0 items-center gap-1 [th.text-end_&]:flex-row-reverse", className)}
+            >
                 {titleNode}
                 {gripNode}
             </span>
@@ -104,29 +108,33 @@ export function DataTableColumnHeader({
     const direction = isActive ? sort.direction : undefined;
 
     const Icon = triggerIcon(canSort, direction);
+    const state = triggerState(canSort, direction, {
+        asc: t("sortedAsc"),
+        desc: t("sortedDesc"),
+        sortable: t("sortHint"),
+        menu: t("menu"),
+    });
 
     return (
-        <span className={cn("group/header flex w-full min-w-0 items-center gap-1", className)}>
-            {titleNode}
+        <span className={cn("flex w-full min-w-0 items-center gap-1 [th.text-end_&]:flex-row-reverse", className)}>
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={(props) => (
                         <button
                             type="button"
                             {...props}
-                            aria-label={triggerLabel(canSort, direction, labels, t("menu"))}
+                            data-table-head-trigger=""
                             data-sort-active={direction}
-                            className={cn(
-                                "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
-                                "text-faint hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
-                                "data-[popup-open]:bg-accent data-[popup-open]:text-foreground",
-                                /** Only the sorted column shows its glyph; the rest appear on header hover / focus (spec §4.6). Touch keeps them. */
-                                isActive
-                                    ? "text-foreground"
-                                    : "opacity-0 pointer-coarse:opacity-100 group-hover/header:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100",
-                            )}
+                            title={typeof title === "string" ? `${title} · ${state}` : state}
+                            className={cn(TABLE_HEAD_TRIGGER_CLASS, isActive && "text-foreground")}
                         >
-                            <Icon className="size-3.5" aria-hidden="true" />
+                            {titleNode}
+                            {/** The state rides along for screen readers; `aria-sort` on the cell says the same. */}
+                            <span className="sr-only">{state}</span>
+                            <Icon
+                                className={cn(tableSortGlyphClass(isActive), "[[data-popup-open]_&]:opacity-100")}
+                                aria-hidden="true"
+                            />
                         </button>
                     )}
                 />
@@ -237,20 +245,22 @@ export function DataTableColumnHeader({
 }
 
 function triggerIcon(canSort: boolean, direction: "asc" | "desc" | undefined) {
-    if (!canSort) return MoreHorizontal;
+    if (!canSort) return ChevronDown;
     if (direction === "asc") return ArrowUp;
     if (direction === "desc") return ArrowDown;
     return ArrowUpDown;
 }
 
-function triggerLabel(
+/** What the trigger does or shows, for its tooltip and screen readers: the sort state, else the menu. */
+function triggerState(
     canSort: boolean,
     direction: "asc" | "desc" | undefined,
-    labels: { asc: string; desc: string },
-    menuLabel: string,
+    words: { asc: string; desc: string; sortable: string; menu: string },
 ): string {
-    if (!canSort) return menuLabel;
-    return direction === "desc" ? labels.desc : labels.asc;
+    if (!canSort) return words.menu;
+    if (direction === "asc") return words.asc;
+    if (direction === "desc") return words.desc;
+    return words.sortable;
 }
 
 /**
@@ -271,7 +281,7 @@ function ColumnDragGrip() {
             aria-label={t("dragHandle")}
             data-column-focus=""
             className={cn(
-                "ms-auto grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
+                "relative z-10 ms-auto grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
                 "rounded-sm hover:!text-foreground focus-visible:!text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-hover/header:text-muted-foreground",
                 handle.isDragging && "!text-foreground cursor-grabbing",
             )}

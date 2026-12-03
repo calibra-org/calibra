@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStickyPlan, HEADER_SURFACE_CLASS, resolveStickyCell, resolveStickyHeader, stickyInset } from "./sticky-columns";
+import { buildStickyPlan, resolveStickyCell, resolveStickyHeader, stickyInset } from "./sticky-columns";
 
 const columns = [
     { id: "select", size: 44 },
@@ -82,10 +82,11 @@ describe("edge shadow", () => {
         });
     });
 
-    it("gives headers an opaque background (no backdrop blur)", () => {
+    /** The header's opaque band, rule and separator come from `TABLE_HEAD_CLASS`; a pinned cell must not repaint them. */
+    it("keeps the header band on pinned header cells (no fill of its own, no backdrop blur)", () => {
         const header = resolveStickyHeader(plan.get("name")!)?.className ?? "";
-        expect(header).toContain(HEADER_SURFACE_CLASS);
+        expect(header.split(" ")).toContain("sticky");
+        expect(header).not.toMatch(/(^|\s)bg-(card|muted|inset|background)/);
         expect(header).not.toContain("backdrop-blur");
-        expect(header).not.toMatch(/bg-muted\/\d+/);
     });
 });

@@ -163,10 +163,9 @@ export function stickyInset(placement: StickyPlacement): string {
 
 /**
  * Tailwind classes applied to a sticky cell (`<td>`). Inline `<th>` headers use
- * {@link resolveStickyHeader} instead — they need a higher z-index and a different background
- * so the header row stays opaque when scrolled under.
+ * {@link resolveStickyHeader} instead: they need a higher z-index, and keep the header's band.
  *
- * The header background is opaque on purpose: a translucent `backdrop-blur` on every sticky
+ * The header band is opaque on purpose: a translucent `backdrop-blur` on every sticky
  * header made the browser re-blur the rows scrolling beneath each one on every frame.
  *
  * A body cell inherits the row's opaque fill (`bg-card` / `bg-selected`) AND its state layer: the
@@ -176,25 +175,11 @@ export function stickyInset(placement: StickyPlacement): string {
  */
 const STICKY_CELL_BASE = "sticky bg-inherit [background-image:inherit]";
 
-/** Opaque header surface (spec §4.6): the card white (no band), opaque so nothing behind the header shows through. */
-export const HEADER_SURFACE_CLASS = "bg-card";
-
 /**
- * The header's bottom rule: a 1px `--table-rule` hairline painted as a background image on each `<th>`,
- * so it travels with a sticky header, and a pinned cell's fade (which inherits the image) carries it
- * across. (An inset box-shadow went unpainted on the horizontally pinned header cell.)
+ * A pinned header cell is only `sticky`: its opaque band, rule and separator already come from
+ * panel-kit's `TABLE_HEAD_CLASS`, the same paint as every other header cell.
  */
-export const HEADER_RULE_CLASS = "bg-[linear-gradient(to_top,var(--color-table-rule)_1px,transparent_1px)]";
-
-/**
- * Header row of a hand-rolled admin `<table>` (workbenches, media, import / export histories): the
- * same band as the grid's header, 40px on the inset surface with its rule on every `<th>` so it
- * survives a sticky `<thead>`.
- */
-export const HEAD_ROW_CLASS =
-    "h-10 bg-card text-meta text-faint [&>th]:bg-[linear-gradient(to_top,var(--color-table-rule)_1px,transparent_1px)]";
-
-const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
+const STICKY_HEADER_BASE = "sticky";
 
 /**
  * Inline-axis shadow that paints *only* when the cell is the edge AND the scroll container
@@ -263,7 +248,7 @@ export function resolveStickyCell(placement: StickyPlacement | undefined): Stick
     };
 }
 
-/** Header counterpart — same offsets but a higher z-index + opaque header background. */
+/** Header counterpart: the same offsets, a higher z-index (the cell keeps the header's opaque band). */
 export function resolveStickyHeader(placement: StickyPlacement | undefined): StickyCellAttrs | undefined {
     if (placement === undefined) return undefined;
     const inset = stickyInset(placement);

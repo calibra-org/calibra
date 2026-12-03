@@ -51,6 +51,9 @@
             "resize": "Resize column",
             "sortAsc": "Ascending",
             "sortDesc": "Descending",
+            "sortedAsc": "Sorted ascending",
+            "sortedDesc": "Sorted descending",
+            "sortHint": "Sort and column options",
             "hide": "Hide column"
         },
         "removeFilter": "Remove filter",

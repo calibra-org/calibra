@@ -42,6 +42,12 @@ export const ROW_HEIGHTS: Record<DataTableDensity, Record<DataTableRowLines, num
 };
 
 /**
+ * Header height in px per density: the band follows the rows, 44 / 40 (the default) / 32, so a
+ * compact table is compact to the top and a comfortable one does not start with a cramped band.
+ */
+export const HEAD_HEIGHTS: Record<DataTableDensity, number> = { comfortable: 44, cozy: 40, compact: 32 };
+
+/**
  * Tailwind twins of {@link ROW_HEIGHTS}: the row height, the cell padding and the content clamp. A
  * one-line row clamps its content to 36px (28px at compact); a two-line row to 40px, which holds an
  * 18px primary line over a 16px meta line ({@link CELL_TYPE_CLASS}) with room to spare. Each row is
@@ -49,11 +55,11 @@ export const ROW_HEIGHTS: Record<DataTableDensity, Record<DataTableRowLines, num
  */
 export const DENSITY_CLASSES: Record<
     DataTableDensity,
-    { row: Record<DataTableRowLines, string>; cell: string; clamp: Record<DataTableRowLines, string> }
+    { row: Record<DataTableRowLines, string>; head: string; cell: string; clamp: Record<DataTableRowLines, string> }
 > = {
-    comfortable: { row: { 1: "h-13", 2: "h-16" }, cell: "px-3 py-2", clamp: { 1: "max-h-9", 2: "max-h-10" } },
-    cozy: { row: { 1: "h-11", 2: "h-14" }, cell: "px-3 py-1", clamp: { 1: "max-h-9", 2: "max-h-10" } },
-    compact: { row: { 1: "h-9", 2: "h-12" }, cell: "px-3 py-1", clamp: { 1: "max-h-7", 2: "max-h-10" } },
+    comfortable: { row: { 1: "h-13", 2: "h-16" }, head: "h-11", cell: "px-3 py-2", clamp: { 1: "max-h-9", 2: "max-h-10" } },
+    cozy: { row: { 1: "h-11", 2: "h-14" }, head: "h-10", cell: "px-3 py-1", clamp: { 1: "max-h-9", 2: "max-h-10" } },
+    compact: { row: { 1: "h-9", 2: "h-12" }, head: "h-8", cell: "px-3 py-1", clamp: { 1: "max-h-7", 2: "max-h-10" } },
 };
 
 /** Column `meta` keys the grid reads. Columns may carry other keys; these are the ones with a meaning here. */
@@ -62,6 +68,13 @@ export interface DataGridColumnMeta {
     lines?: DataTableRowLines;
     /** Pin the column to an edge by default (joins that side's sticky cluster). */
     sticky?: "start" | "end";
+    /**
+     * `"end"` end-aligns the column's header and cells together (a figure column that should line its
+     * digits up at the inline end); the header's sort glyph then sits before the label. Default start.
+     */
+    align?: "start" | "end";
+    /** `false` keeps the column at its declared width (no resize handle, no fit / reset in its menu). */
+    resizable?: boolean;
     headerClassName?: string;
     cellClassName?: string;
 }

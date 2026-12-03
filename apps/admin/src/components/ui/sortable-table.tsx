@@ -7,6 +7,7 @@ import { GripVertical } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { SortableHandle, type SortableId, SortableList, type SortableMove, useSortableItem } from "./sortable-list";
+import { TableHead } from "./table";
 
 /** What a `DataTable` needs to turn its rows into a drag-and-drop ordered list. */
 export interface DataTableSortable<T> {
@@ -23,9 +24,9 @@ export interface DataTableSortable<T> {
 export function SortableHeaderCell({ className }: { className?: string }) {
     const t = useTranslations("Sortable");
     return (
-        <th className={cn("w-10 ps-2 pe-0 py-1", className)}>
+        <TableHead className={cn("w-10 ps-2 pe-0", className)}>
             <span className="sr-only">{t("column")}</span>
-        </th>
+        </TableHead>
     );
 }
 

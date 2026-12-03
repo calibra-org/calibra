@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
+import { TableHead } from "#/components/ui/table";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -18,7 +19,6 @@ import {
     WorkbenchFooterCount,
     WorkbenchListHeader,
     WorkbenchRowActions,
-    workbenchHeadRowClass,
     workbenchNameButtonClass,
     workbenchRowClass,
     workbenchRowOpen,
@@ -127,14 +127,14 @@ export function BrandsList({
                 <div className={workbenchScrollClass}>
                     <table className="w-full text-ui">
                         <thead>
-                            <tr className={workbenchHeadRowClass}>
-                                <th className="w-10 ps-4 pe-2">
+                            <tr>
+                                <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
                                         checked={allVisibleSelected}
                                         onCheckedChange={onToggleAllSelected}
                                     />
-                                </th>
+                                </TableHead>
                                 <SortHeader
                                     label={tTable("name")}
                                     active={sortKey === "name"}
@@ -155,9 +155,9 @@ export function BrandsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-px whitespace-nowrap pe-4">
+                                <TableHead className="w-px whitespace-nowrap pe-4">
                                     <span className="sr-only">{tTable("actions")}</span>
-                                </th>
+                                </TableHead>
                             </tr>
                         </thead>
                         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}

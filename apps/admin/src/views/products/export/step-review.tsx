@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Label } from "#/components/ui/label";
 import { Spinner } from "#/components/ui/spinner";
+import { TableHead } from "#/components/ui/table";
 import { getExportPreview, startExport } from "#/lib/exports/api";
 import type { ExportFormatOptions, ProductExportRow } from "#/lib/exports/types";
 import { cn } from "#/lib/utils";
@@ -221,16 +222,12 @@ export function StepReview({ state, onChange, onBackToFilter, onStart }: StepRev
 
                         <div className="mt-3 overflow-x-auto rounded-md border">
                             <table className="w-full text-meta">
-                                <thead className="bg-card text-faint">
+                                <thead>
                                     <tr>
                                         {state.preview.columns.map((c) => (
-                                            <th
-                                                key={c}
-                                                scope="col"
-                                                className="whitespace-nowrap px-2 py-1.5 text-start font-medium"
-                                            >
+                                            <TableHead key={c} scope="col" className="whitespace-nowrap px-2">
                                                 {c}
-                                            </th>
+                                            </TableHead>
                                         ))}
                                     </tr>
                                 </thead>
