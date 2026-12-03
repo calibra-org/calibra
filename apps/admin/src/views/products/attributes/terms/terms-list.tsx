@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
 import { SortableHandle, type SortableHandleProps, SortableList, useSortableItem } from "#/components/ui/sortable-list";
@@ -79,6 +80,7 @@ export function TermsList({
     onDelete,
     manualOrder,
 }: TermsListProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("AttributeTerms");
     const tToolbar = useTranslations("AttributeTerms.toolbar");
     const tTable = useTranslations("AttributeTerms.table");
@@ -86,7 +88,7 @@ export function TermsList({
     const tSortable = useTranslations("Sortable");
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
     const sortable = manualOrder?.sortable;
-    const labelOf = (row: AdminAttributeTerm) => row.name[locale] || tTable("untitled");
+    const labelOf = (row: AdminAttributeTerm) => row.name[mainLocale] || tTable("untitled");
 
     const renderCells = (row: AdminAttributeTerm, handle: SortableHandleProps | null) => {
         const isSelected = selectedIds.has(row.id);

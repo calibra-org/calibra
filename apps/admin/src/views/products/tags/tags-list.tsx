@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { useEditingLocale } from "#/components/localized";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -72,6 +73,7 @@ export function TagsList({
     onEdit,
     onDelete,
 }: TagsListProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Tags");
     const tToolbar = useTranslations("Tags.toolbar");
     const tTable = useTranslations("Tags.table");
@@ -161,7 +163,7 @@ export function TagsList({
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
-                                const name = row.name[locale] || tTable("untitled");
+                                const name = row.name[mainLocale] || tTable("untitled");
                                 return (
                                     <tr
                                         key={row.id}
@@ -190,7 +192,7 @@ export function TagsList({
                                             </button>
                                         </td>
                                         <td className="hidden max-w-0 px-3 sm:table-cell">
-                                            <SlugChip value={row.slug[locale] ?? ""} />
+                                            <SlugChip value={row.slug[mainLocale] ?? ""} />
                                         </td>
                                         <td className="px-3 text-end">
                                             <DataGridCellCount value={row.productCount} locale={locale} />

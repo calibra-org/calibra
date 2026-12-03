@@ -5,6 +5,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
 import {
     AlertDialog,
@@ -65,6 +67,7 @@ export function BrandsView() {
  * Categories. Adding hierarchy is a separate effort that needs an API migration first.
  */
 function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Brands");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
@@ -108,8 +111,8 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
 
     const stats = useMemo<BrandsStats>(() => computeStats(rows), [rows]);
     const visibleRows = useMemo(
-        () => filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale }),
-        [rows, search, filter, sortKey, sortDir, locale],
+        () => filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale: editingLocale }),
+        [rows, search, filter, sortKey, sortDir, editingLocale],
     );
 
     const submitting = createMutation.isPending || updateMutation.isPending;
@@ -134,12 +137,12 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
     const handleSave = useCallback(
         (next: AdminBrandDraft) => {
             const isNew = next.id < 0;
-            const description = next.description?.[locale] ?? null;
+            const description = next.description?.[editingLocale] ?? null;
             if (isNew) {
                 createMutation.mutate(
                     {
-                        name: next.name[locale] ?? "",
-                        slug: next.slug[locale] && next.slug[locale].length > 0 ? next.slug[locale] : null,
+                        name: next.name[editingLocale] ?? "",
+                        slug: next.slug[editingLocale] && next.slug[editingLocale].length > 0 ? next.slug[editingLocale] : null,
                         description,
                         imageMediaId: next.imageMediaId,
                     },
@@ -150,8 +153,8 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                             setSelectedId(createdId);
                             setDraft({
                                 id: createdId,
-                                name: { fa: envelope.data.name, en: envelope.data.name },
-                                slug: { fa: envelope.data.slug, en: envelope.data.slug },
+                                name: localizedRowText(envelope.data, "name", envelope.data.name),
+                                slug: localizedRowText(envelope.data, "slug", envelope.data.slug),
                                 productCount: 0,
                                 imageMediaId: envelope.data.image_media_id ?? null,
                                 logoUrl: envelope.data.image_url ?? null,
@@ -165,15 +168,15 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
             updateMutation.mutate(
                 {
                     id: next.id,
-                    name: next.name[locale] ?? "",
-                    slug: next.slug[locale] ?? "",
+                    name: next.name[editingLocale] ?? "",
+                    slug: next.slug[editingLocale] ?? "",
                     description,
                     imageMediaId: next.imageMediaId,
                 },
                 { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
             );
         },
-        [createMutation, locale, updateMutation, tCommon],
+        [createMutation, updateMutation, tCommon, editingLocale],
     );
 
     const handleDelete = useCallback((id: number) => {
@@ -334,7 +337,6 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                     <DeleteOneDialog
                         open={open}
                         row={rows.find((row) => row.id === id) ?? null}
-                        locale={locale}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteId(null)}
                         onConfirm={confirmDelete}
@@ -362,13 +364,13 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
 interface DeleteOneDialogProps {
     open: boolean;
     row: AdminBrand | null;
-    locale: Locale;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Brands.deleteDialog");
     const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
@@ -377,7 +379,7 @@ function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConf
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {row !== null && t("description", { name: row.name[locale] || t("untitled") })}
+                        {row !== null && t("description", { name: row.name[editingLocale] || t("untitled") })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

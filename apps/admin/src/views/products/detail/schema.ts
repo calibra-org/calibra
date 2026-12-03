@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { type ContentLocale, DEFAULT_MAIN_LOCALE } from "#/components/localized/content-locale";
 import type { AdminProductDetailView } from "#/lib/adapters/product-detail";
 import type { VariationView } from "#/lib/products/queries";
 import type { AdminInventoryItem } from "#/lib/queries/product-stock";
@@ -67,10 +68,10 @@ export const PRODUCT_ERROR_KEYS = [
 ] as const;
 
 /**
- * Zod schema for the product detail form. **Single-language content**: the CMS treats Persian
- * as the only source of truth — `name`, `slug`, `description`, `shortDescription`, `purchaseNote`,
+ * Zod schema for the product detail form. **One language at a time** (`docs/localized-content.md`):
+ * the form edits the editing language (the shop's main language today) — `name`, `slug`, `description`, `shortDescription`, `purchaseNote`,
  * and `externalButtonText` live as flat string fields. The API still accepts a `translations[]`
- * array for back-compat, but the admin only ever sends a single `{ locale: "fa", … }` entry; the
+ * array; the admin sends a single `{ locale: <editing language>, … }` entry (other languages are kept as stored); the
  * formValuesToPayload adapter handles the wire shape.
  *
  * Money is kept as BASE MINOR units (Rial) end-to-end — the same unit the API speaks. `MoneyInput`
@@ -338,14 +339,17 @@ function sanitizeIds(values: number[]): number[] {
 }
 
 /**
- * Maps the loaded server-side product into form values. Picks the `fa` translation when present,
- * falls back to the first available row, then to empty strings. Prices stay in BASE minor units.
+ * Maps the loaded server-side product into form values. Picks the `locale` translation (the editing language);
+ * only the main language falls back to the first available row, then to empty strings. Prices stay in BASE minor units.
  */
 export function productToFormValues(
     p: AdminProductDetailView,
     related: { variations?: readonly VariationView[]; inventory?: readonly AdminInventoryItem[] } = {},
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
+    mainLocale: ContentLocale = DEFAULT_MAIN_LOCALE,
 ): ProductDetailFormValues {
-    const t = p.translations.find((row) => row.locale === "fa") ?? p.translations[0];
+    const own = p.translations.find((row) => row.locale === locale);
+    const t = own ?? (locale === mainLocale ? p.translations[0] : undefined);
     const inventory = related.inventory ?? [];
     return {
         type: p.type,
@@ -411,12 +415,15 @@ export function productToFormValues(
 
 /**
  * Map form values to the wire payload the API understands. Prices are already BASE minor. The content fields
- * (`name`, `slug`, …) get packed into a single-entry `translations[{ locale: "fa", … }]` array —
- * the API still owns the translations table, the admin just stops pretending the catalog is
- * multilingual. If/when the API drops `translations[]` for products, this is the only place that
+ * (`name`, `slug`, …) get packed into a single-entry `translations[{ locale, … }]` array in the editing language —
+ * the API upserts translations per language, so every other stored language (and its text) is left
+ * exactly as it is. This is the only place that
  * needs to change.
  */
-export function formValuesToPayload(values: ProductDetailFormValues): Record<string, unknown> {
+export function formValuesToPayload(
+    values: ProductDetailFormValues,
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
+): Record<string, unknown> {
     return {
         type: values.type,
         sku: values.sku === null || values.sku.length === 0 ? null : values.sku,
@@ -444,7 +451,7 @@ export function formValuesToPayload(values: ProductDetailFormValues): Record<str
         pos_available: values.posAvailable,
         translations: [
             {
-                locale: "fa",
+                locale,
                 name: values.name,
                 slug: values.slug,
                 description: values.description,

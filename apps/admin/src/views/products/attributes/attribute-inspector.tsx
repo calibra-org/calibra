@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -96,13 +97,14 @@ interface InspectorFormProps {
 }
 
 function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, onSave, onDelete, onClose }: InspectorFormProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
     /** A pristine edit has nothing to commit: Save stays disabled (secondary) until a field changes (spec §5.1 (9)). */
     const pristine =
         !isNew &&
         selected !== null &&
-        (draft.nameDraft[locale] ?? "") === (selected.nameDraft[locale] ?? "") &&
+        (draft.nameDraft[editingLocale] ?? "") === (selected.nameDraft[editingLocale] ?? "") &&
         draft.hasArchives === selected.hasArchives &&
         draft.orderBy === selected.orderBy;
     const tOrderBy = useTranslations("Attributes.orderBy");
@@ -119,17 +121,17 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
      */
     useEffect(() => {
         if (!isNew || slugTouched) return;
-        const next = slugifyAscii(draft.nameDraft[locale] ?? "");
+        const next = slugifyAscii(draft.nameDraft[editingLocale] ?? "");
         if (next.length === 0) return;
         if (draft.code === next) return;
         onDraftChange({ ...draft, code: next });
-    }, [draft, isNew, locale, onDraftChange, slugTouched]);
+    }, [editingLocale, draft, isNew, locale, onDraftChange, slugTouched]);
 
     const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
         onDraftChange({
             ...draft,
-            nameDraft: { ...draft.nameDraft, [locale]: event.target.value },
-            name: { ...draft.name, [locale]: event.target.value },
+            nameDraft: { ...draft.nameDraft, [editingLocale]: event.target.value },
+            name: { ...draft.name, [editingLocale]: event.target.value },
         });
     };
     const handleSlugChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -147,7 +149,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (submitting) return;
-        if (draft.nameDraft[locale]?.trim().length === 0) return;
+        if (draft.nameDraft[editingLocale]?.trim().length === 0) return;
         if (isNew && draft.code.length === 0) return;
         onSave(draft);
     };
@@ -156,7 +158,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
         <form onSubmit={handleSubmit} className={inspectorPanelClassName("card")}>
             <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-border border-b ps-4 pe-2">
                 <h2 className="min-w-0 truncate font-semibold text-body text-foreground">
-                    {isNew ? t("newTitle") : draft.nameDraft[locale] || t("untitledHeader")}
+                    {isNew ? t("newTitle") : draft.nameDraft[editingLocale] || t("untitledHeader")}
                 </h2>
                 <div className="flex shrink-0 items-center gap-0.5">
                     {!isNew && (
@@ -181,7 +183,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                     <Label htmlFor="attr-name">{t("fields.name.label")}</Label>
                     <Input
                         id="attr-name"
-                        value={draft.nameDraft[locale] ?? ""}
+                        value={draft.nameDraft[editingLocale] ?? ""}
                         onChange={handleNameChange}
                         placeholder={t("fields.name.placeholder")}
                         autoComplete="off"
@@ -199,7 +201,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                                 size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
-                                    onDraftChange({ ...draft, code: slugifyAscii(draft.nameDraft[locale] ?? "") });
+                                    onDraftChange({ ...draft, code: slugifyAscii(draft.nameDraft[editingLocale] ?? "") });
                                 }}
                             >
                                 <Wand2 aria-hidden="true" />
@@ -275,7 +277,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                     disabled={
                         submitting ||
                         pristine ||
-                        draft.nameDraft[locale]?.trim().length === 0 ||
+                        draft.nameDraft[editingLocale]?.trim().length === 0 ||
                         (isNew && draft.code.length === 0)
                     }
                 >

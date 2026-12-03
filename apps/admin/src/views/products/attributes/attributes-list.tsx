@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -78,6 +79,7 @@ export function AttributesList({
     onEdit,
     onDelete,
 }: AttributesListProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Attributes");
     const tToolbar = useTranslations("Attributes.toolbar");
     const tTable = useTranslations("Attributes.table");
@@ -154,7 +156,7 @@ export function AttributesList({
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
                                 const isExpanded = expandedId === row.id;
-                                const rowName = row.name[locale] || tTable("untitled");
+                                const rowName = row.name[mainLocale] || tTable("untitled");
                                 return (
                                     <Fragment key={row.id}>
                                         <tr
@@ -283,6 +285,7 @@ interface TermsRowProps {
  * one terms request per attribute — replacing the old SSR N+1.
  */
 function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Attributes.table");
     const { data, isPending, refetch } = useAttributeTerms({ attributeId });
 
@@ -319,7 +322,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
             <span className="me-1 font-medium text-foreground tabular-nums">{formatNumber(terms.length, locale)}</span>
             {terms.map((term) => (
                 <span key={term.id} className="inline-flex h-5 items-center rounded-md bg-muted px-2 text-muted-foreground">
-                    {term.name[locale] || term.slug}
+                    {term.name[mainLocale] || term.slug}
                 </span>
             ))}
             {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}

@@ -12,6 +12,7 @@ import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import noTokenAlpha from "./rules/no-token-alpha.js";
+import oneLanguageFields from "./rules/one-language-fields.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
 import panelHeavyLazyBoundary from "./rules/panel-heavy-lazy-boundary.js";
 import personalReadInHole from "./rules/personal-read-in-hole.js";
@@ -64,6 +65,8 @@ import singlePrimaryAction from "./rules/single-primary-action.js";
  *   primary at all, so the page header's primary is the one loud action.
  * - `no-token-alpha` — no opacity modifier on a semantic colour token (`bg-muted/40`); colour v2
  *   gives every tint its own step token.
+ * - `one-language-fields` — admin forms edit shop content one language at a time: no text field pinned
+ *   to a literal `lang`, no language-suffixed field name or label (`titleEn`, `t("descriptionFa")`).
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -88,6 +91,7 @@ const plugin = {
         "single-primary-action": singlePrimaryAction,
         "no-primary-in-chrome": noPrimaryInChrome,
         "no-token-alpha": noTokenAlpha,
+        "one-language-fields": oneLanguageFields,
     },
 };
 

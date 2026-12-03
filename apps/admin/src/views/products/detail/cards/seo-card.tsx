@@ -1,9 +1,11 @@
 "use client";
 
+import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { type Control, useFormState, useWatch } from "react-hook-form";
 
+import { useEditingLocale } from "#/components/localized";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field, fieldDescribedBy } from "#/components/record/field";
 import { RecordCard } from "#/components/record/record-card";
@@ -42,10 +44,11 @@ export function useProductSlugState(control: Control<ProductDetailFormValues>, p
     const { defaultValues } = useFormState({ control, name: "slug" });
     const saved = (defaultValues?.slug ?? "").trim();
     const settled = useSettled(slug, SLUG_CHECK_DELAY_MS);
+    const { editingLocale } = useEditingLocale();
     const unchanged = productId !== null && slug === saved;
     const check = useSlugAvailability({
         slug: unchanged || settled !== slug ? null : settled,
-        locale: "fa",
+        locale: editingLocale as Locale,
         excludeId: productId ?? undefined,
     });
     if (slug === "") return "empty";

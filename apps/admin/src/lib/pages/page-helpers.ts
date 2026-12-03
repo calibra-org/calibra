@@ -1,6 +1,7 @@
 import { normalizePageSlug, PAGE_SLUG_MAX, PAGES_SEGMENT, pageSlugPath, pageSlugProblem } from "@raayti/links";
 import type { Locale } from "@raayti/shared/i18n";
 
+import { type ContentLocale, displayLocalized, type LocalizedText } from "#/components/localized/content-locale";
 import type { StatusTone } from "#/components/StatusBadge";
 import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPagePreset, PageDisplayStatus, PageReference, PageSlugCheck } from "#/lib/queries/pages";
@@ -10,10 +11,12 @@ import type { AdminPagePreset, PageDisplayStatus, PageReference, PageSlugCheck }
  * envelopes and the "Linked from" grouping. Kept out of the components so they are unit-tested.
  */
 
-/** The localized title of a page: the active locale's, else the Persian one (always present). */
-export function pageTitle(title: { fa: string; en?: string | null }, locale: Locale): string {
-    if (locale === "en" && title.en) return title.en;
-    return title.fa;
+/**
+ * The title a list, dialog or header shows: `locale`'s (the shop's main language, from
+ * `useEditingLocale().mainLocale`), else the main language's fallback chain.
+ */
+export function pageTitle(title: LocalizedText, locale: ContentLocale): string {
+    return displayLocalized(title, locale, locale);
 }
 
 /** The readable (decoded) storefront path of a slug, for display only: `/pages/درباره-ما`. */
@@ -38,14 +41,12 @@ export function storefrontPageUrl(origin: string | null | undefined, slug: strin
 }
 
 /**
- * The slug a new page gets from its titles (spec §2.5): the English title when there is one (a
- * Latin slug), else the Persian title (a Persian slug), else the preset's own short slug.
+ * The slug a new page gets (spec §2.5): the preset's own short slug, else one from the title in the
+ * language being written (Latin or Persian). One slug serves every language.
  */
-export function autoSlug(titles: { fa: string; en: string }, presetSlug = ""): string {
+export function autoSlug(title: string, presetSlug = ""): string {
     if (presetSlug) return presetSlug;
-    const fromEn = normalizePageSlug(titles.en);
-    if (fromEn) return fromEn;
-    return normalizePageSlug(titles.fa);
+    return normalizePageSlug(title);
 }
 
 /** What the slug field says under the input. `checking` while the server's answer is pending. */
@@ -147,38 +148,31 @@ export function referencesFromError(error: unknown): PageReference[] | null {
     return null;
 }
 
-/** Form fields a page write can be refused on. */
-export type PageFormField =
-    | "titleFa"
-    | "titleEn"
-    | "slug"
-    | "seoFaTitle"
-    | "seoFaDescription"
-    | "seoEnTitle"
-    | "seoEnDescription"
-    | "ogImage";
+/** Form fields a page write can be refused on (the localized ones in the editing language). */
+export type PageFormField = "title" | "slug" | "seoTitle" | "seoDescription" | "ogImage";
 
-const FIELD_MAP: Record<string, PageFormField> = {
-    "title.fa": "titleFa",
-    "title.en": "titleEn",
-    slug: "slug",
-    "seo.fa.title": "seoFaTitle",
-    "seo.fa.description": "seoFaDescription",
-    "seo.en.title": "seoEnTitle",
-    "seo.en.description": "seoEnDescription",
-    og_image_id: "ogImage",
-};
+function fieldMap(locale: ContentLocale): Record<string, PageFormField> {
+    return {
+        [`title.${locale}`]: "title",
+        slug: "slug",
+        [`seo.${locale}.title`]: "seoTitle",
+        [`seo.${locale}.description`]: "seoDescription",
+        og_image_id: "ogImage",
+    };
+}
 
 /**
  * The 422 field errors of a page write (VineJS shape, plus the page rules `E_PAGE_SLUG_INVALID`,
- * `E_PAGE_SLUG_TAKEN` and `E_PAGE_MEDIA_NOT_FOUND`), keyed by form field. The messages are the
- * API's, already localized. Unknown fields are dropped (the caller toasts the first message).
+ * `E_PAGE_SLUG_TAKEN` and `E_PAGE_MEDIA_NOT_FOUND`), keyed by form field for the language being
+ * edited. The messages are the API's, already localized. Unknown fields (and other languages') are
+ * dropped (the caller toasts the first message).
  */
-export function pageFieldErrors(error: unknown): Partial<Record<PageFormField, string>> {
+export function pageFieldErrors(error: unknown, locale: ContentLocale): Partial<Record<PageFormField, string>> {
     const out: Partial<Record<PageFormField, string>> = {};
+    const map = fieldMap(locale);
     for (const item of errorItems(error)) {
         if (typeof item.field !== "string" || typeof item.message !== "string") continue;
-        const field = FIELD_MAP[item.field];
+        const field = map[item.field];
         if (field !== undefined && out[field] === undefined) out[field] = item.message;
     }
     return out;

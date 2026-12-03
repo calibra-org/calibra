@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { ScrollArea } from "#/components/ui/scroll-area";
@@ -21,7 +22,6 @@ interface ParentPickerProps {
     excludeDescendants: ReadonlySet<number>;
     value: number | null;
     onChange: (value: number | null) => void;
-    locale: Locale;
     disabled?: boolean;
 }
 
@@ -31,7 +31,8 @@ interface ParentPickerProps {
  * rows (no dashes — that's the whole point of this redesign). Built on the panel-kit
  * `DropdownMenu`, which is non-modal, so opening it never locks document scroll.
  */
-export function ParentPicker({ rows, excludeId, excludeDescendants, value, onChange, locale, disabled }: ParentPickerProps) {
+export function ParentPicker({ rows, excludeId, excludeDescendants, value, onChange, disabled }: ParentPickerProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Categories.inspector.parent");
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -50,16 +51,16 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
             if (excludeId !== null && row.category.id === excludeId) return false;
             if (excludeDescendants.has(row.category.id)) return false;
             if (query.length === 0) return true;
-            const haystack = `${row.category.name[locale] ?? ""} ${row.category.slug[locale] ?? ""}`.toLowerCase();
+            const haystack = `${row.category.name[mainLocale] ?? ""} ${row.category.slug[mainLocale] ?? ""}`.toLowerCase();
             return haystack.includes(query.toLowerCase());
         });
-    }, [rows, excludeId, excludeDescendants, locale, query]);
+    }, [rows, excludeId, excludeDescendants, query, mainLocale]);
 
     const selectedName = useMemo(() => {
         if (value === null) return t("none");
         const match = rows.find((row) => row.id === value);
-        return match?.name[locale] ?? t("none");
-    }, [rows, value, locale, t]);
+        return match?.name[mainLocale] ?? t("none");
+    }, [mainLocale, rows, value, t]);
 
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -105,7 +106,7 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                         {flat.map((row) => (
                             <ParentOption
                                 key={row.category.id}
-                                label={row.category.name[locale] || t("untitled")}
+                                label={row.category.name[mainLocale] || t("untitled")}
                                 depth={row.depth + 1}
                                 selected={value === row.category.id}
                                 onSelect={() => {

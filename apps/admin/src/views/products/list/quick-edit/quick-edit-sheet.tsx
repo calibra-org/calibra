@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useMemo } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
 
+import { useEditingLocale } from "#/components/localized";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
 import { ConfirmLeaveDialog } from "#/components/record/leave-guard";
 import { isSaveShortcut, useRecordForm } from "#/components/record/record-form";
@@ -80,7 +81,8 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
     const mutation = useQuickEditProduct();
     const scope = quickEditScope(product.type);
 
-    const defaults = useMemo(() => quickEditDefaults(product, locale), [product, locale]);
+    const { editingLocale } = useEditingLocale();
+    const defaults = useMemo(() => quickEditDefaults(product, editingLocale), [product, editingLocale]);
     const form = useForm<QuickEditValues>({ defaultValues: defaults, resolver: zodResolver(quickEditSchema) });
 
     const record = useRecordForm({
@@ -88,7 +90,10 @@ export function QuickEditSheet({ open, product, onClose }: QuickEditSheetProps) 
         fieldOrder: QUICK_EDIT_FIELD_ORDER,
         onSubmit: async (values, { applyServerErrors, leave }) => {
             try {
-                await mutation.mutateAsync({ id: product.id, payload: quickEditPayload(product, locale, defaults, values) });
+                await mutation.mutateAsync({
+                    id: product.id,
+                    payload: quickEditPayload(product, editingLocale, defaults, values),
+                });
             } catch (error) {
                 const failure = parseSaveFailure(error);
                 applyServerErrors(failure.fieldErrors);

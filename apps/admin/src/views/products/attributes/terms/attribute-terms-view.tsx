@@ -5,6 +5,8 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
 import { RecordOverflowMenu } from "#/components/record/record-header";
 import {
@@ -85,6 +87,7 @@ interface AttributeTermsWorkbenchProps {
  * parent so the inspector reacts to row clicks without an extra mount.
  */
 function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkbenchProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("AttributeTerms");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
@@ -138,8 +141,8 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const canReorder = isManual && sortKey === "manual" && search.trim().length === 0;
 
     const visibleRows = useMemo(
-        () => filterAndSortRows({ rows: order.ordered, search, sortKey, sortDir, locale }),
-        [order.ordered, search, sortKey, sortDir, locale],
+        () => filterAndSortRows({ rows: order.ordered, search, sortKey, sortDir, locale: editingLocale }),
+        [order.ordered, search, sortKey, sortDir, editingLocale],
     );
 
     const submitting = createMutation.isPending || updateMutation.isPending;
@@ -162,8 +165,8 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const handleSave = useCallback(
         (next: AdminAttributeTermDraft) => {
             const isNew = next.id < 0;
-            const description = next.description?.[locale] ?? null;
-            const name = next.name[locale] ?? "";
+            const description = next.description?.[editingLocale] ?? null;
+            const name = next.name[editingLocale] ?? "";
             if (isNew) {
                 createMutation.mutate(
                     {
@@ -180,7 +183,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                             setDraft({
                                 id: createdId,
                                 attributeId: attribute.id,
-                                name: { fa: envelope.data.name, en: envelope.data.name },
+                                name: localizedRowText(envelope.data, "name", envelope.data.name),
                                 slug: envelope.data.slug,
                                 description: next.description,
                             });
@@ -200,7 +203,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
             );
         },
-        [attribute.id, createMutation, locale, updateMutation, tCommon],
+        [attribute.id, createMutation, updateMutation, tCommon, editingLocale],
     );
 
     const handleDelete = useCallback((id: number) => setPendingDeleteId(id), []);
@@ -306,7 +309,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
         setSelectedId(null);
         setDraft(null);
     }, []);
-    const attributeName = attribute.name[locale] || attribute.code;
+    const attributeName = attribute.name[editingLocale] || attribute.code;
     const tOrderBy = useTranslations("Attributes.orderBy");
 
     return (
@@ -395,7 +398,6 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                     <DeleteOneDialog
                         open={open}
                         row={rows.find((row) => row.id === id) ?? null}
-                        locale={locale}
                         pending={deleteMutation.isPending}
                         onCancel={() => setPendingDeleteId(null)}
                         onConfirm={confirmDelete}
@@ -411,9 +413,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 onConfirm={confirmBulkDelete}
             />
             <OverlayTarget target={settingsOpen} identity={(row) => row.id}>
-                {(row, { open }) => (
-                    <AttributeSettingsDialog open={open} attribute={row} locale={locale} onClose={() => setSettingsOpen(null)} />
-                )}
+                {(row, { open }) => <AttributeSettingsDialog open={open} attribute={row} onClose={() => setSettingsOpen(null)} />}
             </OverlayTarget>
         </FillPage>
     );
@@ -428,13 +428,13 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
 interface DeleteOneDialogProps {
     open: boolean;
     row: AdminAttributeTerm | null;
-    locale: Locale;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("AttributeTerms.deleteDialog");
     const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
@@ -443,7 +443,7 @@ function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConf
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {row !== null && t("description", { name: row.name[locale] || t("untitled") })}
+                        {row !== null && t("description", { name: row.name[editingLocale] || t("untitled") })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { Field } from "#/components/record/field";
 import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
@@ -29,24 +30,25 @@ const ORDER_BY_OPTIONS: AdminAttribute["orderBy"][] = ["menu_order", "name", "id
 export function AttributeSettingsDialog({
     open,
     attribute,
-    locale,
     onClose,
 }: {
     open: boolean;
     attribute: AdminAttribute;
-    locale: Locale;
     onClose: () => void;
 }) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("AttributeTerms.settings");
     const tFields = useTranslations("Attributes.inspector.fields");
     const tOrderBy = useTranslations("Attributes.orderBy");
     const queryClient = useQueryClient();
     const update = useUpdateAttribute();
-    const [name, setName] = useState(attribute.name[locale] ?? "");
+    const [name, setName] = useState(attribute.name[mainLocale] ?? "");
     const [hasArchives, setHasArchives] = useState(attribute.hasArchives);
     const [orderBy, setOrderBy] = useState(attribute.orderBy);
     const dirty =
-        name.trim() !== (attribute.name[locale] ?? "") || hasArchives !== attribute.hasArchives || orderBy !== attribute.orderBy;
+        name.trim() !== (attribute.name[mainLocale] ?? "") ||
+        hasArchives !== attribute.hasArchives ||
+        orderBy !== attribute.orderBy;
     const nameMissing = name.trim() === "";
 
     const submit = (event: FormEvent) => {

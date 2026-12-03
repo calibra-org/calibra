@@ -48,17 +48,35 @@ describe("method draft", () => {
         });
     });
 
-    it("flags a missing title, an unnamed other carrier and an inverted transit range", () => {
-        const draft = { ...draftFromMethod(null), titleFa: " ", carrierCode: "other", transitMin: 5, transitMax: 2 };
-        expect(validateMethodDraft(draft)).toEqual({ titleFa: true, carrierName: true, transit: true });
+    it("flags a missing main-language title, an unnamed other carrier and an inverted transit range", () => {
+        const draft = { ...draftFromMethod(null), title: { fa: " " }, carrierCode: "other", transitMin: 5, transitMax: 2 };
+        expect(validateMethodDraft(draft, "fa", "fa")).toEqual({ title: true, carrierName: true, transit: true });
+        expect(validateMethodDraft(draft, "en", "fa")).toEqual({ carrierName: true, transit: true });
     });
 
     it("drops the carrier for pickup and the transit for non-carrier modes", () => {
-        const pickup = draftToPayload({ ...draftFromMethod(null), mode: "pickup", titleFa: "تحویل حضوری" }, false);
+        const pickup = draftToPayload({ ...draftFromMethod(null), mode: "pickup", title: { fa: "تحویل حضوری" } }, false, "fa");
         expect(pickup.carrier_code).toBeNull();
         expect(pickup.transit_min_days).toBeNull();
-        const carrier = draftToPayload({ ...draftFromMethod(null), titleFa: "پست", titleEn: "" }, true);
+        const carrier = draftToPayload({ ...draftFromMethod(null), title: { fa: "پست" } }, true, "fa");
         expect(carrier.translations).toEqual([{ locale: "fa", title: "پست", description: null }]);
         expect(carrier).not.toHaveProperty("code");
+    });
+
+    it("keeps every stored language in the draft and sends only the editing one", () => {
+        const method = {
+            delivery_mode: "carrier",
+            carrier_code: "tipax",
+            carrier_name: null,
+            title_default: "Tipax",
+            translations: [
+                { locale: "fa", title: "تیپاکس", description: "سریع" },
+                { locale: "en", title: "Tipax", description: "Fast" },
+            ],
+        } as unknown as Parameters<typeof draftFromMethod>[0];
+        const draft = draftFromMethod(method, "fa");
+        expect(draft.title).toEqual({ fa: "تیپاکس", en: "Tipax" });
+        const body = draftToPayload({ ...draft, title: { ...draft.title, fa: "تیپاکس اکسپرس" } }, false, "fa");
+        expect(body.translations).toEqual([{ locale: "fa", title: "تیپاکس اکسپرس", description: "سریع" }]);
     });
 });

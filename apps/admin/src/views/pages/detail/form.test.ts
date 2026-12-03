@@ -30,33 +30,35 @@ const page: AdminPage = {
 describe("page settings form", () => {
     const saved = pageSettingsValues(page);
 
-    it("seeds from the page, empty strings for missing values", () => {
+    it("seeds every stored language, empty strings for missing values", () => {
         expect(saved).toMatchObject({
-            titleFa: "درباره ما",
-            titleEn: "About us",
+            title: { fa: "درباره ما", en: "About us" },
             slug: "about",
-            seoFaTitle: "عنوان",
-            seoFaDescription: "",
-            seoEnDescription: "About",
+            seoTitle: { fa: "عنوان", en: "" },
+            seoDescription: { fa: "", en: "About" },
             ogImage: { id: 9, url: "https://cdn.example/9.webp" },
         });
     });
 
     it("sends nothing when nothing changed (whitespace included)", () => {
-        const body = pageUpdateBody(saved, { ...saved, titleFa: " درباره ما " });
+        const body = pageUpdateBody(saved, { ...saved, title: { ...saved.title, fa: " درباره ما " } }, "fa");
         expect(body).toEqual({});
         expect(hasChanges(body)).toBe(false);
     });
 
     it("sends only the changed fields, trimmed, with cleared values as null", () => {
-        const body = pageUpdateBody(saved, {
-            ...saved,
-            slug: "our-story",
-            seoFaTitle: "  ",
-            seoFaDescription: " توضیح ",
-            noindex: true,
-            ogImage: null,
-        });
+        const body = pageUpdateBody(
+            saved,
+            {
+                ...saved,
+                slug: "our-story",
+                seoTitle: { ...saved.seoTitle, fa: "  " },
+                seoDescription: { ...saved.seoDescription, fa: " توضیح " },
+                noindex: true,
+                ogImage: null,
+            },
+            "fa",
+        );
         expect(body).toEqual({
             slug: "our-story",
             seo: { fa: { title: null, description: "توضیح" } },
@@ -65,17 +67,36 @@ describe("page settings form", () => {
         });
     });
 
-    it("removes English with a null title and leaves English SEO out", () => {
-        const body = pageUpdateBody(saved, { ...saved, titleEn: "", seoEnTitle: "Ignored" });
-        expect(body).toEqual({ title: { en: null } });
+    it("never touches the stored English: a main-language save leaves `en` out of the body", () => {
+        const body = pageUpdateBody(
+            saved,
+            {
+                ...saved,
+                title: { ...saved.title, fa: "داستان ما" },
+                seoTitle: { ...saved.seoTitle, fa: "داستان" },
+                seoDescription: { ...saved.seoDescription, fa: "توضیح" },
+            },
+            "fa",
+        );
+        expect(body).toEqual({
+            title: { fa: "داستان ما" },
+            seo: { fa: { title: "داستان", description: "توضیح" } },
+        });
+        expect(body.title).not.toHaveProperty("en");
+        expect(body.seo).not.toHaveProperty("en");
     });
 
-    it("sends English SEO while an English title is kept", () => {
-        const body = pageUpdateBody(saved, { ...saved, seoEnTitle: "About the shop" });
+    it("even a form whose English was blanked in memory sends no English", () => {
+        const body = pageUpdateBody(saved, { ...saved, title: { fa: "درباره ما", en: "" }, seoDescription: {} }, "fa");
+        expect(body).toEqual({});
+    });
+
+    it("edits another language's text only in that language (the future switcher)", () => {
+        const body = pageUpdateBody(saved, { ...saved, seoTitle: { ...saved.seoTitle, en: "About the shop" } }, "en");
         expect(body).toEqual({ seo: { en: { title: "About the shop" } } });
     });
 
     it("sends a new OG image id", () => {
-        expect(pageUpdateBody(saved, { ...saved, ogImage: { id: 12, url: "x" } })).toEqual({ og_image_id: 12 });
+        expect(pageUpdateBody(saved, { ...saved, ogImage: { id: 12, url: "x" } }, "fa")).toEqual({ og_image_id: 12 });
     });
 });

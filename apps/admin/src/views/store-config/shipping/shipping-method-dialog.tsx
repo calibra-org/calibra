@@ -6,6 +6,14 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
+import {
+    displayLocalized,
+    LocalizedInput,
+    LocalizedTextarea,
+    readLocalized,
+    useEditingLocale,
+    writeLocalized,
+} from "#/components/localized";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -13,7 +21,6 @@ import { NumberField } from "#/components/ui/number-field";
 import { ProviderLogo } from "#/components/ui/provider-logo";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Sheet } from "#/components/ui/sheet";
-import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { CalendarDays } from "#/icons";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
@@ -78,10 +85,11 @@ export function ShippingMethodDialog({
     const create = useCreateShippingMethod();
     const update = useUpdateShippingMethod();
     const pending = create.isPending || update.isPending;
-    const [draft, setDraft] = useState<MethodDraft>(() => draftFromMethod(method));
+    const { editingLocale, mainLocale } = useEditingLocale();
+    const [draft, setDraft] = useState<MethodDraft>(() => draftFromMethod(method, mainLocale));
     const [titlesTouched, setTitlesTouched] = useState(method !== null);
     const [submitted, setSubmitted] = useState(false);
-    const errors = validateMethodDraft(draft);
+    const errors = validateMethodDraft(draft, editingLocale, mainLocale);
     const shown = submitted ? errors : { transit: errors.transit };
     const formId = `shipping-method-${method?.id ?? "new"}`;
 
@@ -91,8 +99,8 @@ export function ShippingMethodDialog({
             const identityChanged = next.mode !== undefined || next.carrierCode !== undefined || next.carrierName !== undefined;
             if (!titlesTouched && identityChanged) {
                 const titles = suggestedTitles(merged.mode, merged.carrierCode, merged.carrierName, carriers.data ?? []);
-                merged.titleFa = titles.fa;
-                merged.titleEn = titles.en;
+                const suggested = (titles as Record<string, string>)[editingLocale];
+                if (suggested !== undefined) merged.title = writeLocalized(merged.title, editingLocale, suggested);
             }
             return merged;
         });
@@ -136,7 +144,7 @@ export function ShippingMethodDialog({
         event.preventDefault();
         setSubmitted(true);
         if (Object.keys(errors).length > 0) return;
-        const body = draftToPayload(draft, method === null);
+        const body = draftToPayload(draft, method === null, editingLocale);
         const handlers = {
             onSuccess: () => {
                 toast.add({ title: tm("saved"), timeout: 2500, data: { tone: "success" } });
@@ -232,51 +240,27 @@ export function ShippingMethodDialog({
 
                 <fieldset className="flex flex-col gap-3">
                     <legend className="mb-1 font-medium text-ui">{t("titlesLegend")}</legend>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3">
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor={`${formId}-title-fa`}>{t("titleFa")}</Label>
-                            <Input
-                                id={`${formId}-title-fa`}
-                                dir="rtl"
-                                value={draft.titleFa}
-                                aria-invalid={shown.titleFa === true}
-                                onChange={(e) => {
+                            <Label htmlFor={`${formId}-title`}>{t("title")}</Label>
+                            <LocalizedInput
+                                id={`${formId}-title`}
+                                value={draft.title}
+                                aria-invalid={shown.title === true}
+                                onChange={(title) => {
                                     setTitlesTouched(true);
-                                    patch({ titleFa: e.target.value });
+                                    patch({ title });
                                 }}
                             />
-                            {shown.titleFa ? <p className="text-danger text-meta">{tm("titleRequired")}</p> : null}
+                            {shown.title ? <p className="text-danger text-meta">{tm("titleRequired")}</p> : null}
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor={`${formId}-title-en`}>{t("titleEn")}</Label>
-                            <Input
-                                id={`${formId}-title-en`}
-                                dir="ltr"
-                                value={draft.titleEn}
-                                onChange={(e) => {
-                                    setTitlesTouched(true);
-                                    patch({ titleEn: e.target.value });
-                                }}
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor={`${formId}-desc-fa`}>{t("descriptionFa")}</Label>
-                            <Textarea
-                                id={`${formId}-desc-fa`}
-                                dir="rtl"
+                            <Label htmlFor={`${formId}-desc`}>{t("description")}</Label>
+                            <LocalizedTextarea
+                                id={`${formId}-desc`}
                                 rows={2}
-                                value={draft.descriptionFa}
-                                onChange={(e) => patch({ descriptionFa: e.target.value })}
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor={`${formId}-desc-en`}>{t("descriptionEn")}</Label>
-                            <Textarea
-                                id={`${formId}-desc-en`}
-                                dir="ltr"
-                                rows={2}
-                                value={draft.descriptionEn}
-                                onChange={(e) => patch({ descriptionEn: e.target.value })}
+                                value={draft.description}
+                                onChange={(description) => patch({ description })}
                             />
                         </div>
                     </div>
@@ -434,7 +418,9 @@ function EstimatePreviewCard({
     busy: boolean;
 }) {
     const t = useTranslations("Shipping.editor");
-    const title = (locale === "en" ? draft.titleEn : draft.titleFa) || draft.titleFa;
+    const { editingLocale, mainLocale } = useEditingLocale();
+    const title = displayLocalized(draft.title, editingLocale, mainLocale);
+    const description = readLocalized(draft.description, editingLocale).trim();
     let line: string | null = null;
     if (draft.mode === "pickup" && dispatch) line = t("previewReady", { date: formatDeliveryDay(dispatch, locale) });
     else if (dispatch && range) {
@@ -455,9 +441,7 @@ function EstimatePreviewCard({
                 <ProviderLogo code={logo} size="xl" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-medium text-ui">{title}</span>
-                    {locale === "en" ? null : draft.descriptionFa ? (
-                        <span className="truncate text-muted-foreground text-meta">{draft.descriptionFa}</span>
-                    ) : null}
+                    {description ? <span className="truncate text-muted-foreground text-meta">{description}</span> : null}
                     <span className="text-success text-meta" aria-live="polite">
                         {line ?? (draft.mode === "carrier" ? t("previewNoTransit") : "")}
                     </span>

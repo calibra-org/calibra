@@ -90,6 +90,12 @@
             }
         },
         {
+            "files": ["apps/admin/src/**"],
+            "rules": {
+                "raayti/one-language-fields": "error"
+            }
+        },
+        {
             "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
             "rules": {
                 "raayti/no-raw-spinner-icon": "off"
@@ -263,7 +269,8 @@
                 "raayti/no-native-date-input": "off",
                 "raayti/single-primary-action": "off",
                 "raayti/no-primary-in-chrome": "off",
-                "raayti/no-token-alpha": "off"
+                "raayti/no-token-alpha": "off",
+                "raayti/one-language-fields": "off"
             }
         }
     ]

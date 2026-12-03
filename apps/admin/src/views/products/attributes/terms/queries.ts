@@ -5,8 +5,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText, withTranslation } from "#/components/localized/translation-rows";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
-import type { AdminAttributeTerm, LocalizedString } from "#/lib/types";
+import type { AdminAttributeTerm } from "#/lib/types";
 
 import { deleteEach } from "../../_shared/taxonomy-mutations";
 
@@ -22,11 +24,6 @@ interface TermResourceEnvelope {
     data: SdkAdminTaxonomy;
 }
 
-function dup(value: string | null | undefined): LocalizedString {
-    const safe = typeof value === "string" ? value : "";
-    return { fa: safe, en: safe };
-}
-
 /** `#rrggbb` from the term payload's `color_hex` (sent for every term, `null` when unset; not in the shared taxonomy schema). */
 function colorHexOf(t: SdkAdminTaxonomy): string | null {
     const value = (t as { color_hex?: unknown }).color_hex;
@@ -37,9 +34,10 @@ function toAdminTerm(attributeId: number, t: SdkAdminTaxonomy): AdminAttributeTe
     return {
         id: t.id,
         attributeId,
-        name: dup(t.name),
+        name: localizedRowText(t, "name", t.name),
         slug: t.slug,
         colorHex: colorHexOf(t),
+        description: localizedRowText(t, "description", null),
     };
 }
 
@@ -122,6 +120,7 @@ export interface CreateTermInput {
  * lets the server fall back to a slugify on omitted `slug`, so passing `null` is intentional.
  */
 export function useCreateAttributeTerm() {
+    const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<TermResourceEnvelope, Error, CreateTermInput>({
@@ -131,7 +130,7 @@ export function useCreateAttributeTerm() {
                 body: {
                     translations: [
                         {
-                            locale,
+                            locale: editingLocale,
                             name: input.name,
                             ...(input.slug !== null && input.slug.length > 0 ? { slug: input.slug } : {}),
                             ...(input.description !== null && input.description.length > 0
@@ -157,6 +156,7 @@ export interface UpdateTermInput {
 
 /** Partial-update a term. Optimistic replace mirrors the tags / brands pattern. */
 export function useUpdateAttributeTerm() {
+    const { editingLocale } = useEditingLocale();
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<
@@ -171,7 +171,7 @@ export function useUpdateAttributeTerm() {
                 body: {
                     translations: [
                         {
-                            locale,
+                            locale: editingLocale,
                             name,
                             ...(slug.length > 0 ? { slug } : {}),
                             ...(description !== null && description.length > 0 ? { description } : {}),
@@ -187,7 +187,7 @@ export function useUpdateAttributeTerm() {
                 if (snapshot === undefined) continue;
                 queryClient.setQueryData<TermListEnvelope>(k, {
                     ...snapshot,
-                    data: snapshot.data.map((row) => (row.id === id ? { ...row, name, slug } : row)),
+                    data: snapshot.data.map((row) => (row.id === id ? withTranslation(row, editingLocale, { name, slug }) : row)),
                 });
             }
             return { previous };

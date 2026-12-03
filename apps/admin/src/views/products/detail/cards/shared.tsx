@@ -1,10 +1,11 @@
 "use client";
 
-import type { Locale } from "@raayti/shared/i18n";
+import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 
+import { useEditingLocale } from "#/components/localized";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 
 import { PRODUCT_ERROR_KEYS, type ProductDetailFormValues } from "../schema";
@@ -15,12 +16,13 @@ export function useProductForm() {
 }
 
 /**
- * The catalog stores one translation, always Persian. Under the Persian UI the text fields inherit
- * RTL; under any other UI they take `dir="auto"` so Persian content still flows RTL.
+ * The text fields hold the editing language's text (`docs/localized-content.md`). When it reads in
+ * the interface's direction they inherit it; otherwise they take the language's own direction.
  */
-export function useContentDir(): "auto" | undefined {
+export function useContentDir(): "rtl" | "ltr" | undefined {
     const locale = useLocale() as Locale;
-    return locale === "fa" ? undefined : "auto";
+    const { direction } = useEditingLocale();
+    return directionFor(locale) === direction ? undefined : direction;
 }
 
 /** A zod / server message as readable text: the `Products.record.errors` key, never a raw key. */

@@ -3,8 +3,7 @@ import { ProxyError } from "#/lib/queries/api-client";
 /** Editor fields that can carry an inline server error. Keys match the editor's form state. */
 export type CouponErrorField =
     | "code"
-    | "descriptionFa"
-    | "descriptionEn"
+    | "description"
     | "discountType"
     | "amountPercent"
     | "amountMinor"
@@ -48,12 +47,11 @@ const API_FIELD_TO_FORM: Record<string, CouponErrorField> = {
 };
 
 /**
- * The editor always serializes translations as `[fa, en]` (see `serialize`), so the array index in
- * a VineJS path like `translations.1.description` identifies the locale.
+ * The editor serializes translations with the editing language first (`couponTranslations`), so
+ * `translations.0.description` is the description on screen; other indexes go to the banner.
  */
 const TRANSLATION_INDEX_TO_FORM: Record<string, CouponErrorField> = {
-    "0": "descriptionFa",
-    "1": "descriptionEn",
+    "0": "description",
 };
 
 function formFieldFor(apiField: string): CouponErrorField | undefined {

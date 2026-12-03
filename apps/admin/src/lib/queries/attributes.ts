@@ -5,9 +5,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
-import type { AdminAttribute, AdminAttributeTerm, LocalizedString } from "#/lib/types";
+import type { AdminAttribute, AdminAttributeTerm } from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminAttribute = Schemas["AdminAttribute"];
@@ -27,11 +28,6 @@ interface TermListEnvelope {
     meta?: { page: number; limit: number; total: number; lastPage: number };
 }
 
-function dup(value: string | null | undefined): LocalizedString {
-    const safe = typeof value === "string" ? value : "";
-    return { fa: safe, en: safe };
-}
-
 function normalizeOrderBy(value: string | null | undefined): AdminAttribute["orderBy"] {
     return value === "name" || value === "id" ? value : "menu_order";
 }
@@ -45,7 +41,7 @@ export function toAdminAttribute(a: SdkAdminAttribute): AdminAttribute {
     return {
         id: a.id,
         code: a.code,
-        name: dup(a.name),
+        name: localizedRowText(a, "name", a.name),
         termCount: 0,
         orderBy: normalizeOrderBy(a.order_by),
         hasArchives: Boolean(a.has_archives),
@@ -53,7 +49,7 @@ export function toAdminAttribute(a: SdkAdminAttribute): AdminAttribute {
 }
 
 function toAdminTerm(attributeId: number, t: SdkAdminTaxonomy): AdminAttributeTerm {
-    return { id: t.id, attributeId, name: dup(t.name), slug: t.slug };
+    return { id: t.id, attributeId, name: localizedRowText(t, "name", t.name), slug: t.slug };
 }
 
 export interface AttributesListParams {

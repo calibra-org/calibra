@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 
 import type { ComposerTarget } from "#/components/composer/customize-shop";
 import { launchComposer } from "#/components/composer/launch-composer";
+import { useEditingLocale } from "#/components/localized";
 import {
     AlertDialogContent,
     AlertDialogDescription,
@@ -185,13 +186,13 @@ export function TrashPageDialog({
 }) {
     const t = useTranslations("Pages.dialogs");
     const tc = useTranslations("Common");
-    const locale = useLocale() as Locale;
+    const { mainLocale } = useEditingLocale();
     const references = usePageReferences(page.id, open);
     return (
         <PageConfirmShell
             open={open}
             onOpenChange={onOpenChange}
-            title={t("trashTitle", { title: pageTitle(page.title, locale) })}
+            title={t("trashTitle", { title: pageTitle(page.title, mainLocale) })}
             description={t("trashBody")}
             confirmLabel={t("trashConfirm")}
             cancelLabel={tc("cancel")}
@@ -228,6 +229,7 @@ export function DeletePageDialog({
     const t = useTranslations("Pages.dialogs");
     const tc = useTranslations("Common");
     const locale = useLocale() as Locale;
+    const { mainLocale } = useEditingLocale();
     const fetched = usePageReferences(page.id, open);
     const [refused, setRefused] = useState<PageReference[] | null>(null);
     const references = refused ?? fetched.data;
@@ -258,7 +260,7 @@ export function DeletePageDialog({
         <PageConfirmShell
             open={open}
             onOpenChange={onOpenChange}
-            title={t("deleteTitle", { title: pageTitle(page.title, locale) })}
+            title={t("deleteTitle", { title: pageTitle(page.title, mainLocale) })}
             description={t("deleteBody")}
             confirmLabel={t("deleteConfirm")}
             cancelLabel={tc("cancel")}

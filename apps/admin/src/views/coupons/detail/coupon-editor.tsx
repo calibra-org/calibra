@@ -9,6 +9,7 @@ import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } fro
 
 import { ProductPicker } from "#/components/business/product-picker";
 import { EmptyState } from "#/components/empty-state";
+import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { CopyButton } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
@@ -194,6 +195,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
      * The server's copy as form values: the PATCH diff's baseline. A save invalidates the coupon
      * query, so the baseline follows the server once the refetch lands.
      */
+    const { editingLocale } = useEditingLocale();
     const saved = useMemo(() => (coupon === null ? EMPTY_COUPON_FORM : couponToForm(coupon)), [coupon]);
     const form = useForm<CouponForm>({ defaultValues: saved, mode: "onSubmit" });
     const code = useWatch({ control: form.control, name: "code" });
@@ -213,13 +215,13 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
         onSubmit: async (values, { leave, applyServerErrors }) => {
             try {
                 if (coupon === null) {
-                    const created = await createMutation.mutateAsync(couponCreatePayload(values));
+                    const created = await createMutation.mutateAsync(couponCreatePayload(values, editingLocale));
                     form.reset(values);
                     toast.add({ title: t("created"), timeout: 2500, data: { tone: "success" } });
                     await leave(() => router.replace(`/coupons/${created.data.id}`));
                     return;
                 }
-                const body = couponPatchPayload(values, saved, coupon);
+                const body = couponPatchPayload(values, saved, coupon, editingLocale);
                 if (Object.keys(body).length > 0) await updateMutation.mutateAsync(body);
                 form.reset(values);
                 toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
@@ -354,7 +356,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                         open={duplicateOpen}
                         onOpenChange={setDuplicateOpen}
                         sourceCoupon={coupon}
-                        sourcePayload={couponCreatePayload(saved)}
+                        sourcePayload={couponCreatePayload(saved, editingLocale)}
                     />
                     <ExpirySheet
                         open={expiryOpen}
@@ -1081,39 +1083,26 @@ function ScheduleCard({ form }: CardProps) {
 
 function NoteCard({ form }: CardProps) {
     const t = useTranslations("Coupons.editor");
-    const en = useWatch({ control: form.control, name: "descriptionEn" });
-    const faError = errorOf(form, "descriptionFa");
-    const enError = errorOf(form, "descriptionEn");
+    const { editingLocale } = useEditingLocale();
+    const textProps = useLocalizedControlProps();
+    const name = localizedName("description", editingLocale) as FieldPath<CouponForm>;
+    const error = errorOf(form, "description") ?? errorOf(form, name);
     return (
         <RecordCard title={t("cards.note")}>
             <Field
-                label={t("fields.descriptionFa")}
-                htmlFor="coupon-note-fa"
-                name="descriptionFa"
-                hint={t("fields.descriptionFaHint")}
-                error={faError}
+                label={t("fields.description")}
+                htmlFor="coupon-note"
+                name="description"
+                hint={t("fields.descriptionHint")}
+                error={error}
             >
                 <Textarea
-                    {...form.register("descriptionFa")}
-                    {...controlA11y("coupon-note-fa", faError, t("fields.descriptionFaHint"))}
+                    {...form.register(name)}
+                    {...controlA11y("coupon-note", error, t("fields.descriptionHint"))}
+                    {...textProps}
                     rows={3}
-                    dir="auto"
                 />
             </Field>
-            <Disclosure
-                label={t("fields.translation")}
-                summary={en.trim() === "" ? t("fields.translationEmpty") : <bdi dir="ltr">{en}</bdi>}
-                open={enError !== undefined ? true : undefined}
-            >
-                <Field label={t("fields.descriptionEn")} htmlFor="coupon-note-en" name="descriptionEn" error={enError}>
-                    <Textarea
-                        {...form.register("descriptionEn")}
-                        {...controlA11y("coupon-note-en", enError)}
-                        rows={3}
-                        dir="ltr"
-                    />
-                </Field>
-            </Disclosure>
         </RecordCard>
     );
 }

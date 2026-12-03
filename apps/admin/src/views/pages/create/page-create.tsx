@@ -5,6 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
 import { launchComposer, pageTarget, reserveComposerTab } from "#/components/composer/launch-composer";
+import {
+    displayLocalized,
+    emptyLocalized,
+    LocalizedInput,
+    type LocalizedText,
+    readLocalized,
+    useEditingLocale,
+    writeLocalized,
+} from "#/components/localized";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
 import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
 import { RecordBanner } from "#/components/record/next-step";
@@ -13,7 +22,6 @@ import { RecordOverflowMenu } from "#/components/record/record-header";
 import { RecordPage } from "#/components/record/record-page";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
@@ -33,14 +41,16 @@ import { PRESET_ICONS } from "#/views/pages/shared/preset-icons";
 import { settledSlug, SlugField } from "#/views/pages/shared/slug-field";
 
 /** One icon per starter page, so the gallery scans by shape as well as by name. */
+type PageCreateTitle = Parameters<ReturnType<typeof useCreatePage>["mutateAsync"]>[0]["title"];
+
 /** The title a preset suggests: its own name for the named pages, nothing for Blank and Landing. */
-function suggestedTitle(preset: AdminPagePreset | undefined): string {
-    return preset !== undefined && preset.slug !== "" ? preset.title.fa : "";
+function suggestedTitle(preset: AdminPagePreset | undefined, locale: string): string {
+    return preset !== undefined && preset.slug !== "" ? displayLocalized(preset.title, locale, locale) : "";
 }
 
 /**
- * Online store → Pages → New page (spec §8 "Create"): pick a starter page, name it (Persian required,
- * English optional) and check its address, then create it as a hidden draft. "Create and design"
+ * Online store → Pages → New page (spec §8 "Create"): pick a starter page, name it in the shop's
+ * main language and check its address, then create it as a hidden draft. Translations come later. "Create and design"
  * also opens the new page in the Composer, in a tab reserved on the click so the browser does not
  * treat it as a popup.
  *
@@ -55,9 +65,10 @@ export function PageCreate() {
     const presets = usePagePresets();
     const create = useCreatePage();
 
+    const { editingLocale, mainLocale } = useEditingLocale();
     const [presetKey, setPresetKey] = useState<PagePresetKey>("blank");
-    const [titleFa, setTitleFa] = useState("");
-    const [titleEn, setTitleEn] = useState("");
+    const [title, setTitle] = useState<LocalizedText>(() => emptyLocalized(editingLocale));
+    const titleText = readLocalized(title, editingLocale);
     const [titleTouched, setTitleTouched] = useState(false);
     const [slug, setSlug] = useState("");
     const [slugTouched, setSlugTouched] = useState(false);
@@ -69,19 +80,29 @@ export function PageCreate() {
     const preset = presets.data?.find((item) => item.key === presetKey);
     /** A preset whose short slug is already used falls back to a slug from the title. */
     const presetSlug = preset !== undefined && !preset.exists ? preset.slug : "";
-    const derivedSlug = useMemo(() => autoSlug({ fa: titleFa, en: titleEn }, presetSlug), [titleFa, titleEn, presetSlug]);
+    const derivedSlug = useMemo(() => autoSlug(titleText, presetSlug), [titleText, presetSlug]);
     const shownSlug = slugTouched ? slug : derivedSlug;
 
     const choosePreset = (key: PagePresetKey) => {
         setPresetKey(key);
-        if (!titleTouched) setTitleFa(suggestedTitle(presets.data?.find((item) => item.key === key)));
+        if (!titleTouched)
+            setTitle(
+                writeLocalized(
+                    title,
+                    editingLocale,
+                    suggestedTitle(
+                        presets.data?.find((item) => item.key === key),
+                        mainLocale,
+                    ),
+                ),
+            );
     };
 
-    const titleMissing = titleFa.trim().length === 0;
+    const titleMissing = titleText.trim().length === 0;
     const blocked = titleMissing || slugBlocksSave(slugCheck) || slugCheck.kind === "checking";
     const composable = presets.data === undefined || presets.data.length > 0;
 
-    const guard = useLeaveGuardController((titleFa.trim() !== "" && titleTouched) || titleEn.trim() !== "" || slugTouched);
+    const guard = useLeaveGuardController((titleText.trim() !== "" && titleTouched) || slugTouched);
 
     const submit = useCallback(
         async (design: boolean) => {
@@ -92,7 +113,8 @@ export function PageCreate() {
             try {
                 const page = await create.mutateAsync({
                     preset: presetKey,
-                    title: { fa: titleFa.trim(), en: titleEn.trim() || null },
+                    /** A new page is written in the main language only (`editingLocale` is it on create). */
+                    title: { [editingLocale]: titleText.trim() } as PageCreateTitle,
                     slug: settledSlug(shownSlug) || null,
                 });
                 toast.add({ title: t("created"), timeout: 2500, data: { tone: "success" } });
@@ -106,7 +128,7 @@ export function PageCreate() {
                 await guard.leave(() => router.push(`/pages/${page.id}` as never));
             } catch (error) {
                 tab?.close();
-                const fields = pageFieldErrors(error);
+                const fields = pageFieldErrors(error, editingLocale);
                 setErrors(fields);
                 if (Object.keys(fields).length > 0) return;
                 const code = pageErrorCode(error);
@@ -127,11 +149,10 @@ export function PageCreate() {
                 setPendingAction(null);
             }
         },
-        [blocked, pendingAction, create, presetKey, titleFa, titleEn, shownSlug, t, locale, router, guard],
+        [blocked, pendingAction, create, presetKey, titleText, editingLocale, shownSlug, t, locale, router, guard],
     );
 
-    const titleError = errors.titleFa ?? (submitted && titleMissing ? t("titleRequired") : undefined);
-    const titleEnHint = titleEn.trim() !== "" ? t("titleEnLiveHint") : t("titleEnHint");
+    const titleError = errors.title ?? (submitted && titleMissing ? t("titleRequired") : undefined);
 
     return (
         <LeaveGuardBoundary guard={guard}>
@@ -255,38 +276,19 @@ export function PageCreate() {
 
                         <RecordCard title={t("detailsTitle")}>
                             <FieldGrid>
-                                <Field label={t("titleFa")} htmlFor="page-new-title-fa" required error={titleError}>
-                                    <Input
-                                        id="page-new-title-fa"
-                                        dir="rtl"
-                                        lang="fa"
-                                        value={titleFa}
+                                <Field label={t("titleField")} htmlFor="page-new-title" required span="full" error={titleError}>
+                                    <LocalizedInput
+                                        id="page-new-title"
+                                        value={title}
                                         maxLength={120}
                                         disabled={!composable}
                                         aria-invalid={titleError !== undefined || undefined}
-                                        aria-describedby={fieldDescribedBy("page-new-title-fa", { error: titleError })}
-                                        onChange={(event) => {
+                                        aria-describedby={fieldDescribedBy("page-new-title", { error: titleError })}
+                                        onChange={(next) => {
                                             setTitleTouched(true);
-                                            setTitleFa(event.target.value);
+                                            setTitle(next);
                                         }}
-                                        data-testid="page-title-fa"
-                                    />
-                                </Field>
-                                <Field label={t("titleEn")} htmlFor="page-new-title-en" error={errors.titleEn} hint={titleEnHint}>
-                                    <Input
-                                        id="page-new-title-en"
-                                        dir="ltr"
-                                        lang="en"
-                                        value={titleEn}
-                                        maxLength={120}
-                                        disabled={!composable}
-                                        aria-invalid={errors.titleEn !== undefined || undefined}
-                                        aria-describedby={fieldDescribedBy("page-new-title-en", {
-                                            error: errors.titleEn,
-                                            hint: titleEnHint,
-                                        })}
-                                        onChange={(event) => setTitleEn(event.target.value)}
-                                        data-testid="page-title-en"
+                                        data-testid="page-title"
                                     />
                                 </Field>
                                 <div className="col-span-full">

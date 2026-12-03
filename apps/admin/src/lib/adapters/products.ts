@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@raayti/sdk";
 
+import { DEFAULT_MAIN_LOCALE } from "#/components/localized/content-locale";
 import type {
     AdminProduct,
     Backorders,
@@ -7,6 +8,7 @@ import type {
     MoneyMinor,
     ProductStatus,
     ProductStockRow,
+    ProductTranslation,
     StockStatus,
     TaxonomyRef,
 } from "#/lib/types";
@@ -74,6 +76,36 @@ function dup(value: string | null | undefined): LocalizedString {
 }
 
 /**
+ * A list row's text in the shop's main language under every key (lists show the main language
+ * whatever the interface language): the main-language translation, else the string the API resolved.
+ */
+function mainLanguageText(
+    translations: ProductTranslation[] | undefined,
+    field: "name" | "slug" | "short_description",
+    resolved: string | null | undefined,
+): LocalizedString {
+    const own = translations?.find((row) => row.locale === DEFAULT_MAIN_LOCALE)?.[field];
+    return dup(typeof own === "string" && own !== "" ? own : resolved);
+}
+
+/** Each stored language's text rows (`forAdmin` carries them though the list schema doesn't name them). */
+function productTranslations(p: SdkAdminProduct): ProductTranslation[] | undefined {
+    const rows = (p as { translations?: Array<Partial<ProductTranslation>> }).translations;
+    if (!Array.isArray(rows)) return undefined;
+    return rows
+        .filter((row) => typeof row.locale === "string")
+        .map((row) => ({
+            locale: row.locale as string,
+            name: row.name ?? "",
+            slug: row.slug ?? "",
+            description: row.description ?? null,
+            short_description: row.short_description ?? null,
+            purchase_note: row.purchase_note ?? null,
+            external_button_text: row.external_button_text ?? null,
+        }));
+}
+
+/**
  * SDK `AdminProduct` → admin view `AdminProduct`. The list endpoint now exposes the full set of
  * extended fields (catalog_visibility, sale schedule, dimensions, inventory aggregate, gallery
  * URLs, gtin, deleted_at) so the view-side struct mirrors them 1:1.
@@ -99,6 +131,7 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
     const updatedAt = (p as { updated_at?: string }).updated_at ?? createdAt;
     const deletedAt = (p as { deleted_at?: string | null }).deleted_at ?? null;
 
+    const translations = productTranslations(p);
     const categories = toTaxonomyRefs(p.categories);
     const tags = toTaxonomyRefs(p.tags);
     const brands = toTaxonomyRefs(p.brands);
@@ -116,9 +149,10 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
         type,
         status,
         catalogVisibility: catalogVisibility as AdminProduct["catalogVisibility"],
-        name: dup(p.name),
-        slug: dup(p.slug),
-        shortDescription: dup(p.short_description),
+        name: mainLanguageText(translations, "name", p.name),
+        slug: mainLanguageText(translations, "slug", p.slug),
+        shortDescription: mainLanguageText(translations, "short_description", p.short_description),
+        translations,
         regularPrice: Number(p.regular_price ?? 0) as MoneyMinor,
         salePrice: p.sale_price === null || p.sale_price === undefined ? null : (Number(p.sale_price) as MoneyMinor),
         saleStartsAt,

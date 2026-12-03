@@ -3,10 +3,10 @@
  * turn every SDK response into one of these so page templates stay untouched whether they're
  * rendering against fixture data or the live AdonisJS API.
  *
- * `LocalizedString` stays as `Record<Locale, string>` deliberately. The API resolves one locale
- * per request (via `Accept-Language`) and returns plain strings; the adapter fans the resolved
- * string out to both `fa` and `en` keys so the existing `row.name[locale]` access pattern keeps
- * working. The wire types in `@raayti/sdk` stay narrow.
+ * `LocalizedString` stays as `Record<Locale, string>` deliberately. Read-only adapters fan the
+ * string the API resolved (via `Accept-Language`) out to both keys; anything a form edits is built
+ * from the row's own `translations` instead, so each language holds its own text and a save of one
+ * language can't overwrite another (`docs/localized-content.md`).
  */
 
 import type { Locale } from "@raayti/shared/i18n";
@@ -44,6 +44,17 @@ export interface TaxonomyRef {
     slug: string;
 }
 
+/** One stored language of a product's text, as the admin list carries it (the translation columns a write merges). */
+export interface ProductTranslation {
+    locale: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    short_description: string | null;
+    purchase_note: string | null;
+    external_button_text: string | null;
+}
+
 export interface AdminProduct {
     id: number;
     sku: string;
@@ -51,8 +62,14 @@ export interface AdminProduct {
     type: ProductType;
     status: ProductStatus;
     catalogVisibility: CatalogVisibility;
+    /** The text the API resolved for the request's language (for display). */
     name: LocalizedString;
     slug: LocalizedString;
+    /**
+     * Every stored language's own text, when the read carries it (the admin list does). Quick edit
+     * reads and resends the editing language's row from here, so a save never mixes languages.
+     */
+    translations?: ProductTranslation[];
     shortDescription: LocalizedString;
     regularPrice: MoneyMinor;
     salePrice: MoneyMinor | null;
@@ -111,6 +128,8 @@ export interface AdminTag {
     name: LocalizedString;
     slug: LocalizedString;
     productCount: number;
+    /** Per-language description, from the translations. Absent on reads that don't carry them. */
+    description?: LocalizedString;
 }
 
 export interface AdminBrand {
@@ -120,6 +139,8 @@ export interface AdminBrand {
     productCount: number;
     imageMediaId: number | null;
     logoUrl: string | null;
+    /** Per-language description, from the translations. Absent on reads that don't carry them. */
+    description?: LocalizedString;
 }
 
 export interface AdminAttribute {
@@ -138,6 +159,8 @@ export interface AdminAttributeTerm {
     slug: string;
     /** The swatch colour (`#rrggbb`) of a colour attribute's term; `null` / absent otherwise. */
     colorHex?: string | null;
+    /** Per-language description, from the translations. Absent on reads that don't carry them. */
+    description?: LocalizedString;
 }
 
 export type ReviewStatus = "pending" | "approved" | "spam" | "trash";
@@ -560,7 +583,13 @@ export interface AdminCoupon {
     discountType: CouponDiscountType;
     amountMinor: MoneyMinor | null;
     amountPercent: number | null;
+    /** The description to show, in each interface language (with fallbacks). */
     description: LocalizedString;
+    /**
+     * The descriptions exactly as stored, keyed by language (only languages that have one). The
+     * editor and duplicate resend these, because a coupon write replaces its whole translation set.
+     */
+    storedDescriptions: Record<string, string>;
     startsAt: string | null;
     expiresAt: string | null;
     individualUse: boolean;

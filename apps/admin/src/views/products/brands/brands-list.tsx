@@ -3,6 +3,7 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
+import { useEditingLocale } from "#/components/localized";
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
@@ -76,6 +77,7 @@ export function BrandsList({
     onEdit,
     onDelete,
 }: BrandsListProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Brands");
     const tToolbar = useTranslations("Brands.toolbar");
     const tTable = useTranslations("Brands.table");
@@ -165,7 +167,7 @@ export function BrandsList({
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
-                                const name = row.name[locale] || tTable("untitled");
+                                const name = row.name[mainLocale] || tTable("untitled");
                                 return (
                                     <tr
                                         key={row.id}
@@ -184,7 +186,11 @@ export function BrandsList({
                                             <div className="flex min-w-0 items-center gap-2.5">
                                                 {/** The logo tile (28px, `object-contain` so wide logos sit whole) yields its width on phones. */}
                                                 <span className="hidden sm:contents">
-                                                    <DataGridCellImage src={row.logoUrl} alt={row.name[locale] ?? ""} size={7} />
+                                                    <DataGridCellImage
+                                                        src={row.logoUrl}
+                                                        alt={row.name[mainLocale] ?? ""}
+                                                        size={7}
+                                                    />
                                                 </span>
                                                 <button
                                                     type="button"
@@ -197,7 +203,7 @@ export function BrandsList({
                                             </div>
                                         </td>
                                         <td className="hidden max-w-0 px-3 sm:table-cell">
-                                            <SlugChip value={row.slug[locale] ?? ""} />
+                                            <SlugChip value={row.slug[mainLocale] ?? ""} />
                                         </td>
                                         <td className="px-3 text-end">
                                             <DataGridCellCount value={row.productCount} locale={locale} />

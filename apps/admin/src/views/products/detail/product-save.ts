@@ -1,3 +1,4 @@
+import { type ContentLocale, DEFAULT_MAIN_LOCALE } from "#/components/localized/content-locale";
 import type { InventoryEdit } from "#/lib/queries/product-stock";
 
 import { formValuesToPayload, type ProductDetailFormValues, type StockDraft, type VersionDraft } from "./schema";
@@ -27,9 +28,13 @@ function stable(value: unknown): string {
 }
 
 /** The product PATCH body: only the payload keys whose value differs from the saved product. */
-export function productPatchBody(values: ProductDetailFormValues, saved: ProductDetailFormValues): ProductPayload {
-    const next = formValuesToPayload(values);
-    const previous = formValuesToPayload(saved);
+export function productPatchBody(
+    values: ProductDetailFormValues,
+    saved: ProductDetailFormValues,
+    locale: ContentLocale = DEFAULT_MAIN_LOCALE,
+): ProductPayload {
+    const next = formValuesToPayload(values, locale);
+    const previous = formValuesToPayload(saved, locale);
     const body: ProductPayload = {};
     for (const [key, value] of Object.entries(next)) {
         if (stable(value) !== stable(previous[key])) body[key] = value;
@@ -174,6 +179,8 @@ export interface ProductSaveInput {
     /** The loaded product's `updated_at`, sent as `If-Match` on the product PATCH. */
     ifMatch?: string;
     api: ProductSaveApi;
+    /** The language the content fields are in (the editing language); only its translation is sent. */
+    locale?: ContentLocale;
 }
 
 export interface ProductSaveResult {
@@ -188,7 +195,14 @@ export interface ProductSaveResult {
  * succeeded are committed and the page re-seeds from the server. Nothing is sent for a part that did
  * not change.
  */
-export async function runProductSave({ values, saved, productId, ifMatch, api }: ProductSaveInput): Promise<ProductSaveResult> {
+export async function runProductSave({
+    values,
+    saved,
+    productId,
+    ifMatch,
+    api,
+    locale = DEFAULT_MAIN_LOCALE,
+}: ProductSaveInput): Promise<ProductSaveResult> {
     const steps: ProductSaveStep[] = [];
     let id = productId;
     const baseline = saved;
@@ -211,10 +225,10 @@ export async function runProductSave({ values, saved, productId, ifMatch, api }:
     const created = id === null;
     try {
         if (id === null) {
-            id = await api.createProduct(formValuesToPayload(values));
+            id = await api.createProduct(formValuesToPayload(values, locale));
             steps.push("product");
         } else if (baseline !== null) {
-            const body = productPatchBody(values, baseline);
+            const body = productPatchBody(values, baseline, locale);
             if (Object.keys(body).length > 0) {
                 await api.updateProduct(id, body, ifMatch);
                 steps.push("product");

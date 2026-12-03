@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 
+import { useEditingLocale } from "#/components/localized";
 import { ConflictDialog } from "#/components/record/conflict-dialog";
 import { RecordBanner } from "#/components/record/next-step";
 import { RecordCard } from "#/components/record/record-card";
@@ -126,6 +127,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
     const copy = useCopyToClipboard();
     const shop = useShopInfo();
     const api = useProductSaveApi(locale);
+    const { editingLocale, mainLocale } = useEditingLocale();
     const isNew = product === null;
     const productId = product?.id ?? null;
     const isTrashed = product?.deletedAt !== null && product?.deletedAt !== undefined;
@@ -133,8 +135,11 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
 
     /** The server's copy as form values: the save's diff baseline. It follows every refetch. */
     const saved = useMemo(
-        () => (product === null ? emptyProductDetailValues() : productToFormValues(product, { variations, inventory })),
-        [product, variations, inventory],
+        () =>
+            product === null
+                ? emptyProductDetailValues()
+                : productToFormValues(product, { variations, inventory }, editingLocale, mainLocale),
+        [product, variations, inventory, editingLocale, mainLocale],
     );
     const savedRef = useRef(saved);
     savedRef.current = saved;
@@ -191,6 +196,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                 productId,
                 ifMatch: options.force === true ? undefined : product?.updatedAt,
                 api,
+                locale: editingLocale,
             });
             form.reset(values);
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });

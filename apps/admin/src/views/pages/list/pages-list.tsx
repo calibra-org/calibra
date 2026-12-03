@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
 import {
@@ -66,6 +67,7 @@ const getPageRowId = (row: AdminPageSummary) => String(row.id);
 export function PagesList() {
     const t = useTranslations("Pages");
     const locale = useLocale() as Locale;
+    const { mainLocale } = useEditingLocale();
     const router = useRouter();
     const tv = useTableView(TABLE_VIEW_OPTIONS);
     const ui = useColumnState({
@@ -135,6 +137,7 @@ export function PagesList() {
         () =>
             buildPageColumns({
                 locale,
+                contentLocale: mainLocale,
                 sort,
                 onSort: setSort,
                 onHideColumn: (columnId) => ui.setColumnVisibility({ ...ui.columnVisibility, [columnId]: false }),
@@ -148,7 +151,7 @@ export function PagesList() {
                 onRestore: (row) => void actions.restorePage(row.id),
                 onDelete: (row) => setDeleteRow(row),
             }),
-        [locale, sort, setSort, ui, t, composable, actions],
+        [locale, mainLocale, sort, setSort, ui, t, composable, actions],
     );
 
     const columnVisibilityItems = useMemo(
@@ -172,12 +175,13 @@ export function PagesList() {
             <PageCard
                 page={row.original}
                 locale={locale}
+                contentLocale={mainLocale}
                 storeUrl={row.original.display_status === "published" ? actions.storeUrl(row.original.slug) : null}
                 onDesign={composable && row.original.deleted_at === null ? () => actions.editInComposer(row.original.id) : null}
                 labels={{ design: t("actions.editInComposer"), view: t("actions.viewOnStore") }}
             />
         ),
-        [locale, actions, composable, t],
+        [locale, mainLocale, actions, composable, t],
     );
     const openRow = useCallback((row: AdminPageSummary) => router.push(`/pages/${row.id}` as never), [router]);
 
@@ -375,12 +379,15 @@ export function PagesList() {
 const PageCard = memo(function PageCard({
     page,
     locale,
+    contentLocale,
     storeUrl,
     onDesign,
     labels,
 }: {
     page: AdminPageSummary;
     locale: Locale;
+    /** The language titles show in (the shop's main language). */
+    contentLocale: string;
     storeUrl: string | null;
     onDesign: (() => void) | null;
     labels: { design: string; view: string };
@@ -390,7 +397,7 @@ const PageCard = memo(function PageCard({
         <div className="flex flex-col gap-2">
             <Link prefetch={false} href={`/pages/${page.id}` as never} className="flex flex-col gap-1">
                 <span className="truncate font-medium">
-                    <bdi>{pageTitle(page.title, locale)}</bdi>
+                    <bdi>{pageTitle(page.title, contentLocale)}</bdi>
                 </span>
                 <span className="block truncate text-muted-foreground text-meta">
                     <bdi dir="ltr">{path}</bdi>

@@ -4,9 +4,10 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useEditingLocale } from "#/components/localized";
 import type { QuickEditStockEdit } from "#/lib/products/quick-edit-stock";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
-import type { AdminProduct, MoneyMinor, ProductStatus, StockStatus } from "#/lib/types";
+import type { AdminProduct, MoneyMinor, ProductStatus, ProductTranslation, StockStatus } from "#/lib/types";
 
 export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
 
@@ -30,9 +31,12 @@ export function useToggleFavorite() {
 }
 
 export interface QuickEditPayload {
-    name: string;
-    slug: string;
-    shortDescription: string;
+    /**
+     * The editing language's whole translation row (name and slug as edited, the other columns as
+     * stored), or `null` when the text didn't change. The API merges every column of a row it is
+     * sent, so the row goes out complete; other languages are never sent and stay as stored.
+     */
+    translation: ProductTranslation | null;
     status: ProductStatus;
     regularPrice: MoneyMinor;
     salePrice: MoneyMinor | null;
@@ -88,14 +92,7 @@ export function useQuickEditProduct() {
                     category_ids: payload.categoryIds,
                     tag_ids: payload.tagIds,
                     brand_ids: payload.brandId === null ? [] : [payload.brandId],
-                    translations: [
-                        {
-                            locale,
-                            name: payload.name,
-                            slug: payload.slug,
-                            short_description: payload.shortDescription,
-                        },
-                    ],
+                    ...(payload.translation === null ? {} : { translations: [payload.translation] }),
                 },
             });
             if (payload.stock) {
@@ -118,9 +115,18 @@ export function useQuickEditProduct() {
                                       ...row,
                                       sku: payload.sku,
                                       status: payload.status,
-                                      name: { fa: payload.name, en: payload.name },
-                                      slug: { fa: payload.slug, en: payload.slug },
-                                      shortDescription: { fa: payload.shortDescription, en: payload.shortDescription },
+                                      ...(payload.translation === null
+                                          ? {}
+                                          : {
+                                                name: { ...row.name, [payload.translation.locale]: payload.translation.name },
+                                                slug: { ...row.slug, [payload.translation.locale]: payload.translation.slug },
+                                                translations: [
+                                                    ...(row.translations ?? []).filter(
+                                                        (stored) => stored.locale !== payload.translation?.locale,
+                                                    ),
+                                                    payload.translation,
+                                                ],
+                                            }),
                                       regularPrice: payload.regularPrice,
                                       salePrice: payload.salePrice,
                                       /** Stock moves only with a stock edit; a tracked row's status comes back derived. */
@@ -464,13 +470,14 @@ export function useBatchVariations(productId: number) {
 export function useCreateAttributeTerm(attributeId: number) {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", `attributes/${attributeId}/terms`, {
                 locale,
                 body: {
                     slug: slugify(name),
-                    translations: [{ locale: "fa", name }],
+                    translations: [{ locale: editingLocale, name }],
                 },
             }),
         onSuccess: () => {
@@ -505,13 +512,14 @@ function slugify(input: string): string {
 export function useCreateCategoryInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string; parentId?: number | null }>({
         mutationFn: ({ name, parentId }) =>
             apiMutate<{ data: { id: number } }>("POST", "categories", {
                 locale,
                 body: {
                     ...(parentId !== undefined && parentId !== null ? { parent_id: parentId } : {}),
-                    translations: [{ locale: "fa", name }],
+                    translations: [{ locale: editingLocale, name }],
                 },
             }),
         onSuccess: () => {
@@ -525,11 +533,12 @@ export function useCreateCategoryInline() {
 export function useCreateTagInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", "tags", {
                 locale,
-                body: { translations: [{ locale: "fa", name }] },
+                body: { translations: [{ locale: editingLocale, name }] },
             }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "tags"] });
@@ -541,11 +550,12 @@ export function useCreateTagInline() {
 export function useCreateBrandInline() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
+    const { editingLocale } = useEditingLocale();
     return useMutation<{ data: { id: number } }, Error, { name: string }>({
         mutationFn: ({ name }) =>
             apiMutate<{ data: { id: number } }>("POST", "brands", {
                 locale,
-                body: { translations: [{ locale: "fa", name }] },
+                body: { translations: [{ locale: editingLocale, name }] },
             }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "brands", "picker"] });

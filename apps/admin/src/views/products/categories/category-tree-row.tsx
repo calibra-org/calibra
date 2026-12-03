@@ -7,6 +7,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
+import { useEditingLocale } from "#/components/localized";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DataGridCellCount, DataGridCellImage } from "#/components/ui/data-grid/cells";
@@ -67,6 +68,7 @@ export function CategoryTreeRowView({
     onDelete,
     onToggleChecked,
 }: CategoryTreeRowViewProps) {
+    const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("Categories");
     /**
      * Parent rows show the rolled-up count (own + descendants) so a parent whose products all
@@ -182,7 +184,7 @@ export function CategoryTreeRowView({
                 style={{ paddingInlineStart: `${indentPx + 8}px` }}
             >
                 <Checkbox
-                    aria-label={t("selectRow", { name: row.category.name[locale] || t("untitled") })}
+                    aria-label={t("selectRow", { name: row.category.name[mainLocale] || t("untitled") })}
                     checked={isChecked}
                     onCheckedChange={() => onToggleChecked(row.category.id)}
                     onClick={(event) => event.stopPropagation()}
@@ -230,7 +232,7 @@ export function CategoryTreeRowView({
                 <CategoryThumb
                     url={row.category.imageUrl}
                     icon={row.category.icon ?? null}
-                    alt={row.category.name[locale] ?? ""}
+                    alt={row.category.name[mainLocale] ?? ""}
                 />
 
                 <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -242,9 +244,9 @@ export function CategoryTreeRowView({
                     ) : null}
                     {/** Top-level categories carry the weight; their children read at 400 under them. */}
                     <span className={cn("truncate text-foreground text-ui", row.depth === 0 && "font-medium")}>
-                        {row.category.name[locale] || t("untitled")}
+                        {row.category.name[mainLocale] || t("untitled")}
                     </span>
-                    <SlugChip value={row.category.slug[locale] ?? ""} className="hidden min-w-0 sm:inline-block" />
+                    <SlugChip value={row.category.slug[mainLocale] ?? ""} className="hidden min-w-0 sm:inline-block" />
                     {/**
                      * The inline "↳ parent" badge previously lived here; it doubled the
                      * caption already attached to the DragOverlay ghost and cluttered the
@@ -283,7 +285,7 @@ export function CategoryTreeRowView({
                             type="button"
                             size="xs"
                             className="pointer-coarse:size-8"
-                            aria-label={t("editAria", { name: row.category.name[locale] || t("untitled") })}
+                            aria-label={t("editAria", { name: row.category.name[mainLocale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();
@@ -296,7 +298,7 @@ export function CategoryTreeRowView({
                             type="button"
                             size="xs"
                             className="pointer-coarse:size-8"
-                            aria-label={t("addChildAria", { name: row.category.name[locale] || t("untitled") })}
+                            aria-label={t("addChildAria", { name: row.category.name[mainLocale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();
@@ -310,7 +312,7 @@ export function CategoryTreeRowView({
                             size="xs"
                             className="pointer-coarse:size-8"
                             tone="danger"
-                            aria-label={t("deleteAria", { name: row.category.name[locale] || t("untitled") })}
+                            aria-label={t("deleteAria", { name: row.category.name[mainLocale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();

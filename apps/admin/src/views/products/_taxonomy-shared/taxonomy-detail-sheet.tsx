@@ -1,13 +1,13 @@
 "use client";
 
-import type { AdminSchemas } from "@raayti/sdk";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { useEditingLocale } from "#/components/localized";
+import { localizedRowText } from "#/components/localized/translation-rows";
 import { SheetBody, SheetTitle } from "#/components/ui/sheet";
 import { useCloseSheet, useSheetEntity } from "#/lib/sheets";
-import type { LocalizedString } from "#/lib/types";
 
 import { type AdminBrandDraft, BrandInspector } from "../brands/brand-inspector";
 import { useDeleteBrand, useUpdateBrand } from "../brands/queries";
@@ -19,20 +19,6 @@ import { type AdminTagDraft, TagInspector } from "../tags/tag-inspector";
 import { parseTaxonomyEntity } from "./taxonomy-entity";
 import { useDeleteConfirm } from "./use-delete-confirm";
 import { useTaxonomyTerm } from "./use-taxonomy-term";
-
-type SdkAdminTaxonomy = AdminSchemas["schemas"]["AdminTaxonomy"];
-
-function dup(value: string | null | undefined): LocalizedString {
-    const safe = typeof value === "string" ? value : "";
-    return { fa: safe, en: safe };
-}
-
-/** The `show` payload carries description on the active-locale translation row, not at the top level. */
-function descriptionOf(term: SdkAdminTaxonomy, locale: Locale): string {
-    const rows = term.translations ?? [];
-    const match = rows.find((row) => row.locale === locale) ?? rows[0];
-    return match?.description ?? "";
-}
 
 /**
  * The single reusable editable detail surface for every product taxonomy — content of the
@@ -94,6 +80,7 @@ function SheetState({ isPending, isError, ready, children }: SheetStateProps) {
 
 function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
     const locale = useLocale() as Locale;
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const { data: term, isPending, isError } = useTaxonomyTerm("brand", id);
     const update = useUpdateBrand();
     const remove = useDeleteBrand();
@@ -109,24 +96,24 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
         if (term === undefined) return;
         const seed: AdminBrandDraft = {
             id: term.id,
-            name: dup(term.name),
-            slug: dup(term.slug),
+            name: localizedRowText(term, "name", term.name),
+            slug: localizedRowText(term, "slug", term.slug),
             productCount: term.used_count ?? 0,
             imageMediaId: term.image_media_id ?? null,
             logoUrl: term.image_url ?? null,
-            description: dup(descriptionOf(term, locale)),
+            description: localizedRowText(term, "description", null),
         };
         setDraft(seed);
         setSaved(seed);
-    }, [term, locale]);
+    }, [term]);
 
     const onSave = (next: AdminBrandDraft) =>
         update.mutate(
             {
                 id: next.id,
-                name: next.name[locale] ?? "",
-                slug: next.slug[locale] ?? "",
-                description: next.description?.[locale] ?? null,
+                name: next.name[editingLocale] ?? "",
+                slug: next.slug[editingLocale] ?? "",
+                description: next.description?.[editingLocale] ?? null,
                 imageMediaId: next.imageMediaId,
             },
             { onSuccess: onClose },
@@ -143,7 +130,7 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
                     submitting={update.isPending}
                     onDraftChange={setDraft}
                     onSave={onSave}
-                    onDelete={() => draft !== null && confirmDelete.request(draft.name[locale])}
+                    onDelete={() => draft !== null && confirmDelete.request(draft.name[editingLocale])}
                     onClose={onClose}
                 />
             </SheetState>
@@ -154,6 +141,7 @@ function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
 
 function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
     const locale = useLocale() as Locale;
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const { data: term, isPending, isError } = useTaxonomyTerm("tag", id);
     const update = useUpdateTag();
     const remove = useDeleteTag();
@@ -169,22 +157,22 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
         if (term === undefined) return;
         const seed: AdminTagDraft = {
             id: term.id,
-            name: dup(term.name),
-            slug: dup(term.slug),
+            name: localizedRowText(term, "name", term.name),
+            slug: localizedRowText(term, "slug", term.slug),
             productCount: term.used_count ?? 0,
-            description: dup(descriptionOf(term, locale)),
+            description: localizedRowText(term, "description", null),
         };
         setDraft(seed);
         setSaved(seed);
-    }, [term, locale]);
+    }, [term]);
 
     const onSave = (next: AdminTagDraft) =>
         update.mutate(
             {
                 id: next.id,
-                name: next.name[locale] ?? "",
-                slug: next.slug[locale] ?? "",
-                description: next.description?.[locale] ?? null,
+                name: next.name[editingLocale] ?? "",
+                slug: next.slug[editingLocale] ?? "",
+                description: next.description?.[editingLocale] ?? null,
             },
             { onSuccess: onClose },
         );
@@ -200,7 +188,7 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
                     submitting={update.isPending}
                     onDraftChange={setDraft}
                     onSave={onSave}
-                    onDelete={() => draft !== null && confirmDelete.request(draft.name[locale])}
+                    onDelete={() => draft !== null && confirmDelete.request(draft.name[editingLocale])}
                     onClose={onClose}
                 />
             </SheetState>
@@ -211,6 +199,7 @@ function TagSheetBody({ id, onClose }: { id: number; onClose: () => void }) {
 
 function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void }) {
     const locale = useLocale() as Locale;
+    const editingLocale = useEditingLocale().editingLocale as Locale;
     const { data: term, isPending, isError } = useTaxonomyTerm("category", id);
     const list = useCategoriesList({ limit: 200 });
     const update = useUpdateCategory();
@@ -228,25 +217,25 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
         const seed: AdminCategoryLike = {
             id: term.id,
             parentId: term.parent_id ?? null,
-            name: dup(term.name),
-            slug: dup(term.slug),
+            name: localizedRowText(term, "name", term.name),
+            slug: localizedRowText(term, "slug", term.slug),
             productCount: term.used_count ?? 0,
             imageMediaId: term.image_media_id ?? null,
             imageUrl: term.image_url ?? null,
             icon: term.icon ?? null,
-            description: dup(descriptionOf(term, locale)),
+            description: localizedRowText(term, "description", null),
         };
         setDraft(seed);
         setSaved(seed);
-    }, [term, locale]);
+    }, [term]);
 
     const onSave = (next: AdminCategoryLike) =>
         update.mutate(
             {
                 id: next.id,
-                name: next.name[locale] ?? "",
-                slug: next.slug[locale] ?? "",
-                description: next.description?.[locale] ?? null,
+                name: next.name[editingLocale] ?? "",
+                slug: next.slug[editingLocale] ?? "",
+                description: next.description?.[editingLocale] ?? null,
                 parentId: next.parentId,
                 imageMediaId: next.imageMediaId,
                 icon: next.icon,
@@ -266,7 +255,7 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
                     onDraftChange={setDraft}
                     onCreateNew={() => undefined}
                     onSave={onSave}
-                    onDelete={() => draft !== null && confirmDelete.request(draft.name[locale])}
+                    onDelete={() => draft !== null && confirmDelete.request(draft.name[editingLocale])}
                     onClose={onClose}
                 />
             </SheetState>

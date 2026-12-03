@@ -11,6 +11,7 @@ import { BrandPicker } from "#/components/business/brand-picker";
 import { CategoryPicker } from "#/components/business/category-picker";
 import { MoneyInput } from "#/components/business/money-input";
 import { ProductPicker } from "#/components/business/product-picker";
+import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { MediaFieldPreview } from "#/components/media-picker/media-field-preview";
 import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
@@ -47,14 +48,15 @@ import {
 import { useShopInfo } from "#/lib/shop/shop-info-context";
 
 import {
-    COLLECTION_FIELD_ORDER,
     COLLECTION_SLUG,
     type CollectionFormValues,
     type CollectionType,
     collectionBody,
+    collectionFieldOrder,
     collectionItemCount,
+    collectionTitle,
     collectionToForm,
-    EMPTY_COLLECTION_FORM,
+    emptyCollectionForm,
     type PickedItem,
     sameCollectionBody,
     slugifyCollection,
@@ -164,25 +166,30 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
     const remove = useDeleteCollection();
     const [deleting, setDeleting] = useState<AdminCollection | null>(null);
 
+    const { editingLocale, mainLocale } = useEditingLocale();
+
     const saved = useMemo(
-        () => (collection === null ? EMPTY_COLLECTION_FORM : collectionToForm(collection, names)),
-        [collection, names],
+        () => (collection === null ? emptyCollectionForm(editingLocale) : collectionToForm(collection, names)),
+        [collection, names, editingLocale],
     );
     const form = useForm<CollectionFormValues>({ defaultValues: saved, mode: "onSubmit" });
     /** A refetch re-seeds the form only when the server's copy says something new (labels never count). */
     useEffect(() => {
-        if (!sameCollectionBody(saved, form.getValues())) {
+        if (!sameCollectionBody(saved, form.getValues(), editingLocale)) {
             if (!form.formState.isDirty) form.reset(saved);
         }
-    }, [saved, form]);
+    }, [saved, form, editingLocale]);
     const [slugTouched, setSlugTouched] = useState(collection !== null);
 
     const record = useRecordForm({
         form,
-        fieldOrder: COLLECTION_FIELD_ORDER,
+        fieldOrder: collectionFieldOrder(editingLocale),
         onSubmit: async (values, { leave }) => {
             try {
-                const res = await save.mutateAsync({ id: collection?.id ?? null, body: collectionBody(values) });
+                const res = await save.mutateAsync({
+                    id: collection?.id ?? null,
+                    body: collectionBody(values, editingLocale),
+                });
                 form.reset(values);
                 toast.add({ title: collection === null ? t("created") : t("saved"), timeout: 2500, data: { tone: "success" } });
                 if (collection === null) await leave(() => router.replace(`/marketing/collections/${res.data.id}` as never));
@@ -255,7 +262,7 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
             archetype="split"
             form={record}
             header={{
-                title: collection === null ? t("newTitle") : collection.title,
+                title: collection === null ? t("newTitle") : collectionTitle(collection, mainLocale),
                 back: { href: "/marketing/collections", label: t("back") },
                 badges:
                     collection === null ? undefined : (
@@ -421,9 +428,14 @@ function BasicsCard({
     onSlugTouched: () => void;
     t: EditorT;
 }) {
-    const titleError = errorOf(form, "titleFa");
+    const { editingLocale, isMainLocale } = useEditingLocale();
+    const textProps = useLocalizedControlProps();
+    const titleName = localizedName("title", editingLocale) as FieldPath<CollectionFormValues>;
+    const titleError = errorOf(form, titleName);
     const slugError = errorOf(form, "slug");
-    const titleEn = form.register("titleEn");
+    const title = form.register(titleName, {
+        validate: (value) => (isMainLocale && String(value ?? "").trim() === "" ? t("errors.titleRequired") : true),
+    });
     const slug = form.register("slug", {
         validate: (value) =>
             value === "" ? t("errors.slugRequired") : COLLECTION_SLUG.test(value) ? true : t("errors.slugInvalid"),
@@ -432,24 +444,24 @@ function BasicsCard({
     return (
         <RecordCard title={t("basics")}>
             <FieldGrid>
-                <Field label={t("titleFa")} htmlFor="collection-title-fa" name="titleFa" required error={titleError}>
+                <Field
+                    label={t("title")}
+                    htmlFor="collection-title"
+                    name={titleName}
+                    required={isMainLocale}
+                    span="full"
+                    error={titleError}
+                >
                     <Input
-                        id="collection-title-fa"
+                        id="collection-title"
+                        {...textProps}
                         aria-invalid={titleError !== undefined || undefined}
-                        aria-describedby={fieldDescribedBy("collection-title-fa", { error: titleError })}
-                        {...form.register("titleFa", {
-                            validate: (value) => (value.trim() === "" ? t("errors.titleRequired") : true),
-                        })}
-                    />
-                </Field>
-                <Field label={t("titleEn")} htmlFor="collection-title-en" name="titleEn">
-                    <Input
-                        id="collection-title-en"
-                        dir="ltr"
-                        {...titleEn}
+                        aria-describedby={fieldDescribedBy("collection-title", { error: titleError })}
+                        {...title}
                         onChange={(event) => {
-                            void titleEn.onChange(event);
-                            if (!slugTouched) form.setValue("slug", slugifyCollection(event.target.value), { shouldDirty: true });
+                            void title.onChange(event);
+                            const suggestion = slugifyCollection(event.target.value);
+                            if (!slugTouched && suggestion !== "") form.setValue("slug", suggestion, { shouldDirty: true });
                         }}
                     />
                 </Field>
@@ -479,11 +491,18 @@ function BasicsCard({
                         />
                     </div>
                 </Field>
-                <Field label={t("descriptionFa")} htmlFor="collection-description-fa" name="descriptionFa">
-                    <Textarea id="collection-description-fa" rows={3} {...form.register("descriptionFa")} />
-                </Field>
-                <Field label={t("descriptionEn")} htmlFor="collection-description-en" name="descriptionEn">
-                    <Textarea id="collection-description-en" dir="ltr" rows={3} {...form.register("descriptionEn")} />
+                <Field
+                    label={t("description")}
+                    htmlFor="collection-description"
+                    name={localizedName("description", editingLocale)}
+                    span="full"
+                >
+                    <Textarea
+                        id="collection-description"
+                        rows={3}
+                        {...textProps}
+                        {...form.register(localizedName("description", editingLocale) as FieldPath<CollectionFormValues>)}
+                    />
                 </Field>
             </FieldGrid>
         </RecordCard>
