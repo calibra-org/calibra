@@ -53,26 +53,10 @@ export interface RichTextEditorProps {
  * Tailwind's preflight resets headings, list markers, quotes and tables to plain text — without
  * these the toolbar would apply a node that looks like nothing happened. They mirror the
  * storefront's rich-text CSS closely enough that the merchant sees the shape the shopper will.
+ * The rules are plain CSS in `globals.css` (`.rich-text-content`): as `[&_h2]:…` utilities they
+ * cost the admin stylesheet several KB of long selectors.
  */
-const CONTENT_CLASS = cn(
-    "max-w-none px-4 py-3 text-body text-foreground leading-relaxed focus:outline-none",
-    "[&_p]:my-2 [&_strong]:font-semibold [&_u]:underline-offset-2 [&_s]:text-muted-foreground",
-    "[&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-page [&_h2]:leading-snug",
-    "[&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_h3]:text-heading [&_h3]:leading-snug",
-    "[&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:font-semibold [&_h4]:text-body [&_h4]:leading-snug",
-    "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5",
-    "[&_li]:my-0.5 [&_li_p]:my-0 [&_li]:marker:text-muted-foreground",
-    "[&_blockquote]:my-3 [&_blockquote]:border-border-strong [&_blockquote]:border-s-2 [&_blockquote]:ps-3 [&_blockquote]:text-muted-foreground",
-    "[&_a]:text-link [&_a]:underline [&_a]:underline-offset-2",
-    "[&_code]:rounded-sm [&_code]:bg-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em]",
-    "[&_hr]:my-5 [&_hr]:border-border [&_hr.ProseMirror-selectednode]:border-ring",
-    "[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto",
-    "[&_table]:w-full [&_table]:border-collapse [&_table]:text-ui",
-    "[&_td]:relative [&_td]:min-w-20 [&_td]:border [&_td]:border-border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top",
-    "[&_th]:relative [&_th]:min-w-20 [&_th]:border [&_th]:border-border [&_th]:bg-inset [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-start [&_th]:align-top [&_th]:font-semibold",
-    "[&_td_p]:my-0 [&_th_p]:my-0",
-    "[&>*:first-child]:mt-0",
-);
+const CONTENT_CLASS = "rich-text-content";
 
 /** Toolbar stickiness: under the record page's sticky header (`--record-header-height`, set by `RecordHeader`). */
 const STICKY_TOOLBAR =
