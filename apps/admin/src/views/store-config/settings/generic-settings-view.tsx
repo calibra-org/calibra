@@ -44,6 +44,8 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
     checkout: [],
     /** Edited where they act — the Deals and Collections screens (Marketing), not here. */
     merchandising: [],
+    /** Rendered by the settle-then-persist dedicated view (`#/views/settings/recommendations`), not here. */
+    recommendations: [],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;

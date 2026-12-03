@@ -9,6 +9,7 @@ import {
     RotateCcw,
     Settings2,
     ShoppingBag,
+    Sparkles,
     Truck,
     Wallet,
 } from "#/icons";
@@ -64,6 +65,12 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
         match: routes.settings.group.generate({ group: "checkout" }),
         labelKey: "checkout",
         icon: ShoppingBag,
+    },
+    {
+        href: routes.settings.group.generate({ group: "recommendations" }),
+        match: routes.settings.group.generate({ group: "recommendations" }),
+        labelKey: "recommendations",
+        icon: Sparkles,
     },
     {
         href: routes.settings.group.generate({ group: "notifications" }),

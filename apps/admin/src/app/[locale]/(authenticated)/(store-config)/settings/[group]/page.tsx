@@ -9,6 +9,7 @@ import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
 import { MediaSettings } from "#/views/settings/media/media-settings";
 import { NotificationsSettings } from "#/views/settings/notifications/notifications-settings";
+import { RecommendationsSettings } from "#/views/settings/recommendations/recommendations-settings";
 import { SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { GenericSettingsView } from "#/views/store-config/settings/generic-settings-view";
 
@@ -20,7 +21,7 @@ interface PageProps {
  * Groups reachable under `/settings/*`. `products` / `returns` render the registry-driven
  * {@link GenericSettingsView}; the tax group's options live in the Tax section (`/tax/options`).
  */
-const GROUPS = ["general", "datetime", "media", "products", "checkout", "notifications", "returns"] as const;
+const GROUPS = ["general", "datetime", "media", "products", "checkout", "notifications", "returns", "recommendations"] as const;
 type PageGroup = (typeof GROUPS)[number];
 
 function isPageGroup(value: string): value is PageGroup {
@@ -28,15 +29,23 @@ function isPageGroup(value: string): value is PageGroup {
 }
 
 /** Groups with a bespoke client view that fetches its own data + owns its saving. */
-type DedicatedGroup = "general" | "datetime" | "media" | "notifications" | "checkout";
+type DedicatedGroup = "general" | "datetime" | "media" | "notifications" | "checkout" | "recommendations";
 
 function isDedicatedView(group: PageGroup): group is DedicatedGroup {
-    return group === "general" || group === "datetime" || group === "media" || group === "notifications" || group === "checkout";
+    return (
+        group === "general" ||
+        group === "datetime" ||
+        group === "media" ||
+        group === "notifications" ||
+        group === "checkout" ||
+        group === "recommendations"
+    );
 }
 
 function DedicatedView({ group }: { group: DedicatedGroup }) {
     if (group === "general") return <GeneralSettings />;
     if (group === "checkout") return <CheckoutSettings />;
+    if (group === "recommendations") return <RecommendationsSettings />;
     if (group === "datetime") return <DateTimeSettings />;
     if (group === "media") return <MediaSettings />;
     return <NotificationsSettings />;
@@ -62,9 +71,9 @@ export default async function SettingsGroupPage({ params }: PageProps) {
     /**
      * Each group titles itself, as the tax / shipping / payments sections do. Form groups save from
      * the sticky header's one primary (spec §6.8), which also shows the unsaved-changes note and
-     * Discard; switch-only groups (checkout, notifications) autosave.
+     * Discard; switch-only groups (checkout, notifications, recommendations) autosave.
      */
-    const autosaves = group === "checkout" || group === "notifications";
+    const autosaves = group === "checkout" || group === "notifications" || group === "recommendations";
     const header = (
         <RecordHeader
             title={t(`groups.${group}`)}

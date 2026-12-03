@@ -5959,7 +5959,8 @@
             "messages": "Sent messages",
             "returns": "Returns",
             "design": "Shop design",
-            "checkout": "Checkout"
+            "checkout": "Checkout",
+            "recommendations": "Recommendations"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -6137,7 +6138,8 @@
             "products": "Inventory defaults for products.",
             "notifications": "SMS and emails your shoppers and you receive.",
             "returns": "Whether customers can request returns, and for how long.",
-            "checkout": "How guests check out and get an account."
+            "checkout": "How guests check out and get an account.",
+            "recommendations": "Personal suggestions based on what each shopper viewed."
         },
         "notificationsPage": {
             "tabs": {
@@ -6287,6 +6289,14 @@
                 "guestAutoAccountHelp": "Before the order is placed, the guest confirms their mobile with a texted code. A new number gets an account with the order and the address in it; a number that already has an account signs in to it. Their earlier guest orders with the same number are added too. Off: guests check out without an account and no code is asked.",
                 "welcomeHint": "New accounts get a welcome SMS and email. Turn them on or off in",
                 "welcomeLink": "Notifications"
+            }
+        },
+        "recommendationsPage": {
+            "personal": {
+                "title": "Personal suggestions",
+                "subtitle": "The shop moves its real discounts that match what each shopper viewed to the front for them. No product's price ever changes for anyone.",
+                "personalization": "Show personal suggestions to shoppers",
+                "personalizationHelp": "The deals band brings forward the discounts related to each shopper's own views, and says why. Your own visits to the shop are never counted. Off: everyone sees the sections' normal content."
             }
         }
     },
