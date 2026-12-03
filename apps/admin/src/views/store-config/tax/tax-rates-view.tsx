@@ -4,13 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
 import { EmptyState } from "#/components/empty-state";
+import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -27,8 +27,8 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { Pencil, Plus, Trash2 } from "#/icons";
-import { formatPercent } from "#/lib/format";
+import { Landmark, Pencil, Plus, Trash2 } from "#/icons";
+import { formatNumber, formatPercent } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
 import {
@@ -43,12 +43,16 @@ import {
     useUpdateTaxRate,
 } from "#/lib/queries/tax";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+import { type LegacyParamSpec, legacyId, scopeIdFrom, useLegacyListParams, useTableView } from "#/lib/table-view";
 import { cn } from "#/lib/utils";
 
 import { TAX_TABS } from "./tax-tabs";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_RATES: AdminTaxRate[] = [];
+
+/** The classes tab used to link here with `?class=<id>`; such links now open the grammar's scope. */
+const LEGACY_PARAMS: LegacyParamSpec = { class: legacyId("tax_class_id") };
 
 /** Select sentinel for "no restriction" — Select values must be non-empty strings. */
 const ANY = "__any__";
@@ -78,10 +82,17 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
     const t = useTranslations("Tax.rates");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
-    const searchParams = useSearchParams();
-    const initialClass = Number(searchParams.get("class"));
-    const [classId, setClassId] = useState<number | null>(
-        Number.isSafeInteger(initialClass) && initialClass > 0 ? initialClass : null,
+    /**
+     * The class lives in the URL (`filter[]=tax_class_id:eq:<id>`), so the classes tab's rate count
+     * links straight to one class's rates and a reload keeps it. A chosen class is the list's scope:
+     * the scope bar names it in place of the class select, with «نمایش همه» to go back to every rate.
+     */
+    const tv = useTableView();
+    useLegacyListParams(LEGACY_PARAMS);
+    const classId = scopeIdFrom(tv.query.filter, "tax_class_id");
+    const setClassId = useCallback(
+        (next: number | null) => tv.setFilter(next === null ? [] : [{ field: "tax_class_id", op: "eq", value: next }]),
+        [tv],
     );
 
     const classes = useTaxClasses();
@@ -137,26 +148,43 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                 }
             />
             <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
-            <div className="flex flex-wrap items-center gap-2">
-                <Select
-                    value={classId === null ? ANY : String(classId)}
-                    onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
-                >
-                    <SelectTrigger className="h-7 w-48" aria-label={t("classFilter")}>
-                        <SelectValue>
-                            {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={ANY}>{t("allClasses")}</SelectItem>
-                        {(classes.data ?? []).map((c) => (
-                            <SelectItem key={c.id} value={String(c.id)}>
-                                {c.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+            {classId === null ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                        value={classId === null ? ANY : String(classId)}
+                        onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
+                    >
+                        <SelectTrigger className="h-7 w-48" aria-label={t("classFilter")}>
+                            <SelectValue>
+                                {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY}>{t("allClasses")}</SelectItem>
+                            {(classes.data ?? []).map((c) => (
+                                <SelectItem key={c.id} value={String(c.id)}>
+                                    {c.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            ) : (
+                <ListScopeBar
+                    label={t("scope.kind")}
+                    name={classes.data === undefined ? undefined : (classById.get(classId)?.name ?? `#${classId}`)}
+                    href="/tax/classes"
+                    hrefLabel={t("scope.open")}
+                    media={<ScopeMedia icon={<Landmark />} />}
+                    summary={
+                        rates.data === undefined
+                            ? undefined
+                            : t("scope.count", { count: formatNumber(rates.data.length, locale) })
+                    }
+                    clearLabel={t("scope.showAll")}
+                    onClear={() => setClassId(null)}
+                />
+            )}
 
             {rates.data !== undefined && rates.data.length > 1 ? (
                 <p className="text-muted-foreground text-meta">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>

@@ -1,8 +1,8 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
+import { withoutField } from "#lib/table_view/without_field";
 import ProductReview from "#models/product_review";
 import { productSummaries } from "#services/catalog/product_summaries";
-import { currentTrx } from "#services/tenant_context";
 import { adminReviewsView } from "#table_views/admin/reviews";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductReviewTransformer from "#transformers/product_review_transformer";
@@ -27,10 +27,14 @@ export default class AdminReviewsController {
 
     /**
      * `GET /admin/reviews/counts`: how many reviews each status tab holds, in one `GROUP BY`. `any`
-     * follows the list's "All" tab, which leaves out the trash.
+     * follows the list's "All" tab, which leaves out the trash. Takes the list's `filter[]` /
+     * `filterOr[]`, so a list scoped to one product (`filter[]=product_id:in:12`) counts that
+     * product's reviews; a `status` filter is ignored, since the tabs are the statuses.
      */
-    async counts() {
-        const rows = (await currentTrx().from("product_reviews").groupBy("status").select("status").count("* as count")) as {
+    async counts(ctx: HttpContext) {
+        const parsed = await adminReviewsListValidator.validate(ctx.request.qs());
+        const builder = adminReviewsView.applyFilters(ProductReview.query(), withoutField(parsed, "status"));
+        const rows = (await builder.groupBy("status").select("status").count("* as count").pojo()) as {
             status: string;
             count: string | number;
         }[];

@@ -49,6 +49,9 @@ export const adminOrderListValidator = adminOrdersView.compileStrict({
     },
 });
 
+/** `GET orders/counts`: the list's TableView filters only (the scope), no extras. */
+export const adminOrderCountsValidator = adminOrdersView.compileStrict();
+
 export const adminOrderMarkShippedValidator = vine.compile(
     vine.object({
         tracking_number: vine.string().trim().maxLength(120).optional().nullable(),

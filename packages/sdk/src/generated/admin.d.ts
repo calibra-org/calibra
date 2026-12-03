@@ -17,7 +17,8 @@ export interface paths {
          *
          *     **Filterable fields** (with allowed operators per type):
          *         `id` (bigint), `order_number` (bigint), `status` (enum: draft, pending, on_hold,
-         *         processing, completed, cancelled, refunded, failed), `customer_id` (bigint),
+         *         processing, completed, cancelled, refunded, failed), `customer_id` (bigint), `coupon_id`
+         *         (bigint; matches an order when one of its coupon lines used that coupon),
          *         `created_via` (string), `payment_method_code_snapshot` (string), `billing_email`
          *         (string), `created_at` (datetime), `grand_total` (bigint), `date_paid_at` (datetime),
          *         `date_completed_at` (datetime).
@@ -70,6 +71,8 @@ export interface paths {
         /**
          * Order counts by status (admin)
          * @description Single grouped query returning the number of non-deleted orders per status, plus an `all` aggregate and a `trashed` bucket sourced from soft-deleted rows. Powers the admin Orders tab strip; the response is short-cached (10 s) so a heavy filter switch doesn't re-hit the DB.
+         *
+         *     Takes the list's `filter[]` / `filterOr[]` (same fields as the list), so a list scoped to one customer (`filter[]=customer_id:eq:7`) or one coupon (`filter[]=coupon_id:in:3`) gets that scope's counts. A `status` entry is ignored, since the buckets are the statuses.
          */
         get: operations["adminOrdersCounts"];
         put?: never;
@@ -5474,6 +5477,8 @@ export interface paths {
         /**
          * Review counts per status (admin)
          * @description How many reviews each status tab holds, in one grouped query. Replaces one `?limit=1` list request per tab.
+         *
+         *     Takes the list's `filter[]` / `filterOr[]`, so the tabs of a list scoped to one product (`filter[]=product_id:in:12`) count that product's reviews. A `status` entry is ignored, since the buckets are the statuses.
          */
         get: operations["adminReviewsCounts"];
         put?: never;
@@ -11532,7 +11537,12 @@ export interface operations {
     };
     adminOrdersCounts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11563,6 +11573,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminOrdersBatch: {
@@ -20039,7 +20050,12 @@ export interface operations {
     };
     adminReviewsCounts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20059,6 +20075,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminReviewDelete: {

@@ -25,6 +25,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
 import { defaultSortFor } from "#/lib/table-view";
+import { listHref } from "#/lib/table-view";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -120,7 +121,14 @@ export function TaxClassesView({ header }: { header: Pick<PageHeaderProps, "titl
                             id: "rates",
                             header: cols.rateCount,
                             cell: (row) => (
-                                <Link href={`/tax/rates?class=${row.id}` as never} className="underline-offset-4 hover:underline">
+                                <Link
+                                    href={
+                                        listHref("/tax/rates", {
+                                            filter: [{ field: "tax_class_id", op: "eq", value: row.id }],
+                                        }) as never
+                                    }
+                                    className="underline-offset-4 hover:underline"
+                                >
                                     <DataGridCellCount value={row.rate_count ?? 0} locale={locale} emphasis={false} />
                                 </Link>
                             ),

@@ -40,6 +40,17 @@ export interface TableViewColumn {
      * trivially safe to interpolate.
      */
     sortRaw?: (direction: TableViewSortDir) => string;
+    /**
+     * Filter through a child table instead of a column of the model's own table: the row matches
+     * when at least one of its `table` rows (linked by `foreignKey` to the model's primary key) has a
+     * `column` that matches. Compiles to `<pk> IN (SELECT <foreignKey> FROM <table> WHERE …)`, so a
+     * one-to-many link never duplicates rows the way a join would. Filter-only: such a column is
+     * never orderable.
+     *
+     * @example coupon_id: { type: "bigint", filterable: true, orderable: false,
+     *     through: { table: "order_coupon_lines", foreignKey: "order_id", column: "coupon_id" } }
+     */
+    through?: { table: string; foreignKey: string; column: string };
 }
 
 /**
@@ -177,6 +188,15 @@ export interface TableView<Model extends LucidModel, Columns extends Record<stri
         query: ParsedTableViewQuery<FilterableFields<Columns>, OrderableFields<Columns>>,
         options?: TableViewRunOptions,
     ): Promise<TableViewRunResult<TRow>>;
+    /**
+     * Layer only the `filter[]` / `filterOr[]` predicates onto the builder: no sort, no paging. For
+     * aggregates over the same rows the list shows, such as a status-tab `GROUP BY` that must count
+     * one product's reviews when the list is scoped to that product.
+     */
+    applyFilters(
+        builder: ModelQueryBuilderContract<Model, InstanceType<Model>>,
+        query: Pick<ParsedTableViewQuery<FilterableFields<Columns>, OrderableFields<Columns>>, "filter" | "filterOr">,
+    ): ModelQueryBuilderContract<Model, InstanceType<Model>>;
     /**
      * Build a `validateUsing`-compatible validator that rejects unknown query keys with 422.
      * Use this instead of `vine.compile(view.schema)` on every migrated endpoint — strict mode

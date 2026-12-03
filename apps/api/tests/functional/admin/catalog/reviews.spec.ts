@@ -231,6 +231,34 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         assert.deepEqual(res.body().data, { any: 4, pending: 2, approved: 1, spam: 1, trash: 1 });
     });
 
+    test("scoped to one product, the counts hold only its reviews", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const first = await seedReview("pending");
+        const product = await Product.findOrFail(first.productId);
+        await seedReview("approved", product);
+        await seedReview("trash", product);
+        await seedReview("approved");
+        await seedReview("spam");
+        const res = await client
+            .get("/api/v1/admin/reviews/counts")
+            .qs({ "filter[]": [`product_id:in:${product.id}`, "status:eq:approved"] })
+            .withGuard("api")
+            .loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.deepEqual(res.body().data, { any: 2, pending: 1, approved: 1, spam: 0, trash: 1 });
+    });
+
+    test("the counts refuse a field the list does not filter on", async ({ client }) => {
+        const admin = await createAdmin();
+        const res = await client
+            .get("/api/v1/admin/reviews/counts")
+            .qs({ "filter[]": ["reviewer_email:eq:a@b.c"] })
+            .withGuard("api")
+            .loginAs(admin);
+        res.assertStatus(422);
+    });
+
     test("the counts stay within their statement budget", async ({ client, assert }) => {
         const admin = await createAdmin();
         await seedReview("pending");

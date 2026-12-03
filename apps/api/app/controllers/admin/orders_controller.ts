@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import { isOfflinePaymentMethod, isPaymentReceived } from "#enums/order_payment_status";
 import { isOrderStatus, ORDER_STATUS_VALUES, OrderStatus } from "#enums/order_status";
 import { BusinessRuleException, OrderRuleException } from "#exceptions/domain_exceptions";
+import { withoutField } from "#lib/table_view/without_field";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import OrderLineItem from "#models/order_line_item";
@@ -25,6 +26,7 @@ import { type AdminOrdersViewQuery, adminOrdersView } from "#table_views/admin/o
 import OrderTransformer from "#transformers/order_transformer";
 import {
     adminOrderBatchValidator,
+    adminOrderCountsValidator,
     adminOrderCreateValidator,
     adminOrderListValidator,
     adminOrderMarkPaidValidator,
@@ -96,20 +98,25 @@ export default class AdminOrdersController {
      * across the entire `orders` table (excluding soft-deleted rows, with `trashed` as the
      * deleted-bucket aggregate). Returned as `{ all, draft, pending, on_hold, processing, completed,
      * cancelled, refunded, failed, trashed }`.
+     *
+     * Takes the list's `filter[]` / `filterOr[]`, so a list scoped to one customer
+     * (`filter[]=customer_id:eq:7`) or one coupon (`filter[]=coupon_id:in:3`) counts only those
+     * orders. A `status` filter is ignored: the tabs are the statuses.
      */
     async counts(ctx: HttpContext) {
-        const liveRows = (await currentTrx()
-            .from("orders")
-            .whereNull("deleted_at")
-            .groupBy("status")
-            .select("status")
-            .count("* as count")) as {
-            status: string;
-            count: string | number;
-        }[];
-        const trashedRow = (await currentTrx().from("orders").whereNotNull("deleted_at").count("* as count").first()) as
-            | { count: string | number }
-            | undefined;
+        const parsed = await adminOrderCountsValidator.validate(ctx.request.qs());
+        const filters = withoutField(parsed, "status");
+        const liveRows = (await adminOrdersView
+            .applyFilters(Order.query().whereNull("orders.deleted_at"), filters)
+            .groupBy("orders.status")
+            .select("orders.status")
+            .count("* as count")
+            .pojo()) as { status: string; count: string | number }[];
+        const trashedRows = (await adminOrdersView
+            .applyFilters(Order.query().whereNotNull("orders.deleted_at"), filters)
+            .count("* as count")
+            .pojo()) as { count: string | number }[];
+        const trashedRow = trashedRows[0];
 
         const counts: Record<string, number> = { all: 0, trashed: Number(trashedRow?.count ?? 0) };
         for (const status of ORDER_STATUS_VALUES) counts[status] = 0;

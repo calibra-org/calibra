@@ -3,7 +3,16 @@ summary: Review counts per status (admin)
 description: >
     How many reviews each status tab holds, in one grouped query. Replaces one `?limit=1` list
     request per tab.
+
+
+    Takes the list's `filter[]` / `filterOr[]`, so the tabs of a list scoped to one product
+    (`filter[]=product_id:in:12`) count that product's reviews. A `status` entry is ignored, since
+    the buckets are the statuses.
 tags: [Admin / Catalog / Reviews]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
 
 responses:
     "200":
@@ -17,3 +26,4 @@ responses:
                         data: { $ref: "../../components/schemas/AdminReviewCounts.yaml" }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

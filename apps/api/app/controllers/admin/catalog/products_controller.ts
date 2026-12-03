@@ -419,7 +419,16 @@ export default class AdminProductsController {
             totals[status] = await this.countQuery(q);
         }
 
+        /** The trash tab keeps the list's scope (one category, brand or tag), not its other filters. */
         const trashQ = Product.query().whereNotNull("deleted_at");
+        for (const [param, table, column] of [
+            ["category", "product_category_links", "category_id"],
+            ["tag", "product_tag_links", "tag_id"],
+            ["brand", "product_brand_links", "brand_id"],
+        ] as const) {
+            const ids = csvNumbers(request.input(param));
+            if (ids.length > 0) trashQ.whereIn("id", (sub) => sub.select("product_id").from(table).whereIn(column, ids));
+        }
         totals.trash = await this.countQuery(trashQ);
 
         return { data: totals };

@@ -3,8 +3,9 @@
 import { type ReactNode, useMemo } from "react";
 
 import type { FilterPanelLabels } from "#/components/ui/data-grid/data-table-filter-panel";
-import { ActiveFilterChips, DataTableToolbar } from "#/components/ui/data-grid/data-table-toolbar";
+import { DataTableToolbar } from "#/components/ui/data-grid/data-table-toolbar";
 import { DataTableViewOptions } from "#/components/ui/data-grid/data-table-view-options";
+import { buildFilterChips } from "#/components/ui/data-grid/empty-filters";
 import type { DataTableDensity, FacetedFilterDef, ToggleFilterDef } from "#/components/ui/data-grid/types";
 
 export interface ColumnVisibilityItem {
@@ -113,26 +114,27 @@ export function DataGridToolbar({
         Object.values(facetValues).some((arr) => Array.isArray(arr) && arr.length > 0) ||
         Object.values(toggleValues).some((v) => v === true);
 
-    const chips = useMemo(() => {
-        const out: { key: string; value: string; label: ReactNode }[] = [];
-        for (const facet of facets) {
-            const values = facetValues[facet.paramKey] ?? [];
-            for (const v of values) {
-                const opt = facet.options.find((o) => o.value === v);
-                out.push({ key: facet.paramKey, value: v, label: opt?.label ?? v });
-            }
-        }
-        return out;
-    }, [facets, facetValues]);
-
-    const removeChip = (key: string, value: string) => {
-        if (onClearFacetValue !== undefined) {
-            onClearFacetValue(key, value);
-            return;
-        }
-        const next = (facetValues[key] ?? []).filter((v) => v !== value);
-        onFacetValuesChange(key, next);
-    };
+    /** The same chips the grid's empty state names: search, each facet value, each toggle. */
+    const chips = useMemo(
+        () =>
+            buildFilterChips({
+                q,
+                onQChange,
+                facets,
+                facetValues,
+                onFacetValuesChange: (key, values) => {
+                    if (onClearFacetValue === undefined) {
+                        onFacetValuesChange(key, values);
+                        return;
+                    }
+                    for (const value of facetValues[key] ?? []) if (!values.includes(value)) onClearFacetValue(key, value);
+                },
+                toggles,
+                toggleValues,
+                onToggleChange,
+            }),
+        [q, onQChange, facets, facetValues, onFacetValuesChange, onClearFacetValue, toggles, toggleValues, onToggleChange],
+    );
 
     const clearAll = () => {
         onQChange("");
@@ -143,52 +145,50 @@ export function DataGridToolbar({
     };
 
     return (
-        <div className="flex flex-col gap-2">
-            <DataTableToolbar
-                searchPlaceholder={labels.searchPlaceholder}
-                q={q}
-                onQChange={onQChange}
-                facets={facets}
-                facetValues={facetValues}
-                onFacetValuesChange={onFacetValuesChange}
-                toggles={toggles}
-                toggleValues={toggleValues}
-                onToggleChange={onToggleChange ?? (() => undefined)}
-                hasActiveFilters={hasActiveFilters}
-                onClearAll={clearAll}
-                onRefresh={onRefresh}
-                filterPanel={filterPanel}
-                labels={{
-                    clearAll: labels.clearAll,
-                    refresh: labels.refresh,
-                    selectedCount: labels.selectedCount,
-                    clearFilter: labels.clearFilter,
-                }}
-                rightSlot={
-                    <div className="flex items-center gap-2">
-                        {leadingRightSlot}
-                        <DataTableViewOptions
-                            columns={columns}
-                            visibility={columnVisibility}
-                            onVisibilityChange={onColumnVisibilityChange}
-                            density={density}
-                            onDensityChange={onDensityChange}
-                            columnOrder={columnOrder}
-                            onColumnOrderChange={onColumnOrderChange}
-                            pinnedIds={pinnedIds}
-                            onReset={onReset}
-                            labels={{
-                                trigger: labels.viewOptions,
-                                columnsHeading: labels.columnsHeading,
-                                densityHeading: labels.densityHeading,
-                                density: labels.density,
-                            }}
-                        />
-                    </div>
-                }
-            />
-            <ActiveFilterChips chips={chips} onRemove={removeChip} />
-        </div>
+        <DataTableToolbar
+            searchPlaceholder={labels.searchPlaceholder}
+            q={q}
+            onQChange={onQChange}
+            facets={facets}
+            facetValues={facetValues}
+            onFacetValuesChange={onFacetValuesChange}
+            toggles={toggles}
+            toggleValues={toggleValues}
+            onToggleChange={onToggleChange ?? (() => undefined)}
+            hasActiveFilters={hasActiveFilters}
+            onClearAll={clearAll}
+            onRefresh={onRefresh}
+            filterPanel={filterPanel}
+            chips={chips}
+            labels={{
+                clearAll: labels.clearAll,
+                refresh: labels.refresh,
+                selectedCount: labels.selectedCount,
+                clearFilter: labels.clearFilter,
+            }}
+            rightSlot={
+                <div className="flex items-center gap-2">
+                    {leadingRightSlot}
+                    <DataTableViewOptions
+                        columns={columns}
+                        visibility={columnVisibility}
+                        onVisibilityChange={onColumnVisibilityChange}
+                        density={density}
+                        onDensityChange={onDensityChange}
+                        columnOrder={columnOrder}
+                        onColumnOrderChange={onColumnOrderChange}
+                        pinnedIds={pinnedIds}
+                        onReset={onReset}
+                        labels={{
+                            trigger: labels.viewOptions,
+                            columnsHeading: labels.columnsHeading,
+                            densityHeading: labels.densityHeading,
+                            density: labels.density,
+                        }}
+                    />
+                </div>
+            }
+        />
     );
 }
 

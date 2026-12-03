@@ -87,44 +87,8 @@ export function applyTableView<Model extends LucidModel>(
     parsed: ParsedTableViewQuery<string, string>,
     options?: TableViewRunOptions,
 ): ModelQueryBuilderContract<Model, InstanceType<Model>> {
-    const { fields, relationMeta } = fieldIndex;
-    const addedJoins = new Set<string>();
-
-    const ensureJoin = (joinKey: string) => {
-        if (addedJoins.has(joinKey)) return;
-        const meta = relationMeta.get(joinKey);
-        if (meta === undefined) {
-            throw new Exception(`TableView attempted to join unknown relation "${joinKey}"`, {
-                status: 500,
-                code: "E_TABLE_VIEW_INVALID_RELATION",
-            });
-        }
-        applyRelationJoin(builder, config.model, meta);
-        addedJoins.add(joinKey);
-    };
-
-    /** AND group — every entry adds a top-level `.where(...)` clause. */
-    const andEntries = collectFilters(parsed.filter, options?.filter);
-    for (const filter of andEntries) {
-        const resolved = resolveForOverride(fields, filter.field, options?.filter);
-        if (resolved.joinKey !== undefined) ensureJoin(resolved.joinKey);
-        applyFilterClause(builder, resolved.sqlColumn, filter);
-    }
-
-    /** OR group — wrapped in a single `.where(q => q.orWhere(...).orWhere(...))`. */
-    const orEntries = collectFilters(parsed.filterOr, options?.filterOr);
-    if (orEntries.length > 0) {
-        for (const filter of orEntries) {
-            const resolved = resolveForOverride(fields, filter.field, options?.filterOr);
-            if (resolved.joinKey !== undefined) ensureJoin(resolved.joinKey);
-        }
-        builder.where((nested) => {
-            for (const filter of orEntries) {
-                const resolved = resolveForOverride(fields, filter.field, options?.filterOr);
-                applyFilterClause(nested, resolved.sqlColumn, filter, /* asOr */ true);
-            }
-        });
-    }
+    const { fields } = fieldIndex;
+    const ensureJoin = applyTableViewFilters(config, fieldIndex, builder, parsed, options);
 
     /** Sort layering: wire-supplied entries first, then defaults the consumer didn't override.
      * The tie-breaker pass below ALWAYS runs (regardless of whether wire entries were supplied)
@@ -159,6 +123,87 @@ export function applyTableView<Model extends LucidModel>(
     if (!seenSort.has(primaryKey)) builder.orderBy(`${config.model.table}.${primaryKey}`, "desc");
 
     return builder;
+}
+
+/**
+ * The `filter[]` (AND) and `filterOr[]` (OR) half of {@link applyTableView}: predicates only, no
+ * sort and no paging, so an aggregate (a status-tab `GROUP BY`) can count exactly the rows the list
+ * would show. Returns the join helper so the sort pass reuses the joins the filters already added.
+ */
+export function applyTableViewFilters<Model extends LucidModel>(
+    config: TableViewConfig<Model, Record<string, TableViewColumn>>,
+    fieldIndex: ReturnType<typeof buildFieldIndex<Model>>,
+    builder: ModelQueryBuilderContract<Model, InstanceType<Model>>,
+    parsed: Pick<ParsedTableViewQuery<string, string>, "filter" | "filterOr">,
+    options?: TableViewRunOptions,
+): (joinKey: string) => void {
+    const { fields, relationMeta } = fieldIndex;
+    const addedJoins = new Set<string>();
+    const primaryKey = `${config.model.table}.${config.model.primaryKey ?? "id"}`;
+
+    const ensureJoin = (joinKey: string) => {
+        if (addedJoins.has(joinKey)) return;
+        const meta = relationMeta.get(joinKey);
+        if (meta === undefined) {
+            throw new Exception(`TableView attempted to join unknown relation "${joinKey}"`, {
+                status: 500,
+                code: "E_TABLE_VIEW_INVALID_RELATION",
+            });
+        }
+        applyRelationJoin(builder, config.model, meta);
+        addedJoins.add(joinKey);
+    };
+
+    /** AND group — every entry adds a top-level `.where(...)` clause. */
+    const andEntries = collectFilters(parsed.filter ?? {}, options?.filter);
+    for (const filter of andEntries) {
+        const resolved = resolveForOverride(fields, filter.field, options?.filter);
+        if (resolved.joinKey !== undefined) ensureJoin(resolved.joinKey);
+        applyResolvedFilter(builder, primaryKey, resolved, filter, false);
+    }
+
+    /** OR group — wrapped in a single `.where(q => q.orWhere(...).orWhere(...))`. */
+    const orEntries = collectFilters(parsed.filterOr ?? {}, options?.filterOr);
+    if (orEntries.length > 0) {
+        for (const filter of orEntries) {
+            const resolved = resolveForOverride(fields, filter.field, options?.filterOr);
+            if (resolved.joinKey !== undefined) ensureJoin(resolved.joinKey);
+        }
+        builder.where((nested) => {
+            for (const filter of orEntries) {
+                const resolved = resolveForOverride(fields, filter.field, options?.filterOr);
+                applyResolvedFilter(nested as unknown as BasicQueryBuilder, primaryKey, resolved, filter, true);
+            }
+        });
+    }
+
+    return ensureJoin;
+}
+
+/**
+ * One filter entry against its resolved column. A `through` column matches on a child table
+ * (`<pk> IN (SELECT <foreignKey> FROM <table> WHERE <column> …)`); everything else is a plain
+ * clause on the column itself.
+ */
+function applyResolvedFilter(
+    builder: BasicQueryBuilder,
+    primaryKey: string,
+    resolved: ResolvedColumn,
+    filter: TableViewFilter,
+    asOr: boolean,
+): void {
+    const through = resolved.column.through;
+    if (through === undefined) {
+        applyFilterClause(builder, resolved.sqlColumn, filter, asOr);
+        return;
+    }
+    const subquery = (sub: BasicQueryBuilder & { select(column: string): unknown; from(table: string): unknown }) => {
+        sub.select(`${through.table}.${through.foreignKey}`);
+        sub.from(through.table);
+        applyFilterClause(sub, `${through.table}.${through.column}`, filter);
+    };
+    if (asOr) builder.orWhereIn(primaryKey, subquery as never);
+    else builder.whereIn(primaryKey, subquery as never);
 }
 
 /**

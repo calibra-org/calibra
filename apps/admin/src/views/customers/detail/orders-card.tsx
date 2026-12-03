@@ -11,6 +11,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrdersList } from "#/lib/queries/orders";
+import { listHref, scopeFilter } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
 
 /** How many of the newest orders the card lists before «همهٔ سفارش‌ها». */
@@ -33,7 +34,7 @@ export function CustomerOrdersCard({ customer, locale }: { customer: AdminCustom
     });
     const rows = data?.data ?? [];
     const total = data?.meta.total ?? 0;
-    const allHref = `/orders?customer_id=${customer.id}`;
+    const allHref = listHref("/orders", { filter: [scopeFilter("customer_id", customer.id)] });
 
     return (
         <RecordCard

@@ -352,3 +352,54 @@ test.group("table_view runtime / module wiring", () => {
         );
     });
 });
+
+test.group("table_view runtime / through columns and applyFilters", () => {
+    const throughView = createTableView({
+        model: Customer,
+        columns: {
+            id: { type: "bigint", filterable: true, orderable: true },
+            status: { type: "enum", values: ["active", "inactive"], filterable: true, orderable: true },
+            tag_id: {
+                type: "bigint",
+                filterable: true,
+                orderable: false,
+                through: { table: "customer_tag_pivot", foreignKey: "customer_id", column: "tag_id" },
+            },
+        },
+        defaultSort: [["id", "desc"]],
+    });
+
+    test("a through column filters by a subquery on the child table, never a join", ({ assert }) => {
+        const sql = throughView
+            .applyFilters(Customer.query(), { filter: { tag_id: { field: "tag_id", op: "in", value: [3, 4] } }, filterOr: {} })
+            .toQuery();
+        assert.include(
+            sql,
+            `"customers"."id" in (select "customer_tag_pivot"."customer_id" from "customer_tag_pivot" where "customer_tag_pivot"."tag_id" in (3, 4))`,
+        );
+        assert.notInclude(sql, "join");
+    });
+
+    test("a through column in the OR group becomes an `or … in (subquery)`", ({ assert }) => {
+        const sql = throughView
+            .applyFilters(Customer.query(), {
+                filter: {},
+                filterOr: {
+                    status: { field: "status", op: "eq", value: "active" },
+                    tag_id: { field: "tag_id", op: "eq", value: 7 },
+                },
+            })
+            .toQuery();
+        assert.match(sql, /"customers"\."status" = 'active' or "customers"\."id" in \(select/);
+        assert.include(sql, `"customer_tag_pivot"."tag_id" = 7`);
+    });
+
+    test("applyFilters layers predicates only: no order by, no limit", ({ assert }) => {
+        const sql = throughView
+            .applyFilters(Customer.query(), { filter: { status: { field: "status", op: "eq", value: "active" } }, filterOr: {} })
+            .toQuery();
+        assert.include(sql, `"customers"."status" = 'active'`);
+        assert.notInclude(sql, "order by");
+        assert.notInclude(sql, "limit");
+    });
+});

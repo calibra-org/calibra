@@ -9,7 +9,7 @@ import { type ProductLookupEntry, productLookupEntry } from "#/lib/adapters/revi
 import { apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
-import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
+import { type TableViewFilter, type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminReview, Paginated, ReviewStatus } from "#/lib/types";
 
 interface ProductSummaryEnvelope {
@@ -103,13 +103,22 @@ export function useReviewsList(params: ReviewsListParams = {}) {
 /**
  * Per-status row counts powering the WP-style status tabs, in one request (`GET /reviews/counts`,
  * one `GROUP BY`). "All" follows the WordPress rule and excludes trash.
+ *
+ * `filter` is the list's own filters minus the status tab (the API ignores a status entry anyway),
+ * so a list scoped to one product (`product_id in [12]`) counts that product's reviews per tab, and
+ * every tab's count is what the tab would show.
  */
-export function useReviewCountsByStatus() {
+export function useReviewCountsByStatus(filter: readonly TableViewFilter[] = []) {
     const locale = useLocale() as Locale;
+    const scoped = filter.filter((f) => f.field !== "status");
+    const sdkQuery = tableViewQueryToSdkQuery({ page: 1, limit: 20, filter: scoped, filterOr: [], sort: [] });
     return useQuery({
-        queryKey: ["admin", "review-counts", { locale }],
+        queryKey: ["admin", "review-counts", { locale, sdkQuery }],
         queryFn: async (): Promise<Partial<Record<"any" | ReviewStatus, number>>> => {
-            const payload = await apiGet<{ data: Record<"any" | ReviewStatus, number> }>("reviews/counts", { locale });
+            const payload = await apiGet<{ data: Record<"any" | ReviewStatus, number> }>("reviews/counts", {
+                locale,
+                query: sdkQuery,
+            });
             return payload.data;
         },
         staleTime: 30 * 1000,

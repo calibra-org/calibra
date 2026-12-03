@@ -90,6 +90,13 @@ export type AdminOrdersViewQuery = InferTableViewQuery<typeof adminOrdersView>;
   when they differ. Pass the whole object `as const` for literal-type inference.
 - `defaultSort` fires only when the wire `sort[]` array is absent — populates `parsed.sort`
   inside the validator.
+- `through: { table, foreignKey, column }` filters a column of a child table without a join:
+  `<pk> IN (SELECT foreignKey FROM table WHERE column …)`, so a one-to-many link never duplicates
+  rows (admin orders' `coupon_id` → `order_coupon_lines`). Filter-only.
+- `view.applyFilters(builder, parsed)` layers only `filter[]` / `filterOr[]` (no sort, no paging),
+  for aggregates over the list's rows. Status-tab counts endpoints (`reviews/counts`,
+  `orders/counts`) take the list's filters this way, minus the status field
+  (`withoutField(parsed, "status")`), so a scoped list's tabs count the scope.
 
 ## Default sorts
 

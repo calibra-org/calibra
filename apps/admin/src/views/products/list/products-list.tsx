@@ -8,6 +8,8 @@ import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
+import { type TaxonomyScopeKind, useTaxonomyScopeRecord } from "#/components/list-scope/scope-records";
 import { PageHeader } from "#/components/PageHeader";
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { StatusBadge } from "#/components/StatusBadge";
@@ -27,7 +29,7 @@ import {
 import { DataGridCellImage, DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { ChevronDown, Download, FilePen, Plus, Star, Upload } from "#/icons";
+import { ChevronDown, Download, FilePen, FolderTree, Plus, Star, Tag, Upload } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -86,6 +88,26 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
     type: { field: "type", op: "in" },
     visibility: { field: "catalog_visibility", op: "in" },
 };
+
+/** The workbench each term kind lives in (also its list endpoint). */
+const SCOPE_ENDPOINT: Record<"category" | "brand" | "tag", TaxonomyScopeKind> = {
+    category: "categories",
+    brand: "brands",
+    tag: "tags",
+};
+
+/** The term the list is scoped to: the first of category / brand / tag that names exactly one id. */
+function productListScope(extras: { category: string; brand: string; tag: string }): {
+    kind: "category" | "brand" | "tag";
+    id: number;
+} | null {
+    for (const kind of ["category", "brand", "tag"] as const) {
+        const ids = extras[kind].split(",").filter((part) => part.length > 0);
+        const id = Number(ids[0]);
+        if (ids.length === 1 && Number.isSafeInteger(id) && id > 0) return { kind, id };
+    }
+    return null;
+}
 
 /**
  * Top-level client component for the Products list page. Wires the {@link DataTable} abstraction
@@ -229,7 +251,26 @@ export function ProductsList() {
 
     const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/products");
 
-    const { data: statusCounts } = useProductCountsByStatus();
+    /**
+     * One category's, brand's or tag's products (the taxonomy inspectors' product count links here
+     * with `?category=<id>`): an extra naming exactly one term is the list's scope, shown by the scope
+     * bar and never as a facet chip. Two or more terms stay an ordinary facet selection.
+     */
+    const scope = productListScope({ category: tv.category, brand: tv.brand, tag: tv.tag });
+    const scopeRecord = useTaxonomyScopeRecord(SCOPE_ENDPOINT[scope?.kind ?? "category"], scope?.id ?? null);
+    const clearScope = useCallback(() => {
+        if (scope === null) return;
+        if (scope.kind === "category") tv.setCategory("");
+        else if (scope.kind === "brand") tv.setBrand("");
+        else tv.setTag("");
+    }, [scope, tv]);
+
+    /** The tab counts follow the scope, so «همه» counts this category's products, not the shop's. */
+    const { data: statusCounts } = useProductCountsByStatus({
+        category: scope?.kind === "category" ? tv.category : undefined,
+        brand: scope?.kind === "brand" ? tv.brand : undefined,
+        tag: scope?.kind === "tag" ? tv.tag : undefined,
+    });
 
     const { data, isPending, isPlaceholderData, isError, refetch } = useProductsList({
         query: tv.query,
@@ -266,15 +307,16 @@ export function ProductsList() {
         !tv.on_sale &&
         !tv.has_image;
 
+    /** A term scope is not a filter: an empty category says so instead of "nothing matched". */
     const hasActiveFilters = useMemo(
         () =>
             tv.q.length > 0 ||
             tv.query.filter.length > 0 ||
             tv.stock_status.length > 0 ||
             tv.stock_level.length > 0 ||
-            tv.category.length > 0 ||
-            tv.brand.length > 0 ||
-            tv.tag.length > 0 ||
+            (tv.category.length > 0 && scope?.kind !== "category") ||
+            (tv.brand.length > 0 && scope?.kind !== "brand") ||
+            (tv.tag.length > 0 && scope?.kind !== "tag") ||
             tv.favorites ||
             tv.on_sale ||
             tv.has_image ||
@@ -293,6 +335,7 @@ export function ProductsList() {
             tv.has_image,
             tv.status,
             tv.only_trashed,
+            scope?.kind,
         ],
     );
 
@@ -305,14 +348,15 @@ export function ProductsList() {
             only_trashed: false,
             stock_status: "",
             stock_level: "",
-            category: "",
-            brand: "",
-            tag: "",
+            /** The term scope stays: leaving it is the scope bar's «نمایش همه». */
+            category: scope?.kind === "category" ? tv.category : "",
+            brand: scope?.kind === "brand" ? tv.brand : "",
+            tag: scope?.kind === "tag" ? tv.tag : "",
             favorites: false,
             on_sale: false,
             has_image: false,
         });
-    }, [tv]);
+    }, [tv, scope?.kind]);
 
     /**
      * The product open in the quick edit sheet: a snapshot taken when it opens, so a refetch that
@@ -530,10 +574,51 @@ export function ProductsList() {
     const headerSubtitle =
         data === undefined ? t("loadingTotal") : t("totalProducts", { count: formatNumber(meta.total, locale) });
 
+    const chipFacets = useMemo(
+        () => (scope === null ? facets : facets.filter((facet) => facet.paramKey !== scope.kind)),
+        [facets, scope],
+    );
+    const filterChips = useMemo(
+        () =>
+            buildFilterChips({
+                q: tv.q,
+                onQChange: tv.setQ,
+                facets: chipFacets,
+                facetValues,
+                onFacetValuesChange: setFacetValues,
+                toggles,
+                toggleValues,
+                onToggleChange: setToggleValue,
+            }),
+        [tv.q, tv.setQ, chipFacets, facetValues, setFacetValues, toggles, toggleValues, setToggleValue],
+    );
+    /** The term's own page: its workbench with the term's detail sheet open. */
+    const scopeHref =
+        scope === null ? undefined : `/products/${SCOPE_ENDPOINT[scope.kind]}?sheets=taxonomy.detail~${scope.kind}:${scope.id}`;
+    const scopedEmpty = scope !== null && !hasActiveFilters;
+    const productsEmptyCopy = () => {
+        if (onlyTrashed) return { title: t("trashEmpty"), description: t("trashEmptyDescription") };
+        if (scopedEmpty && scope !== null) {
+            return { title: t(`scope.${scope.kind}.emptyTitle`), description: t(`scope.${scope.kind}.emptyDescription`) };
+        }
+        return { title: t("empty"), description: t("emptyDescription") };
+    };
+    const productsEmptyAction = () => {
+        if (onlyTrashed) return undefined;
+        if (scopedEmpty) return { label: t("scope.showAll"), onClick: clearScope };
+        return { label: t("emptyCta"), href: "/products/new" };
+    };
+    const productsEmptySecondary = () => {
+        if (onlyTrashed) return undefined;
+        if (scopedEmpty && scope !== null && scopeHref !== undefined)
+            return { label: t(`scope.${scope.kind}.back`), href: scopeHref };
+        return { label: t("emptyImport"), href: "/products/import" };
+    };
+
     return (
         <FillPage className="gap-3">
             <PageHeader
-                title={t("title")}
+                title={scope === null ? t("title") : t(`scope.${scope.kind}.title`)}
                 subtitle={headerSubtitle}
                 actions={
                     <DropdownMenu>
@@ -564,6 +649,23 @@ export function ProductsList() {
                     </Button>
                 }
             />
+
+            {scope === null ? null : (
+                <ListScopeBar
+                    label={t(`scope.${scope.kind}.kind`)}
+                    name={scopeRecord?.name}
+                    href={scopeHref}
+                    hrefLabel={scopeRecord === undefined ? undefined : t(`scope.${scope.kind}.open`, { name: scopeRecord.name })}
+                    media={<ScopeMedia src={scopeRecord?.image} icon={scope.kind === "category" ? <FolderTree /> : <Tag />} />}
+                    summary={
+                        statusCounts?.any === undefined
+                            ? undefined
+                            : t("totalProducts", { count: formatNumber(statusCounts.any, locale) })
+                    }
+                    clearLabel={t("scope.showAll")}
+                    onClear={clearScope}
+                />
+            )}
 
             {/** Line-variant status tabs (spec §6.2): one underline style everywhere, faint counts with no parentheses. */}
             <CountTabs
@@ -609,20 +711,11 @@ export function ProductsList() {
                 onClearFilters={clearAllFilters}
                 emptyIllustration="products"
                 emptyAllClear={trashOnly}
-                emptyAction={onlyTrashed ? undefined : { label: t("emptyCta"), href: "/products/new" }}
-                emptySecondaryAction={onlyTrashed ? undefined : { label: t("emptyImport"), href: "/products/import" }}
+                emptyAction={productsEmptyAction()}
+                emptySecondaryAction={productsEmptySecondary()}
                 activeFilterChips={[
                     ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
-                    ...buildFilterChips({
-                        q: tv.q,
-                        onQChange: tv.setQ,
-                        facets,
-                        facetValues,
-                        onFacetValuesChange: setFacetValues,
-                        toggles,
-                        toggleValues,
-                        onToggleChange: setToggleValue,
-                    }),
+                    ...filterChips,
                 ]}
                 viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
@@ -636,7 +729,7 @@ export function ProductsList() {
                             searchPlaceholder={t("searchPlaceholder")}
                             q={tv.q}
                             onQChange={tv.setQ}
-                            facets={facets}
+                            facets={chipFacets}
                             facetValues={facetValues}
                             onFacetValuesChange={setFacetValues}
                             toggles={toggles}
@@ -644,6 +737,7 @@ export function ProductsList() {
                             onToggleChange={setToggleValue}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            chips={filterChips}
                             onRefresh={() => {
                                 void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
                             }}
@@ -682,9 +776,7 @@ export function ProductsList() {
                     </div>
                 }
                 labels={{
-                    empty: onlyTrashed
-                        ? { title: t("trashEmpty"), description: t("trashEmptyDescription") }
-                        : { title: t("empty"), description: t("emptyDescription") },
+                    empty: productsEmptyCopy(),
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),

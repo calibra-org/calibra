@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
+import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
+import { useProductScopeRecord } from "#/components/list-scope/scope-records";
 import { PageHeader } from "#/components/PageHeader";
 import { RatingStars } from "#/components/rating-stars";
 import { StatusBadge } from "#/components/StatusBadge";
@@ -24,12 +26,23 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { MoreHorizontal } from "#/icons";
+import { MoreHorizontal, Package } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
 import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
-import { type FacetColumnMap, useListSort, useFacetValuesFromQuery, useSetFacetValue, useTableView } from "#/lib/table-view";
+import {
+    type FacetColumnMap,
+    type LegacyParamSpec,
+    legacyId,
+    scopeIdFrom,
+    useFacetValuesFromQuery,
+    useLegacyListParams,
+    useListSort,
+    useSetFacetValue,
+    useTableView,
+    withoutScope,
+} from "#/lib/table-view";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 
 import { BulkActions } from "./bulk-actions";
@@ -60,6 +73,9 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
     product: { field: "product_id", op: "in" },
 };
 
+/** Old links and bookmarks (`?product=12`) open the product's reviews, rewritten into the grammar once. */
+const LEGACY_PARAMS: LegacyParamSpec = { product: legacyId("product_id") };
+
 /** Stable empty row list, so the merged rows and `pinPending` keep their identity while loading. */
 const NO_ROWS: AdminReview[] = [];
 
@@ -88,6 +104,16 @@ export function ReviewsList() {
      *  status tab is a real server status (`pending`/`approved`/`spam`/`trash`) in `filter[]`. */
     const tv = useTableView();
     const [q, setQ] = useState("");
+    useLegacyListParams(LEGACY_PARAMS);
+
+    /**
+     * One product's reviews (the product page's rating tile links here): `product_id` naming exactly
+     * one product is a scope, shown by the scope bar and never as a facet chip; two or more are an
+     * ordinary product facet.
+     */
+    const productScopeId = scopeIdFrom(tv.query.filter, "product_id");
+    const productScope = useProductScopeRecord(productScopeId);
+    const clearScope = useCallback(() => tv.setFilter(withoutScope(tv.query.filter, "product_id")), [tv]);
 
     const ui = useColumnState({ id: TABLE_ID, defaultColumnVisibility: {} });
     const selection = useSelectionState();
@@ -121,7 +147,32 @@ export function ReviewsList() {
 
     const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/reviews");
 
-    const { data: statusCounts } = useReviewCountsByStatus();
+    const { data: statusCounts } = useReviewCountsByStatus(tv.query.filter);
+
+    /** The toolbar's facets as chips; the product facet is the scope while it names one product. */
+    const chipFacets = useMemo(
+        () => (productScopeId === null ? facets : facets.filter((facet) => facet.paramKey !== "product")),
+        [facets, productScopeId],
+    );
+    const productFacetCount = productScopeId === null ? (facetValues.product?.length ?? 0) : 0;
+    /** Writes back without the scope's override, so leaving the scope shows the product column as the owner left it. */
+    const savedProductColumn = ui.columnVisibility.product;
+    const setColumnVisibility = useCallback(
+        (next: Record<string, boolean>) => {
+            if (productScopeId === null) {
+                ui.setColumnVisibility(next);
+                return;
+            }
+            const { product: _scoped, ...rest } = next;
+            ui.setColumnVisibility(savedProductColumn === undefined ? rest : { ...rest, product: savedProductColumn });
+        },
+        [productScopeId, ui.setColumnVisibility, savedProductColumn],
+    );
+    /** Every row of a scoped list is the same product, so its column steps aside (the owner's own choice is kept). */
+    const columnVisibility = useMemo(
+        () => (productScopeId === null ? ui.columnVisibility : { ...ui.columnVisibility, product: false }),
+        [productScopeId, ui.columnVisibility],
+    );
 
     const { data, isPending, isPlaceholderData, isError, refetch } = useReviewsList({
         query: tv.query,
@@ -134,12 +185,8 @@ export function ReviewsList() {
 
     const hasActiveFilters = useMemo(
         () =>
-            q.length > 0 ||
-            (facetValues.rating?.length ?? 0) > 0 ||
-            (facetValues.product?.length ?? 0) > 0 ||
-            verifiedActive ||
-            status !== "any",
-        [q, facetValues.rating, facetValues.product, verifiedActive, status],
+            q.length > 0 || (facetValues.rating?.length ?? 0) > 0 || productFacetCount > 0 || verifiedActive || status !== "any",
+        [q, facetValues.rating, productFacetCount, verifiedActive, status],
     );
 
     /**
@@ -153,18 +200,18 @@ export function ReviewsList() {
         q.length === 0 &&
         !verifiedActive &&
         (facetValues.rating?.length ?? 0) === 0 &&
-        (facetValues.product?.length ?? 0) === 0
+        productFacetCount === 0
             ? status
             : undefined;
 
     /** Clear every toolbar filter AND the status tab (back to "All") — search is local state, the
-     *  rest is a single `clearFilters` (drops the status `filter[]` entry too). */
+     *  rest is one filter write that keeps only the product scope (the scope bar owns leaving it). */
     const filterPanelLabels = useFilterPanelLabels();
 
     const clearAllFilters = useCallback(() => {
         setQ("");
-        tv.clearFilters();
-    }, [tv]);
+        tv.setFilter(tv.query.filter.filter((f) => productScopeId !== null && f.field === "product_id"));
+    }, [tv, productScopeId]);
 
     /**
      * Rows that have been trashed or marked-as-spam through the row UI sit in this map. The
@@ -437,11 +484,38 @@ export function ReviewsList() {
     const headerSubtitle =
         data === undefined ? t("loadingTotal") : t("totalReviews", { count: formatNumber(meta.total, locale) });
 
+    /** Search, rating, a multi-product selection and «verified» as chips: the toolbar row and the empty state name the same filters. */
+    const filterChips = useMemo(
+        () =>
+            buildFilterChips({
+                q,
+                onQChange: setQ,
+                facets: chipFacets,
+                facetValues,
+                onFacetValuesChange: setFacetValues,
+                toggles,
+                toggleValues,
+                onToggleChange: setToggleValue,
+            }),
+        [q, chipFacets, facetValues, setFacetValues, toggles, toggleValues, setToggleValue],
+    );
+    const productHref = productScopeId === null ? undefined : `/products/${productScopeId}`;
+    /** A product with no reviews at all: say so, and offer the way out (all reviews) and back (the product). */
+    const scopedEmpty = productScopeId !== null && !hasActiveFilters;
+    const emptyCopy = ((): { title: string; description: string } => {
+        if (clearQueue !== undefined) {
+            return { title: t(`emptyQueue.${clearQueue}.title`), description: t(`emptyQueue.${clearQueue}.description`) };
+        }
+        if (scopedEmpty) return { title: t("scope.emptyTitle"), description: t("scope.emptyDescription") };
+        return { title: t("empty"), description: t("emptyDescription") };
+    })();
+
     return (
         <FillPage className="gap-3">
             <PageHeader
-                title={t("title")}
+                title={productScopeId === null ? t("title") : t("scope.title")}
                 subtitle={headerSubtitle}
+                back={productHref === undefined ? undefined : { href: productHref, label: t("scope.back") }}
                 overflow={
                     <DropdownMenu>
                         <DropdownMenuTrigger
@@ -458,6 +532,23 @@ export function ReviewsList() {
                     </DropdownMenu>
                 }
             />
+
+            {productScopeId === null ? null : (
+                <ListScopeBar
+                    label={t("scope.kind")}
+                    name={productScope?.name}
+                    href={productHref}
+                    hrefLabel={productScope === undefined ? undefined : t("scope.open", { name: productScope.name })}
+                    media={<ScopeMedia src={productScope?.image} icon={<Package />} />}
+                    summary={
+                        statusCounts?.any === undefined
+                            ? undefined
+                            : t("totalReviews", { count: formatNumber(statusCounts.any, locale) })
+                    }
+                    clearLabel={t("scope.showAll")}
+                    onClear={clearScope}
+                />
+            )}
 
             <CountTabs
                 aria-label={t("title")}
@@ -484,8 +575,8 @@ export function ReviewsList() {
                 onSortChange={setSort}
                 selectedIds={selection.selectedIds}
                 onSelectedIdsChange={selection.setSelected}
-                columnVisibility={ui.columnVisibility}
-                onColumnVisibilityChange={ui.setColumnVisibility}
+                columnVisibility={columnVisibility}
+                onColumnVisibilityChange={setColumnVisibility}
                 columnOrder={ui.columnOrder}
                 onColumnOrderChange={ui.setColumnOrder}
                 stickyColumns={ui.columnPinning}
@@ -501,18 +592,13 @@ export function ReviewsList() {
                 onClearFilters={clearAllFilters}
                 emptyIllustration="reviews"
                 emptyAllClear={clearQueue !== undefined}
+                emptyAction={scopedEmpty ? { label: t("scope.showAll"), onClick: clearScope } : undefined}
+                emptySecondaryAction={
+                    scopedEmpty && productHref !== undefined ? { label: t("scope.openProduct"), href: productHref } : undefined
+                }
                 activeFilterChips={[
                     ...(status === "any" ? [] : [{ key: "status", label: statusT(status), onRemove: () => onTabChange("any") }]),
-                    ...buildFilterChips({
-                        q,
-                        onQChange: setQ,
-                        facets,
-                        facetValues,
-                        onFacetValuesChange: setFacetValues,
-                        toggles,
-                        toggleValues,
-                        onToggleChange: setToggleValue,
-                    }),
+                    ...filterChips,
                 ]}
                 expandedRowId={openReview === null ? undefined : String(openReview.id)}
                 onExpandedRowIdChange={onOpenRowChange}
@@ -536,7 +622,7 @@ export function ReviewsList() {
                             searchPlaceholder={t("searchPlaceholder")}
                             q={q}
                             onQChange={setQ}
-                            facets={facets}
+                            facets={chipFacets}
                             facetValues={facetValues}
                             onFacetValuesChange={setFacetValues}
                             toggles={toggles}
@@ -544,6 +630,7 @@ export function ReviewsList() {
                             onToggleChange={setToggleValue}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            chips={filterChips}
                             filterPanel={filterPanelLabels}
                             onRefresh={() => {
                                 void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
@@ -581,13 +668,7 @@ export function ReviewsList() {
                     </div>
                 }
                 labels={{
-                    empty:
-                        clearQueue === undefined
-                            ? { title: t("empty"), description: t("emptyDescription") }
-                            : {
-                                  title: t(`emptyQueue.${clearQueue}.title`),
-                                  description: t(`emptyQueue.${clearQueue}.description`),
-                              },
+                    empty: emptyCopy,
                     filtered: { title: t("filteredEmpty"), description: t("filteredEmptyDescription") },
                     clearFiltersLabel: t("clearAll"),
                     errorTitle: t("loadError"),

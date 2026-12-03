@@ -1321,7 +1321,34 @@
             "emptyCta": "Add product",
             "emptyImport": "Import from CSV",
             "trashEmpty": "Trash is empty",
-            "trashEmptyDescription": "Deleted products wait here so you can restore them if you change your mind."
+            "trashEmptyDescription": "Deleted products wait here so you can restore them if you change your mind.",
+            "scope": {
+                "showAll": "Show all products",
+                "category": {
+                    "kind": "Category",
+                    "title": "Category products",
+                    "back": "Open the category",
+                    "open": "Open category {name}",
+                    "emptyTitle": "This category has no products yet",
+                    "emptyDescription": "Pick this category under Organization on a product to list it here."
+                },
+                "brand": {
+                    "kind": "Brand",
+                    "title": "Brand products",
+                    "back": "Open the brand",
+                    "open": "Open brand {name}",
+                    "emptyTitle": "This brand has no products yet",
+                    "emptyDescription": "Pick this brand under Organization on a product to list it here."
+                },
+                "tag": {
+                    "kind": "Tag",
+                    "title": "Tagged products",
+                    "back": "Open the tag",
+                    "open": "Open tag {name}",
+                    "emptyTitle": "No product has this tag yet",
+                    "emptyDescription": "Add this tag under Organization on a product to list it here."
+                }
+            }
         },
         "detail": {
             "backToList": "Back to products",
@@ -3273,6 +3300,16 @@
                     "title": "Trash is empty",
                     "description": "Deleted reviews stay here until you restore or delete them for good."
                 }
+            },
+            "scope": {
+                "kind": "Product",
+                "title": "Product reviews",
+                "back": "Back to the product",
+                "open": "Open product {name}",
+                "openProduct": "Open the product",
+                "showAll": "Show all reviews",
+                "emptyTitle": "This product has no reviews yet",
+                "emptyDescription": "Reviews shoppers write for this product arrive here for moderation."
             }
         }
     },
@@ -3905,7 +3942,27 @@
                 "partial": "{sent} queued, {failed} failed",
                 "failedIds": "Failed: {ids}"
             },
-            "emptyCta": "Create order"
+            "emptyCta": "Create order",
+            "scope": {
+                "showAll": "Show all orders",
+                "customer": {
+                    "kind": "Customer",
+                    "title": "Customer's orders",
+                    "back": "Back to the customer",
+                    "open": "Open customer {name}",
+                    "emptyTitle": "This customer has no orders yet",
+                    "emptyDescription": "Orders this customer places, or you create for them, show up here.",
+                    "newOrder": "Create an order for this customer"
+                },
+                "coupon": {
+                    "kind": "Coupon",
+                    "title": "Coupon's orders",
+                    "back": "Back to the coupon",
+                    "open": "Open coupon {name}",
+                    "emptyTitle": "No order has used this coupon yet",
+                    "emptyDescription": "When a shopper applies this code at checkout, the order shows up here."
+                }
+            }
         },
         "detail": {
             "metaTitle": "Order",
@@ -5527,7 +5584,13 @@
             "emptyNone": "No tax rates yet",
             "emptyDescription": "Rates set how much tax each region adds to an order.",
             "noClassesDescription": "Every rate belongs to a tax class.",
-            "goToClasses": "Go to tax classes"
+            "goToClasses": "Go to tax classes",
+            "scope": {
+                "kind": "Tax class",
+                "open": "Go to tax classes",
+                "count": "{count} rates",
+                "showAll": "Show all rates"
+            }
         }
     },
     "Shipping": {
