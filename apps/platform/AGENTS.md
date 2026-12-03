@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Links
 
-**Links come from the routes table; never write a path string.** `routes` in `#/lib/routes` (`routes.tenants.detail.generate({ id }, { tab: "billing" })`), handed to the locale-aware `Link` / `router` / `redirect` / `getPathname` from `#/lib/i18n/navigation`; `shopRoutes` + `absoluteHref` for a shop's own origin. `raayti/no-raw-internal-path` enforces it and `src/lib/routes.test.ts` keeps the table equal to the app's pages ([`@raayti/shared/routes`](../../packages/shared/src/routes/README.md)).
+**Links come from the routes table; never write a path string.** `routes` in `#/lib/routes` (`routes.tenants.detail.generate({ id }, { tab: "billing" })`), handed to the locale-aware `Link` / `router` / `redirect` / `getPathname` from `#/lib/i18n/navigation`; a link onto a shop's own origin is `absoluteHref(origin, createShopRoutes().…)` from `@raayti/shared/routes`. `raayti/no-raw-internal-path` enforces it and `src/lib/routes.test.ts` keeps the table equal to the app's pages ([`@raayti/shared/routes`](../../packages/shared/src/routes/README.md)).
 
 ## Navigation and payload performance
 

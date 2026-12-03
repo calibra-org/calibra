@@ -1,4 +1,4 @@
-import { createShopRoutes, defineRoute } from "@raayti/shared/routes";
+import { defineRoute } from "@raayti/shared/routes";
 
 /**
  * The console's route table: every page under `src/app/[locale]`, declared once.
@@ -26,9 +26,3 @@ export const routes = {
     infrastructure: defineRoute("/infrastructure"),
     settings: defineRoute("/settings"),
 } as const;
-
-/**
- * The storefront's public pages, for links onto a shop's own origin
- * (`absoluteHref(shopUrl, shopRoutes.home.generate())`). Never handed to the console's `Link`.
- */
-export const shopRoutes = createShopRoutes();
