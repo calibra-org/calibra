@@ -53,6 +53,25 @@ parameters:
       in: query
       schema: { type: string }
       description: Case-insensitive substring match against filename, title, alt, and URL.
+    - name: folder
+      in: query
+      schema: { type: string, pattern: "^(unfiled|[1-9][0-9]{0,17})$" }
+      description: A folder id (its own files, not its subfolders'), or `unfiled` for files in no folder.
+    - name: group
+      in: query
+      schema: { type: string, enum: [products, banners, design, pages, taxonomy, unused] }
+      description: >
+          A smart group: files used by products, banners, the storefront design (and branding),
+          content pages, categories / brands / collections, or used nowhere (`unused`, same as
+          `type=unattached`).
+    - name: from
+      in: query
+      schema: { type: string, format: date-time }
+      description: Uploaded at or after this instant (the admin sends the start of a Tehran day).
+    - name: to
+      in: query
+      schema: { type: string, format: date-time }
+      description: Uploaded before this instant (exclusive).
     - name: uploaded_by
       in: query
       schema: { type: integer, minimum: 1 }

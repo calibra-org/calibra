@@ -39,6 +39,9 @@ properties:
             thumbnail: { $ref: "./AdminMediaVariant.yaml" }
             medium: { $ref: "./AdminMediaVariant.yaml" }
             large: { $ref: "./AdminMediaVariant.yaml" }
+    folder_id:
+        type: [integer, "null"]
+        description: The folder the file is filed in; `null` for unfiled.
     size_bytes:
         type: [integer, "null"]
         description: File size in bytes. May be `null` for legacy / externally-sourced rows.

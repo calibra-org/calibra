@@ -1,0 +1,17 @@
+title: AdminMediaOverview
+description: >
+    The whole library at a glance, for the folder rail and the page header: exact totals from the
+    database (never derived from a loaded page of the grid), every folder with its own file count,
+    and the smart groups' counts.
+type: object
+required: [total, images, files, unfiled, folders, groups]
+properties:
+    total: { type: integer, minimum: 0 }
+    images: { type: integer, minimum: 0, description: "Files with an `image/*` type." }
+    files: { type: integer, minimum: 0, description: "Every other file (documents, video, audio, archives)." }
+    unfiled: { type: integer, minimum: 0, description: "Files in no folder." }
+    folders:
+        type: array
+        description: Every folder, top-level ones first, each level by position.
+        items: { $ref: "./AdminMediaFolder.yaml" }
+    groups: { $ref: "./AdminMediaGroupCounts.yaml" }

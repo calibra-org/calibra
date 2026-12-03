@@ -4,10 +4,18 @@ import { DateTime } from "luxon";
 
 import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
+import MediaFolder from "#models/media_folder";
 import User from "#models/user";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { deletedAdminsById } from "#services/deleted_admins";
-import { mediaReferences, mediaUsageCounts, unusedMediaClause } from "#services/media_references";
+import {
+    MEDIA_GROUP_KEYS,
+    type MediaGroup,
+    mediaGroupClause,
+    mediaReferences,
+    mediaUsageCounts,
+    unusedMediaClause,
+} from "#services/media_references";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
 import { InvalidSvgError } from "#services/svg_sanitizer";
@@ -38,6 +46,18 @@ const adminMediaListValidator = adminMediaView.compileStrict({
             .regex(/^\d{4}-\d{2}$/)
             .optional(),
         uploaded_by: vine.number().positive().optional(),
+        /** A folder id, or `unfiled` for files in no folder. */
+        folder: vine
+            .string()
+            .trim()
+            .regex(/^(unfiled|[1-9][0-9]{0,17})$/)
+            .optional(),
+        /** A smart group (where the files are used): products, banners, design, pages, taxonomy, unused. */
+        group: vine.enum(MEDIA_GROUP_KEYS).optional(),
+        /** Uploaded at or after this instant (ISO 8601; the admin sends the start of a Tehran day). */
+        from: vine.string().trim().maxLength(40).optional(),
+        /** Uploaded before this instant (exclusive). */
+        to: vine.string().trim().maxLength(40).optional(),
     },
     defaultLimit: 60,
     maxLimit: ADMIN_MEDIA_MAX_LIMIT,
@@ -140,6 +160,20 @@ export default class AdminMediaController {
                     .orWhereRaw("LOWER(url) like ?", [needle]);
             });
         }
+
+        if (parsed.folder === "unfiled") query.whereNull("folder_id");
+        else if (parsed.folder !== undefined) query.where("folder_id", parsed.folder);
+
+        if (parsed.group !== undefined) {
+            const clause = mediaGroupClause(parsed.group as MediaGroup);
+            query.whereRaw(clause.sql, clause.bindings as never[]);
+        }
+
+        /** A custom date range (the admin's Jalali picker), on top of or instead of `month`. */
+        const from = parsed.from === undefined ? null : DateTime.fromISO(parsed.from, { setZone: true });
+        const to = parsed.to === undefined ? null : DateTime.fromISO(parsed.to, { setZone: true });
+        if (from?.isValid) query.where("created_at", ">=", from.toUTC().toISO()!);
+        if (to?.isValid) query.where("created_at", "<", to.toUTC().toISO()!);
 
         const uploadedBy = Number(request.input("uploaded_by", 0));
         if (Number.isFinite(uploadedBy) && uploadedBy > 0) {
@@ -258,6 +292,12 @@ export default class AdminMediaController {
         row.height = saved.height;
         row.attributes = Object.keys(saved.variants).length > 0 ? { variants: saved.variants } : {};
         if (auth.user) row.uploadedByUserId = Number(auth.user.id);
+        /** Upload straight into the folder the owner is looking at (a foreign or missing folder is ignored). */
+        const folderId = Number(request.input("folder_id", 0));
+        if (Number.isSafeInteger(folderId) && folderId > 0) {
+            const folder = await MediaFolder.query().where("tenant_id", String(currentTenantId())).where("id", folderId).first();
+            if (folder !== null) row.folderId = Number(folder.id);
+        }
         await row.save();
 
         response.status(201);

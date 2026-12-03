@@ -291,6 +291,70 @@ export function unusedMediaClause(): Branch {
 }
 
 /**
+ * The library's smart groups: filters over the usage rows, never folders (a file can be in several
+ * groups and in one folder at the same time). `unused` is the complement of every group.
+ */
+export const MEDIA_GROUPS = {
+    products: ["product"],
+    banners: ["banner"],
+    design: ["design", "branding"],
+    pages: ["page"],
+    taxonomy: ["category", "brand", "collection"],
+} as const satisfies Record<string, readonly MediaReferenceKind[]>;
+
+export type MediaGroup = keyof typeof MEDIA_GROUPS | "unused";
+
+export const MEDIA_GROUP_KEYS = [...(Object.keys(MEDIA_GROUPS) as Array<keyof typeof MEDIA_GROUPS>), "unused"] as const;
+
+/** A `WHERE` fragment keeping the library items of one smart group. */
+export function mediaGroupClause(group: MediaGroup): Branch {
+    if (group === "unused") return unusedMediaClause();
+    const usage = usageSql(null);
+    return {
+        sql: `media.id IN (SELECT u.media_id FROM (${usage.sql}) u WHERE u.kind = ANY(?::text[]))`,
+        bindings: [...usage.bindings, [...MEDIA_GROUPS[group]]],
+    };
+}
+
+/**
+ * How many library items each smart group holds (a file used by a product and a banner counts in
+ * both), and how many are used nowhere. One pass over the usage rows, joined to `media` so a
+ * dangling id in a design document never counts.
+ */
+export async function mediaGroupCounts(): Promise<Record<MediaGroup, number>> {
+    const usage = usageSql(null);
+    const cases = Object.entries(MEDIA_GROUPS)
+        .map(([group, kinds]) => `WHEN u.kind IN (${kinds.map((kind) => `'${kind}'`).join(", ")}) THEN '${group}'`)
+        .join(" ");
+    const tenant = String(currentTenantId());
+    const result = await currentTrx().rawQuery(
+        `WITH used AS (
+             SELECT DISTINCT u.media_id, CASE ${cases} END AS grp
+             FROM (${usage.sql}) u
+             JOIN media m ON m.id = u.media_id AND m.tenant_id = ?
+         )
+         SELECT grp, count(DISTINCT media_id)::int AS total FROM used GROUP BY grp
+         UNION ALL
+         SELECT '__used', count(DISTINCT media_id)::int FROM used
+         UNION ALL
+         SELECT '__all', count(*)::int FROM media WHERE tenant_id = ?`,
+        [...usage.bindings, tenant, tenant] as never[],
+    );
+    const totals = new Map<string, number>();
+    for (const row of (result.rows ?? []) as Array<{ grp: string | null; total: number }>) {
+        if (row.grp !== null) totals.set(row.grp, Number(row.total));
+    }
+    return {
+        products: totals.get("products") ?? 0,
+        banners: totals.get("banners") ?? 0,
+        design: totals.get("design") ?? 0,
+        pages: totals.get("pages") ?? 0,
+        taxonomy: totals.get("taxonomy") ?? 0,
+        unused: (totals.get("__all") ?? 0) - (totals.get("__used") ?? 0),
+    };
+}
+
+/**
  * Every place `mediaId` is used, named in `locale` (falling back to Persian), in a stable order:
  * by kind, then by name.
  */

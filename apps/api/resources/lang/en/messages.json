@@ -129,7 +129,11 @@
             "not_found": "Notification not found."
         },
         "media": {
-            "invalid_svg": "The file is not a valid SVG image."
+            "invalid_svg": "The file is not a valid SVG image.",
+            "folder_not_found": "This folder was not found.",
+            "folder_too_deep": "Folders go two levels deep at most: a folder and its subfolders.",
+            "folder_name_taken": "A folder with this name already exists here.",
+            "folder_limit": "This shop has reached its folder limit."
         },
         "platform": {
             "E_SEQ_DECREASE": "The next invoice number can only increase.",

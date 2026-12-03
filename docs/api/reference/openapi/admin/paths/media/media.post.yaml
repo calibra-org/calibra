@@ -24,6 +24,10 @@ requestBody:
                         type: string
                         format: binary
                         description: The uploaded file.
+                    folder_id:
+                        type: integer
+                        minimum: 1
+                        description: File the upload in this folder (the one the library shows); an unknown folder is ignored.
 
 responses:
     "201":

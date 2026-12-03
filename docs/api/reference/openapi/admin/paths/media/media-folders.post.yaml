@@ -1,0 +1,34 @@
+operationId: adminMediaFolderCreate
+summary: Create a media folder
+description: >
+    A new folder, last among its siblings. `parent_id` makes it a subfolder of a top-level folder
+    (two levels at most: `rule: media.folder_too_deep`); a sibling with the same name is
+    `rule: media.folder_name_taken`; 200 folders per shop (`rule: media.folder_limit`).
+tags: [Admin / Media]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [name]
+                properties:
+                    name: { type: string, minLength: 1, maxLength: 80 }
+                    parent_id: { type: [integer, "null"], minimum: 1 }
+                additionalProperties: false
+
+responses:
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminMediaFolder.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

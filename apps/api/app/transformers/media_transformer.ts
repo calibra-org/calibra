@@ -27,6 +27,7 @@ export default class MediaTransformer extends BaseTransformer<Media> {
             width: m.width,
             height: m.height,
             variants: extractVariants(m.attributes),
+            folder_id: m.folderId === null || m.folderId === undefined ? null : Number(m.folderId),
             size_bytes: m.sizeBytes !== null && m.sizeBytes !== undefined ? Number(m.sizeBytes) : null,
             uploaded_by_user_id:
                 m.uploadedByUserId !== null && m.uploadedByUserId !== undefined ? Number(m.uploadedByUserId) : null,
