@@ -2499,7 +2499,7 @@
                 "depth": "Depth"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create category",
                 "cancel": "Cancel"
             },
@@ -2621,7 +2621,7 @@
                 "id": "Tag ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create tag",
                 "cancel": "Cancel"
             },
@@ -2738,7 +2738,7 @@
                 "id": "Brand ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create brand",
                 "cancel": "Cancel"
             },
@@ -2861,7 +2861,7 @@
                 "id": "Attribute ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create attribute",
                 "cancel": "Cancel"
             },
@@ -2968,7 +2968,7 @@
                 "id": "Term ID"
             },
             "buttons": {
-                "save": "Save changes",
+                "save": "Save",
                 "create": "Create term",
                 "cancel": "Cancel"
             },
@@ -4029,7 +4029,6 @@
                 "failed": "Payment failed"
             },
             "meta": {
-                "shipVia": "Ships with {method}",
                 "items": "{count, plural, one {{label} item} other {{label} items}}"
             },
             "channels": {
@@ -4161,7 +4160,6 @@
             "totals": {
                 "subtotal": "Subtotal",
                 "shipping": "Shipping",
-                "shippingVia": "Shipping ({method})",
                 "discount": "Discount",
                 "tax": "Tax",
                 "total": "Total",
@@ -4657,13 +4655,13 @@
                 "status": "Status",
                 "statusActive": "Active",
                 "statusDisabled": "Disabled",
-                "timeLeft": "Time left",
-                "noEnd": "No end date",
+                "timeLeft": "Ends",
+                "noEnd": "Never",
                 "ended": "Ended",
                 "startsIn": "Starts {when}",
                 "usage": "Used",
                 "usageOf": "{used} of {limit}",
-                "usageUnlimited": "{used} of unlimited",
+                "usageUnlimited": "{used} · no limit",
                 "created": "Created"
             },
             "summary": {
@@ -5598,7 +5596,7 @@
     },
     "Settings": {
         "title": "Settings",
-        "save": "Save changes",
+        "save": "Save",
         "groupsNav": "Settings group",
         "groups": {
             "general": "General",
@@ -6641,7 +6639,7 @@
         "title": "Profile",
         "subtitle": "Your name, contact details and password for the admin panel.",
         "loadFailed": "Couldn't load your profile.",
-        "save": "Save changes",
+        "save": "Save",
         "saveFailed": "Couldn't save your profile.",
         "details": {
             "title": "Details",

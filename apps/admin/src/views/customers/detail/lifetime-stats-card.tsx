@@ -4,7 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 
 import { RecordStats } from "#/components/record/record-stats";
-import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDate, formatMoney, formatMonthYear, formatNumber, formatRelativeTime } from "#/lib/format";
 import type { AdminCustomer } from "#/lib/types";
 
 /**
@@ -23,7 +23,7 @@ export function CustomerStats({ customer, locale }: { customer: AdminCustomer; l
                     context:
                         customer.firstOrderAt === null
                             ? t("noOrdersYet")
-                            : t("since", { date: formatDate(customer.firstOrderAt, locale, { month: "long", year: "numeric" }) }),
+                            : t("since", { date: formatMonthYear(customer.firstOrderAt, locale) }),
                     href: customer.ordersCount > 0 ? ordersHref : undefined,
                 },
                 { label: t("spent"), value: formatMoney(customer.totalSpent, locale), context: t("paidOnly") },

@@ -27,6 +27,7 @@ import { toast } from "#/components/ui/toast";
 import { Copy } from "#/icons";
 import { formatDateTime, formatMoney, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { attemptDisplayStatus } from "#/lib/payment-status";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type OrderPaymentAttempt,
@@ -302,7 +303,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                         </KeyValueList>
                     </RecordCard>
 
-                    {(gridKeys.length > 0 || gateway.callbackUrl !== null) && (
+                    {(gridKeys.length > 0 || (gateway.callbackUrl !== null && !gateway.offline)) && (
                         <RecordCard
                             title={gateway.offline ? t("accountCard") : t("connectionCard")}
                             description={t("configurationHelp")}
@@ -342,7 +343,12 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     ))}
 
                     <RecordCard title={t("recentCard")} bodyClassName="py-1">
-                        <RecentAttempts attempts={attempts.data ?? []} isLoading={attempts.isPending} locale={locale} />
+                        <RecentAttempts
+                            attempts={attempts.data ?? []}
+                            gatewayCode={gateway.code}
+                            isLoading={attempts.isPending}
+                            locale={locale}
+                        />
                     </RecordCard>
                 </>
             }
@@ -397,18 +403,25 @@ const ATTEMPT_TONE: Record<string, StatusTone> = {
     awaiting_callback: "warning",
 };
 
+/** One attempt's status pill; an offline method's settled attempt reads «ثبت‌شده، بدون درگاه», never «پرداخت شده». */
+function AttemptStatus({ status }: { status: string }) {
+    const t = useTranslations("Orders.detail.paymentsCard.status");
+    return <StatusBadge tone={ATTEMPT_TONE[status] ?? "neutral"}>{t.has(status) ? t(status as never) : status}</StatusBadge>;
+}
+
 /** «تراکنش‌های اخیر»: the last attempts through this gateway: status, amount, the order and when. */
 function RecentAttempts({
     attempts,
+    gatewayCode,
     isLoading,
     locale,
 }: {
     attempts: OrderPaymentAttempt[];
+    gatewayCode: string;
     isLoading: boolean;
     locale: Locale;
 }) {
     const t = useTranslations("Payments.detail");
-    const statusT = useTranslations("Orders.detail.paymentsCard.status");
     if (isLoading) {
         return (
             <div className="flex flex-col gap-2 py-2" aria-busy="true">
@@ -437,9 +450,7 @@ function RecentAttempts({
                             {attempt.created_at ? formatRelativeTime(attempt.created_at, locale) : "—"}
                         </span>
                         <span className="order-4 sm:order-none">
-                            <StatusBadge tone={ATTEMPT_TONE[attempt.status] ?? "neutral"}>
-                                {statusT.has(attempt.status) ? statusT(attempt.status) : attempt.status}
-                            </StatusBadge>
+                            <AttemptStatus status={attemptDisplayStatus({ status: attempt.status, gateway_code: gatewayCode })} />
                         </span>
                         <span className="text-end font-medium tabular-nums">
                             {formatMoney(attempt.amount_minor as MoneyMinor, locale)}

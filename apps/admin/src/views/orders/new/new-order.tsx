@@ -430,6 +430,7 @@ function CustomerCard({ state, onChange }: { state: NewOrderState; onChange: (ne
                             }}
                             onSearch={search}
                             hideChips
+                            fullWidth
                             labels={{
                                 placeholder: t("customer.search"),
                                 search: t("customer.search"),
@@ -577,6 +578,7 @@ function ItemsCard({
                         }}
                         onSearch={search}
                         hideChips
+                        fullWidth
                         labels={{
                             placeholder: t("addProduct"),
                             search: t("addProduct"),

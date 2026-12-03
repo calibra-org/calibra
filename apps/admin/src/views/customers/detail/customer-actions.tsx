@@ -20,7 +20,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { KeyRound, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "#/icons";
 import { customerRecordIdentity, formatPhone } from "#/lib/customer-display";
-import { formatDate } from "#/lib/format";
+import { formatMonthYear } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { apiGet, proxyErrorStatus } from "#/lib/queries/api-client";
@@ -76,9 +76,7 @@ export function useCustomerHeader(
                 {customer.email}
             </bdi>
         ) : null,
-        <span key="since">
-            {t("memberSince", { date: formatDate(customer.createdAt, locale, { month: "long", year: "numeric" }) })}
-        </span>,
+        <span key="since">{t("memberSince", { date: formatMonthYear(customer.createdAt, locale) })}</span>,
         channel === null ? null : <span key="channel">{t("meta.channel", { channel })}</span>,
     ].filter((part) => part !== null);
 

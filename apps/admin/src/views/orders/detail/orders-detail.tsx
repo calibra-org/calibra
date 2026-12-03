@@ -322,7 +322,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
         </span>,
         channel(order),
         paymentMethodName(order, locale) || null,
-        line === undefined ? null : t("meta.shipVia", { method: line.methodTitle[locale] || line.methodTitle.fa }),
+        line === undefined ? null : line.methodTitle[locale] || line.methodTitle.fa,
         t("meta.items", { count: order.itemCount, label: formatNumber(order.itemCount, locale) }),
     ]
         .filter((part) => part !== null && part !== "")

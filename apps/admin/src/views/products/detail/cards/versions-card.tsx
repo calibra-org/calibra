@@ -1,7 +1,7 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit/motion";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useFormState, useWatch } from "react-hook-form";
 
@@ -16,6 +16,8 @@ import { MoneyInput } from "#/components/ui/money-input";
 import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { ImageIcon, Layers, Pencil, Plus } from "#/icons";
+import { localizeMoneyConfig } from "#/lib/currency/config";
+import { useMoney } from "#/lib/currency/provider";
 import { variantUrl } from "#/lib/media-variants";
 import { useGlobalAttributes } from "#/lib/products/queries";
 import { cn } from "#/lib/utils";
@@ -87,6 +89,10 @@ export function useVersionNames(versions: readonly VersionDraft[]) {
  */
 export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThreshold: number; coverMediaId: number | null }) {
     const t = useTranslations("Products.record.versions");
+    const { config: moneyConfig } = useMoney();
+    const locale = useLocale();
+    /** The row inputs carry no currency chip (it would eat a third of a cell), so the column heads name it. */
+    const currencySymbol = localizeMoneyConfig(moneyConfig, locale).symbol;
     const tChoices = useTranslations("Products.record.choices");
     const { control, setValue } = useProductForm();
     const versions = useWatch({ control, name: "versions" });
@@ -247,8 +253,12 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
                             <span aria-hidden="true" className="col-span-2">
                                 {t("columns.version")}
                             </span>
-                            <span aria-hidden="true">{t("columns.price")}</span>
-                            <span aria-hidden="true">{t("columns.salePrice")}</span>
+                            <span aria-hidden="true">
+                                {t("columns.price")} <span className="font-normal">({currencySymbol})</span>
+                            </span>
+                            <span aria-hidden="true">
+                                {t("columns.salePrice")} <span className="font-normal">({currencySymbol})</span>
+                            </span>
                             <span aria-hidden="true">{t("columns.stock")}</span>
                             <span aria-hidden="true">{t("columns.status")}</span>
                         </div>
@@ -268,6 +278,7 @@ export function VersionsCard({ defaultThreshold, coverMediaId }: { defaultThresh
                                         name={names.nameOf(version)}
                                         coverMediaId={coverMediaId}
                                         defaultThreshold={defaultThreshold}
+                                        currencySymbol={currencySymbol}
                                         selected={selected.has(version.key)}
                                         onSelect={(on) => toggle(version.key, on)}
                                         onOpen={() => setEditing({ key: version.key })}
@@ -385,6 +396,7 @@ function VersionRow({
     name,
     coverMediaId,
     defaultThreshold,
+    currencySymbol,
     selected,
     onSelect,
     onOpen,
@@ -394,6 +406,8 @@ function VersionRow({
     name: string;
     coverMediaId: number | null;
     defaultThreshold: number;
+    /** Shown in the phone caption above the price (the table head that names it is hidden there). */
+    currencySymbol: string;
     selected: boolean;
     onSelect: (on: boolean) => void;
     onOpen: () => void;
@@ -474,6 +488,9 @@ function VersionRow({
                 <label htmlFor={`${path}.regularPriceMinor`} className="sr-only">
                     {t("priceFor", { name })}
                 </label>
+                <span aria-hidden="true" className="mb-0.5 block text-micro text-muted-foreground md:hidden">
+                    {t("columns.price")} ({currencySymbol})
+                </span>
                 <MoneyInput
                     id={`${path}.regularPriceMinor`}
                     valueMinor={version.regularPriceMinor}
@@ -506,32 +523,37 @@ function VersionRow({
                     <span className="mt-0.5 block text-danger text-micro">{tStats("saleEnded")}</span>
                 ) : null}
             </span>
-            <span className="col-start-3 flex items-center gap-1.5 md:col-start-auto">
-                {version.stock.manageStock ? (
-                    <>
-                        <label htmlFor={`${path}.stock.quantity`} className="sr-only">
-                            {t("stockFor", { name })}
-                        </label>
-                        <NumberField
-                            id={`${path}.stock.quantity`}
-                            value={version.stock.quantity}
-                            onValueChange={(next) =>
-                                setValue(`${path}.stock.quantity`, Math.max(0, Math.round(next ?? 0)), { shouldDirty: true })
-                            }
-                            min={0}
-                            hideSteppers
-                            className="w-full"
-                            inputClassName="h-8"
-                        />
-                    </>
-                ) : (
-                    <span className="truncate text-meta text-muted-foreground">{t("untracked")}</span>
-                )}
-                {attention !== "ok" && (
-                    <StatusBadge tone={attention === "out" ? "danger" : "warning"} dot={false}>
-                        {t(`stockPill.${attention}`)}
-                    </StatusBadge>
-                )}
+            <span className="col-start-3 flex flex-col md:col-start-auto">
+                <span aria-hidden="true" className="mb-0.5 block text-micro text-muted-foreground md:hidden">
+                    {t("columns.stock")}
+                </span>
+                <span className="flex items-center gap-1.5">
+                    {version.stock.manageStock ? (
+                        <>
+                            <label htmlFor={`${path}.stock.quantity`} className="sr-only">
+                                {t("stockFor", { name })}
+                            </label>
+                            <NumberField
+                                id={`${path}.stock.quantity`}
+                                value={version.stock.quantity}
+                                onValueChange={(next) =>
+                                    setValue(`${path}.stock.quantity`, Math.max(0, Math.round(next ?? 0)), { shouldDirty: true })
+                                }
+                                min={0}
+                                hideSteppers
+                                className="w-full"
+                                inputClassName="h-8"
+                            />
+                        </>
+                    ) : (
+                        <span className="truncate text-meta text-muted-foreground">{t("untracked")}</span>
+                    )}
+                    {attention !== "ok" && (
+                        <StatusBadge tone={attention === "out" ? "danger" : "warning"} dot={false}>
+                            {t(`stockPill.${attention}`)}
+                        </StatusBadge>
+                    )}
+                </span>
             </span>
             <span className="max-md:hidden">
                 <StatusBadge tone={STATUS_TONE[version.status]}>{t(`statusOptions.${version.status}`)}</StatusBadge>

@@ -450,6 +450,8 @@ function SummaryCard({
                         render={({ field }) => (
                             <Input
                                 {...controlA11y("coupon-code", codeError, hint)}
+                                // oxlint-disable-next-line jsx-a11y/no-autofocus -- a new coupon's code is the one field nothing can default, so /coupons/new starts there
+                                autoFocus={coupon === null}
                                 name={field.name}
                                 ref={field.ref}
                                 value={field.value}

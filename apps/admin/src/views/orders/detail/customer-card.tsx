@@ -11,7 +11,7 @@ import { IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Mail, MessageSquare, Phone } from "#/icons";
 import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-display";
-import { formatAxisTick, formatDate, formatNumber, moneyUnit } from "#/lib/format";
+import { formatAxisTick, formatMonthYear, formatNumber, moneyUnit } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrderCustomerStats } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
@@ -47,7 +47,7 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
                   paidTotal > 0 ? compactMoney(paidTotal, locale) : null,
                   stats.first_order_at === null || stats.first_order_at === undefined
                       ? null
-                      : t("since", { date: formatDate(stats.first_order_at, locale, { month: "long", year: "numeric" }) }),
+                      : t("since", { date: formatMonthYear(stats.first_order_at, locale) }),
               ]
                   .filter((part) => part !== null)
                   .join(" · ");

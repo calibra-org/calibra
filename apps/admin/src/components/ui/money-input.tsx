@@ -14,7 +14,7 @@ export interface MoneyInputProps {
     /** Receives the new BASE-MINOR value, or `null` when cleared (only emitted if `nullable`). */
     onChangeMinor: (next: number | null) => void;
     nullable?: boolean;
-    /** Display suffix; defaults to the store display-currency symbol. */
+    /** Display suffix; defaults to the store display-currency symbol. `""` shows no suffix. */
     suffix?: string;
     min?: number;
     /** Step in display-currency MAJOR units. Defaults to 1000 — keeps wheel-scroll meaningful. */
@@ -56,7 +56,10 @@ export function MoneyInput({
      */
     const major = valueMinor === null || valueMinor === undefined ? null : baseMinorToMajor(valueMinor, config);
     const displayMajor = major === null ? null : Math.round(major * factor) / factor;
-    /** Localized like formatted amounts, so `/en` reads `Toman`, not the store's Persian symbol. */
+    /**
+     * Localized like formatted amounts, so `/en` reads `Toman`, not the store's Persian symbol. An
+     * empty `suffix` (dense tables whose column header names the currency) drops the chip entirely.
+     */
     const resolvedSuffix = suffix ?? localizeMoneyConfig(config, locale).symbol;
     return (
         <NumberField
@@ -73,7 +76,7 @@ export function MoneyInput({
             nullable={nullable}
             min={min}
             step={step}
-            suffix={resolvedSuffix}
+            suffix={resolvedSuffix === "" ? undefined : resolvedSuffix}
             placeholder={placeholder}
             disabled={disabled}
             aria-invalid={ariaInvalid}

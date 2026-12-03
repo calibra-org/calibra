@@ -210,7 +210,7 @@ function Receipt({ order, locale }: { order: AdminOrder; locale: Locale }) {
             <ReceiptRow label={t("subtotal")} value={formatMoney(order.itemsTotal, locale)} />
             {(order.shippingLines.length > 0 || order.shippingTotal > 0) && (
                 <ReceiptRow
-                    label={shippingTitle.length > 0 ? t("shippingVia", { method: shippingTitle }) : t("shipping")}
+                    label={shippingTitle.length > 0 ? shippingTitle : t("shipping")}
                     value={formatMoney(order.shippingTotal, locale)}
                 />
             )}

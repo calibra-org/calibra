@@ -262,9 +262,9 @@ function ItemsCard({ row, locale }: { row: AdminReturnRequest; locale: Locale })
                             ) : null}
                         </span>
                         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-                            <bdi dir="auto" className="line-clamp-2 font-medium text-foreground">
-                                {item.name ?? "—"}
-                            </bdi>
+                            <span className="line-clamp-2 font-medium text-foreground">
+                                <bdi dir="auto">{item.name ?? "—"}</bdi>
+                            </span>
                             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-meta text-muted-foreground">
                                 {item.variant_label ? <bdi dir="auto">{item.variant_label}</bdi> : null}
                                 {item.variant_label && item.sku ? <span aria-hidden="true">·</span> : null}

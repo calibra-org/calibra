@@ -73,7 +73,11 @@ function AddressItem({ address, locale }: { address: AdminCustomerAddress; local
                 )}
                 <CopyButton value={addressText(address, locale)} label={t("copy")} />
             </div>
-            {name !== "" && <UserText value={name} />}
+            {name !== "" && (
+                <span className="text-foreground">
+                    <UserText value={name} />
+                </span>
+            )}
             <span className="text-foreground">
                 <UserText
                     value={[address.addressLine1, address.addressLine2].filter(Boolean).join(separator)}
@@ -93,9 +97,9 @@ function AddressItem({ address, locale }: { address: AdminCustomerAddress; local
                 {country ? ` · ${country}` : null}
             </span>
             {address.phone ? (
-                <bdi dir="ltr" className="text-muted-foreground text-start tabular-nums">
-                    {formatPhone(address.phone, locale)}
-                </bdi>
+                <span className="text-muted-foreground tabular-nums">
+                    <bdi dir="ltr">{formatPhone(address.phone, locale)}</bdi>
+                </span>
             ) : null}
         </li>
     );
