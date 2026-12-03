@@ -19,7 +19,7 @@ services:
         volumes:
             - meili_data:/meili_data
         healthcheck:
-            test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:7700/health"]
+            test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:7700/health"]
             interval: 10s
             timeout: 3s
             retries: 5

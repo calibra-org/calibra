@@ -35,7 +35,7 @@ services:
         # in place. The healthcheck targets the API root rather than `/`; the root is a
         # 404 until the SPA is built, but the API is up well before that.
         healthcheck:
-            test: ["CMD-SHELL", "wget --quiet --spider --tries=1 http://localhost:8000/api/0/ 2>&1 | grep -qE '200|401|403' || exit 1"]
+            test: ["CMD-SHELL", "wget --quiet --spider --tries=1 http://127.0.0.1:8000/api/0/ 2>&1 | grep -qE '200|401|403' || exit 1"]
             interval: 15s
             timeout: 5s
             retries: 20
