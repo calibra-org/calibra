@@ -1,10 +1,12 @@
 import bazaarShopLink from "./rules/bazaar-shop-link.js";
+import borrowedColour from "./rules/borrowed-colour.js";
 import composerClientImport from "./rules/composer-client-import.js";
 import composerLazyBoundary from "./rules/composer-lazy-boundary.js";
 import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
+import noLiteralColour from "./rules/no-literal-colour.js";
 import noNativeDateInput from "./rules/no-native-date-input.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noPrimaryInChrome from "./rules/no-primary-in-chrome.js";
@@ -68,6 +70,10 @@ import starColour from "./rules/star-colour.js";
  *   gives every tint its own step token.
  * - `star-colour` — stars (ratings, favourites, defaults) use the `star` token, never a status tone
  *   (`fill-warning`), so re-theming warnings never recolours a rating.
+ * - `no-literal-colour` — no `black` / `white` utility and no colour literal (`rgb(…)`, `#hex`) in a
+ *   class: a veil over a photo is `scrim`, a switch thumb `control-thumb`, and so on.
+ * - `borrowed-colour` — a token keeps its meaning: drag and drop, unread, scroll-edge shades, border
+ *   tokens as text, the `-foreground` of a solid on a pale fill and the required `*` each have a role.
  * - `one-language-fields` — admin forms edit shop content one language at a time: no text field pinned
  *   to a literal `lang`, no language-suffixed field name or label (`titleEn`, `t("descriptionFa")`).
  */
@@ -96,6 +102,8 @@ const plugin = {
         "no-token-alpha": noTokenAlpha,
         "one-language-fields": oneLanguageFields,
         "star-colour": starColour,
+        "no-literal-colour": noLiteralColour,
+        "borrowed-colour": borrowedColour,
     },
 };
 

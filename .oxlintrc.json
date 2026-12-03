@@ -102,6 +102,23 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "packages/panel-kit/src/**"],
+            "rules": {
+                "raayti/no-literal-colour": "error",
+                "raayti/borrowed-colour": "error"
+            }
+        },
+        {
+            "files": [
+                "apps/admin/src/views/orders/print/**",
+                "apps/platform/src/views/invoice-print.tsx",
+                "apps/platform/src/app/\\[locale\\]/(print)/**"
+            ],
+            "rules": {
+                "raayti/no-literal-colour": "off"
+            }
+        },
+        {
             "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
             "rules": {
                 "raayti/no-raw-spinner-icon": "off"
@@ -277,7 +294,9 @@
                 "raayti/single-primary-action": "off",
                 "raayti/no-primary-in-chrome": "off",
                 "raayti/no-token-alpha": "off",
-                "raayti/one-language-fields": "off"
+                "raayti/one-language-fields": "off",
+                "raayti/no-literal-colour": "off",
+                "raayti/borrowed-colour": "off"
             }
         }
     ]
