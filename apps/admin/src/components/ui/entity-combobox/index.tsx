@@ -1,6 +1,6 @@
 /**
  * Tier-3 `EntityCombobox` — canonical async-multi-select-for-entities wrapper. Every business
- * picker (ProductPicker, CategoryPicker, BrandPicker, CustomerPicker, …) composes this primitive
+ * picker (CategoryPicker, BrandPicker, CustomerPicker, …; products have their own `ProductPicker`) composes this primitive
  * so the loading-state / chip / empty / error semantics stay consistent across resources.
  *
  * Current state: re-exports `MultiCombobox` from `components/ui/combobox/`. The dedicated

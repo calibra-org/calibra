@@ -1,18 +1,18 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { type PickerProduct, ProductPicker } from "#/components/business/product-picker";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { Trash2 } from "#/icons";
 import { formatMoney } from "#/lib/format";
 import { type TestResult, useTestCoupon } from "#/lib/queries/coupons";
-import { ProductPicker } from "#/views/coupons/shared/product-picker";
 
 interface QuickTestSheetProps {
     open: boolean;
@@ -60,19 +60,17 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
 
     const test = useTestCoupon(couponId);
 
-    const addProduct = (option: { id: number | string; label: string; sublabel?: string; imageUrl?: string | null }) => {
-        const productId = Number(option.id);
+    const addProduct = (product: PickerProduct) => {
         setItems((prev) => {
-            const existing = prev.find((row) => row.productId === productId);
-            if (existing) return prev;
+            if (prev.some((row) => row.productId === product.id)) return prev;
             return [
                 ...prev,
                 {
-                    productId,
+                    productId: product.id,
                     quantity: 1,
-                    label: option.label,
-                    sublabel: option.sublabel,
-                    imageUrl: option.imageUrl ?? null,
+                    label: product.name,
+                    sublabel: product.sku ?? undefined,
+                    imageUrl: product.thumbnailUrl,
                 },
             ];
         });
@@ -108,17 +106,12 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("products")}</Label>
                         <ProductPicker
-                            selectedIds={items.map((row) => row.productId)}
-                            onSelectionChange={(next) => {
-                                /** Drop any rows the operator deselected; the onAdd hook handles
-                                 * adds with full option metadata so we don't run an `addProduct(id)`
-                                 * pass here too. */
-                                setItems((prev) => prev.filter((row) => next.includes(row.productId)));
-                            }}
-                            onAdd={(option) => addProduct(option)}
-                            onRemove={(id) => removeItem(id)}
+                            value={items.map((row) => row.productId)}
+                            onChange={(next) => setItems((prev) => prev.filter((row) => next.includes(row.productId)))}
+                            onPickProduct={addProduct}
+                            display="none"
                             placeholder={t("addProduct")}
-                            hideChips
+                            aria-label={t("products")}
                         />
                         {items.length > 0 && (
                             <div className="flex flex-col gap-2 rounded-md border border-border p-2">
@@ -140,9 +133,13 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                                             />
                                         )}
                                         <div className="flex min-w-0 grow flex-col">
-                                            <span className="truncate text-ui">{row.label}</span>
+                                            <span className="line-clamp-2 text-ui" title={row.label}>
+                                                {row.label}
+                                            </span>
                                             {row.sublabel !== undefined && (
-                                                <span className="truncate text-muted-foreground text-meta">{row.sublabel}</span>
+                                                <bdi dir="ltr" className="self-start truncate text-muted-foreground text-meta">
+                                                    {row.sublabel}
+                                                </bdi>
                                             )}
                                         </div>
                                         <Input

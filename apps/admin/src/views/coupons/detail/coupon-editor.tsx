@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
+import { ProductPicker } from "#/components/business/product-picker";
 import { EmptyState } from "#/components/empty-state";
 import { CopyButton } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
@@ -57,7 +58,6 @@ import { BrandPicker } from "#/views/coupons/shared/brand-picker";
 import { CategoryPicker } from "#/views/coupons/shared/category-picker";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
-import { ProductPicker } from "#/views/coupons/shared/product-picker";
 
 import { couponDateToIso } from "./coupon-dates";
 import {
@@ -943,7 +943,12 @@ function ConditionsCard({ form }: CardProps) {
                     label={t("fields.products")}
                     hint={t("pickers.productHint")}
                     renderPicker={(ids, setIds) => (
-                        <ProductPicker selectedIds={ids} onSelectionChange={setIds} placeholder={t("pickers.addProduct")} />
+                        <ProductPicker
+                            value={ids}
+                            onChange={setIds}
+                            placeholder={t("pickers.addProduct")}
+                            aria-label={t("fields.products")}
+                        />
                     )}
                 />
                 <ScopeDisclosure

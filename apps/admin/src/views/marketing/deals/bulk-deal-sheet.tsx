@@ -107,9 +107,10 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                     <div className="grid gap-1.5">
                         <Label>{t("products")}</Label>
                         <ProductPicker
-                            selectedIds={productIds}
-                            onSelectionChange={setProductIds}
+                            value={productIds}
+                            onChange={setProductIds}
                             placeholder={t("productsPlaceholder")}
+                            aria-label={t("products")}
                         />
                     </div>
                     <div className="grid gap-2">

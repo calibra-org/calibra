@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -50,6 +51,13 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+    /** jsdom has no `matchMedia`; the product picker asks it whether to open a popover (desktop) or a sheet. */
+    window.matchMedia = ((query: string) => ({
+        matches: query.includes("min-width"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
     create.mockReset();
     container = document.createElement("div");
     document.body.append(container);
@@ -65,9 +73,11 @@ describe("new order page", () => {
     it("keeps «ثبت سفارش» disabled with the reason until the order can be placed", () => {
         act(() =>
             root.render(
-                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <NewOrder />
-                </NextIntlClientProvider>,
+                <QueryClientProvider client={new QueryClient()}>
+                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                        <NewOrder />
+                    </NextIntlClientProvider>
+                </QueryClientProvider>,
             ),
         );
         const place = container.querySelector<HTMLButtonElement>('[data-testid="new-order-place"]');
@@ -81,9 +91,11 @@ describe("new order page", () => {
     it("labels every field (no placeholder stands in for a label)", () => {
         act(() =>
             root.render(
-                <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                    <NewOrder />
-                </NextIntlClientProvider>,
+                <QueryClientProvider client={new QueryClient()}>
+                    <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
+                        <NewOrder />
+                    </NextIntlClientProvider>
+                </QueryClientProvider>,
             ),
         );
         const unlabeled = [

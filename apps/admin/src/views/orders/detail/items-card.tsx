@@ -2,9 +2,9 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
-import { ProductPicker } from "#/components/business/product-picker";
+import { type ProductPick, ProductPicker, useOrderLineAvailability } from "#/components/business/product-picker";
 import { RecordCard } from "#/components/record/record-card";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
@@ -17,7 +17,7 @@ import { Pencil, Plus, RotateCcw, Trash2, X } from "#/icons";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { isPaymentReceived } from "#/lib/payment-status";
-import { useOrderProductPick, useOrderRefunds } from "#/lib/queries/orders";
+import { useOrderRefunds } from "#/lib/queries/orders";
 import { useShippingMethods } from "#/lib/queries/shipping";
 import type { AdminOrder, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -335,7 +335,10 @@ function ItemsEditView({ order, editor }: { order: AdminOrder; editor: ItemsEdit
                     />
                 ))}
             </ul>
-            <AddProduct onAdd={(line) => update((current) => ({ ...current, added: [...current.added, line] }))} />
+            <AddProduct
+                added={addedCounts(order, draft)}
+                onAdd={(line) => update((current) => ({ ...current, added: [...current.added, line] }))}
+            />
             <div className="grid gap-4 border-border-subtle border-t pt-4 lg:grid-cols-2">
                 <ShippingEditor order={order} draft={draft} update={update} />
                 <CouponEditor order={order} draft={draft} update={update} />
@@ -431,124 +434,63 @@ function EditRow({ image, name, facts, badge, quantity, price, removed, onQuanti
 
 let addedSeq = 0;
 
-/**
- * «افزودن محصول»: search a product, and when it has versions pick one. The line is priced at what the
- * product sells for today (its sale price when on sale) and created on save.
- */
-function AddProduct({ onAdd }: { onAdd: (line: ItemsDraft["added"][number]) => void }) {
-    const t = useTranslations("Orders.record.itemsEdit");
-    const locale = useLocale() as Locale;
-    const variationId = useId();
-    const [productId, setProductId] = useState<number | null>(null);
-    const { data: pick, isFetching } = useOrderProductPick(productId);
-    const [variation, setVariation] = useState<string | null>(null);
+/** How many lines of each product the order will hold (kept lines plus new ones), for the picker's rows. */
+function addedCounts(order: AdminOrder, draft: ItemsDraft): Map<number, number> {
+    const counts = new Map<number, number>();
+    for (const line of order.lineItems) {
+        if (!draft.removedLines.includes(line.id)) counts.set(line.productId, (counts.get(line.productId) ?? 0) + 1);
+    }
+    for (const line of draft.added) counts.set(line.productId, (counts.get(line.productId) ?? 0) + 1);
+    return counts;
+}
 
-    const add = (chosen: number | null) => {
-        if (pick === null || pick === undefined) return;
-        const version = chosen === null ? undefined : pick.variations.find((row) => row.id === chosen);
+/**
+ * «افزودن محصول»: search a product; a variable one opens its versions in the same panel. The line is
+ * priced at what the product (or version) sells for today and created on save. The panel stays
+ * open for the next product.
+ */
+function AddProduct({
+    added,
+    onAdd,
+}: {
+    added: ReadonlyMap<number, number>;
+    onAdd: (line: ItemsDraft["added"][number]) => void;
+}) {
+    const t = useTranslations("Orders.record.itemsEdit");
+    const unavailable = useOrderLineAvailability();
+    const fieldId = useId();
+    const add = ({ product, variation }: ProductPick) => {
         addedSeq += 1;
         onAdd({
             key: `new-${addedSeq}`,
-            productId: pick.id,
-            variationId: version?.id ?? null,
-            name: pick.name,
-            variantLabel: version?.label ?? null,
-            sku: version?.sku ?? pick.sku,
-            imageUrl: pick.imageUrl,
+            productId: product.id,
+            variationId: variation?.id ?? null,
+            name: product.name,
+            variantLabel: variation?.label ?? null,
+            sku: variation?.sku ?? product.sku,
+            imageUrl: variation?.thumbnailUrl ?? product.thumbnailUrl,
             quantity: 1,
-            price: version?.price ?? pick.price,
+            price: variation?.price ?? product.price ?? 0,
             priceEdited: true,
         });
-        setProductId(null);
-        setVariation(null);
     };
-
-    const needsVersion = pick !== null && pick !== undefined && pick.variations.length > 0;
-    /** A simple product is added as soon as its price is known; a variable one waits for its version. */
-    const addRef = useRef(add);
-    useEffect(() => {
-        addRef.current = add;
-    });
-    useEffect(() => {
-        if (productId === null || isFetching || pick === null || pick === undefined) return;
-        if (pick.id === productId && pick.variations.length === 0) addRef.current(null);
-    }, [productId, isFetching, pick]);
 
     return (
         <div className="flex flex-col gap-2" data-detail-action="add-item">
-            <span className="font-medium text-foreground text-ui">{t("addProduct")}</span>
-            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
-                <ProductPicker
-                    selectedIds={[]}
-                    onSelectionChange={() => undefined}
-                    onAdd={(option) => {
-                        setVariation(null);
-                        setProductId(Number(option.id));
-                    }}
-                    placeholder={t("searchProduct")}
-                    hideChips
-                />
-            </div>
-            {needsVersion && (
-                <div className="flex flex-col gap-2 rounded-md bg-inset p-3">
-                    <label htmlFor={variationId} className="text-ui">
-                        {t("chooseVersion", { name: pick.name })}
-                    </label>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Select
-                            value={variation}
-                            onValueChange={(value) => setVariation(typeof value === "string" ? value : null)}
-                        >
-                            <SelectTrigger id={variationId} className="min-w-0 flex-1">
-                                <SelectValue placeholder={t("versionPlaceholder")}>
-                                    {(value) => {
-                                        const row = pick.variations.find((entry) => String(entry.id) === value);
-                                        return row === undefined ? t("versionPlaceholder") : versionLabel(row, t);
-                                    }}
-                                </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {pick.variations.map((row) => (
-                                    <SelectItem key={row.id} value={String(row.id)}>
-                                        <span className="flex w-full items-center justify-between gap-3">
-                                            <span>{versionLabel(row, t)}</span>
-                                            <span className="text-muted-foreground tabular-nums">
-                                                {formatMoney(row.price, locale)}
-                                            </span>
-                                        </span>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <Button type="button" size="sm" disabled={variation === null} onClick={() => add(Number(variation))}>
-                            <Plus aria-hidden="true" />
-                            {t("addVersion")}
-                        </Button>
-                        <IconButton
-                            type="button"
-                            size="sm"
-                            aria-label={t("cancelPick")}
-                            onClick={() => {
-                                setProductId(null);
-                                setVariation(null);
-                            }}
-                        >
-                            <X aria-hidden="true" />
-                        </IconButton>
-                    </div>
-                </div>
-            )}
+            <label htmlFor={fieldId} className="font-medium text-foreground text-ui">
+                {t("addProduct")}
+            </label>
+            <ProductPicker
+                id={fieldId}
+                mode="add"
+                variations
+                added={added}
+                unavailable={unavailable}
+                onAdd={add}
+                placeholder={t("searchProduct")}
+            />
         </div>
     );
-}
-
-function versionLabel(
-    row: { id: number; label: string | null; sku: string | null },
-    t: (key: string, values?: Record<string, string>) => string,
-): string {
-    if (row.label !== null && row.label !== "") return row.label;
-    if (row.sku !== null && row.sku !== "") return row.sku;
-    return t("versionNumber", { id: String(row.id) });
 }
 
 interface DraftEditorProps {

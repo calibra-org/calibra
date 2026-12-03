@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { type ProductPick, ProductPicker, useOrderLineAvailability } from "#/components/business/product-picker";
 import { Field, FieldGrid } from "#/components/record/field";
 import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
 import { LeaveGuardBoundary, useLeaveGuardController } from "#/components/record/leave-guard";
@@ -95,15 +96,6 @@ export function NewOrder() {
         );
     }
     return <NewOrderForm paymentMethods={paymentMethods} />;
-}
-
-interface ProductHit {
-    id: number;
-    name: string | null;
-    sku: string | null;
-    featured_image_url: string | null;
-    regular_price: number | null;
-    sale_price: number | null;
 }
 
 let lineSeq = 0;
@@ -517,26 +509,32 @@ function ItemsCard({
     onTouched: () => void;
 }) {
     const t = useTranslations("Orders.new");
-    const hits = useRef(new Map<number, ProductHit>());
+    const unavailable = useOrderLineAvailability();
+    const added = useMemo(() => {
+        const counts = new Map<number, number>();
+        for (const line of state.lines) counts.set(line.productId, (counts.get(line.productId) ?? 0) + 1);
+        return counts;
+    }, [state.lines]);
 
-    const search = useCallback(
-        async (query: string): Promise<ComboboxOption[]> => {
-            const payload = await apiGet<{ data: ProductHit[] }>("products", {
-                locale,
-                query: { q: query, limit: 20, view: "summary" },
-            });
-            return (payload.data ?? []).map((row) => {
-                hits.current.set(Number(row.id), row);
-                return {
-                    id: Number(row.id),
-                    label: row.name ?? `#${row.id}`,
-                    sublabel: row.sku ?? undefined,
-                    imageUrl: row.featured_image_url,
-                };
-            });
-        },
-        [locale],
-    );
+    const addLine = ({ product, variation }: ProductPick) => {
+        lineSeq += 1;
+        onChange({
+            lines: [
+                ...state.lines,
+                {
+                    key: `line-${lineSeq}`,
+                    productId: product.id,
+                    variationId: variation?.id ?? null,
+                    hasVariations: variation !== null,
+                    quantity: 1,
+                    label: product.name,
+                    sku: variation?.sku ?? product.sku ?? undefined,
+                    imageUrl: variation?.thumbnailUrl ?? product.thumbnailUrl,
+                    unitPriceMinor: variation?.price ?? product.price,
+                },
+            ],
+        });
+    };
 
     const updateLine = (key: string, next: Partial<NewOrderLine>) => {
         onTouched();
@@ -552,42 +550,15 @@ function ItemsCard({
                 <label htmlFor="new-order-product" className="sr-only">
                     {t("addProduct")}
                 </label>
-                <div id="new-order-product">
-                    <MultiCombobox
-                        selectedIds={[]}
-                        onSelectionChange={() => undefined}
-                        onAdd={(option) => {
-                            const hit = hits.current.get(Number(option.id));
-                            lineSeq += 1;
-                            onChange({
-                                lines: [
-                                    ...state.lines,
-                                    {
-                                        key: `line-${lineSeq}`,
-                                        productId: Number(option.id),
-                                        variationId: null,
-                                        hasVariations: false,
-                                        quantity: 1,
-                                        label: option.label,
-                                        sku: option.sublabel,
-                                        imageUrl: option.imageUrl ?? null,
-                                        unitPriceMinor: hit === undefined ? null : (hit.sale_price ?? hit.regular_price),
-                                    },
-                                ],
-                            });
-                        }}
-                        onSearch={search}
-                        hideChips
-                        fullWidth
-                        labels={{
-                            placeholder: t("addProduct"),
-                            search: t("addProduct"),
-                            empty: t("noProducts"),
-                            remove: t("remove"),
-                            clearAll: t("remove"),
-                        }}
-                    />
-                </div>
+                <ProductPicker
+                    id="new-order-product"
+                    mode="add"
+                    variations
+                    added={added}
+                    unavailable={unavailable}
+                    onAdd={addLine}
+                    placeholder={t("addProduct")}
+                />
             </div>
             {state.lines.length === 0 ? (
                 <p className="text-muted-foreground text-ui">{t("noItems")}</p>

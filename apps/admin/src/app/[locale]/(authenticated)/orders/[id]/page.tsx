@@ -19,7 +19,13 @@ export default async function OrderDetailPage({ params }: PageProps) {
     setRequestLocale(locale);
     return (
         <ClientMessages
-            namespaces={["Orders.record", "Orders.detail.addressForm", "Orders.list.riskFlags", "Orders.new.address"]}
+            namespaces={[
+                "Orders.record",
+                "Orders.detail.addressForm",
+                "Orders.list.riskFlags",
+                "Orders.new.address",
+                "ProductPicker",
+            ]}
         >
             <OrdersDetail id={Number(id)} />
         </ClientMessages>

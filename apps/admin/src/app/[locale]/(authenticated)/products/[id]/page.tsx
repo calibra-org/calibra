@@ -25,14 +25,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     setRequestLocale(locale);
     return (
         <ClientMessages
-            namespaces={[
-                "Coupons.editor.pickers",
-                "LinkPicker",
-                "Products.detail",
-                "Products.list",
-                "Products.record",
-                "RichTextEditor",
-            ]}
+            namespaces={["ProductPicker", "LinkPicker", "Products.detail", "Products.list", "Products.record", "RichTextEditor"]}
         >
             <ProductDetailLoader productId={Number(id)} />
         </ClientMessages>

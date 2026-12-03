@@ -3936,7 +3936,6 @@
             "backToOrders": "Back to orders",
             "shippingCard": "Shipping",
             "notesCard": "Notes",
-            "noProducts": "No products found",
             "version": "Version",
             "pickVersion": "Choose a version",
             "shippingMethod": "Shipping method",
@@ -4121,11 +4120,6 @@
                 "remove": "Remove from order",
                 "addProduct": "Add product",
                 "searchProduct": "Search products by name or SKU…",
-                "chooseVersion": "Which version of “{name}”?",
-                "versionPlaceholder": "Choose a version",
-                "addVersion": "Add",
-                "cancelPick": "Cancel adding",
-                "versionNumber": "Version {id}",
                 "shippingMethod": "Shipping method",
                 "noShipping": "No shipping",
                 "shippingCost": "Shipping cost",
@@ -6159,6 +6153,88 @@
             "pick": "choose",
             "filter": "switch type",
             "close": "close"
+        }
+    },
+    "ProductPicker": {
+        "addProducts": "Add products…",
+        "addProduct": "Search and add a product…",
+        "searchLabel": "Search products",
+        "searchPlaceholder": "Name, SKU, barcode or brand…",
+        "versionsPlaceholder": "Filter versions by colour, size or SKU…",
+        "clearSearch": "Clear search",
+        "back": "Back to results",
+        "versionsOf": "Versions of “{name}”",
+        "versionNumber": "Version #{id}",
+        "hasVersions": "Has versions",
+        "matchedVersion": "Version",
+        "versions": "{count, plural, one {# version} other {{formatted} versions}}",
+        "priceFrom": "From {price}",
+        "wasPrice": "was {price}",
+        "added": "Added ×{count}",
+        "done": "Done",
+        "selectedCount": "{count, plural, =0 {Nothing selected} other {{formatted} selected}}",
+        "selectedOrdered": "{formatted} products · drag to reorder",
+        "clearAll": "Remove all",
+        "remove": "Remove {name}",
+        "missing": "Product #{id}",
+        "missingHint": "This product was deleted.",
+        "count": "{count, plural, =0 {No results} one {# product} other {{formatted} products}}",
+        "fuzzy": "No exact match for “<q>{query}</q>”; closest spellings:",
+        "error": "The search failed.",
+        "retry": "Try again",
+        "stock": {
+            "in_stock": "In stock",
+            "count": "{count} in stock",
+            "on_backorder": "Backorder",
+            "out_of_stock": "Out of stock"
+        },
+        "status": {
+            "draft": "Draft",
+            "pending": "Pending review",
+            "private": "Private",
+            "other": "Unpublished",
+            "trash": "In trash"
+        },
+        "reasons": {
+            "self": "This product",
+            "outOfStock": "Out of stock",
+            "trashed": "In trash",
+            "inactive": "Inactive"
+        },
+        "live": {
+            "versions": "{count, plural, =0 {No versions} one {# version} other {# versions}}",
+            "suggestions": "{count, plural, =0 {No suggestions} one {# suggestion} other {# suggestions}}",
+            "results": "{count, plural, =0 {No results} one {# result} other {{formatted} results}}"
+        },
+        "groups": {
+            "recent": "Recently picked",
+            "results": "Results",
+            "popular": "Best sellers",
+            "filtered": "Products"
+        },
+        "hints": {
+            "move": "Move",
+            "toggle": "Select",
+            "pick": "Pick",
+            "add": "Add",
+            "versions": "Versions",
+            "done": "Done",
+            "close": "Close",
+            "back": "Back"
+        },
+        "filters": {
+            "label": "Filters",
+            "inStock": "In stock",
+            "published": "Published",
+            "category": "Category",
+            "anyCategory": "All categories",
+            "clear": "Clear filters"
+        },
+        "empty": {
+            "none": "No products yet",
+            "title": "No product matches “<q>{query}</q>”",
+            "hint": "Try fewer words or a SKU.",
+            "filtered": "Clear the filters or try other words."
         }
     },
     "Analytics": {

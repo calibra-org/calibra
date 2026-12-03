@@ -396,7 +396,8 @@ export const PRIMITIVES: PrimitiveMeta[] = [
         name: "product-picker",
         label: "ProductPicker",
         category: "picker",
-        description: "Product entity picker wired to product search/resolve.",
+        description:
+            "The one product picker: ranked Persian-aware search, select (list / drag-and-drop) and add (order lines with versions) modes.",
         importPath: "#/components/business/product-picker",
         asyncAware: true,
     },

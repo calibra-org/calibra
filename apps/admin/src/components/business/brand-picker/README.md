@@ -1,6 +1,6 @@
 # `BrandPicker`
 
-Tier-4 business primitive. Async multi-select for brands, mirrors `ProductPicker`'s shape — `apiGet("brands", ...)` for search + resolve.
+Tier-4 business primitive. Async multi-select for brands, the same shape as `CategoryPicker` — `apiGet("brands", ...)` for search + resolve.
 
 ```tsx
 <BrandPicker
