@@ -19,7 +19,7 @@ import { cn } from "#/lib/utils";
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
-import { workbenchHeadRowClass } from "../_taxonomy-shared/workbench-list-parts";
+import { workbenchHeadRowClass, workbenchRowOpen } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
@@ -149,7 +149,8 @@ export function TagsList({
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
+                        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
+                        <tbody onClick={workbenchRowOpen(onSelectRow)}>
                             {visibleRows.map((row) => {
                                 const isSelected = selectedIds.has(row.id);
                                 const isActive = selectedId === row.id;
@@ -157,9 +158,10 @@ export function TagsList({
                                 return (
                                     <tr
                                         key={row.id}
+                                        data-row-id={row.id}
                                         aria-selected={isActive || undefined}
                                         className={cn(
-                                            "group/row h-11 border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
+                                            "group/row h-11 cursor-pointer border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
                                             isActive || isSelected ? "bg-selected" : "hover:bg-accent",
                                         )}
                                     >

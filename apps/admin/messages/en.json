@@ -3000,6 +3000,22 @@
             "cancel": "Cancel",
             "confirm": "Delete selected",
             "pending": "Deleting…"
+        },
+        "meta": {
+            "code": "Code:",
+            "terms": "{formatted} {count, plural, one {term} other {terms}}",
+            "order": "Order: {order}"
+        },
+        "settings": {
+            "title": "Attribute settings",
+            "saved": "Attribute settings saved",
+            "saveFailed": "Couldn't save the attribute settings",
+            "cancel": "Cancel",
+            "save": "Save",
+            "nameRequired": "Enter the attribute's name.",
+            "codeFixed": "The code can't change after the attribute is created.",
+            "orderBy": "Term order",
+            "orderByManualHint": "Drag terms in the list to order them; the store shows the same order."
         }
     },
     "Reviews": {
@@ -3169,7 +3185,8 @@
                 "keyboardHint": "↑ ↓ or J K to move between reviews",
                 "editReply": "Edit reply",
                 "sendReply": "Post reply",
-                "hasReply": "Shop has replied"
+                "hasReply": "Shop has replied",
+                "reply": "Reply"
             }
         }
     },
@@ -3241,7 +3258,7 @@
             "nextAria": "Next item",
             "closeAria": "Close",
             "savedToast": "Saved",
-            "saveButton": "Save changes",
+            "saveButton": "Save",
             "savingButton": "Saving…",
             "copyToast": "URL copied",
             "saveFailedToast": "Could not save changes",
@@ -3271,13 +3288,19 @@
                 "view": "View media file page",
                 "edit": "Edit more details",
                 "download": "Download file",
-                "delete": "Permanently delete"
+                "delete": "Delete"
             },
             "missing": {
                 "title": "That file could not be found",
                 "description": "It may have been deleted. Refresh the library."
             },
-            "previewMissingAlt": "Preview unavailable"
+            "previewMissingAlt": "Preview unavailable",
+            "openFile": "Open file",
+            "previousHint": "Previous item (K)",
+            "nextHint": "Next item (J)",
+            "uploadedBySystem": "System (import)",
+            "copyUrl": "Copy file address",
+            "cancel": "Cancel"
         },
         "deleteDialog": {
             "title": "Delete this file?",
@@ -6820,7 +6843,25 @@
                 "cancel": "Cancel",
                 "save": "Save",
                 "saved": "Deal saved",
-                "saveError": "Couldn't save the deal"
+                "saveError": "Couldn't save the deal",
+                "openProduct": "Product page",
+                "previous": "Previous deal",
+                "next": "Next deal",
+                "previousHint": "Previous deal (K)",
+                "nextHint": "Next deal (J)",
+                "close": "Close",
+                "endedAgo": "This deal ended {formatted} {count, plural, one {day} other {days}} ago.",
+                "extend": "Extend",
+                "discountTitle": "Discount",
+                "discountMode": "How the discount is set",
+                "modePrice": "Deal price",
+                "modePercent": "Percent off",
+                "percent": "Percent off",
+                "windowTitle": "Window",
+                "stockTitle": "Deal stock",
+                "soldOfCap": "{sold} of {cap} sold",
+                "soldUncapped": "{sold} sold; no cap",
+                "soldBar": "Sold share of the cap"
             },
             "bulk": {
                 "title": "Add deals",
@@ -6886,12 +6927,12 @@
                 "descriptionEn": "Description (English)",
                 "slug": "Address",
                 "slugHint": "Lowercase latin letters, digits and dashes only.",
-                "content": "Content",
+                "content": "Products",
                 "manual": "Hand-picked",
                 "rule": "Rule",
                 "public": "Public",
                 "publicHint": "The collection page is open on the storefront.",
-                "home": "On the home page",
+                "home": "Home page rail",
                 "homeHint": "Shown as a product rail on the home page.",
                 "image": "Image",
                 "addProducts": "Add products…",
@@ -6928,8 +6969,41 @@
                 "matches": "{formatted} products in the collection ({matched} match)",
                 "matching": "Counting…",
                 "back": "Back to collections",
-                "statusPublic": "Public",
-                "statusHidden": "Hidden"
+                "statusPublic": "Shown on store",
+                "statusHidden": "Hidden",
+                "resource": "collection",
+                "create": "Create collection",
+                "created": "Collection created",
+                "visibility": "Visibility",
+                "visibilityField": "Collection page on the store",
+                "basics": "Basics",
+                "contentHint": "Pick and order products by hand, or fill the collection with a rule.",
+                "addProductsLabel": "Add products",
+                "dragHint": "{formatted} {count, plural, one {product} other {products}}; drag rows to reorder.",
+                "limitHint": "The most products the collection page shows.",
+                "preview": "Preview",
+                "previewEmpty": "No product matches this rule.",
+                "errors": {
+                    "titleRequired": "Enter the Persian title.",
+                    "slugRequired": "Enter an address.",
+                    "slugInvalid": "Use lowercase latin letters, digits and dashes only."
+                },
+                "actions": {
+                    "viewOnStore": "View on store",
+                    "copyLink": "Copy link"
+                },
+                "meta": {
+                    "items": "{formatted} {count, plural, one {product} other {products}}",
+                    "updated": "edited {when}"
+                },
+                "details": {
+                    "title": "Details",
+                    "type": "Type",
+                    "items": "Products",
+                    "created": "Created",
+                    "updated": "Last edited",
+                    "id": "ID"
+                }
             }
         }
     },
@@ -7218,7 +7292,8 @@
                 "social": "Social sharing image",
                 "visibility": "Visibility",
                 "linkedFrom": "Linked from",
-                "details": "Details"
+                "details": "Details",
+                "seoHint": "The title and description search engines show."
             },
             "titleFa": "Persian title",
             "titleEn": "English title",
@@ -7249,7 +7324,13 @@
             "fixErrors": "Check the highlighted fields.",
             "more": "More actions",
             "resetLayout": "Reset card layout",
-            "trashedBanner": "This page is in the trash. Shoppers can't open it. Restore it to edit it again."
+            "trashedBanner": "This page is in the trash. Shoppers can't open it. Restore it to edit it again.",
+            "resource": "page",
+            "slugChecking": "Checking the address…",
+            "slugBlocked": "Fix the address first.",
+            "meta": {
+                "updated": "edited {when}"
+            }
         },
         "seo": {
             "language": "SEO language",

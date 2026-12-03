@@ -1,6 +1,6 @@
-import { DetailPageSkeleton } from "#/components/page-skeletons";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 
-/** Shown on the click while the record streams in; also the boundary the router prefetches up to. */
+/** The collection record page's geometry (split: basics, products, preview; visibility, image, details). */
 export default function Loading() {
-    return <DetailPageSkeleton />;
+    return <RecordPageSkeleton archetype="split" mainCards={3} asideCards={3} />;
 }

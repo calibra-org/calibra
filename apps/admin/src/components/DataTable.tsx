@@ -77,6 +77,33 @@ interface DataTableProps<T> {
      * full page's height so the pager below stays put across pages; short lists stay compact.
      */
     page?: { total: number; limit: number } | undefined;
+    /**
+     * Open the row's record (a sheet or dialog) when the row is clicked anywhere but on a control in
+     * it (a switch, a button, a link, the drag grip). Keep a visible edit action in the row too, so
+     * keyboard users have a way in (`docs/detail-pages.md` §1.1).
+     */
+    onRowOpen?: (row: T) => void;
+}
+
+/** Clicks on these never open the row: they are controls of their own. */
+const ROW_CONTROL =
+    'a, button, input, select, textarea, label, [role="switch"], [role="checkbox"], [role="menuitem"], [data-no-row-open]';
+
+/**
+ * The row a click landed on, by its position among the body rows (table) or the stacked cards
+ * (phone), or `null` for a click on a control or outside any row.
+ */
+export function rowIndexFromClick(target: EventTarget | null): number | null {
+    if (!(target instanceof Element) || target.closest(ROW_CONTROL) !== null) return null;
+    const tr = target.closest("tbody > tr");
+    if (tr !== null && tr.parentElement !== null) {
+        return Array.prototype.indexOf.call(tr.parentElement.querySelectorAll(":scope > tr"), tr);
+    }
+    const card = target.closest("[data-slot=data-table-card]");
+    if (card !== null && card.parentElement !== null) {
+        return Array.prototype.indexOf.call(card.parentElement.children, card);
+    }
+    return null;
 }
 
 /** Height of the header band (`h-10`; its rule is painted inside it): the page floor's estimate until a full page is measured. */
@@ -123,6 +150,7 @@ export function DataTable<T>({
     sortable,
     isRefetching = false,
     page,
+    onRowOpen,
 }: DataTableProps<T>) {
     /**
      * Height-stable frame around the table and its empty state (see `useStableHeight`): a view
@@ -143,7 +171,22 @@ export function DataTable<T>({
     });
 
     return (
-        <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegated row click; every row keeps a focusable edit action for keyboard users
+        <div
+            ref={ref}
+            data-slot="data-table-frame"
+            data-row-open={onRowOpen === undefined ? undefined : ""}
+            className={cn("flex flex-col", fillFrameClass, onRowOpen !== undefined && "[&_tbody>tr]:cursor-pointer")}
+            onClick={
+                onRowOpen === undefined
+                    ? undefined
+                    : (event) => {
+                          const index = rowIndexFromClick(event.target);
+                          const row = index === null ? undefined : rows[index];
+                          if (row !== undefined) onRowOpen(row);
+                      }
+            }
+        >
             {rows.length === 0 ? (
                 <div className="flex flex-1 items-center justify-center rounded-lg border border-border bg-card px-6 py-10 text-center text-muted-foreground text-ui">
                     {emptyState}
@@ -287,6 +330,7 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
             {rows.map((row, index) => (
                 <li
                     key={getRowKey?.(row, index) ?? index}
+                    data-slot="data-table-card"
                     className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-ui"
                 >
                     <CardBody columns={columns} row={row} index={index} />

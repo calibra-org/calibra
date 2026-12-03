@@ -1,42 +1,70 @@
 "use client";
 
+import { OverlayTarget } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { BrandPicker } from "#/components/business/brand-picker";
 import { CategoryPicker } from "#/components/business/category-picker";
 import { MoneyInput } from "#/components/business/money-input";
 import { ProductPicker } from "#/components/business/product-picker";
-import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker/media-field-preview";
-import { PageHeader } from "#/components/PageHeader";
+import { MediaFieldPreview } from "#/components/media-picker/media-field-preview";
+import { Field, FieldGrid, fieldDescribedBy } from "#/components/record/field";
+import { KeyValue, KeyValueList } from "#/components/record/key-value-list";
+import { RecordCard } from "#/components/record/record-card";
+import { RecordSaveButton, useRecordForm } from "#/components/record/record-form";
+import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/record-header";
+import { RecordPage } from "#/components/record/record-page";
+import { RecordPageSkeleton } from "#/components/record/record-skeleton";
+import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { StatusBadge } from "#/components/StatusBadge";
-import { Button, IconButton } from "#/components/ui/button";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { IconButton } from "#/components/ui/button";
+import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { Skeleton } from "#/components/ui/skeleton";
 import { SortableHandle, SortableItem, SortableList } from "#/components/ui/sortable-list";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { Package, X } from "#/icons";
+import { Copy, ExternalLink, Package, Trash2, X } from "#/icons";
 import { useMoney } from "#/lib/currency/provider";
-import { formatNumber } from "#/lib/format";
+import { formatDate, formatDateTime, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { apiGet, proxyErrorMessage } from "#/lib/queries/api-client";
+import { apiGet, proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import {
     type AdminCollection,
     type CollectionRules,
     useCollection,
     useCollectionPreview,
+    useDeleteCollection,
     useSaveCollection,
 } from "#/lib/queries/marketing";
+import { useShopInfo } from "#/lib/shop/shop-info-context";
 
-type CollectionType = AdminCollection["type"];
+import {
+    COLLECTION_FIELD_ORDER,
+    COLLECTION_SLUG,
+    type CollectionFormValues,
+    type CollectionType,
+    collectionBody,
+    collectionItemCount,
+    collectionToForm,
+    EMPTY_COLLECTION_FORM,
+    type PickedItem,
+    sameCollectionBody,
+    slugifyCollection,
+} from "./collection-form";
+
 type RuleSort = NonNullable<CollectionRules["sort"]>;
+type EditorT = ReturnType<typeof useTranslations<"Marketing.collections.editor">>;
+type ItemNames = ReadonlyMap<number, { name: string | null; imageUrl: string | null }>;
 
 const RULE_SORTS: readonly RuleSort[] = [
     "featured",
@@ -48,285 +76,456 @@ const RULE_SORTS: readonly RuleSort[] = [
     "deal_ending",
 ];
 const RULE_FLAGS = ["featured", "in_stock", "on_deal", "on_sale"] as const;
+/** The preview well shows at most this many product tiles. */
+const PREVIEW_TILES = 12;
+const NO_NAMES: ItemNames = new Map();
 
-/** One hand-picked item in the manual list (label + thumbnail resolved from the product search). */
-interface PickedItem {
-    id: number;
-    label: string;
-    imageUrl: string | null;
-}
-
-const EMPTY_RULES: CollectionRules = {
-    category_ids: [],
-    brand_ids: [],
-    tag_ids: [],
-    attribute_term_ids: [],
-    min_price: null,
-    max_price: null,
-    min_discount: null,
-    featured: false,
-    in_stock: true,
-    on_deal: false,
-    on_sale: false,
-    sort: "featured",
-    limit: 24,
-};
-
-/** A slug suggestion from the English title (lowercase latin, digits, dashes). */
-function slugify(value: string): string {
-    return value
-        .toLowerCase()
-        .normalize("NFKD")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 120);
-}
-
-/** Loader: the editor for `/marketing/collections/<id>` (or `new`). */
-export function CollectionEditorPage({ id }: { id: number | null }) {
-    const collection = useCollection(id);
-    if (id !== null && !collection.data) {
-        return (
-            <div className="flex flex-col gap-4">
-                <Skeleton className="h-8 w-64" />
-                <Skeleton className="h-96 w-full" />
-            </div>
-        );
-    }
-    return <CollectionEditor collection={collection.data ?? null} />;
+/** The hand-picked items' names and thumbnails (the collection carries ids only). */
+function useItemNames(ids: readonly number[]) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: ["admin", "collections", "items", [...ids].sort((a, b) => a - b), { locale }],
+        queryFn: ({ signal }) =>
+            apiGet<{ data: { id: number; name: string | null; featured_image_url?: string | null }[] }>("products", {
+                locale,
+                signal,
+                query: { ids: ids.join(","), limit: ids.length, view: "summary" },
+            }),
+        select: (res): ItemNames =>
+            new Map(res.data.map((row) => [row.id, { name: row.name, imageUrl: row.featured_image_url ?? null }])),
+        enabled: ids.length > 0,
+        placeholderData: (previous) => previous,
+    });
 }
 
 /**
- * The collection editor: fa/en title + description, the public address, an image from the media
- * library, the public / home switches and the content — hand-picked products in drag-and-drop order
- * (`manual`), or a rule (categories, brands, price range, minimum discount, featured / in stock / on
- * deal / on sale, sort, limit) with a live "N products match" preview from the API.
+ * `/marketing/collections/<id>` (or `new`), archetype A (`docs/detail-pages.md` §4.A). This shell
+ * resolves which record to show: the route skeleton while the collection and its items load, a
+ * not-found or load-error page, else {@link CollectionRecord} keyed by the collection.
  */
-function CollectionEditor({ collection }: { collection: AdminCollection | null }) {
+export function CollectionEditorPage({ id }: { id: number | null }) {
     const t = useTranslations("Marketing.collections.editor");
+    const collection = useCollection(id);
+    const names = useItemNames(collection.data?.product_ids ?? []);
+
+    if (id === null) return <CollectionRecord collection={null} names={NO_NAMES} />;
+    if (collection.data !== undefined) {
+        const waiting = collection.data.product_ids.length > 0 && names.data === undefined && !names.isError;
+        if (!waiting)
+            return <CollectionRecord key={collection.data.id} collection={collection.data} names={names.data ?? NO_NAMES} />;
+    }
+    if (collection.isPending || collection.data !== undefined)
+        return <RecordPageSkeleton archetype="split" mainCards={3} asideCards={3} />;
+
+    const notFound = proxyErrorStatus(collection.error) === 404;
+    return (
+        <RecordPage
+            archetype="single"
+            header={{ title: t("resource"), back: { href: "/marketing/collections", label: t("back") }, sticky: false }}
+            main={
+                notFound ? (
+                    <RecordNotFound resource={t("resource")} backHref="/marketing/collections" backLabel={t("back")} />
+                ) : (
+                    <RecordLoadError onRetry={() => void collection.refetch()} isRetrying={collection.isRefetching} />
+                )
+            }
+        />
+    );
+}
+
+/** The first validation or server message for a field. */
+function errorOf(form: UseFormReturn<CollectionFormValues>, name: FieldPath<CollectionFormValues>): string | undefined {
+    const error = form.getFieldState(name, form.formState).error;
+    return typeof error?.message === "string" && error.message !== "" ? error.message : undefined;
+}
+
+/** A picker without its own `id`: a borderless fieldset whose legend names it. */
+function PickerField({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <fieldset className="flex min-w-0 flex-col gap-1.5">
+            <legend className="mb-1.5 font-medium text-foreground text-ui">{label}</legend>
+            {children}
+        </fieldset>
+    );
+}
+
+/**
+ * The collection record page: one react-hook-form form saved from the header (or ⌘S), the leave
+ * guard, «اطلاعات پایه» → «کالاها» (hand-picked in drag order, or a rule) → «پیش‌نمایش» in the main
+ * column; visibility, the image and the facts in the aside.
+ */
+function CollectionRecord({ collection, names }: { collection: AdminCollection | null; names: ItemNames }) {
+    const t = useTranslations("Marketing.collections.editor");
+    const tList = useTranslations("Marketing.collections");
+    const commonT = useTranslations("Common");
     const locale = useLocale() as Locale;
     const router = useRouter();
+    const shop = useShopInfo();
+    const copy = useCopyToClipboard();
     const save = useSaveCollection();
-    const fa = collection?.translations.find((row) => row.locale === "fa");
-    const en = collection?.translations.find((row) => row.locale === "en");
-    const [titleFa, setTitleFa] = useState(fa?.title ?? "");
-    const [titleEn, setTitleEn] = useState(en?.title ?? "");
-    const [descriptionFa, setDescriptionFa] = useState(fa?.description ?? "");
-    const [descriptionEn, setDescriptionEn] = useState(en?.description ?? "");
-    const [slug, setSlug] = useState(collection?.slug ?? "");
-    const [slugTouched, setSlugTouched] = useState(collection !== null);
-    const [type, setType] = useState<CollectionType>(collection?.type ?? "manual");
-    const [isPublic, setIsPublic] = useState(collection?.is_public ?? true);
-    const [showOnHome, setShowOnHome] = useState(collection?.show_on_home ?? false);
-    const [image, setImage] = useState<MediaFieldValue | null>(
-        collection?.image ? { id: collection.image.id, url: collection.image.thumbnail_url ?? collection.image.url ?? "" } : null,
+    const remove = useDeleteCollection();
+    const [deleting, setDeleting] = useState<AdminCollection | null>(null);
+
+    const saved = useMemo(
+        () => (collection === null ? EMPTY_COLLECTION_FORM : collectionToForm(collection, names)),
+        [collection, names],
     );
-    const [rules, setRules] = useState<CollectionRules>({ ...EMPTY_RULES, ...collection?.rules });
-    const [items, setItems] = useState<PickedItem[]>([]);
-    const [itemsReady, setItemsReady] = useState((collection?.product_ids ?? []).length === 0);
-
-    /** Resolve the saved items' names and thumbnails once (the API returns ids only). */
+    const form = useForm<CollectionFormValues>({ defaultValues: saved, mode: "onSubmit" });
+    /** A refetch re-seeds the form only when the server's copy says something new (labels never count). */
     useEffect(() => {
-        const ids = collection?.product_ids ?? [];
-        if (ids.length === 0) return;
-        let cancelled = false;
-        void apiGet<{ data: { id: number; name: string | null; featured_image_url?: string | null }[] }>("products", {
-            locale,
-            query: { ids: ids.join(","), limit: ids.length, view: "summary" },
-        }).then((res) => {
-            if (cancelled) return;
-            const byId = new Map(res.data.map((row) => [row.id, row]));
-            setItems(
-                ids.map((id) => ({
-                    id,
-                    label: byId.get(id)?.name ?? `#${id}`,
-                    imageUrl: byId.get(id)?.featured_image_url ?? null,
-                })),
-            );
-            setItemsReady(true);
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [collection?.product_ids, locale]);
+        if (!sameCollectionBody(saved, form.getValues())) {
+            if (!form.formState.isDirty) form.reset(saved);
+        }
+    }, [saved, form]);
+    const [slugTouched, setSlugTouched] = useState(collection !== null);
 
-    const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
-    const body = {
-        slug,
-        type,
-        is_public: isPublic,
-        show_on_home: showOnHome,
-        image_media_id: image?.id ?? null,
-        translations: [
-            { locale: "fa" as const, title: titleFa.trim(), description: descriptionFa.trim() || null },
-            ...(titleEn.trim()
-                ? [{ locale: "en" as const, title: titleEn.trim(), description: descriptionEn.trim() || null }]
-                : []),
-        ],
-        rules,
-        product_ids: items.map((item) => item.id),
-    };
-    const draft = JSON.stringify(body);
-    /**
-     * The form as loaded (once the saved items resolve), so the header Save stays disabled-as-secondary
-     * until something changes (spec §5.1 (9)). Set during render, React's "adjust state on change" pattern.
-     */
-    const [baseline, setBaseline] = useState<string | null>(null);
-    if (itemsReady && baseline === null) setBaseline(draft);
-    const dirty = collection === null || (baseline !== null && draft !== baseline);
-    const canSave = titleFa.trim() !== "" && slugValid && itemsReady && dirty && !save.isPending;
+    const record = useRecordForm({
+        form,
+        fieldOrder: COLLECTION_FIELD_ORDER,
+        onSubmit: async (values, { leave }) => {
+            try {
+                const res = await save.mutateAsync({ id: collection?.id ?? null, body: collectionBody(values) });
+                form.reset(values);
+                toast.add({ title: collection === null ? t("created") : t("saved"), timeout: 2500, data: { tone: "success" } });
+                if (collection === null) await leave(() => router.replace(`/marketing/collections/${res.data.id}` as never));
+            } catch (error) {
+                toast.add({
+                    title: t("saveError"),
+                    description: proxyErrorMessage(error) ?? undefined,
+                    timeout: 6000,
+                    data: { tone: "error" },
+                });
+            }
+        },
+    });
 
-    const submit = () => {
-        if (!canSave) return;
-        save.mutate(
-            { id: collection?.id ?? null, body },
-            {
-                onSuccess: (res) => {
-                    setBaseline(draft);
-                    toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
-                    if (collection === null) router.replace(`/marketing/collections/${res.data.id}` as never);
-                },
-                onError: (error) =>
-                    toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 5000, data: { tone: "error" } }),
-            },
+    const values = useWatch({ control: form.control }) as CollectionFormValues;
+    const storeUrl =
+        collection !== null && collection.is_public && shop !== null
+            ? `${shop.storefrontUrl.replace(/\/+$/, "")}/collections/${collection.slug}`
+            : null;
+
+    const overflow: RecordMenuItem[] =
+        collection === null
+            ? []
+            : [
+                  {
+                      id: "view",
+                      label: t("actions.viewOnStore"),
+                      icon: <ExternalLink aria-hidden="true" />,
+                      href: storeUrl ?? undefined,
+                      external: true,
+                      disabled: storeUrl === null,
+                  },
+                  {
+                      id: "copy",
+                      label: t("actions.copyLink"),
+                      icon: <Copy aria-hidden="true" />,
+                      disabled: storeUrl === null,
+                      onSelect: () => storeUrl !== null && copy(storeUrl),
+                  },
+                  {
+                      id: "delete",
+                      label: commonT("delete"),
+                      icon: <Trash2 aria-hidden="true" />,
+                      tone: "danger",
+                      separatorBefore: true,
+                      onSelect: () => setDeleting(collection),
+                  },
+              ];
+
+    const count = collectionItemCount(values, collection);
+    const meta =
+        collection === null ? undefined : (
+            <>
+                <bdi dir="ltr">/collections/{collection.slug}</bdi>
+                {" · "}
+                {t("meta.items", { count, formatted: formatNumber(count, locale) })}
+                {collection.updated_at ? (
+                    <>
+                        {" · "}
+                        <span title={formatDateTime(collection.updated_at, locale)}>
+                            {t("meta.updated", { when: formatRelativeTime(collection.updated_at, locale) })}
+                        </span>
+                    </>
+                ) : null}
+            </>
         );
-    };
 
     return (
-        <div className="flex max-w-[72rem] flex-col gap-5">
-            <PageHeader
-                back={{ href: "/marketing/collections", label: t("back") }}
-                title={collection === null ? t("newTitle") : collection.title}
-                subtitle={t("subtitle")}
-                badges={
+        <RecordPage
+            archetype="split"
+            form={record}
+            header={{
+                title: collection === null ? t("newTitle") : collection.title,
+                back: { href: "/marketing/collections", label: t("back") },
+                badges:
                     collection === null ? undefined : (
                         <StatusBadge tone={collection.is_public ? "success" : "neutral"}>
                             {collection.is_public ? t("statusPublic") : t("statusHidden")}
                         </StatusBadge>
-                    )
-                }
-                primaryAction={
-                    <Button variant="primary" size="sm" onClick={submit} disabled={!canSave}>
-                        {t("save")}
-                    </Button>
-                }
-            />
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="flex flex-col gap-4">
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="collection-title-fa">{t("titleFa")}</Label>
-                                <Input
-                                    id="collection-title-fa"
-                                    value={titleFa}
-                                    onChange={(event) => setTitleFa(event.target.value)}
+                    ),
+                subtitle: meta,
+                overflow: overflow.length > 0 ? <RecordOverflowMenu items={overflow} /> : undefined,
+                primaryAction: <RecordSaveButton label={collection === null ? t("create") : t("save")} />,
+            }}
+            lead={<VisibilityCard form={form} />}
+            main={
+                <>
+                    <BasicsCard form={form} slugTouched={slugTouched} onSlugTouched={() => setSlugTouched(true)} t={t} />
+                    <ItemsCard form={form} />
+                    {values.type === "rule" && <PreviewCard rules={values.rules} locale={locale} storeUrl={storeUrl} />}
+                </>
+            }
+            aside={
+                <>
+                    <RecordCard title={t("image")}>
+                        <Controller
+                            control={form.control}
+                            name="image"
+                            render={({ field }) => (
+                                <MediaFieldPreview
+                                    label={t("image")}
+                                    hideLabel
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    aspectClassName="h-40"
                                 />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="collection-title-en">{t("titleEn")}</Label>
-                                <Input
-                                    id="collection-title-en"
-                                    dir="ltr"
-                                    value={titleEn}
-                                    onChange={(event) => {
-                                        setTitleEn(event.target.value);
-                                        if (!slugTouched) setSlug(slugify(event.target.value));
-                                    }}
+                            )}
+                        />
+                    </RecordCard>
+                    {collection !== null && (
+                        <RecordCard title={t("details.title")}>
+                            <KeyValueList>
+                                <KeyValue label={t("details.type")} value={tList(`types.${values.type}`)} />
+                                <KeyValue
+                                    label={t("details.items")}
+                                    value={<span className="tabular-nums">{formatNumber(count, locale)}</span>}
                                 />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="collection-description-fa">{t("descriptionFa")}</Label>
-                                <Textarea
-                                    id="collection-description-fa"
-                                    rows={3}
-                                    value={descriptionFa}
-                                    onChange={(event) => setDescriptionFa(event.target.value)}
+                                {collection.created_at ? (
+                                    <KeyValue
+                                        label={t("details.created")}
+                                        value={formatDate(collection.created_at, locale)}
+                                        title={formatDateTime(collection.created_at, locale)}
+                                    />
+                                ) : null}
+                                {collection.updated_at ? (
+                                    <KeyValue
+                                        label={t("details.updated")}
+                                        value={formatRelativeTime(collection.updated_at, locale)}
+                                        title={formatDateTime(collection.updated_at, locale)}
+                                    />
+                                ) : null}
+                                <KeyValue
+                                    label={t("details.id")}
+                                    value={<span className="tabular-nums">{formatNumber(collection.id, locale)}</span>}
+                                    copy={String(collection.id)}
                                 />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="collection-description-en">{t("descriptionEn")}</Label>
-                                <Textarea
-                                    id="collection-description-en"
-                                    dir="ltr"
-                                    rows={3}
-                                    value={descriptionEn}
-                                    onChange={(event) => setDescriptionEn(event.target.value)}
-                                />
-                            </div>
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="collection-slug">{t("slug")}</Label>
-                            <div className="flex items-center gap-2" dir="ltr">
-                                <span className="text-meta text-muted-foreground">/collections/</span>
-                                <Input
-                                    id="collection-slug"
-                                    value={slug}
-                                    aria-invalid={(slug !== "" && !slugValid) || undefined}
-                                    onChange={(event) => {
-                                        setSlugTouched(true);
-                                        setSlug(event.target.value.toLowerCase());
-                                    }}
-                                />
-                            </div>
-                            <p className="text-meta text-muted-foreground">{t("slugHint")}</p>
-                        </div>
-                    </section>
-
-                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className="font-semibold text-body">{t("content")}</h2>
-                            <SegmentedControl<CollectionType>
-                                size="sm"
-                                value={type}
-                                onValueChange={setType}
-                                aria-label={t("content")}
-                            >
-                                <SegmentedControlItem value="manual">{t("manual")}</SegmentedControlItem>
-                                <SegmentedControlItem value="rule">{t("rule")}</SegmentedControlItem>
-                            </SegmentedControl>
-                        </div>
-                        {type === "manual" ? (
-                            <ManualItems items={items} onChange={setItems} />
-                        ) : (
-                            <RuleBuilder rules={rules} onChange={setRules} locale={locale} />
-                        )}
-                    </section>
-                </div>
-
-                <aside className="flex flex-col gap-4">
-                    <section className="grid gap-3 rounded-lg border border-border bg-card p-4">
-                        <ToggleRow label={t("public")} hint={t("publicHint")} checked={isPublic} onChange={setIsPublic} />
-                        <ToggleRow label={t("home")} hint={t("homeHint")} checked={showOnHome} onChange={setShowOnHome} />
-                    </section>
-                    <section className="rounded-lg border border-border bg-card p-4">
-                        <MediaFieldPreview label={t("image")} value={image} onChange={setImage} aspectClassName="aspect-video" />
-                    </section>
-                </aside>
-            </div>
-        </div>
+                            </KeyValueList>
+                        </RecordCard>
+                    )}
+                </>
+            }
+        >
+            <OverlayTarget target={deleting} identity={(row) => row.id}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDeleting(null);
+                        }}
+                        title={tList("deleteTitle", { name: row.title })}
+                        description={tList("deleteBody")}
+                        confirmLabel={commonT("delete")}
+                        cancelLabel={commonT("cancel")}
+                        tone="danger"
+                        isConfirming={remove.isPending}
+                        onConfirm={async () => {
+                            try {
+                                await remove.mutateAsync(row.id);
+                            } catch (error) {
+                                toast.add({
+                                    title: proxyErrorMessage(error) ?? tList("deleteError"),
+                                    timeout: 5000,
+                                    data: { tone: "error" },
+                                });
+                                return;
+                            }
+                            toast.add({ title: tList("deleted"), timeout: 2500, data: { tone: "success" } });
+                            await record.guard.leave(() => router.push("/marketing/collections" as never));
+                        }}
+                    />
+                )}
+            </OverlayTarget>
+        </RecordPage>
     );
 }
 
-function ToggleRow({
-    label,
-    hint,
-    checked,
-    onChange,
-}: {
-    label: string;
-    hint: string;
-    checked: boolean;
-    onChange: (next: boolean) => void;
-}) {
+/** The lead «نمایش»: whether the collection page is open, and the home rail. */
+function VisibilityCard({ form }: { form: UseFormReturn<CollectionFormValues> }) {
+    const t = useTranslations("Marketing.collections.editor");
     return (
-        <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-ui">{label}</span>
-                <span className="text-meta text-muted-foreground">{hint}</span>
-            </div>
-            <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
-        </div>
+        <RecordCard title={t("visibility")}>
+            <Field label={t("visibilityField")} htmlFor="collection-visibility" name="isPublic">
+                <Controller
+                    control={form.control}
+                    name="isPublic"
+                    render={({ field }) => (
+                        <Select
+                            value={field.value ? "public" : "hidden"}
+                            onValueChange={(next) => field.onChange(next === "public")}
+                        >
+                            <SelectTrigger id="collection-visibility">
+                                <SelectValue>
+                                    {(value) => (value === "public" ? t("statusPublic") : t("statusHidden"))}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="public">{t("statusPublic")}</SelectItem>
+                                <SelectItem value="hidden">{t("statusHidden")}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    )}
+                />
+            </Field>
+            <Controller
+                control={form.control}
+                name="showOnHome"
+                render={({ field }) => (
+                    <SettingRow
+                        htmlFor="collection-home"
+                        label={t("home")}
+                        hint={t("homeHint")}
+                        control={
+                            <Switch
+                                id="collection-home"
+                                checked={field.value}
+                                onCheckedChange={(next) => field.onChange(next)}
+                                aria-describedby="collection-home-hint"
+                            />
+                        }
+                    />
+                )}
+            />
+        </RecordCard>
+    );
+}
+
+/** «اطلاعات پایه»: the titles, the public address and the descriptions. */
+function BasicsCard({
+    form,
+    slugTouched,
+    onSlugTouched,
+    t,
+}: {
+    form: UseFormReturn<CollectionFormValues>;
+    slugTouched: boolean;
+    onSlugTouched: () => void;
+    t: EditorT;
+}) {
+    const titleError = errorOf(form, "titleFa");
+    const slugError = errorOf(form, "slug");
+    const titleEn = form.register("titleEn");
+    const slug = form.register("slug", {
+        validate: (value) =>
+            value === "" ? t("errors.slugRequired") : COLLECTION_SLUG.test(value) ? true : t("errors.slugInvalid"),
+        setValueAs: (value: string) => value.toLowerCase(),
+    });
+    return (
+        <RecordCard title={t("basics")}>
+            <FieldGrid>
+                <Field label={t("titleFa")} htmlFor="collection-title-fa" name="titleFa" required error={titleError}>
+                    <Input
+                        id="collection-title-fa"
+                        aria-invalid={titleError !== undefined || undefined}
+                        aria-describedby={fieldDescribedBy("collection-title-fa", { error: titleError })}
+                        {...form.register("titleFa", {
+                            validate: (value) => (value.trim() === "" ? t("errors.titleRequired") : true),
+                        })}
+                    />
+                </Field>
+                <Field label={t("titleEn")} htmlFor="collection-title-en" name="titleEn">
+                    <Input
+                        id="collection-title-en"
+                        dir="ltr"
+                        {...titleEn}
+                        onChange={(event) => {
+                            void titleEn.onChange(event);
+                            if (!slugTouched) form.setValue("slug", slugifyCollection(event.target.value), { shouldDirty: true });
+                        }}
+                    />
+                </Field>
+                <Field
+                    label={t("slug")}
+                    htmlFor="collection-slug"
+                    name="slug"
+                    required
+                    span="full"
+                    error={slugError}
+                    hint={t("slugHint")}
+                >
+                    <div className="flex min-w-0 items-center gap-2" dir="ltr">
+                        <span className="shrink-0 text-meta text-muted-foreground">/collections/</span>
+                        <Input
+                            id="collection-slug"
+                            dir="auto"
+                            autoComplete="off"
+                            spellCheck={false}
+                            aria-invalid={slugError !== undefined || undefined}
+                            aria-describedby={fieldDescribedBy("collection-slug", { error: slugError, hint: t("slugHint") })}
+                            {...slug}
+                            onChange={(event) => {
+                                onSlugTouched();
+                                void slug.onChange(event);
+                            }}
+                        />
+                    </div>
+                </Field>
+                <Field label={t("descriptionFa")} htmlFor="collection-description-fa" name="descriptionFa">
+                    <Textarea id="collection-description-fa" rows={3} {...form.register("descriptionFa")} />
+                </Field>
+                <Field label={t("descriptionEn")} htmlFor="collection-description-en" name="descriptionEn">
+                    <Textarea id="collection-description-en" dir="ltr" rows={3} {...form.register("descriptionEn")} />
+                </Field>
+            </FieldGrid>
+        </RecordCard>
+    );
+}
+
+/** «کالاها»: hand-picked products in drag order, or a rule that fills the collection. */
+function ItemsCard({ form }: { form: UseFormReturn<CollectionFormValues> }) {
+    const t = useTranslations("Marketing.collections.editor");
+    return (
+        <RecordCard title={t("content")} description={t("contentHint")}>
+            <Controller
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                    <SegmentedControl<CollectionType>
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        aria-label={t("content")}
+                        className="w-full sm:w-auto [&>*]:flex-1"
+                    >
+                        <SegmentedControlItem value="manual">{t("manual")}</SegmentedControlItem>
+                        <SegmentedControlItem value="rule">{t("rule")}</SegmentedControlItem>
+                    </SegmentedControl>
+                )}
+            />
+            {form.watch("type") === "manual" ? (
+                <Controller
+                    control={form.control}
+                    name="items"
+                    render={({ field }) => <ManualItems items={field.value} onChange={field.onChange} />}
+                />
+            ) : (
+                <Controller
+                    control={form.control}
+                    name="rules"
+                    render={({ field }) => <RuleBuilder rules={field.value} onChange={field.onChange} />}
+                />
+            )}
+        </RecordCard>
     );
 }
 
@@ -334,53 +533,67 @@ function ToggleRow({
 function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next: PickedItem[]) => void }) {
     const t = useTranslations("Marketing.collections.editor");
     const commonT = useTranslations("Common");
+    const locale = useLocale() as Locale;
     const ids = items.map((item) => item.id);
     return (
         <div className="flex flex-col gap-3">
-            <ProductPicker
-                selectedIds={ids}
-                hideChips
-                placeholder={t("addProducts")}
-                onSelectionChange={(next) => onChange(items.filter((item) => next.includes(item.id)))}
-                onAdd={(option) =>
-                    onChange([...items, { id: Number(option.id), label: option.label, imageUrl: option.imageUrl ?? null }])
-                }
-            />
+            <PickerField label={t("addProductsLabel")}>
+                <ProductPicker
+                    selectedIds={ids}
+                    hideChips
+                    placeholder={t("addProducts")}
+                    onSelectionChange={(next) => onChange(items.filter((item) => next.includes(item.id)))}
+                    onAdd={(option) =>
+                        onChange([...items, { id: Number(option.id), label: option.label, imageUrl: option.imageUrl ?? null }])
+                    }
+                />
+            </PickerField>
             {items.length === 0 ? (
                 <p className="rounded-md bg-inset px-3 py-6 text-center text-muted-foreground text-ui">{t("noItems")}</p>
             ) : (
-                <SortableList
-                    id="collection-items"
-                    items={items}
-                    getId={(item) => item.id}
-                    getLabel={(item) => item.label}
-                    onReorder={(order) => {
-                        const byId = new Map(items.map((item) => [item.id, item]));
-                        onChange(order.map((id) => byId.get(Number(id))!).filter(Boolean));
-                    }}
-                    renderOverlay={(item) => <ItemRow item={item} />}
-                >
-                    <ul className="flex flex-col divide-y rounded-md border bg-card" data-testid="collection-items">
-                        {items.map((item) => (
-                            <SortableItem key={item.id} id={item.id} className="flex items-center gap-3 bg-card px-3 py-2">
-                                {(handle) => (
-                                    <>
-                                        <SortableHandle {...handle} />
-                                        <ItemRow item={item} />
-                                        <IconButton
-                                            variant="ghost"
-                                            size="sm"
-                                            aria-label={commonT("delete")}
-                                            onClick={() => onChange(items.filter((other) => other.id !== item.id))}
-                                        >
-                                            <X aria-hidden="true" />
-                                        </IconButton>
-                                    </>
-                                )}
-                            </SortableItem>
-                        ))}
-                    </ul>
-                </SortableList>
+                <>
+                    <p className="text-meta text-muted-foreground">
+                        {t("dragHint", { count: items.length, formatted: formatNumber(items.length, locale) })}
+                    </p>
+                    <SortableList
+                        id="collection-items"
+                        items={items}
+                        getId={(item) => item.id}
+                        getLabel={(item) => item.label}
+                        onReorder={(order) => {
+                            const byId = new Map(items.map((item) => [item.id, item]));
+                            onChange(
+                                order.map((id) => byId.get(Number(id))).filter((item): item is PickedItem => item !== undefined),
+                            );
+                        }}
+                        renderOverlay={(item) => <ItemRow item={item} />}
+                    >
+                        <ul
+                            className="flex flex-col divide-y divide-border-subtle rounded-md border border-border"
+                            data-testid="collection-items"
+                        >
+                            {items.map((item) => (
+                                <SortableItem key={item.id} id={item.id} className="flex items-center gap-3 bg-card px-3 py-2">
+                                    {(handle) => (
+                                        <>
+                                            <SortableHandle {...handle} />
+                                            <ItemRow item={item} />
+                                            <IconButton
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                aria-label={`${commonT("delete")}: ${item.label}`}
+                                                onClick={() => onChange(items.filter((other) => other.id !== item.id))}
+                                            >
+                                                <X aria-hidden="true" />
+                                            </IconButton>
+                                        </>
+                                    )}
+                                </SortableItem>
+                            ))}
+                        </ul>
+                    </SortableList>
+                </>
             )}
         </div>
     );
@@ -389,79 +602,59 @@ function ManualItems({ items, onChange }: { items: PickedItem[]; onChange: (next
 function ItemRow({ item }: { item: PickedItem }) {
     return (
         <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
+            <div className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-inset">
                 {item.imageUrl ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
-                    <img src={item.imageUrl} alt="" className="size-full object-cover" />
+                    <img src={item.imageUrl} alt="" className="size-full object-contain" />
                 ) : (
                     <Package aria-hidden="true" className="size-4 text-muted-foreground" />
                 )}
             </div>
-            <span className="truncate text-ui">{item.label}</span>
+            <span className="truncate text-ui" title={item.label}>
+                {item.label}
+            </span>
         </div>
     );
 }
 
-/** The rule's filters with a live preview: how many products match and the first ones, from the API. */
-function RuleBuilder({
-    rules,
-    onChange,
-    locale,
-}: {
-    rules: CollectionRules;
-    onChange: (next: CollectionRules) => void;
-    locale: Locale;
-}) {
+/** The rule's filters: what to include, the price window, the flags (one per row), sort and size. */
+function RuleBuilder({ rules, onChange }: { rules: CollectionRules; onChange: (next: CollectionRules) => void }) {
     const t = useTranslations("Marketing.collections.editor");
-    const money = useMoney();
-    const [settled, setSettled] = useState(rules);
-    useEffect(() => {
-        const timer = setTimeout(() => setSettled(rules), 400);
-        return () => clearTimeout(timer);
-    }, [rules]);
-    const preview = useCollectionPreview(settled);
     const set = <K extends keyof CollectionRules>(key: K, value: CollectionRules[K]) => onChange({ ...rules, [key]: value });
-    const sortLabel = useMemo(() => (sort: string) => t(`sorts.${sort}`), [t]);
-
     return (
-        <div className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                    <Label>{t("categories")}</Label>
+        <div className="flex flex-col gap-4">
+            <FieldGrid>
+                <PickerField label={t("categories")}>
                     <CategoryPicker
                         selectedIds={rules.category_ids ?? []}
                         onSelectionChange={(next) => set("category_ids", next)}
                         placeholder={t("any")}
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label>{t("brands")}</Label>
+                </PickerField>
+                <PickerField label={t("brands")}>
                     <BrandPicker
                         selectedIds={rules.brand_ids ?? []}
                         onSelectionChange={(next) => set("brand_ids", next)}
                         placeholder={t("any")}
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="rule-min-price">{t("minPrice")}</Label>
+                </PickerField>
+                <Field label={t("minPrice")} htmlFor="rule-min-price">
                     <MoneyInput
                         id="rule-min-price"
                         valueMinor={rules.min_price ?? null}
                         onChangeMinor={(next) => set("min_price", next)}
                         nullable
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="rule-max-price">{t("maxPrice")}</Label>
+                </Field>
+                <Field label={t("maxPrice")} htmlFor="rule-max-price">
                     <MoneyInput
                         id="rule-max-price"
                         valueMinor={rules.max_price ?? null}
                         onChangeMinor={(next) => set("max_price", next)}
                         nullable
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="rule-min-discount">{t("minDiscount")}</Label>
+                </Field>
+                <Field label={t("minDiscount")} htmlFor="rule-min-discount">
                     <NumberField
                         id="rule-min-discount"
                         value={rules.min_discount ?? null}
@@ -471,77 +664,123 @@ function RuleBuilder({
                         max={99}
                         suffix="٪"
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="rule-limit">{t("limit")}</Label>
+                </Field>
+                <Field label={t("sort")} htmlFor="rule-sort">
+                    <Select value={rules.sort ?? "featured"} onValueChange={(value) => set("sort", value as RuleSort)}>
+                        <SelectTrigger id="rule-sort">
+                            <SelectValue>{(value) => t(`sorts.${String(value ?? "featured")}` as never)}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {RULE_SORTS.map((sort) => (
+                                <SelectItem key={sort} value={sort}>
+                                    {t(`sorts.${sort}`)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field label={t("limit")} htmlFor="rule-limit" hint={t("limitHint")}>
                     <NumberField
                         id="rule-limit"
                         value={rules.limit ?? 24}
                         onValueChange={(next) => set("limit", next ?? 24)}
                         min={1}
                         max={200}
+                        aria-describedby="rule-limit-hint"
                     />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="rule-sort">{t("sort")}</Label>
-                    <Select value={rules.sort ?? "featured"} onValueChange={(value) => set("sort", value as RuleSort)}>
-                        <SelectTrigger id="rule-sort" aria-label={t("sort")}>
-                            <SelectValue>{(value) => sortLabel(String(value ?? "featured"))}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            {RULE_SORTS.map((sort) => (
-                                <SelectItem key={sort} value={sort}>
-                                    {sortLabel(sort)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+                </Field>
+            </FieldGrid>
+            <SettingRowGroup className="border-border-subtle border-t pt-4">
                 {RULE_FLAGS.map((flag) => (
-                    <ToggleRow
+                    <SettingRow
                         key={flag}
+                        htmlFor={`rule-flag-${flag}`}
                         label={t(`flags.${flag}`)}
                         hint={t(`flagHints.${flag}`)}
-                        checked={rules[flag] === true}
-                        onChange={(next) => set(flag, next)}
+                        control={
+                            <Switch
+                                id={`rule-flag-${flag}`}
+                                checked={rules[flag] === true}
+                                onCheckedChange={(next) => set(flag, next)}
+                                aria-describedby={`rule-flag-${flag}-hint`}
+                            />
+                        }
                     />
                 ))}
-            </div>
-            <div
-                className="grid gap-3 rounded-md border border-border bg-inset p-3"
-                data-testid="rule-preview"
-                aria-live="polite"
-            >
-                <p className="font-medium text-ui">
-                    {preview.data
-                        ? t("matches", {
-                              count: preview.data.count,
-                              formatted: formatNumber(preview.data.count, locale),
-                              matched: formatNumber(preview.data.matched, locale),
-                          })
-                        : t("matching")}
-                </p>
-                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                    {(preview.data?.products ?? []).map((product) => (
-                        <li key={product.id} className="flex flex-col gap-1 rounded-md border border-border bg-card p-2">
-                            <div className="aspect-square overflow-hidden rounded bg-muted">
-                                {product.featured_image_url ? (
-                                    // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
-                                    <img src={product.featured_image_url} alt="" className="size-full object-cover" />
-                                ) : null}
-                            </div>
-                            <span className="line-clamp-2 text-meta">{product.name}</span>
-                            {product.effective_price !== null && product.effective_price !== undefined ? (
-                                <span className="font-medium text-meta tabular-nums">
-                                    {money.format(product.effective_price)}
-                                </span>
-                            ) : null}
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            </SettingRowGroup>
         </div>
+    );
+}
+
+/** «پیش‌نمایش»: what the rule matches right now, as the storefront rail would show it (debounced). */
+function PreviewCard({ rules, locale, storeUrl }: { rules: CollectionRules; locale: Locale; storeUrl: string | null }) {
+    const t = useTranslations("Marketing.collections.editor");
+    const money = useMoney();
+    const [settled, setSettled] = useState(rules);
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(rules), 400);
+        return () => clearTimeout(timer);
+    }, [rules]);
+    const preview = useCollectionPreview(settled);
+    const products = (preview.data?.products ?? []).slice(0, PREVIEW_TILES);
+    const summary = preview.data
+        ? t("matches", {
+              count: preview.data.count,
+              formatted: formatNumber(preview.data.count, locale),
+              matched: formatNumber(preview.data.matched, locale),
+          })
+        : t("matching");
+
+    return (
+        <RecordCard
+            title={t("preview")}
+            description={
+                <span aria-live="polite" data-testid="rule-preview-count">
+                    {summary}
+                </span>
+            }
+            action={
+                storeUrl === null ? undefined : (
+                    <a
+                        href={storeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-link text-ui hover:underline"
+                    >
+                        {t("actions.viewOnStore")}
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                )
+            }
+        >
+            <div data-testid="rule-preview" className="rounded-md bg-inset p-3">
+                {products.length === 0 ? (
+                    <p className="py-6 text-center text-muted-foreground text-ui">
+                        {preview.isPending ? t("matching") : t("previewEmpty")}
+                    </p>
+                ) : (
+                    <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                        {products.map((product) => (
+                            <li key={product.id} className="flex min-w-0 flex-col gap-1">
+                                <div className="aspect-square overflow-hidden rounded-md bg-card">
+                                    {product.featured_image_url ? (
+                                        // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
+                                        <img src={product.featured_image_url} alt="" className="size-full object-contain" />
+                                    ) : null}
+                                </div>
+                                <span className="line-clamp-2 text-meta" title={product.name ?? undefined}>
+                                    {product.name}
+                                </span>
+                                {product.effective_price !== null && product.effective_price !== undefined ? (
+                                    <span className="font-medium text-meta tabular-nums">
+                                        {money.format(product.effective_price)}
+                                    </span>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </RecordCard>
     );
 }

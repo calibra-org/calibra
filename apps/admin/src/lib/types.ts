@@ -136,6 +136,8 @@ export interface AdminAttributeTerm {
     attributeId: number;
     name: LocalizedString;
     slug: string;
+    /** The swatch colour (`#rrggbb`) of a colour attribute's term; `null` / absent otherwise. */
+    colorHex?: string | null;
 }
 
 export type ReviewStatus = "pending" | "approved" | "spam" | "trash";
@@ -674,6 +676,8 @@ export interface AdminMedia {
     variants: AdminMediaVariants | null;
     sizeBytes: number | null;
     uploadedByUserId: number | null;
+    /** Who uploaded it, by name: only on the single-row read (`GET media/:id`); `undefined` on list rows. */
+    uploadedBy?: { id: number; name: string | null } | null;
     createdAt: string | null;
     updatedAt: string | null;
 }

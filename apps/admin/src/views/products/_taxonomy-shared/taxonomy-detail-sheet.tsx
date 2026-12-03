@@ -84,7 +84,12 @@ function SheetState({ isPending, isError, ready, children }: SheetStateProps) {
         );
     }
     if (isPending || !ready) return <SheetBody isLoading />;
-    return <SheetBody>{children}</SheetBody>;
+    /**
+     * The inspector brings the §6.9 sheet anatomy itself: its `h-11` header with the close button, a
+     * scrolling `p-4` body and a `border-t` footer that stays pinned at the sheet's foot. A padded,
+     * scrolling `SheetBody` around it would scroll the footer away and double the inset.
+     */
+    return <div className="flex min-h-0 flex-1 flex-col">{children}</div>;
 }
 
 function BrandSheetBody({ id, onClose }: { id: number; onClose: () => void }) {

@@ -116,6 +116,11 @@ describe("formatFileSize", () => {
     it("returns the em-dash for null", () => {
         expect(formatFileSize(null, "en")).toBe("—");
     });
+
+    it("writes Persian digits with the Persian decimal separator in fa", () => {
+        expect(formatFileSize(Math.round(7.9 * 1024), "fa")).toBe("۷٫۹ KB");
+        expect(formatFileSize(512, "fa")).toBe("۵۱۲ B");
+    });
 });
 
 function mockRow(overrides: Partial<{ id: number; createdAt: string }>) {

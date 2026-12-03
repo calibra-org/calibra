@@ -63,6 +63,7 @@ interface AdminMediaWire {
     variants: AdminMediaVariants | null;
     size_bytes: number | null;
     uploaded_by_user_id: number | null;
+    uploaded_by?: { id: number; name: string | null } | null;
     created_at: string | null;
     updated_at: string | null;
 }
@@ -83,6 +84,7 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
         variants: row.variants,
         sizeBytes: row.size_bytes,
         uploadedByUserId: row.uploaded_by_user_id,
+        ...(row.uploaded_by === undefined ? {} : { uploadedBy: row.uploaded_by }),
         createdAt: row.created_at,
         updatedAt: row.updated_at,
     };

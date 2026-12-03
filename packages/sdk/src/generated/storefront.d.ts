@@ -4896,6 +4896,11 @@ export interface components {
             size_bytes?: number | null;
             /** @description User id of the operator who uploaded the file. `null` for seeded / system-imported rows. */
             uploaded_by_user_id?: number | null;
+            /** @description Single-row reads only (`GET media/{id}`). The operator who uploaded the file, by display name (else email); `null` for seeded / system-imported rows or an unknown user. */
+            uploaded_by?: {
+                id: number;
+                name: string | null;
+            } | null;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */

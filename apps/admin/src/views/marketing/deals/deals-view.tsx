@@ -8,7 +8,7 @@ import { type ReactNode, useState } from "react";
 import { CountTabs } from "#/components/CountTabs";
 import { DataTable } from "#/components/DataTable";
 import { PageHeader } from "#/components/PageHeader";
-import type { StatusTone } from "#/components/StatusBadge";
+import { SettingRow } from "#/components/record/setting-row";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import {
@@ -26,7 +26,6 @@ import { formatDate } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type AdminDeal,
-    type AdminDealStatus,
     type DealFilter,
     useDeals,
     useDeleteDeal,
@@ -38,20 +37,12 @@ import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 
 import { BulkDealSheet } from "./bulk-deal-sheet";
-import { DealSheet } from "./deal-sheet";
+import { DEAL_STATUS_TONE, DealSheet } from "./deal-sheet";
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_DEALS: AdminDeal[] = [];
 
 const FILTERS: readonly DealFilter[] = ["all", "live", "scheduled", "sold_out", "ended", "inactive"];
-
-const STATUS_TONE: Record<AdminDealStatus, StatusTone> = {
-    live: "success",
-    scheduled: "info",
-    sold_out: "warning",
-    ended: "neutral",
-    inactive: "neutral",
-};
 
 /**
  * Marketing → Deals: the curated «شگفت‌انگیز» offers in their storefront order. Rows drag to reorder
@@ -111,6 +102,7 @@ export function DealsView() {
                 isRefetching={deals.isPlaceholderData}
                 stackOnMobile
                 rows={order.ordered}
+                onRowOpen={setEditing}
                 getRowKey={(row) => row.id}
                 sortable={
                     filter === "all"
@@ -169,13 +161,21 @@ export function DealsView() {
                         id: "status",
                         header: t("columns.status"),
                         cell: (row) => (
-                            <DataGridCellStatus tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</DataGridCellStatus>
+                            <DataGridCellStatus tone={DEAL_STATUS_TONE[row.status]}>
+                                {t(`status.${row.status}`)}
+                            </DataGridCellStatus>
                         ),
                     },
                     {
                         id: "active",
                         header: t("columns.active"),
-                        cell: (row) => <ActiveSwitch deal={row} />,
+                        /** An ended deal can't be switched back on from here: its pill says so, and the sheet offers «تمدید». */
+                        cell: (row) =>
+                            row.status === "ended" ? (
+                                <DataGridCellStatus tone="neutral">{t("status.ended")}</DataGridCellStatus>
+                            ) : (
+                                <ActiveSwitch deal={row} />
+                            ),
                     },
                     {
                         id: "actions",
@@ -212,7 +212,15 @@ export function DealsView() {
             <BulkDealSheet open={adding} onOpenChange={setAdding} />
 
             <OverlayTarget target={editing} identity={(row) => row.id}>
-                {(row, { open }) => <DealSheet open={open} deal={row} onClose={() => setEditing(null)} />}
+                {(row, { open }) => (
+                    <DealSheet
+                        open={open}
+                        deal={row}
+                        rows={order.ordered}
+                        onNavigate={setEditing}
+                        onClose={() => setEditing(null)}
+                    />
+                )}
             </OverlayTarget>
 
             <OverlayTarget target={deleting}>
@@ -304,16 +312,20 @@ function FallbackSwitch() {
         mutate: (next: boolean) => update.mutateAsync({ deals_fallback: next }),
     });
     return (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-2.5">
-            <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-ui">{t("fallbackTitle")}</span>
-                <span className="text-meta text-muted-foreground">{t("fallbackBody")}</span>
-            </div>
-            <Switch
-                checked={pending}
-                disabled={group.isPending}
-                onCheckedChange={(next) => setPending(next)}
-                aria-label={t("fallbackTitle")}
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+            <SettingRow
+                htmlFor="deals-fallback"
+                label={t("fallbackTitle")}
+                hint={t("fallbackBody")}
+                control={
+                    <Switch
+                        id="deals-fallback"
+                        checked={pending}
+                        disabled={group.isPending}
+                        onCheckedChange={(next) => setPending(next)}
+                        aria-describedby="deals-fallback-hint"
+                    />
+                }
             />
         </div>
     );

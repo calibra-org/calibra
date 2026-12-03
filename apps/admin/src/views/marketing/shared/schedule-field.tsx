@@ -14,12 +14,15 @@ import type { ScheduleValue } from "./schedule";
  */
 export function ScheduleField({
     id,
+    dateId,
     label,
     value,
     invalid = false,
     onChange,
 }: {
     id: string;
+    /** The day picker's trigger id (so a callout can focus it). */
+    dateId?: string;
     label: string;
     value: ScheduleValue;
     invalid?: boolean;
@@ -29,6 +32,7 @@ export function ScheduleField({
     return (
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
             <IsoDateField
+                id={dateId}
                 label={label}
                 value={value.date}
                 placeholder={t("pickDay")}
