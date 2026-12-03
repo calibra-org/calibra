@@ -79,8 +79,15 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                          * On a list page (`<FillPage>` from panel-kit) `<main>` turns into a flex column
                                          * through `:has([data-fill-page])` (`fillHostClass`), so the page takes exactly the
                                          * height left under the banner and top bar and its table scrolls inside its card.
+                                         *
+                                         * The shell and `<main>` are both `relative`. An absolutely positioned element
+                                         * with no positioned ancestor (a `sr-only` label, a hidden input) is placed
+                                         * against the page, not against `<main>`, so `<main>`'s overflow never clips it:
+                                         * one under the fold made the whole document taller than the viewport and the
+                                         * window scrolled past the shell, leaving blank space under the sidebar. Being the
+                                         * containing block makes every such element scroll and clip inside its container.
                                          */}
-                                        <div className="flex h-dvh flex-col overflow-hidden">
+                                        <div className="relative flex h-dvh flex-col overflow-hidden">
                                             {/** RULE D — the impersonation banner spans full width above the chrome on every authenticated route. */}
                                             {impersonatedBy !== null ? (
                                                 <ImpersonationBanner shopName={session.tenantSlug} />
@@ -93,7 +100,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                                         shop={shop}
                                                     />
                                                     <main
-                                                        className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:px-6 md:py-5 ${fillHostClass}`}
+                                                        className={`relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-4 py-4 md:px-6 md:py-5 ${fillHostClass}`}
                                                     >
                                                         {children}
                                                     </main>
