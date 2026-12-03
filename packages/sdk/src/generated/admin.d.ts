@@ -5777,6 +5777,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/storefront/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storefront templates
+         * @description The templates this deployment serves (localized name, pitch and features, whether each is composable, its screenshot and preview link) and the shop's current template.
+         */
+        get: operations["adminStorefrontTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/storefront/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activate a storefront template
+         * @description Switch the shop to another template. Only the look changes: products, orders and customers are untouched, and a composable template keeps its own saved design. Audited (`storefront.template.update`); busts the tenant resolution cache and purges the shop's storefront cache. Sending the current template is a no-op (no write, no audit, no purge).
+         */
+        put: operations["adminStorefrontTemplateUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{id}/reply": {
         parameters: {
             query?: never;
@@ -10437,6 +10495,52 @@ export interface components {
              * @example https://shop.example.ir
              */
             storefront_url: string;
+        };
+        /**
+         * StorefrontTemplate
+         * @description A storefront template a shop can render with (`tenants.template_key`), with its copy in the request locale. The storefront app implements each key as its own route tree.
+         */
+        StorefrontTemplate: {
+            /** @description The template key stored on the shop. */
+            key: string;
+            /** @description Display name in the request locale. */
+            name: string;
+            /** @description One-line description in the request locale. */
+            pitch: string;
+            /** @description Short feature lines in the request locale, in display order. */
+            features: string[];
+            /** @description Whether the template is customized in the storefront Composer (it keeps its own saved design per shop). */
+            composable: boolean;
+            /** @description Path of the template's screenshot on the admin panel's own origin (`/template-previews/<key>.webp`). */
+            preview_image: string;
+            /** @description Whether new shops get this template. */
+            is_default: boolean;
+        };
+        /**
+         * AdminStorefrontTemplate
+         * @description A template card in the admin's template picker.
+         */
+        AdminStorefrontTemplate: components["schemas"]["StorefrontTemplate"] & {
+            /** @description Whether the shop renders with this template now. */
+            is_current: boolean;
+            /** @description The shop's storefront with `?template=<key>` (a preview only the visitor sees); for the current template, `?template=` clears a preview left on. `null` when this deployment does not allow previews. */
+            preview_url: string | null;
+        };
+        /**
+         * AdminStorefrontTemplates
+         * @description The storefront templates the shop can pick from and the one it renders with.
+         */
+        AdminStorefrontTemplates: {
+            /** @description The shop's current template key. */
+            current: string;
+            /** @description Whether the storefront honours `?template=` previews on this deployment. */
+            preview_allowed: boolean;
+            templates: components["schemas"]["AdminStorefrontTemplate"][];
+        };
+        /** AdminStorefrontTemplateUpdate */
+        AdminStorefrontTemplateUpdate: {
+            /** @description A key from `GET /api/v1/admin/storefront/templates`. */
+            template_key: string;
         };
         /**
          * AdminOrderExport
@@ -19962,6 +20066,66 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminStorefrontTemplates: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStorefrontTemplates"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminStorefrontTemplateUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminStorefrontTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description The picker with the new current template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStorefrontTemplates"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminReviewReplyStore: {

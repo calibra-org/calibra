@@ -1542,6 +1542,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List storefront templates
+         * @description The storefront templates this deployment serves, in display order, with their copy in the request locale. The console's template select reads it; `is_default` marks the one new shops get.
+         */
+        get: operations["platformTemplatesIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/plans": {
         parameters: {
             query?: never;
@@ -2058,7 +2096,7 @@ export interface components {
             currency_code: string;
             /** @example fa */
             primary_locale: string;
-            /** @example default */
+            /** @example bazaar */
             template_key: string;
             /** Format: date-time */
             created_at: string;
@@ -3539,6 +3577,26 @@ export interface components {
             thresholds: components["schemas"]["PlatformInfraThreshold"][];
         };
         /**
+         * StorefrontTemplate
+         * @description A storefront template a shop can render with (`tenants.template_key`), with its copy in the request locale. The storefront app implements each key as its own route tree.
+         */
+        StorefrontTemplate: {
+            /** @description The template key stored on the shop. */
+            key: string;
+            /** @description Display name in the request locale. */
+            name: string;
+            /** @description One-line description in the request locale. */
+            pitch: string;
+            /** @description Short feature lines in the request locale, in display order. */
+            features: string[];
+            /** @description Whether the template is customized in the storefront Composer (it keeps its own saved design per shop). */
+            composable: boolean;
+            /** @description Path of the template's screenshot on the admin panel's own origin (`/template-previews/<key>.webp`). */
+            preview_image: string;
+            /** @description Whether new shops get this template. */
+            is_default: boolean;
+        };
+        /**
          * PlatformPlan
          * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
          */
@@ -3655,6 +3713,8 @@ export interface components {
         FilterOr: string[];
         /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
         Sort: string[];
+        /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+        LocaleHeader: "fa" | "en";
     };
     requestBodies: never;
     headers: never;
@@ -3807,7 +3867,10 @@ export interface operations {
                     currency_code: string;
                     /** @example fa */
                     primary_locale?: string;
-                    /** @example default */
+                    /**
+                     * @description A key from `GET /api/v1/platform/templates`; defaults to the `is_default` one (bazaar).
+                     * @example bazaar
+                     */
                     template_key?: string;
                     /** Format: email */
                     owner_email?: string;
@@ -3906,6 +3969,7 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     plan_key?: string;
+                    /** @description A key from `GET /api/v1/platform/templates`; anything else is a 422. */
                     template_key?: string;
                     currency_code?: string;
                 };
@@ -5610,6 +5674,32 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTemplatesIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every template an operator can give a shop. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontTemplate"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     platformPlansIndex: {
