@@ -73,7 +73,7 @@ messages/bazaar/{fa,en}/<area>.json   # bazaar copy, one file per area, loaded u
 In the spin (storefront served through Caddy with HMR):
 
 ```sh
-just spin --with-web          # or: pnpm spin <slug> --with-web
+just spin                     # or: pnpm spin <slug> (the storefront starts by default; --no-web skips it)
 # https://aurora.web.local.raayti.localhost:13143  (shop "aurora"; mehr / kasra too)
 # https://web.local.raayti.localhost:13143         (bare apex → "shop not found", by design)
 ```
@@ -90,7 +90,7 @@ Phone feel (bazaar, needs a running shop): `node apps/web/scripts/native-feel.mj
 
 ## Try a real purchase locally
 
-1. `just spin --with-web`, then open the admin for aurora (`https://aurora.admin.local.raayti.localhost:13143`, `admin@bulk.raayti.dev` / `Passw0rd1!`).
+1. `just spin`, then open the admin for aurora (`https://aurora.admin.local.raayti.localhost:13143`, `admin@bulk.raayti.dev` / `Passw0rd1!`).
 2. **Settings → Payments → درگاه آزمایشی (mock PSP)**: enable it. Cash on delivery is on by default; bank transfer shows its IBAN at checkout once filled in.
 3. **Settings → Advanced → checkout return URLs**: success `https://aurora.web.local.raayti.localhost:13143/checkout/success`, failed `…/checkout/failed`. Left empty, dev returns land on the API's own `/__mock/shop/checkout/*` pages instead of the shop.
 4. Open the shop, add something to the cart, try a code (the bulk seed has `BULK_WELCOME10`, `BULK_SUMMER15`, …), go to checkout.

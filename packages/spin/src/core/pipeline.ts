@@ -18,7 +18,7 @@ export interface PipelineContext {
     compose: ComposeOptions;
     /** True for `start <slug>` (dedicated worktree + branch); false for the in-place `local` spin. */
     worktree: boolean;
-    /** Start the storefront too (admin always starts; web is opt-in via `--with-web`). */
+    /** Start the storefront too (on by default; `--no-web` skips it). */
     withWeb: boolean;
 }
 

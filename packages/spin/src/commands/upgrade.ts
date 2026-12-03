@@ -21,7 +21,7 @@ import { log } from "../log";
  * `waitInfra` gates on the observability stack it now expects. Host processes are restarted by
  * `startServers` so the api boots with the OTLP exporter enabled.
  */
-export async function runUpgrade(slug: string, opts: { withWeb?: boolean }): Promise<void> {
+export async function runUpgrade(slug: string, opts: { web?: boolean }): Promise<void> {
     const meta = await loadMetaOrFail(slug);
     if (meta.profile === "full") {
         log.skip(`spin ${slug} already runs the full profile`);
@@ -36,9 +36,9 @@ export async function runUpgrade(slug: string, opts: { withWeb?: boolean }): Pro
         meta,
         compose: buildComposeOptions(meta),
         worktree: slug !== LOCAL_SLUG,
-        withWeb: Boolean(opts.withWeb),
+        withWeb: opts.web !== false,
     });
-    printHandoffCard(meta, { withWeb: Boolean(opts.withWeb) });
+    printHandoffCard(meta, { withWeb: opts.web !== false });
 }
 
 /**
@@ -69,8 +69,9 @@ export function registerUpgrade(program: Command): void {
         .command("upgrade")
         .argument("[slug]", "sandbox slug", LOCAL_SLUG)
         .description("add the observability stack to a running lite spin (keeps data + ports)")
-        .option("--with-web", "also (re)start the storefront (web)")
-        .action(async (slug: string, opts: { withWeb?: boolean }) => {
+        .option("--no-web", "skip the storefront (web); it restarts by default")
+        .option("--with-web", "no-op: the storefront restarts by default (kept for old scripts)")
+        .action(async (slug: string, opts: { web?: boolean }) => {
             await runUpgrade(slug, opts);
         });
 

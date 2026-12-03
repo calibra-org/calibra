@@ -58,8 +58,8 @@ async function serviceStatus(
     const port = service.portRole ? effectivePort(meta, service.portRole) : null;
 
     /**
-     * A host app with no spawn manifest was never started for this spin (e.g. `web` without
-     * `--with-web`) — report "unknown" rather than "down" so doctor doesn't fail on an app the
+     * A host app with no spawn manifest was never started for this spin (e.g. `web` with
+     * `--no-web`) — report "unknown" rather than "down" so doctor doesn't fail on an app the
      * operator deliberately left off. Once started, the manifest persists and a dead app reads
      * "down" correctly.
      */
