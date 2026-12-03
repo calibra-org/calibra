@@ -3200,7 +3200,7 @@
     "Media": {
         "title": "Media library",
         "subtitle": "Single source for the images, documents and files attached anywhere in the catalog.",
-        "subtitleStats": "{total} items · {images} images · {files} other files",
+        "subtitleStats": "{total} files · {images} images · {files} other files",
         "addButton": "Add media",
         "viewToggle": {
             "label": "View mode",
@@ -3210,7 +3210,7 @@
         "bulkToggle": "Bulk select",
         "bulkToggleExit": "Exit bulk select",
         "toolbar": {
-            "searchPlaceholder": "Search by filename or title",
+            "searchPlaceholder": "Search name, title or alt text",
             "clearSearch": "Clear search"
         },
         "bulk": {
@@ -3251,6 +3251,10 @@
             "noResults": {
                 "title": "Nothing matched",
                 "description": "Try a shorter term or change the filters."
+            },
+            "folder": {
+                "title": "This folder is empty",
+                "description": "Drag files onto it from “All media”, or upload straight into it with “Add media”."
             }
         },
         "modal": {
@@ -3329,7 +3333,8 @@
             "description": "This cannot be undone. Any attachments to products will be cleared.",
             "cancel": "Cancel",
             "confirm": "Delete permanently",
-            "pending": "Deleting…"
+            "pending": "Deleting…",
+            "inUse": "{used} of these {count} files are in use; after deleting, those products, banners or pages are left without them. This can't be undone."
         },
         "loadMore": "Load more",
         "loadMoreLoading": "Loading…",
@@ -3431,6 +3436,73 @@
             "placement": {
                 "home_hero": "Home slider",
                 "home_promo": "Home promo tiles"
+            }
+        },
+        "library": {
+            "railLabel": "Folders and groups",
+            "all": "All media",
+            "unfiled": "Unfiled",
+            "folders": "Folders",
+            "newFolder": "New folder",
+            "newSubfolder": "New subfolder",
+            "folderName": "Folder name",
+            "folderMenu": "Options for {name}",
+            "rename": "Rename",
+            "deleteFolder": "Delete folder",
+            "noFolders": "No folders yet. Create one with “+” and drag files onto it.",
+            "groups": "Smart groups",
+            "groupsHint": "Automatic, by where a file is used",
+            "group": {
+                "products": "Products",
+                "banners": "Banners",
+                "design": "Shop design",
+                "pages": "Pages",
+                "taxonomy": "Categories and brands",
+                "unused": "Unused"
+            },
+            "hideRail": "Hide folders",
+            "showRail": "Show folders",
+            "moved": "{count} files moved to “{name}”",
+            "unfiledMoved": "{count} files taken out of their folder",
+            "moveFailed": "Couldn't move the files",
+            "saveFailed": "Couldn't save",
+            "deleted": "Folder deleted",
+            "deleteTitle": "Delete the folder “{name}”?",
+            "deleteDescription": "Its {count} files (and its subfolders') become unfiled. No file is deleted.",
+            "deleteConfirm": "Delete folder",
+            "cancel": "Cancel",
+            "keysMove": "move",
+            "keysOpen": "open",
+            "date": {
+                "label": "Upload date",
+                "all": "All dates",
+                "months": "Months",
+                "years": "Years",
+                "custom": "Custom range…",
+                "preset": {
+                    "today": "Today",
+                    "last7": "Last 7 days",
+                    "last30": "Last 30 days",
+                    "thisMonth": "This month",
+                    "lastMonth": "Last month"
+                }
+            },
+            "sort": {
+                "label": "Sort",
+                "newest": "Newest",
+                "oldest": "Oldest",
+                "largest": "Largest",
+                "name": "File name"
+            },
+            "chip": {
+                "folder": "Folder: {name}",
+                "search": "Search: {q}",
+                "remove": "Remove filter {label}",
+                "clearAll": "Clear filters"
+            },
+            "bulk": {
+                "move": "Move to folder",
+                "download": "Download"
             }
         }
     },

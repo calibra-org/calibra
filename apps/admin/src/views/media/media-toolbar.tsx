@@ -1,25 +1,44 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { Calendar, CheckSquare, Filter, LayoutGrid, List, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, IconButton } from "#/components/ui/button";
+import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { Input } from "#/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { ArrowUpDown, CheckSquare, Filter, FolderTree, LayoutGrid, List, PanelLeft, Search, X } from "#/icons";
+import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
-import { formatMonthLabel, type MediaTypeFilter, type MediaViewMode } from "./types";
+import {
+    buildFolderTree,
+    MEDIA_GROUPS,
+    MEDIA_SORTS,
+    type MediaOverview,
+    type MediaScope,
+    type MediaSort,
+    scopeFromSearch,
+    writeScope,
+} from "./library-model";
+import { MediaDateFilter } from "./media-date-filter";
+import type { MediaTypeFilter, MediaViewMode } from "./types";
 
 interface MediaToolbarProps {
     search: string;
     onSearchChange: (value: string) => void;
     type: MediaTypeFilter;
     onTypeChange: (value: MediaTypeFilter) => void;
-    month: string;
-    onMonthChange: (value: string) => void;
-    months: readonly string[];
+    date: DateFilterValue | null;
+    onDateChange: (value: DateFilterValue | null) => void;
+    sort: MediaSort;
+    onSortChange: (value: MediaSort) => void;
+    scope: MediaScope;
+    onScopeChange: (scope: MediaScope) => void;
+    overview: MediaOverview | undefined;
+    railOpen: boolean;
+    onRailToggle: () => void;
     view: MediaViewMode;
     onViewChange: (value: MediaViewMode) => void;
     bulkMode: boolean;
@@ -27,33 +46,29 @@ interface MediaToolbarProps {
     locale: Locale;
 }
 
-const TYPE_OPTIONS: MediaTypeFilter[] = [
-    "all",
-    "image",
-    "audio",
-    "video",
-    "document",
-    "spreadsheet",
-    "archive",
-    "unattached",
-    "mine",
-];
+/** Type filter options. «استفاده‌نشده» moved to the rail's smart groups. */
+const TYPE_OPTIONS: MediaTypeFilter[] = ["all", "image", "audio", "video", "document", "spreadsheet", "archive", "mine"];
 
 /**
- * Two-row toolbar. The action cluster (Add media · Bulk select · View toggle) sits at the start
- * of the first row so the operator can find primary actions without scanning past filters; the
- * filter row underneath holds search + the two dropdowns. Only the primary CTA (Add media) is
- * filled — the bulk toggle and view toggle use subtle outline / segmented styling so a screen
- * full of buttons doesn't read as a wall of blue.
+ * One toolbar row, every control 28px (design-system §6.2): the rail toggle, search, the scope
+ * select (phones, where the rail is hidden), type, date and sort at the start; bulk select and the
+ * view switch at the end. It sits above the scrolling grid, so it stays in view while the grid
+ * scrolls.
  */
 export function MediaToolbar({
     search,
     onSearchChange,
     type,
     onTypeChange,
-    month,
-    onMonthChange,
-    months,
+    date,
+    onDateChange,
+    sort,
+    onSortChange,
+    scope,
+    onScopeChange,
+    overview,
+    railOpen,
+    onRailToggle,
     view,
     onViewChange,
     bulkMode,
@@ -63,14 +78,24 @@ export function MediaToolbar({
     const t = useTranslations("Media");
     const tToolbar = useTranslations("Media.toolbar");
     const tTypes = useTranslations("Media.mediaTypes");
-    const tDate = useTranslations("Media.dateFilter");
-    const tMonth = useTranslations("Media.monthNames");
+    const tLibrary = useTranslations("Media.library");
     const tViewToggle = useTranslations("Media.viewToggle");
 
-    /** One toolbar row, every control 28px (spec §6.2): search and filters at the start, bulk mode and view at the end. */
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-60">
+            <IconButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="hidden md:inline-flex"
+                aria-label={railOpen ? tLibrary("hideRail") : tLibrary("showRail")}
+                aria-pressed={railOpen}
+                onClick={onRailToggle}
+            >
+                <PanelLeft className="rtl:-scale-x-100" aria-hidden="true" />
+            </IconButton>
+
+            <div className="relative w-full sm:w-52">
                 <Search
                     className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -96,16 +121,26 @@ export function MediaToolbar({
                 )}
             </div>
 
-            {/** Two equal columns under the full-width search on phones; inline beside it from `sm`. */}
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                <MediaScopeSelect
+                    scope={scope}
+                    onScopeChange={onScopeChange}
+                    overview={overview}
+                    locale={locale}
+                    className="col-span-2 md:hidden"
+                />
+
                 <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
-                    <SelectTrigger className="h-7 w-full gap-2 sm:w-44" aria-label={tTypes("all")}>
+                    <SelectTrigger className="h-7 w-full gap-2 sm:w-36" aria-label={tTypes("all")}>
                         <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <SelectValue className="flex-1 truncate text-start">
-                            {(value) => {
-                                const key = typeof value === "string" && value.length > 0 ? value : "all";
-                                return tTypes(key as Parameters<typeof tTypes>[0]);
-                            }}
+                            {(value) =>
+                                tTypes(
+                                    (typeof value === "string" && value.length > 0 ? value : "all") as Parameters<
+                                        typeof tTypes
+                                    >[0],
+                                )
+                            }
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -117,27 +152,19 @@ export function MediaToolbar({
                     </SelectContent>
                 </Select>
 
-                <Select
-                    value={month === "" ? "all" : month}
-                    onValueChange={(value) => {
-                        const next = typeof value === "string" ? value : "";
-                        onMonthChange(next === "all" ? "" : next);
-                    }}
-                >
-                    <SelectTrigger className="h-7 w-full gap-2 sm:w-44" aria-label={tDate("all")}>
-                        <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <MediaDateFilter value={date} onChange={onDateChange} className="w-full sm:w-40" />
+
+                <Select value={sort} onValueChange={(value) => onSortChange(value as MediaSort)}>
+                    <SelectTrigger className="col-span-2 h-7 w-full gap-2 sm:w-32" aria-label={tLibrary("sort.label")}>
+                        <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <SelectValue className="flex-1 truncate text-start">
-                            {(value) => {
-                                if (typeof value !== "string" || value.length === 0 || value === "all") return tDate("all");
-                                return formatMonthLabel(value, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]));
-                            }}
+                            {(value) => tLibrary(`sort.${(typeof value === "string" ? value : "newest") as MediaSort}`)}
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="all">{tDate("all")}</SelectItem>
-                        {months.map((bucket) => (
-                            <SelectItem key={bucket} value={bucket}>
-                                {formatMonthLabel(bucket, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]))}
+                        {MEDIA_SORTS.map((option) => (
+                            <SelectItem key={option} value={option}>
+                                {tLibrary(`sort.${option}`)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -152,9 +179,12 @@ export function MediaToolbar({
                     className={cn(bulkMode && "bg-selected hover:bg-selected")}
                     onClick={() => onBulkModeChange(!bulkMode)}
                     aria-pressed={bulkMode}
+                    aria-label={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
+                    title={bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
                 >
                     {bulkMode ? <X aria-hidden="true" /> : <CheckSquare aria-hidden="true" />}
-                    {bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
+                    {/** Icon-only until there is room, so the toolbar stays one row beside the rail. */}
+                    <span className="hidden 2xl:inline">{bulkMode ? t("bulkToggleExit") : t("bulkToggle")}</span>
                 </Button>
 
                 <SegmentedControl size="sm" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
@@ -167,5 +197,62 @@ export function MediaToolbar({
                 </SegmentedControl>
             </div>
         </div>
+    );
+}
+
+interface MediaScopeSelectProps {
+    scope: MediaScope;
+    onScopeChange: (scope: MediaScope) => void;
+    overview: MediaOverview | undefined;
+    locale: Locale;
+    className?: string;
+}
+
+/** The rail as one select, for phones: all, unfiled, every folder (subfolders indented), then the smart groups. */
+export function MediaScopeSelect({ scope, onScopeChange, overview, locale, className }: MediaScopeSelectProps) {
+    const t = useTranslations("Media.library");
+    const encode = (value: MediaScope) => writeScope(new URLSearchParams(), value).toString() || "all";
+    const decode = (raw: string) => scopeFromSearch(new URLSearchParams(raw === "all" ? "" : raw));
+    const count = (value: number | undefined) => (value === undefined ? "" : ` (${formatNumber(value, locale)})`);
+    const options: Array<{ value: string; label: string; indent?: boolean }> = [
+        { value: "all", label: `${t("all")}${count(overview?.total)}` },
+        { value: encode({ kind: "unfiled" }), label: `${t("unfiled")}${count(overview?.unfiled)}` },
+    ];
+    for (const node of buildFolderTree(overview?.folders ?? [])) {
+        options.push({
+            value: encode({ kind: "folder", id: node.folder.id }),
+            label: `${node.folder.name}${count(node.folder.mediaCount)}`,
+        });
+        for (const child of node.children) {
+            options.push({
+                value: encode({ kind: "folder", id: child.id }),
+                label: `${child.name}${count(child.mediaCount)}`,
+                indent: true,
+            });
+        }
+    }
+    for (const group of MEDIA_GROUPS) {
+        options.push({
+            value: encode({ kind: "group", group }),
+            label: `${t(`group.${group}`)}${count(overview?.groups[group])}`,
+        });
+    }
+    const current = encode(scope);
+    return (
+        <Select value={current} onValueChange={(value) => onScopeChange(decode(String(value)))}>
+            <SelectTrigger className={cn("h-7 w-full gap-2", className)} aria-label={t("railLabel")}>
+                <FolderTree className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <SelectValue className="flex-1 truncate text-start">
+                    {(value) => options.find((option) => option.value === value)?.label ?? t("all")}
+                </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+                {options.map((option) => (
+                    <SelectItem key={option.value} value={option.value} className={cn(option.indent === true && "ps-6")}>
+                        {option.label}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
     );
 }

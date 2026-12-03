@@ -692,6 +692,8 @@ export interface AdminMedia {
     uploadedBy?: { id: number; name: string | null } | null;
     /** How many places use the file (list and single-row reads); `0` is an unused file. */
     usageCount?: number;
+    /** The library folder the file is filed in (`null` = unfiled; `undefined` on older payloads). */
+    folderId?: number | null;
     createdAt: string | null;
     updatedAt: string | null;
 }

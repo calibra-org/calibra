@@ -10,11 +10,24 @@ import {
     useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useCallback } from "react";
 
+import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { apiGet, apiMutate, apiUpload } from "#/lib/queries/api-client";
 import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
+import { dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
+import { serializeTableViewQuery } from "#/lib/table-view/serialize";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
+import {
+    ALL_SCOPE,
+    type MediaFolder,
+    type MediaOverview,
+    type MediaScope,
+    type MediaSort,
+    scopeQuery,
+    sortQuery,
+} from "./library-model";
 import type { MediaReference } from "./references";
 import type { MediaTypeFilter } from "./types";
 
@@ -27,6 +40,11 @@ export interface MediaListFilters {
     q?: string;
     type?: MediaTypeFilter;
     month?: string;
+    /** The rail's selection: a folder, unfiled files or a smart group. */
+    scope?: MediaScope;
+    /** The date menu's value (a preset, a month, a year or a custom range), in the locale's calendar. */
+    date?: DateFilterValue | null;
+    sort?: MediaSort;
 }
 
 /** Page size of the media grid (~5 rows of 12 tiles). Must stay ≤ the API's `limit` maximum (100). */
@@ -63,6 +81,7 @@ interface AdminMediaWire {
     height: number | null;
     variants: AdminMediaVariants | null;
     size_bytes: number | null;
+    folder_id?: number | null;
     uploaded_by_user_id: number | null;
     uploaded_by?: { id: number; name: string | null } | null;
     usage_count?: number;
@@ -85,6 +104,7 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
         height: row.height,
         variants: row.variants,
         sizeBytes: row.size_bytes,
+        folderId: row.folder_id ?? null,
         uploadedByUserId: row.uploaded_by_user_id,
         ...(row.uploaded_by === undefined ? {} : { uploadedBy: row.uploaded_by }),
         ...(row.usage_count === undefined ? {} : { usageCount: row.usage_count }),
@@ -94,6 +114,7 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
 }
 
 const LIST_KEY = ["admin", "media", "list"] as const;
+const OVERVIEW_KEY = ["admin", "media", "overview"] as const;
 const MONTHS_KEY = ["admin", "media", "months"] as const;
 
 /** Stable identity for de-duplicating rows across pages. */
@@ -109,8 +130,11 @@ export function useMediaInfiniteList(filters: MediaListFilters = {}) {
     const q = filters.q;
     const type = filters.type ?? "all";
     const month = filters.month;
+    const scope = filters.scope ?? ALL_SCOPE;
+    const date = filters.date ?? null;
+    const sort = filters.sort ?? "newest";
     return useInfiniteListQuery<AdminMedia>({
-        queryKey: [...LIST_KEY, { locale, q, type, month }],
+        queryKey: [...LIST_KEY, { locale, q, type, month, scope, date, sort }],
         pageSize: MEDIA_PAGE_SIZE,
         getId: mediaId,
         fetchPage: async ({ page, limit, signal }) => {
@@ -123,6 +147,8 @@ export function useMediaInfiniteList(filters: MediaListFilters = {}) {
                     ...(q !== undefined && q.length > 0 ? { q } : {}),
                     ...(type !== "all" ? { type } : {}),
                     ...(month !== undefined && month.length > 0 ? { month } : {}),
+                    ...scopeQuery(scope),
+                    ...tableViewParams(date, sort),
                 },
             });
             const data = (payload.data ?? []).map(toAdminMedia);
@@ -130,6 +156,24 @@ export function useMediaInfiniteList(filters: MediaListFilters = {}) {
         },
         staleTime: 30_000,
     });
+}
+
+/**
+ * The date menu and the sort as TableView params (`filter[]=created_at:…`, `sort[]=…`), the same
+ * grammar every admin list speaks. Newest-first is the API default, so it sends no `sort[]`.
+ */
+function tableViewParams(date: DateFilterValue | null, sort: MediaSort): Record<string, string[]> {
+    const filter = date === null ? null : dateFilterValueToTableViewFilter("created_at", date);
+    const pairs = serializeTableViewQuery({
+        page: 1,
+        limit: 20,
+        filter: filter === null ? [] : [filter],
+        filterOr: [],
+        sort: sort === "newest" ? [] : sortQuery(sort),
+    });
+    const out: Record<string, string[]> = {};
+    for (const [key, value] of pairs) (out[key] ??= []).push(value);
+    return out;
 }
 
 /** Fetch a single row — used by the modal when prev/next reaches a row not in the cached list. */
@@ -202,6 +246,7 @@ export function useUpdateMedia() {
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
         },
     });
 }
@@ -229,6 +274,7 @@ export function useDeleteMedia() {
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
         },
     });
 }
@@ -262,6 +308,7 @@ export function useBulkDeleteMedia() {
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
         },
     });
 }
@@ -272,6 +319,8 @@ export function useBulkDeleteMedia() {
  */
 export interface UploadMediaInput {
     file: File;
+    /** File the upload in this folder (the one the library shows). */
+    folderId?: number | null;
     onProgress?: (percent: number) => void;
 }
 
@@ -279,9 +328,10 @@ export function useUploadMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
     return useMutation<AdminMedia, Error, UploadMediaInput>({
-        mutationFn: async ({ file, onProgress }) => {
+        mutationFn: async ({ file, folderId, onProgress }) => {
             const body = new FormData();
             body.append("file", file);
+            if (folderId !== undefined && folderId !== null) body.append("folder_id", String(folderId));
             const payload = await apiUpload<MediaResourceEnvelope>("media", body, { locale, onProgress });
             return toAdminMedia(payload.data);
         },
@@ -299,7 +349,132 @@ export function useUploadMedia() {
             );
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
             void queryClient.invalidateQueries({ queryKey: MONTHS_KEY });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
         },
+    });
+}
+
+interface OverviewWire {
+    total: number;
+    images: number;
+    files: number;
+    unfiled: number;
+    folders: Array<{ id: number; parent_id: number | null; name: string; position: number; media_count: number }>;
+    groups: MediaOverview["groups"];
+}
+
+function toFolder(row: OverviewWire["folders"][number]): MediaFolder {
+    return { id: row.id, parentId: row.parent_id, name: row.name, position: row.position, mediaCount: row.media_count };
+}
+
+/**
+ * The library at a glance (`GET media/overview`): exact totals for the header, the folders with
+ * their counts, and the smart groups' counts. Refreshed after every upload, move and delete.
+ */
+export function useMediaOverview(): UseQueryResult<MediaOverview, Error> {
+    const locale = useLocale() as Locale;
+    return useQuery<{ data: OverviewWire }, Error, MediaOverview>({
+        queryKey: [...OVERVIEW_KEY, locale],
+        queryFn: ({ signal }) => apiGet<{ data: OverviewWire }>("media/overview", { locale, signal }),
+        select: ({ data }) => ({ ...data, folders: data.folders.map(toFolder) }),
+    });
+}
+
+/** Refetch everything a folder or filing change can move: the overview and the lists. */
+function useInvalidateLibrary() {
+    const queryClient = useQueryClient();
+    return useCallback(() => {
+        void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+        void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    }, [queryClient]);
+}
+
+/** Create a folder (top level, or under a top-level `parentId`). */
+export function useCreateMediaFolder() {
+    const locale = useLocale() as Locale;
+    const invalidate = useInvalidateLibrary();
+    return useMutation<MediaFolder, Error, { name: string; parentId?: number | null }>({
+        mutationFn: async ({ name, parentId }) => {
+            const payload = await apiMutate<{ data: OverviewWire["folders"][number] }>("POST", "media/folders", {
+                locale,
+                body: { name, parent_id: parentId ?? null },
+            });
+            return toFolder(payload.data);
+        },
+        onSuccess: invalidate,
+    });
+}
+
+/** Rename a folder, or move it under another top-level folder (`parentId: null` = top level). */
+export function useUpdateMediaFolder() {
+    const locale = useLocale() as Locale;
+    const invalidate = useInvalidateLibrary();
+    return useMutation<MediaFolder, Error, { id: number; name?: string; parentId?: number | null }>({
+        mutationFn: async ({ id, name, parentId }) => {
+            const payload = await apiMutate<{ data: OverviewWire["folders"][number] }>("PATCH", `media/folders/${id}`, {
+                locale,
+                body: { ...(name !== undefined ? { name } : {}), ...(parentId !== undefined ? { parent_id: parentId } : {}) },
+            });
+            return toFolder(payload.data);
+        },
+        onSuccess: invalidate,
+    });
+}
+
+/** Delete a folder (and its subfolders); its files become unfiled. */
+export function useDeleteMediaFolder() {
+    const locale = useLocale() as Locale;
+    const invalidate = useInvalidateLibrary();
+    return useMutation<void, Error, { id: number }>({
+        mutationFn: async ({ id }) => {
+            await apiMutate<void>("DELETE", `media/folders/${id}`, { locale });
+        },
+        onSuccess: invalidate,
+    });
+}
+
+/**
+ * Persist one level's folder order (`POST media/folders/reorder`). Patches the overview cache with
+ * the new positions so the rail does not snap back while the refetch lands.
+ */
+export function useReorderMediaFolders() {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useMutation<void, Error, { parentId: number | null; ids: number[] }>({
+        mutationFn: async ({ parentId, ids }) => {
+            await apiMutate<void>("POST", "media/folders/reorder", { locale, body: { parent_id: parentId, ids } });
+        },
+        onSuccess: (_data, { ids }) => {
+            queryClient.setQueriesData<{ data: OverviewWire }>({ queryKey: OVERVIEW_KEY }, (current) => {
+                if (current === undefined) return current;
+                const rank = new Map(ids.map((id, index) => [id, index]));
+                return {
+                    data: {
+                        ...current.data,
+                        folders: current.data.folders.map((row) =>
+                            rank.has(row.id) ? { ...row, position: rank.get(row.id)! } : row,
+                        ),
+                    },
+                };
+            });
+            void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+        },
+    });
+}
+
+/** File items in a folder (`folderId: null` unfiles them). Resolves to how many moved. */
+export function useMoveMedia() {
+    const locale = useLocale() as Locale;
+    const invalidate = useInvalidateLibrary();
+    return useMutation<number, Error, { ids: number[]; folderId: number | null }>({
+        mutationFn: async ({ ids, folderId }) => {
+            const payload = await apiMutate<{ data: { moved: number } }>("POST", "media/move", {
+                locale,
+                body: { ids, folder_id: folderId },
+            });
+            return payload.data.moved;
+        },
+        onSuccess: invalidate,
     });
 }
 

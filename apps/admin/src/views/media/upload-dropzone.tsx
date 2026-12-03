@@ -16,6 +16,8 @@ interface UploadDropzoneProps {
     open: boolean;
     onClose: () => void;
     onUploaded: (row: AdminMedia) => void;
+    /** Upload into this folder (the folder the library shows); unfiled when null. */
+    folderId?: number | null;
 }
 
 interface QueueEntry {
@@ -37,7 +39,7 @@ interface QueueEntry {
  * the dialog with the "Done" button — the parent receives an {@link AdminMedia} callback for
  * each successful upload so the grid stays in sync.
  */
-export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProps) {
+export function UploadDropzone({ open, onClose, onUploaded, folderId = null }: UploadDropzoneProps) {
     const t = useTranslations("Media.upload");
     const upload = useUploadMedia();
     const [queue, setQueue] = useState<QueueEntry[]>([]);
@@ -108,6 +110,7 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
         upload.mutate(
             {
                 file: nextQueued.file,
+                folderId,
                 onProgress: (percent) =>
                     setQueue((current) => current.map((entry) => (entry.id === nextQueued.id ? { ...entry, percent } : entry))),
             },
@@ -127,7 +130,7 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                 },
             },
         );
-    }, [open, queue, upload, onUploaded]);
+    }, [open, queue, upload, onUploaded, folderId]);
 
     const total = queue.length;
     const done = queue.filter((entry) => entry.status === "uploaded" || entry.status === "failed").length;
