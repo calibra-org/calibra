@@ -97,7 +97,6 @@
         "showLess": "Show less",
         "showAll": "Show all {count}",
         "showResults": "Show results",
-        "resultsNow": "{count, plural, =0 {No products match right now} one {# product matches right now} other {# products match right now}} — results update when you apply.",
         "activeFilters": "Active filters",
         "removeFilter": "Remove filter: {label}",
         "chipPriceRange": "{min} – {max}",
@@ -109,7 +108,17 @@
         "browseAll": "Browse all products",
         "tryCategory": "Or try a category",
         "popularNow": "Popular right now",
-        "pageN": "Page {page}"
+        "pageN": "Page {page}",
+        "clearAll": "Clear all",
+        "clear": "Clear",
+        "clearSection": "Clear {section} filters",
+        "activeInSection": "{count, plural, one {# active filter} other {# active filters}}",
+        "activeCount": "{count, plural, one {# active filter} other {# active filters}}",
+        "priceMinLabel": "Minimum price",
+        "priceMaxLabel": "Maximum price",
+        "brandSearch": "Search brands",
+        "noBrandMatch": "No brand matches",
+        "showProducts": "{count, plural, =0 {No products} one {Show # product} other {Show # products}}"
     },
     "product": {
         "addToCart": "Add to cart",

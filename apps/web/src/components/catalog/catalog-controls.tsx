@@ -3,25 +3,17 @@
 import { cn } from "@raayti/shared";
 import { ArrowDownUp, Check, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { createContext, type ReactNode, useContext, useState, useTransition } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useState, useTransition } from "react";
 
+import { type FacetAttribute, type FacetBrand, FilterFields } from "#/components/catalog/filter-fields";
 import { Button, Spinner } from "#/components/ui/button";
-import { Checkbox, Input } from "#/components/ui/field";
 import { Sheet } from "#/components/ui/sheet";
-import { type CatalogParams, catalogHref, FILTER_KEYS, hasActiveFilters, SORTS } from "#/lib/catalog-query";
-import { formatNumber, localDigits } from "#/lib/format";
+import { activeFilterCount, draftChanges, draftFromParams, type FilterDraft, probeQuery, sameDraft } from "#/lib/catalog-filters";
+import { type CatalogParams, catalogHref, SORTS } from "#/lib/catalog-query";
+import { localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 
-export interface FacetBrand {
-    value: string;
-    label: string;
-}
-
-export interface FacetAttribute {
-    code: string;
-    name: string;
-    terms: { slug: string; label: string }[];
-}
+export type { FacetAttribute, FacetBrand };
 
 interface CatalogNav {
     pending: boolean;
@@ -114,249 +106,123 @@ export function SortTabs({ current }: { current: string | undefined }) {
     );
 }
 
-type Draft = Pick<CatalogParams, "brand" | "min" | "max" | "in_stock" | "on_sale" | "featured" | "attr">;
-
-function draftFrom(params: CatalogParams): Draft {
-    return {
-        brand: params.brand,
-        min: params.min,
-        max: params.max,
-        in_stock: params.in_stock,
-        on_sale: params.on_sale,
-        featured: params.featured,
-        attr: params.attr,
-    };
-}
-
-/**
- * The filter fields, controlled by a {@link Draft}. Desktop applies each change immediately
- * (`onChange` navigates); the mobile sheet edits a local draft and applies it on "Show results".
- */
-function FilterFields({
-    draft,
-    onChange,
-    brands,
-    attributes,
-    symbol,
-    instant,
-}: {
-    draft: Draft;
-    onChange: (next: Draft, commit?: boolean) => void;
-    brands: FacetBrand[];
-    attributes: FacetAttribute[];
-    symbol: string;
-    instant: boolean;
-}) {
-    const t = useTranslations("catalog");
-    const locale = useLocale();
-    const [showAllBrands, setShowAllBrands] = useState(false);
-    const [min, setMin] = useState(draft.min ?? "");
-    const [max, setMax] = useState(draft.max ?? "");
-    const visibleBrands = showAllBrands ? brands : brands.slice(0, 8);
-    const priceDirty = (draft.min ?? "") !== min || (draft.max ?? "") !== max;
-    const commitPrice = () => onChange({ ...draft, min: min.trim() || undefined, max: max.trim() || undefined }, true);
-    const groupTitle = "mb-2.5 text-sm font-bold text-foreground";
-
-    return (
-        <div className="divide-y divide-border">
-            <fieldset className="pb-5">
-                <legend className={groupTitle}>{t("availability")}</legend>
-                <Checkbox
-                    label={t("inStockOnly")}
-                    checked={Boolean(draft.in_stock)}
-                    onChange={(event) => onChange({ ...draft, in_stock: event.target.checked ? "1" : undefined })}
-                />
-                <Checkbox
-                    label={t("onSaleOnly")}
-                    checked={Boolean(draft.on_sale)}
-                    onChange={(event) => onChange({ ...draft, on_sale: event.target.checked ? "1" : undefined })}
-                />
-                <Checkbox
-                    label={t("featuredOnly")}
-                    checked={Boolean(draft.featured)}
-                    onChange={(event) => onChange({ ...draft, featured: event.target.checked ? "1" : undefined })}
-                />
-            </fieldset>
-
-            <fieldset className="py-5">
-                <legend className={groupTitle}>{t("price", { symbol })}</legend>
-                <form
-                    className="space-y-2.5"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        commitPrice();
-                    }}
-                >
-                    <div className="grid grid-cols-2 gap-2">
-                        <Input
-                            inputMode="numeric"
-                            placeholder={t("priceMin")}
-                            aria-label={t("priceMin")}
-                            value={min}
-                            onChange={(event) => setMin(event.target.value)}
-                            onBlur={() => !instant && commitPrice()}
-                            className="h-10"
-                        />
-                        <Input
-                            inputMode="numeric"
-                            placeholder={t("priceMax")}
-                            aria-label={t("priceMax")}
-                            value={max}
-                            onChange={(event) => setMax(event.target.value)}
-                            onBlur={() => !instant && commitPrice()}
-                            className="h-10"
-                        />
-                    </div>
-                    {instant && priceDirty ? (
-                        <Button type="submit" variant="soft" size="sm" className="w-full">
-                            {t("applyPrice")}
-                        </Button>
-                    ) : null}
-                </form>
-            </fieldset>
-
-            {brands.length > 0 ? (
-                <fieldset className="py-5">
-                    <legend className={groupTitle}>{t("brand")}</legend>
-                    <ul className="space-y-0.5">
-                        {visibleBrands.map((brand) => {
-                            const active = draft.brand === brand.value;
-                            return (
-                                <li key={brand.value}>
-                                    <button
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => onChange({ ...draft, brand: active ? undefined : brand.value })}
-                                        className={cn(
-                                            "flex w-full items-center gap-3 rounded-md py-1.5 text-start text-sm transition",
-                                            active ? "font-semibold text-foreground" : "text-foreground/85 hover:text-foreground",
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                "grid size-5 shrink-0 place-items-center rounded-full border transition",
-                                                active
-                                                    ? "border-accent bg-accent text-accent-foreground"
-                                                    : "border-border-strong bg-field",
-                                            )}
-                                        >
-                                            {active ? <Check aria-hidden="true" strokeWidth={3} className="size-3" /> : null}
-                                        </span>
-                                        {brand.label}
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                    {brands.length > 8 ? (
-                        <button
-                            type="button"
-                            onClick={() => setShowAllBrands((v) => !v)}
-                            className="mt-2 text-sm font-semibold text-accent-ink hover:underline"
-                        >
-                            {showAllBrands ? t("showLess") : t("showAll", { count: formatNumber(brands.length, locale) })}
-                        </button>
-                    ) : null}
-                </fieldset>
-            ) : null}
-
-            {attributes.map((attribute) => (
-                <fieldset key={attribute.code} className="py-5">
-                    <legend className={groupTitle}>{attribute.name}</legend>
-                    <div className="flex flex-wrap gap-1.5">
-                        {attribute.terms.map((term) => {
-                            const value = `${attribute.code}:${term.slug}`;
-                            const active = draft.attr === value;
-                            return (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => onChange({ ...draft, attr: active ? undefined : value })}
-                                    className={cn(
-                                        "rounded-full border px-3 py-1 text-sm transition",
-                                        active
-                                            ? "border-accent-ink bg-accent-soft font-semibold text-accent-ink"
-                                            : "border-border-strong text-foreground hover:border-foreground/40",
-                                    )}
-                                >
-                                    {term.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </fieldset>
-            ))}
-        </div>
-    );
-}
-
-function changesFrom(draft: Draft): Partial<Record<keyof CatalogParams, string | null>> {
-    const changes: Partial<Record<keyof CatalogParams, string | null>> = {};
-    for (const key of FILTER_KEYS) changes[key] = draft[key as keyof Draft] ?? null;
-    return changes;
-}
-
-/** Desktop filter sidebar: every change applies instantly. */
+/** Desktop filter sidebar: every change applies instantly. Sticky; scrolls on its own only when taller than the viewport. */
 export function FilterPanel({
     params,
     brands,
     attributes,
+    price,
     symbol,
 }: {
     params: CatalogParams;
     brands: FacetBrand[];
     attributes: FacetAttribute[];
+    price: { min: number; max: number } | null;
     symbol: string;
 }) {
     const t = useTranslations("catalog");
+    const locale = useLocale();
     const { navigate, pending } = useContext(NavContext);
-    const active = hasActiveFilters(params);
+    const count = activeFilterCount(params);
     return (
-        <div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
-                    <SlidersHorizontal aria-hidden="true" className="size-4.5" />
+        <section
+            aria-labelledby="catalog-filters-title"
+            className="overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] lg:max-h-[calc(100dvh-7rem)]"
+        >
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h2 id="catalog-filters-title" className="flex items-center gap-2 text-base font-bold text-foreground">
+                    <SlidersHorizontal aria-hidden="true" className="size-4.5 text-muted-foreground" />
                     {t("filters")}
+                    {count > 0 ? (
+                        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-2xs font-bold text-accent-foreground">
+                            <span className="sr-only">{t("activeCount", { count })}</span>
+                            <span aria-hidden="true">{localDigits(count, locale)}</span>
+                        </span>
+                    ) : null}
                     {pending ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
                 </h2>
-                {active ? (
+                {count > 0 ? (
                     <button
                         type="button"
-                        onClick={() => navigate(changesFrom({}))}
-                        className="text-sm font-semibold text-accent-ink hover:underline"
+                        onClick={() => navigate(draftChanges({}))}
+                        className="rounded-md px-1 text-sm font-semibold text-accent-ink outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring"
                     >
-                        {t("clearFilters")}
+                        {t("clearAll")}
                     </button>
                 ) : null}
             </div>
             <FilterFields
-                key={`${params.min ?? ""}|${params.max ?? ""}`}
-                draft={draftFrom(params)}
-                onChange={(next) => navigate(changesFrom(next))}
+                draft={draftFromParams(params)}
+                onChange={(next) => navigate(draftChanges(next))}
                 brands={brands}
                 attributes={attributes}
+                price={price}
                 symbol={symbol}
-                instant
+                live
             />
-        </div>
+        </section>
     );
 }
 
 /**
+ * How many products `draft` would show, for the sheet's apply button: the server's `total` while
+ * the draft matches the URL, else a debounced `limit=1` read of `/api/products` (the same BFF the
+ * listing pages read through). `total` is `null` while counting or after a failed read.
+ */
+function useDraftTotal(
+    params: CatalogParams,
+    draft: FilterDraft,
+    fixed: Partial<Pick<CatalogParams, "category" | "collection">>,
+    total: number,
+    enabled: boolean,
+): { total: number | null; counting: boolean } {
+    const locale = useLocale();
+    const dirty = !sameDraft(draft, draftFromParams(params));
+    const query = enabled && dirty ? probeQuery(params, draft, fixed, locale) : null;
+    const [result, setResult] = useState<{ query: string; total: number | null } | null>(null);
+
+    useEffect(() => {
+        if (query === null) return;
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+            fetch(`/api/products?${query}`, { signal: controller.signal })
+                .then((response) => (response.ok ? (response.json() as Promise<{ meta?: { total?: number } }>) : null))
+                .then((body) => setResult({ query, total: typeof body?.meta?.total === "number" ? body.meta.total : null }))
+                .catch(() => {
+                    if (!controller.signal.aborted) setResult({ query, total: null });
+                });
+        }, 250);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [query]);
+
+    if (!dirty || query === null) return { total, counting: false };
+    if (result && result.query === query) return { total: result.total, counting: false };
+    return { total: null, counting: true };
+}
+
+/**
  * Phone toolbar: "Filters" (with the active count) and "Sort" open bottom sheets. The filter sheet
- * edits a draft and applies it in one go — nothing reloads under the shopper's thumb.
+ * edits a draft and applies it in one go — nothing reloads under the shopper's thumb — and its
+ * apply button says how many products the draft would show.
  */
 export function MobileCatalogBar({
     params,
+    fixed,
     brands,
     attributes,
+    price,
     symbol,
     total,
 }: {
     params: CatalogParams;
+    /** The page's own scope (a category page's category, a collection), for the draft's count. */
+    fixed: Partial<Pick<CatalogParams, "category" | "collection">>;
     brands: FacetBrand[];
     attributes: FacetAttribute[];
+    price: { min: number; max: number } | null;
     symbol: string;
     total: number;
 }) {
@@ -364,11 +230,13 @@ export function MobileCatalogBar({
     const locale = useLocale();
     const { navigate } = useContext(NavContext);
     const [sheet, setSheet] = useState<"filters" | "sort" | null>(null);
-    const [draft, setDraft] = useState<Draft>(() => draftFrom(params));
-    const activeCount = FILTER_KEYS.filter((key) => params[key]).length;
+    const [draft, setDraft] = useState<FilterDraft>(() => draftFromParams(params));
+    const activeCount = activeFilterCount(params);
+    const draftCount = activeFilterCount(draft);
+    const probe = useDraftTotal(params, draft, fixed, total, sheet === "filters");
 
     const open = (which: "filters" | "sort") => {
-        setDraft(draftFrom(params));
+        setDraft(draftFromParams(params));
         setSheet(which);
     };
 
@@ -379,7 +247,8 @@ export function MobileCatalogBar({
                 {t("filters")}
                 {activeCount > 0 ? (
                     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-2xs font-bold text-accent-foreground">
-                        {localDigits(activeCount, locale)}
+                        <span className="sr-only">{t("activeCount", { count: activeCount })}</span>
+                        <span aria-hidden="true">{localDigits(activeCount, locale)}</span>
                     </span>
                 ) : null}
             </Button>
@@ -392,33 +261,37 @@ export function MobileCatalogBar({
                 open={sheet === "filters"}
                 onClose={() => setSheet(null)}
                 title={t("filters")}
+                flush
                 footer={
-                    <div className="flex gap-2">
-                        <Button variant="ghost" onClick={() => setDraft({})}>
-                            {t("clearFilters")}
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" onClick={() => setDraft({})} disabled={draftCount === 0}>
+                            {t("clearAll")}
                         </Button>
                         <Button
                             className="flex-1"
+                            disabled={probe.total === 0}
                             onClick={() => {
-                                navigate(changesFrom(draft));
+                                navigate(draftChanges(draft));
                                 setSheet(null);
                             }}
                         >
-                            {t("showResults")}
+                            {probe.counting ? <Spinner /> : null}
+                            <span aria-live="polite">
+                                {probe.total === null ? t("showResults") : t("showProducts", { count: probe.total })}
+                            </span>
                         </Button>
                     </div>
                 }
             >
                 <FilterFields
-                    key={`${draft.min ?? ""}|${draft.max ?? ""}|${sheet}`}
                     draft={draft}
-                    onChange={(next) => setDraft(next)}
+                    onChange={setDraft}
                     brands={brands}
                     attributes={attributes}
+                    price={price}
                     symbol={symbol}
-                    instant={false}
+                    live={false}
                 />
-                <p className="pt-2 text-xs text-muted-foreground">{t("resultsNow", { count: total })}</p>
             </Sheet>
 
             <Sheet open={sheet === "sort"} onClose={() => setSheet(null)} title={t("sort")}>
