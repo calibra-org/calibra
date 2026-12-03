@@ -23,6 +23,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "Customers",
     "DataGrid",
     "DatePicker",
+    "IconPicker",
     "EmptyState",
     "Impersonation",
     "Media",

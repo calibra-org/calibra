@@ -121,6 +121,10 @@ Adding one:
 
 Every place a product is chosen uses `ProductPicker` (`#/components/business/product-picker`, see its README), never a combobox of its own: `value` / `onChange` for a set of ids (`display="sortable"` when order matters, `"none"` when the host lists the selection itself), `mode="add"` + `variations` for order lines. It searches `GET /admin/products/picker` (ranked, Persian-aware, typo-tolerant), keeps a fixed popover box and 64px rows so nothing shifts, and disables rows with a reason (`unavailable`, e.g. `useOrderLineAvailability` for sold-out lines).
 
+## Picking icons
+
+Picking an icon uses `IconField` / `IconPicker` (`#/components/icon-picker`, see its README); never build another. Pass `suggestions`, `categories` and a `recentKey` of your own; the catalogue and its rules are `@raayti/shared/icon-catalogue`.
+
 ## Assigning categories, brands and tags
 
 Every place a record gets categories, a brand or tags uses `TaxonomyField` (`#/components/business/taxonomy-field`, see its README): `CategoryField` / `BrandField` (`mode="single"` for one) / `TagField` bound with `value` / `onChange`, never a combobox of its own. Chips show the path and open the term's `?sheets=taxonomy.detail~<kind>:<id>` sheet (`linkToSheet={false}` inside a modal); rule-like values pass `emptyMeansAll`. A host with its own trigger (a filter chip, the parent picker) uses `TaxonomyPicker`; tree, search and token rules live in the pure `taxonomy-model.ts`.

@@ -2623,14 +2623,8 @@
                 "choose": "Choose icon",
                 "change": "Change",
                 "clear": "Clear",
-                "searchPlaceholder": "Search icons (e.g. phone)",
                 "suggested": "Suggested for this category",
-                "all": "All icons",
-                "results": "Results",
-                "none": "No icon (automatic)",
-                "noMatches": "No icons found",
-                "showingOf": "{shown} of {total}",
-                "refineHint": "Refine the search to see the rest."
+                "none": "No icon"
             },
             "newTitle": "New category"
         },
@@ -2643,6 +2637,19 @@
             "dragHint": "Drop somewhere to move"
         },
         "moveFailed": "Couldn't save the new position — the tree was put back."
+    },
+    "IconPicker": {
+        "label": "Icons",
+        "choose": "Choose icon",
+        "clear": "No icon",
+        "searchPlaceholder": "Search icons (e.g. phone, cart)",
+        "suggested": "Suggested",
+        "recent": "Recently used",
+        "categories": "Icon categories",
+        "resultCount": "{count} results",
+        "noMatches": "No icons found",
+        "hoverHint": "Point at an icon to see its name",
+        "current": "Current icon"
     },
     "Tags": {
         "title": "Tags",

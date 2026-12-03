@@ -23,7 +23,7 @@ import { slugify } from "../_taxonomy-shared/slugify";
 import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
 import { collectSubtreeIds } from "./build-tree";
-import { CategoryIconField } from "./icon-picker/icon-field";
+import { CategoryIconField } from "./category-icon-field";
 import { ParentPicker } from "./parent-picker";
 
 /** Category row as the inspector edits it — kept as an alias so existing imports keep resolving. */
@@ -265,7 +265,6 @@ function InspectorForm({
                 <CategoryIconField
                     value={draft.icon ?? null}
                     categoryName={draft.name[editingLocale] ?? ""}
-                    locale={locale}
                     onChange={(icon) => onDraftChange({ ...draft, icon })}
                 />
 

@@ -4,6 +4,8 @@
  *
  *   - `apps/api/app/services/lucide_icon_names.ts` — what the category `icon` validator accepts.
  *   - `apps/admin/src/icons/lucide-icon-names.ts` — what the admin icon picker searches.
+ *   - `packages/shared/src/lucide-icon-categories.ts` — the icon picker's categories (ordered, with Persian
+ *     titles) and search tags, from lucide's upstream metadata at the matching git tag (fetched).
  *   - `packages/shared/src/lucide-icon-nodes.ts` (`@raayti/shared/lucide-icon-nodes`) — every
  *     icon's SVG geometry, keyed by name, as ONE module. The admin picker + category glyph (lazily,
  *     as a single chunk) and the storefront's server-side category icons render from it instead of
@@ -21,10 +23,11 @@
  * The api (`tests/unit/catalog/lucide_icon_names.spec.ts`) and admin (`src/icons/lucide-icon-names.test.ts`)
  * test suites fail when a list drifts from the installed package.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lucideDir = dirname(createRequire(join(root, "apps/admin/package.json")).resolve("lucide-react/package.json"));
@@ -87,3 +90,240 @@ writeFileSync(join(root, "apps/api/app/services/lucide_icon_names.ts"), body("LU
 writeFileSync(join(root, "apps/admin/src/icons/lucide-icon-names.ts"), body("LUCIDE_ICON_NAMES"));
 writeFileSync(join(root, "packages/shared/src/lucide-icon-nodes.ts"), nodesBody);
 console.log(`lucide-react@${version}: ${names.length} icon names + geometry written (${Math.round(json.length / 1024)} KB).`);
+
+/**
+ * The picker's browse order and the Persian title of every upstream category. Order is a shop's:
+ * commerce first (selling, paying, shipping, the goods a shop sells), then the world and people,
+ * then the abstract and technical sets. An upstream category missing here fails the sync, so a
+ * lucide bump that adds one makes someone give it a Persian title and a place.
+ */
+const CATEGORY_ORDER = [
+    ["shopping", "خرید و فروشگاه"],
+    ["finance", "مالی و پرداخت"],
+    ["logistics", "ارسال و انبار"],
+    ["devices", "دستگاه‌ها و الکترونیک"],
+    ["home", "خانه و زندگی"],
+    ["food-beverage", "خوراکی و نوشیدنی"],
+    ["travel", "سفر"],
+    ["transportation", "حمل‌ونقل"],
+    ["nature", "طبیعت"],
+    ["animals", "حیوانات"],
+    ["weather", "آب‌وهوا"],
+    ["people", "افراد"],
+    ["emoji", "شکلک‌ها"],
+    ["medical", "سلامت و پزشکی"],
+    ["sports", "ورزش"],
+    ["gaming", "بازی و سرگرمی"],
+    ["education", "آموزش"],
+    ["buildings", "ساختمان‌ها"],
+    ["sustainability", "محیط زیست"],
+    ["social", "اجتماعی"],
+    ["communication", "ارتباطات"],
+    ["mail", "ایمیل"],
+    ["notifications", "اعلان‌ها و هشدارها"],
+    ["account", "حساب و دسترسی"],
+    ["security", "امنیت"],
+    ["tools", "ابزارها"],
+    ["photography", "عکاسی"],
+    ["multimedia", "چندرسانه‌ای"],
+    ["design", "طراحی"],
+    ["science", "علوم"],
+    ["ai", "هوش مصنوعی"],
+    ["connectivity", "اتصال و شبکه"],
+    ["time", "زمان و تقویم"],
+    ["navigation", "مسیریابی و مکان"],
+    ["arrows", "پیکان‌ها"],
+    ["cursors", "نشانگرها"],
+    ["shapes", "شکل‌ها"],
+    ["charts", "نمودارها"],
+    ["text", "قالب‌بندی متن"],
+    ["layout", "چیدمان"],
+    ["letters-digits", "حروف و اعداد"],
+    ["math", "ریاضی"],
+    ["files", "فایل‌ها"],
+    ["development", "برنامه‌نویسی"],
+    ["accessibility", "دسترس‌پذیری"],
+];
+
+/**
+ * Search tags kept per icon (own tags first). Upstream averages ~16 once groups and `$extends` are
+ * expanded; the tail is mostly the parent's words repeated on every variant, and it would triple the
+ * picker chunk.
+ */
+const TAGS_PER_ICON = 8;
+
+/** The catch-all for an icon upstream gives no category; it always closes the list. */
+const OTHER_CATEGORY = { id: "other", fa: "سایر", en: "Other", icon: "circle-ellipsis" };
+
+/**
+ * Lucide's per-icon metadata (`icons/<name>.json`: `categories`, `tags`), its category files
+ * (`categories/<id>.json`: `title`, `icon`) and tag groups (`groups/<id>.json`), read from the git
+ * tag matching the installed lucide-react. The tarball is fetched from GitHub (no npm dependency);
+ * set `LUCIDE_REPO_DIR` to a local lucide checkout at that tag to sync offline.
+ */
+async function loadUpstreamMetadata(tag) {
+    const files = new Map();
+    const wanted = /^(icons|categories|groups)\/[a-z0-9-]+\.json$/;
+    const local = process.env.LUCIDE_REPO_DIR;
+    if (local) {
+        for (const dir of ["icons", "categories", "groups"]) {
+            for (const entry of readdirSync(join(local, dir))) {
+                if (wanted.test(`${dir}/${entry}`)) files.set(`${dir}/${entry}`, readFileSync(join(local, dir, entry), "utf8"));
+            }
+        }
+    } else {
+        const url = `https://codeload.github.com/lucide-icons/lucide/tar.gz/refs/tags/${tag}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`GET ${url} → ${response.status}; set LUCIDE_REPO_DIR to sync offline`);
+        for (const [path, content] of readTar(gunzipSync(Buffer.from(await response.arrayBuffer())))) {
+            const relative = path.slice(path.indexOf("/") + 1);
+            if (wanted.test(relative)) files.set(relative, content.toString("utf8"));
+        }
+    }
+    const read = (prefix) =>
+        new Map(
+            [...files]
+                .filter(([path]) => path.startsWith(`${prefix}/`))
+                .map(([path, text]) => [path.slice(prefix.length + 1, -".json".length), JSON.parse(text)]),
+        );
+    return { icons: read("icons"), categories: read("categories"), groups: read("groups") };
+}
+
+/** The entries of an uncompressed tar archive (ustar + pax `path` records), as `[path, bytes]`. */
+function* readTar(buffer) {
+    let offset = 0;
+    let paxPath = null;
+    while (offset + 512 <= buffer.length) {
+        const header = buffer.subarray(offset, offset + 512);
+        if (header.every((byte) => byte === 0)) break;
+        const field = (start, length) => header.toString("utf8", start, start + length).replace(/\0.*$/s, "");
+        const size = Number.parseInt(field(124, 12).trim() || "0", 8);
+        const type = field(156, 1);
+        const prefix = field(345, 155);
+        const name = prefix ? `${prefix}/${field(0, 100)}` : field(0, 100);
+        const body = buffer.subarray(offset + 512, offset + 512 + size);
+        offset += 512 + Math.ceil(size / 512) * 512;
+        if (type === "x") {
+            paxPath = /\d+ path=([^\n]*)\n/.exec(body.toString("utf8"))?.[1] ?? null;
+            continue;
+        }
+        if (type === "0" || type === "") yield [paxPath ?? name, body];
+        paxPath = null;
+    }
+}
+
+/**
+ * Resolves lucide's metadata markers: `$extends:<icon>` inherits that icon's categories / tags,
+ * `$group:<group>` expands to the group's tags.
+ */
+function resolveMetadata(upstream) {
+    const resolve = (name, field, seen = new Set()) => {
+        const meta = upstream.icons.get(name);
+        if (!meta || seen.has(name)) return [];
+        seen.add(name);
+        /** The icon's own words first, then its variant group's, then what it inherits. */
+        const literal = [];
+        const grouped = [];
+        const inherited = [];
+        for (const value of meta[field] ?? []) {
+            if (value.startsWith("$extends:")) inherited.push(...resolve(value.slice("$extends:".length), field, seen));
+            else if (value.startsWith("$group:")) {
+                const group = upstream.groups.get(value.slice("$group:".length));
+                if (!group) throw new Error(`lucide icon "${name}" names an unknown tag group ${value}`);
+                grouped.push(...group.tags);
+            } else literal.push(value);
+        }
+        return [...new Set([...literal, ...grouped, ...inherited])];
+    };
+    return {
+        categoriesOf: (name) => resolve(name, "categories"),
+        tagsOf: (name) => resolve(name, "tags"),
+    };
+}
+
+function buildCategories(upstream, iconNames, version) {
+    const known = new Set(iconNames);
+    const { categoriesOf, tagsOf } = resolveMetadata(upstream);
+
+    const order = new Map(CATEGORY_ORDER.map(([id], index) => [id, index]));
+    const unordered = [...upstream.categories.keys()].filter((id) => !order.has(id));
+    if (unordered.length > 0) throw new Error(`lucide has categories with no Persian title / place: ${unordered.join(", ")}`);
+    const missing = CATEGORY_ORDER.map(([id]) => id).filter((id) => !upstream.categories.has(id));
+    if (missing.length > 0)
+        throw new Error(`categories no longer upstream (drop them from CATEGORY_ORDER): ${missing.join(", ")}`);
+
+    const members = new Map(CATEGORY_ORDER.map(([id]) => [id, []]));
+    members.set(OTHER_CATEGORY.id, []);
+    const tags = {};
+    for (const name of iconNames) {
+        if (!upstream.icons.has(name)) throw new Error(`lucide icon "${name}" has no icons/${name}.json upstream`);
+        const categories = categoriesOf(name).filter((id) => members.has(id));
+        for (const id of categories.length > 0 ? categories : [OTHER_CATEGORY.id]) members.get(id).push(name);
+        /** Tags that only repeat the name's own words add nothing to search. */
+        const words = new Set(name.split("-"));
+        const own = tagsOf(name)
+            .map((tag) => tag.toLowerCase().trim())
+            .filter((tag) => tag !== "" && !words.has(tag));
+        if (own.length > 0) tags[name] = [...new Set(own)].slice(0, TAGS_PER_ICON);
+    }
+
+    const meta = [
+        ...CATEGORY_ORDER.map(([id, fa]) => {
+            const { title, icon } = upstream.categories.get(id);
+            if (!known.has(icon)) throw new Error(`category "${id}" uses an unknown icon "${icon}"`);
+            return { id, fa, en: title, icon };
+        }),
+        OTHER_CATEGORY,
+    ];
+    const membersJson = JSON.stringify(Object.fromEntries(meta.map(({ id }) => [id, members.get(id)])));
+    const tagsJson = JSON.stringify(tags);
+    for (const json of [membersJson, tagsJson]) {
+        if (/[`\\]|\$\{/.test(json)) throw new Error("lucide metadata contains a template-literal metacharacter");
+    }
+
+    const source = [
+        "/**",
+        ` * Lucide's icon categories and search tags for \`lucide@${version}\` (the git tag matching the installed`,
+        " * lucide-react), for the icon picker's browse view. GENERATED by `pnpm icons:sync`",
+        " * (`scripts/sync-lucide-icon-names.mjs`) — do not edit by hand; the Persian titles and the order",
+        " * live in the script's `CATEGORY_ORDER`.",
+        " *",
+        " * Membership is upstream's (`$extends` resolved): an icon can sit in several categories, and one",
+        ' * with none lands in the closing "other" category. Read it through `@raayti/shared/icon-catalogue/data`,',
+        " * from a lazy chunk only.",
+        " */",
+        `export const LUCIDE_ICON_CATEGORIES_VERSION = "${version}";`,
+        "",
+        "export interface LucideIconCategoryMeta {",
+        "    id: string;",
+        "    /** Persian title (the section heading and the tab tooltip). */",
+        "    fa: string;",
+        "    /** Upstream's English title. */",
+        "    en: string;",
+        "    /** The category's representative icon (its tab). */",
+        "    icon: string;",
+        "}",
+        "",
+        "/** Every category, in browse order. */",
+        "export const LUCIDE_ICON_CATEGORY_META: readonly LucideIconCategoryMeta[] = [",
+        ...meta.map(
+            ({ id, fa, en, icon }) =>
+                `    { id: ${JSON.stringify(id)}, fa: ${JSON.stringify(fa)}, en: ${JSON.stringify(en)}, icon: ${JSON.stringify(icon)} },`,
+        ),
+        "];",
+        "",
+        "/** `JSON.parse` this: `Record<categoryId, iconName[]>`, each list alphabetical. */",
+        `export const LUCIDE_ICON_CATEGORY_MEMBERS_JSON = \`${membersJson}\`;`,
+        "",
+        "/** `JSON.parse` this: `Record<iconName, tag[]>`, upstream's tags (groups expanded, the name's own words dropped). */",
+        `export const LUCIDE_ICON_TAGS_JSON = \`${tagsJson}\`;`,
+        "",
+    ].join("\n");
+    return { source, categoryCount: meta.length, tagCount: Object.values(tags).reduce((sum, list) => sum + list.length, 0) };
+}
+
+const categoriesBody = buildCategories(await loadUpstreamMetadata(version), names, version);
+writeFileSync(join(root, "packages/shared/src/lucide-icon-categories.ts"), categoriesBody.source);
+console.log(
+    `lucide@${version} metadata: ${categoriesBody.categoryCount} categories, ${categoriesBody.tagCount} tags written (${Math.round(categoriesBody.source.length / 1024)} KB).`,
+);

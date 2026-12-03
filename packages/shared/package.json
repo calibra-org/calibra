@@ -43,6 +43,14 @@
             "types": "./src/lucide-icons.ts",
             "import": "./src/lucide-icons.ts"
         },
+        "./icon-catalogue": {
+            "types": "./src/icon-catalogue/index.ts",
+            "import": "./src/icon-catalogue/index.ts"
+        },
+        "./icon-catalogue/data": {
+            "types": "./src/icon-catalogue/data.ts",
+            "import": "./src/icon-catalogue/data.ts"
+        },
         "./palette-memory": {
             "types": "./src/palette-memory.ts",
             "import": "./src/palette-memory.ts"

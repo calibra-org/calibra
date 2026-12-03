@@ -7,6 +7,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
+import { IconGlyph } from "#/components/icon-picker/icon-glyph";
 import { useEditingLocale } from "#/components/localized";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -18,7 +19,6 @@ import { cn } from "#/lib/utils";
 
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 
-import { CategoryIconGlyph } from "./icon-picker/category-icon-glyph";
 import { type CategoryTreeRow, TREE_INDENT_PX } from "./types";
 
 interface CategoryTreeRowViewProps {
@@ -239,7 +239,7 @@ export function CategoryTreeRowView({
                     {/** With a cover image in the thumb, the picked icon still shows beside the name. */}
                     {row.category.icon && row.category.imageUrl ? (
                         <span title={row.category.icon} className="grid size-5 shrink-0 place-items-center text-muted-foreground">
-                            <CategoryIconGlyph name={row.category.icon} className="size-3.5" />
+                            <IconGlyph name={row.category.icon} className="size-3.5" />
                         </span>
                     ) : null}
                     {/** Top-level categories carry the weight; their children read at 400 under them. */}
@@ -373,7 +373,7 @@ function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
     if ((url === null || url.length === 0) && icon !== null) {
         return (
             <div className={cn(THUMB_TILE, "text-muted-foreground")} title={icon} aria-hidden="true">
-                <CategoryIconGlyph name={icon} className="size-3.5" />
+                <IconGlyph name={icon} className="size-3.5" />
             </div>
         );
     }
