@@ -8,25 +8,255 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 
 ## Contents
 
-1. [Architecture](#architecture)
+1. [One-shot setup (bootstrap.sh)](#one-shot-setup-bootstrapsh)
+    - [Operating this as an agent](#operating-this-as-an-agent)
+    - [Logs, summaries and diagnostics](#logs-summaries-and-diagnostics)
+    - [Staging](#staging)
+    - [GitHub staging environment](#github-staging-environment)
+    - [Rehearse locally](#rehearse-locally)
+    - [Iran network notes](#iran-network-notes)
+2. [Architecture](#architecture)
     - [Storefront cache](#storefront-cache)
-2. [First-time server setup](#first-time-server-setup)
-3. [DNS](#dns)
-4. [TLS](#tls)
-5. [Environment file](#environment-file)
-6. [Bootstrap sequence](#bootstrap-sequence)
-7. [Routine deploy](#routine-deploy)
-8. [Migrations](#migrations)
-9. [Rollback](#rollback)
-10. [Backups and restore](#backups-and-restore)
+3. [First-time server setup](#first-time-server-setup)
+4. [DNS](#dns)
+5. [TLS](#tls)
+6. [Environment file](#environment-file)
+7. [Bootstrap sequence](#bootstrap-sequence)
+8. [Routine deploy](#routine-deploy)
+9. [Migrations](#migrations)
+10. [Rollback](#rollback)
+11. [Backups and restore](#backups-and-restore)
     - [Media object storage](#media-object-storage)
-11. [Secrets rotation](#secrets-rotation)
-12. [Observability and alerting](#observability-and-alerting)
+12. [Secrets rotation](#secrets-rotation)
+13. [Observability and alerting](#observability-and-alerting)
     - [Infrastructure monitoring (console)](#infrastructure-monitoring-console)
-13. [Custom shop domains](#custom-shop-domains)
-14. [Scaling notes](#scaling-notes)
-15. [Incident checklist](#incident-checklist)
-16. [Known gaps](#known-gaps)
+14. [Custom shop domains](#custom-shop-domains)
+15. [Scaling notes](#scaling-notes)
+16. [Incident checklist](#incident-checklist)
+17. [Known gaps](#known-gaps)
+
+## One-shot setup (bootstrap.sh)
+
+`bootstrap.sh` turns a fresh Ubuntu 24.04 VPS into a running stack: it does everything in
+[First-time server setup](#first-time-server-setup), [Environment file](#environment-file) and the
+[Bootstrap sequence](#bootstrap-sequence), in that order. It is idempotent and resumable, so run it
+again after fixing anything. Those manual sections stay as the reference for what it does.
+
+You need: a VPS (root ssh with a key), the image tag the [Images workflow](#github-staging-environment)
+pushed for this environment, and a registry the server can pull from.
+
+From your machine (nothing on the server needs GitHub):
+
+```sh
+cat > deploy/staging.env <<'EOF'              # *.env in deploy/ is git-ignored
+RAAYTI_ENV=staging
+RAAYTI_DOMAIN=staging.raayti.ir
+RAAYTI_SHOP_DOMAIN=staging.raayti.com
+RAAYTI_REGISTRY=registry.example.ir/raayti
+RAAYTI_TAG=<sha>-staging
+REGISTRY_USERNAME=<read-only user>
+REGISTRY_PASSWORD=<read-only token>
+CADDY_TLS_MODE=http
+EOF
+deploy/remote.sh root@<vps-ip> probe --registry registry.example.ir/raayti   # can the box reach everything?
+deploy/remote.sh root@<vps-ip> plan --config deploy/staging.env              # what would change
+deploy/remote.sh root@<vps-ip> bootstrap --yes --config deploy/staging.env   # do it
+```
+
+Or on the server itself, as root, from a copy of `deploy/`:
+
+```sh
+./bootstrap.sh --yes --env staging --domain staging.raayti.ir --shop-domain staging.raayti.com \
+  --registry registry.example.ir/raayti --tag <sha>-staging --registry-user <u> --registry-password-file /root/token
+```
+
+Without `--yes` and with a terminal, it asks for anything missing. Any `.env` key can go in the
+`--config` file (SMTP, SMS, `MEDIA_S3_*`, …) or be passed as `--set KEY=VALUE`; everything else is
+generated. `bootstrap.sh --help` lists every flag.
+
+The steps, each recorded in `/var/lib/raayti/bootstrap.state`:
+
+| Step | Does | Fails with |
+|---|---|---|
+| `preflight` | root, Ubuntu 24.04, RAM/disk warnings, 80/443 free, curl present | 10 |
+| `probe` | network table + mirror choice (see [Iran network notes](#iran-network-notes)) | 11 |
+| `system` | apt mirror + timeouts, upgrade, base tools (jq, age, rclone, ufw…), UTC | 11 |
+| `docker` | Docker CE from Docker's repo (or a mirror, or Ubuntu's `docker.io`), `daemon.json` merged, validated, backed up, rolled back if dockerd won't start | 12 |
+| `harden` | `deploy` user in the docker group (gets root's ssh keys), ufw 22/80/443, unattended upgrades, swap file when RAM < 8 GB | 10 |
+| `layout` | copies `deploy/` to `/srv/raayti/deploy` (or `--repo URL --ref REF`) | 13 |
+| `env` | writes `.env` (0600) from the example: your values, generated secrets (never overwritten later), object storage | 13 |
+| `registry` | registry reachable (with timeouts), `docker login` with a read-only token | 14 |
+| `pull` | `docker compose pull`, 3 attempts with a timeout, explains missing tags / auth / stalls | 14 |
+| `datastores` → `roles` → `migrate` → `seed` | [Bootstrap sequence](#bootstrap-sequence) steps 1–4 | 15 |
+| `operator` | first console operator, only if none exists; password → `/root/raayti-credentials/console-operator.txt` | 15 |
+| `demo` | staging only by default: shop `demo` with its owner login in `/root/raayti-credentials/demo-shop-owner.txt` | 15 |
+| `release` | `./deploy.sh <tag>` (records the release for rollbacks) | 16 |
+| `tls` | DNS vs public IP; waits for a trusted certificate and explains a failure from Caddy's log | 17 |
+| `verify` | all services running; api, console, admin and demo shop answer through Caddy | 16 |
+
+Secrets are never printed. Generated passwords go to root-only files and the output names the file.
+
+### Operating this as an agent
+
+The scripts are built to be driven over ssh by an agent: non-interactive by default when stdin is not
+a terminal, colours only on a terminal, a JSON summary, distinct exit codes, resumable steps.
+
+1. `deploy/remote.sh <target> probe --json --registry <registry>`: check reachability first. Exit
+   11 means apt or Docker Hub (and every mirror) or the registry is unreachable; the `note` field says
+   which host stalled and how.
+2. `deploy/remote.sh <target> plan --config <file>`: read what would change.
+3. `deploy/remote.sh <target> bootstrap --yes --json --config <file>`: the last stdout line is the
+   JSON summary (`status`, `exit_code`, per-step `status`/`duration_s`/`exit_code`, the chosen
+   mirrors, URLs, `credential_files`, `next_actions`). The run log and summary are copied to
+   `deploy/.runs/<host>/`.
+4. On failure: read the exit code (table below) and the failing step in the summary; the log
+   (`deploy/remote.sh <target> logs`, or the copy in `deploy/.runs/`) ends with a diagnostics report.
+   Fix the cause, then re-run only what is needed: `bootstrap --yes --only <step>` or
+   `--from <step>`. Completed steps are skipped unless `--force-step <step>`.
+5. `deploy/remote.sh <target> status` and `deploy/remote.sh <target> diagnose [--json]` at any time;
+   `deploy/remote.sh <target> logs <service> -n 300` for one container; `deploy/remote.sh <target>
+   deploy <tag>` for later releases.
+
+| Exit | Class | Typical fix |
+|---|---|---|
+| 0 | ok | |
+| 2 | usage | wrong flag |
+| 10 | preflight / hardening | not root, disk full, something else on 80/443 |
+| 11 | network / mirror | `--ubuntu-mirror`, `--docker-hub-mirror`, `--mirrors iran` |
+| 12 | Docker install | Docker apt repo blocked (it falls back to `docker.io`), bad `daemon.json` (restored automatically) |
+| 13 | configuration | missing value, bad domain, `dns` mode without token, production without object storage |
+| 14 | registry | tag not pushed for this environment, token, registry unreachable from the country |
+| 15 | database | migration or seeder error (see the log) |
+| 16 | release / health | `deploy.sh` health gate; `docker compose logs api` |
+| 17 | TLS | no trusted certificate; the summary says why (see [TLS](#tls)) |
+| 18 | ssh | `remote.sh` cannot reach the box, or the user has no passwordless sudo |
+
+### Logs, summaries and diagnostics
+
+| Path (on the server) | What |
+|---|---|
+| `/var/log/raayti/bootstrap-<UTC>.log`, `bootstrap-latest.log` | every command bootstrap ran (redacted), its output, exit code and duration; a diagnostics report after a failure |
+| `/var/log/raayti/deploy-<UTC>.log`, `deploy-latest.log` | every `deploy.sh` run, same treatment |
+| `/var/log/raayti/latest.json` | last bootstrap summary |
+| `/var/lib/raayti/bootstrap.state` | completed steps and the probe's mirror decisions |
+| `/root/raayti-credentials/` | generated logins (0600) |
+
+Values of secret-looking `.env` keys and every generated password are masked as `********` in logs,
+JSON and diagnostics; the whole log is swept once more when the run ends. `--verbose` adds bash
+tracing to the log (also redacted). `bootstrap.sh diagnose` (or `remote.sh <target> diagnose`) prints
+the report on demand: OS, CPU/RAM/disk/inodes, docker version/info/daemon.json, `compose ps`, the
+last 200 lines of every unhealthy/exited service, listening ports, DNS of the configured hosts vs the
+public IP, the probe table, firewall, the `.env` keys with values masked, and the step state.
+
+### Staging
+
+Staging is the same stack with `RAAYTI_ENV=staging`:
+
+- Every host answers with `X-Robots-Tag: noindex, nofollow` and a disallow-all `/robots.txt` (Caddy).
+- A demo shop is provisioned (`--no-demo-shop` to skip).
+- Without `MEDIA_S3_*`, media goes to an on-box MinIO (compose profile `objectstore`, public reads at
+  `https://media.<domain>/raayti-media`, needs a `media.<domain>` DNS record). Production refuses
+  this unless you pass `--objectstore minio`.
+- Its own image set: the admin/web images bake the staging domains in, so build them through the
+  `staging` GitHub environment and deploy `<sha>-staging`.
+- Mail and SMS stay unconfigured until you add `SMTP_*` / `SMS_*` (the summary lists them).
+
+### GitHub staging environment
+
+Create it once; the Images workflow then builds a staging set on demand. Nothing here is created
+automatically.
+
+```sh
+gh api -X PUT repos/calibra-org/calibra/environments/staging
+gh variable set RAAYTI_DOMAIN      --env staging --body staging.raayti.ir
+gh variable set RAAYTI_SHOP_DOMAIN --env staging --body staging.raayti.com
+gh variable set IMAGE_REGISTRY     --env staging --body registry.example.ir/raayti   # omit for ghcr.io/<owner>
+gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.ir/raayti-media
+gh secret   set REGISTRY_USERNAME  --env staging          # push credentials (omit both for GHCR)
+gh secret   set REGISTRY_PASSWORD  --env staging
+# only for CADDY_TLS_MODE=dns with ArvanCloud DNS:
+gh variable set CADDY_DNS_MODULE   --env staging --body github.com/caddy-dns/arvancloud
+
+gh workflow run images.yml --ref main -f environment=staging
+gh run watch
+```
+
+Images from a non-production environment are tagged `<sha>-staging` and `main-staging`, so a shared
+registry never mixes them with production's `<sha>` / `main`. `NODE_IMAGE` / `NPM_REGISTRY` are not
+needed: GitHub's runners build outside Iran. The server only needs a **read-only** token for the
+registry (`REGISTRY_USERNAME` / `REGISTRY_PASSWORD` in the bootstrap config).
+
+### Rehearse locally
+
+`just staging-rehearsal` runs the whole thing against a container that plays the VPS:
+
+- `raayti-rehearsal-vps`: Ubuntu 24.04 with systemd and sshd, privileged, no Docker preinstalled.
+  `deploy/remote.sh` reaches it over real ssh (127.0.0.1:14022, a throwaway key in
+  `deploy/rehearsal/.state/`) and runs the real `bootstrap.sh`, which installs Docker from Docker's
+  apt repo, writes `daemon.json` and brings the stack up inside it.
+- `raayti-rehearsal-registry` (registry:2 on 127.0.0.1:14500): the four images are built once with
+  the staging domains (`staging.raayti.localhost`, `staging-shops.raayti.localhost`) and pushed
+  there; the VPS pulls them like the real server pulls from the real registry.
+- `raayti-rehearsal-mirror`: a Docker Hub pull-through cache standing in for an in-country mirror.
+- `raayti-rehearsal-fakemirror` (HTML 200 for every path) and `raayti-rehearsal-stall` (accepts TCP,
+  never speaks): the probe test asserts both are rejected, with the right note.
+- Flow: build (if missing) → up → probe test → bootstrap → second bootstrap (must converge) →
+  `deploy/rehearsal/smoke.sh` → down. Edge on 127.0.0.1:14080 / 14443 (TLS `internal`).
+
+```sh
+just staging-rehearsal                 # everything; KEEP=1 just staging-rehearsal leaves it running
+deploy/rehearsal/rehearsal.sh ssh      # shell on the "VPS"
+deploy/rehearsal/rehearsal.sh smoke    # smoke test only
+just staging-rehearsal-down            # remove containers + VPS volumes, keep the built images
+just staging-rehearsal-down --purge    # also the registry/mirror volumes and images
+just staging-rehearsal-build --rebuild # rebuild the images after code changes
+```
+
+Only resources named `raayti-rehearsal*` are touched. Skipped in the container: ufw and swap (they
+would act on the host). The first build takes the longest (four Next/Adonis images, one at a time,
+after waiting for any other busy build or test run; about 4–5 minutes with a warm BuildKit cache on a
+8-core box); later rehearsals reuse them. A rehearsal then takes about 3.5 minutes, and the "VPS"
+peaks around 2 GB of RAM. A failed bootstrap copies `/var/log/raayti` out to
+`deploy/rehearsal/.state/logs/`; `remote.sh` also saves the run log in `deploy/.runs/127.0.0.1/`.
+
+Not covered by the rehearsal: real DNS, ACME/Let's Encrypt (TLS is `internal`), inbound filtering,
+the real registry's auth, and RAM limits as the VPS sees them (`/proc/meminfo` shows the host).
+
+### Iran network notes
+
+Field measurements from an ArvanCloud Tehran Ubuntu 24.04 server, 2026-08-16 and 2026-09-06 (another
+project's `IRAN-MIRRORS.md`). **Re-measure: mirrors decay.** `bootstrap.sh probe` does that for you.
+
+- **Docker Hub** is very slow or blocked; `docker.arvancloud.ir` (digests match upstream) and
+  `docker-mirror.liara.ir` work as `registry-mirrors`. Liara's own docs publish invalid
+  `daemon.json`; bootstrap validates the file with `dockerd --validate`, keeps a backup and restores
+  it if dockerd does not come back.
+- **Ubuntu apt**: `https://mirror.arvancloud.ir/ubuntu` (Release byte-identical, `-security`
+  included), fallback `http://ir.archive.ubuntu.com/ubuntu`. Docker's own apt repo is untested from
+  Iran: bootstrap probes it and falls back to Ubuntu's `docker.io` + `docker-compose-v2`.
+- **Alpine** `mirror.arvancloud.ir/alpine`, **npm** `https://package-mirror.liara.ir/repository/npm/`
+  (image builds only; CI builds outside Iran). GitHub and PyPI are fine upstream.
+- **Stalls, not refusals**: some hosts complete TCP and then hang on the TLS ClientHello. Every
+  network call here has a connect and a total timeout plus retries, and the probe reports
+  "accepted TCP then stalled on the TLS handshake" by host.
+- **False 200s and stale mirrors**: Liara's PECL path answers an HTML page for every path;
+  `mirror.0-1.ir` was ~6 months stale. The probe fetches a real artifact (an apt `Release` file, its
+  `Date:`, a registry `/v2/` header and an image manifest) instead of trusting the status code.
+  Never use: `mirror.0-1.ir`, Liara's `/pecl`, `mirror.iranserver.com`, `*.iranrepo.ir` (wrong
+  certificate), `mirror.liara.ir`, `registry.docker.ir` (35× slower), `hub.hamdocker.ir`.
+- **Mirror choice** (`--mirrors`): `auto` uses a mirror only when upstream fails or is slower than
+  3 s on the probe; `iran` forces mirrors; `none` never uses them. `--ubuntu-mirror`,
+  `--docker-apt-mirror`, `--docker-hub-mirror` override per ecosystem (still content-checked). The
+  decision is logged and saved in the state file.
+- **Image registry**: GHCR can be slow or blocked from Iran. Prefer an in-country registry
+  (`vars.IMAGE_REGISTRY` in the GitHub environment); `probe` checks the configured one.
+- **Let's Encrypt HTTP-01 depends on the host**: it failed on one Arvan server ("Timeout after
+  connect": inbound filtering) and worked first time on another. Bootstrap's default `http` TLS mode
+  tries it; on failure the `tls` step prints which case it is and the fallbacks: DNS-01 through the
+  ArvanCloud DNS API (`github.com/caddy-dns/arvancloud`), ArvanCloud CDN in front, or an uploaded
+  certificate. A bare IP or nip.io/sslip.io name cannot get a certificate.
+- **ArvanCloud CDN** in front truncates uploads above its body-size limit: raise it to at least
+  25 MB (imports, media) before enabling it.
 
 ## Architecture
 
@@ -93,6 +323,8 @@ Shop pages are prerendered shells cached per shop and URL (see `apps/web/docs/pe
 ## First-time server setup
 
 Target: Ubuntu 24.04 LTS, 4 vCPU / 8 GB RAM / 80 GB SSD or more, a public IPv4 address.
+`bootstrap.sh` does all of this (steps `system`, `docker`, `harden`, `layout`, `registry`); the list
+is the manual reference.
 
 1. **OS basics**: `apt update && apt -y upgrade`, set the timezone to UTC (`timedatectl set-timezone UTC`),
    create a sudo user, turn off SSH password login, set up unattended-upgrades.
@@ -144,8 +376,23 @@ certificate.
 
 ## TLS
 
-`CADDY_TLS_MODE` in `.env` picks the mode. The wildcards (`*.admin.<domain>`, `*.<shop-domain>`) need **DNS-01** or
-an uploaded certificate. HTTP-01 cannot issue wildcards.
+`CADDY_TLS_MODE` in `.env` picks the mode. One wildcard certificate per apex (`*.admin.<domain>`,
+`*.<shop-domain>`) needs **DNS-01** or an uploaded certificate; HTTP-01 cannot issue wildcards, so
+the `http` mode issues one certificate per host instead.
+
+### A0. `http`: ACME HTTP-01 per host (bootstrap's default; try it first)
+
+Stock Caddy, no DNS API. `api.`, `console.` and the apexes get a certificate at start-up; each shop
+(`<slug>.<shop-domain>`) and shop admin (`<slug>.admin.<domain>`) gets one on its first visit
+(on-demand TLS). The ask goes to a loopback Caddy site that maps `<slug>.admin.<domain>` to the shop's
+own host and asks the api, which approves only live, active shops, so a stranger cannot make Caddy
+burn rate limits on random subdomains. The first visit to a new shop takes a few seconds longer.
+
+It needs Let's Encrypt to reach the server on :80/:443 from abroad. Some Iranian hosts filter that
+(TCP is accepted, then the HTTP fetch stalls: `urn:ietf:params:acme:error:connection … Timeout after
+connect`). `bootstrap.sh`'s `tls` step detects it in Caddy's log and exits 17; switch to A (DNS-01
+through the ArvanCloud DNS API), B behind the ArvanCloud CDN, or B with a bought certificate.
+`bootstrap.sh --only tls` re-checks after a change.
 
 ### A. `dns`: ACME DNS-01 (recommended)
 
@@ -161,6 +408,9 @@ inbound traffic from the CA, which is what you want when international inbound t
      `_acme-challenge.<shop-domain>` → `<id>.<acme-dns-host>`.
    - Module: `github.com/caddy-dns/acmedns`. Its Caddyfile config is a block, so edit the
      `(tls-dns)` snippet in `caddy/Caddyfile` to match the module's README.
+   - Zone hosted at **ArvanCloud DNS**: module `github.com/caddy-dns/arvancloud`
+     (`CADDY_DNS_PROVIDER=arvancloud`, `CADDY_DNS_API_TOKEN=<API key>`, single-argument form as in
+     `(tls-dns)`). Its README warns the free plan allows one IP per A record.
 2. Build the Caddy image with that module: set the repo variable `CADDY_DNS_MODULE`, and the
    Images workflow pushes `raayti-caddy:<sha>`. Or build it by hand with `caddy/Dockerfile` on a
    machine that can reach the Go proxy. Set `CADDY_IMAGE` to that image.
@@ -236,6 +486,7 @@ The backup scripts do not copy it.
 
 ## Bootstrap sequence
 
+`bootstrap.sh` runs exactly this (steps `datastores` to `release`); kept here as the manual reference.
 First deploy on an empty server, after DNS, TLS and `.env` are in place. `<sha>` is the commit the
 Images workflow pushed.
 
