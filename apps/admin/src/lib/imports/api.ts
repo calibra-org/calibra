@@ -6,6 +6,7 @@
  * shapes. CSRF token is included on every mutation (multipart upload included).
  */
 
+import { readCsrfCookie } from "#/lib/cookie-names";
 import type {
     PreviewResult,
     ProductImportChangeRow,
@@ -17,11 +18,7 @@ import type {
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { getTransmit } from "#/lib/transmit";
 
-function getCsrfToken(): string | undefined {
-    if (typeof document === "undefined") return undefined;
-    const match = document.cookie.match(/(?:^|;\s*)admin_csrf=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : undefined;
-}
+const getCsrfToken = readCsrfCookie;
 
 export interface UploadOptions {
     file: File;

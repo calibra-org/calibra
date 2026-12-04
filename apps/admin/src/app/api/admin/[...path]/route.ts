@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
 import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
-import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
+import { CSRF_COOKIE, expiredCookie, getSession, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
@@ -99,8 +99,8 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
      */
     if (upstream.status === 401) {
         const store = await cookies();
-        store.delete(SESSION_COOKIE);
-        store.delete(CSRF_COOKIE);
+        store.set(expiredCookie(SESSION_COOKIE));
+        store.set(expiredCookie(CSRF_COOKIE));
     }
 
     const responseHeaders = new Headers();

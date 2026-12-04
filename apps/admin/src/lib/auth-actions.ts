@@ -10,7 +10,7 @@ import { CONSOLE_URL, TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 
 import { apiOrigin, clientIpHeaders } from "./api-origin";
-import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "./auth";
+import { CSRF_COOKIE, expiredCookie, getSession, SESSION_COOKIE } from "./auth";
 
 interface LoginState {
     ok: boolean;
@@ -192,8 +192,8 @@ export async function logoutAction(): Promise<{ redirectTo: string }> {
             /** Best-effort revocation. The cookie is cleared either way. */
         }
     }
-    store.delete(SESSION_COOKIE);
-    store.delete(CSRF_COOKIE);
+    store.set(expiredCookie(SESSION_COOKIE));
+    store.set(expiredCookie(CSRF_COOKIE));
     return { redirectTo: getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }
 
@@ -224,8 +224,8 @@ export async function stopImpersonationAction(): Promise<{ redirectTo: string }>
         }
     }
     const store = await cookies();
-    store.delete(SESSION_COOKIE);
-    store.delete(CSRF_COOKIE);
+    store.set(expiredCookie(SESSION_COOKIE));
+    store.set(expiredCookie(CSRF_COOKIE));
 
     return { redirectTo: CONSOLE_URL.length > 0 ? CONSOLE_URL : getPathname({ href: routes.login.generate(), locale: "fa" }) };
 }

@@ -2,6 +2,8 @@
 
 import { Transmit } from "@adonisjs/transmit-client";
 
+import { readCsrfCookie } from "#/lib/cookie-names";
+
 /**
  * Lazy, browser-only singleton for the SSE client. One EventSource per browser tab; channel
  * subscriptions (import/export progress) multiplex over it. We initialize on first
@@ -29,8 +31,8 @@ export function getTransmit(): Transmit {
 }
 
 function attachCsrf(request: Request): void {
-    const match = document.cookie.match(/(?:^|;\s*)admin_csrf=([^;]+)/);
-    if (match !== null) {
-        request.headers.set("x-csrf-token", decodeURIComponent(match[1]!));
+    const token = readCsrfCookie();
+    if (token !== undefined) {
+        request.headers.set("x-csrf-token", token);
     }
 }

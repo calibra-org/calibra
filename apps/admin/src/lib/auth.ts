@@ -8,6 +8,8 @@ import { routes } from "#/lib/routes";
 import { TENANT_HEADER } from "#/lib/tenant/constants";
 import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
 
+import { SESSION_COOKIE } from "./cookie-names";
+
 /**
  * Session helpers for the admin panel. The session cookie carries a JSON-encoded
  * `{ token, userId, email, displayName, tenantSlug }` payload; `token` is the opaque bearer issued
@@ -19,14 +21,8 @@ import { tenantRefFromHeaders } from "#/lib/tenant/current-tenant";
  * `"use server"` directive at the top of a dedicated module.
  */
 
-export const SESSION_COOKIE = "admin_session";
-
-/**
- * Double-submit CSRF cookie. Readable by client JS (the React Query mutation helpers echo the
- * value into the `X-CSRF-Token` header); the route-handler proxy compares header against cookie
- * and rejects mutations that don't match.
- */
-export const CSRF_COOKIE = "admin_csrf";
+/** Cookie names (`__Host-` prefixed in production) and the expiry helper: `./cookie-names`. */
+export { CSRF_COOKIE, expiredCookie, SECURE_COOKIES, SESSION_COOKIE } from "./cookie-names";
 
 export interface AdminSession {
     userId: number;

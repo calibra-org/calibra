@@ -1,5 +1,7 @@
 "use client";
 
+import { readCsrfCookie } from "#/lib/cookie-names";
+
 /**
  * Browser fetch helpers for the same-origin admin proxy. Every call goes through `/api/admin/...`
  * so the bearer token stays on the server and CORS never enters the picture. Mutations include the
@@ -23,9 +25,7 @@ class ProxyError extends Error {
  * in SSR contexts where `document` is not defined — every mutation hook must run in the browser.
  */
 export function getCsrfToken(): string | undefined {
-    if (typeof document === "undefined") return undefined;
-    const match = document.cookie.match(/(?:^|;\s*)admin_csrf=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : undefined;
+    return readCsrfCookie();
 }
 
 type QueryValue = string | number | boolean | undefined | null | ReadonlyArray<string | number | boolean>;
