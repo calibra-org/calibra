@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { NuqsAdapter } from "nuqs/adapters/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminProduct } from "#/lib/types";
 
@@ -100,6 +100,15 @@ let container: HTMLDivElement;
 let root: Root;
 /** The sheet is the `?sheets=products.quick-edit~<id>` layer: closing it removes the layer from the URL. */
 const closed = () => !window.location.search.includes("products.quick-edit");
+
+/**
+ * Load the sheet's lazy content chunk once, before any test, under its own timeout. On a cold CI
+ * runner transforming that chunk can outlast the 5s test timeout; when it happened inside the first
+ * test, every later test overlapped its still-pending act() and timed out too.
+ */
+beforeAll(async () => {
+    await import("./quick-edit-sheet");
+}, 60_000);
 
 beforeEach(() => {
     apiMutate.mockReset();
