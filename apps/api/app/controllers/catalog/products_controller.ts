@@ -209,6 +209,19 @@ async function applyListingFilters(
 }
 
 /** The locales a translation fallback can land on (`pickTranslation`: requested → fa → en). */
+/** The first page's searchable texts (name, slug, SKU) for the "found every word" check of `recordSearch`. */
+function resultTexts(rows: unknown): string[] {
+    if (!Array.isArray(rows)) return [];
+    const texts: string[] = [];
+    for (const row of rows as Array<Record<string, unknown>>) {
+        for (const field of ["name", "slug", "sku"]) {
+            const value = row?.[field];
+            if (typeof value === "string" && value.length > 0) texts.push(field === "slug" ? value.replace(/-/g, " ") : value);
+        }
+    }
+    return texts;
+}
+
 function fallbackLocales(locale: string): string[] {
     return [...new Set([locale, "fa", "en"])];
 }
@@ -286,7 +299,7 @@ export async function listProducts(input: ListingInput, locale: string) {
          * first page, never with anything about the shopper; queries with phone numbers or emails are
          * dropped before they are stored.
          */
-        if (page === 1) await recordSearch(search, Number((list.meta as { total?: unknown }).total ?? 0) > 0);
+        if (page === 1) await recordSearch(search, resultTexts(list.data));
         return list;
     }
 

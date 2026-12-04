@@ -28,7 +28,7 @@ async function createUser(role: "admin" | "customer"): Promise<User> {
 
 async function searches(term: string, times: number, found = true, tenantId = TEST_TENANT_ID) {
     await inTenant(tenantId, async () => {
-        for (let i = 0; i < times; i += 1) await recordSearch(term, found);
+        for (let i = 0; i < times; i += 1) await recordSearch(term, found ? [term] : []);
     });
 }
 

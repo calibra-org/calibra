@@ -14,8 +14,11 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * - **Never personal data.** A query is dropped before it is stored when it has 7 or more digits (phone
  *   numbers, national ids, card numbers), an `@` (emails), or is longer than 64 characters after folding.
  * - **"Most searched" chips** on the no-results page (`popularSearchTerms`): only terms searched at least
- *   {@link POPULAR_MIN_SEARCHES} times in 30 days whose latest day found results, so one person's rare
- *   query is never shown to others, and a chip never leads to another empty page.
+ *   {@link POPULAR_MIN_SEARCHES} times on {@link POPULAR_MIN_DAYS} or more distinct days in 30 days
+ *   whose latest day found results. Breadth, not volume: one client repeating a query in a burst never
+ *   plants a chip. "Found" means every word of the folded query is in a first-page result's name or
+ *   slug (`coversEveryWord`), not merely that the engine returned something: the engine drops trailing
+ *   words until something matches, so `<real word> <spam>` would otherwise count as found.
  * - **The merchant's view** (`topSearchTerms`): the most searched terms of the window with how often they
  *   found nothing (the catalog's gaps).
  */
@@ -26,8 +29,21 @@ export const MAX_TERM_LENGTH = 64;
 export const MAX_TERM_DIGITS = 7;
 /** A term needs this many searches in the window before shoppers see it as a suggestion. */
 export const POPULAR_MIN_SEARCHES = 5;
+/** ... on at least this many distinct shop days (breadth, not one burst). */
+export const POPULAR_MIN_DAYS = 3;
 /** The suggestion window. */
 export const POPULAR_WINDOW_DAYS = 30;
+
+/**
+ * Whether every word of a stored term appears in one of the results' texts (folded names and slugs):
+ * the query found what it asked for, not a partial match the engine fell back to.
+ */
+export function coversEveryWord(term: string, texts: ReadonlyArray<string>): boolean {
+    const words = term.split(/\s+/).filter((word) => word.length > 0);
+    if (words.length === 0 || texts.length === 0) return false;
+    const folded = texts.map((text) => foldSearchText(text));
+    return words.every((word) => folded.some((text) => text.includes(word)));
+}
 
 /** The stored form of a shopper's query, or `null` when it must not be stored (§5.5). */
 export function storableTerm(raw: unknown): string | null {
@@ -43,9 +59,14 @@ export function storableTerm(raw: unknown): string | null {
  * Count one search of the current shop (request transaction, RLS). Best effort: a failure is logged and
  * never breaks the search (it runs in a savepoint, so the request transaction stays usable).
  */
-export async function recordSearch(raw: unknown, found: boolean, now: Date = new Date()): Promise<void> {
+export async function recordSearch(
+    raw: unknown,
+    results: ReadonlyArray<string>,
+    now: Date = new Date(),
+): Promise<void> {
     const term = storableTerm(raw);
     if (term === null) return;
+    const found = coversEveryWord(term, results);
     try {
         await currentTrx().transaction(async (savepoint) => {
             await savepoint.rawQuery(
@@ -81,7 +102,7 @@ export async function loadPopularTerms(limit: number, now: Date = new Date()): P
            FROM window_rows w JOIN latest l ON l.term = w.term
           WHERE l.found
        GROUP BY w.term
-         HAVING sum(w.searches) >= ${POPULAR_MIN_SEARCHES}
+         HAVING sum(w.searches) >= ${POPULAR_MIN_SEARCHES} AND count(DISTINCT w.day) >= ${POPULAR_MIN_DAYS}
        ORDER BY sum(w.searches) DESC, w.term ASC
           LIMIT ?`,
         [String(currentTenantId()), now, limit],

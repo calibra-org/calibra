@@ -11,10 +11,12 @@ import { truncateAndCleanup } from "#tests/helpers/truncate";
 /**
  * The shop's search terms (`docs/recommendations.md` §3.4 W14, §5.2, §5.5; P2.3): `GET /products?search=`
  * counts its folded query per day (first page only, never personal data) and `GET /storefront/search-terms`
- * suggests the terms searched 5+ times in 30 days whose latest day found results.
+ * suggests the terms searched 5+ times on 3+ distinct days in 30 days whose latest day found every word.
  */
 
 const TERMS = "/api/v1/storefront/search-terms";
+/** Searches spread over three shop days (breadth: a term needs 3+ distinct days to be suggested). */
+const spread = (i: number) => new Date(Date.now() - (i % 3) * 86_400_000);
 const admin = () => db.connection("postgres_admin");
 
 async function stored(tenantId = TEST_TENANT_ID) {
@@ -57,13 +59,13 @@ test.group("Recs — search terms (W14)", (group) => {
         assert,
     }) => {
         await inTenant(TEST_TENANT_ID, async () => {
-            for (let i = 0; i < 7; i += 1) await recordSearch("کفش", true);
-            for (let i = 0; i < 5; i += 1) await recordSearch("کیف", true);
-            for (let i = 0; i < 4; i += 1) await recordSearch("ساعت", true);
-            for (let i = 0; i < 9; i += 1) await recordSearch("پیراهن", false);
+            for (let i = 0; i < 7; i += 1) await recordSearch("کفش", ["کفش"], spread(i));
+            for (let i = 0; i < 5; i += 1) await recordSearch("کیف", ["کیف"], spread(i));
+            for (let i = 0; i < 4; i += 1) await recordSearch("ساعت", ["ساعت"], spread(i));
+            for (let i = 0; i < 9; i += 1) await recordSearch("پیراهن", [], spread(i));
         });
         await inTenant(OTHER_TENANT_ID, async () => {
-            for (let i = 0; i < 20; i += 1) await recordSearch("لپتاپ", true);
+            for (let i = 0; i < 20; i += 1) await recordSearch("لپتاپ", ["لپتاپ"], spread(i));
         });
         const response = await client.get(TERMS).qs({ limit: 5 });
         response.assertStatus(200);
@@ -74,7 +76,7 @@ test.group("Recs — search terms (W14)", (group) => {
         ]);
 
         await inTenant(TEST_TENANT_ID, async () => {
-            for (let i = 0; i < 5; i += 1) await recordSearch("ساعت", true);
+            for (let i = 0; i < 5; i += 1) await recordSearch("ساعت", ["ساعت"], spread(i));
         });
         const cached = await client.get(TERMS).qs({ limit: 5 });
         assert.lengthOf(cached.body().data, 2, "an hour-long aggregate: the cached answer stands");
@@ -87,14 +89,34 @@ test.group("Recs — search terms (W14)", (group) => {
         (await client.get(TERMS).qs({ limit: 50 })).assertStatus(422);
     });
 
+    test("one client's burst on one day never plants a chip; partial matches are not 'found'", async ({ client, assert }) => {
+        await inTenant(TEST_TENANT_ID, async () => {
+            for (let i = 0; i < 50; i += 1) await recordSearch("پیام تبلیغاتی", ["پیام تبلیغاتی"]);
+            for (let i = 0; i < 9; i += 1) await recordSearch("سامسونگ اسپم", ["گوشی سامسونگ"], spread(i));
+            for (let i = 0; i < 6; i += 1) await recordSearch("سامسونگ", ["گوشی سامسونگ"], spread(i));
+        });
+        const rows = await stored();
+        assert.deepInclude(
+            rows.map((row) => [row.term, Number(row.zero_results)]),
+            ["سامسونگ اسپم", 3],
+            "the engine's fallback to the first word is not a hit",
+        );
+        const response = await client.get(TERMS).qs({ limit: 8 });
+        response.assertStatus(200);
+        assert.deepEqual(
+            response.body().data.map((row: { term: string }) => row.term),
+            ["سامسونگ"],
+        );
+    });
+
     test("RLS: under raayti_app a shop reads and writes only its own terms", async ({ assert }) => {
         await inTenant(OTHER_TENANT_ID, async () => {
-            for (let i = 0; i < 6; i += 1) await recordSearch("لپتاپ", true);
+            for (let i = 0; i < 6; i += 1) await recordSearch("لپتاپ", ["لپتاپ"], spread(i));
         });
         const restore = await switchToAppRoleConnection();
         try {
             const seen = await inTenant(TEST_TENANT_ID, async () => {
-                await recordSearch("کفش", true);
+                await recordSearch("کفش", ["کفش"]);
                 const { loadPopularTerms } = await import("#services/recs/search_terms");
                 return loadPopularTerms(10);
             });
@@ -107,7 +129,7 @@ test.group("Recs — search terms (W14)", (group) => {
             ["کفش"],
         );
         assert.deepEqual(
-            (await stored(OTHER_TENANT_ID)).map((row) => row.term),
+            [...new Set((await stored(OTHER_TENANT_ID)).map((row) => row.term))],
             ["لپتاپ"],
         );
     });
