@@ -9,6 +9,8 @@ SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF_DIR/lib/common.sh"
 # shellcheck source=lib/probe.sh
 . "$SELF_DIR/lib/probe.sh"
+# shellcheck source=lib/mail.sh
+. "$SELF_DIR/lib/mail.sh"
 # shellcheck source=lib/diagnose.sh
 . "$SELF_DIR/lib/diagnose.sh"
 
@@ -25,6 +27,11 @@ Commands
                      failing services, ports, DNS, probe table, firewall, env keys with values masked)
   status             release, containers, health, last run summary
   list-steps         the steps, in order, with their recorded state
+  mail-test --to A   send one test message (through the api's mailer, or --direct into the MTA)
+                     and report what the MTA did with it: sent / deferred / bounced, relay, reason.
+                     Exit 0 only when the recipient's server accepted it (19 otherwise)
+                       --direct     skip the api: inject straight into the MTA
+                       --wait S     how long to follow the MTA log (default 90)
 
 Configuration (precedence: flags > --config file > environment variables)
   --config FILE            KEY=VALUE file: any .env key (RAAYTI_DOMAIN, SMS_API_KEY, MEDIA_S3_*, …)
@@ -46,6 +53,13 @@ Configuration (precedence: flags > --config file > environment variables)
   --set KEY=VALUE          any .env key (repeatable)
   --deploy-dir DIR         default /srv/raayti/deploy                                [DEPLOY_DIR]
   --repo URL [--ref REF]   take deploy/ from a git clone instead of this checkout   [REPO, REF]
+
+Mail (the on-box send-only MTA, RUNBOOK.md §Email; set these as .env keys via --set / --config)
+  MAIL_HOSTNAME            HELO name = the server IP's PTR (default mail.<domain>)
+  MAIL_DKIM_SELECTOR       default raayti
+  MAIL_RELAYHOST           forward through an SMTP provider instead of delivering direct
+  MAIL_BOUNCE_ADDRESS      where bounces go (default: discarded, logged)
+  SMTP_PROBE_HOSTS         MX hosts the port-25 probe dials (default Gmail + Outlook)    [SMTP_PROBE_HOSTS]
 
 Network / mirrors
   --mirrors M              auto (probe and decide, default) | iran (force mirrors) | none   [MIRRORS]
@@ -73,18 +87,20 @@ Run control
 
 Steps
   preflight probe system docker harden layout env registry pull datastores roles migrate seed
-  operator demo release tls verify
+  operator demo release mail tls verify
 
 Exit codes
   0 ok · 1 unexpected · 2 usage · 10 preflight · 11 network/mirror · 12 docker install ·
   13 configuration/env · 14 registry login/pull · 15 database (roles/migrations/seed/operator) ·
-  16 release/health gate · 17 TLS certificate · 18 ssh (remote.sh)
+  16 release/health gate · 17 TLS certificate · 18 ssh (remote.sh) · 19 mail-test: not delivered
+  The mail step never fails a run: port 25, PTR and DNS problems are warnings + next_actions.
 
 Files
   /var/log/raayti/bootstrap-<UTC>.log (+ bootstrap-latest.log)   full redacted log of every command
   /var/log/raayti/latest.json                                   last run summary (machine-readable)
   /var/lib/raayti/bootstrap.state                               step completion + probe decisions
   /root/raayti-credentials/                                     generated logins (root only, 0600)
+  /var/lib/raayti/mail-dns.txt                                  the mail DNS records to create (+ PTR)
   <deploy-dir>/.env                                             generated env file (0600)
 Secrets are never printed: generated passwords go to the files above and output names the file.
 
@@ -94,12 +110,14 @@ Examples
   bootstrap.sh --yes --config staging.env --json
   bootstrap.sh --only operator                 # re-run one step after fixing something
   bootstrap.sh --from release --tag <sha>
+  bootstrap.sh --only mail                     # re-check port 25, PTR and the mail DNS records
+  bootstrap.sh mail-test --to you@gmail.com --json
 EOF
 }
 
 # ------------------------------------------------------------------------------ configuration
 
-STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release tls verify)
+STEPS=(preflight probe system docker harden layout env registry pull datastores roles migrate seed operator demo release mail tls verify)
 declare -A STEP_TITLE=(
     [preflight]="Preflight: OS, resources, ports"
     [probe]="Network probe and mirror choice"
@@ -117,6 +135,7 @@ declare -A STEP_TITLE=(
     [operator]="First console operator"
     [demo]="Demo shop"
     [release]="Release (deploy.sh)"
+    [mail]="Mail: port 25, PTR, DKIM and DNS records (never fatal)"
     [tls]="TLS certificate"
     [verify]="Final health gate"
 )
@@ -125,15 +144,15 @@ declare -A STEP_EXIT=(
     [harden]=$EXIT_PREFLIGHT [layout]=$EXIT_CONFIG [env]=$EXIT_CONFIG [registry]=$EXIT_REGISTRY
     [pull]=$EXIT_REGISTRY [datastores]=$EXIT_DATABASE [roles]=$EXIT_DATABASE [migrate]=$EXIT_DATABASE
     [seed]=$EXIT_DATABASE [operator]=$EXIT_DATABASE [demo]=$EXIT_DATABASE [release]=$EXIT_HEALTH
-    [tls]=$EXIT_TLS [verify]=$EXIT_HEALTH
+    [mail]=$EXIT_MAIL [tls]=$EXIT_TLS [verify]=$EXIT_HEALTH
 )
 # Steps that always run (cheap, idempotent, or decide something) instead of being skipped when done.
-ALWAYS_STEPS=" preflight probe layout env registry release tls verify "
+ALWAYS_STEPS=" preflight probe layout env registry release mail tls verify "
 
 # Bootstrap-only keys (never written to .env).
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
  REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
- TLS_WAIT SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER "
+ TLS_WAIT SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
 # Asked for when missing (interactive) or required (--yes).
 PROMPT_KEYS=(RAAYTI_ENV RAAYTI_DOMAIN RAAYTI_SHOP_DOMAIN RAAYTI_REGISTRY RAAYTI_TAG)
 # Generated when empty; never overwritten once set.
@@ -154,6 +173,10 @@ FORCE_STEPS=""
 CONFIG_FILE=""
 PASSWORD_FILE=""
 CREDS_DIR="/root/raayti-credentials"
+MAIL_TEST_TO=""
+MAIL_TEST_DIRECT=0
+MAIL_TEST_WAIT=90
+MAIL_JSON=""
 
 die_usage() {
     echo "bootstrap: $*" >&2
@@ -166,7 +189,7 @@ need_arg() { [ "$#" -ge 2 ] && [ -n "$2" ] || die_usage "$1 needs a value"; }
 parse_args() {
     if [ "$#" -gt 0 ]; then
         case "$1" in
-            run | plan | probe | diagnose | status | list-steps) COMMAND="$1"; shift ;;
+            run | plan | probe | diagnose | status | list-steps | mail-test) COMMAND="$1"; shift ;;
             help) usage; exit 0 ;;
         esac
     fi
@@ -198,6 +221,9 @@ parse_args() {
                 shift
                 ;;
             --deploy-dir) need_arg "$@"; FLAGS[DEPLOY_DIR]="$2"; shift ;;
+            --to) need_arg "$@"; MAIL_TEST_TO="$2"; shift ;;
+            --direct) MAIL_TEST_DIRECT=1 ;;
+            --wait) need_arg "$@"; MAIL_TEST_WAIT="$2"; shift ;;
             --repo) need_arg "$@"; FLAGS[REPO]="$2"; shift ;;
             --ref) need_arg "$@"; FLAGS[REF]="$2"; shift ;;
             --mirrors) need_arg "$@"; FLAGS[MIRRORS]="$2"; shift ;;
@@ -295,6 +321,7 @@ write_summary() {
     json+=",\"log_file\":$(json_str "${LOG_FILE:-}")"
     json+=",\"mirrors\":{\"ubuntu_apt\":$(json_str "${PICK_UBUNTU_MIRROR:-}"),\"docker_apt\":$(json_str "${PICK_DOCKER_APT:-}"),\"docker_hub\":$(json_str "${PICK_HUB_MIRRORS:-}")}"
     json+=",\"urls\":[$(_json_list "${URLS[@]:-}")],\"credential_files\":[$(_json_list "${CRED_FILES[@]:-}")]"
+    json+="${MAIL_JSON:+,\"mail\":$MAIL_JSON}"
     json+=",\"next_actions\":[$(_json_list "${NEXT_ACTIONS[@]:-}")],\"steps\":[${joined}]}"
     if [ "$DRY_RUN" != 1 ] && [ -d "$RAAYTI_LOG_DIR" ]; then
         (umask 077 && printf '%s\n' "$json" | redact >"$RAAYTI_LOG_DIR/bootstrap-${LOG_STAMP:-run}.json")
@@ -446,6 +473,7 @@ export_probe_inputs() {
     DOCKER_HUB_MIRRORS="$(cfg DOCKER_HUB_MIRRORS)"
     INSECURE_REGISTRIES="$(cfg INSECURE_REGISTRIES)"
     PROBE_EXTRA="$(cfg PROBE_EXTRA)"
+    SMTP_PROBE_HOSTS="$(cfg SMTP_PROBE_HOSTS)"
     RAAYTI_REGISTRY_FOR_PROBE="$(cfg RAAYTI_REGISTRY "$(env_get "${ENV_FILE:-/dev/null}" RAAYTI_REGISTRY)")"
     CADDY_ACME_CA_FOR_PROBE="$(cfg CADDY_ACME_CA "$(env_get "${ENV_FILE:-/dev/null}" CADDY_ACME_CA)")"
     case "$MIRRORS" in auto | iran | none) ;; *) die_usage "--mirrors must be auto, iran or none" ;; esac
@@ -841,11 +869,7 @@ step_env() {
     _default() { [ -n "$(env_get "$ENV_FILE" "$1")" ] || env_set "$ENV_FILE" "$1" "$2"; }
     _default ACME_EMAIL "ops@$DOMAIN"
     _default MAIL_FROM_ADDRESS "no-reply@$DOMAIN"
-    if [ -z "$(env_get "$ENV_FILE" SMTP_HOST)" ]; then
-        env_set "$ENV_FILE" SMTP_HOST "smtp.not-configured.invalid"
-    fi
-    [ "$(env_get "$ENV_FILE" SMTP_HOST)" = smtp.not-configured.invalid ] &&
-        next_action "Mail is not configured: set SMTP_HOST/SMTP_PORT/SMTP_USERNAME/SMTP_PASSWORD in $ENV_FILE, then ./deploy.sh <tag>"
+    configure_mail_env
 
     for key in "${SECRET_KEYS[@]}"; do
         if [ -z "$(env_get "$ENV_FILE" "$key")" ]; then
@@ -919,6 +943,33 @@ step_env() {
         ok "$ENV_FILE (0600): $ENV_NAME, $DOMAIN / $SHOP_DOMAIN, TLS $mode, $generated secret(s) generated — values never printed"
     fi
     return 0
+}
+
+# Mail defaults (RUNBOOK.md §Email): the api sends through the on-box MTA (`mail:25`, STARTTLS with
+# the MTA's certificate pinned) unless the operator configured an SMTP provider in SMTP_HOST. The
+# placeholder older bootstrap runs wrote (smtp.not-configured.invalid) counts as "not configured".
+configure_mail_env() {
+    local host relay
+    _default MAIL_HOSTNAME "mail.$DOMAIN"
+    _default MAIL_DKIM_SELECTOR raayti
+    host="$(env_get "$ENV_FILE" SMTP_HOST)"
+    if [ -z "$host" ] || [ "$host" = smtp.not-configured.invalid ]; then
+        env_set "$ENV_FILE" SMTP_HOST mail
+        env_set "$ENV_FILE" SMTP_PORT 25
+        host=mail
+    fi
+    relay="$(env_get "$ENV_FILE" MAIL_RELAYHOST)"
+    if [ "$host" = mail ]; then
+        [ "$(env_get "$ENV_FILE" SMTP_PORT)" = 25 ] || env_set "$ENV_FILE" SMTP_PORT 25
+        [ -n "$(env_get "$ENV_FILE" SMTP_TLS_CA_FILE)" ] || env_set "$ENV_FILE" SMTP_TLS_CA_FILE /run/raayti/mail-tls/cert.pem
+        info "mail: on-box MTA, helo $(env_get "$ENV_FILE" MAIL_HOSTNAME), from $(env_get "$ENV_FILE" MAIL_FROM_ADDRESS)${relay:+, relayed via $relay}"
+    else
+        info "mail: the api sends through $host (SMTP provider); the on-box MTA serves GlitchTip / Uptime Kuma"
+    fi
+    # Alpine packages for the MTA image come from the same kind of mirror the probe chose for apt.
+    if [ -z "$(env_get "$ENV_FILE" MAIL_APK_MIRROR)" ] && [[ "$(state_get probe.ubuntu_apt)" == *arvancloud* ]]; then
+        env_set "$ENV_FILE" MAIL_APK_MIRROR https://mirror.arvancloud.ir/alpine
+    fi
 }
 
 step_registry() {
@@ -1092,6 +1143,100 @@ step_release() {
     ok "released $TAG (.release recorded for rollbacks)"
 }
 
+mail_running() { [ -n "$(compose ps --status running -q mail 2>/dev/null)" ]; }
+
+# The DKIM TXT value (public key only). The key itself stays on the mail_state volume.
+mail_dkim_record() {
+    if mail_running; then
+        compose exec -T mail raayti-mail dkim-record 2>/dev/null
+    else
+        compose run --rm --no-deps -T mail init >/dev/null 2>&1 && compose run --rm --no-deps -T mail dkim-record 2>/dev/null
+    fi
+}
+
+# Deliverability prerequisites of the on-box MTA (RUNBOOK.md §Email): outbound port 25, PTR +
+# forward-confirmed A of MAIL_HOSTNAME, the DKIM key, and the SPF / DKIM / DMARC records, checked
+# against public resolvers. Everything here is a warning with a next action, never a failure: the
+# stack runs without mail, and the MTA queues and retries until the prerequisites are fixed.
+step_mail() {
+    if [ "$DRY_RUN" = 1 ]; then plan "probe outbound port 25, check PTR / A / SPF / DKIM / DMARC, write $RAAYTI_STATE_DIR/mail-dns.txt"; return 0; fi
+    mail_settings "$ENV_FILE"
+    local ip port25="skipped" dkim="" out="$RAAYTI_STATE_DIR/mail-dns.txt" row kind status type name want found unmet=0
+    ip="$(public_ip)"
+    if [ "$MAIL_SMTP_HOST" != mail ]; then
+        info "the api sends through $MAIL_SMTP_HOST (SMTP provider): its records come from the provider; the checks below cover the on-box MTA (GlitchTip, Uptime Kuma)"
+    fi
+    say "  from $MAIL_FROM   helo $MAIL_HOST   dkim selector $MAIL_SELECTOR   ${MAIL_RELAY:+relay $MAIL_RELAY}${MAIL_RELAY:-direct delivery}   public ip ${ip:-unknown}"
+
+    export_probe_inputs
+    probe_reset
+    if [ -n "$MAIL_RELAY" ]; then
+        local rhost rport
+        rhost="$(_mail_relay_name)"
+        rport="${MAIL_RELAY##*:}"
+        [[ "$rport" =~ ^[0-9]+$ ]] || rport=25
+        if probe_smtp mail-relay "$rhost" "$rport"; then port25=ok; ok "relay $rhost:$rport answers"; else
+            port25=blocked
+            warn "the relay $rhost:$rport does not answer: $(_probe_note mail-relay)"
+            next_action "Mail: the relay host $MAIL_RELAY is unreachable from this server — check MAIL_RELAYHOST (host and port) with the provider"
+        fi
+    elif probe_smtp_hosts; then
+        port25=ok
+        ok "outbound port 25 is open (an MX answered with its greeting)"
+    else
+        port25=blocked
+        while IFS= read -r row; do info "$row"; done < <(probe_print_table)
+        warn "outbound port 25 is blocked: this server cannot hand mail to Gmail / Outlook directly; the MTA queues and retries for 2 days"
+        next_action "Mail: outbound TCP 25 is blocked by the host. Ask the provider (ticket) to open outbound port 25 for this server, or set MAIL_RELAYHOST=[smtp.provider]:587 + MAIL_RELAYHOST_USERNAME/PASSWORD to send through an SMTP provider (RUNBOOK.md §Email)"
+    fi
+
+    dkim="$(mail_dkim_record || true)"
+    if [[ "$dkim" == v=DKIM1* ]]; then ok "DKIM key ready (selector $MAIL_SELECTOR, 2048-bit; the private key stays on the mail_state volume)"; else
+        dkim=""
+        warn "could not read the DKIM key from the mail service (docker compose logs mail)"
+        next_action "Mail: the mail service is not running — docker compose logs mail; then bootstrap.sh --only mail"
+    fi
+
+    if ! command -v dig >/dev/null; then
+        warn "dig is missing (bind9-dnsutils): DNS records not verified"
+    elif [ -z "$ip" ]; then
+        warn "public IP unknown: DNS records not verified"
+    else
+        mail_check_records "$ip" "$dkim"
+        while IFS= read -r row; do info "$row"; done < <(mail_check_print)
+        for row in "${MAIL_CHECK_ROWS[@]}"; do
+            IFS=$'\t' read -r kind status type name want found <<<"$row"
+            [ "$status" = ok ] && continue
+            unmet=$((unmet + 1))
+            case "$kind" in
+                ptr)
+
+                    next_action "Mail PTR: reverse DNS of $ip is '${found:-none}', must be $MAIL_HOST. Set it in your host's panel (server → network → IP → reverse DNS / rDNS), or ask the host by ticket. Receivers (Gmail, Outlook) reject or spam mail from an IP without matching rDNS"
+                    ;;
+                a) next_action "Mail DNS: A record $MAIL_HOST → $ip (${status}${found:+, found $found}); the PTR must point at this name and this name back at the IP" ;;
+                *) next_action "Mail DNS: $type $name = \"$want\" (${status}${found:+, found: $found})" ;;
+            esac
+        done
+        [ "$unmet" = 0 ] && ok "PTR, A, SPF, DKIM and DMARC all match"
+    fi
+
+    {
+        echo "# Mail DNS records for the on-box MTA — $(ts). RUNBOOK.md §Email."
+        echo "# Create them at the DNS host of $MAIL_DOMAIN; the PTR at the server host (panel → server → network → IP → rDNS)."
+        echo "# DMARC starts at p=quarantine: move to p=reject after a few weeks of clean reports."
+        mail_records "${ip:-<server ip>}" "$dkim" | awk -F'\t' '{printf "%-5s %-45s %s\n", $2, $3, $4}'
+    } | (umask 077 && mkdir -p "$RAAYTI_STATE_DIR" && cat >"$out")
+    info "records to create: $out"
+    [ "$unmet" = 0 ] || next_action "Mail DNS: the full list of records is in $out (bootstrap.sh --only mail re-checks them)"
+
+    MAIL_JSON="{\"from\":$(json_str "$MAIL_FROM"),\"helo\":$(json_str "$MAIL_HOST"),\"selector\":$(json_str "$MAIL_SELECTOR"),\"relay\":$(json_str "$MAIL_RELAY")"
+    MAIL_JSON+=",\"api_smtp_host\":$(json_str "$MAIL_SMTP_HOST"),\"public_ip\":$(json_str "$ip"),\"port25\":$(json_str "$port25")"
+    MAIL_JSON+=",\"records_file\":$(json_str "$out"),\"records\":$(mail_check_json)}"
+    state_set mail.port25 "$port25"
+    state_set mail.records_missing "$unmet"
+    return 0
+}
+
 # Explains a failed certificate from Caddy's own log lines.
 explain_tls_failure() {
     local logs
@@ -1155,8 +1300,10 @@ step_verify() {
     k="$(tls_insecure_flag)"
     slug="${DEMO_SLUG:-}"
     local exited
-    exited="$(compose ps -a --format '{{.Service}} {{.State}}' | awk '$1 != "minio-init" && $2 != "running" {print $1 "(" $2 ")"}' | tr '\n' ' ')"
+    # The MTA is not part of the gate: a stack without mail still serves shops (the mail step warns).
+    exited="$(compose ps -a --format '{{.Service}} {{.State}}' | awk '$1 != "minio-init" && $1 != "mail" && $2 != "running" {print $1 "(" $2 ")"}' | tr '\n' ' ')"
     if [ -n "$exited" ]; then err "not running: $exited"; bad=1; else ok "all services running"; fi
+    mail_running || warn "the mail service is not running (docker compose logs mail) — mail is queued nowhere until it is"
     _check() {
         local label="$1" host="$2" path="$3" want="$4"
         code="$(edge_get "$host" "$path" "$k")"
@@ -1231,6 +1378,7 @@ print_summary() {
     say "  summary      $RAAYTI_LOG_DIR/latest.json"
     say "  DNS records (A → ${ip:-<server ip>}): $DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, *.admin.$DOMAIN, $SHOP_DOMAIN, www.$SHOP_DOMAIN, *.$SHOP_DOMAIN$(profile_on objectstore && echo ", media.$DOMAIN")"
     next_action "DNS: A records → ${ip:-<server ip>} for $DOMAIN, www, api, console, *.admin (and media) of $DOMAIN; $SHOP_DOMAIN, www and *.$SHOP_DOMAIN"
+    say "  mail         from $(env_get "$ENV_FILE" MAIL_FROM_ADDRESS) via $(env_get "$ENV_FILE" SMTP_HOST); records in $RAAYTI_STATE_DIR/mail-dns.txt; test: bootstrap.sh mail-test --to <you>"
     next_action "Backups: configure BACKUP_RCLONE_REMOTE or BACKUP_RSYNC_TARGET + age key, and the host cron (RUNBOOK.md §Backups and restore)"
     next_action "If ArvanCloud CDN goes in front: raise its upload body-size limit (imports/media up to 25 MB) and set CADDY_TRUSTED_PROXIES"
     local a
@@ -1325,6 +1473,66 @@ cmd_list_steps() {
     done
 }
 
+# mail-test: one message through the real path, followed through the MTA's log by its Message-ID.
+# Default path = the api's own mailer (node ace mail:test inside the api container: the same
+# transport, TLS pin and sender as every notification); --direct injects into the MTA instead.
+cmd_mail_test() {
+    load_env_vars
+    [ -n "$MAIL_TEST_TO" ] || die_usage "mail-test needs --to <address>"
+    [[ "$MAIL_TEST_TO" =~ ^[^[:space:]@\<\>]+@[^[:space:]@\<\>]+\.[^[:space:]@\<\>]+$ ]] || die_usage "--to '$MAIL_TEST_TO' is not an address"
+    [[ "$MAIL_TEST_WAIT" =~ ^[0-9]+$ ]] || die_usage "--wait wants seconds"
+    [ -r "$ENV_FILE" ] || { echo "mail-test: $ENV_FILE is missing (run bootstrap first)" >&2; exit "$EXIT_CONFIG"; }
+    mail_settings "$ENV_FILE"
+    local since path out msgid="" smtp="" status
+    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    if ! mail_running; then
+        echo "mail-test: the mail service is not running (docker compose logs mail)" >&2
+        if [ "$MAIL_SMTP_HOST" = mail ] || [ "$MAIL_TEST_DIRECT" = 1 ]; then exit "$EXIT_MAIL"; fi
+    fi
+    if [ "$MAIL_TEST_DIRECT" = 1 ]; then
+        path=mta
+        out="$(compose exec -T mail raayti-mail send-test "$MAIL_TEST_TO" 2>&1)" || { printf '%s\n' "$out" >&2; exit "$EXIT_MAIL"; }
+    else
+        path=api
+        out="$(compose exec -T api node ace mail:test --to="$MAIL_TEST_TO" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')" || {
+            printf '%s\n' "$out" | redact >&2
+            echo "mail-test: the api could not hand the message to $MAIL_SMTP_HOST (above); try --direct to test the MTA alone" >&2
+            exit "$EXIT_MAIL"
+        }
+        smtp="$(printf '%s\n' "$out" | sed -n 's/^.*smtp_response=//p' | head -1)"
+    fi
+    msgid="$(printf '%s\n' "$out" | sed -n 's/^.*message_id=//p' | head -1)"
+    printf '%s\n' "$out" | redact >&2
+    if [ "$path" = api ] && [ "$MAIL_SMTP_HOST" != mail ]; then
+        status=accepted-by-provider
+        MAIL_OUTCOME_QUEUE_ID="" MAIL_OUTCOME_RELAY="$MAIL_SMTP_HOST" MAIL_OUTCOME_DSN="" MAIL_OUTCOME_REASON="$smtp" MAIL_OUTCOME_LINES=""
+    else
+        echo "following $msgid through the MTA log (up to ${MAIL_TEST_WAIT}s)…" >&2
+        mail_outcome compose "$msgid" "$MAIL_TEST_WAIT" "$since"
+        status="$MAIL_OUTCOME_STATUS"
+    fi
+    if [ "$JSON" = 1 ]; then
+        printf '{"to":%s,"from":%s,"path":%s,"message_id":%s,"smtp_response":%s,"queue_id":%s,"status":%s,"relay":%s,"dsn":%s,"reason":%s,"log":%s}\n' \
+            "$(json_str "$MAIL_TEST_TO")" "$(json_str "$MAIL_FROM")" "$(json_str "$path")" "$(json_str "$msgid")" "$(json_str "$smtp")" \
+            "$(json_str "$MAIL_OUTCOME_QUEUE_ID")" "$(json_str "$status")" "$(json_str "$MAIL_OUTCOME_RELAY")" "$(json_str "$MAIL_OUTCOME_DSN")" \
+            "$(json_str "$MAIL_OUTCOME_REASON")" "$(json_str "$MAIL_OUTCOME_LINES")"
+    else
+        echo "to:       $MAIL_TEST_TO (from $MAIL_FROM, via $path)"
+        echo "status:   $status${MAIL_OUTCOME_DSN:+ (dsn $MAIL_OUTCOME_DSN)}"
+        echo "queue id: ${MAIL_OUTCOME_QUEUE_ID:--}   relay: ${MAIL_OUTCOME_RELAY:--}"
+        echo "reason:   ${MAIL_OUTCOME_REASON:--}"
+        [ -n "$MAIL_OUTCOME_LINES" ] && printf '%s\n' "$MAIL_OUTCOME_LINES" | sed 's/^/  log: /'
+    fi
+    case "$status" in
+        sent | accepted-by-provider) [ "$status" = sent ] && echo "the recipient's server accepted it — now check the inbox AND the spam folder; in Gmail: ⋮ → Show original → SPF / DKIM / DMARC: PASS" >&2; exit 0 ;;
+        deferred) echo "deferred: the MTA keeps retrying for 2 days; the reason above names the cause (RUNBOOK.md §Email)" >&2 ;;
+        bounced) echo "bounced: the recipient's server refused it; the reason above says why" >&2 ;;
+        queued) echo "still queued after ${MAIL_TEST_WAIT}s with no delivery attempt logged (bootstrap.sh diagnose shows the queue)" >&2 ;;
+        *) echo "the message never reached the MTA log (wrong Message-ID or the MTA restarted)" >&2 ;;
+    esac
+    exit "$EXIT_MAIL"
+}
+
 main() {
     parse_args "$@"
     load_config
@@ -1342,6 +1550,7 @@ main() {
         diagnose) cmd_diagnose ;;
         status) cmd_status ;;
         list-steps) cmd_list_steps ;;
+        mail-test) cmd_mail_test ;;
     esac
 }
 

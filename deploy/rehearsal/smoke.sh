@@ -7,6 +7,8 @@
 #   DOMAIN=staging.raayti.ir SHOP_DOMAIN=staging.raayti.com smoke.sh   # a real staging server
 #
 # Optional: SSH_CMD="ssh root@host" lets it check the on-demand TLS gate from inside the server.
+# With SSH_CMD and MAIL_CATCHER_API (a Mailpit API that receives MAIL_TO's domain, the rehearsal's
+# raayti-rehearsal-mx), it also sends mail-test messages and verifies DKIM, From and HELO on arrival.
 # shellcheck disable=SC2016 # check conditions are eval'd later, single quotes on purpose
 set -euo pipefail
 
@@ -22,6 +24,7 @@ STAGING="${STAGING:-1}"
 LOG="${SMOKE_LOG:-$HERE/.state/smoke-$(date -u +%Y%m%dT%H%M%SZ).log}"
 if [ -z "${SSH_CMD:-}" ] && [ "$EDGE_IP" = 127.0.0.1 ] && [ -f "$HERE/.state/id_ed25519" ]; then
     SSH_CMD="ssh -p 14022 -i $HERE/.state/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes root@127.0.0.1"
+    MAIL_CATCHER_API="${MAIL_CATCHER_API-http://127.0.0.1:14825}"
 fi
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"
@@ -101,6 +104,52 @@ if [ -n "${SSH_CMD:-}" ]; then
     STATUS="$(gate "nosuchshop.admin.$DOMAIN")"
     log "  ask nosuchshop.admin.$DOMAIN → $STATUS"
     check "on-demand TLS gate refuses an unknown admin host" '[ "$STATUS" = 404 ]'
+fi
+
+# Mail: one message through the api's mailer (STARTTLS to the MTA, certificate pinned), and one
+# straight into the MTA, each followed through the MTA log by bootstrap.sh mail-test. The rehearsal
+# routes the test domain to a Mailpit "MX" (MAIL_TRANSPORT_MAP); the message must arrive there with
+# a DKIM signature that verifies against the key the MTA publishes, the right From and HELO.
+if [ -n "${SSH_CMD:-}" ] && [ -n "${MAIL_CATCHER_API:-}" ]; then
+    MAIL_TO="${MAIL_TO:-rehearsal@example.test}"
+    FROM_WANT="${MAIL_FROM_WANT:-no-reply@$DOMAIN}"
+    HELO_WANT="${MAIL_HELO_WANT:-mail.$DOMAIN}"
+    MAILDIR="$(mktemp -d)"
+    $SSH_CMD "cd /srv/raayti/deploy && docker compose exec -T mail raayti-mail dkim-record" >"$MAILDIR/dkim.txt" 2>>"$LOG" || true
+    log "  dkim record: $(cut -c1-48 "$MAILDIR/dkim.txt")…"
+    check "MTA publishes a DKIM key record" 'grep -q "^v=DKIM1; k=rsa; p=" "$MAILDIR/dkim.txt"'
+    for path in api direct; do
+        flag=""
+        [ "$path" = direct ] && flag="--direct"
+        $SSH_CMD "/srv/raayti/deploy/bootstrap.sh mail-test --to $MAIL_TO $flag --wait 60 --json" >"$MAILDIR/$path.out" 2>>"$LOG" || true
+        tail -n 1 "$MAILDIR/$path.out" >"$MAILDIR/$path.json"
+        log "  mail-test ($path): $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["status"], d["queue_id"], d["relay"], d["reason"][:90])' "$MAILDIR/$path.json" 2>/dev/null || head -c 300 "$MAILDIR/$path.out")"
+        check "mail-test via $path: the MTA delivered it (status=sent)" 'python3 -c "import json,sys; sys.exit(json.load(open(sys.argv[1]))[\"status\"] != \"sent\")" "$MAILDIR/$path.json"'
+        msgid="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["message_id"].strip("<>"))' "$MAILDIR/$path.json" 2>/dev/null || true)"
+        raw="$MAILDIR/$path.eml"
+        : >"$raw"
+        for _ in 1 2 3 4 5; do
+            id="$(curl -fsS "$MAIL_CATCHER_API/api/v1/messages?limit=50" 2>>"$LOG" | python3 -c 'import json,sys
+want = sys.argv[1]
+for m in json.load(sys.stdin).get("messages", []):
+    if m.get("MessageID") == want:
+        print(m["ID"]); break' "$msgid" 2>/dev/null || true)"
+            if [ -n "$id" ]; then curl -fsS "$MAIL_CATCHER_API/api/v1/message/$id/raw" >"$raw" 2>>"$LOG" || true; break; fi
+            sleep 2
+        done
+        check "mail ($path) arrived at the recipient's MX" '[ -s "$raw" ]'
+        log "  $(node "$HERE/dkim-verify.mjs" "$raw" "$MAILDIR/dkim.txt" 2>&1 | tr '\n' ' ')"
+        check "mail ($path) carries a DKIM-Signature that verifies against the published key" 'node "$HERE/dkim-verify.mjs" "$raw" "$MAILDIR/dkim.txt" >/dev/null 2>&1'
+        check "mail ($path) is signed for the From domain with the configured selector" 'tr -d "\r\n\t " <"$raw" | grep -q "d=${FROM_WANT#*@};s=raayti;"'
+        check "mail ($path) is From $FROM_WANT" 'grep -qiE "^From:.*<?$FROM_WANT>?" "$raw"'
+        check "mail ($path) was handed over with HELO $HELO_WANT" 'grep -qE "^Received: from $HELO_WANT " "$raw"'
+    done
+    STATUS="$($SSH_CMD "cd /srv/raayti/deploy && docker compose exec -T web node -e \"require('net').connect(25,'mail').on('connect',()=>{console.log('open');process.exit(0)}).on('error',e=>{console.log(e.code);process.exit(0)})\"" 2>>"$LOG" || true)"
+    log "  storefront → mail:25: $STATUS"
+    check "the storefront container cannot reach the MTA (not on the mail network)" '[ "$STATUS" = ENOTFOUND ] || [ "$STATUS" = EAI_AGAIN ]'
+    STATUS="$($SSH_CMD "ss -ltnH '( sport = :25 or sport = :587 or sport = :465 )' | wc -l" 2>>"$LOG" || echo x)"
+    check "no SMTP port is published on the server" '[ "$STATUS" = 0 ]'
+    rm -rf "$MAILDIR"
 fi
 
 log "smoke: $pass passed, $fail failed (log: $LOG)"

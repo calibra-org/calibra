@@ -3,17 +3,22 @@
 # the VPS, a registry:2 container plays the image registry, a pull-through cache plays the Docker Hub
 # mirror. The real deploy/remote.sh drives the real deploy/bootstrap.sh over real ssh.
 #
-#   rehearsal.sh all          build (if needed) → up → probe test → bootstrap → re-run → smoke → down
-#   rehearsal.sh build [--rebuild]   build the four images (staging domains baked in) and push them
-#   rehearsal.sh up           registry, mirror, fake mirrors, VPS container (sshd on 127.0.0.1:14022)
+#   rehearsal.sh all          build (if needed) → up → probe test → bootstrap → mail checks → re-run →
+#                             smoke (incl. mail delivery + DKIM) → down
+#   rehearsal.sh build [--rebuild] [api|platform|admin|web …]   build the images (staging domains baked
+#                             in) and push them; names limit a rebuild to those images
+#   rehearsal.sh up           registry, mirror, fake mirrors, mail catcher (the test domain's "MX"),
+#                             VPS container (sshd on 127.0.0.1:14022)
 #   rehearsal.sh probe-test   probe with a false-200 mirror and a TLS-stalling host; assert both fail
-#   rehearsal.sh bootstrap    remote.sh … bootstrap --yes --config rehearsal.env
+#   rehearsal.sh bootstrap    remote.sh … bootstrap --yes --config rehearsal.env (+ the catcher route)
+#   rehearsal.sh mail-assert  the bootstrap summary reports blocked port 25 + PTR as next actions, exit 0
 #   rehearsal.sh smoke        smoke.sh against https://127.0.0.1:14443
 #   rehearsal.sh ssh [cmd]    shell on the VPS
 #   rehearsal.sh down [--purge]   remove raayti-rehearsal-* containers/network/VPS volumes; --purge
 #                                 also drops the registry + mirror volumes (the built images)
 #
-# Ports (127.0.0.1 only, clear of spin's 131xx): 14080 http, 14443 https, 14022 ssh, 14500 registry.
+# Ports (127.0.0.1 only, clear of spin's 131xx): 14080 http, 14443 https, 14022 ssh, 14500 registry,
+# 14825 the mail catcher's API/UI.
 # Only resources named raayti-rehearsal* are ever touched.
 set -euo pipefail
 
@@ -30,6 +35,8 @@ SHOP_DOMAIN=staging-shops.raayti.localhost
 REG_HOST_PORT=14500
 SSH_PORT=14022
 KEY="$STATE/id_ed25519"
+MX=$P-mx
+MAIL_TEST_DOMAIN=example.test
 
 say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
 die() { printf '\033[31mrehearsal: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -83,13 +90,18 @@ ensure_registry() {
 }
 
 cmd_build() {
-    local rebuild=0 name sha start total_start
-    [ "${1:-}" = --rebuild ] && rebuild=1
+    local rebuild=0 name sha start total_start only=""
+    [ "${1:-}" = --rebuild ] && { rebuild=1; shift; }
+    only="$*"
     ensure_registry
     sha="$(git -C "$REPO" rev-parse --short HEAD)"
     total_start=$(date +%s)
     mkdir -p "$STATE"
     for name in api platform admin web; do
+        if [ -n "$only" ] && [[ " $only " != *" $name "* ]]; then
+            registry_has "$name" || die "raayti-$name:$TAG is missing — build it too"
+            continue
+        fi
         if [ $rebuild = 0 ] && registry_has "$name"; then
             echo "raayti-$name:$TAG already in the local registry (rehearsal.sh build --rebuild to rebuild)"
             continue
@@ -133,6 +145,12 @@ cmd_up() {
             --header 'Content-Type: text/html' --body '<html><body>Welcome to our mirror</body></html>' >/dev/null
     docker container inspect $P-stall >/dev/null 2>&1 ||
         docker run -d --name $P-stall --network "$NET" redis:7-alpine nc -lk -p 443 -e sleep 600 >/dev/null
+    # The recipient domain's "MX": a Mailpit the VPS's MTA delivers example.test to (MAIL_TRANSPORT_MAP,
+    # by IP: the VPS's inner containers do not resolve this network's names). Its API is how the smoke
+    # test reads what arrived, as a receiving server saw it.
+    docker container inspect $MX >/dev/null 2>&1 ||
+        docker run -d --name $MX --network "$NET" -p 127.0.0.1:14825:8025 axllent/mailpit:latest >/dev/null
+    docker start $MX >/dev/null
     say "building the VPS image"
     docker build -q -t $P-vps:24.04 -f "$HERE/vps.Dockerfile" "$HERE" >/dev/null
     if ! docker container inspect "$VPS" >/dev/null 2>&1; then
@@ -185,11 +203,21 @@ sys.exit(1 if bad else 0)
 PY
 }
 
+mx_ip() { docker inspect -f "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}" $MX; }
+
 cmd_bootstrap() {
     say "bootstrap over ssh (remote.sh → bootstrap.sh --yes --config rehearsal.env)"
     local start rc=0
     start=$(date +%s)
-    remote bootstrap --yes --json --config "$HERE/rehearsal.env" || rc=$?
+    mkdir -p "$STATE"
+    {
+        rc=0
+        remote bootstrap --yes --json --config "$HERE/rehearsal.env" \
+            --set "MAIL_TRANSPORT_MAP=$MAIL_TEST_DOMAIN=smtp:[$(mx_ip)]:1025" || rc=$?
+        echo "$rc" >"$STATE/bootstrap.rc"
+    } | tee "$STATE/bootstrap.out"
+    rc="$(cat "$STATE/bootstrap.rc")"
+    tail -n 1 "$STATE/bootstrap.out" >"$STATE/bootstrap.json"
     echo "bootstrap exited $rc after $(($(date +%s) - start))s"
     if [ "$rc" != 0 ]; then
         mkdir -p "$STATE/logs"
@@ -197,6 +225,38 @@ cmd_bootstrap() {
         echo "VPS logs copied to $STATE/logs (and deploy/.runs/127.0.0.1/)"
     fi
     return "$rc"
+}
+
+# The rehearsal blocks outbound port 25 on purpose (SMTP_PROBE_HOSTS points at a black-holed TEST-NET
+# address) and has no PTR for its *.localhost names: the mail step must report both as warnings with a
+# next action, and the bootstrap must still succeed.
+cmd_mail_assert() {
+    say "mail step: blocked port 25 and a missing PTR are warnings, not failures"
+    python3 - "$STATE/bootstrap.json" <<'PY'
+import json, sys
+data = json.loads(open(sys.argv[1]).read().strip().splitlines()[-1])
+mail = data.get("mail") or {}
+actions = data.get("next_actions", [])
+steps = {s["name"]: s for s in data.get("steps", [])}
+records = {r["kind"]: r for r in mail.get("records", [])}
+checks = [
+    ("bootstrap succeeded (exit 0)", data["status"] == "ok" and data["exit_code"] == 0),
+    ("mail step ran and passed", steps.get("mail", {}).get("status") == "ok"),
+    ("port 25 reported blocked", mail.get("port25") == "blocked"),
+    ("next action: open port 25 or set MAIL_RELAYHOST", any("outbound TCP 25 is blocked" in a and "MAIL_RELAYHOST" in a for a in actions)),
+    ("next action: set the PTR in the host's panel", any(a.startswith("Mail PTR:") and "rDNS" in a for a in actions)),
+    ("DKIM record listed with the public key", records.get("dkim", {}).get("expected", "").startswith("v=DKIM1; k=rsa; p=")),
+    ("SPF / DMARC / A / PTR records listed", all(k in records for k in ("spf", "dmarc", "a", "ptr"))),
+    ("the api is wired to the on-box MTA", mail.get("api_smtp_host") == "mail"),
+]
+bad = 0
+for label, ok in checks:
+    print(("PASS " if ok else "FAIL ") + label)
+    bad += 0 if ok else 1
+for r in mail.get("records", []):
+    print(f'  {r["kind"]:<9} {r["status"]:<8} {r["type"]:<4} {r["name"]}')
+sys.exit(1 if bad else 0)
+PY
 }
 
 cmd_smoke() {
@@ -232,6 +292,7 @@ cmd_all() {
     cmd_up
     cmd_probe_test || rc=1
     cmd_bootstrap || { cmd_down; die "bootstrap failed — logs in $STATE/logs and deploy/.runs/"; }
+    cmd_mail_assert || rc=1
     say "second run must converge without changes (idempotency)"
     remote bootstrap --yes --config "$HERE/rehearsal.env" || { cmd_down; die "the re-run failed"; }
     remote status || true
@@ -247,6 +308,7 @@ case "${1:-all}" in
     up) cmd_up ;;
     probe-test) cmd_probe_test ;;
     bootstrap) cmd_bootstrap ;;
+    mail-assert) cmd_mail_assert ;;
     smoke) cmd_smoke ;;
     ssh) shift; vps_ssh -t "$@" ;;
     remote) shift; remote "$@" ;;

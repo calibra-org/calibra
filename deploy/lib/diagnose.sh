@@ -3,7 +3,8 @@
 # or deploy without poking around. Plain text in `=== section ===` blocks; every line is redacted.
 #
 #   diag_report <deploy-dir>             → stdout
-# Needs: lib/common.sh (redact, env_keys_masked, env_get) and lib/probe.sh (probe_run, tables).
+# Needs: lib/common.sh (redact, env_keys_masked, env_get), lib/probe.sh (probe_run, tables) and
+# lib/mail.sh (mail_settings, mail_check_records).
 
 _diag_section() { printf '\n=== %s ===\n' "$1"; }
 
@@ -81,6 +82,30 @@ diag_report() {
         _diag_section "outbound reachability (probe)"
         RAAYTI_REGISTRY_FOR_PROBE="$(env_get "$env" RAAYTI_REGISTRY)" probe_run >/dev/null 2>&1 || true
         probe_print_table
+
+        _diag_section "mail (send-only MTA; the port-25 rows are smtp-out-25 in the probe above)"
+        if [ -r "$env" ]; then
+            mail_settings "$env"
+            echo "from: $MAIL_FROM  helo: $MAIL_HOST  dkim selector: $MAIL_SELECTOR  relay: ${MAIL_RELAY:-none (direct)}  api SMTP_HOST: $MAIL_SMTP_HOST"
+            echo "last mail step: port25=$(state_get mail.port25) records_missing=$(state_get mail.records_missing)"
+            local dkim=""
+            if command -v docker >/dev/null && [ -f "$dir/compose.yaml" ]; then
+                dkim="$(cd "$dir" && timeout 30 docker compose exec -T mail raayti-mail dkim-record 2>/dev/null)" || dkim=""
+            fi
+            if command -v dig >/dev/null && [ -n "$ip" ]; then
+                mail_check_records "$ip" "$dkim"
+                echo "--- PTR / A / SPF / DKIM / DMARC (resolvers: $MAIL_DNS_SERVERS)"
+                mail_check_print
+            else
+                echo "(dig or the public IP missing: DNS records not checked)"
+            fi
+            if command -v docker >/dev/null && [ -f "$dir/compose.yaml" ]; then
+                echo "--- queue (postqueue -p)"
+                (cd "$dir" && timeout 30 docker compose exec -T mail postqueue -p 2>&1 | tail -30) || true
+                echo "--- mail log (last 60 lines)"
+                (cd "$dir" && timeout 30 docker compose logs --no-color --no-log-prefix --tail 60 mail 2>&1) || true
+            fi
+        fi
 
         _diag_section "firewall"
         command -v ufw >/dev/null && _diag_cmd ufw status verbose || echo "ufw not installed"

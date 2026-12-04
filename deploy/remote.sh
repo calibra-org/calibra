@@ -25,6 +25,9 @@ Commands
   probe [flags]         copy + bootstrap.sh probe (network table; add --json)
   diagnose [--json]     diagnostics report from the server
   status [--json]       release, containers, health, last run
+  mail-test --to ADDR [--direct] [--wait S] [--json]
+                        send one test email and report the MTA's outcome (sent / deferred /
+                        bounced + reason); exit 19 when it was not delivered
   logs [service] [-n N] last N (default 200) lines of a compose service, or the last bootstrap log
   deploy <tag>          copy deploy/ and run ./deploy.sh <tag> on the server
   fetch                 pull the latest bootstrap/deploy logs + latest.json into deploy/.runs/<host>/
@@ -38,6 +41,7 @@ Examples
   deploy/remote.sh staging-vps bootstrap --yes --config deploy/staging.env --json
   deploy/remote.sh staging-vps bootstrap --only tls
   deploy/remote.sh -p 2222 -i ~/.ssh/raayti root@203.0.113.10 status
+  deploy/remote.sh staging-vps mail-test --to you@gmail.com --json
 EOF
 }
 
@@ -146,6 +150,7 @@ case "$CMD" in
     probe) sync_deploy; run_remote_bootstrap probe "$@" ;;
     diagnose) run_remote_bootstrap diagnose "$@" ;;
     status) run_remote_bootstrap status "$@" ;;
+    mail-test) run_remote_bootstrap mail-test "$@" ;;
     logs)
         svc="" n=200
         while [ "$#" -gt 0 ]; do

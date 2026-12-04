@@ -137,7 +137,7 @@ trust-linux:
 # real bootstrap over ssh. Ports 14080/14443/14022/14500 on 127.0.0.1 — never spin's 131xx.
 # See deploy/RUNBOOK.md §Rehearse locally.
 
-# Full rehearsal: build images once → VPS → bootstrap → re-run → smoke test → tear down.
+# Full rehearsal: build images once → VPS → bootstrap → mail checks → re-run → smoke test (incl. mail delivery + DKIM) → tear down.
 staging-rehearsal *args:
     @deploy/rehearsal/rehearsal.sh all {{ args }}
 

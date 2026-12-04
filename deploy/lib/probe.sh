@@ -133,6 +133,55 @@ _probe_content() {
     esac
 }
 
+# probe_smtp <name> <host> [port]: can this box open an SMTP session to <host>? Reads the greeting
+# (a `220` line) with a connect timeout and a total timeout; never sends mail. Many hosts drop
+# outbound port 25 silently (a timeout) or reject it (a refusal) — both mean direct delivery from
+# the on-box MTA cannot work (RUNBOOK.md §Email). Appends a row like probe_url.
+probe_smtp() {
+    local name="$1" host="$2" port="${3:-25}" dns start ms banner rc tcp content verdict note limit
+    dns="$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1{print $1}')" || true
+    start="$(date +%s%N)"
+    rc=0
+    limit=$((PROBE_CONNECT_TIMEOUT * 2))
+    # shellcheck disable=SC2016 # the inner script gets its values as arguments
+    banner="$(timeout "$limit" bash -c '
+        exec 3<>"/dev/tcp/$1/$2" || exit 7
+        IFS= read -r -t "$3" line <&3 || exit 28
+        printf "QUIT\r\n" >&3
+        printf "%s" "$line"' _ "$host" "$port" "$limit" 2>/dev/null)" || rc=$?
+    banner="${banner//$'\r'/}"
+    ms=$((($(date +%s%N) - start) / 1000000))
+    tcp=fail content="-" verdict=fail note=""
+    if [ -z "$dns" ] && ! [[ "$host" =~ ^[0-9.]+$ ]]; then
+        note="DNS lookup failed for $host"
+    elif [ "$rc" = 0 ] && [[ "$banner" == 220* ]]; then
+        tcp=ok content=ok verdict=ok
+    elif [ "$rc" = 0 ] || [ "$rc" = 28 ]; then
+        tcp=ok content="no 220 greeting"
+        note="$host:$port accepted TCP but sent no SMTP greeting (${banner:0:60})"
+    elif [ "$rc" = 124 ]; then
+        note="TCP $port to $host timed out after ${limit}s (outbound SMTP silently dropped?)"
+    else
+        note="TCP $port to $host refused or unreachable (outbound SMTP blocked?)"
+    fi
+    PROBE_ROWS+=("$name"$'\t'"smtp://$host:$port"$'\t'"${dns:--}"$'\t'"$tcp"$'\t'"-"$'\t'"-"$'\t'"$content"$'\t'"$ms"$'\t'"$verdict"$'\t'"$note")
+    printf '%s probe %-22s smtp://%s:%s dns=%s tcp=%s %sms %s %s\n' "$(ts)" "$name" "$host" "$port" "${dns:--}" "$tcp" "$ms" "$verdict" "$note" >>"${LOG_FILE:-/dev/null}"
+    [ "$verdict" = ok ]
+}
+
+# Receiving mail servers of the big mailbox providers, used to test outbound port 25. Override with
+# SMTP_PROBE_HOSTS (space-separated host[:port]).
+SMTP_PROBE_HOSTS_DEFAULT="gmail-smtp-in.l.google.com outlook-com.olc.protection.outlook.com"
+
+# probe_smtp_hosts: one row per host in SMTP_PROBE_HOSTS; returns 0 when at least one answered.
+probe_smtp_hosts() {
+    local h any=1
+    for h in ${SMTP_PROBE_HOSTS:-$SMTP_PROBE_HOSTS_DEFAULT}; do
+        if [[ "$h" == *:* ]]; then probe_smtp "smtp-out-25" "${h%%:*}" "${h##*:}" && any=0; else probe_smtp "smtp-out-25" "$h" 25 && any=0; fi
+    done
+    return $any
+}
+
 probe_reset() { PROBE_ROWS=(); }
 
 probe_print_table() {
@@ -245,6 +294,9 @@ probe_run() {
     fi
     probe_url github "https://codeload.github.com/" any || true
     probe_url acme-ca "${CADDY_ACME_CA_FOR_PROBE:-https://acme-v02.api.letsencrypt.org/directory}" acme || true
+
+    # Outbound SMTP (port 25) for the on-box MTA's direct delivery. Informational: never critical.
+    probe_smtp_hosts || true
 
     local extra name url
     for extra in ${PROBE_EXTRA:-}; do

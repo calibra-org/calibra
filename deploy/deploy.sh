@@ -21,6 +21,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 . ./lib/common.sh
 # shellcheck source=lib/probe.sh
 . ./lib/probe.sh
+# shellcheck source=lib/mail.sh
+. ./lib/mail.sh
 # shellcheck source=lib/diagnose.sh
 . ./lib/diagnose.sh
 ENV_FILE_FOR_REDACT="$PWD/.env"
@@ -57,7 +59,16 @@ health() {
     return 1
 }
 
+# The send-only MTA (RUNBOOK.md §Email) is built here from ./mail (cached: seconds unless its
+# Dockerfile changed) and started first, so its STARTTLS certificate exists before the api reads it.
+# Mail is never fatal to a release: a failed build or start leaves a warning and the old container.
+mail_up() {
+    docker compose build --quiet mail || log "WARNING: building the mail image failed (MAIL_APK_MIRROR?) — keeping the existing one"
+    docker compose up -d --wait --wait-timeout 90 mail || log "WARNING: the mail service is not healthy — docker compose logs mail"
+}
+
 up() {
+    mail_up
     # Long-running services of the profiles switched on in .env (COMPOSE_PROFILES) come along.
     local extra
     extra="$(docker compose config --services 2>/dev/null | grep -xE 'minio|meilisearch' | tr '\n' ' ')" || true
