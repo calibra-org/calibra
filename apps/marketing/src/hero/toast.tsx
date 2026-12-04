@@ -15,7 +15,7 @@ export function NewOrderToast() {
     return (
         <div
             data-beat="s1-s3b"
-            className="hx-toast absolute end-4 top-16 z-30 w-80 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-popover"
+            className="hx-toast absolute end-4 top-16 z-30 w-80 rounded-lg max-md:inset-x-3 max-md:w-auto border border-border bg-popover p-3 text-popover-foreground shadow-popover"
         >
             <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3">
                 <span className="flex shrink-0 self-start pt-px">

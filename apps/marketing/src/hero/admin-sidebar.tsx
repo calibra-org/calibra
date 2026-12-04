@@ -14,7 +14,8 @@ import { RollingNumber } from "./rolling-number";
  * violet on its icon only); «تحلیل و گزارش»; the «فروش» group open with its tree guide and count
  * chips; «کاتالوگ» (holding a pending review, so its closed row shows the muted dot), «بازاریابی»
  * and «فروشگاه آنلاین» closed; «تنظیمات» pinned under the shell line. The brand cell names the demo
- * shop where the admin prints the product name (craft §3.3).
+ * shop where the admin prints the product name (craft §3.3). Under 768 it is not drawn: the phone
+ * admin folds it into the top bar's menu trigger (PLAN §3.2).
  */
 
 /** `ROW_BASE`: every row keeps one height, weight and radius. */
@@ -78,7 +79,7 @@ function SubRow({ label, chip }: { label: string; chip?: ReactNode }) {
 
 export function AdminSidebar() {
     return (
-        <div className="flex h-full w-60 shrink-0 select-none flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground">
+        <div className="flex h-full w-60 shrink-0 select-none flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground max-md:hidden">
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
                 <div className="flex min-w-0 items-center gap-2">
                     <div className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">

@@ -13,10 +13,11 @@ export const RANGE_DAYS = 14;
  * units sold and a bar relative to the leader, and the footer naming the best sellers running low
  * with «بررسی موجودی».
  */
-export function TopProducts() {
+export function TopProducts({ className }: { className?: string }) {
     const leader = Math.max(1, ...topProducts.map((product) => product.units));
     return (
         <AdminCard
+            className={className}
             title={adminString("Dashboard.topProducts.title")}
             subtitle={adminString("Dashboard.topProducts.subtitle", { days: num(RANGE_DAYS) })}
         >

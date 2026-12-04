@@ -85,7 +85,7 @@ export function AdminCard({
             >
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="font-semibold text-body text-foreground-heading">{title}</div>
-                    {subtitle !== undefined && <div className="text-faint text-meta">{subtitle}</div>}
+                    {subtitle !== undefined && <div className="hx-card-sub text-faint text-meta">{subtitle}</div>}
                 </div>
                 {action !== undefined && <div className="flex shrink-0 items-center gap-2">{action}</div>}
             </div>

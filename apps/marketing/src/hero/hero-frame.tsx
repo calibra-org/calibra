@@ -46,7 +46,7 @@ export async function HeroFrame() {
                                 <Dashboard />
                             </div>
                             <NewOrderToast />
-                            <div data-beat="s4" className="hx-scrim absolute inset-0 z-10 bg-overlay" />
+                            <div data-beat="s4" className="hx-scrim absolute inset-0 z-10 bg-overlay max-md:hidden" />
                             <OrderPreview />
                         </div>
                         <span className="mk-hero-shine" />

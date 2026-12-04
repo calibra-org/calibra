@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { cn } from "#/lib/cn";
 import { adminString } from "#/mocks/admin-strings";
 import { money, num, orderNo, shopTimeLabel } from "#/mocks/dashboard-format";
@@ -8,9 +6,8 @@ import { incomingOrder, order1048, type OrderSummary, recentOrders } from "#/moc
 import { AdminCard, OrderStatusBadge, Swap } from "./admin-ui";
 import { HeroIcon } from "./hero-icon";
 
-/** Five rows, as the dashboard's card (`LIMIT = 5`); a row is the table's 44px floor. */
+/** Five rows, as the dashboard's card (`LIMIT = 5`); a row is the table's 44px floor (`stage.css` `.hx-orders-window`). */
 const ROWS = 5;
-const ROW_HEIGHT = 44;
 
 /**
  * The columns of the admin's auto-layout table, fixed for the demo's data so the grid is stable: the
@@ -28,17 +25,19 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
     return (
         <div
             data-beat={arriving ? "s2-s3" : undefined}
-            className={cn(COLUMNS, "h-11 border-border-subtle border-b text-ui", arriving && "hx-arrival")}
+            className={cn(COLUMNS, "hx-order h-11 border-border-subtle border-b text-ui", arriving && "hx-arrival")}
         >
-            <span className={cn(CELL, "font-medium text-muted-foreground tabular-nums")}>{orderNo(order.number)}</span>
-            <span className={cn(CELL, "gap-2")}>
+            <span className={cn(CELL, "hx-order-number font-medium text-muted-foreground tabular-nums")}>
+                {orderNo(order.number)}
+            </span>
+            <span className={cn(CELL, "hx-order-customer gap-2")}>
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted font-medium text-micro text-muted-foreground">
                     {[...order.customer.name][0]}
                 </span>
                 <span className="truncate font-medium text-foreground">{order.customer.name}</span>
             </span>
-            <span className={cn(CELL, "text-faint tabular-nums")}>{shopTimeLabel(order.placed)}</span>
-            <span className={CELL}>
+            <span className={cn(CELL, "hx-order-time text-faint tabular-nums")}>{shopTimeLabel(order.placed)}</span>
+            <span className={cn(CELL, "hx-order-status")}>
                 {arriving ? (
                     <Swap
                         beat="s5c"
@@ -49,7 +48,7 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
                     <OrderStatusBadge status={order.status} />
                 )}
             </span>
-            <span className={cn(CELL, "font-medium text-foreground tabular-nums")}>{money(order.total)}</span>
+            <span className={cn(CELL, "hx-order-total font-medium text-foreground tabular-nums")}>{money(order.total)}</span>
         </div>
     );
 }
@@ -60,11 +59,14 @@ function OrderRow({ order, arriving = false }: { order: OrderSummary; arriving?:
  * #1048 waits above it and at S2 the list slides down one row (`.hx-push`, 44px), revealing it on
  * top with the arrival wash and pushing #1043 out of the card. Its status pill turns «تکمیل‌شده» on
  * the same beat as the sheet's (S5c), as the admin's list refreshes after «ثبت ارسال».
+ *
+ * Under 768 the same rows restyle to the admin's phone list (PLAN §3.2): no column head, three rows
+ * in the window, each stacked on two lines (`stage.css` `.hx-order`), and the push is one stacked row.
  */
 export function RecentOrders() {
-    const push = { "--hx-push": `${ROW_HEIGHT}px` } as CSSProperties;
     return (
         <AdminCard
+            className="hx-orders"
             title={adminString("Dashboard.recentOrders.title")}
             subtitle={adminString("Dashboard.recentOrders.subtitle", { count: num(ROWS) })}
             ruled
@@ -75,15 +77,15 @@ export function RecentOrders() {
                 </span>
             }
         >
-            <div className={COLUMNS}>
+            <div className={cn(COLUMNS, "hx-orders-head")}>
                 <span className={HEAD}>{adminString("Dashboard.recentOrders.columns.order")}</span>
                 <span className={HEAD}>{adminString("Dashboard.recentOrders.columns.customer")}</span>
                 <span className={HEAD}>{adminString("Dashboard.recentOrders.columns.time")}</span>
                 <span className={HEAD}>{adminString("Dashboard.recentOrders.columns.status")}</span>
                 <span className={HEAD}>{adminString("Dashboard.recentOrders.columns.total")}</span>
             </div>
-            <div className="overflow-hidden" style={{ height: ROWS * ROW_HEIGHT }}>
-                <div data-beat="s2" className="hx-push" style={push}>
+            <div className="hx-orders-window">
+                <div data-beat="s2" className="hx-push">
                     <OrderRow order={incomingOrder} arriving />
                     {recentOrders.map((order) => (
                         <OrderRow key={order.number} order={order} />

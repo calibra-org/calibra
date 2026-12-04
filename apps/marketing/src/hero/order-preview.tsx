@@ -128,7 +128,7 @@ export function OrderPreview() {
     return (
         <div
             data-beat="s4"
-            className="hx-sheet absolute inset-y-0 z-20 flex w-[380px] flex-col border-border border-s bg-dialog text-dialog-foreground shadow-modal"
+            className="hx-sheet absolute inset-y-0 z-20 flex w-[380px] max-md:hidden flex-col border-border border-s bg-dialog text-dialog-foreground shadow-modal"
         >
             <div className="flex shrink-0 flex-col gap-1.5 border-border border-b px-5 pt-4 pb-3.5">
                 <div className="flex items-center justify-between gap-3">

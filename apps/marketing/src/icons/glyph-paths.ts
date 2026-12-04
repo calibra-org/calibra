@@ -10,6 +10,7 @@ import * as chevronRight from "lucide-react/icons/chevron-right";
 import * as creditCard from "lucide-react/icons/credit-card";
 import * as info from "lucide-react/icons/info";
 import * as layoutDashboard from "lucide-react/icons/layout-dashboard";
+import * as menu from "lucide-react/icons/menu";
 import * as packageIcon from "lucide-react/icons/package";
 import * as palette from "lucide-react/icons/palette";
 import * as plus from "lucide-react/icons/plus";
@@ -140,6 +141,7 @@ export const GLYPH_PATHS = {
     history: glyphPath(history),
     info: glyphPath(info),
     layoutDashboard: glyphPath(layoutDashboard),
+    menu: glyphPath(menu),
     package: glyphPath(packageIcon),
     palette: glyphPath(palette),
     plus: glyphPath(plus),

@@ -14,12 +14,13 @@ import { RANGE_DAYS, TopProducts } from "./top-products";
 /**
  * The page header (`apps/admin/src/components/PageHeader.tsx` as `dashboard-view.tsx` fills it):
  * «داشبورد» in `text-page`, the subtitle with the demo's today (no year), then Refresh, the window
- * picker and the view's one primary, «افزودن محصول», at the far inline end.
+ * picker and the view's one primary, «افزودن محصول», at the far inline end. Under 768 the phone frame
+ * has no room for it (PLAN §3.2): the top bar already names the shop, and the KPIs start right under it.
  */
 function PageHeader() {
     const date = `${today.weekday} ${num(today.day)} ${today.month}`;
     return (
-        <div className="flex min-h-8 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-h-8 flex-wrap items-start justify-between gap-x-4 gap-y-2 max-md:hidden">
             <div className="flex min-w-0 flex-col gap-0.5">
                 <div className="flex min-h-7 items-center">
                     <span className="font-semibold text-foreground-heading text-page">{adminString("Dashboard.title")}</span>
@@ -44,7 +45,10 @@ function PageHeader() {
     );
 }
 
-/** The four KPI tiles (`apps/admin/src/views/dashboard/kpi-tiles.tsx`), with what S3 and S6 move. */
+/**
+ * The four KPI tiles (`apps/admin/src/views/dashboard/kpi-tiles.tsx`), with what S3 and S6 move: one
+ * row of four from 768 up, two by two below (PLAN §3.2).
+ */
 function KpiRow() {
     const orders = kpis.ordersToday;
     const revenue = kpis.revenueToday;
@@ -54,7 +58,7 @@ function KpiRow() {
     const revenueAfter = compactMillions(revenue.value.after);
     const delta = (value: number, comparison: number) => signedDelta(deltaPercent(value, comparison));
     return (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 max-md:grid-cols-2 max-md:gap-2">
             <KpiTile
                 label={adminString("Dashboard.kpi.ordersToday")}
                 icon="receipt"
@@ -111,16 +115,19 @@ function KpiRow() {
  * wholly under the bottom dissolve, never seen, at about 110 nodes of the hero's 500 (PLAN §P2). The
  * story's row insert (S2) and row press (S4) happen in «سفارش‌های اخیر», which therefore takes the
  * first row. The admin's shop-look card between the KPIs and the rows is left out for the same reason.
+ *
+ * Under 768 the same tree restyles to the phone frame (PLAN §3.2, never `scale()`): no page header,
+ * the KPIs two by two, and «سفارش‌های اخیر» alone, its rows stacked (`stage.css`).
  */
 export function Dashboard() {
     return (
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-background px-4 py-5">
-            <div className="flex flex-col gap-4">
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-background px-4 py-5 max-md:px-3 max-md:py-3">
+            <div className="flex flex-col gap-4 max-md:gap-3">
                 <PageHeader />
                 <KpiRow />
-                <div className="grid grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4">
+                <div className="grid grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4 max-md:grid-cols-1">
                     <RecentOrders />
-                    <TopProducts />
+                    <TopProducts className="max-md:hidden" />
                 </div>
             </div>
         </div>

@@ -13,7 +13,8 @@
  *
  * - No step (server render, no JS): the calm "before" dashboard.
  * - `data-step="end"`, `prefers-reduced-motion: reduce`, or Save-Data (`[data-save-data]`): the final
- *   state, every beat on (below 1024px: held at S3, see the media rule under the beats).
+ *   state, every beat on (below 1024px: held at S3 with the toast gone, see the media rule under the
+ *   beats).
  *
  * P2 ships the states; P3 adds the transitions between them (durations and easings per beat).
  */
@@ -177,13 +178,14 @@
 /**
  * Below 1024px the story holds at S3 (§3.2: 768–1023 runs S1–S3 and holds there; under 768 it runs
  * S1–S3 too). The frame is cropped to the sidebar, KPIs and recent orders, so the order preview would
- * open off-canvas and leave only its scrim over the dashboard. Every beat from S3b on stays off here,
+ * open off-canvas and leave only its scrim over the dashboard. S3b, the toast's exit, still plays (at
+ * S3 + 900, the "hold at S3 + 600" of §3.2 plus the toast's own fade): held over the phone frame's
+ * KPIs, the toast would hide the very figures S3 just moved. Every beat after it stays off here,
  * whatever asks for more: the director, `?hero=final`, reduced motion or Save-Data. `!important`
  * because those states are set by selectors of differing specificity above.
  */
 @media (width < 1024px) {
     [data-hero] {
-        --s3b: 0 !important;
         --s4: 0 !important;
         --s5: 0 !important;
         --s5b: 0 !important;
@@ -289,9 +291,13 @@
 
 /**
  * The order preview sheet, parked past the inline-end edge until S4 slides it in. `--hx-sheet-end`
- * is its distance from that edge: 0 at full width, 280px at 1024–1199, where the frame is cropped at
- * the inline end (§3.2) and the sheet anchors inside what stays visible. The park distance adds it,
- * so the parked sheet never peeks into view.
+ * is its distance from that edge: 0 at full width. At 1024–1295 the frame is cropped at the inline
+ * end (§3.2) and its last visible 280px dissolve, so the sheet's inline-end edge sits where that
+ * dissolve begins and the whole sheet (the story's S4–S6) stays crisp; past it only the scrimmed
+ * dashboard fades away. That is `.mk-hero-dissolve`'s crop line read from the app's inline-end edge:
+ * the frame's width, less the bezel and the visible width (`100vw` less both gutters), plus the fade.
+ * It is never under the 280px §3.2 names (that would put the sheet in the fade), and the park
+ * distance adds it, so the parked sheet never peeks into view.
  */
 .hx-sheet {
     --hx-sheet-end: 0px;
@@ -299,9 +305,12 @@
     translate: calc(var(--mk-dir) * (1 - var(--on, 0)) * (100% + var(--hx-sheet-end))) 0;
 }
 
-@media (1024px <= width < 1200px) {
+@media (1024px <= width < 1296px) {
     .hx-sheet {
-        --hx-sheet-end: 280px;
+        --hx-sheet-end: max(
+            var(--hx-side-fade),
+            var(--mk-frame-w) - var(--mk-frame-bezel) - (100vw - var(--mk-gutter) * 2) + var(--hx-side-fade)
+        );
     }
 }
 
@@ -312,6 +321,21 @@
  */
 .hx-push {
     translate: 0 calc((var(--on, 0) - 1) * var(--hx-push));
+}
+
+/**
+ * «سفارش‌های اخیر»'s row window: five 44px table rows, and the S2 push is one row. Under 768 the phone
+ * frame shows three rows stacked on two lines (60px each), so the push follows the row.
+ */
+.hx-orders-window {
+    --hx-row: 44px;
+    --hx-rows: 5;
+    block-size: calc(var(--hx-row) * var(--hx-rows));
+    overflow: hidden;
+}
+
+.hx-orders-window > .hx-push {
+    --hx-push: var(--hx-row);
 }
 
 /** The arriving row's wash (`--selected`), then the open row's selection once its preview is up (S4). */
@@ -391,8 +415,12 @@
 }
 
 /**
- * The stage: the frame's own box, fixed at 1200×720 (CLS 0). Narrower viewports keep the true size and
- * crop at the inline-end (the frame starts at the inline-start edge and overflows away from it).
+ * The stage: the frame's own box, a fixed size at every breakpoint (CLS 0, §3.2). From 768 up it is
+ * the true 1200×720; under 1296 it keeps that size and crops at the inline end (the frame starts at
+ * the inline-start edge and overflows away from it). Under 768 the same DOM restyles to a phone
+ * frame (the rules at the end of this file): the column's width, 358px on a 390 phone, and a fixed
+ * 520px tall. A fixed height rather than an `aspect-ratio`: the phone layout's rows do not grow with
+ * the width, so a ratio would only add empty floor on a wider phone.
  */
 .mk-hero-stage {
     position: relative;
@@ -435,14 +463,30 @@
 }
 
 /**
- * Narrower than the frame (§3.2): the frame keeps its true size and overflows past the inline-end
- * edge, so a second mask layer fades its last 280px out, ending one gutter short of the viewport
- * edge to mirror the start gutter, intersected with the bottom dissolve. The stage starts at the
- * container's inline-start, so the viewport edge sits `100vw - gutter` into the frame (plus the
+ * Narrower than the frame plus its two gutters (1200 + 2 × 48 = 1296px; §3.2's "≥ 1200 full frame"
+ * read as "the frame fits", since at 1200–1295 the full frame would run past the start gutter and be
+ * cut hard by the viewport): the frame keeps its true size and overflows past the inline-end
+ * edge, so a second mask layer fades its last `--hx-side-fade` out, ending one gutter short of the
+ * viewport edge to mirror the start gutter, intersected with the bottom dissolve. The stage starts at
+ * the container's inline-start, so the viewport edge sits `100vw - gutter` into the frame (plus the
  * dissolve's own padding). `--mk-dir` turns the gradient toward the inline end (90deg in LTR, -90deg
- * in RTL). Under 768 the frame is restyled instead (P2b).
+ * in RTL).
+ *
+ * The fade is §3.2's 280px at 1024–1295. At 768–1023 it is 200px: the visible frame is only 712px
+ * at 768, and 280 of it would dissolve the second KPI tile and the orders' status column, the
+ * values S3 moves. Under 768 the frame is restyled instead and has no side fade.
  */
-@media (768px <= width < 1200px) {
+.mk-hero-stage {
+    --hx-side-fade: 280px;
+}
+
+@media (width < 1024px) {
+    .mk-hero-stage {
+        --hx-side-fade: 200px;
+    }
+}
+
+@media (768px <= width < 1296px) {
     .mk-hero-dissolve {
         --hx-side-end: calc(var(--hx-pad-x) + 100vw - var(--mk-gutter) * 2);
         mask-image:
@@ -451,7 +495,11 @@
                 #000 calc(100% - var(--hx-pad-bottom) - var(--hx-fade)),
                 transparent calc(100% - var(--hx-pad-bottom))
             ),
-            linear-gradient(calc(var(--mk-dir) * 90deg), #000 calc(var(--hx-side-end) - 280px), transparent var(--hx-side-end));
+            linear-gradient(
+                calc(var(--mk-dir) * 90deg),
+                #000 calc(var(--hx-side-end) - var(--hx-side-fade)),
+                transparent var(--hx-side-end)
+            );
         mask-composite: intersect;
     }
 }
@@ -506,4 +554,105 @@
 .mk-hero-caption {
     max-inline-size: var(--mk-frame-w);
     margin-inline: auto;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Under 768: the phone frame                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * §3.2's phone treatment: the same DOM restyled, never scaled. The utilities in the components drop
+ * what a phone admin does not draw (the sidebar, the page header, top products, the sheet and its
+ * scrim) and turn the top bar into menu + shop name + bell and the KPIs two by two; the rules here
+ * size the frame and stack the order rows, which the utilities cannot express without a second tree.
+ *
+ * The frame takes the column's width (358px at 390) and a fixed 520px (CLS 0). The bottom dissolve
+ * shortens to 120px so the first order row, where S2 lands #1048, stays clear of it, and its side
+ * padding shrinks to the gutter so the frame's shadow ends at the screen edge. The floor pool
+ * narrows to stay inside the viewport: the page clips sideways overflow, so a wider pool would show
+ * a hard cut at the screen edge.
+ */
+@media (width < 768px) {
+    .mk-hero-stage {
+        inline-size: 100%;
+        block-size: 520px;
+    }
+
+    .mk-hero-dissolve {
+        --hx-pad-x: var(--mk-gutter);
+        --hx-fade: 120px;
+    }
+
+    .mk-hero-floor {
+        inset: 40% 0 -16%;
+    }
+
+    .hx-orders .hx-card-sub,
+    .hx-orders-head {
+        display: none;
+    }
+
+    .hx-orders-window {
+        --hx-row: 60px;
+        --hx-rows: 3;
+    }
+
+    /**
+     * A stacked order row (the admin's phone list): the customer's initial spans both lines at the
+     * inline start; the name and the amount on the first, the number, the time and the status pill on
+     * the second. The customer cell dissolves (`display: contents`) so its avatar and name become grid
+     * items of the row.
+     */
+    .hx-order {
+        grid-template-columns: 24px auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "avatar name name total"
+            "avatar number time status";
+        align-content: center;
+        column-gap: 8px;
+        row-gap: 2px;
+        block-size: var(--hx-row);
+        padding-inline: 16px;
+    }
+
+    .hx-order > * {
+        padding-inline: 0;
+    }
+
+    .hx-order-customer {
+        display: contents;
+    }
+
+    .hx-order-customer > :first-child {
+        grid-area: avatar;
+        align-self: center;
+    }
+
+    .hx-order-customer > :last-child {
+        grid-area: name;
+    }
+
+    .hx-order-number {
+        grid-area: number;
+    }
+
+    .hx-order-time {
+        grid-area: time;
+    }
+
+    .hx-order-number,
+    .hx-order-time {
+        font-size: var(--text-meta);
+        line-height: var(--text-meta--line-height);
+    }
+
+    .hx-order-status {
+        grid-area: status;
+        justify-self: end;
+    }
+
+    .hx-order-total {
+        grid-area: total;
+        justify-self: end;
+    }
 }
