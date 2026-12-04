@@ -27,6 +27,7 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 10. [Rollback](#rollback)
 11. [Backups and restore](#backups-and-restore)
     - [Media object storage](#media-object-storage)
+    - [Email](#email)
 12. [Secrets rotation](#secrets-rotation)
 13. [Observability and alerting](#observability-and-alerting)
     - [Infrastructure monitoring (console)](#infrastructure-monitoring-console)
@@ -647,6 +648,21 @@ Media is **not** in the nightly `storage.tar.gz` — protect it with the bucket'
 replication, or mirror it with `rclone sync` to a second bucket. Moving an existing install off local
 disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-run`, then
 `--delete-local` once the new URLs are confirmed.
+
+## Email
+
+The api sends mail over plain SMTP (`SMTP_*`), so any provider with an SMTP endpoint works with no
+code change. Foreign services (Resend, Postmark, SES, SendGrid, Mailgun) cannot be bought from Iran
+and may terminate an Iranian account, so use an in-country service paid in rials, for example
+Liara's email service, Mailerino or Pakat. Check current pricing and deliverability before choosing.
+
+- Use a sending subdomain (e.g. `mail.raayti.ir`) as `MAIL_FROM_ADDRESS`'s domain, and add the
+  provider's SPF, DKIM and DMARC records there. Without them Gmail files the mail as spam.
+- Don't run your own mail server on the VPS: Iranian IP ranges have poor reputation with Gmail and
+  Outlook, and many hosts block outbound port 25.
+- SMS is the primary channel for shoppers (OTP login, order updates). Email covers operator flows:
+  shop owner invites, password resets, owner order alerts, billing. `MAIL_NOTIFICATIONS_ENABLED=false`
+  turns it off; the console then reports an invite as not sent instead of claiming delivery.
 
 ## Secrets rotation
 
