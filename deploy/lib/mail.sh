@@ -6,6 +6,8 @@
 #
 #   mail_settings <env-file>          sets MAIL_FROM, MAIL_DOMAIN, MAIL_HOST, MAIL_SELECTOR, MAIL_RELAY, MAIL_RUA, MAIL_SMTP_HOST
 #   mail_records <ip> <dkim-record>   expected records, one per line: KIND<TAB>TYPE<TAB>NAME<TAB>VALUE
+#                                     (SPF merged into the domain's current record, DMARC kept if present)
+#   mail_spf_merge <record> <mech>    an SPF record with one more mechanism (other senders kept)
 #   mail_check_records <ip> <dkim>    MAIL_CHECK_ROWS: KIND<TAB>STATUS<TAB>TYPE<TAB>NAME<TAB>EXPECTED<TAB>FOUND
 #   mail_outcome <message-id> <wait>  follows one message through the MTA log (MAIL_OUTCOME_* vars)
 
@@ -43,18 +45,55 @@ mail_dig() {
 # Relay host without brackets / port, e.g. [smtp.example.ir]:587 → smtp.example.ir
 _mail_relay_name() { local r="${MAIL_RELAY#[}"; r="${r%%]*}"; printf '%s' "${r%%:*}"; }
 
+# mail_spf_merge <existing-record> <mechanism>: the existing SPF record with <mechanism> added, so the
+# stack's mail coexists with every other sender of the domain (a company mailbox provider on the
+# shared apex, a newsletter tool). A domain may publish only ONE v=spf1 record: two make receivers
+# fail SPF for every sender. The mechanism goes before the record's `all` / `redirect=` term (or at
+# the end); a record that already lists it is returned unchanged; no record → a fresh `-all` one.
+mail_spf_merge() {
+    local existing="$1" mech="$2" term out="" placed=0
+    if [ -z "$existing" ]; then
+        printf 'v=spf1 %s -all' "$mech"
+        return 0
+    fi
+    for term in $existing; do
+        [ "$term" = "$mech" ] && { printf '%s' "$existing"; return 0; }
+    done
+    for term in $existing; do
+        if [ $placed = 0 ] && [[ "$term" =~ ^[-~?+]?all$ || "$term" == redirect=* ]]; then
+            out+=" $mech"
+            placed=1
+        fi
+        out+=" $term"
+    done
+    [ $placed = 1 ] || out+=" $mech"
+    printf '%s' "${out# }"
+}
+
+# The SPF record already published at <name> (the first resolver that answers), if exactly one.
+_mail_spf_current() {
+    local spf
+    spf="$(_mail_found spf TXT "$1" | tr '|' '\n' | grep -i '^v=spf1' || true)"
+    [ "$(printf '%s\n' "$spf" | grep -c .)" = 1 ] && printf '%s' "$spf"
+    return 0
+}
+
 mail_records() {
-    local ip="$1" dkim="$2"
+    local ip="$1" dkim="$2" spf_now dmarc_now
+    # Keep what the domain already publishes (other senders, the owner's own DMARC policy): the
+    # suggested SPF is the current record plus this server, DMARC is suggested only when missing.
+    spf_now="$(_mail_spf_current "$MAIL_DOMAIN")"
+    dmarc_now="$(_mail_found dmarc TXT "_dmarc.$MAIL_DOMAIN" | tr '|' '\n' | grep '^v=DMARC1' | head -1 || true)"
     if [ -z "$MAIL_RELAY" ]; then
         printf 'a\tA\t%s\t%s\n' "$MAIL_HOST" "$ip"
         printf 'ptr\tPTR\t%s\t%s\n' "$ip" "$MAIL_HOST"
-        printf 'spf\tTXT\t%s\t%s\n' "$MAIL_DOMAIN" "v=spf1 ip4:$ip -all"
+        printf 'spf\tTXT\t%s\t%s\n' "$MAIL_DOMAIN" "$(mail_spf_merge "$spf_now" "ip4:$ip")"
         printf 'helo-spf\tTXT\t%s\t%s\n' "$MAIL_HOST" "v=spf1 a -all"
     else
-        printf 'spf\tTXT\t%s\t%s\n' "$MAIL_DOMAIN" "v=spf1 include:<the SPF include $(_mail_relay_name) documents> -all"
+        printf 'spf\tTXT\t%s\t%s\n' "$MAIL_DOMAIN" "$(mail_spf_merge "$spf_now" "include:<the SPF include $(_mail_relay_name) documents>")"
     fi
     printf 'dkim\tTXT\t%s\t%s\n' "$MAIL_SELECTOR._domainkey.$MAIL_DOMAIN" "${dkim:-<run the mail step once the mail service is up>}"
-    printf 'dmarc\tTXT\t%s\t%s\n' "_dmarc.$MAIL_DOMAIN" "v=DMARC1; p=quarantine; adkim=r; aspf=r${MAIL_RUA:+; rua=mailto:$MAIL_RUA}"
+    printf 'dmarc\tTXT\t%s\t%s\n' "_dmarc.$MAIL_DOMAIN" "${dmarc_now:-v=DMARC1; p=quarantine; adkim=r; aspf=r${MAIL_RUA:+; rua=mailto:$MAIL_RUA}}"
 }
 
 # _mail_found <kind> <type> <name>: what the first resolver that answers has, '|'-joined.

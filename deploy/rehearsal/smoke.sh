@@ -4,7 +4,8 @@
 #
 #   smoke.sh                                    # the local rehearsal (127.0.0.1:14443, internal CA)
 #   EDGE_IP=203.0.113.10 HTTPS_PORT=443 HTTP_PORT=80 INSECURE=0 \
-#   DOMAIN=staging.raayti.ir SHOP_DOMAIN=staging.raayti.com smoke.sh   # a real staging server
+#   DOMAIN=staging.raayti.com smoke.sh             # a real staging server (one apex; SHOP_DOMAIN=…
+#                                                   # only for a separate shop apex)
 #
 # Optional: SSH_CMD="ssh root@host" lets it check the on-demand TLS gate from inside the server.
 # With SSH_CMD and MAIL_CATCHER_API (a Mailpit API that receives MAIL_TO's domain, the rehearsal's
@@ -17,8 +18,8 @@ EDGE_IP="${EDGE_IP:-127.0.0.1}"
 HTTPS_PORT="${HTTPS_PORT:-14443}"
 HTTP_PORT="${HTTP_PORT:-14080}"
 DOMAIN="${DOMAIN:-staging.raayti.localhost}"
-SHOP_DOMAIN="${SHOP_DOMAIN:-staging-shops.raayti.localhost}"
-SLUG="${SLUG:-demo}"
+SHOP_DOMAIN="${SHOP_DOMAIN:-$DOMAIN}"
+SLUG="${SLUG:-demo-shop}"
 INSECURE="${INSECURE:-1}"
 STAGING="${STAGING:-1}"
 LOG="${SMOKE_LOG:-$HERE/.state/smoke-$(date -u +%Y%m%dT%H%M%SZ).log}"
@@ -88,6 +89,23 @@ if [ "$STAGING" = 1 ]; then
 fi
 req http "api.$DOMAIN" /health/live
 check "plain HTTP redirects to HTTPS" '[[ "$STATUS" =~ ^30[178]$ ]] && grep -qi "^location: https://" "$HDRS"'
+# One apex: every platform host is also a syntactically valid shop host. The apps must stay apart:
+# `/api/suggest` exists only on the storefront, so a shop answers it and nothing else does.
+req https "$SLUG.$SHOP_DOMAIN" "/api/suggest?q=a"
+check "the demo shop answers its own storefront API" '[ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"'
+for host in "api.$DOMAIN" "console.$DOMAIN" "$SLUG.admin.$DOMAIN"; do
+    req https "$host" "/api/suggest?q=a"
+    check "$host is not served as a shop" '! { [ "$STATUS" = 200 ] && grep -q "\"categories\"" "$BODY"; }'
+done
+for label in admin mail staging status grafana ns1 postmaster; do
+    req https "$label.$SHOP_DOMAIN" /
+    check "reserved label $label.$SHOP_DOMAIN is refused at the edge (404, no storefront)" '[ "$STATUS" = 404 ] && ! grep -qi "<html" "$BODY"'
+done
+req https "www.$DOMAIN" /
+check "www.$DOMAIN redirects to the console" '[[ "$STATUS" =~ ^30[1278]$ ]] && grep -qi "^location: https://console.$DOMAIN" "$HDRS"'
+req https "$SHOP_DOMAIN" /
+check "the shop apex is not a shop (redirects to the console)" '[[ "$STATUS" =~ ^30[1278]$ ]] && grep -qi "^location: https://console.$DOMAIN" "$HDRS"'
+
 req https "media.$DOMAIN" /raayti-media/smoke-missing-object
 check "media bucket is publicly readable by key (404 for a missing key, not 403)" '[ "$STATUS" = 404 ]'
 req https "media.$DOMAIN" /raayti-media/
@@ -104,6 +122,12 @@ if [ -n "${SSH_CMD:-}" ]; then
     STATUS="$(gate "nosuchshop.admin.$DOMAIN")"
     log "  ask nosuchshop.admin.$DOMAIN → $STATUS"
     check "on-demand TLS gate refuses an unknown admin host" '[ "$STATUS" = 404 ]'
+    for host in "api.$DOMAIN" "console.$DOMAIN" "admin.$DOMAIN" "www.$DOMAIN" "media.$DOMAIN" "mail.$DOMAIN" \
+        "staging.$SHOP_DOMAIN" "grafana.$SHOP_DOMAIN" "$DOMAIN" "$SHOP_DOMAIN"; do
+        STATUS="$(gate "$host")"
+        log "  ask $host → $STATUS"
+        check "on-demand TLS gate refuses the platform host $host" '[ "$STATUS" = 404 ]'
+    done
 fi
 
 # Mail: one message through the api's mailer (STARTTLS to the MTA, certificate pinned), and one

@@ -54,12 +54,13 @@ x-api-env: &api-env
     TRANSMIT_TRANSPORT: redis
     LIMITER_STORE: redis
     CACHE_DRIVER: redis
-    ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://*.admin.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN}${EXTRA_ALLOWED_ORIGINS:-}
+    ALLOWED_ORIGINS: https://console.${RAAYTI_DOMAIN},https://*.admin.${RAAYTI_DOMAIN},https://*.${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}${EXTRA_ALLOWED_ORIGINS:-}
     # Hops allowed to set X-Forwarded-*: Caddy, and the Next apps' dynamic edge addresses (their
     # server-side calls hand the API the browser's IP, taken from Caddy's X-Real-IP). Nothing else
     # can reach the api: its port is not published.
     TRUST_PROXY: ${CADDY_IP:-10.203.0.2},${EDGE_IP_RANGE:-10.203.0.128/25}
-    SHOP_DOMAIN_SUFFIX: ${RAAYTI_SHOP_DOMAIN:?RAAYTI_SHOP_DOMAIN is required}
+    # One apex by default: shops at <slug>.RAAYTI_DOMAIN beside api./console./<slug>.admin. (RUNBOOK.md §DNS).
+    SHOP_DOMAIN_SUFFIX: ${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}}
     ADMIN_DOMAIN_SUFFIX: admin.${RAAYTI_DOMAIN:?RAAYTI_DOMAIN is required}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}
     MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Raayti}
@@ -147,7 +148,7 @@ services:
             - "${HTTPS_PORT:-443}:443/udp"
         environment:
             RAAYTI_DOMAIN: ${RAAYTI_DOMAIN}
-            RAAYTI_SHOP_DOMAIN: ${RAAYTI_SHOP_DOMAIN}
+            RAAYTI_SHOP_DOMAIN: ${RAAYTI_SHOP_DOMAIN:-${RAAYTI_DOMAIN}}
             ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required}
             CADDY_TLS_MODE: ${CADDY_TLS_MODE:-dns}
             RAAYTI_ENV: ${RAAYTI_ENV:-production}

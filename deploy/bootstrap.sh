@@ -37,8 +37,9 @@ Configuration (precedence: flags > --config file > environment variables)
   --config FILE            KEY=VALUE file: any .env key (RAAYTI_DOMAIN, SMS_API_KEY, MEDIA_S3_*, …)
                            plus the bootstrap keys named in brackets below
   --env NAME               staging | production                                     [RAAYTI_ENV]
-  --domain D               platform apex, e.g. staging.raayti.ir                    [RAAYTI_DOMAIN]
-  --shop-domain D          shop apex, e.g. staging.raayti.com                       [RAAYTI_SHOP_DOMAIN]
+  --domain D               the apex, e.g. staging.raayti.com (api., console., <slug>.admin., and
+                           shops at <slug>.<it> unless --shop-domain)              [RAAYTI_DOMAIN]
+  --shop-domain D          a separate shop apex (default: the --domain apex)        [RAAYTI_SHOP_DOMAIN]
   --registry R             image registry + namespace, e.g. registry.example.ir/raayti [RAAYTI_REGISTRY]
   --tag T                  image tag to deploy (a git sha from the Images workflow)  [RAAYTI_TAG]
   --tls-mode M             http (default) | dns | files | internal                  [CADDY_TLS_MODE]
@@ -46,7 +47,7 @@ Configuration (precedence: flags > --config file > environment variables)
   --operator-email E       first console operator (default ops@<domain>)           [OPERATOR_EMAIL]
   --registry-user U        registry login user                                      [REGISTRY_USERNAME]
   --registry-password-file F   file holding the registry token (or env REGISTRY_PASSWORD)
-  --demo-shop SLUG         provision a demo shop (default: demo on staging, none on production) [DEMO_SHOP]
+  --demo-shop SLUG         provision a demo shop (default: demo-shop on staging, none on production) [DEMO_SHOP]
   --no-demo-shop
   --objectstore M          auto | minio | external. auto = external when MEDIA_S3_* are set, else
                            on-box MinIO on staging (production refuses)               [OBJECTSTORE]
@@ -153,8 +154,9 @@ ALWAYS_STEPS=" preflight probe layout env registry release mail tls verify "
 BOOT_KEYS=" MIRRORS UBUNTU_APT_MIRROR DOCKER_APT_MIRROR DOCKER_HUB_MIRRORS INSECURE_REGISTRIES PROBE_EXTRA
  REGISTRY_USERNAME REGISTRY_PASSWORD OPERATOR_EMAIL DEMO_SHOP OBJECTSTORE REPO REF DEPLOY_DIR SWAP_SIZE
  TLS_WAIT SKIP_UPGRADE SKIP_UFW SKIP_SWAP SKIP_UNATTENDED SKIP_DEPLOY_USER SKIP_HARDEN DEPLOY_USER SMTP_PROBE_HOSTS "
-# Asked for when missing (interactive) or required (--yes).
-PROMPT_KEYS=(RAAYTI_ENV RAAYTI_DOMAIN RAAYTI_SHOP_DOMAIN RAAYTI_REGISTRY RAAYTI_TAG)
+# Asked for when missing (interactive) or required (--yes). RAAYTI_SHOP_DOMAIN is not asked: it
+# defaults to RAAYTI_DOMAIN (one apex for shops and platform, RUNBOOK.md §DNS).
+PROMPT_KEYS=(RAAYTI_ENV RAAYTI_DOMAIN RAAYTI_REGISTRY RAAYTI_TAG)
 # Generated when empty; never overwritten once set.
 SECRET_KEYS=(APP_KEY POSTGRES_PASSWORD DB_APP_PASSWORD DB_ADMIN_PASSWORD REDIS_PASSWORD CACHE_REDIS_PASSWORD
     STOREFRONT_REVALIDATE_SECRET RECS_EXPERIMENT_SALT SMS_WEBHOOK_TOKEN MEILI_MASTER_KEY GLITCHTIP_SECRET_KEY
@@ -433,6 +435,7 @@ load_env_vars() {
         ENV_NAME="$(env_get "$ENV_FILE" RAAYTI_ENV)"
         DOMAIN="$(env_get "$ENV_FILE" RAAYTI_DOMAIN)"
         SHOP_DOMAIN="$(env_get "$ENV_FILE" RAAYTI_SHOP_DOMAIN)"
+        SHOP_DOMAIN="${SHOP_DOMAIN:-$DOMAIN}"
         TAG="$(env_get "$ENV_FILE" RAAYTI_TAG)"
     fi
     [ -n "$(cfg RAAYTI_TAG)" ] && TAG="$(cfg RAAYTI_TAG)"
@@ -809,8 +812,8 @@ step_env() {
     fi
     chmod 600 "$ENV_FILE" 2>/dev/null || true
 
-    declare -A labels=([RAAYTI_ENV]="Environment (staging|production)" [RAAYTI_DOMAIN]="Platform domain (api./console./admin.)"
-        [RAAYTI_SHOP_DOMAIN]="Shop domain (<slug>.<it>)" [RAAYTI_REGISTRY]="Image registry + namespace"
+    declare -A labels=([RAAYTI_ENV]="Environment (staging|production)" [RAAYTI_DOMAIN]="Domain (api./console./<slug>.admin./<slug>.)"
+        [RAAYTI_REGISTRY]="Image registry + namespace"
         [RAAYTI_TAG]="Image tag (git sha)")
     for key in "${PROMPT_KEYS[@]}"; do
         value="$(cfg "$key")"
@@ -823,19 +826,29 @@ step_env() {
         [ "$value" = "$(env_get "$ENV_FILE" "$key")" ] || env_set "$ENV_FILE" "$key" "$value"
     done
     if [ "${#missing[@]}" -gt 0 ]; then
-        fail "$EXIT_CONFIG" "missing required values: ${missing[*]} (flags --env/--domain/--shop-domain/--registry/--tag or --config)"
+        fail "$EXIT_CONFIG" "missing required values: ${missing[*]} (flags --env/--domain/--registry/--tag or --config)"
     fi
+    # The shop apex: explicit (flag / config) wins, then what .env already holds, else the platform apex.
+    value="$(cfg RAAYTI_SHOP_DOMAIN)"
+    [ -n "$value" ] || value="$(env_get "$ENV_FILE" RAAYTI_SHOP_DOMAIN)"
+    [ -n "$value" ] || value="$(env_get "$ENV_FILE" RAAYTI_DOMAIN)"
+    [ "$value" = "$(env_get "$ENV_FILE" RAAYTI_SHOP_DOMAIN)" ] || env_set "$ENV_FILE" RAAYTI_SHOP_DOMAIN "$value"
     load_env_vars
     case "$ENV_NAME" in staging | production) ;; *) fail "$EXIT_CONFIG" "RAAYTI_ENV must be staging or production, got '$ENV_NAME'" ;; esac
     local re='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
     [[ "$DOMAIN" =~ $re ]] || fail "$EXIT_CONFIG" "RAAYTI_DOMAIN '$DOMAIN' is not a domain name"
     [[ "$SHOP_DOMAIN" =~ $re ]] || fail "$EXIT_CONFIG" "RAAYTI_SHOP_DOMAIN '$SHOP_DOMAIN' is not a domain name"
-    [ "$DOMAIN" != "$SHOP_DOMAIN" ] || fail "$EXIT_CONFIG" "RAAYTI_DOMAIN and RAAYTI_SHOP_DOMAIN must differ"
+    if [ "$DOMAIN" != "$SHOP_DOMAIN" ]; then
+        # Two apexes: neither may sit inside the other's host space (x.admin.<d> would be a shop host).
+        case "$SHOP_DOMAIN" in *".$DOMAIN") fail "$EXIT_CONFIG" "RAAYTI_SHOP_DOMAIN '$SHOP_DOMAIN' is under RAAYTI_DOMAIN: use the same apex (leave it unset) or a separate one" ;; esac
+        case "$DOMAIN" in *".$SHOP_DOMAIN") fail "$EXIT_CONFIG" "RAAYTI_DOMAIN '$DOMAIN' is under RAAYTI_SHOP_DOMAIN: use the same apex or a separate one" ;; esac
+    fi
 
     # Operator-given values for any other .env key (explicit intent wins, protected secrets excepted).
     for key in "${!CFG[@]}"; do
         [[ "$BOOT_KEYS" == *" $key "* ]] && continue
         [[ " ${PROMPT_KEYS[*]} " == *" $key "* ]] && continue
+        [ "$key" = RAAYTI_SHOP_DOMAIN ] && continue
         grep -q "^$key=" "$example" || { [ "$key" = REGISTRY_PASSWORD ] || warn "ignoring unknown key $key (not in .env.production.example)"; continue; }
         existing="$(env_get "$ENV_FILE" "$key")"
         [ "$existing" = "${CFG[$key]}" ] && continue
@@ -1110,7 +1123,7 @@ step_operator() {
 step_demo() {
     local slug n out pw
     slug="$(cfg DEMO_SHOP)"
-    [ -n "$slug" ] || { [ "$ENV_NAME" = staging ] && slug=demo; } || true
+    [ -n "$slug" ] || { [ "$ENV_NAME" = staging ] && slug=demo-shop; } || true
     [ "$slug" = none ] && slug=""
     if [ -z "$slug" ]; then info "no demo shop (production default; --demo-shop SLUG to add one)"; return 0; fi
     DEMO_SLUG="$slug"
@@ -1224,6 +1237,8 @@ step_mail() {
         echo "# Mail DNS records for the on-box MTA — $(ts). RUNBOOK.md §Email."
         echo "# Create them at the DNS host of $MAIL_DOMAIN; the PTR at the server host (panel → server → network → IP → rDNS)."
         echo "# DMARC starts at p=quarantine: move to p=reject after a few weeks of clean reports."
+        echo "# SPF: ONE v=spf1 record per name. The value below already merges what $MAIL_DOMAIN publishes now"
+        echo "# (e.g. the company mailbox provider on the shared apex): replace that record, never add a second."
         mail_records "${ip:-<server ip>}" "$dkim" | awk -F'\t' '{printf "%-5s %-45s %s\n", $2, $3, $4}'
     } | (umask 077 && mkdir -p "$RAAYTI_STATE_DIR" && cat >"$out")
     info "records to create: $out"
@@ -1266,7 +1281,7 @@ step_tls() {
     if [ "$DRY_RUN" = 1 ]; then plan "verify a trusted certificate for api.$DOMAIN (mode $mode)"; return 0; fi
     ip="$(public_ip)"
     info "public IP: ${ip:-unknown}"
-    for host in "api.$DOMAIN" "console.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo}.admin.$DOMAIN"; do
+    for host in "api.$DOMAIN" "console.$DOMAIN" "$DOMAIN" "${DEMO_SLUG:-demo-shop}.$SHOP_DOMAIN" "${DEMO_SLUG:-demo-shop}.admin.$DOMAIN"; do
         addrs="$(getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')" || true
         printf '%s dns %s → %s (public ip %s)\n' "$(ts)" "$host" "${addrs:-unresolved}" "${ip:-?}"
         if [ -z "$addrs" ]; then
@@ -1292,6 +1307,20 @@ step_tls() {
     done
     explain_tls_failure
     fail "$EXIT_TLS" "no trusted certificate for api.$DOMAIN after ${wait}s (the stack is up; fix TLS then: bootstrap.sh --only tls)"
+}
+
+# The A records this server needs, comma-separated. One apex: the apex, www, api, console and the two
+# wildcards (*.<d> carries every shop; *.admin.<d> every shop admin — a DNS wildcard covers one level
+# only). Two apexes: the platform set plus the shop apex, its www and its wildcard.
+dns_records() {
+    local list="$DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, *.admin.$DOMAIN"
+    if [ "$SHOP_DOMAIN" = "$DOMAIN" ]; then
+        list+=", *.$DOMAIN"
+    else
+        list+=", $SHOP_DOMAIN, www.$SHOP_DOMAIN, *.$SHOP_DOMAIN"
+    fi
+    if profile_on objectstore; then list+=", media.$DOMAIN"; fi
+    printf '%s' "$list"
 }
 
 step_verify() {
@@ -1376,8 +1405,10 @@ print_summary() {
     say "  env file     $ENV_FILE (0600)"
     say "  log          $LOG_FILE"
     say "  summary      $RAAYTI_LOG_DIR/latest.json"
-    say "  DNS records (A → ${ip:-<server ip>}): $DOMAIN, www.$DOMAIN, api.$DOMAIN, console.$DOMAIN, *.admin.$DOMAIN, $SHOP_DOMAIN, www.$SHOP_DOMAIN, *.$SHOP_DOMAIN$(profile_on objectstore && echo ", media.$DOMAIN")"
-    next_action "DNS: A records → ${ip:-<server ip>} for $DOMAIN, www, api, console, *.admin (and media) of $DOMAIN; $SHOP_DOMAIN, www and *.$SHOP_DOMAIN"
+    local dns
+    dns="$(dns_records)"
+    say "  DNS records (A → ${ip:-<server ip>}): $dns"
+    next_action "DNS: A records → ${ip:-<server ip>} for $dns (RUNBOOK.md §DNS)"
     say "  mail         from $(env_get "$ENV_FILE" MAIL_FROM_ADDRESS) via $(env_get "$ENV_FILE" SMTP_HOST); records in $RAAYTI_STATE_DIR/mail-dns.txt; test: bootstrap.sh mail-test --to <you>"
     next_action "Backups: configure BACKUP_RCLONE_REMOTE or BACKUP_RSYNC_TARGET + age key, and the host cron (RUNBOOK.md §Backups and restore)"
     next_action "If ArvanCloud CDN goes in front: raise its upload body-size limit (imports/media up to 25 MB) and set CADDY_TRUSTED_PROXIES"

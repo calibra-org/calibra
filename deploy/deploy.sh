@@ -84,6 +84,7 @@ up() {
 warm() {
     local domain user db slugs
     domain="$(env_get .env RAAYTI_SHOP_DOMAIN)"
+    domain="${domain:-$(env_get .env RAAYTI_DOMAIN)}"
     user="$(env_get .env POSTGRES_USER)"
     db="$(env_get .env POSTGRES_DB)"
     slugs="$(docker compose exec -T postgres psql -U "${user:-raayti}" -d "${db:-raayti}" -Atc "select slug from tenants where status = 'active'" 2>/dev/null || true)"

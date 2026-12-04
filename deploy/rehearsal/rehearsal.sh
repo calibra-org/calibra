@@ -3,8 +3,9 @@
 # the VPS, a registry:2 container plays the image registry, a pull-through cache plays the Docker Hub
 # mirror. The real deploy/remote.sh drives the real deploy/bootstrap.sh over real ssh.
 #
-#   rehearsal.sh all          build (if needed) → up → probe test → bootstrap → mail checks → re-run →
-#                             smoke (incl. mail delivery + DKIM) → down
+#   rehearsal.sh all          edge layouts → build (if needed) → up → probe test → bootstrap → mail
+#                             checks → re-run → smoke (incl. mail delivery + DKIM) → down
+#   rehearsal.sh edge-layouts the Caddyfile's host routing, one apex and two (edge-layouts.sh)
 #   rehearsal.sh build [--rebuild] [api|platform|admin|web …]   build the images (staging domains baked
 #                             in) and push them; names limit a rebuild to those images
 #   rehearsal.sh up           registry, mirror, fake mirrors, mail catcher (the test domain's "MX"),
@@ -30,8 +31,9 @@ P=raayti-rehearsal
 NET=$P
 VPS=$P-vps
 TAG=rehearsal
+# One apex, like staging.raayti.com: shops at <slug>.staging.raayti.localhost beside api./console.
 DOMAIN=staging.raayti.localhost
-SHOP_DOMAIN=staging-shops.raayti.localhost
+SHOP_DOMAIN=$DOMAIN
 REG_HOST_PORT=14500
 SSH_PORT=14022
 KEY="$STATE/id_ed25519"
@@ -288,6 +290,7 @@ cmd_down() {
 cmd_all() {
     local t0 rc=0
     t0=$(date +%s)
+    "$HERE/edge-layouts.sh" || rc=1
     cmd_build
     cmd_up
     cmd_probe_test || rc=1
@@ -310,6 +313,7 @@ case "${1:-all}" in
     bootstrap) cmd_bootstrap ;;
     mail-assert) cmd_mail_assert ;;
     smoke) cmd_smoke ;;
+    edge-layouts) shift; "$HERE/edge-layouts.sh" "$@" ;;
     ssh) shift; vps_ssh -t "$@" ;;
     remote) shift; remote "$@" ;;
     down) shift; cmd_down "$@" ;;

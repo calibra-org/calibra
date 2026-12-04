@@ -7,8 +7,9 @@ name: Images
 # Repository / environment configuration (Settings → Secrets and variables → Actions):
 #   vars.IMAGE_REGISTRY         registry + namespace, e.g. registry.example.ir/raayti or ghcr.io/<org>
 #                               (unset → ghcr.io/<owner>, authenticated with GITHUB_TOKEN)
-#   vars.RAAYTI_DOMAIN          platform apex baked into the Next images (api./console./admin.), e.g. raayti.ir
-#   vars.RAAYTI_SHOP_DOMAIN     shop apex baked into the web image (<slug>.<it>), e.g. raayti.com
+#   vars.RAAYTI_DOMAIN          the apex baked into the Next images (api./console./<slug>.admin., and shops
+#                               at <slug>.<it>), e.g. raayti.com (staging environment: staging.raayti.com)
+#   vars.RAAYTI_SHOP_DOMAIN     optional separate shop apex for the web image (unset → RAAYTI_DOMAIN)
 #   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:26.3.0-alpine)
 #   vars.NPM_REGISTRY           optional npm mirror used during image builds
 #   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build raayti-caddy
@@ -55,7 +56,7 @@ jobs:
         env:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
             DOMAIN: ${{ vars.RAAYTI_DOMAIN }}
-            SHOP_DOMAIN: ${{ vars.RAAYTI_SHOP_DOMAIN }}
+            SHOP_DOMAIN: ${{ vars.RAAYTI_SHOP_DOMAIN || vars.RAAYTI_DOMAIN }}
             TAG_SUFFIX: ${{ (inputs.environment || 'production') != 'production' && format('-{0}', inputs.environment) || '' }}
         steps:
             - name: Skip images whose required repo variables are unset
@@ -66,9 +67,6 @@ jobs:
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
                       echo "::notice::${{ matrix.image }} skipped: vars.RAAYTI_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
-                      echo "skip=true" >> "$GITHUB_OUTPUT"
-                  elif [ "${{ matrix.image }}" = "web" ] && [ -z "$SHOP_DOMAIN" ]; then
-                      echo "::notice::web skipped: vars.RAAYTI_SHOP_DOMAIN is not set (NEXT_PUBLIC_SHOPS_ROOT would be baked empty)"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   else
                       echo "skip=false" >> "$GITHUB_OUTPUT"

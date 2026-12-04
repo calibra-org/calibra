@@ -3,8 +3,17 @@
 #   api.{$RAAYTI_DOMAIN}             → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
 #   console.{$RAAYTI_DOMAIN}         → platform:3002  (control plane)
 #   *.admin.{$RAAYTI_DOMAIN}         → admin:3001     (per-shop admin panel)
-#   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront)
+#   *.{$RAAYTI_SHOP_DOMAIN}          → web:3000       (per-shop storefront; reserved platform labels → 404)
+#   apex + www of both               → redirect       (console login until a marketing site exists)
 #   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
+#
+# One apex or two. The reference layout is ONE apex: RAAYTI_SHOP_DOMAIN defaults to RAAYTI_DOMAIN
+# (compose.yaml), so production is api./console./<slug>.admin./<slug>.raayti.com and staging the same
+# under staging.raayti.com. Every platform host is then also a syntactically valid shop host; three
+# things keep them apart: Caddy matches an exact site (api., console., www., media., …) before the
+# `*.` wildcard, the shop wildcard refuses every reserved platform label (`@platform_label`, below),
+# and the api never resolves nor certifies a platform host as a shop (isPlatformHost). A separate shop
+# apex (RAAYTI_SHOP_DOMAIN=raayti-shops.com) still works unchanged.
 #
 # Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
 #
@@ -17,7 +26,7 @@
 #             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
 #   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
 #             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
-#             apex, *.domain, *.admin.domain, shop apex, *.shop-domain).
+#             apex, *.domain, *.admin.domain — plus shop apex and *.shop-domain when they differ).
 #   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
 #
 # RAAYTI_ENV=staging adds `X-Robots-Tag: noindex` and a disallow-all /robots.txt on every host.
@@ -248,21 +257,21 @@ console.{$RAAYTI_DOMAIN} {
 
 *.{$RAAYTI_SHOP_DOMAIN} {
 	import tls-wild-{$CADDY_TLS_MODE:dns}
+	# A reserved platform label is never a shop, whatever the api would answer for it: `admin.`,
+	# `mail.`, `staging.`, … under a shared apex are platform names, not storefronts. The list is
+	# apps/api/app/services/platform/reserved_slugs.ts exactly (its spec compares the two).
+	@platform_label header_regexp platform_label Host (?i)^(?:admin|api|console|mail|media|www|abuse|autoconfig|autodiscover|dns|email|ftp|hostmaster|imap|mx|no-reply|noreply|ns|ns1|ns2|ns3|ns4|pop|pop3|postmaster|smtp|webmail|alpha|beta|demo|dev|develop|local|preview|prod|production|qa|sandbox|stage|staging|test|testing|alertmanager|assets|callback|cdn|edge|errors|files|gateway|git|glitchtip|grafana|images|img|internal|logs|loki|meilisearch|metrics|minio|monitor|prometheus|proxy|registry|s3|search|static|status|storage|system|tempo|traces|uptime|vpn|webhook|webhooks|ws|about|account|accounts|ads|affiliate|app|apps|auth|billing|blog|careers|checkout|dashboard|docs|help|id|invoice|jobs|legal|login|marketing|my|news|oauth|partners|pay|payment|payments|platform|privacy|raayti|register|root|security|shop|shops|signin|signup|sso|store|support|terms|trust)\.
+	respond @platform_label 404
 	import storefront
 }
 
-# The apex and www have no product yet — send them to the console login until a marketing site exists.
-{$RAAYTI_DOMAIN}, www.{$RAAYTI_DOMAIN} {
+# The apexes and www have no product yet — send them to the console login until a marketing site
+# exists. One block for both apexes: with a single domain the two pairs are the same hosts (Caddy merges
+# them), with two the shop apex lands on the console too.
+{$RAAYTI_DOMAIN}, www.{$RAAYTI_DOMAIN}, {$RAAYTI_SHOP_DOMAIN}, www.{$RAAYTI_SHOP_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
 	import baseline
 	redir https://console.{$RAAYTI_DOMAIN}{uri} 302
-}
-
-# The shop domain's apex and www are not shops — send them to the platform apex.
-{$RAAYTI_SHOP_DOMAIN}, www.{$RAAYTI_SHOP_DOMAIN} {
-	import tls-{$CADDY_TLS_MODE:dns}
-	import baseline
-	redir https://{$RAAYTI_DOMAIN}{uri} 302
 }
 
 # On-demand TLS gate (loopback only). A shop admin host <slug>.admin.<domain> is approved exactly

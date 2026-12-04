@@ -75,7 +75,8 @@ diag_report() {
         ip="$(public_ip)"
         echo "public ip (as the internet sees it): ${ip:-unknown}"
         [ -n "$dom" ] || echo "(RAAYTI_DOMAIN not set yet)"
-        for d in ${dom:+"$dom" "api.$dom" "console.$dom" "demo.admin.$dom"} ${shop:+"$shop" "demo.$shop"}; do
+        shop="${shop:-$dom}"
+        for d in ${dom:+"$dom" "api.$dom" "console.$dom" "demo-shop.admin.$dom"} ${shop:+"$shop" "demo-shop.$shop"}; do
             printf '%-40s %s\n' "$d" "$(getent ahostsv4 "$d" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
         done
 
