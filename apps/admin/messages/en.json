@@ -6677,7 +6677,8 @@
             "taxes": "Taxes",
             "stock": "Stock",
             "audience": "Audience",
-            "map": "Orders map"
+            "map": "Orders map",
+            "recommendations": "Recommendations"
         },
         "metrics": {
             "totalSales": "Total sales",

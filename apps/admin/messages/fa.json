@@ -6677,7 +6677,8 @@
             "taxes": "مالیات",
             "stock": "انبار",
             "audience": "مخاطبان",
-            "map": "نقشهٔ سفارش‌ها"
+            "map": "نقشهٔ سفارش‌ها",
+            "recommendations": "پیشنهادها"
         },
         "metrics": {
             "totalSales": "فروش کل",
