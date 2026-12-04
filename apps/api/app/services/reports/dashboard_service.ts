@@ -181,13 +181,13 @@ export async function computeDashboardSummary(
                    COALESCE(SUM(grand_total) FILTER (WHERE status IN ${PAID_SQL}), 0) AS revenue,
                    COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled
             FROM orders
-            WHERE tenant_id = :tenant AND deleted_at IS NULL AND created_at >= :from AND created_at < :to
+            WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND created_at >= :from AND created_at < :to
             GROUP BY 1
         ),
         p AS (
             SELECT (date_paid_at AT TIME ZONE :tz)::date AS day, COUNT(*) AS paid
             FROM orders
-            WHERE tenant_id = :tenant AND deleted_at IS NULL AND date_paid_at >= :from AND date_paid_at < :to
+            WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND date_paid_at >= :from AND date_paid_at < :to
             GROUP BY 1
         ),
         c AS (
@@ -218,7 +218,11 @@ export async function computeDashboardSummary(
         },
     );
 
-    /** The current snapshot: the fulfilment queue, plus paid → completed time over the window. */
+    /**
+     * The current snapshot: the fulfilment queue, plus paid → completed time over the window. Staff
+     * orders (D21) stay in the queue (someone still has to ship or cancel them); every sales figure
+     * above and below leaves them out.
+     */
     const snapshot = await trx.rawQuery<{ rows: SnapshotRow[] }>(
         `
         SELECT
@@ -240,7 +244,7 @@ export async function computeDashboardSummary(
         `
         SELECT status::text AS status, COUNT(*) AS count
         FROM orders
-        WHERE tenant_id = :tenant AND deleted_at IS NULL AND status <> 'draft'
+        WHERE tenant_id = :tenant AND deleted_at IS NULL AND NOT placed_by_staff AND status <> 'draft'
           AND created_at >= :start AND created_at < :to
         GROUP BY status
         ORDER BY COUNT(*) DESC, status
@@ -259,7 +263,7 @@ export async function computeDashboardSummary(
                    MAX(li.sku_snapshot) AS sku
             FROM order_line_items li
             INNER JOIN orders o ON o.id = li.order_id
-            WHERE o.tenant_id = :tenant AND o.deleted_at IS NULL
+            WHERE o.tenant_id = :tenant AND o.deleted_at IS NULL AND NOT o.placed_by_staff
               AND o.status IN ('processing', 'completed')
               AND o.created_at >= :start AND o.created_at < :to
               AND li.product_id IS NOT NULL

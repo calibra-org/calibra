@@ -171,6 +171,29 @@ test.group("GET /api/v1/admin/reports/dashboard", (group) => {
         assert.equal(data.low_stock_bestsellers, 0);
     });
 
+    test("a staff order (D21) never counts in sales, the status mix or top products, but stays in the queue", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await adminUser();
+        const phone = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const real = await placeOrder(Number(phone.id), 1, 1_000_000, OrderStatus.Completed);
+        await stamp(real, { paid: shopNoon(0).set({ hour: 1 }) });
+        const staff = await placeOrder(Number(phone.id), 5, 1_000_000, OrderStatus.Processing);
+        await stamp(staff, { paid: shopNoon(0).set({ hour: 2 }) });
+        await db.from("orders").where("id", Number(staff.id)).update({ placed_by_staff: true });
+
+        const response = await client.get(URL).qs({ days: 7 }).withGuard("api").loginAs(admin);
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const data = (response.body() as { data: Summary }).data;
+        assert.equal(data.kpis.orders_today.value, 1);
+        assert.equal(data.sales.orders, 1);
+        assert.deepEqual(data.statuses.rows, [{ status: "completed", count: 1 }]);
+        assert.equal(data.top_products[0]?.units, 1, "the staff order's 5 units are left out");
+        assert.equal(data.kpis.awaiting_shipment.value, 1, "the owner still has to ship or cancel it");
+    });
+
     test("computes today, the trend, the status mix and the fulfilment metrics in shop days", async ({ client, assert }) => {
         const admin = await adminUser();
         const phone = await createTaxableProduct({ regularPrice: 1_000_000 });

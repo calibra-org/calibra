@@ -238,6 +238,25 @@ test.group("GET /api/v1/admin/reports/sales-stats", (group) => {
         assert.equal(body.totals.net_sales, 0);
     });
 
+    test("excludes the owner's own test orders (placed_by_staff, D21)", async ({ client, assert }) => {
+        const admin = await adminUser();
+        const product = await createTaxableProduct({ regularPrice: 100_000 });
+        await makeCountedOrder({ productId: Number(product.id), lineSubtotal: 100_000, itemsTotal: 100_000, grandTotal: 100_000 });
+        const staff = await makeCountedOrder({
+            productId: Number(product.id),
+            lineSubtotal: 900_000,
+            itemsTotal: 900_000,
+            grandTotal: 900_000,
+        });
+        await db.from("orders").where("id", Number(staff.id)).update({ placed_by_staff: true });
+
+        const response = await client.get("/api/v1/admin/reports/sales-stats").qs(window()).withGuard("api").loginAs(admin);
+        response.assertStatus(200);
+        const body = response.body() as { totals: Record<string, number> };
+        assert.equal(body.totals.orders, 1);
+        assert.equal(body.totals.net_sales, 100_000);
+    });
+
     test("returns a comparison block when compare bounds are supplied", async ({ client, assert }) => {
         const admin = await adminUser();
         const product = await createTaxableProduct({ regularPrice: 100_000 });

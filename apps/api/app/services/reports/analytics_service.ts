@@ -174,7 +174,7 @@ async function dailySales(period: ReportPeriod): Promise<Map<string, RawSalesRow
                    COALESCE(SUM(shipping_total), 0) AS shipping,
                    COALESCE(SUM(discount_total), 0) AS coupons
             FROM orders
-            WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL}
+            WHERE deleted_at IS NULL AND NOT placed_by_staff AND status IN ${COUNTED_SQL}
               AND created_at >= :start AND created_at < :end
             GROUP BY 1
         ),
@@ -185,7 +185,7 @@ async function dailySales(period: ReportPeriod): Promise<Map<string, RawSalesRow
                    COALESCE(SUM(l.quantity) FILTER (WHERE l.variation_id IS NOT NULL), 0) AS variations_sold
             FROM order_line_items l
             INNER JOIN orders o ON o.id = l.order_id
-            WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+            WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
               AND o.created_at >= :start AND o.created_at < :end
             GROUP BY 1
         ),
@@ -195,7 +195,7 @@ async function dailySales(period: ReportPeriod): Promise<Map<string, RawSalesRow
                    COALESCE(SUM(r.tax_amount_minor), 0) AS returns_tax
             FROM order_refunds r
             INNER JOIN orders o ON o.id = r.order_id
-            WHERE o.deleted_at IS NULL AND r.processed_at >= :start AND r.processed_at < :end
+            WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND r.processed_at >= :start AND r.processed_at < :end
             GROUP BY 1
         ),
         days AS (SELECT day FROM ord UNION SELECT day FROM li UNION SELECT day FROM ref)
@@ -298,7 +298,7 @@ export async function computeCouponsWindow(
             COALESCE(SUM(cl.discount), 0) AS amount
         FROM order_coupon_lines cl
         INNER JOIN orders o ON o.id = cl.order_id
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :start AND o.created_at < :end
         GROUP BY 1
         `,
@@ -391,10 +391,10 @@ export async function computeOrdersTable(
             (SELECT array_agg(cl.code_snapshot ORDER BY cl.id) FROM order_coupon_lines cl WHERE cl.order_id = o.id) AS coupons,
             (o.customer_id IS NULL OR o.created_at = (
                 SELECT MIN(o2.created_at) FROM orders o2
-                WHERE o2.customer_id = o.customer_id AND o2.deleted_at IS NULL AND o2.status IN ${COUNTED_SQL}
+                WHERE o2.customer_id = o.customer_id AND o2.deleted_at IS NULL AND NOT o2.placed_by_staff AND o2.status IN ${COUNTED_SQL}
             )) AS is_first_order
         FROM orders o
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :from AND o.created_at < :to
         `,
         { from, to },
@@ -459,7 +459,7 @@ export async function computeProductsTable(
                    MAX(li.name_snapshot) AS snapshot_name
             FROM order_line_items li
             INNER JOIN orders o ON o.id = li.order_id
-            WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+            WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
               AND o.created_at >= :from AND o.created_at < :to
               AND li.product_id IS NOT NULL
             GROUP BY li.product_id
@@ -548,7 +548,7 @@ export async function computeCategoriesTable(
         INNER JOIN product_category_links pcl ON pcl.category_id = pc.id
         INNER JOIN order_line_items li ON li.product_id = pcl.product_id
         INNER JOIN orders o ON o.id = li.order_id
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :from AND o.created_at < :to
         GROUP BY pc.id, ct.name
         `,
@@ -596,7 +596,7 @@ export async function computeCouponsTable(
         FROM order_coupon_lines cl
         INNER JOIN orders o ON o.id = cl.order_id
         LEFT JOIN coupons c ON c.id = cl.coupon_id
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :from AND o.created_at < :to
         GROUP BY cl.code_snapshot
         `,
@@ -642,7 +642,7 @@ export async function computeTaxesTable(
             COALESCE(SUM(tl.shipping_tax_total), 0) AS shipping_tax
         FROM order_tax_lines tl
         INNER JOIN orders o ON o.id = tl.order_id
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :from AND o.created_at < :to
         GROUP BY tl.rate_code_snapshot
         `,
@@ -694,7 +694,7 @@ export async function computeTopCategories(
         INNER JOIN product_category_links pcl ON pcl.category_id = pc.id
         INNER JOIN order_line_items li ON li.product_id = pcl.product_id
         INNER JOIN orders o ON o.id = li.order_id
-        WHERE o.deleted_at IS NULL AND o.status IN ${COUNTED_SQL}
+        WHERE o.deleted_at IS NULL AND NOT o.placed_by_staff AND o.status IN ${COUNTED_SQL}
           AND o.created_at >= :start AND o.created_at < :end
         GROUP BY pc.id, ct.name
         ORDER BY units DESC, pc.id ASC
