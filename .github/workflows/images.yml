@@ -12,13 +12,17 @@ name: Images
 #   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:26.3.0-alpine)
 #   vars.NPM_REGISTRY           optional npm mirror used during image builds
 #   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build raayti-caddy
+#                               (ArvanCloud DNS: github.com/caddy-dns/arvancloud)
+#   vars.MEDIA_PUBLIC_URL       optional media origin baked into the web image for next/image
 #   secrets.REGISTRY_USERNAME   registry login (not needed for GHCR)
 #   secrets.REGISTRY_PASSWORD   registry password / token (not needed for GHCR)
 #
 # Tags: the full git sha (immutable — deploy this) and the branch name (`main`, moving).
 # NEXT_PUBLIC_* values are compiled into admin/platform/web, so one image set = one domain. For a
 # staging domain, run this workflow manually against a `staging` GitHub environment whose
-# variables point at the staging domain and registry.
+# variables point at the staging domain (deploy/RUNBOOK.md §GitHub staging environment). Any
+# environment other than production gets its name as a tag suffix (`<sha>-staging`,
+# `main-staging`), so staging images never overwrite production tags in a shared registry.
 
 on:
     push:
@@ -31,7 +35,7 @@ on:
                 default: production
 
 concurrency:
-    group: images-${{ github.ref }}
+    group: images-${{ github.ref }}-${{ inputs.environment || 'production' }}
     cancel-in-progress: false
 
 permissions:
@@ -52,6 +56,7 @@ jobs:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
             DOMAIN: ${{ vars.RAAYTI_DOMAIN }}
             SHOP_DOMAIN: ${{ vars.RAAYTI_SHOP_DOMAIN }}
+            TAG_SUFFIX: ${{ (inputs.environment || 'production') != 'production' && format('-{0}', inputs.environment) || '' }}
         steps:
             - name: Skip images whose required repo variables are unset
               id: gate
@@ -82,7 +87,7 @@ jobs:
                   REGISTRY="${REGISTRY,,}"
                   echo "host=${REGISTRY%%/*}" >> "$GITHUB_OUTPUT"
                   ref="${GITHUB_REF_NAME//\//-}"
-                  echo "tags=$REGISTRY/raayti-${{ matrix.image }}:${GITHUB_SHA},$REGISTRY/raayti-${{ matrix.image }}:${ref}" >> "$GITHUB_OUTPUT"
+                  echo "tags=$REGISTRY/raayti-${{ matrix.image }}:${GITHUB_SHA}${TAG_SUFFIX},$REGISTRY/raayti-${{ matrix.image }}:${ref}${TAG_SUFFIX}" >> "$GITHUB_OUTPUT"
                   case "${{ matrix.image }}" in
                       caddy) echo "context=deploy/caddy" >> "$GITHUB_OUTPUT"; echo "file=deploy/caddy/Dockerfile" >> "$GITHUB_OUTPUT" ;;
                       *) echo "context=." >> "$GITHUB_OUTPUT"; echo "file=apps/${{ matrix.image }}/Dockerfile" >> "$GITHUB_OUTPUT" ;;
@@ -105,6 +110,7 @@ jobs:
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
                               echo "NEXT_PUBLIC_SHOPS_ROOT=$SHOP_DOMAIN"
                               echo "NEXT_PUBLIC_SITE_URL=https://$SHOP_DOMAIN"
+                              [ -n "${{ vars.MEDIA_PUBLIC_URL }}" ] && echo "NEXT_PUBLIC_MEDIA_URL=${{ vars.MEDIA_PUBLIC_URL }}"
                               echo "RAAYTI_TAG=${{ github.sha }}"
                               ;;
                           caddy)
