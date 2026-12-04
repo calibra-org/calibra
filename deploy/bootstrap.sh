@@ -1271,8 +1271,8 @@ explain_tls_failure() {
     if grep -qiE 'Timeout after connect|urn:ietf:params:acme:error:connection' <<<"$logs"; then
         err "Let's Encrypt reached this server's IP but the HTTP fetch stalled ('Timeout after connect')."
         say "  That is inbound filtering of foreign traffic, seen on some Iranian hosts — not a server problem."
-        say "  Options (RUNBOOK.md §TLS): A) DNS-01 through the ArvanCloud DNS API: CADDY_DNS_MODULE=github.com/caddy-dns/arvancloud,"
-        say "  CADDY_TLS_MODE=dns, CADDY_DNS_PROVIDER=arvancloud; B) ArvanCloud CDN in front (it terminates TLS; raise its"
+        say "  Options (RUNBOOK.md §TLS): A) DNS-01 through the zone's DNS API (raayti.com: CADDY_DNS_MODULE=github.com/caddy-dns/cloudflare,"
+        say "  CADDY_TLS_MODE=dns, CADDY_DNS_PROVIDER=cloudflare); B) ArvanCloud CDN in front (it terminates TLS; raise its"
         say "  upload body limit) with CADDY_TLS_MODE=files + an origin certificate; C) upload a certificate (files mode)."
     elif grep -qiE 'NXDOMAIN|no valid A records|DNS problem|could not resolve' <<<"$logs"; then
         err "The CA could not resolve the hostnames — create the DNS records first (see 'DNS records' below)."

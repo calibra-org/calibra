@@ -188,8 +188,8 @@ gh variable set IMAGE_REGISTRY     --env staging --body registry.example.ir/raay
 gh variable set MEDIA_PUBLIC_URL   --env staging --body https://media.staging.raayti.com/raayti-media
 gh secret   set REGISTRY_USERNAME  --env staging          # push credentials (omit both for GHCR)
 gh secret   set REGISTRY_PASSWORD  --env staging
-# only for CADDY_TLS_MODE=dns with ArvanCloud DNS:
-gh variable set CADDY_DNS_MODULE   --env staging --body github.com/caddy-dns/arvancloud
+# only for CADDY_TLS_MODE=dns; raayti.com's zone is on Cloudflare (DNS only, proxy off):
+gh variable set CADDY_DNS_MODULE   --env staging --body github.com/caddy-dns/cloudflare
 
 gh workflow run images.yml --ref main -f environment=staging
 gh run watch
@@ -199,6 +199,9 @@ Images from a non-production environment are tagged `<sha>-staging` and `main-st
 registry never mixes them with production's `<sha>` / `main`. `NODE_IMAGE` / `NPM_REGISTRY` are not
 needed: GitHub's runners build outside Iran. The server only needs a **read-only** token for the
 registry (`REGISTRY_USERNAME` / `REGISTRY_PASSWORD` in the bootstrap config).
+`deploy/registry-token.sh --config <file>` makes that one for private GHCR images: it opens the
+token page with only `read:packages` ticked, verifies the token can pull every image, and writes
+both keys into the config (0600).
 
 ### Rehearse locally
 
@@ -497,6 +500,11 @@ inbound traffic from the CA, which is what you want when international inbound t
      `_acme-challenge.<shop-domain>` → `<id>.<acme-dns-host>`.
    - Module: `github.com/caddy-dns/acmedns`. Its Caddyfile config is a block, so edit the
      `(tls-dns)` snippet in `caddy/Caddyfile` to match the module's README.
+   - Zone hosted at **Cloudflare** (raayti.com, DNS only, every record unproxied so shoppers reach
+     the Iranian origin directly): module `github.com/caddy-dns/cloudflare`
+     (`CADDY_DNS_PROVIDER=cloudflare`, `CADDY_DNS_API_TOKEN=<token>`, an "Edit zone DNS" token scoped
+     to the one zone). Cloudflare may suspend accounts it ties to Iran; the fallback is pointing the
+     nameservers back at the registrar (ParsPack) and switching to `http` mode.
    - Zone hosted at **ArvanCloud DNS**: module `github.com/caddy-dns/arvancloud`
      (`CADDY_DNS_PROVIDER=arvancloud`, `CADDY_DNS_API_TOKEN=<API key>`, single-argument form as in
      `(tls-dns)`). Its README warns the free plan allows one IP per A record.
