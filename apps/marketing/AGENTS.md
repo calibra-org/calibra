@@ -14,10 +14,21 @@ The public landing for the apex `raayti.com`: one Persian, right-to-left, light-
 
 ```sh
 pnpm dev:marketing                           # next dev on :3003 (not part of the default `pnpm dev`)
-pnpm --filter @raayti/marketing test         # routes table, copy hygiene, token drift, contrast
+pnpm --filter @raayti/marketing test         # routes table, copy hygiene, token drift, contrast, fonts, money
 pnpm --filter @raayti/marketing typecheck
 pnpm --filter @raayti/marketing build        # heavy: run it alone, never next to another build or Playwright
 ```
+
+Measuring a finished build (each one alone; a browser run never next to a build):
+
+```sh
+node scripts/perf/marketing-html.mjs [--selector "[data-admin-mock]"]   # / HTML: gzip/zstd KB, elements, elements under a selector
+node scripts/perf/budgets.mjs --check --apps marketing                  # first-load JS + CSS vs scripts/perf/budgets/marketing.json
+pnpm --filter @raayti/marketing exec playwright test --grep-invert @visual   # shell probes (starts `next start` on :3003)
+node scripts/check-no-third-party.mjs --url http://localhost:3003/      # no request leaves the origin (needs a running server)
+```
+
+Visual baselines (`tests/visual.spec.ts`, `@visual`) are generated only by the `Marketing visual` workflow in CI's Linux image, never on a laptop.
 
 ## Rendering: static only
 
@@ -39,7 +50,10 @@ pnpm --filter @raayti/marketing build        # heavy: run it alone, never next t
 ## Look
 
 - **Light only.** No dark mode, no `dark:` variant, `color-scheme: only light`.
-- **Tokens are copied, not imported.** `src/styles/tokens.css` (P1) copies the admin's Calm Neutral light palette and semantic layer from `apps/admin/src/styles/globals.css` and names the line ranges it came from; `src/styles/tokens-sync.test.ts` fails when the copy drifts. Marketing-only tokens use the `--mk-` prefix.
+- **Tokens are copied, not imported.** `src/styles/tokens.css` copies the admin's Calm Neutral light palette, semantic layer, elevation, easing, admin type scale and fa line heights from `apps/admin/src/styles/globals.css` and names the line ranges it came from; `globals.css` copies the admin's `@theme inline` map. `src/styles/tokens-sync.test.ts` fails when either copy drifts (change the admin first, then copy). Marketing-only tokens sit below the `marketing-only` marker with the `--mk-` prefix. `contrast.test.ts` keeps the landing's text pairs at AA.
+- **Type:** page sizes are `text-mk-*` (fluid between the 390 and 1440 values, PLAN §3.4); display lines add `font-display` (Estedad 600). The admin scale (`text-ui`, `text-kpi`, …) is for `[data-admin-mock]` only. Compose classes with `cn` from `#/lib/cn` (it knows the `mk-` sizes) in server components; client islands write class strings by hand so `tailwind-merge` never ships.
+- **Fonts are self-hosted** through `next/font/local` (`src/lib/fonts.ts`): Vazirmatn's three subset files copied from `apps/web` (fa + latin preloaded) and an Estedad 600 subset built by `scripts/build-estedad-subset.mjs` (pinned release + sha256; rerun it to change the glyph set). `src/lib/fonts.test.ts` keeps the `unicode-range` literals equal to each `ranges.json` and the three critical files ≤ 84 KB.
+- **Chrome:** `src/components/{layout,header,footer,brand,cta,link}`. Page buttons are pills (`#/components/cta/button`, class strings copied from panel-kit's variants); every «شروع رایگان» is `StartLink`; in-page anchors come from `#/lib/anchors`. Hovers sit behind the `mk-hover:` variant (`(hover: hover) and (pointer: fine)`), 100ms in / 150ms out.
 - **No `@raayti/panel-kit`** (`raayti/no-panel-kit-in-web`), and no Base UI, Radix, class-variance-authority, TanStack, recharts or `motion` (`eslint/no-restricted-imports`). Components are hand-written Tailwind; button class strings are copied from panel-kit's variants. `motion` is approved but stays out of v1.
 - **Violet means action** (`raayti/marketing-violet-scope`): violet classes only in `src/components/{cta,link,brand}`, `src/mocks` and `src/hero` (CTA fills, text links, the logo tile, selection or activity inside product mocks, the hero's floor light and shine). Nowhere else: no violet headings, discs or glows.
 - Colours through semantic tokens only; logical utilities only (`ms-*`, `text-start`); icons only through `#/icons`.

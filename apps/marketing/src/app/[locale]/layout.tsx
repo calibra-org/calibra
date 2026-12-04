@@ -1,17 +1,34 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { Footer } from "#/components/footer/footer";
+import { Header } from "#/components/header/header";
+import { SkipLink } from "#/components/layout/skip-link";
+import { fontVariables } from "#/lib/fonts";
 import { type MarketingLocale, routing } from "#/lib/i18n/routing";
 import { siteUrl } from "#/lib/site";
 import "#/styles/globals.css";
 
-/** Placeholder metadata; P6 replaces it with `generateMetadata` (title, description, OG, canonical). */
+/**
+ * Placeholder metadata; P6 replaces it with `generateMetadata` (title, description, OG, canonical).
+ * `formatDetection.telephone: false` keeps iOS from turning order numbers and prices into dial links.
+ */
 export const metadata: Metadata = {
     metadataBase: siteUrl,
     title: "رایتی",
+    formatDetection: { telephone: false },
+};
+
+/**
+ * Light only (C29): `only light` opts the page out of Chromium's auto-dark, and the browser chrome
+ * takes the canvas colour (`--gray-1`, #FAFAFB).
+ */
+export const viewport: Viewport = {
+    colorScheme: "only light",
+    themeColor: "#FAFAFB",
 };
 
 export function generateStaticParams(): { locale: MarketingLocale }[] {
@@ -27,6 +44,9 @@ interface LayoutProps {
  * The document for raayti.com: Persian, right-to-left, light only. It reads no cookie and no header
  * and mounts no `NextIntlClientProvider` (README decision C23), so it never makes a page dynamic and
  * ships no message catalog to the browser.
+ *
+ * Landmarks, in order: the skip link «رفتن به محتوای اصلی», `header` (with `nav[aria-label="اصلی"]`),
+ * the page's own `main#main`, `footer`. Every page renders its `<main id="main">`.
  */
 export default async function LocaleLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
@@ -34,8 +54,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     setRequestLocale(locale);
 
     return (
-        <html lang="fa" dir="rtl">
-            <body>{children}</body>
+        <html lang="fa" dir="rtl" className={fontVariables}>
+            <body>
+                <SkipLink />
+                <Header />
+                {children}
+                <Footer />
+            </body>
         </html>
     );
 }

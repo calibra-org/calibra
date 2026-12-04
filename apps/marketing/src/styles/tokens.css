@@ -1,0 +1,621 @@
+/**
+ * Design tokens for raayti.com: the admin's Calm Neutral LIGHT palette, copied, plus the landing's
+ * own `--mk-*` layer (PLAN §3.3, §4 P1.1; README decisions O1, C1, C29). Light only: no dark block
+ * and no `theme-dark` variant are copied, and the document says `color-scheme: only light`.
+ *
+ * COPIED VERBATIM from `apps/admin/src/styles/globals.css` (never imported: a cross-app import
+ * would drag panel-kit's `@source`, the dark variants and the editor CSS in with it):
+ *
+ *   :70-144    palette layer, light `:root` (grey, violet, status, fills, chart series)
+ *   :205-469   semantic layer, light `:root`
+ *   :704-728   overlay, elevation (`--shadow-*-value`), durations, z-index
+ *   :740-749   easing `@theme`
+ *   :751-778   admin type scale `@theme` (`text-micro … text-kpi`; used only inside `[data-admin-mock]`)
+ *   :791-804   `html[lang="fa"]` line heights (its `--font-sans` line is not copied: it names Inter,
+ *              which marketing never loads; `globals.css` declares the font stacks)
+ *   :835-838   keyboard focus fallback
+ *   :888-890   `[data-rtl-flip]`
+ *
+ * `tokens-sync.test.ts` parses both files and fails when a copied value drifts from the admin's, so
+ * a palette change lands here in the same commit. Edit the admin first, then copy. Everything below
+ * the `marketing-only` marker is this app's own and the test skips it.
+ */
+
+/* -------------------------------------------------------------------------- */
+/*  Palette layer (admin globals.css:70-144)                                    */
+/* -------------------------------------------------------------------------- */
+:root {
+    /** Raayti Purple #7A5CFF — the logo mark only (white text on it is 4.37:1, under AA). */
+    --brand-purple: 251 100% 68%;
+
+    /**
+     * Cool grey, OKLCH hue 286 at chroma ≤ 0.012 (it reads as grey, not lavender).
+     *   1 canvas, sidebar, row hover · 2 wells, field fill · 3 muted chips, tracks · 4 subtle border
+     *   5 table rule, nav guide · 6 default border · 7 strong border, field edge · 8 disabled
+     *   9 the only 3:1 grey (checkbox, radio, switch off, field hover) · 10 low text · 11 medium · 12 high
+     */
+    --gray-1: 240 11.1% 98.2%;
+    --gray-2: 240 14.3% 97.3%;
+    --gray-3: 240 14% 96%;
+    --gray-4: 240 11.1% 94.7%;
+    --gray-5: 240 8.1% 92.7%;
+    --gray-6: 240 6.4% 90.8%;
+    --gray-7: 240 6.7% 88.2%;
+    --gray-8: 240 4% 75%;
+    --gray-9: 240 2.2% 56.3%;
+    --gray-10: 230 2.7% 43.5%;
+    --gray-11: 240 4.4% 31.2%;
+    --gray-12: 240 7% 16%;
+
+    /** Violet, OKLCH hue 289. 2 selected row · 3 accent-subtle edge · 5–8 the map ramp · 9 primary, checked, focus · 10 hover · 11 link · 12 link hover. */
+    --violet-2: 240 100% 98.2%;
+    --violet-3: 243.5 100% 96.7%;
+    --violet-5: 245 98% 93%;
+    --violet-7: 249 100% 86%;
+    --violet-8: 249.4 100% 80%;
+    --violet-9: 254.4 71% 60.8%;
+    --violet-10: 254.9 57.1% 54.3%;
+    --violet-11: 255 48.4% 48.6%;
+    --violet-12: 254.3 48.9% 35.3%;
+
+    /** Status: a pale fill (bg), a dark same-hue text (fg), a mid solid (dot, donut, error edge). */
+    --green-bg: 142 73% 94%;
+    --green-fg: 156.3 100% 21.4%;
+    --green-solid: 150 69.4% 38.4%;
+    --amber-bg: 44 98% 92%;
+    --amber-fg: 30.5 76.8% 32.2%;
+    --amber-solid: 35.8 79.4% 52.4%;
+    --red-bg: 3.5 100% 96.7%;
+    --red-fg: 359.1 60.2% 43.3%;
+    --red-solid: 359 71% 55%;
+    --blue-bg: 204.5 100% 95.7%;
+    --blue-fg: 208.2 70.2% 36.9%;
+    --blue-solid: 208.9 64.2% 51.8%;
+
+    /**
+     * Filled tone buttons and solid count badges carry white text, so they sit on the light theme's
+     * fg (6.4:1 with white) in both themes; hover is 0.05 L darker. Warning stays amber with ink text.
+     */
+    --green-fill: 156.3 100% 21.4%;
+    --green-fill-hover: 154.8 100% 18.2%;
+    --red-fill: 359.1 60.2% 43.3%;
+    --red-fill-hover: 358.1 67% 36.9%;
+    --blue-fill: 208.2 70.2% 36.9%;
+    --blue-fill-hover: 207.6 80.8% 30.6%;
+    --amber-fill: 35.8 79.4% 52.4%;
+    --amber-fill-hover: 36.1 85.5% 46.1%;
+
+    /** Chart series: one band (L 0.56–0.64, C 0.11–0.17); 1 is a calmer violet than the primary, 6 grey. */
+    --series-1: 252 55% 59%;
+    --series-2: 172.8 100% 29.2%;
+    --series-3: 205.5 63.3% 48%;
+    --series-4: 32.2 78.5% 43.7%;
+    --series-5: 328.6 45.9% 54.3%;
+    --series-6: 240 2.2% 56.3%;
+    --series-7: 86.7 47.4% 38%;
+    --series-8: 7.4 45.4% 51.2%;
+
+    /** Text on a solid tone fill: white, except the amber, which carries ink. Fixed in both themes. */
+    --on-solid: 0 0% 100%;
+    --on-solid-ink: 240 7% 16%;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Semantic layer (admin globals.css:205-469)                                  */
+/* -------------------------------------------------------------------------- */
+:root {
+    /** 8px: `rounded-sm` 4 (checkbox, kbd), `md` 6 (controls), `lg` 8 (cards, menus), `xl` 12 (dialogs). */
+    --radius: 0.5rem;
+
+    /**
+     * Planes. A near-white canvas (G1) holds white cards separated by a hairline only: no card shadow.
+     * The frame (sidebar, top bar) is the canvas itself plus one subtle hairline, not a third grey.
+     */
+    --background: var(--gray-1);
+    --sidebar: 0 0% 100%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --dialog: 0 0% 100%;
+    /** Inputs, select triggers, the top-bar search: a filled well (G2), not a raised white box. */
+    --field: var(--gray-2);
+    /** Wells inside a card: card footers, code, drop zones, input addons, the stat-tile icon chip. */
+    --inset: var(--gray-2);
+    /** Small quiet fills: count chips, tracks, tags, skeleton, segmented track, avatar fallback. */
+    --muted: var(--gray-3);
+
+    /** Interactive states. Hover and pressed are ink washes, so one token reads on every plane. */
+    --accent: 240 7% 16% / 0.035;
+    --pressed: 240 7% 16% / 0.06;
+    /** The neutral pill and the quiet secondary button: a muted fill, never an outline. */
+    --secondary: var(--gray-3);
+    --secondary-hover: var(--gray-5);
+    /** Selected row, checked item, `aria-pressed` toggle: a violet hint (C 0.012), never a stripe or a ring. */
+    --selected: var(--violet-2);
+    --selected-hover: var(--violet-3);
+    /** The whisper edge of a brand-washed chip (active filter, accent pill). */
+    --selected-border: var(--violet-3);
+    /** The accent pill and active filter chip: V2 fill with link-coloured text. */
+    --accent-subtle: var(--violet-2);
+    --accent-subtle-foreground: var(--violet-11);
+    /** Fills only (primary button, switch on, checkbox checked, progress). Accent TEXT uses `--link`. */
+    --primary: var(--violet-9);
+    --primary-hover: var(--violet-10);
+    --primary-foreground: 0 0% 100%;
+
+    /**
+     * Borders are decorative and capped: subtle 1.14:1 (row rules, dividers), default 1.25:1 (card
+     * edges, outline buttons), strong 1.33:1 (dashed chips, drop zones). `--table-rule` (1.25:1) sits
+     * under a table header and `--table-separator` (1.33:1) between its cells. Contrast is spent on
+     * what the owner acts on: `--input-hover` and `--control` (checkbox, radio, switch off) are the
+     * 3:1 grey.
+     */
+    --border-subtle: var(--gray-4);
+    --border: var(--gray-6);
+    --border-strong: var(--gray-7);
+    --table-rule: var(--gray-6);
+    --table-separator: var(--gray-7);
+    /** Field edge at rest (soft: the fill, label and placeholder identify the field), on hover (3:1). */
+    --input: var(--gray-7);
+    --input-hover: var(--gray-9);
+    /** Checkbox, radio and switch-off edge (3:1) and the unchecked box fill. */
+    --control: var(--gray-9);
+    --control-fill: 0 0% 100%;
+    /** Focus: a violet edge or 2px outline plus a soft violet halo on fields. */
+    --ring: var(--violet-9);
+    --focus-halo: 254.4 71% 60.8% / 0.16;
+
+    /** Text tiers, all AA on every surface: high · medium · low · plus disabled (exempt) and link. */
+    --foreground: var(--gray-12);
+    --foreground-heading: var(--gray-12);
+    --muted-foreground: var(--gray-11);
+    --faint: var(--gray-10);
+    --disabled: var(--gray-8);
+    --link: var(--violet-11);
+
+    /**
+     * Empty-state spot illustrations (`#/components/empty-state/illustrations`): a soft backdrop
+     * disc, white paper, one grey shade, a muted line, and one violet tint used sparingly.
+     */
+    --illo-backdrop: var(--gray-3);
+    --illo-paper: 0 0% 100%;
+    --illo-shade: var(--gray-5);
+    --illo-line: var(--gray-8);
+    --illo-accent: var(--violet-5);
+    --illo-accent-line: var(--violet-8);
+
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --dialog-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+
+    /**
+     * Status tones (§2.4.5): borderless tinted pills. The bare tone is the dark same-hue text (and an
+     * invalid edge); `-subtle` the pale fill; `-border` equals the fill, so pills and callouts carry no
+     * stroke; `-dot` the mid solid that carries the hue (status dot, donut); `-solid` the fill behind
+     * white (amber: ink) text on a filled tone button or count badge.
+     */
+    --success: var(--green-fg);
+    --success-subtle: var(--green-bg);
+    --success-border: var(--green-bg);
+    --success-dot: var(--green-solid);
+    /**
+     * Stars: a rating, a favourite, a pinned / default item. Its own meaning, not "warning": it only
+     * happens to share the amber hue today, and a re-theme of either must not drag the other along.
+     */
+    --star: var(--amber-solid);
+    --success-solid: var(--green-fill);
+    --success-solid-hover: var(--green-fill-hover);
+    --success-foreground: var(--on-solid);
+    --warning: var(--amber-fg);
+    --warning-subtle: var(--amber-bg);
+    --warning-border: var(--amber-bg);
+    --warning-dot: var(--amber-solid);
+    --warning-solid: var(--amber-fill);
+    --warning-solid-hover: var(--amber-fill-hover);
+    --warning-foreground: var(--on-solid-ink);
+    --danger: var(--red-fg);
+    --danger-subtle: var(--red-bg);
+    --danger-border: var(--red-bg);
+    --danger-dot: var(--red-solid);
+    --danger-solid: var(--red-fill);
+    --danger-solid-hover: var(--red-fill-hover);
+    --danger-foreground: var(--on-solid);
+    --info: var(--blue-fg);
+    --info-subtle: var(--blue-bg);
+    --info-border: var(--blue-bg);
+    --info-dot: var(--blue-solid);
+    --info-solid: var(--blue-fill);
+    --info-solid-hover: var(--blue-fill-hover);
+    --info-foreground: var(--on-solid);
+
+    /**
+     * Meaning tokens (§2.10). Each names a job, never a hue, so a status tone, the primary or a chart
+     * slot is never borrowed for something it does not mean. Several share a value with a status or
+     * brand role today; a re-theme of one must not drag the other along.
+     */
+    /** A change or sentiment for the better / for the worse: KPI deltas, review pros and cons, a figure below zero. */
+    --positive: var(--green-fg);
+    --negative: var(--red-fg);
+    /**
+     * The required-field marker (`*`) beside a label: the medium text tier, as on the record pages.
+     * "Required" is not an error, so it never wears the danger red.
+     */
+    --required: var(--gray-11);
+    /** An edit that is not saved or not live yet: a coupon added in the order editor, a page's unpublished design. */
+    --changed: var(--amber-solid);
+    /** An unread notification: its row tint and its dot. */
+    --unread: var(--violet-2);
+    --unread-dot: var(--violet-9);
+    /** The top-bar bell's "new notifications" dot. */
+    --notification-dot: var(--red-solid);
+    /** A price cut as the shopper sees it: a deal's discount badge. */
+    --sale: var(--red-fg);
+    --sale-subtle: var(--red-bg);
+    /**
+     * Drag and drop. `--drop-target` tints a zone, row or folder that will take the drop;
+     * `--drag-indicator` is the solid line, edge or chip that marks the lifted item and where it lands.
+     */
+    --drop-target: var(--violet-2);
+    --drag-indicator: var(--violet-9);
+    --drag-indicator-foreground: 0 0% 100%;
+    /** The edge around a selected tile or option card, where a tint alone cannot read (photos, option cards). */
+    --selected-edge: var(--violet-9);
+    /** Text or an icon that marks a selected, checked or current item: the check, the active settings tab, a count on a selected chip. */
+    --selected-foreground: var(--violet-11);
+    /** The whisper edge of the accent pill and a brand-washed card (`bg-accent-subtle`). */
+    --accent-subtle-border: var(--violet-3);
+    /** Destructive text on the inverted bulk bar (ink in light, the popover pair in dark). */
+    --inverse-danger: var(--red-bg);
+    /** Text on a colour the shop picked (its brand-colour swatch): fixed white. */
+    --on-swatch: 0 0% 100%;
+    /** The switch thumb. */
+    --control-thumb: 0 0% 100%;
+    /** The shade at a scrolled edge (pinned table columns) saying more content waits behind it. */
+    --scroll-shadow: var(--gray-6);
+    /**
+     * Over photos, fixed in both themes: the veil outside a crop window or behind a caption
+     * (`scrim`, `scrim-strong`), text and icons on it, the white edge of a control on a photo, and
+     * the black stage behind a full-size image.
+     */
+    --scrim: 0 0% 0% / 0.45;
+    --scrim-strong: 0 0% 0% / 0.7;
+    --on-scrim: 0 0% 100%;
+    --on-scrim-edge: 0 0% 100% / 0.8;
+    --media-stage: 0 0% 0%;
+
+    /**
+     * Sidebar (§2.4.6): the canvas colour, medium labels, a neutral ink-wash active item with a
+     * high label (only its icon is violet), neutral count chips, the Raayti Purple mark tile, and
+     * subtle shell lines shared with the top bar.
+     */
+    --sidebar-foreground: var(--gray-11);
+    --sidebar-accent: 240 7% 16% / 0.06;
+    --sidebar-accent-foreground: var(--gray-12);
+    --sidebar-accent-icon: var(--violet-9);
+    --sidebar-chip: var(--gray-3);
+    --sidebar-primary: var(--brand-purple);
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-border: var(--gray-7);
+    --sidebar-guide: var(--gray-5);
+
+    /**
+     * Panel-kit hooks. The shared primitives read these with a fallback to the console's tokens, so
+     * only the admin changes: no card shadow, a tinted table header band (one step darker on hover
+     * when the header sorts or opens a menu) over a hairline rule, with inset column separators and
+     * medium-tier labels, outline buttons on the default edge with a canvas hover, a subtle tab rule.
+     * `--control`, `--control-fill` and `--{tone}-dot` are hooks too.
+     */
+    --card-shadow: none;
+    --tabs-rule: var(--border-subtle);
+    --table-header: var(--inset);
+    --table-header-hover: var(--gray-4);
+    --table-header-foreground: var(--muted-foreground);
+    --button-border: var(--border);
+    --button-hover: var(--gray-1);
+
+    /**
+     * Charts (§2.6). Categorical slots in a fixed order, never cycled; slot 1 is the calm violet.
+     * Every slot clears 3:1 against the card in both themes.
+     */
+    --chart-1: var(--series-1);
+    --chart-2: var(--series-2);
+    --chart-3: var(--series-3);
+    --chart-4: var(--series-4);
+    --chart-5: var(--series-5);
+    --chart-6: var(--series-6);
+    --chart-7: var(--series-7);
+    --chart-8: var(--series-8);
+    /** The previous-period series (always dashed, decorative), the donut's folded «سایر» slice, the grid. */
+    --chart-comparison: var(--gray-8);
+    --chart-other: var(--gray-10);
+    --chart-grid: var(--gray-4);
+    /** Area fill under series 1: violet at 8% (light) / 16% (dark). */
+    --chart-area: 254.4 71% 60.8% / 0.08;
+    /** Sequential ramp for the orders map and heatmaps, light → dark, from the violet scale. */
+    --chart-seq-1: var(--violet-5);
+    --chart-seq-2: var(--violet-7);
+    --chart-seq-3: var(--violet-8);
+    --chart-seq-4: var(--violet-9);
+    --chart-seq-5: var(--violet-12);
+    /** Map land with no data and the coastline: opaque greys, because the map resolves them to hex. */
+    --map-zero: var(--gray-5);
+    --map-stroke: var(--gray-7);
+
+    /**
+     * Order-status donut: the colour follows the status pill's tone (`OrderStatusBadge`), so a slice
+     * reads like the pill it counts. Two statuses that share a tone take a lighter shade of it.
+     */
+    --chart-status-completed: var(--success-dot);
+    --chart-status-processing: var(--info-dot);
+    --chart-status-pending: var(--warning-dot);
+    --chart-status-on-hold: var(--amber-solid) / 0.5;
+    --chart-status-cancelled: var(--gray-9);
+    --chart-status-failed: var(--danger-dot);
+    --chart-status-refunded: var(--red-solid) / 0.5;
+    --chart-status-draft: var(--gray-8);
+
+    /** Meaning palettes for the audience report, by entity, never by rank. */
+    --chart-device-mobile: var(--chart-1);
+    --chart-device-desktop: var(--chart-2);
+    --chart-device-tablet: var(--chart-3);
+    --chart-audience-member: var(--chart-1);
+    --chart-audience-guest: var(--chart-2);
+    --chart-visitor-new: var(--chart-1);
+    --chart-visitor-returning: var(--chart-2);
+    /** Web Vitals ratings: good, needs improvement, poor. */
+    --chart-vital-good: var(--chart-2);
+    --chart-vital-ni: var(--chart-4);
+    --chart-vital-poor: var(--danger-dot);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Overlay, elevation, durations, layering (admin globals.css:704-728)         */
+/* -------------------------------------------------------------------------- */
+:root {
+    /** Scrim behind sheets and dialogs. Deliberately mellow — it separates layers, it doesn't black out the page. */
+    --overlay: 240 17.6% 6.7% / 0.32;
+
+    /**
+     * Elevation (§4.2): one separation cue per surface. Cards use their hairline only
+     * (`--card-shadow: none`); buttons, fields and the active segment a 4% 1px drop; floating layers
+     * (menus, tooltips, the dragged row) the popover shadow; dialogs and sheets the modal shadow.
+     */
+    --shadow-xs-value: 0 1px 1px hsl(240 20% 9.8% / 0.04);
+    --shadow-popover-value: 0 2px 4px -2px hsl(240 20% 9.8% / 0.06), 0 10px 24px -6px hsl(240 20% 9.8% / 0.12);
+    --shadow-modal-value: 0 4px 8px -4px hsl(240 20% 9.8% / 0.06), 0 20px 44px -10px hsl(240 20% 9.8% / 0.16);
+
+    --duration-fast: 100ms;
+    --duration-quick: 150ms;
+    --duration-regular: 200ms;
+    --duration-overlay: 260ms;
+
+    --z-dropdown: 1000;
+    --z-sticky: 1100;
+    --z-overlay: 1300;
+    --z-modal: 1400;
+    --z-popover: 1500;
+    --z-toast: 1700;
+}
+
+/**
+ * Easing curves live in a plain `@theme` block so Tailwind emits them as real custom properties
+ * (`var(--ease-overlay)`) *and* generates the `ease-out` / `ease-overlay` utilities. Overriding
+ * `--ease-out` here retunes every `ease-out` utility in the app to the snappier out-cubic.
+ */
+@theme {
+    --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ease-overlay: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/**
+ * Type scale (spec §3). A plain `@theme` block, not `@theme inline`, so the sizes and line heights
+ * stay live custom properties: Persian overrides the line heights under `html[lang="fa"]` below
+ * and every `text-*` utility follows. The same names live in `apps/platform` because panel-kit
+ * primitives use them. `cn()` knows these names (`@raayti/panel-kit/cn`), so `text-ui
+ * text-muted-foreground` keeps both classes.
+ *
+ *   micro 11 · digits and kbd only, never Persian words      body    14 · reading copy, card titles
+ *   meta  12 · secondary lines, table headers, badges        heading 16 · dialog / section titles
+ *   ui    13 · the default: rows, menus, inputs, buttons     page    18 · the page h1
+ *                                                            kpi     22 · stat tile values
+ */
+@theme {
+    --text-micro: 0.6875rem;
+    --text-micro--line-height: 1rem;
+    --text-meta: 0.75rem;
+    --text-meta--line-height: 1rem;
+    --text-ui: 0.8125rem;
+    --text-ui--line-height: 1.25rem;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.25rem;
+    --text-heading: 1rem;
+    --text-heading--line-height: 1.5rem;
+    --text-page: 1.125rem;
+    --text-page--line-height: 1.625rem;
+    --text-kpi: 1.375rem;
+    --text-kpi--line-height: 1.75rem;
+}
+
+html[lang="fa"] {
+    /**
+     * Persian keeps the 13px base and reads through taller lines, never tracking or weight tricks.
+     * If 13px reads too small, `--text-ui: 0.875rem` here moves fa alone to 14px.
+     */
+    --text-micro--line-height: 1.125rem;
+    --text-meta--line-height: 1.25rem;
+    --text-ui--line-height: 1.375rem;
+    --text-body--line-height: 1.5rem;
+    --text-heading--line-height: 1.625rem;
+    --text-page--line-height: 1.75rem;
+    --text-kpi--line-height: 1.875rem;
+}
+
+@layer base {
+    /**
+     * Keyboard focus fallback for interactive elements that don't style their own: a brand ring on
+     * the `--ring` token instead of the browser's default black / blue double outline. Zero
+     * specificity (`:where`), so any component that sets `outline-none` + a `ring-*` wins.
+     */
+    :where(a[href], button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
+}
+
+:where([dir="rtl"]) [data-rtl-flip] {
+    scale: -1 1;
+}
+
+/* ========================================================================== */
+/*  marketing-only                                                             */
+/*  Everything below is raayti.com's own layer (craft §4.2, PLAN §3.2–§3.5).    */
+/*  Names carry the `--mk-` prefix; `tokens-sync.test.ts` stops reading here.  */
+/* ========================================================================== */
+:root {
+    /** Layout: Linear's 1344 column with 48 / 28 / 16 gutters (the breakpoints below step them). */
+    --mk-container: 84rem;
+    --mk-gutter: 48px;
+    --mk-inset: 32px;
+    --mk-section-y: 128px;
+    --mk-chapter-gap: 96px;
+    --mk-header-h: 64px;
+
+    /**
+     * One sign for every direction-bearing translate and mask in the page: `1` in a left-to-right
+     * document, `-1` in a right-to-left one. `translate: calc(var(--mk-dir) * 8px)` moves toward the
+     * inline-end in both.
+     */
+    --mk-dir: 1;
+
+    /** The hero frame (C12): 1200×720 at ≥ 1200 viewport, a 6px bezel, 14 outer / 8 inner radius. */
+    --mk-frame-w: 1200px;
+    --mk-frame-h: 720px;
+    --mk-frame-bezel: 6px;
+    --mk-radius-frame: 14px;
+    --mk-radius-frame-inner: 8px;
+    /** Chapter shot panels open at the bottom, where the mask dissolves them (Linear). */
+    --mk-radius-shot: 12px 12px 0 0;
+    /** The DM storefront card: the one radius ≥ 16 on the page (a phone-like card, no hardware). */
+    --mk-radius-card-phone: 24px;
+
+    /**
+     * Elevation, page chrome only. Cards are hairline-only; only product-shot frames carry shadows.
+     * The float shadow is the admin modal's, for the refund dialog and the checkout slot card.
+     */
+    --mk-shadow-frame:
+        0 0 0 1px hsl(240 7% 16% / 0.04), 0 2px 4px -2px hsl(240 20% 10% / 0.06), 0 24px 48px -16px hsl(240 20% 10% / 0.1),
+        0 64px 120px -40px hsl(254 40% 30% / 0.14);
+    --mk-shadow-shot: 0 0 0 1px hsl(240 7% 16% / 0.05), 0 16px 40px -20px hsl(240 20% 10% / 0.12);
+    --mk-shadow-float: var(--shadow-modal-value);
+    /** The bezel's inset top highlight (craft §3.1). */
+    --mk-frame-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.9);
+
+    /**
+     * Hero light (craft §3.2). The shade makes the centre read lit; the floor is a pool of white with
+     * a faint violet core (≤ 35% of violet-5, one of the two sanctioned non-action violets); the
+     * shine is the other, a 1px violet-8 edge revealed through a moving radial mask.
+     */
+    --mk-hero-shade: radial-gradient(120% 80% at 50% 30%, hsl(var(--gray-1)) 55%, hsl(var(--gray-3)) 100%);
+    --mk-hero-floor:
+        radial-gradient(28% 22% at 50% 78%, hsl(var(--violet-5) / 0.35), transparent 70%),
+        radial-gradient(50% 60% at 50% 70%, hsl(0 0% 100%) 0%, hsl(0 0% 100% / 0) 70%);
+    --mk-shine: hsl(var(--violet-8) / 0.5);
+
+    /** Product-shot dissolves: 300px off the bottom, 400px off the inline-end (the left in RTL). */
+    --mk-fade-bottom: linear-gradient(to bottom, #000 calc(100% - 300px), transparent);
+    --mk-fade-end: linear-gradient(to right, #000 calc(100% - 400px), transparent);
+
+    /**
+     * Page hairlines (§3.3): 1px, and 0.5px on 2× screens (Linear's `--border-hairline`). A half-pixel
+     * line in `--border-subtle` vanishes on `#FAFAFB`, so the thin line steps up to `--border`.
+     * Inside `[data-admin-mock]` borders stay the admin's own 1px.
+     */
+    --mk-hairline: 1px;
+    --mk-hairline-colour: var(--border-subtle);
+    /** The engraved divider: an ink hairline with a white one under it, full bleed (Linear). */
+    --mk-keyline: linear-gradient(
+        hsl(var(--mk-hairline-colour)) 0 var(--mk-hairline),
+        hsl(0 0% 100%) var(--mk-hairline) calc(var(--mk-hairline) * 2)
+    );
+
+    /** The always-frosted header (C28, §3.3b): canvas at 86% under a static 16px blur. */
+    --mk-header-glass: hsl(var(--gray-1) / 0.86);
+
+    /**
+     * Motion (craft §5.1). Entrance is CSS `ease`, Linear's title curve; hovers are ease-out-quad,
+     * 100ms in and 150ms out; the spring is a stiffness 380 / damping 32 spring sampled into a static
+     * `linear()` (settles in about 415ms) for toasts and message-like entrances.
+     */
+    --mk-ease-entrance: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --mk-ease-hover: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --mk-ease-inout: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+    --mk-spring: linear(
+        0,
+        0.047,
+        0.157,
+        0.293,
+        0.432,
+        0.561,
+        0.673,
+        0.766,
+        0.84,
+        0.896,
+        0.937,
+        0.966,
+        0.986,
+        0.999,
+        1.006,
+        1.01,
+        1.011,
+        1.011,
+        1.01,
+        1.008,
+        1.007,
+        1.005,
+        1.004,
+        1.003,
+        1
+    );
+    --mk-spring-duration: 415ms;
+    --mk-hover-in: 100ms;
+    --mk-hover-out: 150ms;
+
+    /**
+     * The demo shop's own brand colour, the bazaar template's `amber_light` preset
+     * (`oklch(66% 0.17 55)`, packages/composer/src/templates/bazaar/theme.ts) as an HSL triple. The DM
+     * storefront card and the Composer canvas wear it: "your brand, not ours", so never violet.
+     */
+    --mk-shop-accent: 30 100% 43.5%;
+}
+
+:where([dir="rtl"]) {
+    --mk-dir: -1;
+    --mk-fade-end: linear-gradient(to left, #000 calc(100% - 400px), transparent);
+}
+
+@media (min-resolution: 2dppx) {
+    :root {
+        --mk-hairline: 0.5px;
+        --mk-hairline-colour: var(--border);
+    }
+}
+
+@media (max-width: 1023px) {
+    :root {
+        --mk-gutter: 28px;
+        --mk-inset: 8px;
+        --mk-section-y: 96px;
+        --mk-chapter-gap: 64px;
+    }
+}
+
+@media (max-width: 767px) {
+    :root {
+        --mk-gutter: 16px;
+        --mk-inset: 0px;
+        --mk-section-y: 64px;
+        --mk-chapter-gap: 40px;
+        --mk-header-h: 56px;
+    }
+}

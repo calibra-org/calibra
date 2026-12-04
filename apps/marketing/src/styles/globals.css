@@ -1,12 +1,393 @@
 /**
- * P0 placeholder stylesheet: proves the Tailwind v4 pipeline builds. P1 replaces it with the copied
- * admin Calm Neutral light tokens (`tokens.css`), the `mk-` layer and the type scale.
+ * raayti.com's stylesheet entry: Tailwind v4, the copied admin tokens (`tokens.css`), the admin's
+ * Tailwind theme map (copied, drift-tested), the landing's type scale and the page's base rules.
+ * Light only. Persian typography rules (PLAN §3.4) live in `@layer base` below.
  */
 @import "tailwindcss";
 
+/**
+ * `rtl:` from the document direction alone (admin globals.css:9): the layout always sets `<html dir>`,
+ * and the logical utilities follow it.
+ */
 @custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
 
-/** Logical icon aliases (`#/icons` `ArrowEnd`, …) point the other way in a right-to-left document. */
-:where([dir="rtl"]) [data-rtl-flip] {
-    scale: -1 1;
+/**
+ * Hover only where a real pointer hovers (§3.3c): a touch tap must never leave a sticky hover state.
+ * Tailwind's own `hover:` checks `(hover: hover)` only, which some touch devices report.
+ */
+@custom-variant mk-hover {
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            @slot;
+        }
+    }
+}
+
+@import "./tokens.css";
+
+/* -------------------------------------------------------------------------- */
+/*  Tailwind v4 theme map, copied verbatim from admin globals.css:545-690       */
+/*  (`tokens-sync.test.ts` checks every `--color-*` / `--radius-*` entry).      */
+/* -------------------------------------------------------------------------- */
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --color-background: hsl(var(--background));
+    --color-foreground: hsl(var(--foreground));
+    --color-foreground-heading: hsl(var(--foreground-heading));
+    --color-card: hsl(var(--card));
+    --color-card-foreground: hsl(var(--card-foreground));
+    --color-popover: hsl(var(--popover));
+    --color-popover-foreground: hsl(var(--popover-foreground));
+    --color-dialog: hsl(var(--dialog));
+    --color-dialog-foreground: hsl(var(--dialog-foreground));
+    --color-field: hsl(var(--field));
+    --color-inset: hsl(var(--inset));
+    --color-muted: hsl(var(--muted));
+    --color-muted-foreground: hsl(var(--muted-foreground));
+    --color-faint: hsl(var(--faint));
+    --color-disabled: hsl(var(--disabled));
+    --color-link: hsl(var(--link));
+    --color-illo-backdrop: hsl(var(--illo-backdrop));
+    --color-illo-paper: hsl(var(--illo-paper));
+    --color-illo-shade: hsl(var(--illo-shade));
+    --color-illo-line: hsl(var(--illo-line));
+    --color-illo-accent: hsl(var(--illo-accent));
+    --color-illo-accent-line: hsl(var(--illo-accent-line));
+
+    --color-primary: hsl(var(--primary));
+    --color-primary-hover: hsl(var(--primary-hover));
+    --color-primary-foreground: hsl(var(--primary-foreground));
+    --color-secondary: hsl(var(--secondary));
+    --color-secondary-hover: hsl(var(--secondary-hover));
+    --color-secondary-foreground: hsl(var(--secondary-foreground));
+    --color-accent: hsl(var(--accent));
+    --color-accent-foreground: hsl(var(--accent-foreground));
+    --color-accent-subtle: hsl(var(--accent-subtle));
+    --color-accent-subtle-foreground: hsl(var(--accent-subtle-foreground));
+    --color-pressed: hsl(var(--pressed));
+    --color-selected: hsl(var(--selected));
+    --color-selected-hover: hsl(var(--selected-hover));
+    --color-selected-border: hsl(var(--selected-border));
+
+    --color-border-subtle: hsl(var(--border-subtle));
+    --color-border: hsl(var(--border));
+    /** The modal scrim behind dialogs, sheets and the command palette (`bg-overlay`). */
+    --color-overlay: hsl(var(--overlay));
+    --color-border-strong: hsl(var(--border-strong));
+    --color-table-rule: hsl(var(--table-rule));
+    --color-input: hsl(var(--input));
+    --color-input-hover: hsl(var(--input-hover));
+    --color-control: hsl(var(--control));
+    --color-ring: hsl(var(--ring));
+    --color-focus-halo: hsl(var(--focus-halo));
+
+    /**
+     * Tone keys reference the palette step directly. Going through the same-named semantic middleman
+     * (`--success`) trips Tailwind v4's `@theme inline` resolver: it follows the chain to the raw HSL
+     * components and strips the `hsl(...)` wrap, leaving an invalid colour and no `.bg-success`
+     * utility. The semantic `--success` aliases stay for `hsl(var(--success))` in chart code.
+     */
+    --color-success: hsl(var(--green-fg));
+    --color-success-subtle: hsl(var(--green-bg));
+    --color-success-border: hsl(var(--green-bg));
+    --color-success-dot: hsl(var(--green-solid));
+    --color-success-solid: hsl(var(--green-fill));
+    --color-success-solid-hover: hsl(var(--green-fill-hover));
+    --color-success-foreground: hsl(var(--on-solid));
+    --color-warning: hsl(var(--amber-fg));
+    --color-warning-subtle: hsl(var(--amber-bg));
+    --color-warning-border: hsl(var(--amber-bg));
+    --color-warning-dot: hsl(var(--amber-solid));
+    --color-star: hsl(var(--star));
+    --color-warning-solid: hsl(var(--amber-fill));
+    --color-warning-solid-hover: hsl(var(--amber-fill-hover));
+    --color-warning-foreground: hsl(var(--on-solid-ink));
+    --color-danger: hsl(var(--red-fg));
+    --color-danger-subtle: hsl(var(--red-bg));
+    --color-danger-border: hsl(var(--red-bg));
+    --color-danger-dot: hsl(var(--red-solid));
+    --color-danger-solid: hsl(var(--red-fill));
+    --color-danger-solid-hover: hsl(var(--red-fill-hover));
+    --color-danger-foreground: hsl(var(--on-solid));
+    --color-info: hsl(var(--blue-fg));
+    --color-info-subtle: hsl(var(--blue-bg));
+    --color-info-border: hsl(var(--blue-bg));
+    --color-info-dot: hsl(var(--blue-solid));
+    --color-info-solid: hsl(var(--blue-fill));
+    --color-info-solid-hover: hsl(var(--blue-fill-hover));
+    --color-info-foreground: hsl(var(--on-solid));
+
+    /** Meaning tokens (§2.10). */
+    --color-positive: hsl(var(--positive));
+    --color-negative: hsl(var(--negative));
+    --color-required: hsl(var(--required));
+    --color-changed: hsl(var(--changed));
+    --color-unread: hsl(var(--unread));
+    --color-unread-dot: hsl(var(--unread-dot));
+    --color-notification-dot: hsl(var(--notification-dot));
+    --color-sale: hsl(var(--sale));
+    --color-sale-subtle: hsl(var(--sale-subtle));
+    --color-drop-target: hsl(var(--drop-target));
+    --color-drag-indicator: hsl(var(--drag-indicator));
+    --color-drag-indicator-foreground: hsl(var(--drag-indicator-foreground));
+    --color-selected-edge: hsl(var(--selected-edge));
+    --color-selected-foreground: hsl(var(--selected-foreground));
+    --color-accent-subtle-border: hsl(var(--accent-subtle-border));
+    --color-inverse-danger: hsl(var(--inverse-danger));
+    --color-on-swatch: hsl(var(--on-swatch));
+    --color-control-thumb: hsl(var(--control-thumb));
+    --color-scroll-shadow: hsl(var(--scroll-shadow));
+    --color-scrim: hsl(var(--scrim));
+    --color-scrim-strong: hsl(var(--scrim-strong));
+    --color-on-scrim: hsl(var(--on-scrim));
+    --color-on-scrim-edge: hsl(var(--on-scrim-edge));
+    --color-media-stage: hsl(var(--media-stage));
+
+    --color-chart-1: hsl(var(--chart-1));
+    --color-chart-2: hsl(var(--chart-2));
+    --color-chart-3: hsl(var(--chart-3));
+    --color-chart-4: hsl(var(--chart-4));
+    --color-chart-5: hsl(var(--chart-5));
+    --color-chart-6: hsl(var(--chart-6));
+    --color-chart-7: hsl(var(--chart-7));
+    --color-chart-8: hsl(var(--chart-8));
+    --color-chart-comparison: hsl(var(--chart-comparison));
+    --color-chart-other: hsl(var(--chart-other));
+    --color-chart-grid: hsl(var(--chart-grid));
+    --color-chart-seq-1: hsl(var(--chart-seq-1));
+    --color-chart-seq-2: hsl(var(--chart-seq-2));
+    --color-chart-seq-3: hsl(var(--chart-seq-3));
+    --color-chart-seq-4: hsl(var(--chart-seq-4));
+    --color-chart-seq-5: hsl(var(--chart-seq-5));
+
+    --color-sidebar: hsl(var(--sidebar));
+    --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+    --color-sidebar-primary: hsl(var(--sidebar-primary));
+    --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+    --color-sidebar-accent: hsl(var(--sidebar-accent));
+    --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+    --color-sidebar-accent-icon: hsl(var(--sidebar-accent-icon));
+    --color-sidebar-chip: hsl(var(--sidebar-chip));
+    --color-sidebar-border: hsl(var(--sidebar-border));
+    --color-sidebar-guide: hsl(var(--sidebar-guide));
+}
+
+/**
+ * The elevation utilities the admin's map leaves out (`shadow-xs`, `shadow-popover`, `shadow-modal`,
+ * analysis 03 §2.2), plus the landing's own. Inline, so each utility reads the live variable.
+ */
+@theme inline {
+    --shadow-xs: var(--shadow-xs-value);
+    --shadow-popover: var(--shadow-popover-value);
+    --shadow-modal: var(--shadow-modal-value);
+    --shadow-mk-frame: var(--mk-shadow-frame);
+    --shadow-mk-shot: var(--mk-shadow-shot);
+    --shadow-mk-float: var(--mk-shadow-float);
+    --color-mk-shop-accent: hsl(var(--mk-shop-accent));
+    /** The logo tile (never a CTA: white on it is 4.37:1) and the text link's hover ink (§3.3c). */
+    --color-brand-purple: hsl(var(--brand-purple));
+    --color-link-hover: hsl(var(--violet-12));
+    --ease-mk-entrance: var(--mk-ease-entrance);
+    --ease-mk-hover: var(--mk-ease-hover);
+}
+
+/**
+ * Families and the landing's type scale (PLAN §3.4). A plain `@theme`, so every value stays a live
+ * custom property: the `< 768` block below swaps the display line heights and each `text-mk-*`
+ * utility follows. Sizes are fluid between the 390 and 1440 values of the table (`clamp()` with
+ * the slope through both points), so 768 gets a size between them instead of a jump.
+ *
+ *   display-1 68 / 38   Estedad 600   H1, final CTA
+ *   display-2 48 / 28   Estedad 600   chapter and section H2, manifesto
+ *   display-3 34 / 24   Estedad 600   craft band, FAQ, support H2
+ *   title     22 / 19   Vazirmatn 600 card titles
+ *   title-sm  19 / 17   Vazirmatn 600 FAQ questions, feature items
+ *   lede      20 / 17   Vazirmatn 400 hero sub, chapter descriptions
+ *   body      16        Vazirmatn 400 answers, card lines, dialog
+ *   small     14        Vazirmatn 500 nav, captions, micro-lines, footer
+ *   label     14 / 13   Vazirmatn 600 eyebrows
+ *   caption   13        Vazirmatn 500 frame caption, control
+ *   button-lg 15 · button-sm 13, Vazirmatn 600
+ *
+ * Persian line heights grow the text, never the gaps (analysis 07 §5). Weights stop at 600. The
+ * admin scale (`text-micro … text-kpi`, tokens.css) is for `[data-admin-mock]` only (C1).
+ */
+@theme {
+    --font-sans: var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-estedad), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+
+    --text-mk-display-1: clamp(2.375rem, 1.6786rem + 2.8571vw, 4.25rem);
+    --text-mk-display-1--line-height: 1.28;
+    --text-mk-display-1--font-weight: 600;
+    --text-mk-display-2: clamp(1.75rem, 1.2857rem + 1.9048vw, 3rem);
+    --text-mk-display-2--line-height: 1.36;
+    --text-mk-display-2--font-weight: 600;
+    --text-mk-display-3: clamp(1.5rem, 1.2679rem + 0.9524vw, 2.125rem);
+    --text-mk-display-3--line-height: 1.42;
+    --text-mk-display-3--font-weight: 600;
+    --text-mk-title: clamp(1.1875rem, 1.1179rem + 0.2857vw, 1.375rem);
+    --text-mk-title--line-height: 1.55;
+    --text-mk-title--font-weight: 600;
+    --text-mk-title-sm: clamp(1.0625rem, 1.0161rem + 0.1905vw, 1.1875rem);
+    --text-mk-title-sm--line-height: 1.6;
+    --text-mk-title-sm--font-weight: 600;
+    --text-mk-lede: clamp(1.0625rem, 0.9929rem + 0.2857vw, 1.25rem);
+    --text-mk-lede--line-height: 1.85;
+    --text-mk-lede--font-weight: 400;
+    --text-mk-body: 1rem;
+    --text-mk-body--line-height: 1.9;
+    --text-mk-body--font-weight: 400;
+    --text-mk-small: 0.875rem;
+    --text-mk-small--line-height: 1.75;
+    --text-mk-small--font-weight: 500;
+    --text-mk-label: clamp(0.8125rem, 0.7893rem + 0.0952vw, 0.875rem);
+    --text-mk-label--line-height: 1.6;
+    --text-mk-label--font-weight: 600;
+    --text-mk-caption: 0.8125rem;
+    --text-mk-caption--line-height: 1.6;
+    --text-mk-caption--font-weight: 500;
+    --text-mk-button-lg: 0.9375rem;
+    --text-mk-button-lg--line-height: 1.5;
+    --text-mk-button-lg--font-weight: 600;
+    --text-mk-button-sm: 0.8125rem;
+    --text-mk-button-sm--line-height: 1.5;
+    --text-mk-button-sm--font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    :root {
+        --text-mk-display-1--line-height: 1.38;
+        --text-mk-display-2--line-height: 1.45;
+        --text-mk-display-3--line-height: 1.5;
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page utilities                                                             */
+/* -------------------------------------------------------------------------- */
+
+/** The 1344 column with the stepped gutters (`--mk-gutter`). */
+@utility mk-container {
+    inline-size: 100%;
+    max-inline-size: calc(var(--mk-container) + var(--mk-gutter) * 2);
+    margin-inline: auto;
+    padding-inline: var(--mk-gutter);
+}
+
+/** The engraved full-bleed divider (two hairlines: ink, then white). */
+@utility mk-keyline {
+    block-size: calc(var(--mk-hairline) * 2);
+    background-image: var(--mk-keyline);
+}
+
+/** A page-chrome hairline on the block-end edge (header), 0.5px on 2× screens. */
+@utility mk-hairline-b {
+    border-block-end: var(--mk-hairline) solid hsl(var(--mk-hairline-colour));
+}
+
+/** A page-chrome hairline on the block-start edge (footer). */
+@utility mk-hairline-t {
+    border-block-start: var(--mk-hairline) solid hsl(var(--mk-hairline-colour));
+}
+
+/**
+ * Keyboard focus for page controls (§3.3c): the `--ring` 2px outline plus the soft `--focus-halo`
+ * around it, so the ring reads on both the canvas and white cards.
+ */
+@utility mk-focus-ring {
+    outline: none;
+
+    &:focus-visible {
+        outline: 2px solid hsl(var(--ring));
+        outline-offset: 2px;
+        box-shadow: 0 0 0 6px hsl(var(--focus-halo));
+    }
+}
+
+/**
+ * The header's static glass (C28): never animated, and opaque when the visitor asks for less
+ * transparency or the page runs in Save-Data mode (`data-save-data`, set by the hero director).
+ */
+@utility mk-glass {
+    background-color: var(--mk-header-glass);
+    backdrop-filter: blur(16px);
+
+    @media (prefers-reduced-transparency: reduce) {
+        background-color: hsl(var(--background));
+        backdrop-filter: none;
+    }
+
+    :where([data-save-data]) & {
+        background-color: hsl(var(--background));
+        backdrop-filter: none;
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Base                                                                       */
+/* -------------------------------------------------------------------------- */
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        color-scheme: only light;
+        /** Anchor jumps («امکانات», `#start`, …) land clear of the fixed header (§3.3b). */
+        scroll-padding-top: calc(var(--mk-header-h) + 24px);
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        /** Persian never hyphenates, never takes tracking (PLAN §3.4, `raayti/no-fa-tracking`). */
+        hyphens: none;
+        letter-spacing: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
+    html,
+    body {
+        @apply bg-background text-foreground antialiased;
+        font-family: var(--font-sans);
+        /** `clip`, not `hidden`: `hidden` would make <body> a scroll container and break sticky children. */
+        overflow-x: clip;
+    }
+
+    body {
+        font-size: var(--text-mk-body);
+        line-height: var(--text-mk-body--line-height);
+    }
+
+    :is(h1, h2, h3, h4) {
+        text-wrap: balance;
+    }
+
+    :is(p, li, dd, figcaption) {
+        text-wrap: pretty;
+    }
+
+    /** Selection is a "selected" state, the one place violet tints text the visitor did not act on. */
+    ::selection {
+        background-color: hsl(var(--violet-3));
+        color: inherit;
+    }
+
+    /**
+     * The admin scope (C1, analysis 03 §6.5): inside a product mock the admin's 13px UI size and
+     * Persian line heights apply, as they do on the admin's `<body>`, while the page around it
+     * keeps the 16px landing body.
+     */
+    [data-admin-mock] {
+        font-family: var(--font-sans);
+        font-size: var(--text-ui);
+        line-height: var(--text-ui--line-height);
+        color: hsl(var(--foreground));
+    }
 }
