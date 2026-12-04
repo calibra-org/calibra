@@ -3829,7 +3829,7 @@ export interface paths {
         };
         /**
          * Recommendations report (admin)
-         * @description The Recommendations card of Analytics: impressions, viewable impressions, clicks, CTR, adds and orders that involved a recommendation (direct and assisted, never summed) for the shop over the window, a daily series, the shop's own estimate against the holdout (only above the minimum sample) and the gain measured across all shops. Cached per window; refreshed by the 15-minute `recs-rollup`.
+         * @description The Recommendations card of Analytics: impressions, viewable impressions, clicks, CTR, adds and orders that involved a recommendation (direct and assisted, never summed) for the shop over the window, a daily series and whether personal recommendations are on. Descriptive numbers only: nothing about the experiment or other shops. Cached per window; refreshed by the 15-minute `recs-rollup`.
          */
         get: operations["adminReportsRecommendations"];
         put?: never;
@@ -10104,16 +10104,15 @@ export interface components {
         };
         /**
          * RecsPersonalizationState
-         * @description Whether personal recommendations run on this shop: the owner's switch (`enabled`, default on) and the platform rollout (`in_rollout`, at `rollout_percent` of shops). Both must hold.
+         * @description Whether personal recommendations run on this shop: the owner's switch (`enabled`, default on) and whether they have reached the shop yet (`in_rollout`). Both must hold.
          */
         RecsPersonalizationState: {
             enabled: boolean;
             in_rollout: boolean;
-            rollout_percent: number;
         };
         /**
          * RecsReportTotals
-         * @description The shop's recommendation numbers over the window. `ctr` is clicks per viewable impression (per impression when nothing was measured viewable). Orders and revenue (Rial minor units) are orders that involved a recommendation in the same visit: `direct` contained the clicked product, `assisted` followed any recommendation click. Never summed, and many would have happened anyway. `fallback_impressions` showed the band's normal content (holdout or too little evidence).
+         * @description The shop's recommendation numbers over the window. `ctr` is clicks per viewable impression (per impression when nothing was measured viewable). Orders and revenue (Rial minor units) are orders that involved a recommendation in the same visit: `direct` contained the clicked product, `assisted` followed any recommendation click. Never summed, and many would have happened anyway. `fallback_impressions` showed the band's normal content instead of the personal list.
          */
         RecsReportTotals: {
             impressions: number;
@@ -10138,52 +10137,14 @@ export interface components {
             clicks: number;
         };
         /**
-         * RecsArmSummary
-         * @description One experiment arm's eligible visitors and their add-to-cart rate (`null` without visitors).
-         */
-        RecsArmSummary: {
-            visitors: number;
-            rate: number | null;
-        };
-        /**
-         * RecsExperimentRead
-         * @description A visitor-level read of personal recommendations against the 10% holdout. Unit: the eligible visitor; outcome: the share who added something to the cart. `status` is `collecting` until there are enough holdout visitors and at least 14 days of data, `srm` when the observed split is not 90/10 (p < 0.001: an assignment or logging problem, never a result), else `ok` with the relative gain (`lift`, 0.12 = +12%) and its 95% interval. Rates are shares (0–1).
-         */
-        RecsExperimentRead: {
-            /** @enum {string} */
-            status: "collecting" | "srm" | "ok";
-            treatment: components["schemas"]["RecsArmSummary"];
-            holdout: components["schemas"]["RecsArmSummary"];
-            lift: number | null;
-            ci_low: number | null;
-            ci_high: number | null;
-            srm_p: number | null;
-            /** @description Shops that contributed visitors in both arms. */
-            shops: number;
-        };
-        /**
-         * RecsPlatformRead
-         * @description The gain measured across all shops (pooled per shop, inverse-variance weighted) over the last `window_days`; a platform figure, never this shop's own. `data_days` is how long the experiment has data; `computed_at` when the 15-minute rollup last computed it.
-         */
-        RecsPlatformRead: components["schemas"]["RecsExperimentRead"] & {
-            window_days: number;
-            data_days: number;
-            /** Format: date-time */
-            computed_at: string;
-        };
-        /**
          * RecommendationsReport
-         * @description Analytics → Recommendations: the shop's descriptive numbers for the window, a daily series, the shop's own holdout estimate (only `ok` above 2,000 holdout visitors) and the gain measured across all shops (`platform`, `null` before the first rollup). Visits from the owner's own browser and staff orders are never counted.
+         * @description Analytics → Recommendations: the shop's descriptive numbers for the window, a daily series and whether personal recommendations are on. Nothing about the experiment or other shops is included. Visits from the owner's own browser and staff orders are never counted.
          */
         RecommendationsReport: {
             range: components["schemas"]["RecsReportRange"];
             personalization: components["schemas"]["RecsPersonalizationState"];
             totals: components["schemas"]["RecsReportTotals"];
             daily: components["schemas"]["RecsReportDay"][];
-            shop_estimate: components["schemas"]["RecsExperimentRead"];
-            platform: components["schemas"]["RecsPlatformRead"] | null;
-            /** Format: date-time */
-            rolled_up_at: string | null;
             /** Format: date-time */
             generated_at: string;
         };
