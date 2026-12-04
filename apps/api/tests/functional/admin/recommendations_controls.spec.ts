@@ -285,6 +285,13 @@ test.group("Admin — recommendation controls (§6.10)", (group) => {
         assert.deepEqual(cleared.body().data, { category_id: category, headline: {}, updated_at: null });
         assert.lengthOf(await admin().from("rec_category_settings").where("category_id", category), 0);
 
+        const promise = await client
+            .patch(url)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({ headline: { fa: "تخفیف مخصوص شما" } });
+        promise.assertStatus(422);
+        assert.equal(promise.body().errors[0].rule, "recs_headline_personal_price");
         const long = await client
             .patch(url)
             .withGuard("api")

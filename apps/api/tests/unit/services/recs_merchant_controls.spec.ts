@@ -1,6 +1,7 @@
 import { test } from "@japa/runner";
 
 import { NEIGHBOR_SOURCE } from "#services/recs/blend";
+import { promisesPersonalPrice } from "#services/recs/merchant_controls";
 import { candidatesOf } from "#services/recs/related";
 import { type MerchantExclusions, merchantExclusionReason, NO_EXCLUSIONS, rerank } from "#services/recs/rerank";
 
@@ -75,5 +76,14 @@ test.group("Recs — merchant exclusions and picks (pure)", () => {
             off.candidates.map((candidate) => candidate.id),
             [9],
         );
+    });
+
+    test("a card headline may not promise a personal price (PR-10), whatever its spelling", ({ assert }) => {
+        assert.isTrue(promisesPersonalPrice("تخفیف ویژهٔ شما"));
+        assert.isTrue(promisesPersonalPrice("فقط\u200cبرای شما"));
+        assert.isTrue(promisesPersonalPrice("Deals JUST FOR YOU"));
+        assert.isTrue(promisesPersonalPrice("مخصوص شما"));
+        assert.isFalse(promisesPersonalPrice("آماده برای ورزش"));
+        assert.isFalse(promisesPersonalPrice("Gear up to get fit"));
     });
 });

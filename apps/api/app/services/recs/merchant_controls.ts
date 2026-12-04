@@ -208,6 +208,29 @@ export interface CategoryCardSettings {
     updated_at: string | null;
 }
 
+/**
+ * Phrases that promise a personal price or exclusivity (PR-10, §8.2). A headline sits on a personal
+ * card, where it would read as a price made for this shopper, so the same list the storefront's copy
+ * test enforces on its own strings is refused here. Matched after folding Arabic letters, ZWNJ and case.
+ */
+const PERSONAL_PRICE_PHRASES = ["مخصوص شما", "ویژه شما", "فقط برای شما", "exclusive", "just for you", "only for you"];
+
+const foldHeadline = (text: string) =>
+    text
+        .toLowerCase()
+        .replaceAll("ي", "ی")
+        .replaceAll("ك", "ک")
+        .replaceAll("ۀ", "ه")
+        .replaceAll("هٔ", "ه")
+        .replaceAll("\u200c", " ")
+        .replace(/\s+/g, " ");
+
+/** Whether a headline promises a personal price (see {@link PERSONAL_PRICE_PHRASES}). */
+export function promisesPersonalPrice(text: string): boolean {
+    const folded = foldHeadline(text);
+    return PERSONAL_PRICE_PHRASES.some((phrase) => folded.includes(phrase));
+}
+
 /** The longest headline (a card title, one line on a phone). */
 export const MAX_HEADLINE = 60;
 
@@ -269,6 +292,11 @@ export async function setCategoryHeadline(
         else next[locale] = text;
     }
     if (next.fa === before.headline.fa && next.en === before.headline.en) return { settings: before, changed: false };
+    for (const text of Object.values(next)) {
+        if (promisesPersonalPrice(text)) {
+            throw new BusinessRuleException("A card headline may not promise a personal price", "recs_headline_personal_price");
+        }
+    }
     const trx = currentTrx();
     if (Object.keys(next).length === 0) {
         await trx.rawQuery("DELETE FROM rec_category_settings WHERE tenant_id = ? AND category_id = ?", [
