@@ -90,11 +90,30 @@ export const CAT_PRICE_TILES = landing("cat_price_tiles", {
  * Foundation skeleton) stored it without them, so a v1 instance still on the untouched `none` / `none`
  * gets the bands back on read.
  */
+/**
+ * The category's ranked list: best sellers (default) or, with `rank: trending`, what is rising in the
+ * category this week (W16, rails only: a listing's `default_sort` never offers it), falling back to the
+ * best sellers when too few items trend.
+ */
 export const CAT_RANKED = landing("cat_ranked", {
     group: "products",
     icon: "Trophy",
     v: 2,
-    settings: withTitle("cat_ranked"),
+    settings: [
+        titleField("cat_ranked"),
+        {
+            key: "rank",
+            kind: "select",
+            label: "composer.sections.cat_common.fields.rank",
+            group: "content",
+            options: [
+                { value: "best_selling", label: "composer.sections.cat_common.options.rank.best_selling" },
+                { value: "trending", label: "composer.sections.cat_common.options.rank.trending" },
+            ],
+            default: "best_selling",
+        },
+        ...dividerFields,
+    ],
     migrate: (from, settings) => {
         if (from >= 2) return settings;
         const untouched = (value: unknown) => value === undefined || value === "none";

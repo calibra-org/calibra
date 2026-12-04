@@ -188,6 +188,16 @@ describe("listing page", () => {
         expect(canApply(doc, manifest, { op: "remove", page: "listing", id: "l_see_all" }).ok).toBe(false);
     });
 
+    it("the ranked list may rank by trending (W16), best selling by default; nothing else", () => {
+        const doc = fresh();
+        const ranked = zone(doc, "listing", "landing").find((section) => section.id === "l_ranked")!;
+        expect(ranked.settings.rank).toBe("best_selling");
+        ranked.settings.rank = "trending";
+        expect(codes(doc)).toEqual([]);
+        ranked.settings.rank = "popularity";
+        expect(codes(doc)).toContain("setting_invalid");
+    });
+
     it("caps the zone above the grid at four blocks", () => {
         let doc = fresh();
         for (const type of ["cat_banner", "cat_text", "cat_text", "cat_collection"])

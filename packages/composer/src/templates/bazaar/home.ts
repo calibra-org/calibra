@@ -363,6 +363,19 @@ export const OFFER_GRIDS = home("offer_grids", {
             group: "content",
             default: true,
         },
+        /**
+         * Phase 2 (`docs/recommendations.md` §3.4 W7, D13): at most one "{category} under {price}" card,
+         * only where the category's prices really spread; the threshold is the merchant's (per category,
+         * in the admin) or the category's median, never the shopper's price level.
+         */
+        {
+            key: "price_band",
+            kind: "toggle",
+            label: field("price_band"),
+            help: field("price_band_help"),
+            group: "content",
+            default: true,
+        },
         ...dividerFields,
     ],
 });
@@ -374,11 +387,32 @@ export const CATEGORY_TILES = home("category_tiles", {
     presets: presets("category_tiles", { one_row: { count: 8 }, two_rows: { count: 16 } }),
 });
 
+/**
+ * Best sellers (W15) or, with `rank: trending`, "Trending this week" (W16, `docs/recommendations.md`
+ * §4.3): the fastest-rising items with 3+ distinct visitors; a shop without enough of them shows its
+ * best sellers under their own honest title. Each rank has its own default title.
+ */
 export const BEST_SELLERS = home("best_sellers", {
     pages: ["home", CONTENT_PAGE],
     group: "products",
     icon: "Trophy",
-    settings: [title(), count(3, 9, 9, 3), ...dividerFields],
+    settings: [
+        title(),
+        count(3, 9, 9, 3),
+        {
+            key: "rank",
+            kind: "select",
+            label: field("rank"),
+            help: field("rank_help"),
+            group: "content",
+            options: [
+                { value: "best_selling", label: option("rank", "best_selling") },
+                { value: "trending", label: option("rank", "trending") },
+            ],
+            default: "best_selling",
+        },
+        ...dividerFields,
+    ],
 });
 
 export const CATEGORY_RAILS = home("category_rails", {
@@ -503,8 +537,10 @@ export const COLLECTION_RAIL = defineSection("collection_rail", {
 /**
  * "Related to items you viewed" (`docs/recommendations.md` §3.4 W9, §6.9): a personal rail from the
  * shopper's newest views and their neighbours, over a public fallback rail (best sellers or new
- * arrivals) under the fallback's own title. Gallery-only until its holdout read is positive; only the
- * `browsing` source exists today (the others are Phase 2, behind the offline harness).
+ * arrivals) under the fallback's own title. Gallery-only until its holdout read is positive. Phase 2
+ * sources: `trending_categories` ("Popular in your categories", W10) and `picked` ("Picked for you",
+ * W11) turn personal only once the shop's offline harness shows them beating the category cards and
+ * Related to your views; until then the section shows its public fallback rail.
  */
 export const FOR_YOU_RAIL = home("for_you_rail", {
     group: "products",
@@ -516,7 +552,11 @@ export const FOR_YOU_RAIL = home("for_you_rail", {
             kind: "select",
             label: field("for_you_source"),
             group: "content",
-            options: [{ value: "browsing", label: option("for_you_source", "browsing") }],
+            options: [
+                { value: "browsing", label: option("for_you_source", "browsing") },
+                { value: "trending_categories", label: option("for_you_source", "trending_categories") },
+                { value: "picked", label: option("for_you_source", "picked") },
+            ],
             default: "browsing",
         },
         title(),
@@ -554,6 +594,7 @@ export const CATEGORY_RAIL = home("category_rail", {
             group: "content",
             options: [
                 { value: "popularity", label: option("sort", "popularity") },
+                { value: "trending", label: option("sort", "trending") },
                 { value: "newest", label: option("sort", "newest") },
                 { value: "discount", label: option("sort", "discount") },
             ],

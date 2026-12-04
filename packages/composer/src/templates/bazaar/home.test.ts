@@ -124,7 +124,7 @@ describe("home defaults are today's home", () => {
     it("keeps today's titles, counts and looks", () => {
         const doc = fresh();
         expect(find(doc, "d_deals_rail").settings).toMatchObject({ title: null, count: 16, countdown: true, personalize: true });
-        expect(find(doc, "d_best_sellers").settings).toMatchObject({ title: null, count: 9 });
+        expect(find(doc, "d_best_sellers").settings).toMatchObject({ title: null, count: 9, rank: "best_selling" });
         expect(find(doc, "d_category_tiles").settings).toMatchObject({ count: 8, divider_before: "band" });
         expect(find(doc, "d_category_rails").settings).toMatchObject({ max_rails: 3, card: "boxed" });
         expect(find(doc, "d_offer_grids").settings).toMatchObject({
@@ -132,6 +132,7 @@ describe("home defaults are today's home", () => {
             personalize: true,
             keep_shopping: true,
             deals_card: true,
+            price_band: true,
         });
         expect(find(doc, "d_top_rated").settings).toMatchObject({ min_rating: "any" });
         expect(find(doc, "d_newest_rail").settings).toMatchObject({ count: 12 });
@@ -164,6 +165,8 @@ describe("home settings validation (what the API enforces on every write)", () =
         ["personal mode as a string", (d) => (find(d, "d_deals_rail").settings.personalize = "on"), "setting_invalid"],
         ["personal cards as a number", (d) => (find(d, "d_offer_grids").settings.personalize = 1), "setting_invalid"],
         ["a deals-card switch as a string", (d) => (find(d, "d_offer_grids").settings.deals_card = "no"), "setting_invalid"],
+        ["a price-band switch as a number", (d) => (find(d, "d_offer_grids").settings.price_band = 0), "setting_invalid"],
+        ["an unknown best-seller rank", (d) => (find(d, "d_best_sellers").settings.rank = "hot"), "setting_invalid"],
         ["an unknown rating floor", (d) => (find(d, "d_top_rated").settings.min_rating = "5"), "setting_invalid"],
         ["HTML in a title", (d) => (find(d, "d_deals_rail").settings.title = { fa: "<img src=x onerror=1>" }), "text_html"],
         ["an overlong title", (d) => (find(d, "d_newest_rail").settings.title = { fa: "ت".repeat(61) }), "text_too_long"],
@@ -180,6 +183,21 @@ describe("home settings validation (what the API enforces on every write)", () =
         expect(errorCodes(doc)).toContain(code);
     });
 
+    it("Phase 2: trending ranks and the for-you sources behind the harness gate are valid choices (§6.9)", () => {
+        const doc = fresh();
+        find(doc, "d_best_sellers").settings.rank = "trending";
+        find(doc, "d_offer_grids").settings.price_band = false;
+        expect(errorCodes(doc)).toEqual([]);
+        for (const source of ["trending_categories", "picked"]) {
+            const { doc: withRail } = insert(FOR_YOU_RAIL.type);
+            main(withRail).at(-1)!.settings.source = source;
+            expect(errorCodes(withRail)).toEqual([]);
+        }
+        const { doc: rail } = insert(CATEGORY_RAIL.type);
+        main(rail).at(-1)!.settings.sort = "trending";
+        expect(errorCodes(rail).filter((code) => code === "setting_invalid")).toEqual([]);
+    });
+
     it("Related to items you viewed: gallery-only, once per page, browsing source, a public fallback rail (§6.9)", () => {
         expect(main(fresh()).some((section) => section.type === FOR_YOU_RAIL.type)).toBe(false);
         const { doc, section } = insert(FOR_YOU_RAIL.type);
@@ -187,7 +205,7 @@ describe("home settings validation (what the API enforces on every write)", () =
         expect(errorCodes(doc)).toEqual([]);
         expect(applyCommand(doc, manifest, { op: "duplicate", page: "home", id: section.id }).ok).toBe(false);
         const bad = structuredClone(doc);
-        main(bad).at(-1)!.settings.source = "picked";
+        main(bad).at(-1)!.settings.source = "everything";
         expect(errorCodes(bad)).toContain("setting_invalid");
         const short = structuredClone(doc);
         main(short).at(-1)!.settings.count = 5;
