@@ -6323,7 +6323,7 @@
     "UnknownShop": {
         "title": "Unknown shop",
         "subtitle": "This address isn't connected to a shop.",
-        "hint": "Open your shop's admin at its own address — for example yourshop.admin.raayti.ir."
+        "hint": "Open your shop's admin at its own address — for example yourshop.admin.raayti.com."
     },
     "Impersonation": {
         "banner": "You are viewing {shop}'s admin as support.",

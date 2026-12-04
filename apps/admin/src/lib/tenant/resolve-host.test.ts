@@ -3,16 +3,16 @@ import { describe, expect, it } from "vitest";
 import { resolveHost, tenantRefFor } from "./resolve-host";
 
 /** Tests pass `root` explicitly so they don't depend on `NEXT_PUBLIC_ADMIN_ROOT`. */
-const ROOT = "admin.raayti.ir";
+const ROOT = "admin.raayti.com";
 
 describe("resolveHost (admin)", () => {
     it("resolves a shop subdomain `<slug>.admin.<root>`", () => {
-        expect(resolveHost("aurora.admin.raayti.ir", ROOT)).toEqual({ kind: "subdomain", slug: "aurora" });
-        expect(resolveHost("MEHR.admin.raayti.ir:443", ROOT)).toEqual({ kind: "subdomain", slug: "mehr" });
+        expect(resolveHost("aurora.admin.raayti.com", ROOT)).toEqual({ kind: "subdomain", slug: "aurora" });
+        expect(resolveHost("MEHR.admin.raayti.com:443", ROOT)).toEqual({ kind: "subdomain", slug: "mehr" });
     });
 
     it("treats the apex root, bare localhost, and infra hosts as platform", () => {
-        expect(resolveHost("admin.raayti.ir", ROOT)).toEqual({ kind: "platform" });
+        expect(resolveHost("admin.raayti.com", ROOT)).toEqual({ kind: "platform" });
         expect(resolveHost("localhost:13654", ROOT)).toEqual({ kind: "platform" });
         expect(resolveHost("", ROOT)).toEqual({ kind: "platform" });
         expect(resolveHost(null, ROOT)).toEqual({ kind: "platform" });
@@ -38,7 +38,7 @@ describe("resolveHost (admin)", () => {
     });
 
     it("rejects a non-DNS-label slug", () => {
-        expect(resolveHost("a.b.admin.raayti.ir", ROOT)).toEqual({ kind: "platform" });
+        expect(resolveHost("a.b.admin.raayti.com", ROOT)).toEqual({ kind: "platform" });
     });
 
     it("tenantRefFor returns slug / domain / null", () => {

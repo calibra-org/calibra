@@ -2,7 +2,7 @@ import { ADMIN_ROOT } from "./constants";
 
 /**
  * Classification of a request `Host` reaching the admin panel:
- * - `subdomain` — a shop's admin at `<slug>.<ADMIN_ROOT>` (e.g. `aurora.admin.raayti.ir`).
+ * - `subdomain` — a shop's admin at `<slug>.<ADMIN_ROOT>` (e.g. `aurora.admin.raayti.com`).
  * - `custom` — a shop's mapped admin domain `admin.<domain>` (e.g. `admin.acme.com`); the ref is the
  *   storefront `domain` the API resolves via `tenant_domains`.
  * - `platform` — the apex/root itself, bare `localhost`, the per-spin infra hosts (`*.raayti.localhost`),
@@ -31,7 +31,7 @@ export function resolveHost(rawHost: string | null | undefined, root: string = A
     /**
      * Dev convenience: the per-spin Caddy fronts the admin at `admin.<spin>.raayti.localhost`, and a
      * matching wildcard route serves per-tenant hosts `<slug>.admin.<spin>.raayti.localhost` over TLS
-     * — prod parity for `<slug>.admin.raayti.ir`. Resolve the leading label as the tenant here,
+     * — prod parity for `<slug>.admin.raayti.com`. Resolve the leading label as the tenant here,
      * before the generic `.raayti.localhost` → platform fallback below (which still catches the bare
      * `admin.<spin>` apex and every infra host).
      */

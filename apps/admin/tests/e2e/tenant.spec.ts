@@ -100,7 +100,7 @@ async function mintImpersonation(request: APIRequestContext): Promise<{ token: s
         headers: { authorization: `Bearer ${token}`, "x-raayti-tenant": "aurora" },
     });
     const body = await me.json();
-    return { token, userId: Number(body.user.id), email: body.user.email ?? "support@raayti.ir" };
+    return { token, userId: Number(body.user.id), email: body.user.email ?? "support@raayti.com" };
 }
 
 test.describe("admin — impersonation banner", () => {
