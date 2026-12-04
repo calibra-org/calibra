@@ -8,7 +8,7 @@ import type { RecsReportTotals } from "#services/recs/report";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The Analytics → Recommendations page's own reads (`docs/recommendations.md` §6.10, §7.2, D20),
+ * The Analytics → Recommendations page's own reads (`docs/recommendations-reference.md`, D20),
  * beside the headline report in `#services/recs/report` (personalization state, the shop's own
  * estimate above the minimum sample, the pooled platform read):
  *
@@ -56,9 +56,9 @@ export interface RecsWidgetsReport {
     maturity: RecsMaturity;
 }
 
-/** Product views in 90 days each tier starts at (§3.2: T1 1,000, T2 10,000, T3 250,000). */
+/** Product views in 90 days each tier starts at (T1 1,000, T2 10,000, T3 250,000). */
 const TIER_VIEWS: Readonly<Record<number, number>> = { 1: 1_000, 2: 10_000, 3: 250_000 };
-/** T1 also needs this many sellable products (§3.2). */
+/** T1 also needs this many sellable products. */
 const TIER1_MIN_SELLABLE = 30;
 
 const WIDGET_NAME = new Map<number, RecWidgetKey>(REC_WIDGET_KEYS.map((key) => [REC_WIDGET[key], key]));
@@ -208,7 +208,7 @@ export const TOP_PRODUCTS_LIMIT = 10;
 
 /**
  * The most clicked recommended products over a window of Tehran days (clicks and adds are kept 90
- * days, §5.5, so an older window shows what is left). A deleted product keeps its row with no name.
+ * days, so an older window shows what is left). A deleted product keeps its row with no name.
  */
 export async function computeRecsTopProducts(range: DayRange, locale: string): Promise<RecsTopProduct[]> {
     const tenant = String(currentTenantId());

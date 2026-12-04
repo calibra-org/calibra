@@ -4,7 +4,7 @@ import SettingsService from "#services/settings_service";
 export const RECOMMENDATIONS_SETTINGS_GROUP = "recommendations";
 
 /**
- * Defaults (owner decision D-Q3, `docs/recommendations.md` §10.2): personalization is ON for every
+ * Defaults (owner decision D-Q3, `docs/recommendations-reference.md`): personalization is ON for every
  * shop; the owner can switch it off in the shop's settings. The platform rollout still decides
  * whether a shop's personal mode is live yet (`#services/recs/rollout`).
  */

@@ -16,7 +16,7 @@ import { PRIVATE_NO_STORE, requestLocale } from "#/lib/bff-route";
 import { toCardProduct } from "#/lib/client/card-product";
 import { sanitizeRecsBody } from "#/lib/recs/request";
 
-/** The BFF never waits longer than this for the API: the public fallback simply stays (§6.8). */
+/** The BFF never waits longer than this for the API: the public fallback simply stays. */
 const API_BUDGET_MS = 300;
 
 const EMPTY = () => NextResponse.json({ data: null }, { headers: PRIVATE_NO_STORE });
@@ -26,8 +26,8 @@ const RECS_PER_ADDRESS_PER_MINUTE = 30;
 const perAddress = new BeaconRateLimiter(RECS_PER_ADDRESS_PER_MINUTE);
 
 /**
- * `POST /api/recs?locale=…` — the page's one batched personal request (`docs/recommendations.md`
- * §6.6–6.8, D8). The browser sends the widgets its page holds and the seeds it keeps (viewed list,
+ * `POST /api/recs?locale=…` — the page's one batched personal request (`docs/recommendations-reference.md`,
+ * D8). The browser sends the widgets its page holds and the seeds it keeps (viewed list,
  * cart ids, the device's purchases) in the BODY, never in a URL, so no access log sees them. This
  * handler adds the signed visitor id (the experiment arm's subject, never minted here) and whether
  * the visitor sends GPC / DNT, signs the body for the API and forwards it with the shopper's bearer

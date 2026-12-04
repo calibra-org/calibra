@@ -12,8 +12,8 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * The Phase 1 personal widgets of `POST /storefront/recs/personal` (`docs/recommendations.md` §3.4
- * W5, W6, W8 card, W9; §4.8; D13): related to items you viewed, the personal offer cards, the shared
+ * The Phase 1 personal widgets of `POST /storefront/recs/personal` (`docs/recommendations-reference.md`,
+ * W5, W6, W8 card, W9; D13): related to items you viewed, the personal offer cards, the shared
  * page dedupe and "not interested".
  */
 
@@ -223,7 +223,7 @@ test.group("Recs — personal widgets: related to items you viewed, offer cards 
         assert.lengthOf(picks[0]!.items, 4);
     });
 
-    test("offer cards: a picks card carries the merchant's headline; an excluded category gets no card (§6.10)", async ({
+    test("offer cards: a picks card carries the merchant's headline; an excluded category gets no card", async ({
         client,
         assert,
     }) => {

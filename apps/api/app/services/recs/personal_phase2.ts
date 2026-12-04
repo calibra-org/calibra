@@ -3,8 +3,8 @@ import { percentileRanks } from "#services/recs/deals_for_you";
 import { AFFINITY_ALPHA, type CategoryAffinity, MIN_CATEGORY_EVIDENCE, type Seed, seedWeight } from "#services/recs/profile";
 
 /**
- * The Phase 2 personal widgets' scorers (`docs/recommendations.md` §3.4 W7, W10, W11, W13, W19; §4.1,
- * §4.7, §4.8). Pure: the caller loads the facts; nothing here touches the database.
+ * The Phase 2 personal widgets' scorers (`docs/recommendations-reference.md`, W7, W10, W11, W13, W19).
+ * Pure: the caller loads the facts; nothing here touches the database.
  *
  * - **W7 price band** (`priceBandPlan`): personalization only picks the category; the threshold is the
  *   merchant's, else the category's median price, rounded UP to two significant digits of the display
@@ -18,17 +18,17 @@ import { AFFINITY_ALPHA, type CategoryAffinity, MIN_CATEGORY_EVIDENCE, type Seed
  *   category with D ≥ 2, ranked by a(·) / b(·), 2 of each, only where the filtered listing has 4+ items.
  */
 
-/** W7 needs this price spread (p90 / p10) among the category's sellable products (§4.1). */
+/** W7 needs this price spread (p90 / p10) among the category's sellable products. */
 export const PRICE_BAND_SPREAD = 2.5;
 /** ... and at least this many sellable products at or under the threshold. */
 export const PRICE_BAND_MIN_ITEMS = 6;
-/** W10 needs at least this many items (§4.1). */
+/** W10 needs at least this many items. */
 export const POPULAR_IN_MIN = 6;
 /** W11 needs this many distinct products with real evidence ... */
 export const PICKED_MIN_EVIDENCE = 3;
 /** ... and at least this many items after the filters. */
 export const PICKED_MIN = 8;
-/** W11 is capped: never an endless feed (§8.1). */
+/** W11 is capped: never an endless feed. */
 export const PICKED_MAX = 24;
 /** W13 shows complements only from this many (otherwise it falls back). */
 export const NEXT_ORDER_MIN = 4;
@@ -72,7 +72,7 @@ export interface PriceBandPlan {
 }
 
 /**
- * W7's eligibility and threshold for one category (§4.8), from the current prices (minor units) of the
+ * W7's eligibility and threshold for one category, from the current prices (minor units) of the
  * sellable products in its own listing. `null` when the merchant switched it off, the spread is under
  * {@link PRICE_BAND_SPREAD}, or fewer than {@link PRICE_BAND_MIN_ITEMS} products sit at or under T*.
  * `baseRatio` is the display currency's minor units per major unit (Toman: 10), so T* is round where
@@ -168,7 +168,7 @@ export function mixMatchedPick(
 }
 
 /**
- * W13 (§3.4): complements of the just-bought items, `Σ_anchor complement(anchor, j)` with each list
+ * W13: complements of the just-bought items, `Σ_anchor complement(anchor, j)` with each list
  * rank-normalized (merchant cross-sells lead their list). Anchors themselves never score.
  */
 export function complementScores(
@@ -193,7 +193,7 @@ export interface BrandAffinity {
 }
 
 /**
- * Brand affinity b(·), computed like a(c) (§4.7): the seeds' decayed weight per brand, smoothed toward
+ * Brand affinity b(·), computed like a(c): the seeds' decayed weight per brand, smoothed toward
  * each brand's share of the shop's products (`share`, floor 0.2 / K). `seeds` should already be the ones
  * inside the listing's category (W19 asks about this category's brands).
  */
@@ -242,7 +242,7 @@ export interface ShortcutCandidate {
 }
 
 /**
- * W19's chips (§4.8): the child categories and brands with real evidence (D ≥ 2), by a(·) / b(·), at most
+ * W19's chips: the child categories and brands with real evidence (D ≥ 2), by a(·) / b(·), at most
  * {@link SHORTCUTS_PER_KIND} each, each with at least {@link SHORTCUT_MIN_ITEMS} products behind it.
  */
 export function rankShortcuts(

@@ -43,7 +43,7 @@ function facts(overrides: Partial<CategoryFacts> = {}): CategoryFacts {
 
 const aff = (a: number, evidence = 2, eligible = true): CategoryAffinity => ({ a, evidence, eligible });
 
-test.group("Recs — Phase 1 personal widget scorers (§4.8)", () => {
+test.group("Recs — Phase 1 personal widget scorers", () => {
     test("nbr(j) is the best recency-weighted list rank over the seeds; seeds score nothing", ({ assert }) => {
         const lists = new Map([
             [1, [10, 11, 2]],

@@ -9,7 +9,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * The shop's search terms (`docs/recommendations.md` §3.4 W14, §5.2, §5.5; P2.3): `GET /products?search=`
+ * The shop's search terms (`docs/recommendations-reference.md`, W14, P2.3): `GET /products?search=`
  * counts its folded query per day (first page only, never personal data) and `GET /storefront/search-terms`
  * suggests the terms searched 5+ times on 3+ distinct days in 30 days whose latest day found every word.
  */

@@ -4,7 +4,7 @@ import { defineSheet, sheetParams } from "#/lib/sheets";
 
 /**
  * `?sheets=recommendations.explain~<productId>`: why each of a product's suggestions is there
- * (`docs/recommendations.md` §6.10). Opened from Settings → Recommendations and from the product
+ * (`docs/recommendations-reference.md`). Opened from Settings → Recommendations and from the product
  * editor's related-products card; both pages mount the host and ship the `Recommendations` messages.
  */
 export const recsExplainSheet = defineSheet({

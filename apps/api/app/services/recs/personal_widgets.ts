@@ -3,7 +3,7 @@ import { percentileRanks } from "#services/recs/deals_for_you";
 import { type CategoryAffinity, type CategoryFacts, MIN_CATEGORY_LISTING, withAncestors } from "#services/recs/profile";
 
 /**
- * The Phase 1 personal widgets' scorers (`docs/recommendations.md` §3.4 W5, W6, W9; §4.8). Pure: the
+ * The Phase 1 personal widgets' scorers (`docs/recommendations-reference.md`, W5, W6, W9). Pure: the
  * caller loads the seeds, the seeds' stored "similar" lists and the shop's category facts; nothing
  * here touches the database.
  *
@@ -14,23 +14,23 @@ import { type CategoryAffinity, type CategoryFacts, MIN_CATEGORY_LISTING, withAn
  * ```
  */
 
-/** The recency decay ρ of a seed's contribution (§4.8). */
+/** The recency decay ρ of a seed's contribution. */
 export const RECENCY_DECAY = 0.7;
-/** W9 reads the neighbour lists of this many of the newest views (§3.4). */
+/** W9 reads the neighbour lists of this many of the newest views. */
 export const RELATED_SEEDS = 5;
-/** W9 needs at least this many items (§4.8). */
+/** W9 needs at least this many items. */
 export const RELATED_MIN = 6;
 /** One seed counts as dominant ("Because you viewed X") when it carries this share of the shown list's score. */
 export const DOMINANT_SHARE = 0.7;
-/** Keep shopping (W5) reads views from the last 14 days (§3.4). */
+/** Keep shopping (W5) reads views from the last 14 days. */
 export const KEEP_SHOPPING_DAYS = 14;
 /** ... and needs at least this many distinct viewed products in the category that were not bought. */
 export const KEEP_SHOPPING_MIN = 2;
-/** A category's card shows sub-category tiles only with this many qualifying children (§3.4 W6). */
+/** A category's card shows sub-category tiles only with this many qualifying children (W6). */
 export const SUBCATEGORY_TILES = 4;
 /** A card's tiles (the 2×2 offer card). */
 export const CARD_TILES = 4;
-/** A category bought from in this window gets no card (§4.8). */
+/** A category bought from in this window gets no card. */
 export const CARD_PURCHASE_DAYS = 30;
 
 const DAY_MS = 86_400_000;
@@ -72,7 +72,7 @@ export interface RelatedCandidate {
     bySeed: Map<number, number>;
 }
 
-/** W9's candidates (§4.8): Σ over the newest {@link RELATED_SEEDS} seeds, best first (ties by id). */
+/** W9's candidates: Σ over the newest {@link RELATED_SEEDS} seeds, best first (ties by id). */
 export function scoreRelatedViewed(seeds: ReadonlyArray<number>, lists: SimilarLists): RelatedCandidate[] {
     const used = seeds.slice(0, RELATED_SEEDS);
     const own = new Set(used);
@@ -136,7 +136,7 @@ function related(a: number, b: number, parents: ReadonlyMap<number, number | nul
 }
 
 /**
- * Step 1 of the category cards (§4.8): eligible card-level categories (the first two levels of the
+ * Step 1 of the category cards: eligible card-level categories (the first two levels of the
  * tree) by a(c), skipping a category the visitor bought from in the last 30 days and any ancestor or
  * descendant of one already picked. Ties: higher lift a(c) / p(c), then the lower id.
  */
@@ -180,7 +180,7 @@ export function categoriesOf(
 }
 
 /**
- * Keep shopping for {category} (W5, §4.8): the products the visitor viewed under the category in the
+ * Keep shopping for {category} (W5): the products the visitor viewed under the category in the
  * last 14 days and did not buy, newest first; `null` below {@link KEEP_SHOPPING_MIN}.
  */
 export function keepShoppingProducts(
@@ -202,7 +202,7 @@ export function keepShoppingProducts(
 }
 
 /**
- * Sub-category tiles (W6, §3.4): when the category has at least 4 children whose own listing holds
+ * Sub-category tiles (W6): when the category has at least 4 children whose own listing holds
  * 8+ sellable products, the 4 children the visitor engaged with most (a(child) where D ≥ 1), then the
  * shop's most popular; `null` otherwise (the card shows product tiles).
  */
@@ -229,7 +229,7 @@ export interface PickCandidate {
 }
 
 /**
- * Product tiles (W6, §4.8): the category's best by `0.6 · rank(pop) + 0.4 · nbr(p)`, on-sale first,
+ * Product tiles (W6): the category's best by `0.6 · rank(pop) + 0.4 · nbr(p)`, on-sale first,
  * as today's offer cards already order them.
  */
 export function rankPickProducts(

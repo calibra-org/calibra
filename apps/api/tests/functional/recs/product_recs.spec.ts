@@ -11,7 +11,7 @@ import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
  * The product page's recommendation lists in the storefront detail payload (`GET /products/{slug}`
- * → `recs`, `docs/recommendations.md` §3.4 W1–W3, §6.7): the stored lists through the re-ranker and
+ * → `recs`, `docs/recommendations-reference.md`, W1–W3): the stored lists through the re-ranker and
  * their fallbacks, cached with the detail and busted by the nightly run's `recs:product:{id}` tag.
  */
 

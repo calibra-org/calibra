@@ -5,7 +5,7 @@ import { promisesPersonalPrice } from "#services/recs/merchant_controls";
 import { candidatesOf } from "#services/recs/related";
 import { type MerchantExclusions, merchantExclusionReason, NO_EXCLUSIONS, rerank } from "#services/recs/rerank";
 
-/** The merchant's controls in the pure layers (`docs/recommendations.md` §6.10). */
+/** The merchant's controls in the pure layers (`docs/recommendations-reference.md`). */
 
 const PARENTS = new Map<number, number | null>([
     [10, null],

@@ -88,7 +88,7 @@ export const CacheTags = {
     adminRecs: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:recs`,
     /**
      * One product's precomputed neighbour lists (`product_neighbors`, `#services/recs/neighbors`).
-     * Busted by the nightly `recs-neighbors` run only for lists that changed on screen (§6.4).
+     * Busted by the nightly `recs-neighbors` run only for lists that changed on screen.
      */
     recsProduct: (tenantId: TenantId, productId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:recs:product:${String(productId)}`,

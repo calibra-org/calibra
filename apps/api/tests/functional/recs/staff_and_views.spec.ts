@@ -45,7 +45,7 @@ async function slugOf(productId: number, locale: string): Promise<string> {
     return String(row.slug);
 }
 
-test.group("Recs — product ids on pageviews (§5.3)", (group) => {
+test.group("Recs — product ids on pageviews", (group) => {
     group.each.setup(async () => {
         await resetPhase05();
         await clearRecsFixtures();

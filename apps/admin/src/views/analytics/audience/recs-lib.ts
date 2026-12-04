@@ -1,7 +1,7 @@
 import type { RecsExperimentRead, RecommendationsReport } from "#/lib/queries/audience";
 
 /**
- * Pure rules of the Recommendations card (`docs/recommendations.md` §6.10, §7.3, D20).
+ * Pure rules of the Recommendations card (`docs/recommendations-reference.md`, D20).
  *
  * - A gain is shown only when the read says `ok`; `collecting` (too few holdout visitors, or under
  *   14 days) and `srm` (the 90/10 split is off: a measurement problem, never a result) say so in words.

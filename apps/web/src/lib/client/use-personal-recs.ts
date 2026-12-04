@@ -80,7 +80,7 @@ function storedList(): string | null {
 }
 
 /**
- * The device's recommendation controls (§8.2, D8): the personalization switch and the "not
+ * The device's recommendation controls (D8): the personalization switch and the "not
  * interested" list, live across tabs. Server render: on, nothing hidden.
  */
 export function useRecsControls(): { on: boolean; hidden: ReadonlySet<number> } {
@@ -104,7 +104,7 @@ async function postRecs(locale: string, body: RecsRequestBody, signal: AbortSign
 }
 
 /**
- * The page's personal widgets in ONE request (`docs/recommendations.md` §6.8, D9), keyed by the
+ * The page's personal widgets in ONE request (`docs/recommendations-reference.md`, D9), keyed by the
  * page's widgets and the seeds, cached for the visit. Every island of a page passes the SAME widget
  * list (built once on the server from the published design), so React Query sends one POST and each
  * island reads its own widget. Who never asks: a guest with no seeds (first visit), a crawler (the

@@ -18,7 +18,7 @@ import { recsCategoryValidator, recsProductValidator, recsSettingsValidator } fr
 const idParam = (ctx: HttpContext) => Number(ctx.request.param("id"));
 
 /**
- * The merchant's recommendation controls (`docs/recommendations.md` §6.7, §6.10; service
+ * The merchant's recommendation controls (`docs/recommendations-reference.md`, service
  * `#services/recs/merchant_controls`). Not cached: owners expect live state, and every read is a
  * handful of indexed statements. Writes no-op (no audit, no bust) when nothing changed.
  */

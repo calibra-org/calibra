@@ -33,7 +33,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
  * `recs-neighbors`: the nightly per-shop build of the precomputed neighbour lists
- * (`docs/recommendations.md` §4.4–§4.6, §6.4–§6.5; D5–D7). For each listed product:
+ * (`docs/recommendations-reference.md`, D5–D7). For each listed product:
  *
  * - `similar` (W1): merchant "similar" picks, then co-view blended with content similarity per product;
  * - `also_viewed` (W2): the gated co-view list, stored only with at least 4 items;
@@ -46,7 +46,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * busts the changed products' `recs` tags after commit (one coarse tag above 200).
  */
 
-/** Above this many changed products one night sends one coarse bust instead of per-product tags (§6.4). */
+/** Above this many changed products one night sends one coarse bust instead of per-product tags. */
 export const COARSE_BUST_ABOVE = 200;
 /** Rows per upsert statement. */
 const WRITE_CHUNK = 500;

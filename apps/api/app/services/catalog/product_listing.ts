@@ -104,7 +104,7 @@ export function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): 
             /**
              * "Trending this week" (W16, rails only): only items whose trend score passed its
              * distinct-visitor gate, the highest first, ties by the best-seller rank. Not a listing
-             * sort: the score refreshes hourly for big shops, so pages would shift (§4.3).
+             * sort: the score refreshes hourly for big shops, so pages would shift.
              */
             query
                 .whereRaw(`${TREND_SQL} > 0`)

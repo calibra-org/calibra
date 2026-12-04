@@ -25,7 +25,7 @@ function storedPurchases(): string | null {
 }
 
 /**
- * "For your next order" (`docs/recommendations.md` §3.4 W13) on the order confirmation, below the
+ * "For your next order" (`docs/recommendations-reference.md`, W13) on the order confirmation, below the
  * order summary: complements of what was just bought (the merchant's cross-sells, then products bought
  * together), never the purchase itself. The products come from the order's lines for a signed-in shopper
  * and from the device's newest purchase for a guest (the page cannot read a guest's order); with too few

@@ -139,7 +139,7 @@ export default async function BazaarLayout({
                 {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
                 <style id="shop-theme" dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, editor.draftTheme) }} />
                 {editor.edit || tenant.recs_active !== true ? null : (
-                    /* oxlint-disable-next-line react/no-danger -- a fixed, server-built script (no input): marks a browser with viewed products before first paint so personal slots reserve a skeleton instead of flashing (docs/recommendations.md §6.8) */
+                    /* oxlint-disable-next-line react/no-danger -- a fixed, server-built script (no input): marks a browser with viewed products before first paint so personal slots reserve a skeleton instead of flashing (docs/recommendations-reference.md) */
                     <script dangerouslySetInnerHTML={{ __html: noFlashScript() }} />
                 )}
             </head>

@@ -9,7 +9,7 @@ import { loadCatalog } from "#services/recs/signals";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The explain view (`docs/recommendations.md` §6.10, P1.7): for one product, each of its three lists
+ * The explain view (`docs/recommendations-reference.md`, P1.7): for one product, each of its three lists
  * as stored by the nightly build and as shoppers see it now, and for every item why it is there —
  * its source (merchant pick, co-view, co-cart, co-purchase, content, the same-category fallback),
  * its stored score, the distinct people behind the pair against the support gate, the content

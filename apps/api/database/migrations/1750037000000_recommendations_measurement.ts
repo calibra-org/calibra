@@ -1,7 +1,7 @@
 import { BaseSchema } from "@adonisjs/lucid/schema";
 
 /**
- * Recommendations, Phase 0 measurement (`docs/recommendations.md` §7.2–7.3, D15, D20).
+ * Recommendations, Phase 0 measurement (`docs/recommendations-reference.md`, D15, D20).
  *
  * - `rec_platform_reads`: the pooled, visitor-level read of an experiment across every shop (the
  *   "measured gain across all shops" the admin's Recommendations card shows), recomputed by the

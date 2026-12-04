@@ -54,8 +54,8 @@ function MeasuredCard({
 }
 
 /**
- * The home's offer cards with their personal mode (`docs/recommendations.md` §3.4 W5, W6, W8 card;
- * §4.8; D13). A client island over today's cards (rendered by the server in the same geometry): for
+ * The home's offer cards with their personal mode (`docs/recommendations-reference.md`, W5, W6, W8 card;
+ * D13). A client island over today's cards (rendered by the server in the same geometry): for
  * an eligible shopper in the treatment arm the cards become "Keep shopping for {category}",
  * "{category} picks for you" (sub-category or product tiles) and one "Deals for you" card, and the
  * slots left over keep today's cards for other categories, so the row never changes size. Every

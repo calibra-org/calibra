@@ -1,5 +1,5 @@
 /**
- * Item-to-item co-occurrence (`docs/recommendations.md` §4.4, decision D6). Pure: the caller builds
+ * Item-to-item co-occurrence (`docs/recommendations-reference.md`, decision D6). Pure: the caller builds
  * the baskets (one visit, one cart, one buyer's merged orders); this module counts, gates and ranks.
  *
  * ```
@@ -36,9 +36,9 @@ export interface Basket {
 
 /** A product view reached through a recommendation click weighs this much in co-view baskets (D6). */
 export const REC_CLICK_VIEW_WEIGHT = 0.25;
-/** Baskets keep their first 20 distinct products (§4.4, §5.4). */
+/** Baskets keep their first 20 distinct products. */
 export const MAX_BASKET_ITEMS = 20;
-/** τ: G² for p ≈ 0.001 at one degree of freedom (§4.4). */
+/** τ: G² for p ≈ 0.001 at one degree of freedom. */
 export const LLR_THRESHOLD = 10.83;
 /** The shrinkage constant h of the shrunk cosine. */
 export const COSINE_SHRINK = 5;
@@ -47,7 +47,7 @@ export const NEIGHBORS_PER_ITEM = 30;
 
 export type Relation = "co_view" | "co_cart" | "co_buy";
 
-/** The relations, with their windows, basket half-lives and distinct-support minimums (§4.4). */
+/** The relations, with their windows, basket half-lives and distinct-support minimums. */
 export const RELATIONS: Record<Relation, { windowDays: number; halfLifeDays: number; minSupport: number }> = {
     co_view: { windowDays: 90, halfLifeDays: 30, minSupport: 3 },
     co_cart: { windowDays: 180, halfLifeDays: 60, minSupport: 3 },
@@ -78,7 +78,7 @@ export function logLikelihoodRatio(k11: number, k12: number, k21: number, k22: n
     return Math.max(0, g2);
 }
 
-/** G² of a pair from its counts (§4.4's table). */
+/** G² of a pair from its counts. */
 export function pairLlr(nij: number, ni: number, nj: number, n: number): number {
     return logLikelihoodRatio(nij, ni - nij, nj - nij, n - ni - nj + nij);
 }
@@ -91,7 +91,7 @@ export function shrunkCosine(nij: number, ni: number, nj: number, shrink: number
 
 /**
  * Amazon's z-score `(N − E) / √E` (Smith & Linden 2017), an alternative scorer the harness compares
- * against the shrunk cosine (§4.4). Adopted only if it wins offline.
+ * against the shrunk cosine. Adopted only if it wins offline.
  */
 export function zScore(nij: number, ni: number, nj: number, n: number): number {
     if (n <= 0) return 0;
@@ -155,7 +155,7 @@ export function normalizeBasket(items: ReadonlyArray<BasketItem>): BasketItem[] 
 
 /**
  * Count, gate and rank every pair of one relation's baskets. Baskets with fewer than two distinct
- * products count toward nothing (they hold no pair and are not baskets by §4.4's definition). Items
+ * products count toward nothing (they hold no pair and are not baskets by definition). Items
  * with fewer than `minSupport` distinct owners are skipped before pairing: they can never pass the
  * support gate, so they cost no pair memory.
  */

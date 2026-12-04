@@ -6,7 +6,7 @@ import { adminWriteLimiter } from "#start/limiter";
 const AdminRecommendationsController = () => import("#controllers/admin/recommendations_controller");
 
 /**
- * The merchant's recommendation controls (`docs/recommendations.md` §6.7, §6.10): exclusions, the
+ * The merchant's recommendation controls (`docs/recommendations-reference.md`): exclusions, the
  * per-product automatic-suggestions switch, per-category card headlines and the explain view.
  * Owners only, like every `/admin/*` route; writes are settle-then-persist no-ops when unchanged.
  */

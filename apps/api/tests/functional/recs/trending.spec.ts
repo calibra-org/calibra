@@ -18,7 +18,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * "Trending this week" (W16, `docs/recommendations.md` §4.3, P2.2): the nightly trend score with its
+ * "Trending this week" (W16, `docs/recommendations-reference.md`, P2.2): the nightly trend score with its
  * distinct-visitor gate, the hourly refresh for T2+ shops, and the rails-only `sort=trending`.
  */
 

@@ -36,7 +36,7 @@ const basket = (owner: string, ids: number[], weight = 1): Basket => ({
 
 const neighbor = (id: number, score = 0.5): Neighbor => ({ id, score, nij: 1, support: 3, llr: 20 });
 
-test.group("Recs engine — log-likelihood ratio (§4.4's computed examples)", () => {
+test.group("Recs engine — log-likelihood ratio (computed examples)", () => {
     test("one visitor's two rare products in a 2,000-visit shop: G² = 31.6", ({ assert }) => {
         assert.approximately(pairLlr(2, 2, 2, 2_000), 31.6, 0.1);
     });
@@ -157,7 +157,7 @@ test.group("Recs engine — co-occurrence gates (D6)", () => {
     });
 });
 
-test.group("Recs engine — planted structure (§7.1)", () => {
+test.group("Recs engine — planted structure", () => {
     test("recovers ≥ 90% of planted pairs in the top 10, no single-visitor control pair, < 1% false pairs", ({ assert }) => {
         for (const seed of [1, 2, 3]) {
             const planted = plantStructure({ seed });
@@ -209,7 +209,7 @@ const PARENTS = new Map<number, number | null>([
     [21, 20],
 ]);
 
-test.group("Recs engine — content similarity (§4.5)", () => {
+test.group("Recs engine — content similarity", () => {
     test("title words are folded like the search documents (Persian digits, Arabic yeh / kaf, ZWNJ)", ({ assert }) => {
         assert.deepEqual(titleTokens(["گوشي سامسونگ ۲۵۶ گیگ"]), ["گوشی", "سامسونگ", "256", "گیگ"]);
         assert.deepEqual(titleTokens(["Galaxy A55"]), ["galaxy", "a55"]);
@@ -274,7 +274,7 @@ function listInput(overrides: Partial<ListInput> = {}): ListInput {
     };
 }
 
-test.group("Recs engine — blending per product (§4.6)", () => {
+test.group("Recs engine — blending per product", () => {
     test("w_i = s_i / (s_i + 20) and rank positions", ({ assert }) => {
         assert.equal(blendWeight(0), 0);
         assert.equal(blendWeight(20), 0.5);
@@ -416,7 +416,7 @@ function facts(id: number, overrides: Partial<CandidateFacts> = {}): CandidateFa
     return { id, categories: [id], brandId: null, price: 1_000 * id, showable: true, pop: 0, ...overrides };
 }
 
-test.group("Recs engine — the re-ranking layer (§4.9)", () => {
+test.group("Recs engine — the re-ranking layer", () => {
     const factsMap = (list: CandidateFacts[]) => new Map(list.map((f) => [f.id, f]));
 
     test("hard filters: unshowable, anchor, cart, purchases, not interested, shown, merchant exclusions", ({ assert }) => {

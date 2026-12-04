@@ -71,7 +71,7 @@ async function armVisit(options: {
     return Number(row!.id);
 }
 
-test.group("Admin — GET /admin/reports/recommendations (§6.10, D20)", (group) => {
+test.group("Admin — GET /admin/reports/recommendations (D20)", (group) => {
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
         await clearRecsFixtures();

@@ -22,8 +22,8 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 
 /**
- * Analytics → Recommendations (`GET /admin/reports/recommendations`, `docs/recommendations.md` §6.10,
- * §7.2–7.3, D20) and the `recs-rollup` schedule behind it.
+ * Analytics → Recommendations (`GET /admin/reports/recommendations`, `docs/recommendations-reference.md`,
+ * D20) and the `recs-rollup` schedule behind it.
  *
  * A merchant sees descriptive numbers for the shop (impressions, clicks, CTR, adds, orders that
  * involved a recommendation: direct and assisted, never summed) and the gain **measured across all

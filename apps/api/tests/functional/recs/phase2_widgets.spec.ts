@@ -21,8 +21,8 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * The Phase 2 personal widgets of `POST /storefront/recs/personal` (`docs/recommendations.md` §3.4 W7,
- * W10, W11, W13, W19; §4.1; §4.8): the "{category} under {price}" card, Popular in your categories and
+ * The Phase 2 personal widgets of `POST /storefront/recs/personal` (`docs/recommendations-reference.md`, W7,
+ * W10, W11, W13, W19): the "{category} under {price}" card, Popular in your categories and
  * Picked for you behind the harness gate, a category page's shortcuts, For your next order.
  */
 

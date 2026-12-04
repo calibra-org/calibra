@@ -6,7 +6,7 @@ import { foldSearchText } from "#services/search/text";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The shop's searches, aggregated (`docs/recommendations.md` §3.4 W14, §5.2, §5.5, §6.10; P2.3).
+ * The shop's searches, aggregated (`docs/recommendations-reference.md`, W14, P2.3).
  *
  * - **Collection.** `GET /products?search=` records its folded query once per first page
  *   (`recordSearch`), with whether it found anything, into `search_terms_daily` (Tehran day × term).
@@ -45,7 +45,7 @@ export function coversEveryWord(term: string, texts: ReadonlyArray<string>): boo
     return words.every((word) => folded.some((text) => text.includes(word)));
 }
 
-/** The stored form of a shopper's query, or `null` when it must not be stored (§5.5). */
+/** The stored form of a shopper's query, or `null` when it must not be stored. */
 export function storableTerm(raw: unknown): string | null {
     if (typeof raw !== "string" && typeof raw !== "number") return null;
     const folded = foldSearchText(String(raw));
@@ -134,7 +134,7 @@ export interface SearchTermsReport {
 }
 
 /**
- * The merchant's view (§6.10, P2.3): the window's most searched terms (shop days `from`..`to`,
+ * The merchant's view (P2.3): the window's most searched terms (shop days `from`..`to`,
  * inclusive) with how often each found nothing, and the window's totals. Aggregates only.
  */
 export async function computeSearchTermsReport(range: { from: string; to: string }, limit = 30): Promise<SearchTermsReport> {

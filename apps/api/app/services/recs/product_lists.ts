@@ -2,7 +2,7 @@ import type { NeighborKind, NeighborSource } from "#services/recs/blend";
 import { relatedProducts } from "#services/recs/related";
 
 /**
- * The product page's public recommendation lists (`docs/recommendations.md` §3.4 W1–W3, §6.7): the
+ * The product page's public recommendation lists (`docs/recommendations-reference.md`, W1–W3): the
  * three stored neighbour lists of one product, re-ranked and run through their fallback chains, as
  * the product detail payload carries them (`recs`). Public: the same for every shopper, cached with
  * the detail under `recs:product:{id}` (the nightly run busts it when a list changes on screen).

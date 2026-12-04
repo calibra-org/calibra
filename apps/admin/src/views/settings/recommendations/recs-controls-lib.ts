@@ -1,7 +1,7 @@
 import type { RecsExplain, RecsExplainItem, RecsExplainList, RecsMerchantSettings } from "#/lib/queries/recommendations";
 
 /**
- * Pure rules of the recommendation controls (`docs/recommendations.md` §6.10): when two exclusion
+ * Pure rules of the recommendation controls (`docs/recommendations-reference.md`): when two exclusion
  * states are the same (settle-then-persist compares them), how the explain view words what a list
  * slot shows, and whether a pair's evidence passed its people gate.
  */

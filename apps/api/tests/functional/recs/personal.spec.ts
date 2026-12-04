@@ -119,7 +119,7 @@ test.group("Recs — POST /storefront/recs/personal (Deals for you, D8/D12)", (g
         assert.isTrue(other.body().data.active);
     });
 
-    test("a single curiosity view never unlocks the personal band (visitor gate, §4.1)", async ({ client, assert }) => {
+    test("a single curiosity view never unlocks the personal band (visitor gate)", async ({ client, assert }) => {
         const { onSale } = await saleCategory(8);
         const one = await signedBeacon(client.post(PERSONAL), body({ viewed: viewed(onSale.slice(0, 1)) }));
         one.assertStatus(200);

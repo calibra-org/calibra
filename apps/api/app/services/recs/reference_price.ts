@@ -1,7 +1,7 @@
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The honest-discount check behind "Deals for you" (PR-10, `docs/recommendations.md` §4.8, D23).
+ * The honest-discount check behind "Deals for you" (PR-10, `docs/recommendations-reference.md`, D23).
  * A discount counts only against the product's **lowest effective price in the 30 days before the
  * discount began**, and a product whose regular price rose in that window is dropped: inflating a
  * "regular" price and then announcing a discount is exactly what Iranian consumer law forbids.
@@ -10,7 +10,7 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * `sale_starts_at`, then the price-history row where the effective price fell into the current run of
  * discounted rows. A discount already running when the history was seeded has no known start: it is
  * measured against the seed row's regular price, and the "raised regular price" rule cannot see it
- * (fully in force 30 days after deploy, §5.2).
+ * (fully in force 30 days after deploy).
  */
 
 /** `product_price_changes.cause` codes. */
@@ -19,7 +19,7 @@ export const PRICE_CAUSE = { seed: 0, edit: 1, sale_window: 2, deal: 3, import: 
 /** The reference window before a discount began. */
 export const REFERENCE_WINDOW_DAYS = 30;
 
-/** The smallest honest discount that makes a product a deal (§4.8: pool = honest discount ≥ 5%). */
+/** The smallest honest discount that makes a product a deal (pool = honest discount ≥ 5%). */
 export const MIN_HONEST_DISCOUNT = 0.05;
 
 const DAY_MS = 86_400_000;
@@ -81,7 +81,7 @@ export function honestDiscount(input: {
 
     /**
      * Only a seed row's regular price may stand in for an unknown reference (a discount already running
-     * when the history was seeded, §5.2). A product created later never sold at the regular price it was
+     * when the history was seeded). A product created later never sold at the regular price it was
      * inserted with: with no earlier rows, its reference is its own first effective price (no deal).
      */
     const seed = rows.find((row) => row.cause === PRICE_CAUSE.seed) ?? null;

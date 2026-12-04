@@ -1,5 +1,5 @@
 /**
- * The page's batched personal request (`POST /api/recs`, `docs/recommendations.md` §6.8): the
+ * The page's batched personal request (`POST /api/recs`, `docs/recommendations-reference.md`): the
  * widgets the page holds and the seeds the browser keeps. Pure: shared by the client hook (to build
  * it) and the route handler (to clean what arrives before it is signed for the API).
  */
@@ -138,7 +138,7 @@ export function sanitizeRecsBody(raw: unknown): RecsRequestBody | null {
 }
 
 /**
- * Whether a guest has anything to personalize from (no seeds: the page never asks, §6.8 rule 5). The
+ * Whether a guest has anything to personalize from (no seeds: the page never asks). The
  * order confirmation's just-bought products count as seeds for "For your next order".
  */
 export function hasSeeds(body: Pick<RecsRequestBody, "viewed" | "cart"> & { anchors?: number }): boolean {

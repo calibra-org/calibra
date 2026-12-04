@@ -25,7 +25,7 @@ import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 import { truncateAndCleanup } from "#tests/helpers/truncate";
 
 /**
- * The merchant's recommendation controls (`docs/recommendations.md` §6.10, P1.7): exclusions
+ * The merchant's recommendation controls (`docs/recommendations-reference.md`, P1.7): exclusions
  * (products, categories with their descendants, brands), the per-product automatic-suggestions
  * switch, category card headlines and the explain view. Settle-then-persist on the backend: a
  * same-value write changes nothing and writes no audit row.
@@ -71,7 +71,7 @@ async function auditRows(action: string): Promise<number> {
 const similarIds = (productId: number) =>
     inTenant(TEST_TENANT_ID, async () => (await relatedProducts({ productId, kind: "similar", count: 12 })).ids);
 
-test.group("Admin — recommendation controls (§6.10)", (group) => {
+test.group("Admin — recommendation controls", (group) => {
     group.each.setup(async () => {
         const cleanup = await truncateAndCleanup();
         await clearRecsFixtures();

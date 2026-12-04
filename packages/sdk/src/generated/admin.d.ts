@@ -3943,7 +3943,7 @@ export interface paths {
         };
         /**
          * The shop's most searched terms (admin)
-         * @description The shop's most searched terms over the window, with how often each found nothing (`docs/recommendations.md` §6.10, P2.3). Cached per window under the recommendations tag.
+         * @description The shop's most searched terms over the window, with how often each found nothing (`docs/recommendations-reference.md`, P2.3). Cached per window under the recommendations tag.
          */
         get: operations["adminReportsRecommendationsSearchTerms"];
         put?: never;

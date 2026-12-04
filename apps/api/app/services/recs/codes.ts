@@ -6,7 +6,7 @@
  */
 
 /**
- * Widgets, numbered after the spec's catalogue (`docs/recommendations.md` §3.3): W1 Similar items,
+ * Widgets, numbered after the reference's catalogue (`docs/recommendations-reference.md`): W1 Similar items,
  * W2 Also viewed, W3 Goes well with, W5 Keep shopping for, W6 {category} picks for you, W7 {category}
  * under {price}, W8 Deals for you (the band), W9 Related to items you viewed, W10 Popular in your
  * categories, W11 Picked for you, W12 Complete your cart, W13 For your next order, W14 the empty-state
@@ -71,7 +71,7 @@ export type RecEventKindKey = keyof typeof REC_EVENT_KIND;
 export const REC_EVENT_KIND_KEYS = Object.keys(REC_EVENT_KIND) as RecEventKindKey[];
 
 /**
- * Why an item is in a personal list (§6.6 step 8). `price_drop`: the shopper viewed it and it got
+ * Why an item is in a personal list. `price_drop`: the shopper viewed it and it got
  * cheaper since; `viewed`: the shopper viewed it; `in_category`: it sits in a category the shopper
  * shows real interest in; `related`: a neighbour of something the shopper viewed; `on_sale`: filler
  * from the rest of the band's pool; `trending`: popular right now in a category the shopper likes;

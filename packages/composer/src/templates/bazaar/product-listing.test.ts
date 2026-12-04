@@ -38,7 +38,7 @@ describe("product page", () => {
         expect(doc.pages.product!.settings).toEqual({ key_features: true });
     });
 
-    it("recommendation rails: similar by default, also-viewed as a second rail, goes-with 2–8 (§3.4 W1–W3)", () => {
+    it("recommendation rails: similar by default, also-viewed as a second rail, goes-with 2–8 (W1–W3)", () => {
         const doc = fresh();
         const related = zone(doc, "product", "rails").find((s) => s.type === "bazaar.pdp_related")!;
         expect(related.settings).toMatchObject({ source: "auto", count: 12, title: null });

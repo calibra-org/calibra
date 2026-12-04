@@ -88,7 +88,7 @@ export interface ProductPageModel {
     /** Plain-text short description (used when there are no key features). */
     summary: string;
     /**
-     * W1 "Similar items" (`docs/recommendations.md` §3.4): the payload's similar list, else the same
+     * W1 "Similar items" (`docs/recommendations-reference.md`): the payload's similar list, else the same
      * category by popularity. A payload without `recs` keeps the old rail (cross-sells / upsells, else
      * the category's best sellers).
      */

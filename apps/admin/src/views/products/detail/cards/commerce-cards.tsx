@@ -410,7 +410,7 @@ export function ShippingCard({ shippingClassOptions }: { shippingClassOptions: r
 }
 
 /**
- * «محصولات مرتبط» (§2.2 item 10, `docs/recommendations.md` §6.10): the merchant's "similar picks"
+ * «محصولات مرتبط» (§2.2 item 10, `docs/recommendations-reference.md`): the merchant's "similar picks"
  * (upsells) and "goes with" picks (cross-sells), each up to 10 in drag-and-drop order. They lead the
  * product page's "Similar items" and "Goes well with this" rails, before the automatic suggestions,
  * which the switch below can turn off. «چرا این پیشنهادها؟» opens the explain sheet.

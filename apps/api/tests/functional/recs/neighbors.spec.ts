@@ -101,7 +101,7 @@ async function phoneShop(tenantId: number = TEST_TENANT_ID, noiseAt?: Date) {
     return { root, phones, accessories, a55, a35, a15, case55, charger, cable, noise };
 }
 
-test.group("Recs — neighbour lists (recs-neighbors, §4.4–§4.6)", (group) => {
+test.group("Recs — neighbour lists (recs-neighbors)", (group) => {
     group.each.setup(async () => {
         await resetPhase05();
         await clearRecsFixtures();
@@ -270,7 +270,7 @@ test.group("Recs — neighbour lists (recs-neighbors, §4.4–§4.6)", (group) =
     });
 });
 
-test.group("Recs — serving related items with fallbacks (§4.9, §4.10)", (group) => {
+test.group("Recs — serving related items with fallbacks", (group) => {
     group.each.setup(async () => {
         await resetPhase05();
         await clearRecsFixtures();

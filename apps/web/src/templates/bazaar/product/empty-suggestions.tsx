@@ -12,7 +12,7 @@ const NEWEST = { sort: "newest" } as const;
 const LIMIT = 8;
 
 /**
- * Suggestions under an empty wishlist or an empty history (`docs/recommendations.md` §3.4 W14): the
+ * Suggestions under an empty wishlist or an empty history (`docs/recommendations-reference.md`, W14): the
  * shop's best sellers, else its new arrivals, each under its own honest title. Public lists, loaded
  * on the client (the account pages are personal holes); nothing about the shopper is sent.
  */

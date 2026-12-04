@@ -10,7 +10,7 @@ import { TenantCoalescer } from "#services/tenant_coalescer";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * `recs-content` (`docs/recommendations.md` §4.10, §6.4): a saved product gets a content list within
+ * `recs-content` (`docs/recommendations-reference.md`): a saved product gets a content list within
  * about a minute instead of waiting for the night. Product writes queue their ids after commit
  * (`CacheInvalidation.productChanged`); per shop they coalesce for {@link CONTENT_WINDOW_MS} into one
  * `RecsContentJob` on the `recs` queue. The job only fills lists that hold no behaviour yet (merchant

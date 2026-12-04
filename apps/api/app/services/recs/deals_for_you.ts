@@ -1,12 +1,12 @@
 import type { RecReason } from "#services/recs/codes";
 import { diversify } from "#services/recs/rerank";
 
-/** The shared diversity similarity and λ (§4.9) live in the re-ranking layer. */
+/** The shared diversity similarity and λ live in the re-ranking layer. */
 export { diversitySimilarity, MMR_LAMBDA } from "#services/recs/rerank";
 
 /**
- * "Deals for you" (W8), Phase 0: the deals band's personal order (`docs/recommendations.md` §3.4,
- * §4.8, §4.9; D12, PR-10). Pure: the caller loads the band's pool, the visitor's seeds and the
+ * "Deals for you" (W8), Phase 0: the deals band's personal order (`docs/recommendations-reference.md`,
+ * D12, PR-10). Pure: the caller loads the band's pool, the visitor's seeds and the
  * affinity of each pool item; this module ranks.
  *
  * It only re-ranks the shop's public discounts: nobody gets a personal price. The pool is the band's
@@ -16,7 +16,7 @@ export { diversitySimilarity, MMR_LAMBDA } from "#services/recs/rerank";
  * ```
  * drop(d)      = the shopper viewed d, and it got cheaper since (its discount began or deepened)
  * seen_deal(d) = the shopper viewed d, and it is not cheaper since          at most 2 per list; none when W4 shows d
- * aff(d)       = a(c*) / max a(c)   (§4.7; 0 without category evidence)
+ * aff(d)       = a(c*) / max a(c)   (0 without category evidence)
  * q(d)         = 0.35 · rank(disc) + 0.35 · rank(pop) + 0.30 · ends_soon(d)
  * nbr(d)       = max over seeds s of ρ^(r_s − 1) · similar(s, d)     (Phase 1: the nightly neighbour lists)
  * rel(d)       = 1 if drop | 0.5 + 0.5 · max(nbr, aff) if seen_deal | 0.6 · nbr + 0.4 · aff otherwise
@@ -29,11 +29,11 @@ export { diversitySimilarity, MMR_LAMBDA } from "#services/recs/rerank";
  * needs at least {@link MIN_RELEVANT} relevant items.
  */
 
-/** The personal title needs this many relevant items (§4.8). */
+/** The personal title needs this many relevant items. */
 export const MIN_RELEVANT = 4;
-/** Already-discounted items the shopper saw count at most this often (§4.8). */
+/** Already-discounted items the shopper saw count at most this often. */
 export const MAX_SEEN_DEALS = 2;
-/** A deal or sale ending within this window, or a cap with less than this share left, ends soon (§4.8). */
+/** A deal or sale ending within this window, or a cap with less than this share left, ends soon. */
 export const ENDS_SOON_MS = 24 * 3_600_000;
 export const ENDS_SOON_CAP_SHARE = 0.2;
 
@@ -196,7 +196,7 @@ export function rankDealsForYou(input: DealsForYouInput): DealsForYouResult {
         .filter((entry) => !entry.drop && entry.rel > 0)
         .sort((a, b) => b.score - a.score || a.item.id - b.item.id);
     const room = Math.max(0, count - drops.length);
-    /** W8's caps (§4.9): at most 2 per leaf category (fewer in a tiny band), plus the shared brand cap. */
+    /** W8's caps: at most 2 per leaf category (fewer in a tiny band), plus the shared brand cap. */
     const { picked, left } = diversify(others, input.parents, room, { perLeaf: Math.min(2, Math.max(1, Math.floor(room / 2))) });
     const relevantList = [...drops, ...picked].slice(0, count);
     const chosen = new Set(relevantList.map((entry) => entry.item.id));

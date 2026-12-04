@@ -1,5 +1,5 @@
 /**
- * Recommendation measurement in the browser (`docs/recommendations.md` §5.3, §7.2). One small
+ * Recommendation measurement in the browser (`docs/recommendations-reference.md`). One small
  * queue per page view: the experiment arm the personal response reported, one impression per
  * personal widget shown (viewable once at least half of it was on screen for a second), clicks on
  * recommended items and the page view's adds to cart. Clicks go at once (the page is about to
@@ -10,7 +10,7 @@
  * the visit is reported as an add that followed a recommendation.
  */
 
-/** Every measured widget (the API's `REC_WIDGET`, `docs/recommendations.md` §3.3). */
+/** Every measured widget (the API's `REC_WIDGET`, `docs/recommendations-reference.md`). */
 export const REC_WIDGETS = [
     "similar",
     "also_viewed",

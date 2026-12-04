@@ -38,7 +38,7 @@ export interface PersonalRailCopy extends RecsControlsCopy {
 /** The rails this island can draw. */
 export type PersonalRailWidget = "related_viewed" | "popular_in_categories" | "picked_for_you" | "next_order";
 
-/** Each rail's minimum (§4.1): below it the public rail stays. */
+/** Each rail's minimum: below it the public rail stays. */
 const RAIL_MIN: Record<PersonalRailWidget, number> = {
     related_viewed: 6,
     popular_in_categories: 6,
@@ -46,7 +46,7 @@ const RAIL_MIN: Record<PersonalRailWidget, number> = {
     next_order: 4,
 };
 
-/** "Because you viewed “X”" with the product name isolated for bidi (§3.4). */
+/** "Because you viewed “X”" with the product name isolated for bidi. */
 function becauseTitle(template: string, name: string) {
     const [before, after = ""] = template.split("{product}");
     return (
@@ -58,7 +58,7 @@ function becauseTitle(template: string, name: string) {
     );
 }
 
-/** A personal rail's honest title and source line, per widget (§3.4). */
+/** A personal rail's honest title and source line, per widget. */
 function personalTitle(
     key: PersonalRailWidget,
     widget: NonNullable<ReturnType<typeof liveWidget>>,
@@ -81,7 +81,7 @@ function personalTitle(
 }
 
 /**
- * "Related to items you viewed" (`docs/recommendations.md` §3.4 W9, §4.8, §6.8), and the Phase 2 rails
+ * "Related to items you viewed" (`docs/recommendations-reference.md`, W9), and the Phase 2 rails
  * that share its island: Popular in your categories (W10), Picked for you (W11) and For your next order
  * (W13, on the order confirmation). A client island over
  * a public fallback rail (best sellers or new arrivals, under the fallback's own honest title): an

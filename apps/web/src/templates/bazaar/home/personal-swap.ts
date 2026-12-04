@@ -2,8 +2,8 @@ import type { CardProduct } from "#/lib/client/card-product";
 import type { PersonalRecs } from "#/lib/client/use-personal-recs";
 
 /**
- * Whether a personal widget replaces its public fallback, and with what (`docs/recommendations.md`
- * §6.8 rule 3, D9). Swap only when the shop's personal mode is live, the visitor is in the treatment
+ * Whether a personal widget replaces its public fallback, and with what (`docs/recommendations-reference.md`,
+ * D9). Swap only when the shop's personal mode is live, the visitor is in the treatment
  * arm, the widget had enough evidence to be personal, and its list FILLS the fallback's slots; the
  * personal list is then cut to exactly the fallback's length, so the band keeps its size. Pure.
  */

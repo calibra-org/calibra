@@ -2,7 +2,7 @@ import type { ContentNeighbor } from "#services/recs/content";
 import type { Neighbor } from "#services/recs/cooccurrence";
 
 /**
- * Per-product neighbour lists (`docs/recommendations.md` §4.4–§4.6, D6, D7). Pure: the caller hands
+ * Per-product neighbour lists (`docs/recommendations-reference.md`, D6, D7). Pure: the caller hands
  * in the relation lists, the content list and the merchant's picks; this module blends and writes
  * nothing.
  *
@@ -14,7 +14,7 @@ import type { Neighbor } from "#services/recs/cooccurrence";
  *
  * also_viewed(i) = the gated co-view list (W2); stored only with at least 4 items
  * goes_with(i)   = merchant "goes with" picks, then gated co_buy, then gated co_cart (W3, W12),
- *                  with every alternative the merchant did not pick dropped (§4.5)
+ *                  with every alternative the merchant did not pick dropped
  * ```
  *
  * A co-viewed item with no catalog resemblance at all (the phone's charger) is a complement, not a
@@ -36,9 +36,9 @@ export type NeighborSource = keyof typeof NEIGHBOR_SOURCE;
 export const BLEND_K = 20;
 /** Stored neighbours per product and kind. */
 export const LIST_SIZE = 30;
-/** W2 shows only with this many gated neighbours (§4.1's item-list gate). */
+/** W2 shows only with this many gated neighbours (the item-list gate). */
 export const MIN_ALSO_VIEWED = 4;
-/** The hysteresis window: only the displayed top 12 decides whether a list is rewritten (§6.4). */
+/** The hysteresis window: only the displayed top 12 decides whether a list is rewritten. */
 export const DISPLAYED_TOP = 12;
 /** ... and it is rewritten when at least this many of those items changed. */
 export const MIN_DISPLAYED_CHANGE = 2;
@@ -79,9 +79,9 @@ export interface ListInput {
     goesWithPicks: ReadonlyArray<number>;
     /** Products a list may show (sellable, not merchant-excluded); picks need it too. */
     eligible: ReadonlySet<number>;
-    /** attr(i, j) of the anchor with a candidate (§4.5). */
+    /** attr(i, j) of the anchor with a candidate. */
     attr: (j: number) => number;
-    /** alternative(i, j) (§4.5). */
+    /** alternative(i, j). */
     isAlternative: (j: number) => boolean;
     /** The merchant switched automatic suggestions off for this product: picks only. */
     automaticOff?: boolean;
@@ -165,7 +165,7 @@ export function buildProductLists(input: ListInput): ProductList[] {
 }
 
 /**
- * Whether a stored list should be rewritten (§6.4's hysteresis): the merchant's picks changed, the
+ * Whether a stored list should be rewritten (the hysteresis): the merchant's picks changed, the
  * displayed top 12 changed by at least 2 items (or shows a different number of items), or the stored
  * list shows an item that is no longer eligible. Time decay reshuffles ranks a little every night; that alone writes nothing.
  */

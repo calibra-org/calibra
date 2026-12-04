@@ -2,7 +2,7 @@ import { storefrontConfig } from "#config/storefront";
 import { verifyRevalidateSignature } from "#services/storefront_revalidate/signature";
 
 /**
- * Staff orders (decision D21, `docs/recommendations.md` §5.4). Shops have owners only; the owner
+ * Staff orders (decision D21, `docs/recommendations-reference.md`). Shops have owners only; the owner
  * opens the editor through `/__editor/start` on the shop's own host, which marks that browser as a
  * staff device with a signed, httpOnly first-party cookie. The storefront then drops every Audience
  * beacon from it, and when that browser places an order the storefront server adds this header to

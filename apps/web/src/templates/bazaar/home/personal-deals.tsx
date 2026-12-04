@@ -25,7 +25,7 @@ export interface PersonalDealsCopy extends RecsControlsCopy {
 }
 
 /**
- * The deals band with its personal mode, "Deals for you" (`docs/recommendations.md` §3.4 W8, §6.8,
+ * The deals band with its personal mode, "Deals for you" (`docs/recommendations-reference.md`, W8,
  * D9, D12). A client island over the band's public fallback: the server renders exactly today's band
  * (the merchant's deals under the merchant's title), and the island reads the page's one personal
  * request (`widgets`: the same list every island of the page passes). It swaps in the personal order
@@ -33,7 +33,7 @@ export interface PersonalDealsCopy extends RecsControlsCopy {
  * slots; otherwise the fallback simply stays. The personal band always uses the platform's tested
  * title (never a personal-price promise, PR-10) with its subtitle and "Why am I seeing these?", and
  * the line they sit on is reserved (hidden) in the fallback too, so a swap never shifts the page.
- * "Not interested" removes a card at once and keeps it out of every later list (§8.2).
+ * "Not interested" removes a card at once and keeps it out of every later list.
  *
  * No flash: a browser that keeps viewed products is marked before first paint (`data-recs`, the head
  * script in the bazaar layout), and CSS shows a same-size skeleton in this slot until the answer

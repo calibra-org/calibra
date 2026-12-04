@@ -136,7 +136,7 @@ function Report({ report, t, locale }: { report: RecommendationsReport; t: T; lo
 }
 
 /**
- * The Recommendations card of Analytics → Audience ("Deals for you", `docs/recommendations.md` §6.10,
+ * The Recommendations card of Analytics → Audience ("Deals for you", `docs/recommendations-reference.md`,
  * D20): descriptive numbers for the shop (impressions, clicks, CTR on viewable impressions, orders
  * that involved a recommendation: direct, with assisted beside it, never summed), the gain measured
  * across all shops against the 10% holdout, and the shop's own estimate only once its sample is big

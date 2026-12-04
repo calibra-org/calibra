@@ -26,7 +26,7 @@ export type TagKind =
     | "pagerefs"
     /** The sitemap (live, indexable pages and their `lastmod`). */
     | "sitemap"
-    /** Every precomputed neighbour list of the shop (recommendations, `docs/recommendations.md` §6.4). */
+    /** Every precomputed neighbour list of the shop (recommendations, `docs/recommendations-reference.md`). */
     | "recs";
 
 /**

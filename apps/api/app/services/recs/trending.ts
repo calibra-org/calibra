@@ -3,7 +3,7 @@ import { MAX_SESSION_PRODUCT_VIEWS, SALE_STATUSES } from "#services/recs/popular
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * "Trending this week" (W16, `docs/recommendations.md` §3.4, §4.3, P2.2):
+ * "Trending this week" (W16, `docs/recommendations-reference.md`, P2.2):
  *
  * ```
  * trend(i) = (c_s(i) + α) / (c_l(i) · T_s / T_l + α) · ln(1 + c_s(i))      α = 3
@@ -19,11 +19,11 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  *
  * `trend` lives in `product_stats`: written by the nightly run, and refreshed hourly for T2+ shops with
  * events in the last hour (`recs-trend`). It is offered on rails only (`sort=trending`), never as a
- * paginated listing's sort: ranks that move hourly would repeat or drop items between pages (§4.3).
+ * paginated listing's sort: ranks that move hourly would repeat or drop items between pages.
  */
 
 export const TREND_ALPHA = 3;
-/** Distinct visitors an item needs in the short window (§3.4 W16). */
+/** Distinct visitors an item needs in the short window (W16). */
 export const TREND_MIN_VISITORS = 3;
 /** The tier from which the windows shrink to 24 h vs 7 days and the score is refreshed hourly. */
 export const TREND_HOURLY_TIER = 2;
@@ -35,7 +35,7 @@ export interface TrendWindows {
     longHours: number;
 }
 
-/** The windows of a shop's tier (§4.3). */
+/** The windows of a shop's tier. */
 export function trendWindows(tier: number): TrendWindows {
     return tier >= TREND_HOURLY_TIER ? { shortHours: 24, longHours: 7 * 24 } : { shortHours: 3 * 24, longHours: 28 * 24 };
 }

@@ -3,7 +3,7 @@ import { BaseSchema } from "@adonisjs/lucid/schema";
 const PREDICATE = "tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::bigint";
 
 /**
- * Recommendations, Phase 0 data foundations (`docs/recommendations.md` §5.2, decisions D10, D11,
+ * Recommendations, Phase 0 data foundations (`docs/recommendations-reference.md`, decisions D10, D11,
  * D21–D23). Every new per-shop table follows the audience tables: `tenant_id` defaults from
  * `app.current_tenant`, `ENABLE` + `FORCE ROW LEVEL SECURITY` with the `tenant_isolation` policy.
  *
@@ -182,7 +182,7 @@ export default class extends BaseSchema {
             await db.rawQuery(PRICE_HISTORY_TRIGGER);
             /**
              * Start the history: one `seed` row per live product with its current prices. A discount
-             * already running at deploy is measured against this row's regular price (§5.2).
+             * already running at deploy is measured against this row's regular price.
              */
             await db.rawQuery(`
                 INSERT INTO product_price_changes (tenant_id, product_id, changed_at, regular_price, effective_price, cause)

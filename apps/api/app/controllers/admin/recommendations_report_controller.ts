@@ -19,7 +19,7 @@ async function rangeOf(ctx: HttpContext): Promise<DayRange> {
 }
 
 /**
- * Analytics → Recommendations (`docs/recommendations.md` §6.10, D20). Every read is cached per
+ * Analytics → Recommendations (`docs/recommendations-reference.md`, D20). Every read is cached per
  * window under `adminRecs`, which the `recs-rollup` schedule busts; the 2-minute TTL is the
  * backstop. `?fresh=1` recomputes.
  *

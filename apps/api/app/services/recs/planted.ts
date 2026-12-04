@@ -1,7 +1,7 @@
 import type { Basket } from "#services/recs/cooccurrence";
 
 /**
- * The planted-structure generator (`docs/recommendations.md` §7.1). Spin data is synthetic and has no
+ * The planted-structure generator (`docs/recommendations-reference.md`). Spin data is synthetic and has no
  * real co-view structure, so this plants clusters of co-viewed products inside noise, with known
  * answers. Each planted pair is viewed together by at least 3 distinct visitors; each single-visitor
  * control pair is one visitor repeating the same two products across many visits. The pipeline must

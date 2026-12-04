@@ -32,7 +32,7 @@ function SaveState({ debouncing, saving }: { debouncing: boolean; saving: boolea
 }
 
 /**
- * Exclusions (`docs/recommendations.md` §6.10): products, categories (with their subcategories) and
+ * Exclusions (`docs/recommendations-reference.md`): products, categories (with their subcategories) and
  * brands no recommendation shows. Manual only (D-Q4: no automatic sensitive-category list). The
  * three fields autosave together through settle-then-persist: the PATCH fires once the owner stops
  * editing and only when the lists differ from the server's (compared as sets).

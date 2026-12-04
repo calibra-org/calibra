@@ -8,7 +8,7 @@ import { diversitySimilarity } from "#services/recs/rerank";
 import { type CatalogProduct, loadOrders, loadViewSessions, type OrderRecord, type ViewSession } from "#services/recs/signals";
 
 /**
- * The offline evaluation harness (`docs/recommendations.md` §7.1). Split by time: train on the data up
+ * The offline evaluation harness (`docs/recommendations-reference.md`). Split by time: train on the data up
  * to the split date T, test on the next `horizon` days (random splits and leave-one-out leak the
  * future). Three tasks:
  *
@@ -32,7 +32,7 @@ import { type CatalogProduct, loadOrders, loadViewSessions, type OrderRecord, ty
 export const TOP_N = 10;
 export const MIN_TEST_EVENTS = 200;
 export const BOOTSTRAP_SAMPLES = 1_000;
-/** Recency decay of multi-seed queries (§4.8, W9). */
+/** Recency decay of multi-seed queries (W9). */
 export const SEED_DECAY = 0.7;
 const DAY_MS = 86_400_000;
 
@@ -40,8 +40,8 @@ export type EvalTask = "next_view" | "hidden_basket" | "next_7_days";
 export const EVAL_TASKS: EvalTask[] = ["next_view", "hidden_basket", "next_7_days"];
 
 /**
- * Strategies every run compares (§7.1's baselines); `hybrid_k*` sweeps the blend constant. The last
- * three are the Phase 2 gate's contestants on `next_7_days` (§3.4 W10 / W11): `category_picks` (W6's
+ * Strategies every run compares (the baselines); `hybrid_k*` sweeps the blend constant. The last
+ * three are the Phase 2 gate's contestants on `next_7_days` (W10 / W11): `category_picks` (W6's
  * category picks), `popular_in_categories` (W10) and `picked` (W11); W9 is `hybrid_k20`.
  */
 export const EVAL_STRATEGIES = [
@@ -92,7 +92,7 @@ export interface StrategyMetrics {
     coverage: number;
     /** Mean popularity percentile of recommended products (1 = the most popular). */
     popularityBias: number;
-    /** 1 − mean pairwise diversity similarity within a list (§4.9's sim_div). */
+    /** 1 − mean pairwise diversity similarity within a list (the re-ranker's diversity similarity). */
     diversity: number;
     /** Share of queries where the strategy produced at least one item of its own (before popularity fill). */
     ownShare: number;
@@ -115,7 +115,7 @@ interface Query {
 
 type Scorer = (seeds: ReadonlyArray<{ id: number; weight: number }>) => Map<number, number>;
 
-/** Decayed training popularity: views 1, purchases 5, half-life 7 days (§4.3). */
+/** Decayed training popularity: views 1, purchases 5, half-life 7 days. */
 function trainingPopularity(data: EvalData): Map<number, number> {
     const pop = new Map<number, number>();
     const add = (id: number, weight: number, at: Date) => {
@@ -226,7 +226,7 @@ export function buildScorers(data: EvalData, model: NeighborModel, popularity: M
     );
 
     /**
-     * The Phase 2 contestants (§4.8). A seed's card-level categories (the first two levels, with the
+     * The Phase 2 contestants. A seed's card-level categories (the first two levels, with the
      * product's leaves' ancestors) carry its weight; a category counts once two distinct seeds touch it
      * (the raw-evidence gate). Lists come from the training data only.
      */

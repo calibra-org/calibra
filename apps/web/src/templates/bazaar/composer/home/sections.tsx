@@ -122,7 +122,7 @@ const shownRecent = (zone: readonly SectionInstance[]) =>
 
 type HomeT = ReturnType<typeof useTranslations<"bazaar.home">>;
 
-/** The shopper controls' copy every personal section shares (`docs/recommendations.md` §8.2). */
+/** The shopper controls' copy every personal section shares (`docs/recommendations-reference.md`). */
 function controlsCopy(t: HomeT, deals = false): RecsControlsCopy {
     return {
         why: t("dealsForYou.why"),

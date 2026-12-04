@@ -4,7 +4,7 @@ import type { RecsWidgetRequest } from "#/lib/recs/request";
 import { settingCount } from "./home";
 
 /**
- * The home's personal sections (`docs/recommendations.md` §6.8 rule 4, D9), pure. The page knows its
+ * The home's personal sections (`docs/recommendations-reference.md`, D9), pure. The page knows its
  * personal sections from the published design, so the server builds ONE widget list from the zone
  * and hands the same list to every island: one batched request per page view. Plus the swap rules
  * the islands share.

@@ -56,7 +56,7 @@ function input(overrides: Partial<DealsForYouInput> = {}): DealsForYouInput {
 
 const aff = (ids: number[], score = 1, categoryId = 10) => new Map(ids.map((id) => [id, { score, categoryId }]));
 
-test.group("Recs — the visitor profile (§4.7)", () => {
+test.group("Recs — the visitor profile", () => {
     test("seed weights decay by their half-life; a cart line counts as fresh", ({ assert }) => {
         assert.equal(seedWeight({ productId: 1, kind: "view", at: NOW }, NOW), 1);
         assert.closeTo(seedWeight({ productId: 1, kind: "view", at: daysAgo(7) }, NOW), 0.5, 1e-9);
@@ -207,7 +207,7 @@ test.group("Recs — the visitor profile (§4.7)", () => {
     });
 });
 
-test.group("Recs — Deals for you scoring (§4.8)", () => {
+test.group("Recs — Deals for you scoring", () => {
     test("percentile ranks share ties; a single value ranks 1", ({ assert }) => {
         assert.deepEqual(percentileRanks([5]), [1]);
         assert.deepEqual(percentileRanks([1, 2, 2, 3]), [0, 0.5, 0.5, 1]);
@@ -342,7 +342,7 @@ test.group("Recs — Deals for you scoring (§4.8)", () => {
     });
 });
 
-test.group("Recs — the holdout read (§7.3)", () => {
+test.group("Recs — the holdout read", () => {
     test("erfc and the sample-ratio check", ({ assert }) => {
         assert.closeTo(erfc(0), 1, 1e-7);
         assert.closeTo(erfc(1), 0.157299, 1e-6);

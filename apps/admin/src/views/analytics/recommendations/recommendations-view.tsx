@@ -33,7 +33,7 @@ function DetailsSkeleton() {
 }
 
 /**
- * Analytics → Recommendations (`docs/recommendations.md` §6.10, §7.2–7.3, D20): descriptive numbers
+ * Analytics → Recommendations (`docs/recommendations-reference.md`, D20): descriptive numbers
  * for the shop (clicks, viewable CTR, orders that involved a recommendation — direct, with assisted
  * beside it, never summed), the gain measured across all shops against the 10% holdout, and the
  * shop's own gain only above the minimum sample (the headline report's `shop_estimate`); a daily

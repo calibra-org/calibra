@@ -32,7 +32,7 @@ describe("personal islands only where personalization is live (D9, recs_active)"
     });
 });
 
-describe("one personal request per page (§6.8 rule 4)", () => {
+describe("one personal request per page", () => {
     it("the page's widgets come from the published design, in order, once each", () => {
         const zone = [
             section("hero"),
@@ -74,7 +74,7 @@ describe("one personal request per page (§6.8 rule 4)", () => {
     });
 });
 
-describe("shopper controls on the device (§8.2, D8)", () => {
+describe("shopper controls on the device (D8)", () => {
     it("not interested: unique positive ids, newest first, capped", () => {
         assert.deepEqual(parseHidden(JSON.stringify([3, 3, "x", -2, 5])), [3, 5]);
         assert.deepEqual(parseHidden("nope"), []);
