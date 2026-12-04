@@ -78,3 +78,13 @@ export function statusTone(status: RecsExplainItem["status"]): "shown" | "mercha
 export function headlineIn(headline: Partial<Record<string, string>> | undefined, locale: string): string {
     return headline?.[locale] ?? "";
 }
+
+/**
+ * A category's price-band state for the settings list: `off` (the merchant switched the card off),
+ * `custom` (their own threshold) or `default` (the category's median, nothing to say).
+ */
+export function priceBandState(band: { threshold: number | null; enabled: boolean } | undefined): "off" | "custom" | "default" {
+    if (!band) return "default";
+    if (!band.enabled) return "off";
+    return band.threshold === null ? "default" : "custom";
+}

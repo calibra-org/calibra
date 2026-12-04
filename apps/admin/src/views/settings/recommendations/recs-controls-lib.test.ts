@@ -5,6 +5,7 @@ import {
     exclusionsOf,
     exclusionsPatch,
     headlineIn,
+    priceBandState,
     sameExclusions,
     sameIds,
     shownLine,
@@ -14,6 +15,13 @@ import {
 const GATES = { co_view_people: 3, co_cart_people: 3, co_buy_buyers: 2, significance: 10.83, also_viewed_min: 4 };
 
 describe("recommendation controls (pure)", () => {
+    it("summarizes a category's price band: off, the merchant's own threshold, or the median", () => {
+        expect(priceBandState({ threshold: 5_000_000, enabled: false })).toBe("off");
+        expect(priceBandState({ threshold: 5_000_000, enabled: true })).toBe("custom");
+        expect(priceBandState({ threshold: null, enabled: true })).toBe("default");
+        expect(priceBandState(undefined)).toBe("default");
+    });
+
     it("compares id lists as sets, so a reorder or a duplicate never writes", () => {
         expect(sameIds([1, 2, 3], [3, 1, 2])).toBe(true);
         expect(sameIds([1, 1, 2], [2, 1])).toBe(true);

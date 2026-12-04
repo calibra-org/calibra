@@ -7185,7 +7185,15 @@
                     "deals_for_you": "Deals you might like",
                     "related_viewed": "Related to items you viewed",
                     "cart_complements": "Complete your cart",
-                    "deals_card": "Deals (card)"
+                    "deals_card": "Deals (card)",
+                    "price_band": "Category under a price (card)",
+                    "popular_in_categories": "Popular in their categories",
+                    "picked_for_you": "Picked for you",
+                    "next_order": "For your next order",
+                    "empty_state": "Empty-page suggestions",
+                    "best_sellers": "Best sellers",
+                    "trending": "Trending this week",
+                    "category_shortcuts": "Category page shortcuts"
                 },
                 "fallbackNote": "“Fallback shown” means the section showed its public content (too little data, or the visitor was in the comparison group). A high share means the shop needs more data."
             },
@@ -7218,7 +7226,14 @@
                 "alsoViewed": "“Shoppers who viewed this also viewed” turns on for a product once 3 different visitors have viewed it together with another product.",
                 "lastRun": "Last run: {date}"
             },
-            "freshness": "Numbers last updated: {date}"
+            "freshness": "Numbers last updated: {date}",
+            "searchTerms": {
+                "title": "Most searched terms",
+                "term": "Term",
+                "searches": "Searches",
+                "zeroResults": "No results",
+                "summary": "{searches} searches, {zero} with no results, {terms} distinct terms. Phone numbers and emails are never stored."
+            }
         }
     },
     "PanelKit": {
@@ -8562,25 +8577,37 @@
             "applies": "Product pages pick up changes within seconds."
         },
         "headlines": {
-            "title": "Category card headlines",
-            "subtitle": "The home page's “{category} picks for you” card can carry your own headline, for example “Gear up to get fit”. The “Based on your views” subtitle always stays so shoppers know why they see it.",
+            "title": "Category cards",
+            "subtitle": "The home's “{category} picks for you” card can carry your own headline, such as “Gear up to get fit”, and the “{category} under a price” card shows the price cap you set. The “Based on your views” subtitle always stays, so shoppers know why they see it.",
             "empty": "No category has a card headline yet.",
             "add": "Add a headline for a category",
             "addHint": "Pick a category to write its card headline.",
             "edit": "Edit",
             "missing": "No headline in this language",
-            "unknownCategory": "Category {id}"
+            "unknownCategory": "Category {id}",
+            "band": {
+                "off": "price card off",
+                "custom": "custom price cap"
+            }
         },
         "headlineSheet": {
-            "title": "Category card headline",
+            "title": "Category card",
             "label": "Card headline",
             "placeholder": "{category} picks for you",
             "hint": "Leave it empty to show the default title. Up to 60 characters. A promise of a special price for the shopper (like “just for you”) is refused: prices are the same for everyone.",
             "cancel": "Cancel",
             "save": "Save",
-            "saved": "Card headline saved.",
-            "failed": "The headline was not saved.",
-            "tooLong": "A headline is at most 60 characters."
+            "saved": "Card settings saved.",
+            "failed": "The card settings were not saved.",
+            "tooLong": "A headline is at most 60 characters.",
+            "priceBand": {
+                "title": "“Category under a price” card",
+                "subtitle": "Shoppers who viewed this category may see a card of its products under a price cap, only when the category's prices really spread and at least 6 products sit under the cap. A shopper's own spending level is never used.",
+                "switch": "Show the “category under a price” card for this category",
+                "threshold": "Price cap",
+                "thresholdHint": "Leave it empty to use this category's median price, rounded up, which follows inflation on its own.",
+                "placeholder": "Category median"
+            }
         },
         "explainCard": {
             "title": "Why these suggestions?",

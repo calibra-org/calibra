@@ -21,7 +21,7 @@ import {
 } from "#/lib/queries/recommendations";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 
-import { type Exclusions, exclusionsOf, exclusionsPatch, headlineIn, sameExclusions } from "./recs-controls-lib";
+import { type Exclusions, exclusionsOf, exclusionsPatch, headlineIn, priceBandState, sameExclusions } from "./recs-controls-lib";
 import { recsExplainSheet, recsHeadlineSheet } from "./recs-sheets-definition";
 
 /** The save status line every autosaving card shows (settle-then-persist). */
@@ -105,8 +105,9 @@ function ExclusionFields({ settings, errorTitle }: { settings: RecsMerchantSetti
 }
 
 /**
- * Category card headlines: the categories that carry one, in the editing language, each opening the
- * `recommendations.headline` sheet; a category field adds one for another category.
+ * Category card settings: the categories that carry a headline or price-band settings, the headline in
+ * the editing language and the price band's state, each opening the `recommendations.headline` sheet;
+ * a category field adds one for another category.
  */
 export function RecsHeadlinesCard() {
     const t = useTranslations("Recommendations.headlines");
@@ -131,12 +132,14 @@ export function RecsHeadlinesCard() {
                     <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
                         {query.data.map((row) => {
                             const headline = headlineIn(row.headline, editingLocale);
+                            const band = priceBandState(row.price_band);
                             return (
                                 <li key={row.category_id} className="flex items-center justify-between gap-3 px-3 py-2">
                                     <div className="flex min-w-0 flex-col">
                                         <span className="truncate font-medium text-ui">{nameOf(row.category_id)}</span>
                                         <span className="truncate text-muted-foreground text-meta">
                                             {headline || t("missing")}
+                                            {band === "default" ? null : ` · ${t(`band.${band}`)}`}
                                         </span>
                                     </div>
                                     <Button size="sm" onClick={() => openHeadline({ id: row.category_id })}>

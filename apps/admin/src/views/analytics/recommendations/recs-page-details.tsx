@@ -8,7 +8,14 @@ import { DataGridCellCount, DataGridCellPercent, DataGridCellText } from "#/comp
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import type { RecsMaturity, RecsTopProduct, RecsWidgetRow, RecsWidgetsReport } from "#/lib/queries/recommendations";
+import type {
+    RecsMaturity,
+    RecsSearchTerm,
+    RecsSearchTermsReport,
+    RecsTopProduct,
+    RecsWidgetRow,
+    RecsWidgetsReport,
+} from "#/lib/queries/recommendations";
 import { routes } from "#/lib/routes";
 
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
@@ -22,8 +29,8 @@ const DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "shor
 
 /**
  * Analytics → Recommendations below the fold (loaded lazily by `RecommendationsView`): one row per
- * recommendation section with its fallback share, the most clicked recommended products and the
- * data-maturity card.
+ * recommendation section with its fallback share, the most clicked recommended products, the
+ * data-maturity card and the shop's most searched terms (with how often each found nothing).
  */
 export function RecsPageDetails({
     widgets,
@@ -34,7 +41,15 @@ export function RecsPageDetails({
     productsPending,
     productsRefetching,
     productsError,
+    terms,
+    termsPending,
+    termsRefetching,
+    termsError,
 }: {
+    terms: RecsSearchTermsReport | undefined;
+    termsPending: boolean;
+    termsRefetching: boolean;
+    termsError: ErrorProps;
     widgets: RecsWidgetsReport | undefined;
     widgetsPending: boolean;
     widgetsRefetching: boolean;
@@ -67,7 +82,74 @@ export function RecsPageDetails({
                 />
                 <MaturityCard maturity={widgets?.maturity} isLoading={widgetsPending} t={t} locale={locale} />
             </div>
+            <SearchTermsTable
+                report={terms}
+                isLoading={termsPending}
+                isRefetching={termsRefetching}
+                error={termsError}
+                t={t}
+                locale={locale}
+            />
         </div>
+    );
+}
+
+/**
+ * The shop's most searched terms over the window (Phase 2, §6.10): searches and how many found
+ * nothing, a gap in the catalog worth filling. Aggregates only; no shopper behind a row.
+ */
+function SearchTermsTable({
+    report,
+    isLoading,
+    isRefetching,
+    error,
+    t,
+    locale,
+}: {
+    report: RecsSearchTermsReport | undefined;
+    isLoading: boolean;
+    isRefetching: boolean;
+    error: ErrorProps;
+    t: PageT;
+    locale: Locale;
+}) {
+    const columns: TableColumn<RecsSearchTerm>[] = [
+        { id: "term", header: t("searchTerms.term"), cell: (r) => <DataGridCellText value={r.term} /> },
+        {
+            id: "searches",
+            header: t("searchTerms.searches"),
+            className: "text-end",
+            cell: (r) => <DataGridCellCount value={r.searches} locale={locale} />,
+        },
+        {
+            id: "zero",
+            header: t("searchTerms.zeroResults"),
+            className: "text-end",
+            cell: (r) => <DataGridCellCount value={r.zero_results} locale={locale} />,
+        },
+    ];
+    const totals = report?.totals;
+    return (
+        <ReportTableCard<RecsSearchTerm>
+            title={t("searchTerms.title")}
+            footer={
+                totals ? (
+                    <p className="text-muted-foreground text-meta">
+                        {t("searchTerms.summary", {
+                            searches: formatNumber(totals.searches, locale),
+                            zero: formatNumber(totals.zero_results, locale),
+                            terms: formatNumber(totals.terms, locale),
+                        })}
+                    </p>
+                ) : undefined
+            }
+            columns={columns}
+            rows={report?.data ?? []}
+            getRowKey={(r) => r.term}
+            isLoading={isLoading}
+            isRefetching={isRefetching}
+            {...error}
+        />
     );
 }
 

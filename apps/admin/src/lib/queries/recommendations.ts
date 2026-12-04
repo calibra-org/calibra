@@ -30,6 +30,9 @@ export type RecsWidgetRow = S["RecsWidgetRow"];
 export type RecsMaturity = S["RecsMaturity"];
 export type RecsTopProduct = S["RecsTopProduct"];
 export type RecsTopProductsReport = S["RecsTopProductsReport"];
+export type RecsSearchTermsReport = S["RecsSearchTermsReport"];
+export type RecsSearchTerm = S["RecsSearchTerm"];
+export type RecsPriceBand = S["RecsPriceBand"];
 
 const SETTINGS_KEY = (locale: string) => ["admin", "settings", "recommendations", "exclusions", { locale }] as const;
 const PRODUCT_KEY = (locale: string, id: number) => ["admin", "settings", "recommendations", "product", id, { locale }] as const;
@@ -115,6 +118,23 @@ export function useUpdateRecsCategoryCard(id: number) {
     });
 }
 
+/**
+ * Writes a category's price band (`threshold` in Rial minor units, `null` = the category's median;
+ * `enabled`). A same-value write changes nothing on the server.
+ */
+export function useUpdateRecsPriceBand(id: number) {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (band: Partial<RecsPriceBand>) =>
+            apiMutate<{ data: RecsCategoryCard }>("PATCH", `recommendations/categories/${id}`, {
+                locale,
+                body: { price_band: band },
+            }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "settings", "recommendations"] }),
+    });
+}
+
 /** The explain view of one product: never cached for long, it is a debugging tool. */
 export function useRecsExplain(id: number | null) {
     const locale = useLocale();
@@ -134,6 +154,19 @@ export function useRecsWidgetsReport(win: Pick<ReportWindow, "from" | "to">) {
         queryKey: ["analytics", "recommendations", "widgets", { locale, from: win.from, to: win.to }],
         queryFn: ({ queryKey }) =>
             apiGet<RecsWidgetsReport>("reports/recommendations/widgets", {
+                locale,
+                query: { date_from: win.from, date_to: win.to, ...freshParam(queryKey) },
+            }),
+    });
+}
+
+/** Analytics → Recommendations: the shop's most searched terms and how often they found nothing. */
+export function useRecsSearchTerms(win: Pick<ReportWindow, "from" | "to">) {
+    const locale = useLocale() as Locale;
+    return useListQuery({
+        queryKey: ["analytics", "recommendations", "search-terms", { locale, from: win.from, to: win.to }],
+        queryFn: ({ queryKey }) =>
+            apiGet<RecsSearchTermsReport>("reports/recommendations/search-terms", {
                 locale,
                 query: { date_from: win.from, date_to: win.to, ...freshParam(queryKey) },
             }),

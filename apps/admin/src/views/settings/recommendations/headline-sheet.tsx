@@ -3,13 +3,21 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import { MoneyInput } from "#/components/business/money-input";
 import { useCategorySource } from "#/components/business/taxonomy-field";
 import { LocalizedInput, useEditingLocale } from "#/components/localized";
 import { Field } from "#/components/record/field";
 import { Button } from "#/components/ui/button";
+import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
-import { type RecsCategoryCard, useRecsCategoryCard, useUpdateRecsCategoryCard } from "#/lib/queries/recommendations";
+import {
+    type RecsCategoryCard,
+    useRecsCategoryCard,
+    useUpdateRecsCategoryCard,
+    useUpdateRecsPriceBand,
+} from "#/lib/queries/recommendations";
+import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
 import { SheetFrame, SheetLoading, SheetNotFound, useCloseSheet } from "#/lib/sheets";
 import { SheetGuard } from "#/lib/sheets/guard";
 
@@ -21,8 +29,10 @@ const MAX_HEADLINE = 60;
 
 /**
  * Content of `?sheets=recommendations.headline~<categoryId>`: one category's personal offer card
- * headline, in the editing language only (one language at a time). Saving sends that language
- * alone; an empty field clears it, so the card shows its default «منتخب {category} برای شما».
+ * settings. The headline, in the editing language only (one language at a time): saving sends that
+ * language alone; an empty field clears it, so the card shows its default «منتخب {category} برای شما».
+ * The "{category} under {price}" card (Phase 2, W7): its threshold (empty = the category's median price,
+ * rounded up), saved with the headline, and its switch, which saves on its own (settle-then-persist).
  */
 export function RecsHeadlineSheet(): ReactNode {
     const params = recsHeadlineSheet.useParams();
@@ -42,41 +52,51 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
     const [value, setValue] = useState<Record<string, string>>({ ...card.headline });
     const text = headlineIn(value, editingLocale);
     const update = useUpdateRecsCategoryCard(card.category_id);
+    const updateBand = useUpdateRecsPriceBand(card.category_id);
     const tooLong = text.trim().length > MAX_HEADLINE;
+    const [threshold, setThreshold] = useState<number | null>(card.price_band.threshold);
+    const headlineDirty = text.trim() !== stored;
+    const thresholdDirty = threshold !== card.price_band.threshold;
+    const pending = update.isPending || updateBand.isPending;
+    /** The switch autosaves: a flip back to the stored value inside the quiet window writes nothing. */
+    const band = useSettleMutation<boolean, unknown>({
+        committedValue: card.price_band.enabled,
+        mutate: (enabled) => updateBand.mutateAsync({ enabled }),
+    });
 
-    const save = () =>
-        update.mutate(
-            { [editingLocale]: text.trim() },
-            {
-                onSuccess: () => {
-                    toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
-                    close({ discard: true });
-                },
-                onError: (error) =>
-                    toast.add({
-                        title: t("failed"),
-                        description: proxyErrorMessage(error) ?? undefined,
-                        timeout: 5000,
-                        data: { tone: "error" },
-                    }),
-            },
-        );
+    const failed = (error: unknown) =>
+        toast.add({
+            title: t("failed"),
+            description: proxyErrorMessage(error) ?? undefined,
+            timeout: 5000,
+            data: { tone: "error" },
+        });
+    const save = async () => {
+        try {
+            if (headlineDirty) await update.mutateAsync({ [editingLocale]: text.trim() });
+            if (thresholdDirty) await updateBand.mutateAsync({ threshold });
+            toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
+            close({ discard: true });
+        } catch (error) {
+            failed(error);
+        }
+    };
 
     return (
-        <SheetGuard when={text.trim() !== stored && !update.isPending}>
+        <SheetGuard when={(headlineDirty || thresholdDirty) && !pending}>
             <SheetFrame
                 title={t("title")}
                 description={name || undefined}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => close({ discard: true })} disabled={update.isPending}>
+                        <Button variant="outline" onClick={() => close({ discard: true })} disabled={pending}>
                             {t("cancel")}
                         </Button>
                         <Button
                             variant="primary"
-                            onClick={save}
-                            isLoading={update.isPending}
-                            disabled={tooLong || text.trim() === stored}
+                            onClick={() => void save()}
+                            isLoading={pending}
+                            disabled={tooLong || (!headlineDirty && !thresholdDirty)}
                         >
                             {t("save")}
                         </Button>
@@ -93,6 +113,30 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
                         aria-invalid={tooLong || undefined}
                     />
                 </Field>
+                <div className="mt-6 flex flex-col gap-3 border-border border-t pt-4">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="font-medium text-ui">{t("priceBand.title")}</span>
+                            <span className="text-muted-foreground text-meta">{t("priceBand.subtitle")}</span>
+                        </div>
+                        <Switch
+                            checked={band.pending}
+                            onCheckedChange={() => band.setPending(!band.pending)}
+                            aria-label={t("priceBand.switch")}
+                        />
+                    </div>
+                    <Field label={t("priceBand.threshold")} htmlFor="recs-price-band" hint={t("priceBand.thresholdHint")}>
+                        <MoneyInput
+                            id="recs-price-band"
+                            valueMinor={threshold}
+                            onChangeMinor={setThreshold}
+                            nullable
+                            min={0}
+                            placeholder={t("priceBand.placeholder")}
+                            disabled={!band.pending}
+                        />
+                    </Field>
+                </div>
             </SheetFrame>
         </SheetGuard>
     );

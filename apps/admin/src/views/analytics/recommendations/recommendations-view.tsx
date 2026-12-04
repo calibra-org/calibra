@@ -9,7 +9,7 @@ import { FlaskConical, Gauge, Info, MousePointerClick, ShieldCheck, ShoppingBag 
 import { formatNumber, formatPercent, formatSignedDelta } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useRecommendationsReport } from "#/lib/queries/audience";
-import { useRecsTopProducts, useRecsWidgetsReport } from "#/lib/queries/recommendations";
+import { useRecsSearchTerms, useRecsTopProducts, useRecsWidgetsReport } from "#/lib/queries/recommendations";
 import { routes } from "#/lib/routes";
 
 import { Gain } from "../audience/recs-card";
@@ -38,7 +38,8 @@ function DetailsSkeleton() {
  * beside it, never summed), the gain measured across all shops against the 10% holdout, and the
  * shop's own gain only above the minimum sample (the headline report's `shop_estimate`); a daily
  * series, one row per recommendation section with its fallback share, the most clicked recommended
- * products and the data-maturity card. Never a per-shop or per-widget gain computed from noise.
+ * products, the data-maturity card and the shop's most searched terms. Never a per-shop or per-widget
+ * gain computed from noise.
  */
 export function RecommendationsView() {
     const locale = useLocale() as Locale;
@@ -48,9 +49,11 @@ export function RecommendationsView() {
     const head = useRecommendationsReport(window);
     const widgets = useRecsWidgetsReport(window);
     const products = useRecsTopProducts(window);
+    const terms = useRecsSearchTerms(window);
     const headError = reportQueryError(head);
     const widgetsError = reportQueryError(widgets);
     const productsError = reportQueryError(products);
+    const termsError = reportQueryError(terms);
     useReportFreshness(widgets.data?.generated_at);
 
     const totals = widgets.data?.totals;
@@ -149,6 +152,10 @@ export function RecommendationsView() {
                 productsPending={products.isPending}
                 productsRefetching={products.isPlaceholderData}
                 productsError={productsError}
+                terms={terms.data}
+                termsPending={terms.isPending}
+                termsRefetching={terms.isPlaceholderData}
+                termsError={termsError}
             />
 
             <ul className="flex flex-col gap-1.5 text-muted-foreground text-meta">
