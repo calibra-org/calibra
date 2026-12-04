@@ -4,31 +4,10 @@ import { renderEdgeAndObsConfig, renderEnvFiles } from "./env-render";
 import { ensureInstall, ensureWorkspaceBuild } from "./install";
 import { ensureMigrationsAndSeed } from "./migrate";
 import type { PipelineContext, PipelineStep } from "./pipeline";
-import { effectivePort, requirePort } from "./ports";
-import { isPortListening, waitForCaddyHttp, waitForHttp, waitForPort, waitForPostgresReady } from "./probes";
+import { requirePort } from "./ports";
+import { waitForCaddyHttp, waitForHttp, waitForPort, waitForPostgresReady } from "./probes";
 import { startHostServers, waitForServersReady } from "./servers";
 import { ensureWorktree, worktreeExists } from "./worktree";
-
-/**
- * Whether the infra containers are already up — used to skip the compose-up + readiness-wait steps
- * on a re-run. The db + pgadmin ports signal the foundational layer; Caddy's HTTPS port is the
- * bellwether for the observability/meili/glitchtip stack (it can't be up without the network).
- */
-async function infraUp(ctx: PipelineContext): Promise<boolean> {
-    const { meta } = ctx;
-    const foundation = (await isPortListening(meta.ports.db)) && (await isPortListening(meta.ports.pgadmin));
-    const caddyHttps = effectivePort(meta, "caddyHttps");
-    const edge = caddyHttps !== null ? await isPortListening(caddyHttps) : true;
-    if (!foundation || !edge) return false;
-    /**
-     * A lite spin that is being upgraded has its foundation + edge already listening, so the
-     * observability gate is what tells `composeUp` there is still work to do. Probing Prometheus
-     * (the cheapest always-on member of that stack) keeps `upgrade` from short-circuiting.
-     */
-    if (meta.profile !== "full") return true;
-    const prometheus = effectivePort(meta, "prometheus");
-    return prometheus === null || (await isPortListening(prometheus));
-}
 
 async function waitForInfraReady(ctx: PipelineContext): Promise<void> {
     const { meta, compose } = ctx;
@@ -81,13 +60,16 @@ export function pipelineSteps(): PipelineStep[] {
         {
             name: "composeUp",
             describe: () => "Start infra containers (docker compose up)",
-            isComplete: infraUp,
+            /**
+             * Always runs: `up -d` is idempotent and recreates only the services whose definition
+             * changed, so a fix to a container (a health check, an image tag) reaches a spin that is
+             * already running instead of being skipped because its ports answer.
+             */
             run: (ctx) => composeUp(ctx.compose),
         },
         {
             name: "waitInfra",
             describe: () => "Wait for infra readiness",
-            isComplete: infraUp,
             run: waitForInfraReady,
         },
         {
