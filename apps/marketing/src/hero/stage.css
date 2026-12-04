@@ -638,6 +638,8 @@
 
     .hx-order-time {
         grid-area: time;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .hx-order-number,
@@ -654,5 +656,15 @@
     .hx-order-total {
         grid-area: total;
         justify-self: end;
+    }
+}
+
+/**
+ * On the narrowest phones (320px: a 288px frame) the time no longer fits beside the widest status
+ * pill, so the second line reads "number · status" instead of letting the time run under the pill.
+ */
+@media (width < 340px) {
+    .hx-order-time {
+        display: none;
     }
 }

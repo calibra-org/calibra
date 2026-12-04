@@ -64,6 +64,37 @@ async function truncated(page: Page): Promise<string[]> {
     );
 }
 
+/**
+ * Visible order rows whose cells overlap each other or paint past the row (the stacked phone row
+ * puts the number, the time and the status pill on one line), as `"<number>: <a> × <b>"` labels.
+ */
+async function orderRowCollisions(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const out: string[] = [];
+        for (const row of document.querySelectorAll<HTMLElement>(".mk-hero-app .hx-order")) {
+            const bounds = row.getBoundingClientRect();
+            if (bounds.width === 0 || bounds.height === 0) continue;
+            const cells = [...row.querySelectorAll<HTMLElement>(":scope > *, :scope > .hx-order-customer > *")]
+                .filter((el) => getComputedStyle(el).display !== "contents" && el.offsetParent !== null)
+                .map((el) => ({
+                    name: el.className.split(" ").find((c) => c.startsWith("hx-")) ?? el.tagName,
+                    rect: el.getBoundingClientRect(),
+                }))
+                .filter(({ rect }) => rect.width > 0 && rect.height > 0);
+            const label = row.querySelector(".hx-order-number")?.textContent ?? "?";
+            for (const [i, a] of cells.entries()) {
+                if (a.rect.left < bounds.left - 0.5 || a.rect.right > bounds.right + 0.5) out.push(`${label}: ${a.name} × row`);
+                for (const b of cells.slice(i + 1)) {
+                    const overlapX = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+                    const overlapY = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+                    if (overlapX > 0.5 && overlapY > 0.5) out.push(`${label}: ${a.name} × ${b.name}`);
+                }
+            }
+        }
+        return out;
+    });
+}
+
 /** Whether the page scrolls sideways (the cropped frame must never widen it). */
 const scrollsSideways = (page: Page) =>
     page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -99,21 +130,31 @@ test.describe("hero", () => {
         expect(await truncated(page)).toEqual([]);
     });
 
-    test("each breakpoint keeps its fixed frame and never scrolls sideways", async ({ page }) => {
-        for (const width of [1024, 1199, 1280]) {
-            if (page.viewportSize()?.width !== 1440) break;
-            await page.setViewportSize({ width, height: 900 });
-            await openFinal(page);
-            const frame = await box(page, ".mk-hero-frame");
-            expect([frame.width, frame.height]).toEqual([1200, 720]);
-            expect(await scrollsSideways(page)).toBe(false);
-            /** The cropped sheet ends where the side dissolve starts, so all of it stays on screen. */
-            const sheet = await box(page, ".hx-sheet");
-            expect(sheet.width).toBe(380);
-            expect(sheet.x).toBeGreaterThanOrEqual(48 + 280 - 1);
+    test("the crop band (1024–1296) keeps the fixed frame and the whole sheet on screen", async ({ page }) => {
+        test.skip(page.viewportSize()?.width !== 1440, "the desktop project probes the crop band");
+        for (const width of [1024, 1199, 1280, 1295, 1296]) {
+            await test.step(`${width}px`, async () => {
+                await page.setViewportSize({ width, height: 900 });
+                await openFinal(page);
+                const frame = await box(page, ".mk-hero-frame");
+                expect([frame.width, frame.height]).toEqual([1200, 720]);
+                expect(await scrollsSideways(page)).toBe(false);
+                const sheet = await box(page, ".hx-sheet");
+                expect(sheet.width).toBe(380);
+                if (width < 1296) {
+                    /** The cropped sheet ends where the side dissolve starts, so all of it stays on screen. */
+                    expect(sheet.x).toBeGreaterThanOrEqual(48 + 280 - 1);
+                } else {
+                    /** From 1296 the whole frame fits between its gutters, so the sheet sits at its inline end. */
+                    expect(frame.x).toBe(48);
+                    expect(sheet.x).toBeGreaterThanOrEqual(frame.x);
+                }
+                expect(await truncated(page)).toEqual([]);
+            });
         }
-        await page.setViewportSize({ width: 1440, height: 900 });
+    });
 
+    test("each review width keeps its fixed frame and never scrolls sideways", async ({ page }) => {
         await openFinal(page);
         const frame = await box(page, ".mk-hero-frame");
         const width = page.viewportSize()!.width;
@@ -129,10 +170,23 @@ test.describe("hero", () => {
                 .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
             expect(new Set(tops).size).toBe(2);
             expect(await spills(page)).toEqual([]);
+            expect(await orderRowCollisions(page)).toEqual([]);
         } else {
             expect([frame.width, frame.height]).toEqual([1200, 720]);
         }
         expect(await truncated(page)).toEqual([]);
+        expect(await scrollsSideways(page)).toBe(false);
+    });
+
+    test("the stacked order rows fit a 320px phone", async ({ page }) => {
+        test.skip(!isPhone(page), "the phone project probes the narrowest phone");
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openFinal(page);
+        const frame = await box(page, ".mk-hero-frame");
+        expect(frame.width).toBe(288);
+        expect(await spills(page)).toEqual([]);
+        expect(await truncated(page)).toEqual([]);
+        expect(await orderRowCollisions(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
     });
 
@@ -145,14 +199,20 @@ test.describe("hero", () => {
         await expect(kpi).toHaveCSS("opacity", "1");
     });
 
-    test("renders the calm dashboard without JavaScript, at the same place, with a working CTA", async ({ browser, page }) => {
+    test("renders the calm dashboard without JavaScript, at the same place, with a working CTA", async ({
+        browser,
+        page,
+    }, testInfo) => {
         await openReady(page);
         const withJs = await box(page, ".mk-hero-frame");
 
+        /** A hand-made context inherits nothing from the project, so its reduced-motion setting is passed on. */
+        const reducedMotion = testInfo.project.use.reducedMotion ?? "no-preference";
         const context = await browser.newContext({
             javaScriptEnabled: false,
             viewport: page.viewportSize() ?? undefined,
             locale: "fa-IR",
+            reducedMotion,
         });
         const noJs = await context.newPage();
         await noJs.goto("/", { waitUntil: "load" });
@@ -161,6 +221,7 @@ test.describe("hero", () => {
         expect(await box(noJs, ".mk-hero-frame")).toEqual(withJs);
         /** The before figures show and the after ones wait; under reduced motion it is the final state. */
         const reduced = await noJs.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+        expect(reduced).toBe(reducedMotion === "reduce");
         const before = noJs.locator(".mk-hero-app .text-kpi").first().locator("[data-v='before']");
         await expect(before).toHaveCSS("opacity", reduced ? "0" : "1");
         const cta = noJs.locator("main a[href='#start']").first();
